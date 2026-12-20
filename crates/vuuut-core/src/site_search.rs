@@ -81,7 +81,11 @@ impl Order {
         }
     }
     pub fn from_key(key: &str) -> Order {
-        if key.trim().trim_matches('"') == "newest" { Order::Newest } else { Order::Relevance }
+        if key.trim().trim_matches('"') == "newest" {
+            Order::Newest
+        } else {
+            Order::Relevance
+        }
     }
 }
 
@@ -260,13 +264,7 @@ pub fn synonyms_text(groups: &[Vec<String>]) -> String {
 }
 
 pub fn clean(raw: &str, max: usize) -> String {
-    raw.trim()
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(max)
-        .collect::<String>()
-        .trim()
-        .to_string()
+    raw.trim().chars().filter(|c| !c.is_control()).take(max).collect::<String>().trim().to_string()
 }
 
 // ---------------------------------------------------------------------------
@@ -401,7 +399,8 @@ impl Doc {
         featured: bool,
         visibility: String,
     ) -> Doc {
-        let body: String = if visibility == "public" { body.chars().take(MAX_BODY_CHARS).collect() } else { String::new() };
+        let body: String =
+            if visibility == "public" { body.chars().take(MAX_BODY_CHARS).collect() } else { String::new() };
         let excerpt = excerpt.trim().to_string();
         Doc {
             n_title: normalize(&title),
@@ -477,13 +476,7 @@ pub struct Scored<'a> {
 /// tie, and then the newer one.
 ///
 /// `kind` and `tag` are the visitor's filters; `None` means all.
-pub fn rank<'a>(
-    docs: &'a [Doc],
-    query: &str,
-    s: &Settings,
-    kind: Option<Kind>,
-    tag: Option<&str>,
-) -> Vec<Scored<'a>> {
+pub fn rank<'a>(docs: &'a [Doc], query: &str, s: &Settings, kind: Option<Kind>, tag: Option<&str>) -> Vec<Scored<'a>> {
     let words = terms(query);
     if words.is_empty() {
         return Vec::new();
@@ -525,7 +518,11 @@ pub fn rank<'a>(
                             best_why = format!(
                                 "{name}: {kind} “{alt}”{via} +{points}",
                                 kind = if hit == Hit::Whole { "word" } else { "starts" },
-                                via = if *alt != words[i] { format!(" (synonym of “{}”)", words[i]) } else { String::new() },
+                                via = if *alt != words[i] {
+                                    format!(" (synonym of “{}”)", words[i])
+                                } else {
+                                    String::new()
+                                },
                             );
                         }
                     }
@@ -571,11 +568,8 @@ pub fn snippet(text: &str, groups: &[Vec<String>], max_chars: usize) -> (String,
     let folded: Vec<char> = chars.iter().map(|c| fold(*c)).collect();
     let folded_s: String = folded.iter().collect();
     // Character index of the first match of any word.
-    let first = groups
-        .iter()
-        .flatten()
-        .filter_map(|w| folded_s.find(w.as_str()).map(|b| folded_s[..b].chars().count()))
-        .min();
+    let first =
+        groups.iter().flatten().filter_map(|w| folded_s.find(w.as_str()).map(|b| folded_s[..b].chars().count())).min();
     let start = match first {
         Some(at) if at > max_chars / 3 => {
             // Back up to a word boundary a little before the match.
@@ -638,7 +632,11 @@ pub fn sodo_excerpt(excerpt: &str, body: &str, visibility: &str, full_text: bool
     if body.is_empty() {
         return excerpt.to_string();
     }
-    if excerpt.trim().is_empty() { body } else { format!("{} {}", excerpt.trim(), body) }
+    if excerpt.trim().is_empty() {
+        body
+    } else {
+        format!("{} {}", excerpt.trim(), body)
+    }
 }
 
 /// Insights: one query as stored — normalised and bounded, so "SEO", "seo "
@@ -704,7 +702,12 @@ mod tests {
 
     #[test]
     fn out_of_range_values_are_clamped_or_defaulted() {
-        let s = settings(&[(SETTING_WEIGHT_TITLE, "99"), (SETTING_WEIGHT_BODY, "-3"), (SETTING_LIMIT, "5000"), (SETTING_ENGINE, "\"vuuut\"")]);
+        let s = settings(&[
+            (SETTING_WEIGHT_TITLE, "99"),
+            (SETTING_WEIGHT_BODY, "-3"),
+            (SETTING_LIMIT, "5000"),
+            (SETTING_ENGINE, "\"vuuut\""),
+        ]);
         assert_eq!((s.weight_title, s.weight_body, s.limit), (10, 0, 20));
         assert_eq!(s.engine, Engine::Vuuut);
     }

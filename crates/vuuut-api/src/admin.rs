@@ -1,9 +1,9 @@
 //! Admin API (`/vuuut/api/admin/*`) — setup flow, session auth, CRUD.
 pub mod comments;
-pub mod members;
-pub mod rest;
 mod integrations;
+pub mod members;
 mod posts;
+pub mod rest;
 mod session;
 mod settings;
 pub(crate) use integrations::*;
@@ -16,9 +16,9 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use vuuut_db::repos;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
+use vuuut_db::repos;
 
 use crate::state::AppState;
 
@@ -85,8 +85,14 @@ pub fn admin_router() -> Router<AppState> {
         // integrations
         .route("/integrations/", get(admin_browse_integrations).post(admin_add_integration))
         .route("/integrations", get(admin_browse_integrations).post(admin_add_integration))
-        .route("/integrations/{id}", get(admin_read_integration).put(admin_edit_integration).delete(admin_delete_integration))
-        .route("/integrations/{id}/", get(admin_read_integration).put(admin_edit_integration).delete(admin_delete_integration))
+        .route(
+            "/integrations/{id}",
+            get(admin_read_integration).put(admin_edit_integration).delete(admin_delete_integration),
+        )
+        .route(
+            "/integrations/{id}/",
+            get(admin_read_integration).put(admin_edit_integration).delete(admin_delete_integration),
+        )
         // site info (used by tooling)
         .route("/site", get(site_info))
         .route("/site/", get(site_info))
@@ -99,7 +105,6 @@ pub fn admin_router() -> Router<AppState> {
         .route("/webhooks/{id}/", put(admin_edit_webhook).delete(admin_delete_webhook))
         .layer(axum::middleware::from_fn(crate::api_headers))
 }
-
 
 // ---------------------------------------------------------------------------
 // error helpers
@@ -124,11 +129,7 @@ fn too_many_requests(blocked: &crate::brute::Blocked) -> Response {
 /// "someone else is editing this" recovery dialog is keyed off
 /// `UPDATE_COLLISION` — so an error that carries one has to send it.
 fn err_coded(status: StatusCode, message: &str, error_type: &str, code: &str) -> Response {
-    (
-        status,
-        Json(json!({ "errors": [{ "message": message, "errorType": error_type, "code": code }] })),
-    )
-        .into_response()
+    (status, Json(json!({ "errors": [{ "message": message, "errorType": error_type, "code": code }] }))).into_response()
 }
 
 fn from_ghost(e: vuuut_core::VuuutError) -> Response {
@@ -201,10 +202,8 @@ mod tests {
         // A real Ghost's cookie riding along in the same jar is ignored
         // rather than mistaken for ours.
         let mut shared = HeaderMap::new();
-        shared.insert(
-            header::COOKIE,
-            format!("ghost-admin-api-session=theirs; {SESSION_COOKIE}=ours").parse().unwrap(),
-        );
+        shared
+            .insert(header::COOKIE, format!("ghost-admin-api-session=theirs; {SESSION_COOKIE}=ours").parse().unwrap());
         assert_eq!(session_id_from(&shared).as_deref(), Some("ours"));
 
         // And with only Ghost's cookie present we are simply signed out,

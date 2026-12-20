@@ -7,7 +7,11 @@ use super::*;
 
 const INVENTORY: &str = "/vuuut/ecom/inventory/";
 
-pub(crate) async fn inventory_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn inventory_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -57,15 +61,31 @@ pub(crate) async fn inventory_page(State(state): State<AppState>, headers: Heade
 <p class="muted ec-lead">Type a number to set the stock, or +5 / −2 to adjust it.</p>
 <div class="card ec-table-card rise" style="--i:3">{table}</div>"#,
         a = tile("Tracked", &tracked.to_string(), "Variants of active products", None, "box", "blue"),
-        b = tile("Low stock", &lowc.to_string(), &format!("At or under {}", s.low_stock), Some("?low=1"), "warning", if lowc > 0 { "amber" } else { "slate" }),
-        c = tile("Out of stock", &out.to_string(), "Cannot be bought unless backorders are on", Some("?low=1"), "close", if out > 0 { "red" } else { "slate" }),
+        b = tile(
+            "Low stock",
+            &lowc.to_string(),
+            &format!("At or under {}", s.low_stock),
+            Some("?low=1"),
+            "warning",
+            if lowc > 0 { "amber" } else { "slate" }
+        ),
+        c = tile(
+            "Out of stock",
+            &out.to_string(),
+            "Cannot be bought unless backorders are on",
+            Some("?low=1"),
+            "close",
+            if out > 0 { "red" } else { "slate" }
+        ),
         qv = esc(&query),
         lowon = if low { " checked" } else { "" },
         search = svg("search"),
         table = if rows.is_empty() {
             format!(r#"<div class="ec-empty">{}<p><b>Nothing to show</b></p></div>"#, svg("box"))
         } else {
-            format!(r#"<table class="ec-table ec-list"><thead><tr><th>Product</th><th>SKU</th><th>State</th><th>Available</th></tr></thead><tbody>{body_rows}</tbody></table>"#)
+            format!(
+                r#"<table class="ec-table ec-list"><thead><tr><th>Product</th><th>SKU</th><th>State</th><th>Available</th></tr></thead><tbody>{body_rows}</tbody></table>"#
+            )
         },
     );
     ecom_page(&actor, "Inventory", "inventory", &q, "", Some(BASE), &body)
@@ -77,7 +97,12 @@ pub(crate) struct StockForm {
     qty: String,
 }
 
-pub(crate) async fn inventory_set(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<StockForm>) -> Response {
+pub(crate) async fn inventory_set(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<StockForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

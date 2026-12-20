@@ -7,7 +7,11 @@ use super::*;
 
 const GROUPS: &str = "/vuuut/networks/groups/";
 
-pub(crate) async fn groups_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn groups_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -49,7 +53,11 @@ pub(crate) async fn groups_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn group_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn group_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -57,27 +65,63 @@ pub(crate) async fn group_new(State(state): State<AppState>, headers: HeaderMap,
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn group_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn group_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(g) = (if vuuut_core::ids::is_objectid(&id) { repo::find_group(&state.db, &id).await } else { None }) else {
+    let Some(g) = (if vuuut_core::ids::is_objectid(&id) { repo::find_group(&state.db, &id).await } else { None })
+    else {
         return not_found_page_for(actor.role, &actor.user, "That group could not be found.");
     };
     editor(&state, &actor, Some(g), &q).await
 }
 
 fn field(name: &str, label: &str, value: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 async fn editor(state: &AppState, actor: &Actor, g: Option<repo::Group>, q: &HashMap<String, String>) -> Response {
     let s = community_settings(state);
     let val = |f: fn(&repo::Group) -> &str| g.as_ref().map(f).unwrap_or("").to_string();
-    let action = match &g { Some(g) => format!("{GROUPS}{}/", esc(&g.id)), None => format!("{GROUPS}new/") };
-    let privacy: String = rules::Privacy::ALL.iter().map(|p| format!(r#"<option value="{k}"{s}>{l}</option>"#, k = p.key(), s = if p.key() == g.as_ref().map(|g| g.privacy.as_str()).unwrap_or("public") { " selected" } else { "" }, l = esc(p.label()))).collect();
-    let tints: String = rules::TINTS.iter().map(|t| format!(r#"<option value="{t}"{s}>{l}</option>"#, s = if *t == g.as_ref().map(|g| g.tint.as_str()).unwrap_or("blue") { " selected" } else { "" }, l = t[..1].to_uppercase() + &t[1..])).collect();
+    let action = match &g {
+        Some(g) => format!("{GROUPS}{}/", esc(&g.id)),
+        None => format!("{GROUPS}new/"),
+    };
+    let privacy: String = rules::Privacy::ALL
+        .iter()
+        .map(|p| {
+            format!(
+                r#"<option value="{k}"{s}>{l}</option>"#,
+                k = p.key(),
+                s = if p.key() == g.as_ref().map(|g| g.privacy.as_str()).unwrap_or("public") {
+                    " selected"
+                } else {
+                    ""
+                },
+                l = esc(p.label())
+            )
+        })
+        .collect();
+    let tints: String = rules::TINTS
+        .iter()
+        .map(|t| {
+            format!(
+                r#"<option value="{t}"{s}>{l}</option>"#,
+                s = if *t == g.as_ref().map(|g| g.tint.as_str()).unwrap_or("blue") { " selected" } else { "" },
+                l = t[..1].to_uppercase() + &t[1..]
+            )
+        })
+        .collect();
     let people = match &g {
         Some(g) => {
             let ms = repo::group_members(&state.db, &g.id, None).await;
@@ -87,7 +131,15 @@ async fn editor(state: &AppState, actor: &Actor, g: Option<repo::Group>, q: &Has
                 r#"<div class="row dr-listing">{av}<div class="body"><span class="title">{n} <span class="muted">@{h}</span></span><span class="detail">{role} · {st}</span></div></div>"#,
                 av = avatar(Some(p)), n = esc(&p.display_name), h = esc(&p.handle), role = esc(m.role().label()), st = esc(&m.status),
             )).collect();
-            format!(r#"<div class="section">People · {}</div>{}"#, ms.len(), if rows.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nobody yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{rows}</div>"#) })
+            format!(
+                r#"<div class="section">People · {}</div>{}"#,
+                ms.len(),
+                if rows.is_empty() {
+                    r#"<div class="card padded"><p class="muted" style="margin:0">Nobody yet.</p></div>"#.to_string()
+                } else {
+                    format!(r#"<div class="card rows">{rows}</div>"#)
+                }
+            )
         }
         None => String::new(),
     };
@@ -131,13 +183,20 @@ async fn editor(state: &AppState, actor: &Actor, g: Option<repo::Group>, q: &Has
 
 async fn save(state: &AppState, id: Option<&str>, form: &HashMap<String, String>) -> Result<String, String> {
     let input = rules::GroupInput::from_form(form)?;
-    let id = repo::save_group(&state.db, id, &input, None).await.map_err(|_| "The group could not be saved.".to_string())?;
+    let id =
+        repo::save_group(&state.db, id, &input, None).await.map_err(|_| "The group could not be saved.".to_string())?;
     let status = if form.get("status").map(String::as_str) == Some("archived") { "archived" } else { "active" };
-    repo::set_group_flags(&state.db, &id, status, form.get("featured").is_some_and(|v| v == "1")).await.map_err(|_| "The group could not be saved.".to_string())?;
+    repo::set_group_flags(&state.db, &id, status, form.get("featured").is_some_and(|v| v == "1"))
+        .await
+        .map_err(|_| "The group could not be saved.".to_string())?;
     Ok(id)
 }
 
-pub(crate) async fn group_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn group_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -147,7 +206,12 @@ pub(crate) async fn group_create(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn group_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn group_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -160,7 +224,11 @@ pub(crate) async fn group_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn group_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn group_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

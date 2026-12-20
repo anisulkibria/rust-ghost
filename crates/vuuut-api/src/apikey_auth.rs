@@ -21,9 +21,9 @@
 //!   tokens per request for exactly this reason.
 //! * The key must be of type `admin`.
 
-use vuuut_db::repos;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use vuuut_db::repos;
 
 use crate::AppState;
 
@@ -81,11 +81,7 @@ pub async fn verify(state: &AppState, token: &str, api_path: &str) -> Option<Ver
         return None;
     }
 
-    Some(VerifiedKey {
-        key_id: key.id,
-        user_id: key.user_id,
-        integration_id: key.integration_id,
-    })
+    Some(VerifiedKey { key_id: key.id, user_id: key.user_id, integration_id: key.integration_id })
 }
 
 /// Ghost's five minute `maxAge`.
@@ -107,7 +103,9 @@ fn claims_valid_at(claims: &Value, api: &str, now: i64) -> bool {
     for (key, expired) in [("exp", true), ("nbf", false)] {
         if let Some(value) = claims.get(key) {
             let Some(time) = value.as_i64() else { return false };
-            if (expired && now >= time) || (!expired && now < time) { return false; }
+            if (expired && now >= time) || (!expired && now < time) {
+                return false;
+            }
         }
     }
     match claims.get("aud") {

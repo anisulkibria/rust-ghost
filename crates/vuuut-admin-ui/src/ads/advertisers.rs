@@ -22,10 +22,12 @@ pub(crate) async fn advertisers_page(
     let rows: String = advertisers
         .iter()
         .map(|adv| {
-            let theirs: Vec<&repo::Ad> = ads.iter().filter(|a| a.advertiser_id.as_deref() == Some(adv.id.as_str())).collect();
+            let theirs: Vec<&repo::Ad> =
+                ads.iter().filter(|a| a.advertiser_id.as_deref() == Some(adv.id.as_str())).collect();
             let live = theirs.iter().filter(|a| a.status == "live").count();
             let imp: i64 = theirs.iter().map(|a| a.impressions).sum();
-            let earned: i64 = theirs.iter().map(|a| rules::revenue_cents(a.impressions, a.clicks, a.cpm_cents, a.cpc_cents)).sum();
+            let earned: i64 =
+                theirs.iter().map(|a| rules::revenue_cents(a.impressions, a.clicks, a.cpm_cents, a.cpc_cents)).sum();
             format!(
                 r#"<a class="row" href="{LIST}{id}/"><span class="ic tint-purple">{ic}</span>
 <div class="body"><span class="title">{name}</span><span class="detail">{ads} · {live} live{email}</span></div>
@@ -149,7 +151,9 @@ pub(crate) async fn advertiser_page(
     let per_ad = repo::totals_since(&state.db, &since).await.unwrap_or_default();
     let earned: i64 = per_ad
         .iter()
-        .filter_map(|(aid, i, c)| ads.iter().find(|a| &a.id == aid).map(|a| rules::revenue_cents(*i, *c, a.cpm_cents, a.cpc_cents)))
+        .filter_map(|(aid, i, c)| {
+            ads.iter().find(|a| &a.id == aid).map(|a| rules::revenue_cents(*i, *c, a.cpm_cents, a.cpc_cents))
+        })
         .sum();
     let rows: String = ads
         .iter()
@@ -171,7 +175,8 @@ pub(crate) async fn advertiser_page(
         })
         .collect();
     let list = if ads.is_empty() {
-        r#"<div class="card padded"><p class="muted" style="margin:0">No ads for this advertiser yet.</p></div>"#.to_string()
+        r#"<div class="card padded"><p class="muted" style="margin:0">No ads for this advertiser yet.</p></div>"#
+            .to_string()
     } else {
         format!(r#"<div class="card rows">{rows}</div>"#)
     };
@@ -243,7 +248,11 @@ pub(crate) async fn advertiser_save(
     }
 }
 
-pub(crate) async fn advertiser_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn advertiser_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -261,7 +270,11 @@ pub(crate) async fn advertiser_delete(State(state): State<AppState>, headers: He
 
 /// Day by day, ad by ad, for the last 90 days — the report an advertiser is
 /// sent.
-pub(crate) async fn advertiser_csv(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn advertiser_csv(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, false).await {
         return r;
     }
@@ -276,17 +289,21 @@ pub(crate) async fn advertiser_csv(State(state): State<AppState>, headers: Heade
     for a in &ads {
         let rows = repo::daily(&state.db, &day_ago(89), Some(std::slice::from_ref(&a.id))).await.unwrap_or_default();
         for (day, i, c) in rows {
-            out.push_str(&[
-                cell(&day),
-                cell(&a.name),
-                cell(&i.to_string()),
-                cell(&c.to_string()),
-                cell(&rules::ctr(i, c).map(|r| format!("{r:.2}")).unwrap_or_default()),
-                cell(&rules::money(rules::revenue_cents(i, c, a.cpm_cents, a.cpc_cents))),
-            ].join(","));
+            out.push_str(
+                &[
+                    cell(&day),
+                    cell(&a.name),
+                    cell(&i.to_string()),
+                    cell(&c.to_string()),
+                    cell(&rules::ctr(i, c).map(|r| format!("{r:.2}")).unwrap_or_default()),
+                    cell(&rules::money(rules::revenue_cents(i, c, a.cpm_cents, a.cpc_cents))),
+                ]
+                .join(","),
+            );
             out.push('\n');
         }
     }
-    let slug: String = adv.name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let slug: String =
+        adv.name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
     csv_response(out, &format!("ads-{}-{}.csv", slug.trim_matches('-'), crate::export_date_stamp()))
 }

@@ -1,7 +1,6 @@
 //! Settings → Danger zone: delete all files, all members, all staff but the
 //! Owner, and "Delete all content" leaving no menus behind.
 
-
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;
@@ -31,8 +30,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Builder test")),
@@ -44,8 +42,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -65,9 +62,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -102,8 +97,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -124,8 +118,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -133,15 +126,9 @@ async fn send(
 async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
 
 async fn count(f: &Fixture, sql: &str) -> i64 {
     sqlx::query_scalar::<_, i64>(sql).fetch_one(&f.state.db).await.unwrap()
@@ -166,14 +153,24 @@ async fn the_danger_zone_offers_the_new_deletes() {
 async fn deleting_all_files_empties_the_upload_folders_and_settings_links() {
     let f = fixture().await;
     let cookie = f.session().await;
-    for (dir, file) in [("images/2026/12", "a.jpg"), ("media", "b.mp4"), ("files/x", "c.pdf"), ("private/ecom/p", "d.zip"), ("data/image-originals", "e.jpg")] {
+    for (dir, file) in [
+        ("images/2026/12", "a.jpg"),
+        ("media", "b.mp4"),
+        ("files/x", "c.pdf"),
+        ("private/ecom/p", "d.zip"),
+        ("data/image-originals", "e.jpg"),
+    ] {
         std::fs::create_dir_all(f.content.join(dir)).unwrap();
         std::fs::write(f.content.join(dir).join(file), b"x").unwrap();
     }
     std::fs::create_dir_all(f.content.join("themes/keep")).unwrap();
     std::fs::write(f.content.join("themes/keep/index.hbs"), b"x").unwrap();
     f.state.settings.set(&f.state.db, "logo", &serde_json::json!("/content/images/2026/12/a.jpg")).await.unwrap();
-    f.state.settings.set(&f.state.db, "codeinjection_head", &serde_json::json!("<img src=\"/content/images/a.jpg\">")).await.unwrap();
+    f.state
+        .settings
+        .set(&f.state.db, "codeinjection_head", &serde_json::json!("<img src=\"/content/images/a.jpg\">"))
+        .await
+        .unwrap();
 
     let r = post(&f.state, "/danger/files/", &cookie, &[]).await;
     assert_eq!(r.flash(), "5 files deleted.");
@@ -200,7 +197,11 @@ async fn deleting_all_members_takes_their_own_rows_and_unlinks_the_rest() {
     assert_eq!(r.flash(), "2 members deleted.");
     assert_eq!(count(&f, "SELECT COUNT(*) FROM members").await, 0);
     assert_eq!(count(&f, "SELECT COUNT(*) FROM comments").await, 0, "their comments go with them");
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM popup_leads WHERE member_id IS NULL OR member_id = ''").await, 1, "a lead stays, unlinked");
+    assert_eq!(
+        count(&f, "SELECT COUNT(*) FROM popup_leads WHERE member_id IS NULL OR member_id = ''").await,
+        1,
+        "a lead stays, unlinked"
+    );
     assert_eq!(count(&f, "SELECT COUNT(*) FROM posts").await > 0, true, "content is untouched");
 }
 
@@ -209,12 +210,22 @@ async fn deleting_all_staff_keeps_the_owner_and_hands_them_the_posts() {
     let f = fixture().await;
     let cookie = f.session().await;
     let writer = vuuut_db::repos::users::insert_staff(&f.state.db, "Writer", "w@x.test", "h", "Author").await.unwrap();
-    let admin = vuuut_db::repos::users::insert_staff(&f.state.db, "Admin", "ad@x.test", "h", "Administrator").await.unwrap();
+    let admin =
+        vuuut_db::repos::users::insert_staff(&f.state.db, "Admin", "ad@x.test", "h", "Administrator").await.unwrap();
     let post_id: String = sqlx::query_scalar("SELECT id FROM posts LIMIT 1").fetch_one(&f.state.db).await.unwrap();
     sqlx::query("DELETE FROM posts_authors WHERE post_id = ?").bind(&post_id).execute(&f.state.db).await.unwrap();
     sqlx::query("INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES ('pa1', ?, ?, 0)")
-        .bind(&post_id).bind(&writer.id).execute(&f.state.db).await.unwrap();
-    sqlx::query("UPDATE posts SET published_by = ? WHERE id = ?").bind(&writer.id).bind(&post_id).execute(&f.state.db).await.unwrap();
+        .bind(&post_id)
+        .bind(&writer.id)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE posts SET published_by = ? WHERE id = ?")
+        .bind(&writer.id)
+        .bind(&post_id)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
     vuuut_db::repos::staff::create_invite(&f.state.db, "new@x.test", "Author").await.unwrap();
 
     // An administrator may not; only the Owner.
@@ -227,9 +238,17 @@ async fn deleting_all_staff_keeps_the_owner_and_hands_them_the_posts() {
     assert_eq!(r.flash(), "2 staff users deleted. Their posts are now yours.");
     assert_eq!(count(&f, "SELECT COUNT(*) FROM users").await, 1);
     assert_eq!(count(&f, "SELECT COUNT(*) FROM invites").await, 0);
-    let author: String = sqlx::query_scalar("SELECT author_id FROM posts_authors WHERE post_id = ?").bind(&post_id).fetch_one(&f.state.db).await.unwrap();
+    let author: String = sqlx::query_scalar("SELECT author_id FROM posts_authors WHERE post_id = ?")
+        .bind(&post_id)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(author, f.owner);
-    let by: String = sqlx::query_scalar("SELECT published_by FROM posts WHERE id = ?").bind(&post_id).fetch_one(&f.state.db).await.unwrap();
+    let by: String = sqlx::query_scalar("SELECT published_by FROM posts WHERE id = ?")
+        .bind(&post_id)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(by, f.owner);
 }
 
@@ -238,7 +257,11 @@ async fn deleting_all_content_leaves_a_blank_site_without_menus() {
     let f = fixture().await;
     let cookie = f.session().await;
     f.state.settings.set(&f.state.db, "navigation", &serde_json::json!([{"label": "Home", "url": "/"}])).await.unwrap();
-    f.state.settings.set(&f.state.db, "navigation_extra", &serde_json::json!([{"name": "F", "slug": "f", "items": []}])).await.unwrap();
+    f.state
+        .settings
+        .set(&f.state.db, "navigation_extra", &serde_json::json!([{"name": "F", "slug": "f", "items": []}]))
+        .await
+        .unwrap();
     assert!(count(&f, "SELECT COUNT(*) FROM posts").await > 0, "the starter posts are there");
 
     let r = post(&f.state, "/danger/content/", &cookie, &[]).await;

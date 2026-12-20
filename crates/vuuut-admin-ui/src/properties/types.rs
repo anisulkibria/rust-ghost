@@ -6,7 +6,11 @@ use super::*;
 const TYPES: &str = "/vuuut/properties/types/";
 const TINTS: [&str; 8] = ["blue", "teal", "green", "amber", "purple", "pink", "red", "slate"];
 
-pub(crate) async fn types_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn types_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -15,7 +19,16 @@ pub(crate) async fn types_page(State(state): State<AppState>, headers: HeaderMap
     let types = repo::types(&state.db).await;
     let counts = repo::type_counts(&state.db, false).await;
     let tint_opts = |current: &str| -> String {
-        TINTS.iter().map(|t| format!(r#"<option value="{t}"{s}>{l}</option>"#, s = if *t == current { " selected" } else { "" }, l = t[..1].to_uppercase() + &t[1..])).collect()
+        TINTS
+            .iter()
+            .map(|t| {
+                format!(
+                    r#"<option value="{t}"{s}>{l}</option>"#,
+                    s = if *t == current { " selected" } else { "" },
+                    l = t[..1].to_uppercase() + &t[1..]
+                )
+            })
+            .collect()
     };
     let rows: String = types
         .iter()
@@ -117,14 +130,23 @@ async fn save(state: &AppState, id: Option<&str>, f: &TypeForm) -> Response {
     }
 }
 
-pub(crate) async fn type_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<TypeForm>) -> Response {
+pub(crate) async fn type_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<TypeForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     save(&state, None, &f).await
 }
 
-pub(crate) async fn type_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<TypeForm>) -> Response {
+pub(crate) async fn type_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<TypeForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }

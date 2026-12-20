@@ -57,15 +57,12 @@ impl Config {
             || !self.currency.bytes().all(|c| c.is_ascii_alphabetic())
             || self.stripe_profile_id.len() > 191
         {
-            return Err(bad(
-                "Enter an amount from 1 to 1000000 minor units and a three-letter currency",
-            ));
+            return Err(bad("Enter an amount from 1 to 1000000 minor units and a three-letter currency"));
         }
         if !matches!(self.x402_network.as_str(), "eip155:8453" | "eip155:84532") {
             return Err(bad("Choose Base mainnet or Base Sepolia"));
         }
-        let facilitator = reqwest::Url::parse(&self.x402_facilitator)
-            .map_err(|_| bad("Invalid facilitator URL"))?;
+        let facilitator = reqwest::Url::parse(&self.x402_facilitator).map_err(|_| bad("Invalid facilitator URL"))?;
         if facilitator.scheme() != "https"
             || facilitator.host_str().is_none()
             || !facilitator.username().is_empty()
@@ -76,9 +73,7 @@ impl Config {
             return Err(bad("The settlement facilitator must use HTTPS"));
         }
         if self.x402_network == "eip155:8453" && facilitator.host_str() == Some("x402.org") {
-            return Err(bad(
-                "The x402.org facilitator is for testnet, not Base mainnet",
-            ));
+            return Err(bad("The x402.org facilitator is for testnet, not Base mainnet"));
         }
         Ok(())
     }
@@ -87,19 +82,13 @@ impl Config {
     }
 }
 pub fn address(state: &AppState, network: &str) -> Option<String> {
-    let raw = state
-        .settings
-        .get("machine_payments_deposit_address")
-        .unwrap_or(json!({}));
+    let raw = state.settings.get("machine_payments_deposit_address").unwrap_or(json!({}));
     let map = if let Some(raw) = raw.as_str() {
         serde_json::from_str::<Value>(raw).unwrap_or_else(|_| json!({"tempo":raw}))
     } else {
         raw
     };
-    map[network]
-        .as_str()
-        .filter(|value| valid_address(value))
-        .map(str::to_owned)
+    map[network].as_str().filter(|value| valid_address(value)).map(str::to_owned)
 }
 pub fn valid_address(value: &str) -> bool {
     value.len() == 42
@@ -108,10 +97,7 @@ pub fn valid_address(value: &str) -> bool {
         && value[2..].bytes().any(|c| c != b'0')
 }
 pub fn secret(state: &AppState) -> Option<String> {
-    state
-        .settings
-        .get_str("machine_payments_secret")
-        .filter(|secret| secret.len() >= 32)
+    state.settings.get_str("machine_payments_secret").filter(|secret| secret.len() >= 32)
 }
 pub fn realm(state: &AppState) -> Result<String> {
     let url = reqwest::Url::parse(&state.site_url()).map_err(|_| bad("Invalid site URL"))?;

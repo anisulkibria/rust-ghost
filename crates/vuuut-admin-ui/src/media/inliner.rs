@@ -47,11 +47,8 @@ pub(crate) async fn inline_remote_media(
         let mut new_html = html.clone();
         let mut new_lexical = lexical.clone();
         let mut touched = false;
-        let sources: Vec<String> = [html.as_deref(), lexical.as_deref()]
-            .into_iter()
-            .flatten()
-            .flat_map(remote_image_urls)
-            .collect();
+        let sources: Vec<String> =
+            [html.as_deref(), lexical.as_deref()].into_iter().flatten().flat_map(remote_image_urls).collect();
         for url in sources {
             if !domains.iter().any(|domain| url_host_matches(&url, domain)) {
                 continue;
@@ -81,9 +78,8 @@ pub(crate) async fn inline_remote_media(
                 // form is what appears there.
                 let escaped = url.replace('/', "\\/");
                 if body.contains(&url) || body.contains(&escaped) {
-                    *body = vuuut_db::types::Text(
-                        body.replace(&url, &local).replace(&escaped, &local.replace('/', "\\/")),
-                    );
+                    *body =
+                        vuuut_db::types::Text(body.replace(&url, &local).replace(&escaped, &local.replace('/', "\\/")));
                     touched = true;
                 }
             }
@@ -153,11 +149,7 @@ pub(crate) async fn fetch_and_store_image(
     let Some(parsed) = vuuut_api::mentions::fetchable(url) else {
         return Err(vuuut_core::VuuutError::BadRequest("not a fetchable URL".into()));
     };
-    let response = client
-        .get(parsed)
-        .send()
-        .await
-        .map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?;
+    let response = client.get(parsed).send().await.map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?;
     if !response.status().is_success() {
         return Err(vuuut_core::VuuutError::BadRequest(format!("returned {}", response.status())));
     }
@@ -214,12 +206,5 @@ pub(crate) async fn fetch_and_store_image(
     let local = format!("/content/images/{year}/{month}/{name}");
     // Through the storage adapter, so an S3-backed install gets the same
     // treatment as a local one.
-    vuuut_api::storage::publish_upload(
-        state,
-        &format!("{year}/{month}/{name}"),
-        &content_type,
-        &bytes,
-        local,
-    )
-    .await
+    vuuut_api::storage::publish_upload(state, &format!("{year}/{month}/{name}"), &content_type, &bytes, local).await
 }

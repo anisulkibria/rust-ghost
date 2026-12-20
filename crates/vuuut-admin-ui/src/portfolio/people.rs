@@ -16,7 +16,11 @@ fn photo_from(pairs: &[(String, String)], name: &str) -> Vec<(String, String)> {
 // team
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn team_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn team_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -49,7 +53,11 @@ pub(crate) async fn team_page(State(state): State<AppState>, headers: HeaderMap,
     .into_response()
 }
 
-pub(crate) async fn team_member_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn team_member_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -57,12 +65,19 @@ pub(crate) async fn team_member_new(State(state): State<AppState>, headers: Head
     member_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn team_member_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn team_member_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(m) = repo::find_member(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That person could not be found.") };
+    let Some(m) = repo::find_member(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That person could not be found.");
+    };
     member_editor(&state, &actor, Some(m), &q).await
 }
 
@@ -70,10 +85,28 @@ pub(crate) async fn team_member_edit(State(state): State<AppState>, headers: Hea
 /// photo arrives as `image`, as from the media box.
 const PROFILE: [&str; 9] = ["name", "role", "email", "", "bio", "image", "", "links", "slug"];
 
-async fn member_editor(state: &AppState, actor: &Actor, m: Option<repo::Member>, q: &HashMap<String, String>) -> Response {
-    let here = match &m { Some(x) => format!("{TEAM}{}/", x.id), None => format!("{TEAM}new/") };
-    let profile = crate::people::profile_card(state, "portfolio", m.as_ref().map(|x| x.id.as_str()), &here, q.get("person").map(String::as_str)).await;
-    let action = match &m { Some(x) => format!("{TEAM}{}/", esc(&x.id)), None => format!("{TEAM}new/") };
+async fn member_editor(
+    state: &AppState,
+    actor: &Actor,
+    m: Option<repo::Member>,
+    q: &HashMap<String, String>,
+) -> Response {
+    let here = match &m {
+        Some(x) => format!("{TEAM}{}/", x.id),
+        None => format!("{TEAM}new/"),
+    };
+    let profile = crate::people::profile_card(
+        state,
+        "portfolio",
+        m.as_ref().map(|x| x.id.as_str()),
+        &here,
+        q.get("person").map(String::as_str),
+    )
+    .await;
+    let action = match &m {
+        Some(x) => format!("{TEAM}{}/", esc(&x.id)),
+        None => format!("{TEAM}new/"),
+    };
     let heading = m.as_ref().map(|x| x.name.clone()).unwrap_or_else(|| "Add a person".into());
     let body = format!(
         r#"<style>html {{ font-size: 62.5%; }}</style>
@@ -91,10 +124,15 @@ async fn member_editor(state: &AppState, actor: &Actor, m: Option<repo::Member>,
             field("sort_order", "Order", &m.as_ref().map(|x| x.sort_order).unwrap_or(0).to_string(), "number", r#" min="0" max="9999""#)), "pf-status"),
         delbtn = if m.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pf-delete">{} Remove</button></div></section>"#, svg("delete")) } else { String::new() },
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
-pub(crate) async fn team_member_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn team_member_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -121,7 +159,12 @@ pub(crate) async fn team_member_create(State(state): State<AppState>, headers: H
     }
 }
 
-pub(crate) async fn team_member_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn team_member_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -143,7 +186,11 @@ pub(crate) async fn team_member_save(State(state): State<AppState>, headers: Hea
     }
 }
 
-pub(crate) async fn team_member_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn team_member_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

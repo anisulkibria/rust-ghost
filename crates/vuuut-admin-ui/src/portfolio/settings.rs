@@ -10,25 +10,46 @@ use vuuut_core::portfolio as p;
 const SETTINGS: &str = "/vuuut/portfolio/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
     format!(
         r#"<div class="row" style="align-items:center"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div><div class="trailing dr-control">{control}</div></div>"#,
-        ic = svg(icon), title = esc(title), detail = esc(detail),
+        ic = svg(icon),
+        title = esc(title),
+        detail = esc(detail),
     )
 }
 
-pub(crate) async fn portfolio_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn portfolio_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = portfolio_settings(&state);
     let raw = |k: &str| state.settings.get_str(k).unwrap_or_default().trim_matches('"').to_string();
-    let socials: String = p::SOCIALS.iter().map(|(k, l)| field(&format!("social_{k}"), l, s.socials.iter().find(|(x, _)| x == k).map(|(_, u)| u.as_str()).unwrap_or(""), "url", r#" maxlength="500""#)).collect();
-    let cur: Vec<(String, String)> = vuuut_core::directory::CURRENCIES.iter().map(|c| (c.to_string(), c.to_string())).collect();
+    let socials: String = p::SOCIALS
+        .iter()
+        .map(|(k, l)| {
+            field(
+                &format!("social_{k}"),
+                l,
+                s.socials.iter().find(|(x, _)| x == k).map(|(_, u)| u.as_str()).unwrap_or(""),
+                "url",
+                r#" maxlength="500""#,
+            )
+        })
+        .collect();
+    let cur: Vec<(String, String)> =
+        vuuut_core::directory::CURRENCIES.iter().map(|c| (c.to_string(), c.to_string())).collect();
     page_for_role(
         actor.role,
         "Portfolio settings",
@@ -99,15 +120,27 @@ pub(crate) async fn portfolio_settings_page(State(state): State<AppState>, heade
     .into_response()
 }
 
-pub(crate) async fn portfolio_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn portfolio_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let get = |k: &str| form.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or("");
     let flag = |k: &str| get(k) == "1";
     let current = portfolio_settings(&state);
-    let Some(paths) = p::Paths::new(if form.iter().any(|(n, _)| n == p::SETTING_BASE_PATH) { get(p::SETTING_BASE_PATH) } else { &current.paths.base }) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) = p::Paths::new(if form.iter().any(|(n, _)| n == p::SETTING_BASE_PATH) {
+        get(p::SETTING_BASE_PATH)
+    } else {
+        &current.paths.base
+    }) else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
@@ -121,10 +154,17 @@ pub(crate) async fn portfolio_settings_save(State(state): State<AppState>, heade
         }
     }
     let portrait = form.iter().find(|(k, _)| k == "image").map(|(_, v)| v.as_str()).unwrap_or("");
-    let Some(portrait) = vuuut_core::directory::safe_image(portrait) else { return flash_to(SETTINGS, "error", "The portrait must be an upload or an https:// address.") };
+    let Some(portrait) = vuuut_core::directory::safe_image(portrait) else {
+        return flash_to(SETTINGS, "error", "The portrait must be an upload or an https:// address.");
+    };
     let resume = clean(get(p::SETTING_RESUME_URL), 500);
-    let resume = if resume.is_empty() { resume } else {
-        match vuuut_core::directory::safe_url(&resume).filter(|u| !u.is_empty()).or_else(|| (resume.starts_with("/content/") && !resume.contains("..") && !resume.contains(['"', '<', '>', ' '])).then(|| resume.clone())) {
+    let resume = if resume.is_empty() {
+        resume
+    } else {
+        match vuuut_core::directory::safe_url(&resume).filter(|u| !u.is_empty()).or_else(|| {
+            (resume.starts_with("/content/") && !resume.contains("..") && !resume.contains(['"', '<', '>', ' ']))
+                .then(|| resume.clone())
+        }) {
             Some(u) => u,
             None => return flash_to(SETTINGS, "error", "The résumé address must start with https:// or /content/."),
         }
@@ -133,9 +173,16 @@ pub(crate) async fn portfolio_settings_save(State(state): State<AppState>, heade
         Ok(v) => v,
         Err(m) => return flash_to(SETTINGS, "error", &m),
     };
-    let founded = get(p::SETTING_FOUNDED).trim().parse::<i64>().ok().filter(|y| (1800..=2200).contains(y)).map(|y| y.to_string()).unwrap_or_default();
+    let founded = get(p::SETTING_FOUNDED)
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .filter(|y| (1800..=2200).contains(y))
+        .map(|y| y.to_string())
+        .unwrap_or_default();
     let currency = get(p::SETTING_CURRENCY).trim().to_uppercase();
-    let budgets: Vec<String> = get(p::SETTING_BUDGETS).lines().map(|l| clean(l, 60)).filter(|l| !l.is_empty()).take(12).collect();
+    let budgets: Vec<String> =
+        get(p::SETTING_BUDGETS).lines().map(|l| clean(l, 60)).filter(|l| !l.is_empty()).take(12).collect();
     let writes = [
         (p::SETTING_ENABLED, serde_json::json!(flag(p::SETTING_ENABLED))),
         (p::SETTING_MODE, serde_json::json!(p::Mode::from_key(get(p::SETTING_MODE)).key())),
@@ -148,13 +195,26 @@ pub(crate) async fn portfolio_settings_save(State(state): State<AppState>, heade
         (p::SETTING_PORTRAIT, serde_json::json!(portrait)),
         (p::SETTING_LOCATION, serde_json::json!(clean(get(p::SETTING_LOCATION), 120))),
         (p::SETTING_FOUNDED, serde_json::json!(founded)),
-        (p::SETTING_CURRENCY, serde_json::json!(if vuuut_core::directory::CURRENCIES.contains(&currency.as_str()) { currency } else { "USD".into() })),
+        (
+            p::SETTING_CURRENCY,
+            serde_json::json!(if vuuut_core::directory::CURRENCIES.contains(&currency.as_str()) {
+                currency
+            } else {
+                "USD".into()
+            }),
+        ),
         (p::SETTING_EMAIL, serde_json::json!(email)),
-        (p::SETTING_PHONE, serde_json::json!(vuuut_core::directory::clean_phone(get(p::SETTING_PHONE)).unwrap_or_default())),
+        (
+            p::SETTING_PHONE,
+            serde_json::json!(vuuut_core::directory::clean_phone(get(p::SETTING_PHONE)).unwrap_or_default()),
+        ),
         (p::SETTING_RESUME_URL, serde_json::json!(resume)),
         (p::SETTING_AVAILABILITY, serde_json::json!(p::Availability::from_key(get(p::SETTING_AVAILABILITY)).key())),
         (p::SETTING_AVAILABILITY_NOTE, serde_json::json!(clean(get(p::SETTING_AVAILABILITY_NOTE), 160))),
-        (p::SETTING_SOCIALS, serde_json::json!(if socials.is_empty() { String::new() } else { p::socials_json(&socials) })),
+        (
+            p::SETTING_SOCIALS,
+            serde_json::json!(if socials.is_empty() { String::new() } else { p::socials_json(&socials) }),
+        ),
         (p::SETTING_ENQUIRIES, serde_json::json!(flag(p::SETTING_ENQUIRIES))),
         (p::SETTING_NOTIFY_EMAIL, serde_json::json!(notify)),
         (p::SETTING_BUDGETS, serde_json::json!(budgets.join("\n"))),

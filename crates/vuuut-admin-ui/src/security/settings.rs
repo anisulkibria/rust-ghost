@@ -25,10 +25,7 @@ pub async fn settings_page(
         Ok(a) => a,
         Err(r) => return r,
     };
-    let group = crate::SETTINGS_GROUPS
-        .iter()
-        .find(|g| g.slug == "security")
-        .expect("security settings group");
+    let group = crate::SETTINGS_GROUPS.iter().find(|g| g.slug == "security").expect("security settings group");
     let settings = vuuut_api::security_settings::snapshot(&state);
     let spam = vuuut_api::security_settings::spam_snapshot(&state);
     let https = state.site_url().starts_with("https://");
@@ -71,10 +68,7 @@ pub async fn settings_page(
     let sending_note = if sending.is_empty() {
         "Admin responses carry no security headers.".to_string()
     } else {
-        format!(
-            "Admin responses are carrying: {}.",
-            sending.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", "),
-        )
+        format!("Admin responses are carrying: {}.", sending.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", "),)
     };
 
     page_for_role(
@@ -302,11 +296,7 @@ pub async fn settings_save(
     ] {
         let posted_value = posted.get(key).map(String::as_str).unwrap_or("");
         let reduced = rules::choice(&serde_json::json!({ key: posted_value }), key, offered, default);
-        ok &= state
-            .settings
-            .set(&state.db, key, &serde_json::json!(reduced.to_string()))
-            .await
-            .is_ok();
+        ok &= state.settings.set(&state.db, key, &serde_json::json!(reduced.to_string())).await.is_ok();
     }
 
     // The spam and firewall switches. Same shape as the `security_*` ones and
@@ -334,20 +324,12 @@ pub async fn settings_save(
     let agents = vuuut_core::firewall::parse_user_agents(
         posted.get("spam_blocked_user_agents").map(String::as_str).unwrap_or(""),
     );
-    ok &= state
-        .settings
-        .set(&state.db, "spam_blocked_user_agents", &serde_json::json!(agents.join("\n")))
-        .await
-        .is_ok();
+    ok &=
+        state.settings.set(&state.db, "spam_blocked_user_agents", &serde_json::json!(agents.join("\n"))).await.is_ok();
 
     let policy = posted.get("security_admin_referrer_policy").map(String::as_str).unwrap_or("");
-    let policy =
-        rules::admin_referrer_policy(&serde_json::json!({ "security_admin_referrer_policy": policy }));
-    ok &= state
-        .settings
-        .set(&state.db, "security_admin_referrer_policy", &serde_json::json!(policy))
-        .await
-        .is_ok();
+    let policy = rules::admin_referrer_policy(&serde_json::json!({ "security_admin_referrer_policy": policy }));
+    ok &= state.settings.set(&state.db, "security_admin_referrer_policy", &serde_json::json!(policy)).await.is_ok();
 
     if ok {
         crate::settings_flash("security", "ok", "Security settings saved.")

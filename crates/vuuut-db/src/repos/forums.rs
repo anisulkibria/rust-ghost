@@ -81,22 +81,46 @@ topic_count, post_count, last_topic_id, last_post_id, last_member_id, last_post_
 
 /// The whole tree, in display order.
 pub async fn all_forums(pool: &Db) -> Vec<Forum> {
-    sqlx::query_as::<_, Forum>(&format!("SELECT {FORUM_COLS} FROM forum_forums ORDER BY position, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Forum>(&format!("SELECT {FORUM_COLS} FROM forum_forums ORDER BY position, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_forum(pool: &Db, id: &str) -> Option<Forum> {
-    sqlx::query_as::<_, Forum>(&format!("SELECT {FORUM_COLS} FROM forum_forums WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Forum>(&format!("SELECT {FORUM_COLS} FROM forum_forums WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn forum_by_slug(pool: &Db, slug: &str) -> Option<Forum> {
-    sqlx::query_as::<_, Forum>(&format!("SELECT {FORUM_COLS} FROM forum_forums WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Forum>(&format!("SELECT {FORUM_COLS} FROM forum_forums WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 async fn unique_forum_slug(pool: &Db, wanted: &str, except: &str) -> String {
-    let base = if wanted.is_empty() { "forum".to_string() } else if vuuut_core::forums::RESERVED_SLUGS.contains(&wanted) { format!("{wanted}-forum") } else { wanted.to_string() };
+    let base = if wanted.is_empty() {
+        "forum".to_string()
+    } else if vuuut_core::forums::RESERVED_SLUGS.contains(&wanted) {
+        format!("{wanted}-forum")
+    } else {
+        wanted.to_string()
+    };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM forum_forums WHERE slug = ? AND id <> ?").bind(&candidate).bind(except).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM forum_forums WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -112,7 +136,15 @@ pub async fn save_forum(pool: &Db, id: Option<&str>, f: &ForumInput, parent: Opt
         Some(id) => id.to_string(),
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO forum_forums (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(ids::new_id()).bind(&f.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+            sqlx::query("INSERT INTO forum_forums (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)")
+                .bind(&id)
+                .bind(ids::new_id())
+                .bind(&f.name)
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             id
         }
     };
@@ -126,21 +158,38 @@ pub async fn save_forum(pool: &Db, id: Option<&str>, f: &ForumInput, parent: Opt
 }
 
 pub async fn set_forum_position(pool: &Db, id: &str, position: i64) -> Result<()> {
-    sqlx::query("UPDATE forum_forums SET position = ? WHERE id = ?").bind(position).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_forums SET position = ? WHERE id = ?")
+        .bind(position)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn child_count(pool: &Db, id: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_forums WHERE parent_id = ?").bind(id).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_forums WHERE parent_id = ?")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 /// Delete a forum (or an empty category) with every topic in it.
 pub async fn delete_forum(pool: &Db, id: &str) -> Result<()> {
-    let topics: Vec<String> = sqlx::query_scalar("SELECT id FROM forum_topics WHERE forum_id = ?").bind(id).fetch_all(pool).await.map_err(dberr)?;
+    let topics: Vec<String> = sqlx::query_scalar("SELECT id FROM forum_topics WHERE forum_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     for t in &topics {
         delete_topic(pool, t).await?;
     }
-    sqlx::query("DELETE FROM forum_subscriptions WHERE target_kind = 'forum' AND target_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM forum_subscriptions WHERE target_kind = 'forum' AND target_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM forum_forums WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -209,11 +258,21 @@ impl Topic {
 const TOPIC_COLS: &str = "id, forum_id, member_id, title, slug, tags, status, sticky, locked, solved_post_id, view_count, reply_count, like_count, last_number, first_post_id, last_post_id, last_member_id, last_post_at, created_at";
 
 pub async fn find_topic(pool: &Db, id: &str) -> Option<Topic> {
-    sqlx::query_as::<_, Topic>(&format!("SELECT {TOPIC_COLS} FROM forum_topics WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Topic>(&format!("SELECT {TOPIC_COLS} FROM forum_topics WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn topic_by_slug(pool: &Db, slug: &str) -> Option<Topic> {
-    sqlx::query_as::<_, Topic>(&format!("SELECT {TOPIC_COLS} FROM forum_topics WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Topic>(&format!("SELECT {TOPIC_COLS} FROM forum_topics WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn topics_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Topic> {
@@ -232,11 +291,23 @@ pub async fn topics_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Topic> 
 }
 
 async fn unique_topic_slug(pool: &Db, title: &str, except: &str) -> String {
-    let wanted: String = vuuut_core::directory::slugify(title).chars().take(70).collect::<String>().trim_matches('-').to_string();
-    let base = if wanted.is_empty() { "topic".to_string() } else if vuuut_core::forums::RESERVED_SLUGS.contains(&wanted.as_str()) { format!("{wanted}-topic") } else { wanted };
+    let wanted: String =
+        vuuut_core::directory::slugify(title).chars().take(70).collect::<String>().trim_matches('-').to_string();
+    let base = if wanted.is_empty() {
+        "topic".to_string()
+    } else if vuuut_core::forums::RESERVED_SLUGS.contains(&wanted.as_str()) {
+        format!("{wanted}-topic")
+    } else {
+        wanted
+    };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM forum_topics WHERE slug = ? AND id <> ?").bind(&candidate).bind(except).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM forum_topics WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -263,8 +334,17 @@ pub async fn create_topic(pool: &Db, n: &NewTopic<'_>) -> Result<(Topic, Post)> 
     sqlx::query("INSERT INTO forum_topics (id, forum_id, member_id, title, slug, tags, status, last_member_id, last_post_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
         .bind(&id).bind(n.forum_id).bind(n.member_id).bind(n.title).bind(&slug).bind(tags_to_db(n.tags)).bind(n.status).bind(n.member_id).bind(&now).bind(&now).bind(&now)
         .execute(pool).await.map_err(dberr)?;
-    let post = create_post(pool, &NewPost { topic_id: &id, member_id: n.member_id, body: n.body, reply_to: None, status: n.status }).await?;
-    sqlx::query("UPDATE forum_topics SET first_post_id = ? WHERE id = ?").bind(&post.id).bind(&id).execute(pool).await.map_err(dberr)?;
+    let post = create_post(
+        pool,
+        &NewPost { topic_id: &id, member_id: n.member_id, body: n.body, reply_to: None, status: n.status },
+    )
+    .await?;
+    sqlx::query("UPDATE forum_topics SET first_post_id = ? WHERE id = ?")
+        .bind(&post.id)
+        .bind(&id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recount_topic(pool, &id).await;
     Ok((find_topic(pool, &id).await.unwrap_or_default(), post))
 }
@@ -347,11 +427,17 @@ fn topic_where(q: &TopicQuery<'_>) -> Option<(String, Vec<String>)> {
         wh.push("t.reply_count = 0".into());
     }
     if let Some(m) = q.unread_for {
-        wh.push("t.id IN (SELECT r.topic_id FROM forum_reads r WHERE r.member_id = ? AND r.last_number < t.last_number)".into());
+        wh.push(
+            "t.id IN (SELECT r.topic_id FROM forum_reads r WHERE r.member_id = ? AND r.last_number < t.last_number)"
+                .into(),
+        );
         binds.push(m.into());
     }
     if let Some(m) = q.watched_by {
-        wh.push("t.id IN (SELECT s.target_id FROM forum_subscriptions s WHERE s.member_id = ? AND s.target_kind = 'topic')".into());
+        wh.push(
+            "t.id IN (SELECT s.target_id FROM forum_subscriptions s WHERE s.member_id = ? AND s.target_kind = 'topic')"
+                .into(),
+        );
         binds.push(m.into());
     }
     match q.announcements {
@@ -389,23 +475,44 @@ pub async fn topics(pool: &Db, q: &TopicQuery<'_>) -> (Vec<Topic>, i64) {
     for b in &binds {
         qq = qq.bind(b.clone());
     }
-    let rows = qq.bind(if q.limit > 0 { q.limit } else { 20 }).bind(q.offset.max(0)).fetch_all(pool).await.unwrap_or_default();
+    let rows =
+        qq.bind(if q.limit > 0 { q.limit } else { 20 }).bind(q.offset.max(0)).fetch_all(pool).await.unwrap_or_default();
     (rows, total)
 }
 
 pub async fn set_topic_flags(pool: &Db, id: &str, sticky: i64, locked: bool) -> Result<()> {
-    sqlx::query("UPDATE forum_topics SET sticky = ?, locked = ?, updated_at = ? WHERE id = ?").bind(sticky.clamp(0, 2)).bind(i64::from(locked)).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_topics SET sticky = ?, locked = ?, updated_at = ? WHERE id = ?")
+        .bind(sticky.clamp(0, 2))
+        .bind(i64::from(locked))
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn edit_topic(pool: &Db, id: &str, title: &str, tags: &[String]) -> Result<()> {
-    sqlx::query("UPDATE forum_topics SET title = ?, tags = ?, updated_at = ? WHERE id = ?").bind(title).bind(tags_to_db(tags)).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_topics SET title = ?, tags = ?, updated_at = ? WHERE id = ?")
+        .bind(title)
+        .bind(tags_to_db(tags))
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn move_topic(pool: &Db, id: &str, forum_id: &str) -> Result<()> {
     let old = find_topic(pool, id).await;
-    sqlx::query("UPDATE forum_topics SET forum_id = ?, updated_at = ? WHERE id = ?").bind(forum_id).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_topics SET forum_id = ?, updated_at = ? WHERE id = ?")
+        .bind(forum_id)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     if let Some(o) = old {
         recount_forum(pool, &o.forum_id).await;
     }
@@ -416,15 +523,32 @@ pub async fn move_topic(pool: &Db, id: &str, forum_id: &str) -> Result<()> {
 /// Publish, hold or hide a topic; its opening post follows.
 pub async fn set_topic_status(pool: &Db, id: &str, status: &str) -> Result<()> {
     let now = dates::now_db();
-    sqlx::query("UPDATE forum_topics SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE forum_posts SET status = ?, updated_at = ? WHERE topic_id = ? AND number = 1").bind(status).bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_topics SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(&now)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE forum_posts SET status = ?, updated_at = ? WHERE topic_id = ? AND number = 1")
+        .bind(status)
+        .bind(&now)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recount_topic(pool, id).await;
     Ok(())
 }
 
 pub async fn set_solved(pool: &Db, topic_id: &str, post_id: Option<&str>) -> Result<()> {
     let before = find_topic(pool, topic_id).await.and_then(|t| t.solved_post_id);
-    sqlx::query("UPDATE forum_topics SET solved_post_id = ? WHERE id = ?").bind(post_id).bind(topic_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_topics SET solved_post_id = ? WHERE id = ?")
+        .bind(post_id)
+        .bind(topic_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     for p in before.iter().map(String::as_str).chain(post_id) {
         if let Some(post) = find_post(pool, p).await {
             recount_profile(pool, &post.member_id).await;
@@ -434,15 +558,24 @@ pub async fn set_solved(pool: &Db, topic_id: &str, post_id: Option<&str>) -> Res
 }
 
 pub async fn add_view(pool: &Db, id: &str) {
-    let _ = sqlx::query("UPDATE forum_topics SET view_count = view_count + 1 WHERE id = ?").bind(id).execute(pool).await;
+    let _ =
+        sqlx::query("UPDATE forum_topics SET view_count = view_count + 1 WHERE id = ?").bind(id).execute(pool).await;
 }
 
 /// A topic with every post, like, bookmark, read, watch, report and
 /// notification that belongs to it.
 pub async fn delete_topic(pool: &Db, id: &str) -> Result<()> {
     let topic = find_topic(pool, id).await;
-    let posts: Vec<String> = sqlx::query_scalar("SELECT id FROM forum_posts WHERE topic_id = ?").bind(id).fetch_all(pool).await.map_err(dberr)?;
-    let authors: Vec<String> = sqlx::query_scalar("SELECT DISTINCT member_id FROM forum_posts WHERE topic_id = ?").bind(id).fetch_all(pool).await.map_err(dberr)?;
+    let posts: Vec<String> = sqlx::query_scalar("SELECT id FROM forum_posts WHERE topic_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
+    let authors: Vec<String> = sqlx::query_scalar("SELECT DISTINCT member_id FROM forum_posts WHERE topic_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     for chunk in posts.chunks(200) {
         for (table, filter) in [
             ("network_likes", "app = 'forums' AND post_id"),
@@ -490,7 +623,14 @@ pub async fn recount_topic(pool: &Db, topic_id: &str) {
     let last: Option<(String, String, String)> = sqlx::query_as("SELECT id, member_id, created_at FROM forum_posts WHERE topic_id = ? AND status = 'published' ORDER BY number DESC LIMIT 1")
         .bind(topic_id).fetch_optional(pool).await.ok().flatten();
     if let Some((p, m, at)) = last {
-        let _ = sqlx::query("UPDATE forum_topics SET last_post_id = ?, last_member_id = ?, last_post_at = ? WHERE id = ?").bind(p).bind(m).bind(at).bind(topic_id).execute(pool).await;
+        let _ =
+            sqlx::query("UPDATE forum_topics SET last_post_id = ?, last_member_id = ?, last_post_at = ? WHERE id = ?")
+                .bind(p)
+                .bind(m)
+                .bind(at)
+                .bind(topic_id)
+                .execute(pool)
+                .await;
     }
     if let Some(t) = find_topic(pool, topic_id).await {
         recount_forum(pool, &t.forum_id).await;
@@ -539,7 +679,13 @@ pub struct NewPost<'a> {
 pub async fn create_post(pool: &Db, n: &NewPost<'_>) -> Result<Post> {
     let id = ids::new_id();
     let now = dates::now_db();
-    let number: i64 = sqlx::query_scalar::<_, i64>("SELECT COALESCE(MAX(number), 0) FROM forum_posts WHERE topic_id = ?").bind(n.topic_id).fetch_one(pool).await.unwrap_or(0) + 1;
+    let number: i64 =
+        sqlx::query_scalar::<_, i64>("SELECT COALESCE(MAX(number), 0) FROM forum_posts WHERE topic_id = ?")
+            .bind(n.topic_id)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0)
+            + 1;
     sqlx::query("INSERT INTO forum_posts (id, topic_id, member_id, number, reply_to_id, body, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
         .bind(&id).bind(n.topic_id).bind(n.member_id).bind(number).bind(n.reply_to).bind(n.body).bind(n.status).bind(&now).bind(&now)
         .execute(pool).await.map_err(dberr)?;
@@ -552,7 +698,12 @@ pub async fn create_post(pool: &Db, n: &NewPost<'_>) -> Result<Post> {
 }
 
 pub async fn find_post(pool: &Db, id: &str) -> Option<Post> {
-    sqlx::query_as::<_, Post>(&format!("SELECT {POST_COLS} FROM forum_posts WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Post>(&format!("SELECT {POST_COLS} FROM forum_posts WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn posts_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Post> {
@@ -573,8 +724,19 @@ pub async fn posts_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Post> {
 /// The posts of a topic a reader sees: published, plus `viewer`'s own
 /// held ones, or everything when `all` (moderators). Returns the page and
 /// the total.
-pub async fn topic_posts(pool: &Db, topic_id: &str, viewer: Option<&str>, all: bool, limit: i64, offset: i64) -> (Vec<Post>, i64) {
-    let (filter, bind_viewer) = if all { ("topic_id = ?", false) } else { ("topic_id = ? AND (status = 'published' OR (status = 'pending' AND member_id = ?))", true) };
+pub async fn topic_posts(
+    pool: &Db,
+    topic_id: &str,
+    viewer: Option<&str>,
+    all: bool,
+    limit: i64,
+    offset: i64,
+) -> (Vec<Post>, i64) {
+    let (filter, bind_viewer) = if all {
+        ("topic_id = ?", false)
+    } else {
+        ("topic_id = ? AND (status = 'published' OR (status = 'pending' AND member_id = ?))", true)
+    };
     let c_sql = format!("SELECT COUNT(*) FROM forum_posts WHERE {filter}");
     let mut c = sqlx::query_scalar::<_, i64>(&c_sql).bind(topic_id);
     if bind_viewer {
@@ -597,12 +759,29 @@ pub async fn position_in_topic(pool: &Db, topic_id: &str, number: i64, viewer: O
         "SELECT COUNT(*) FROM forum_posts WHERE topic_id = ? AND number <= ? AND (status = 'published' OR (status = 'pending' AND member_id = ? AND ? <> ''))"
     };
     let v = viewer.unwrap_or("");
-    sqlx::query_scalar::<_, i64>(sql).bind(topic_id).bind(number).bind(v).bind(v).fetch_one(pool).await.unwrap_or(1).max(1)
+    sqlx::query_scalar::<_, i64>(sql)
+        .bind(topic_id)
+        .bind(number)
+        .bind(v)
+        .bind(v)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(1)
+        .max(1)
 }
 
 pub async fn edit_post(pool: &Db, id: &str, body: &str) -> Result<()> {
     let now = dates::now_db();
-    sqlx::query("UPDATE forum_posts SET body = ?, edit_count = edit_count + 1, edited_at = ?, updated_at = ? WHERE id = ?").bind(body).bind(&now).bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query(
+        "UPDATE forum_posts SET body = ?, edit_count = edit_count + 1, edited_at = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(body)
+    .bind(&now)
+    .bind(&now)
+    .bind(id)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(())
 }
 
@@ -612,7 +791,13 @@ pub async fn set_post_status(pool: &Db, id: &str, status: &str) -> Result<()> {
     if p.number == 1 {
         return set_topic_status(pool, &p.topic_id, status).await;
     }
-    sqlx::query("UPDATE forum_posts SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_posts SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recount_topic(pool, &p.topic_id).await;
     recount_profile(pool, &p.member_id).await;
     Ok(())
@@ -624,12 +809,26 @@ pub async fn delete_post(pool: &Db, id: &str) -> Result<()> {
     if p.number == 1 {
         return delete_topic(pool, &p.topic_id).await;
     }
-    for sql in ["DELETE FROM network_likes WHERE app = 'forums' AND post_id = ?", "DELETE FROM forum_bookmarks WHERE post_id = ?", "DELETE FROM network_reports WHERE app = 'forums' AND target_kind = 'post' AND target_id = ?", "DELETE FROM network_notifications WHERE app = 'forums' AND post_id = ?", "DELETE FROM forum_posts WHERE id = ?"] {
+    for sql in [
+        "DELETE FROM network_likes WHERE app = 'forums' AND post_id = ?",
+        "DELETE FROM forum_bookmarks WHERE post_id = ?",
+        "DELETE FROM network_reports WHERE app = 'forums' AND target_kind = 'post' AND target_id = ?",
+        "DELETE FROM network_notifications WHERE app = 'forums' AND post_id = ?",
+        "DELETE FROM forum_posts WHERE id = ?",
+    ] {
         sqlx::query(sql).bind(id).execute(pool).await.map_err(dberr)?;
     }
-    sqlx::query("UPDATE forum_posts SET reply_to_id = NULL WHERE reply_to_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_posts SET reply_to_id = NULL WHERE reply_to_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     if find_topic(pool, &p.topic_id).await.and_then(|t| t.solved_post_id).as_deref() == Some(id) {
-        sqlx::query("UPDATE forum_topics SET solved_post_id = NULL WHERE id = ?").bind(&p.topic_id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE forum_topics SET solved_post_id = NULL WHERE id = ?")
+            .bind(&p.topic_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     recount_topic(pool, &p.topic_id).await;
     recount_profile(pool, &p.member_id).await;
@@ -672,11 +871,26 @@ pub async fn search_posts(pool: &Db, term: &str, forum_ids: &[String], limit: i6
     for f in forum_ids {
         q = q.bind(f);
     }
-    (q.bind(like_term(term)).bind(like_term(term)).bind(limit).bind(offset.max(0)).fetch_all(pool).await.unwrap_or_default(), total)
+    (
+        q.bind(like_term(term))
+            .bind(like_term(term))
+            .bind(limit)
+            .bind(offset.max(0))
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default(),
+        total,
+    )
 }
 
 /// Staff list: posts by status, newest first.
-pub async fn admin_posts(pool: &Db, status: Option<&str>, search: Option<&str>, limit: i64, offset: i64) -> (Vec<Post>, i64) {
+pub async fn admin_posts(
+    pool: &Db,
+    status: Option<&str>,
+    search: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> (Vec<Post>, i64) {
     let mut wh: Vec<&str> = Vec::new();
     let mut binds: Vec<String> = Vec::new();
     if let Some(s) = status {
@@ -694,7 +908,8 @@ pub async fn admin_posts(pool: &Db, status: Option<&str>, search: Option<&str>, 
         c = c.bind(b.clone());
     }
     let total = c.fetch_one(pool).await.unwrap_or(0);
-    let q_sql = format!("SELECT {POST_COLS} FROM forum_posts{filter} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
+    let q_sql =
+        format!("SELECT {POST_COLS} FROM forum_posts{filter} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
     let mut q = sqlx::query_as::<_, Post>(&q_sql);
     for b in &binds {
         q = q.bind(b.clone());
@@ -704,16 +919,39 @@ pub async fn admin_posts(pool: &Db, status: Option<&str>, search: Option<&str>, 
 
 /// Published posts by a member, for the new-member moderation rule.
 pub async fn published_count(pool: &Db, member_id: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_posts WHERE member_id = ? AND status = 'published'").bind(member_id).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_posts WHERE member_id = ? AND status = 'published'")
+        .bind(member_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 /// Like or unlike; returns whether it is liked now.
 pub async fn toggle_like(pool: &Db, post_id: &str, member_id: &str) -> Result<bool> {
-    let had = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_likes WHERE app = 'forums' AND post_id = ? AND member_id = ?").bind(post_id).bind(member_id).fetch_one(pool).await.unwrap_or(0) > 0;
+    let had = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM network_likes WHERE app = 'forums' AND post_id = ? AND member_id = ?",
+    )
+    .bind(post_id)
+    .bind(member_id)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0;
     if had {
-        sqlx::query("DELETE FROM network_likes WHERE app = 'forums' AND post_id = ? AND member_id = ?").bind(post_id).bind(member_id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("DELETE FROM network_likes WHERE app = 'forums' AND post_id = ? AND member_id = ?")
+            .bind(post_id)
+            .bind(member_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     } else {
-        sqlx::query("INSERT INTO network_likes (app, post_id, member_id, created_at) VALUES ('forums',?,?,?)").bind(post_id).bind(member_id).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO network_likes (app, post_id, member_id, created_at) VALUES ('forums',?,?,?)")
+            .bind(post_id)
+            .bind(member_id)
+            .bind(dates::now_db())
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     sqlx::query("UPDATE forum_posts SET like_count = (SELECT COUNT(*) FROM network_likes l WHERE l.app = 'forums' AND l.post_id = ?) WHERE id = ?").bind(post_id).bind(post_id).execute(pool).await.map_err(dberr)?;
     if let Some(p) = find_post(pool, post_id).await {
@@ -729,7 +967,10 @@ pub async fn liked(pool: &Db, member_id: &str, post_ids: &[String]) -> HashSet<S
     if post_ids.is_empty() {
         return HashSet::new();
     }
-    let sql = format!("SELECT post_id FROM network_likes WHERE app = 'forums' AND member_id = ? AND post_id IN ({})", marks(post_ids.len()));
+    let sql = format!(
+        "SELECT post_id FROM network_likes WHERE app = 'forums' AND member_id = ? AND post_id IN ({})",
+        marks(post_ids.len())
+    );
     let mut q = sqlx::query_scalar::<_, String>(&sql).bind(member_id);
     for id in post_ids {
         q = q.bind(id);
@@ -739,7 +980,11 @@ pub async fn liked(pool: &Db, member_id: &str, post_ids: &[String]) -> HashSet<S
 
 /// Who replied in a topic (for "also replied" notifications).
 pub async fn participant_ids(pool: &Db, topic_id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT DISTINCT member_id FROM forum_posts WHERE topic_id = ? AND status = 'published'").bind(topic_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT DISTINCT member_id FROM forum_posts WHERE topic_id = ? AND status = 'published'")
+        .bind(topic_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -778,11 +1023,25 @@ impl Profile {
 const PROFILE_COLS: &str = "member_id, handle AS username, display_name, avatar, title, COALESCE(signature, '') AS signature, role, status, email_replies, topic_count, post_count, likes_received, solutions, last_active_at AS last_seen_at, created_at";
 
 pub async fn profile(pool: &Db, member_id: &str) -> Option<Profile> {
-    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'forums' AND member_id = ?")).bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Profile>(&format!(
+        "SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'forums' AND member_id = ?"
+    ))
+    .bind(member_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn profile_by_username(pool: &Db, username: &str) -> Option<Profile> {
-    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'forums' AND handle = ?")).bind(username).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Profile>(&format!(
+        "SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'forums' AND handle = ?"
+    ))
+    .bind(username)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn profiles_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Profile> {
@@ -791,7 +1050,10 @@ pub async fn profiles_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Profi
     ids.sort();
     ids.dedup();
     for chunk in ids.chunks(200) {
-        let sql = format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'forums' AND member_id IN ({})", marks(chunk.len()));
+        let sql = format!(
+            "SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'forums' AND member_id IN ({})",
+            marks(chunk.len())
+        );
         let mut q = sqlx::query_as::<_, Profile>(&sql);
         for id in chunk {
             q = q.bind(*id);
@@ -808,7 +1070,8 @@ pub async fn existing_usernames(pool: &Db, usernames: &[String]) -> HashSet<Stri
     if usernames.is_empty() {
         return HashSet::new();
     }
-    let sql = format!("SELECT handle FROM network_profiles WHERE app = 'forums' AND handle IN ({})", marks(usernames.len()));
+    let sql =
+        format!("SELECT handle FROM network_profiles WHERE app = 'forums' AND handle IN ({})", marks(usernames.len()));
     let mut q = sqlx::query_scalar::<_, String>(&sql);
     for u in usernames {
         q = q.bind(u);
@@ -817,7 +1080,15 @@ pub async fn existing_usernames(pool: &Db, usernames: &[String]) -> HashSet<Stri
 }
 
 pub async fn username_taken(pool: &Db, username: &str, except_member: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_profiles WHERE app = 'forums' AND handle = ? AND member_id <> ?").bind(username).bind(except_member).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM network_profiles WHERE app = 'forums' AND handle = ? AND member_id <> ?",
+    )
+    .bind(username)
+    .bind(except_member)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0
 }
 
 /// A member's forum profile, made on first use with a free username.
@@ -856,17 +1127,36 @@ pub async fn update_profile(pool: &Db, member_id: &str, u: &ProfileUpdate<'_>) -
 }
 
 pub async fn set_profile_status(pool: &Db, member_id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE network_profiles SET status = ?, updated_at = ? WHERE app = 'forums' AND member_id = ?").bind(status).bind(dates::now_db()).bind(member_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE network_profiles SET status = ?, updated_at = ? WHERE app = 'forums' AND member_id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(member_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_profile_role(pool: &Db, member_id: &str, role: &str, title: &str) -> Result<()> {
-    sqlx::query("UPDATE network_profiles SET role = ?, title = ?, updated_at = ? WHERE app = 'forums' AND member_id = ?").bind(role).bind(title).bind(dates::now_db()).bind(member_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query(
+        "UPDATE network_profiles SET role = ?, title = ?, updated_at = ? WHERE app = 'forums' AND member_id = ?",
+    )
+    .bind(role)
+    .bind(title)
+    .bind(dates::now_db())
+    .bind(member_id)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn touch_seen(pool: &Db, member_id: &str) {
-    let _ = sqlx::query("UPDATE network_profiles SET last_active_at = ? WHERE app = 'forums' AND member_id = ?").bind(dates::now_db()).bind(member_id).execute(pool).await;
+    let _ = sqlx::query("UPDATE network_profiles SET last_active_at = ? WHERE app = 'forums' AND member_id = ?")
+        .bind(dates::now_db())
+        .bind(member_id)
+        .execute(pool)
+        .await;
 }
 
 /// A member's counters, recomputed.
@@ -885,16 +1175,21 @@ pub async fn recount_profile(pool: &Db, member_id: &str) {
 
 /// Every counter on the board, recomputed (after a sample load or a big delete).
 pub async fn recount_all(pool: &Db) {
-    let topics: Vec<String> = sqlx::query_scalar("SELECT id FROM forum_topics").fetch_all(pool).await.unwrap_or_default();
+    let topics: Vec<String> =
+        sqlx::query_scalar("SELECT id FROM forum_topics").fetch_all(pool).await.unwrap_or_default();
     for t in &topics {
         let _ = sqlx::query("UPDATE forum_posts SET like_count = (SELECT COUNT(*) FROM network_likes l WHERE l.app = 'forums' AND l.post_id = forum_posts.id) WHERE topic_id = ?").bind(t).execute(pool).await;
         recount_topic(pool, t).await;
     }
-    let forums: Vec<String> = sqlx::query_scalar("SELECT id FROM forum_forums").fetch_all(pool).await.unwrap_or_default();
+    let forums: Vec<String> =
+        sqlx::query_scalar("SELECT id FROM forum_forums").fetch_all(pool).await.unwrap_or_default();
     for f in &forums {
         recount_forum(pool, f).await;
     }
-    let people: Vec<String> = sqlx::query_scalar("SELECT member_id FROM network_profiles WHERE app = 'forums'").fetch_all(pool).await.unwrap_or_default();
+    let people: Vec<String> = sqlx::query_scalar("SELECT member_id FROM network_profiles WHERE app = 'forums'")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     for p in &people {
         recount_profile(pool, p).await;
     }
@@ -948,7 +1243,10 @@ pub async fn profiles(pool: &Db, b: &Browse<'_>) -> (Vec<Profile>, i64) {
     for v in &binds {
         q = q.bind(v.clone());
     }
-    (q.bind(if b.limit > 0 { b.limit } else { 30 }).bind(b.offset.max(0)).fetch_all(pool).await.unwrap_or_default(), total)
+    (
+        q.bind(if b.limit > 0 { b.limit } else { 30 }).bind(b.offset.max(0)).fetch_all(pool).await.unwrap_or_default(),
+        total,
+    )
 }
 
 /// People seen since `since`, most recent first.
@@ -962,7 +1260,10 @@ pub async fn member_contacts(pool: &Db, ids: &[String]) -> HashMap<String, (Stri
     if ids.is_empty() {
         return HashMap::new();
     }
-    let sql = format!("SELECT id, email, COALESCE(name, '') FROM members WHERE id IN ({}) AND email_disabled = 0", marks(ids.len()));
+    let sql = format!(
+        "SELECT id, email, COALESCE(name, '') FROM members WHERE id IN ({}) AND email_disabled = 0",
+        marks(ids.len())
+    );
     let mut q = sqlx::query_as::<_, (String, String, String)>(&sql);
     for id in ids {
         q = q.bind(id);
@@ -972,7 +1273,12 @@ pub async fn member_contacts(pool: &Db, ids: &[String]) -> HashMap<String, (Stri
 
 /// A member's status (`free`, `paid`, `comped`), for access checks.
 pub async fn member_status(pool: &Db, member_id: &str) -> Option<String> {
-    sqlx::query_scalar("SELECT status FROM members WHERE id = ?").bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_scalar("SELECT status FROM members WHERE id = ?")
+        .bind(member_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn member_id_by_email(pool: &Db, email: &str) -> Option<String> {
@@ -986,11 +1292,34 @@ pub async fn member_id_by_email(pool: &Db, email: &str) -> Option<String> {
 /// Remember that `member` has seen a topic up to post `number`.
 pub async fn mark_read(pool: &Db, member_id: &str, topic_id: &str, number: i64) {
     let now = dates::now_db();
-    let current: Option<i64> = sqlx::query_scalar("SELECT last_number FROM forum_reads WHERE member_id = ? AND topic_id = ?").bind(member_id).bind(topic_id).fetch_optional(pool).await.ok().flatten();
+    let current: Option<i64> =
+        sqlx::query_scalar("SELECT last_number FROM forum_reads WHERE member_id = ? AND topic_id = ?")
+            .bind(member_id)
+            .bind(topic_id)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
     let _ = match current {
         Some(n) if n >= number => return,
-        Some(_) => sqlx::query("UPDATE forum_reads SET last_number = ?, updated_at = ? WHERE member_id = ? AND topic_id = ?").bind(number).bind(&now).bind(member_id).bind(topic_id).execute(pool).await,
-        None => sqlx::query("INSERT INTO forum_reads (member_id, topic_id, last_number, updated_at) VALUES (?,?,?,?)").bind(member_id).bind(topic_id).bind(number).bind(&now).execute(pool).await,
+        Some(_) => {
+            sqlx::query("UPDATE forum_reads SET last_number = ?, updated_at = ? WHERE member_id = ? AND topic_id = ?")
+                .bind(number)
+                .bind(&now)
+                .bind(member_id)
+                .bind(topic_id)
+                .execute(pool)
+                .await
+        }
+        None => {
+            sqlx::query("INSERT INTO forum_reads (member_id, topic_id, last_number, updated_at) VALUES (?,?,?,?)")
+                .bind(member_id)
+                .bind(topic_id)
+                .bind(number)
+                .bind(&now)
+                .execute(pool)
+                .await
+        }
     };
 }
 
@@ -999,7 +1328,10 @@ pub async fn reads(pool: &Db, member_id: &str, topic_ids: &[String]) -> HashMap<
     if topic_ids.is_empty() {
         return HashMap::new();
     }
-    let sql = format!("SELECT topic_id, last_number FROM forum_reads WHERE member_id = ? AND topic_id IN ({})", marks(topic_ids.len()));
+    let sql = format!(
+        "SELECT topic_id, last_number FROM forum_reads WHERE member_id = ? AND topic_id IN ({})",
+        marks(topic_ids.len())
+    );
     let mut q = sqlx::query_as::<_, (String, i64)>(&sql).bind(member_id);
     for t in topic_ids {
         q = q.bind(t);
@@ -1023,33 +1355,77 @@ pub async fn mark_all_read(pool: &Db, member_id: &str, forum_ids: &[String]) {
 }
 
 pub async fn is_watching(pool: &Db, member_id: &str, kind: &str, target: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_subscriptions WHERE member_id = ? AND target_kind = ? AND target_id = ?").bind(member_id).bind(kind).bind(target).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM forum_subscriptions WHERE member_id = ? AND target_kind = ? AND target_id = ?",
+    )
+    .bind(member_id)
+    .bind(kind)
+    .bind(target)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0
 }
 
 pub async fn watch(pool: &Db, member_id: &str, kind: &str, target: &str) -> Result<()> {
     if is_watching(pool, member_id, kind, target).await {
         return Ok(());
     }
-    sqlx::query("INSERT INTO forum_subscriptions (member_id, target_kind, target_id, created_at) VALUES (?,?,?,?)").bind(member_id).bind(kind).bind(target).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+    sqlx::query("INSERT INTO forum_subscriptions (member_id, target_kind, target_id, created_at) VALUES (?,?,?,?)")
+        .bind(member_id)
+        .bind(kind)
+        .bind(target)
+        .bind(dates::now_db())
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn unwatch(pool: &Db, member_id: &str, kind: &str, target: &str) -> Result<()> {
-    sqlx::query("DELETE FROM forum_subscriptions WHERE member_id = ? AND target_kind = ? AND target_id = ?").bind(member_id).bind(kind).bind(target).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM forum_subscriptions WHERE member_id = ? AND target_kind = ? AND target_id = ?")
+        .bind(member_id)
+        .bind(kind)
+        .bind(target)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn watchers(pool: &Db, kind: &str, target: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT member_id FROM forum_subscriptions WHERE target_kind = ? AND target_id = ?").bind(kind).bind(target).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT member_id FROM forum_subscriptions WHERE target_kind = ? AND target_id = ?")
+        .bind(kind)
+        .bind(target)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// Bookmark or un-bookmark; returns whether it is bookmarked now.
 pub async fn toggle_bookmark(pool: &Db, member_id: &str, post_id: &str) -> Result<bool> {
-    let had = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_bookmarks WHERE member_id = ? AND post_id = ?").bind(member_id).bind(post_id).fetch_one(pool).await.unwrap_or(0) > 0;
+    let had = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_bookmarks WHERE member_id = ? AND post_id = ?")
+        .bind(member_id)
+        .bind(post_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0;
     if had {
-        sqlx::query("DELETE FROM forum_bookmarks WHERE member_id = ? AND post_id = ?").bind(member_id).bind(post_id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("DELETE FROM forum_bookmarks WHERE member_id = ? AND post_id = ?")
+            .bind(member_id)
+            .bind(post_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     } else {
-        sqlx::query("INSERT INTO forum_bookmarks (member_id, post_id, created_at) VALUES (?,?,?)").bind(member_id).bind(post_id).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO forum_bookmarks (member_id, post_id, created_at) VALUES (?,?,?)")
+            .bind(member_id)
+            .bind(post_id)
+            .bind(dates::now_db())
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(!had)
 }
@@ -1058,7 +1434,8 @@ pub async fn bookmarked(pool: &Db, member_id: &str, post_ids: &[String]) -> Hash
     if post_ids.is_empty() {
         return HashSet::new();
     }
-    let sql = format!("SELECT post_id FROM forum_bookmarks WHERE member_id = ? AND post_id IN ({})", marks(post_ids.len()));
+    let sql =
+        format!("SELECT post_id FROM forum_bookmarks WHERE member_id = ? AND post_id IN ({})", marks(post_ids.len()));
     let mut q = sqlx::query_scalar::<_, String>(&sql).bind(member_id);
     for id in post_ids {
         q = q.bind(id);
@@ -1111,7 +1488,13 @@ pub async fn notifications(pool: &Db, member: &str, limit: i64) -> Vec<Notificat
 }
 
 pub async fn unread_notifications(pool: &Db, member: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_notifications WHERE app = 'forums' AND member_id = ? AND read_at IS NULL").bind(member).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM network_notifications WHERE app = 'forums' AND member_id = ? AND read_at IS NULL",
+    )
+    .bind(member)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
 }
 
 pub async fn mark_notifications_read(pool: &Db, member: &str, topic: Option<&str>) {
@@ -1159,7 +1542,13 @@ pub async fn find_report(pool: &Db, id: &str) -> Option<Report> {
 }
 
 pub async fn set_report_status(pool: &Db, id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE network_reports SET status = ?, resolved_at = ? WHERE app = 'forums' AND id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE network_reports SET status = ?, resolved_at = ? WHERE app = 'forums' AND id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -1215,16 +1604,28 @@ pub async fn stats(pool: &Db) -> Stats {
     let d30 = dates::to_db_string(&(Utc::now() - Duration::days(30)));
     let d7 = dates::to_db_string(&(Utc::now() - Duration::days(7)));
     let one = |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0) };
-    let since = |sql: &'static str, at: String| async move { sqlx::query_scalar::<_, i64>(sql).bind(at).fetch_one(pool).await.unwrap_or(0) };
+    let since = |sql: &'static str, at: String| async move {
+        sqlx::query_scalar::<_, i64>(sql).bind(at).fetch_one(pool).await.unwrap_or(0)
+    };
     Stats {
         forums: one("SELECT COUNT(*) FROM forum_forums WHERE kind = 'forum'").await,
         topics: one("SELECT COUNT(*) FROM forum_topics WHERE status = 'published'").await,
         posts: one("SELECT COUNT(*) FROM forum_posts WHERE status = 'published'").await,
         members: one("SELECT COUNT(*) FROM network_profiles WHERE app = 'forums'").await,
-        topics_30d: since("SELECT COUNT(*) FROM forum_topics WHERE status = 'published' AND created_at >= ?", d30.clone()).await,
-        posts_30d: since("SELECT COUNT(*) FROM forum_posts WHERE status = 'published' AND created_at >= ?", d30.clone()).await,
-        new_members_30d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'forums' AND created_at >= ?", d30).await,
-        active_7d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'forums' AND last_active_at >= ?", d7).await,
+        topics_30d: since(
+            "SELECT COUNT(*) FROM forum_topics WHERE status = 'published' AND created_at >= ?",
+            d30.clone(),
+        )
+        .await,
+        posts_30d: since(
+            "SELECT COUNT(*) FROM forum_posts WHERE status = 'published' AND created_at >= ?",
+            d30.clone(),
+        )
+        .await,
+        new_members_30d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'forums' AND created_at >= ?", d30)
+            .await,
+        active_7d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'forums' AND last_active_at >= ?", d7)
+            .await,
         pending: one("SELECT COUNT(*) FROM forum_posts WHERE status = 'pending'").await,
         open_reports: one("SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'").await,
         suspended: one("SELECT COUNT(*) FROM network_profiles WHERE app = 'forums' AND status = 'suspended'").await,
@@ -1241,17 +1642,37 @@ pub async fn per_day(pool: &Db, since: &str) -> Vec<(String, i64)> {
 /// Backdate a post (sample content).
 pub async fn set_post_time(pool: &Db, id: &str, at: DateTime<Utc>) -> Result<()> {
     let t = dates::to_db_string(&at);
-    sqlx::query("UPDATE forum_posts SET created_at = ?, updated_at = ? WHERE id = ?").bind(&t).bind(&t).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_posts SET created_at = ?, updated_at = ? WHERE id = ?")
+        .bind(&t)
+        .bind(&t)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// Backdate a topic's creation (sample content); its last post is recounted.
 pub async fn set_topic_time(pool: &Db, id: &str, at: DateTime<Utc>, views: i64) -> Result<()> {
     let t = dates::to_db_string(&at);
-    sqlx::query("UPDATE forum_topics SET created_at = ?, updated_at = ?, view_count = ? WHERE id = ?").bind(&t).bind(&t).bind(views).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE forum_topics SET created_at = ?, updated_at = ?, view_count = ? WHERE id = ?")
+        .bind(&t)
+        .bind(&t)
+        .bind(views)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_seen(pool: &Db, member_id: &str, at: DateTime<Utc>, joined: DateTime<Utc>) {
-    let _ = sqlx::query("UPDATE network_profiles SET last_active_at = ?, created_at = ? WHERE app = 'forums' AND member_id = ?").bind(dates::to_db_string(&at)).bind(dates::to_db_string(&joined)).bind(member_id).execute(pool).await;
+    let _ = sqlx::query(
+        "UPDATE network_profiles SET last_active_at = ?, created_at = ? WHERE app = 'forums' AND member_id = ?",
+    )
+    .bind(dates::to_db_string(&at))
+    .bind(dates::to_db_string(&joined))
+    .bind(member_id)
+    .execute(pool)
+    .await;
 }

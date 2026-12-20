@@ -9,7 +9,7 @@
 //! generated SDK: the surface used here is six endpoints, and form-encoding
 //! them is less code than mapping a crate's types onto ours.
 
-use vuuut_core::{VuuutError, Result};
+use vuuut_core::{Result, VuuutError};
 use vuuut_db::SettingsCache;
 
 const API: &str = "https://api.stripe.com/v1";
@@ -47,7 +47,10 @@ impl StripeConfig {
             secret_key: secret,
             publishable_key: publishable,
             webhook_secret: s("members_stripe_webhook_secret"),
-            checkout_design: settings.get("stripe_checkout_config").and_then(|config|config.get("design").cloned()).filter(|design|design.get("customize").and_then(|value|value.as_bool())==Some(true)),
+            checkout_design: settings
+                .get("stripe_checkout_config")
+                .and_then(|config| config.get("design").cloned())
+                .filter(|design| design.get("customize").and_then(|value| value.as_bool()) == Some(true)),
         })
     }
 
@@ -63,22 +66,47 @@ fn client() -> reqwest::Client {
 }
 
 /// POST a form-encoded request and parse Stripe's JSON reply.
-async fn post(cfg: &StripeConfig, path: &str, form: &[(String,String)]) -> Result<serde_json::Value> {
-    if path=="/checkout/sessions" {
-        if let Some(design)=&cfg.checkout_design {
-            let mut decorated=form.to_vec();
-            for key in ["button_color","background_color","border_style","font_family"] {if let Some(value)=design[key].as_str(){decorated.push((format!("branding_settings[{key}]"),value.into()));}}
-            let response=client().post(format!("{API}{path}")).basic_auth(&cfg.secret_key,None::<&str>).header("Stripe-Version",STRIPE_API_VERSION).form(&decorated).send().await.map_err(|e|VuuutError::BadRequest(e.to_string()))?;
-            let status=response.status();let body:serde_json::Value=response.json().await.map_err(|_|VuuutError::BadRequest("Stripe returned invalid JSON".into()))?;
-            if status.is_success(){return Ok(body)}
-            if status==reqwest::StatusCode::BAD_REQUEST && body.pointer("/error/param").and_then(|value|value.as_str()).is_some_and(|param|param.starts_with("branding_settings")) {
-                // A rejected design must not prevent a buyer from checking out.
-                return post_raw(cfg,path,form).await;
+async fn post(cfg: &StripeConfig, path: &str, form: &[(String, String)]) -> Result<serde_json::Value> {
+    if path == "/checkout/sessions" {
+        if let Some(design) = &cfg.checkout_design {
+            let mut decorated = form.to_vec();
+            for key in ["button_color", "background_color", "border_style", "font_family"] {
+                if let Some(value) = design[key].as_str() {
+                    decorated.push((format!("branding_settings[{key}]"), value.into()));
+                }
             }
-            return Err(VuuutError::BadRequest(body.pointer("/error/message").and_then(|value|value.as_str()).unwrap_or("Stripe Checkout failed").into()));
+            let response = client()
+                .post(format!("{API}{path}"))
+                .basic_auth(&cfg.secret_key, None::<&str>)
+                .header("Stripe-Version", STRIPE_API_VERSION)
+                .form(&decorated)
+                .send()
+                .await
+                .map_err(|e| VuuutError::BadRequest(e.to_string()))?;
+            let status = response.status();
+            let body: serde_json::Value =
+                response.json().await.map_err(|_| VuuutError::BadRequest("Stripe returned invalid JSON".into()))?;
+            if status.is_success() {
+                return Ok(body);
+            }
+            if status == reqwest::StatusCode::BAD_REQUEST
+                && body
+                    .pointer("/error/param")
+                    .and_then(|value| value.as_str())
+                    .is_some_and(|param| param.starts_with("branding_settings"))
+            {
+                // A rejected design must not prevent a buyer from checking out.
+                return post_raw(cfg, path, form).await;
+            }
+            return Err(VuuutError::BadRequest(
+                body.pointer("/error/message")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or("Stripe Checkout failed")
+                    .into(),
+            ));
         }
     }
-    post_raw(cfg,path,form).await
+    post_raw(cfg, path, form).await
 }
 
 async fn post_raw(cfg: &StripeConfig, path: &str, form: &[(String, String)]) -> Result<serde_json::Value> {
@@ -113,12 +141,7 @@ async fn parse(resp: reqwest::Response) -> Result<serde_json::Value> {
     }
     // Stripe's own message names the problem precisely ("No such price",
     // "Invalid API Key"), so it is far more useful than the status alone.
-    let msg = json
-        .get("error")
-        .and_then(|e| e.get("message"))
-        .and_then(|m| m.as_str())
-        .unwrap_or(&body)
-        .to_string();
+    let msg = json.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()).unwrap_or(&body).to_string();
     Err(VuuutError::BadRequest(format!("Stripe: {msg}")))
 }
 
@@ -254,10 +277,7 @@ pub async fn create_gift_checkout_session(
     form.push(("line_items[0][quantity]".to_string(), "1".to_string()));
     form.push(("line_items[0][price_data][currency]".to_string(), currency.to_lowercase()));
     form.push(("line_items[0][price_data][unit_amount]".to_string(), amount_cents.to_string()));
-    form.push((
-        "line_items[0][price_data][product_data][name]".to_string(),
-        product_name.to_string(),
-    ));
+    form.push(("line_items[0][price_data][product_data][name]".to_string(), product_name.to_string()));
     let v = post(cfg, "/checkout/sessions", &form).await?;
     checkout_url(&v)
 }
@@ -348,7 +368,8 @@ pub async fn create_checkout_session(
     // subscription, and the subscription is what the webhook reads.
     url_history: Option<&str>,
 ) -> Result<String> {
-    let mut form = subscription_checkout_form(price_id, customer_email, success_url, cancel_url, member_uuid, trial_days, offer);
+    let mut form =
+        subscription_checkout_form(price_id, customer_email, success_url, cancel_url, member_uuid, trial_days, offer);
     if let Some(history) = url_history.filter(|h| !h.is_empty()) {
         form.push(("subscription_data[metadata][vuuut_url_history]".to_string(), history.to_string()));
     }
@@ -361,8 +382,13 @@ pub async fn create_checkout_session(
 
 #[allow(clippy::too_many_arguments)]
 fn subscription_checkout_form(
-    price_id: &str, customer_email: Option<&str>, success_url: &str, cancel_url: &str,
-    member_uuid: &str, trial_days: u32, offer: Option<&CheckoutOffer<'_>>,
+    price_id: &str,
+    customer_email: Option<&str>,
+    success_url: &str,
+    cancel_url: &str,
+    member_uuid: &str,
+    trial_days: u32,
+    offer: Option<&CheckoutOffer<'_>>,
 ) -> Vec<(String, String)> {
     let mut form = vec![
         ("payment_method_types[0]".to_string(), "card".to_string()),
@@ -400,15 +426,9 @@ fn subscription_checkout_form(
 }
 
 /// Billing portal session, so a member can change or cancel their plan.
-pub async fn create_billing_portal_session(
-    cfg: &StripeConfig,
-    customer_id: &str,
-    return_url: &str,
-) -> Result<String> {
-    let form = vec![
-        ("customer".to_string(), customer_id.to_string()),
-        ("return_url".to_string(), return_url.to_string()),
-    ];
+pub async fn create_billing_portal_session(cfg: &StripeConfig, customer_id: &str, return_url: &str) -> Result<String> {
+    let form =
+        vec![("customer".to_string(), customer_id.to_string()), ("return_url".to_string(), return_url.to_string())];
     let v = post(cfg, "/billing_portal/sessions", &form).await?;
     v.get("url")
         .and_then(|x| x.as_str())
@@ -431,7 +451,8 @@ pub const WEBHOOK_EVENTS: &[&str] = &[
 
 /// Register a webhook endpoint and return `(id, signing_secret)`.
 pub async fn create_webhook(cfg: &StripeConfig, url: &str) -> Result<(String, String)> {
-    let mut form = vec![("url".to_string(), url.to_string()), ("api_version".to_string(), STRIPE_API_VERSION.to_string())];
+    let mut form =
+        vec![("url".to_string(), url.to_string()), ("api_version".to_string(), STRIPE_API_VERSION.to_string())];
     for (i, e) in WEBHOOK_EVENTS.iter().enumerate() {
         form.push((format!("enabled_events[{i}]"), (*e).to_string()));
     }
@@ -444,29 +465,50 @@ pub async fn create_webhook(cfg: &StripeConfig, url: &str) -> Result<(String, St
 
 /// Upgrade an existing CMS webhook to the current event contract. The signing
 /// secret is preserved; this is an explicit owner action in native Admin.
-pub async fn update_webhook_events(cfg:&StripeConfig,id:&str)->Result<()> {
-    if !id.starts_with("we_") || !id.bytes().all(|b|b.is_ascii_alphanumeric() || b==b'_') {return Err(VuuutError::BadRequest("Invalid webhook endpoint ID".into()));}
-    let form:Vec<_>=WEBHOOK_EVENTS.iter().enumerate().map(|(i,e)|(format!("enabled_events[{i}]"),e.to_string())).collect();
-    post(cfg,&format!("/webhook_endpoints/{id}"),&form).await?;
+pub async fn update_webhook_events(cfg: &StripeConfig, id: &str) -> Result<()> {
+    if !id.starts_with("we_") || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return Err(VuuutError::BadRequest("Invalid webhook endpoint ID".into()));
+    }
+    let form: Vec<_> =
+        WEBHOOK_EVENTS.iter().enumerate().map(|(i, e)| (format!("enabled_events[{i}]"), e.to_string())).collect();
+    post(cfg, &format!("/webhook_endpoints/{id}"), &form).await?;
     Ok(())
 }
 /// Retrieve all refunds when a charge webhook embeds only a truncated list.
 /// Stable refund IDs make a retry after any partial local write harmless.
-pub async fn charge_refunds(cfg:&StripeConfig,charge:&str)->Result<Vec<serde_json::Value>> {
-    if !charge.starts_with("ch_") || !charge.bytes().all(|b|b.is_ascii_alphanumeric() || b==b'_') {return Err(VuuutError::BadRequest("Invalid charge ID".into()));}
-    let mut out=Vec::new();let mut after=String::new();
+pub async fn charge_refunds(cfg: &StripeConfig, charge: &str) -> Result<Vec<serde_json::Value>> {
+    if !charge.starts_with("ch_") || !charge.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return Err(VuuutError::BadRequest("Invalid charge ID".into()));
+    }
+    let mut out = Vec::new();
+    let mut after = String::new();
     for _ in 0..100 {
-        let mut q=vec![("charge",charge),("limit","100")];
-        if !after.is_empty(){q.push(("starting_after",&after));}
-        let response=client().get(format!("{API}/refunds")).basic_auth(&cfg.secret_key,None::<&str>).header("Stripe-Version",STRIPE_API_VERSION)
-            .query(&q).send().await.map_err(|_|VuuutError::BadRequest("Refund lookup is unavailable; retry the webhook".into()))?;
-        let page=parse(response).await?;
-        let rows=page["data"].as_array().ok_or_else(||VuuutError::BadRequest("Invalid refund list".into()))?;
+        let mut q = vec![("charge", charge), ("limit", "100")];
+        if !after.is_empty() {
+            q.push(("starting_after", &after));
+        }
+        let response = client()
+            .get(format!("{API}/refunds"))
+            .basic_auth(&cfg.secret_key, None::<&str>)
+            .header("Stripe-Version", STRIPE_API_VERSION)
+            .query(&q)
+            .send()
+            .await
+            .map_err(|_| VuuutError::BadRequest("Refund lookup is unavailable; retry the webhook".into()))?;
+        let page = parse(response).await?;
+        let rows = page["data"].as_array().ok_or_else(|| VuuutError::BadRequest("Invalid refund list".into()))?;
         out.extend(rows.iter().cloned());
-        if page["has_more"].as_bool()!=Some(true){return Ok(out);}
-        let next=rows.last().and_then(|r|r["id"].as_str()).ok_or_else(||VuuutError::BadRequest("Missing refund cursor".into()))?;
-        if next==after {return Err(VuuutError::BadRequest("Repeated refund cursor".into()));}
-        after=next.to_string();
+        if page["has_more"].as_bool() != Some(true) {
+            return Ok(out);
+        }
+        let next = rows
+            .last()
+            .and_then(|r| r["id"].as_str())
+            .ok_or_else(|| VuuutError::BadRequest("Missing refund cursor".into()))?;
+        if next == after {
+            return Err(VuuutError::BadRequest("Repeated refund cursor".into()));
+        }
+        after = next.to_string();
     }
     Err(VuuutError::BadRequest("Refund pagination limit exceeded; retry the webhook".into()))
 }
@@ -493,9 +535,13 @@ pub async fn update_subscription(cfg: &StripeConfig, id: &str, form: &[(String, 
 }
 
 pub async fn cancel_subscription(cfg: &StripeConfig, id: &str) -> Result<serde_json::Value> {
-    let response = client().delete(format!("{API}/subscriptions/{id}"))
-        .basic_auth(&cfg.secret_key, None::<&str>).header("Stripe-Version", STRIPE_API_VERSION)
-        .send().await.map_err(|e| VuuutError::BadRequest(format!("Stripe request failed: {e}")))?;
+    let response = client()
+        .delete(format!("{API}/subscriptions/{id}"))
+        .basic_auth(&cfg.secret_key, None::<&str>)
+        .header("Stripe-Version", STRIPE_API_VERSION)
+        .send()
+        .await
+        .map_err(|e| VuuutError::BadRequest(format!("Stripe request failed: {e}")))?;
     parse(response).await
 }
 
@@ -524,10 +570,7 @@ pub async fn create_coupon(
     duration: &str,
     duration_in_months: Option<i64>,
 ) -> Result<String> {
-    let mut form = vec![
-        ("name".to_string(), name.to_string()),
-        ("duration".to_string(), duration.to_string()),
-    ];
+    let mut form = vec![("name".to_string(), name.to_string()), ("duration".to_string(), duration.to_string())];
     match discount {
         Discount::Percent(p) => form.push(("percent_off".to_string(), p.to_string())),
         Discount::Fixed { amount_cents, currency } => {
@@ -538,10 +581,7 @@ pub async fn create_coupon(
     if duration == "repeating" {
         // Stripe rejects a repeating coupon without this, so fall back to a
         // single month rather than sending an invalid request.
-        form.push((
-            "duration_in_months".to_string(),
-            duration_in_months.filter(|m| *m > 0).unwrap_or(1).to_string(),
-        ));
+        form.push(("duration_in_months".to_string(), duration_in_months.filter(|m| *m > 0).unwrap_or(1).to_string()));
     }
     let v = post(cfg, "/coupons", &form).await?;
     Ok(v.get("id").and_then(|x| x.as_str()).unwrap_or_default().to_string())
@@ -572,12 +612,7 @@ pub async fn delete_coupon(cfg: &StripeConfig, id: &str) -> Result<()> {
 /// the internet marking themselves a paid member, so it is checked before the
 /// payload is even parsed. Stripe signs `"{timestamp}.{body}"` with the
 /// endpoint's `whsec_…` secret.
-pub fn verify_webhook_signature(
-    payload: &str,
-    sig_header: &str,
-    secret: &str,
-    tolerance_secs: i64,
-) -> bool {
+pub fn verify_webhook_signature(payload: &str, sig_header: &str, secret: &str, tolerance_secs: i64) -> bool {
     if secret.is_empty() {
         return false;
     }
@@ -641,15 +676,33 @@ mod tests {
     #[test]
     fn checkout_parameters_match_the_installed_ghost_673_contract() {
         assert_eq!(STRIPE_API_VERSION, "2020-08-27");
-        let form: std::collections::HashMap<_, _> = subscription_checkout_form("price_fixture", Some("member@example.test"),
-            "https://site.test/success", "https://site.test/cancel", "member-fixture", 0, None).into_iter().collect();
+        let form: std::collections::HashMap<_, _> = subscription_checkout_form(
+            "price_fixture",
+            Some("member@example.test"),
+            "https://site.test/success",
+            "https://site.test/cancel",
+            "member-fixture",
+            0,
+            None,
+        )
+        .into_iter()
+        .collect();
         assert_eq!(form["subscription_data[items][0][plan]"], "price_fixture");
         assert_eq!(form["subscription_data[trial_from_plan]"], "true");
         assert_eq!(form["managed_payments[enabled]"], "false");
         assert_eq!(form["payment_method_types[0]"], "card");
         assert!(!form.keys().any(|key| key.starts_with("branding_settings")));
-        let trial: std::collections::HashMap<_, _> = subscription_checkout_form("price_fixture", None,
-            "https://site.test/success", "https://site.test/cancel", "member-fixture", 7, None).into_iter().collect();
+        let trial: std::collections::HashMap<_, _> = subscription_checkout_form(
+            "price_fixture",
+            None,
+            "https://site.test/success",
+            "https://site.test/cancel",
+            "member-fixture",
+            7,
+            None,
+        )
+        .into_iter()
+        .collect();
         assert_eq!(trial["subscription_data[trial_period_days]"], "7");
         assert!(!trial.contains_key("subscription_data[trial_from_plan]"));
     }
@@ -693,7 +746,7 @@ mod tests {
             secret_key: k.into(),
             publishable_key: String::new(),
             webhook_secret: String::new(),
-        checkout_design: None,
+            checkout_design: None,
         };
         assert!(mk("sk_live_abc").is_live());
         assert!(!mk("sk_test_abc").is_live());
@@ -701,33 +754,90 @@ mod tests {
 }
 
 /// Preview endpoints are isolated from the pinned membership API version.
-pub async fn machine_deposit_address(cfg:&StripeConfig,network:&str)->Result<serde_json::Value>{
-    if !matches!(network,"base"|"tempo"){return Err(VuuutError::BadRequest("Unsupported settlement network".into()))}
-    let response=client().post(format!("{API}/crypto/deposit_addresses")).basic_auth(&cfg.secret_key,None::<&str>)
-        .header("Stripe-Version","2026-05-27.preview").form(&[("network",network)]).send().await.map_err(|e|VuuutError::BadRequest(e.to_string()))?;parse(response).await
+pub async fn machine_deposit_address(cfg: &StripeConfig, network: &str) -> Result<serde_json::Value> {
+    if !matches!(network, "base" | "tempo") {
+        return Err(VuuutError::BadRequest("Unsupported settlement network".into()));
+    }
+    let response = client()
+        .post(format!("{API}/crypto/deposit_addresses"))
+        .basic_auth(&cfg.secret_key, None::<&str>)
+        .header("Stripe-Version", "2026-05-27.preview")
+        .form(&[("network", network)])
+        .send()
+        .await
+        .map_err(|e| VuuutError::BadRequest(e.to_string()))?;
+    parse(response).await
 }
-pub async fn machine_payment_intent(cfg:&StripeConfig,token:&str,amount:i64,currency:&str,idempotency_key:&str,post_id:&str)->Result<serde_json::Value>{
-    let form=vec![("amount".to_string(),amount.to_string()),("currency".into(),currency.to_lowercase()),("confirm".into(),"true".into()),("automatic_payment_methods[enabled]".into(),"true".into()),("automatic_payment_methods[allow_redirects]".into(),"never".into()),("shared_payment_granted_token".into(),token.into()),("metadata[vuuut_machine_payment_post_id]".into(),post_id.into())];
-    let response=client().post(format!("{API}/payment_intents")).basic_auth(&cfg.secret_key,None::<&str>).header("Stripe-Version","2026-05-27.preview").header("Idempotency-Key",idempotency_key).form(&form).send().await.map_err(|_|VuuutError::BadRequest("Payment processor could not be reached".into()))?;
+pub async fn machine_payment_intent(
+    cfg: &StripeConfig,
+    token: &str,
+    amount: i64,
+    currency: &str,
+    idempotency_key: &str,
+    post_id: &str,
+) -> Result<serde_json::Value> {
+    let form = vec![
+        ("amount".to_string(), amount.to_string()),
+        ("currency".into(), currency.to_lowercase()),
+        ("confirm".into(), "true".into()),
+        ("automatic_payment_methods[enabled]".into(), "true".into()),
+        ("automatic_payment_methods[allow_redirects]".into(), "never".into()),
+        ("shared_payment_granted_token".into(), token.into()),
+        ("metadata[vuuut_machine_payment_post_id]".into(), post_id.into()),
+    ];
+    let response = client()
+        .post(format!("{API}/payment_intents"))
+        .basic_auth(&cfg.secret_key, None::<&str>)
+        .header("Stripe-Version", "2026-05-27.preview")
+        .header("Idempotency-Key", idempotency_key)
+        .form(&form)
+        .send()
+        .await
+        .map_err(|_| VuuutError::BadRequest("Payment processor could not be reached".into()))?;
     // The persistent receipt constraint in the caller permits recovery after a
     // timeout while still granting an individual settlement only once.
     parse(response).await
 }
 
-pub async fn checkout_branding(cfg:&StripeConfig,site_url:&str)->Result<serde_json::Value>{
-    let form=vec![("mode".into(),"setup".into()),("managed_payments[enabled]".into(),"false".into()),("payment_method_types[0]".into(),"card".into()),("success_url".into(),site_url.into()),("metadata[vuuut_checkout_preview]".into(),"true".into())];
-    let session=post_raw(cfg,"/checkout/sessions",&form).await?;
-    if let Some(id)=session["id"].as_str(){let _=post_raw(cfg,&format!("/checkout/sessions/{id}/expire"),&[]).await;}
-    session.get("branding_settings").cloned().ok_or_else(||VuuutError::BadRequest("Stripe did not return checkout branding".into()))
+pub async fn checkout_branding(cfg: &StripeConfig, site_url: &str) -> Result<serde_json::Value> {
+    let form = vec![
+        ("mode".into(), "setup".into()),
+        ("managed_payments[enabled]".into(), "false".into()),
+        ("payment_method_types[0]".into(), "card".into()),
+        ("success_url".into(), site_url.into()),
+        ("metadata[vuuut_checkout_preview]".into(), "true".into()),
+    ];
+    let session = post_raw(cfg, "/checkout/sessions", &form).await?;
+    if let Some(id) = session["id"].as_str() {
+        let _ = post_raw(cfg, &format!("/checkout/sessions/{id}/expire"), &[]).await;
+    }
+    session
+        .get("branding_settings")
+        .cloned()
+        .ok_or_else(|| VuuutError::BadRequest("Stripe did not return checkout branding".into()))
 }
-pub async fn checkout_preview(cfg:&StripeConfig,price_id:&str,site_url:&str)->Result<String>{
-    let mut form=subscription_checkout_form(price_id,None,site_url,site_url,"",0,None);
-    form.push(("metadata[vuuut_checkout_preview]".into(),"true".into()));form.push(("expires_at".into(),(chrono::Utc::now().timestamp()+31*60).to_string()));
-    let session=post(cfg,"/checkout/sessions",&form).await?;session["url"].as_str().map(str::to_owned).ok_or_else(||VuuutError::BadRequest("Stripe returned no checkout page".into()))
+pub async fn checkout_preview(cfg: &StripeConfig, price_id: &str, site_url: &str) -> Result<String> {
+    let mut form = subscription_checkout_form(price_id, None, site_url, site_url, "", 0, None);
+    form.push(("metadata[vuuut_checkout_preview]".into(), "true".into()));
+    form.push(("expires_at".into(), (chrono::Utc::now().timestamp() + 31 * 60).to_string()));
+    let session = post(cfg, "/checkout/sessions", &form).await?;
+    session["url"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| VuuutError::BadRequest("Stripe returned no checkout page".into()))
 }
 
 pub async fn create_subscription(cfg: &StripeConfig, customer: &str, price: &str) -> Result<serde_json::Value> {
-    post(cfg,"/subscriptions",&[("customer".into(),customer.into()),("items[0][price]".into(),price.into()),("payment_behavior".into(),"error_if_incomplete".into())]).await
+    post(
+        cfg,
+        "/subscriptions",
+        &[
+            ("customer".into(), customer.into()),
+            ("items[0][price]".into(), price.into()),
+            ("payment_behavior".into(), "error_if_incomplete".into()),
+        ],
+    )
+    .await
 }
 
 /// Tools → E-commerce: one payment for a whole store order. The order is
@@ -773,7 +883,14 @@ pub async fn get_checkout_session(cfg: &StripeConfig, session_id: &str) -> Resul
 }
 
 /// Refund part or all of the payment behind a Checkout Session.
-pub async fn refund_payment_intent(cfg: &StripeConfig, payment_intent: &str, amount_cents: i64) -> Result<serde_json::Value> {
-    let form = vec![("payment_intent".to_string(), payment_intent.to_string()), ("amount".to_string(), amount_cents.to_string())];
+pub async fn refund_payment_intent(
+    cfg: &StripeConfig,
+    payment_intent: &str,
+    amount_cents: i64,
+) -> Result<serde_json::Value> {
+    let form = vec![
+        ("payment_intent".to_string(), payment_intent.to_string()),
+        ("amount".to_string(), amount_cents.to_string()),
+    ];
     post_raw(cfg, "/refunds", &form).await
 }

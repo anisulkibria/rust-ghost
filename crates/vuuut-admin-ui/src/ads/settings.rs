@@ -40,11 +40,8 @@ pub(crate) async fn ads_settings_page(
     let warn = if problems.is_empty() {
         String::new()
     } else {
-        let lines: String = problems
-            .iter()
-            .take(8)
-            .map(|(n, l)| format!("<li>Line {n}: <code>{}</code></li>", esc(l)))
-            .collect();
+        let lines: String =
+            problems.iter().take(8).map(|(n, l)| format!("<li>Line {n}: <code>{}</code></li>", esc(l))).collect();
         format!(
             r#"<div class="ad-warn"><b>{n} doesn't look like a seller record</b> (domain, account id, DIRECT or RESELLER). Saved anyway; check with your network.<ul>{lines}</ul></div>"#,
             n = countable(problems.len() as i64, "line"),
@@ -53,7 +50,13 @@ pub(crate) async fn ads_settings_page(
     let max: Vec<(String, String)> = (1..=6).map(|n| (n.to_string(), countable(n, "ad"))).collect();
     let max_opts: String = max
         .iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if *v == s.max_in_content.to_string() { " selected" } else { "" }, l = esc(l)))
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                s = if *v == s.max_in_content.to_string() { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
         .collect();
     let site = state.site_url();
     page_for_role(

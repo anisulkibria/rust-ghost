@@ -200,7 +200,11 @@ pub(super) fn box_style(r: &mut R, m: &Value, sel: &str) {
     }
     let bs = s(m, "border_style");
     if !bs.is_empty() && bs != "none" {
-        d.push_str(&format!("border-style:{bs};border-width:{};border-color:{};", if m["border_w"].is_string() { sides(&m["border_w"]) } else { "1px".into() }, colour(m, "border_colour").unwrap_or_else(|| "currentColor".into())));
+        d.push_str(&format!(
+            "border-style:{bs};border-width:{};border-color:{};",
+            if m["border_w"].is_string() { sides(&m["border_w"]) } else { "1px".into() },
+            colour(m, "border_colour").unwrap_or_else(|| "currentColor".into())
+        ));
     }
     if m["radius_box"].is_string() {
         d.push_str(&format!("border-radius:{};overflow:hidden;", sides(&m["radius_box"])));
@@ -229,7 +233,11 @@ pub(super) fn box_style(r: &mut R, m: &Value, sel: &str) {
 
 /// Typography, on `target` (the widget, or the part of it holding text).
 pub(super) fn typo(r: &mut R, m: &Value, target: &str) {
-    if !TYPO.iter().any(|f| !f.key.is_empty() && !m[f.key].is_null()) && !TYPO.iter().any(|f| f.resp && (!m[format!("{}_t", f.key)].is_null() || !m[format!("{}_m", f.key)].is_null())) {
+    if !TYPO.iter().any(|f| !f.key.is_empty() && !m[f.key].is_null())
+        && !TYPO
+            .iter()
+            .any(|f| f.resp && (!m[format!("{}_t", f.key)].is_null() || !m[format!("{}_m", f.key)].is_null()))
+    {
         return;
     }
     let mut d = String::new();
@@ -257,8 +265,12 @@ pub(super) fn typo(r: &mut R, m: &Value, target: &str) {
     }
     r.rule("", target, &d);
     r.resp(m, "fs", target, |v| v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:{n}px;")).unwrap_or_default());
-    r.resp(m, "lh", target, |v| v.as_i64().filter(|n| *n > 0).map(|n| format!("line-height:{};", n as f64 / 10.0)).unwrap_or_default());
-    r.resp(m, "ls", target, |v| v.as_i64().map(|n| format!("letter-spacing:{}em;", n as f64 / 100.0)).unwrap_or_default());
+    r.resp(m, "lh", target, |v| {
+        v.as_i64().filter(|n| *n > 0).map(|n| format!("line-height:{};", n as f64 / 10.0)).unwrap_or_default()
+    });
+    r.resp(m, "ls", target, |v| {
+        v.as_i64().map(|n| format!("letter-spacing:{}em;", n as f64 / 100.0)).unwrap_or_default()
+    });
     if let Some(c) = colour(m, "colour_hover") {
         r.rule("", &format!("{target}:hover"), &format!("color:{c};"));
         r.rule("", target, "transition:color .2s;");
@@ -277,7 +289,20 @@ pub(super) fn advanced(r: &mut R, m: &Value, id: &str, sel: &str) -> Common {
         "custom" => r.resp(m, "width_px", sel, |v| format!("width:{};max-width:100%;", px(v))),
         _ => {}
     }
-    r.resp(m, "self_align", sel, |v| v.as_str().map(|a| format!("align-self:{};", match a { "start" => "flex-start", "end" => "flex-end", x => x })).unwrap_or_default());
+    r.resp(m, "self_align", sel, |v| {
+        v.as_str()
+            .map(|a| {
+                format!(
+                    "align-self:{};",
+                    match a {
+                        "start" => "flex-start",
+                        "end" => "flex-end",
+                        x => x,
+                    }
+                )
+            })
+            .unwrap_or_default()
+    });
     let mut d = String::new();
     if let Some(z) = n(m, "z") {
         d.push_str(&format!("z-index:{z};position:relative;"));
@@ -335,8 +360,17 @@ pub(super) fn advanced(r: &mut R, m: &Value, id: &str, sel: &str) -> Common {
         classes.push_str(&format!(" vb-hv-{hv}"));
     }
     // scroll effects: one scroll-driven animation per element
-    let (fy, fx, fade, scale, frot, blur) = (n(m, "fx_y").unwrap_or(0), n(m, "fx_x").unwrap_or(0), s(m, "fx_fade"), s(m, "fx_scale"), n(m, "fx_rotate").unwrap_or(0), n(m, "fx_blur").unwrap_or(0));
-    if r.ctx.settings.animations && (fy != 0 || fx != 0 || !fade.is_empty() || !scale.is_empty() || frot != 0 || blur != 0) {
+    let (fy, fx, fade, scale, frot, blur) = (
+        n(m, "fx_y").unwrap_or(0),
+        n(m, "fx_x").unwrap_or(0),
+        s(m, "fx_fade"),
+        s(m, "fx_scale"),
+        n(m, "fx_rotate").unwrap_or(0),
+        n(m, "fx_blur").unwrap_or(0),
+    );
+    if r.ctx.settings.animations
+        && (fy != 0 || fx != 0 || !fade.is_empty() || !scale.is_empty() || frot != 0 || blur != 0)
+    {
         let name = format!("vbfx-{}-{}", r.ctx.scope, id);
         let tf = |sign: i64| {
             let mut t = String::new();
@@ -351,7 +385,11 @@ pub(super) fn advanced(r: &mut R, m: &Value, id: &str, sel: &str) -> Common {
             if frot != 0 {
                 t.push_str(&format!("rotate({}deg) ", frot * sign / 2));
             }
-            if t.is_empty() { "none".to_string() } else { t }
+            if t.is_empty() {
+                "none".to_string()
+            } else {
+                t
+            }
         };
         let (o0, o1, o2) = match fade {
             "in" => ("0", "1", "1"),
@@ -368,7 +406,11 @@ pub(super) fn advanced(r: &mut R, m: &Value, id: &str, sel: &str) -> Common {
     }
     match s(m, "fx_mouse") {
         "track" | "tilt" => {
-            attrs.push_str(&format!(r#" data-vb-mouse="{}" data-vb-ms="{}""#, s(m, "fx_mouse"), n(m, "fx_mouse_s").unwrap_or(4)));
+            attrs.push_str(&format!(
+                r#" data-vb-mouse="{}" data-vb-ms="{}""#,
+                s(m, "fx_mouse"),
+                n(m, "fx_mouse_s").unwrap_or(4)
+            ));
             r.uses_runtime = true;
         }
         _ => {}
@@ -420,7 +462,17 @@ pub fn render(layout: &Value, settings: &Settings) -> String {
 
 /// Draw a layout with everything the context says.
 pub fn render_with(layout: &Value, ctx: &Ctx) -> String {
-    let mut r = R { ctx, base: String::new(), tablet: String::new(), mobile: String::new(), imported_css: String::new(), has_vbuilder: layout["vbuilder"].is_object(), fonts: Vec::new(), depth: 0, uses_runtime: false };
+    let mut r = R {
+        ctx,
+        base: String::new(),
+        tablet: String::new(),
+        mobile: String::new(),
+        imported_css: String::new(),
+        has_vbuilder: layout["vbuilder"].is_object(),
+        fonts: Vec::new(),
+        depth: 0,
+        uses_runtime: false,
+    };
     let body = sections_html(&mut r, layout["sections"].as_array().map(Vec::as_slice).unwrap_or(&[]));
     let page = &layout["page"];
     let mut style = ctx.settings.css_vars();
@@ -460,14 +512,22 @@ pub(super) fn sections_html(r: &mut R, sections: &[Value]) -> String {
 fn shape_svg(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "wave" => r#"<path d="M0,60 C150,100 350,0 500,50 C650,100 850,10 1000,50 L1000,100 L0,100 Z"/>"#,
-        "waves" => r#"<path opacity=".33" d="M0,40 C200,90 400,10 600,50 C800,90 900,30 1000,40 L1000,100 L0,100 Z"/><path opacity=".66" d="M0,60 C180,20 380,90 600,60 C800,30 900,80 1000,60 L1000,100 L0,100 Z"/><path d="M0,80 C250,50 450,100 700,75 C850,60 950,85 1000,80 L1000,100 L0,100 Z"/>"#,
+        "waves" => {
+            r#"<path opacity=".33" d="M0,40 C200,90 400,10 600,50 C800,90 900,30 1000,40 L1000,100 L0,100 Z"/><path opacity=".66" d="M0,60 C180,20 380,90 600,60 C800,30 900,80 1000,60 L1000,100 L0,100 Z"/><path d="M0,80 C250,50 450,100 700,75 C850,60 950,85 1000,80 L1000,100 L0,100 Z"/>"#
+        }
         "curve" => r#"<path d="M0,100 C300,0 700,0 1000,100 Z"/>"#,
         "tilt" => r#"<path d="M0,100 L1000,0 L1000,100 Z"/>"#,
         "triangle" => r#"<path d="M0,100 L500,0 L1000,100 Z"/>"#,
         "arrow" => r#"<path d="M0,100 L0,70 L460,70 L500,20 L540,70 L1000,70 L1000,100 Z"/>"#,
-        "zigzag" => r#"<path d="M0,100 L0,60 L50,30 L100,60 L150,30 L200,60 L250,30 L300,60 L350,30 L400,60 L450,30 L500,60 L550,30 L600,60 L650,30 L700,60 L750,30 L800,60 L850,30 L900,60 L950,30 L1000,60 L1000,100 Z"/>"#,
-        "mountains" => r#"<path opacity=".4" d="M0,100 L0,50 L120,10 L260,60 L400,20 L560,70 L700,15 L860,60 L1000,25 L1000,100 Z"/><path d="M0,100 L0,70 L150,35 L300,75 L450,40 L600,80 L750,45 L900,75 L1000,55 L1000,100 Z"/>"#,
-        "clouds" => r#"<path d="M0,100 L0,70 Q40,40 80,65 Q110,30 160,60 Q200,35 240,65 Q290,30 330,62 Q370,40 410,66 Q460,28 500,62 Q540,38 590,66 Q630,30 680,62 Q720,40 760,66 Q810,30 850,62 Q890,38 930,66 Q970,45 1000,62 L1000,100 Z"/>"#,
+        "zigzag" => {
+            r#"<path d="M0,100 L0,60 L50,30 L100,60 L150,30 L200,60 L250,30 L300,60 L350,30 L400,60 L450,30 L500,60 L550,30 L600,60 L650,30 L700,60 L750,30 L800,60 L850,30 L900,60 L950,30 L1000,60 L1000,100 Z"/>"#
+        }
+        "mountains" => {
+            r#"<path opacity=".4" d="M0,100 L0,50 L120,10 L260,60 L400,20 L560,70 L700,15 L860,60 L1000,25 L1000,100 Z"/><path d="M0,100 L0,70 L150,35 L300,75 L450,40 L600,80 L750,45 L900,75 L1000,55 L1000,100 Z"/>"#
+        }
+        "clouds" => {
+            r#"<path d="M0,100 L0,70 Q40,40 80,65 Q110,30 160,60 Q200,35 240,65 Q290,30 330,62 Q370,40 410,66 Q460,28 500,62 Q540,38 590,66 Q630,30 680,62 Q720,40 760,66 Q810,30 850,62 Q890,38 930,66 Q970,45 1000,62 L1000,100 Z"/>"#
+        }
         "book" => r#"<path d="M0,100 C250,100 400,40 500,0 C600,40 750,100 1000,100 Z"/>"#,
         _ => return None,
     })
@@ -489,12 +549,19 @@ fn shape(r: &mut R, m: &Value, sel: &str, side: &str) -> String {
 
 fn video_bg(url: &str) -> String {
     if let Some(id) = super::widgets::youtube_id(url) {
-        return format!(r#"<div class="vb-bgvideo" aria-hidden="true"><iframe src="https://www.youtube-nocookie.com/embed/{id}?autoplay=1&amp;mute=1&amp;loop=1&amp;playlist={id}&amp;controls=0&amp;playsinline=1&amp;rel=0" title="" tabindex="-1" allow="autoplay; encrypted-media"></iframe></div>"#);
+        return format!(
+            r#"<div class="vb-bgvideo" aria-hidden="true"><iframe src="https://www.youtube-nocookie.com/embed/{id}?autoplay=1&amp;mute=1&amp;loop=1&amp;playlist={id}&amp;controls=0&amp;playsinline=1&amp;rel=0" title="" tabindex="-1" allow="autoplay; encrypted-media"></iframe></div>"#
+        );
     }
     if let Some(id) = super::widgets::vimeo_id(url) {
-        return format!(r#"<div class="vb-bgvideo" aria-hidden="true"><iframe src="https://player.vimeo.com/video/{id}?background=1&amp;autoplay=1&amp;loop=1&amp;muted=1" title="" tabindex="-1" allow="autoplay"></iframe></div>"#);
+        return format!(
+            r#"<div class="vb-bgvideo" aria-hidden="true"><iframe src="https://player.vimeo.com/video/{id}?background=1&amp;autoplay=1&amp;loop=1&amp;muted=1" title="" tabindex="-1" allow="autoplay"></iframe></div>"#
+        );
     }
-    format!(r#"<div class="vb-bgvideo" aria-hidden="true"><video src="{}" autoplay muted loop playsinline></video></div>"#, href(url))
+    format!(
+        r#"<div class="vb-bgvideo" aria-hidden="true"><video src="{}" autoplay muted loop playsinline></video></div>"#,
+        href(url)
+    )
 }
 
 fn section(r: &mut R, sec: &Value) -> String {
@@ -516,15 +583,26 @@ fn section(r: &mut R, sec: &Value) -> String {
             if s(m, "bg_gtype") == "radial" {
                 d.push_str(&format!("background-image:radial-gradient(circle at center,{a},{z});"));
             } else {
-                d.push_str(&format!("background-image:linear-gradient({}deg,{a},{z});", n(m, "bg_angle").unwrap_or(135)));
+                d.push_str(&format!(
+                    "background-image:linear-gradient({}deg,{a},{z});",
+                    n(m, "bg_angle").unwrap_or(135)
+                ));
             }
         }
         "image" => {
-            r.resp(m, "bg_image", &sel, |v| v.as_str().map(|u| format!("background-image:url('{}');", css_url(&href(u)))).unwrap_or_default());
+            r.resp(m, "bg_image", &sel, |v| {
+                v.as_str().map(|u| format!("background-image:url('{}');", css_url(&href(u)))).unwrap_or_default()
+            });
             d.push_str(&format!(
                 "background-size:{};background-position:{};background-repeat:no-repeat;",
-                match s(m, "bg_size") { "" => "cover", x => x },
-                match s(m, "bg_pos") { "" => "center", x => x }
+                match s(m, "bg_size") {
+                    "" => "cover",
+                    x => x,
+                },
+                match s(m, "bg_pos") {
+                    "" => "center",
+                    x => x,
+                }
             ));
             if b(m, "bg_fixed") {
                 d.push_str("background-attachment:fixed;");
@@ -542,7 +620,8 @@ fn section(r: &mut R, sec: &Value) -> String {
             }
         }
         "slideshow" => {
-            let slides: Vec<&str> = m["bg_slides"].as_array().into_iter().flatten().filter_map(|x| x["src"].as_str()).collect();
+            let slides: Vec<&str> =
+                m["bg_slides"].as_array().into_iter().flatten().filter_map(|x| x["src"].as_str()).collect();
             if !slides.is_empty() {
                 let each = n(m, "slide_s").unwrap_or(6);
                 let total = each * slides.len() as i64;
@@ -576,7 +655,11 @@ fn section(r: &mut R, sec: &Value) -> String {
             Some(z) => format!("linear-gradient(180deg,{c},{z})"),
             None => c,
         };
-        extra.push_str(&format!(r#"<span class="vb-overlay" style="background:{};opacity:{}"></span>"#, esc(&fill), n(m, "overlay_opacity").unwrap_or(50) as f64 / 100.0));
+        extra.push_str(&format!(
+            r#"<span class="vb-overlay" style="background:{};opacity:{}"></span>"#,
+            esc(&fill),
+            n(m, "overlay_opacity").unwrap_or(50) as f64 / 100.0
+        ));
     }
     if let Some(c) = colour(m, "colour") {
         d.push_str(&format!("color:{c};"));
@@ -589,7 +672,11 @@ fn section(r: &mut R, sec: &Value) -> String {
     }
     let bs = s(m, "border_style");
     if !bs.is_empty() && bs != "none" {
-        d.push_str(&format!("border-style:{bs};border-width:{};border-color:{};", if m["border_w"].is_string() { sides(&m["border_w"]) } else { "1px".into() }, colour(m, "border_colour").unwrap_or_else(|| "currentColor".into())));
+        d.push_str(&format!(
+            "border-style:{bs};border-width:{};border-color:{};",
+            if m["border_w"].is_string() { sides(&m["border_w"]) } else { "1px".into() },
+            colour(m, "border_colour").unwrap_or_else(|| "currentColor".into())
+        ));
     }
     if m["radius_box"].is_string() {
         d.push_str(&format!("border-radius:{};overflow:hidden;", sides(&m["radius_box"])));
@@ -600,11 +687,17 @@ fn section(r: &mut R, sec: &Value) -> String {
     r.rule("", &sel, &d);
     r.resp(m, "edge_padding", &sel, |v| {
         let padding = sides(v);
-        format!("--vb-pt:{};--vb-pb:{};", padding.split_whitespace().next().unwrap_or("0px"), padding.split_whitespace().nth(2).unwrap_or("0px"))
+        format!(
+            "--vb-pt:{};--vb-pb:{};",
+            padding.split_whitespace().next().unwrap_or("0px"),
+            padding.split_whitespace().nth(2).unwrap_or("0px")
+        )
     });
     r.resp(m, "pt", &sel, |v| v.as_i64().filter(|v| *v >= 0).map(|v| format!("--vb-pt:{v}px;")).unwrap_or_default());
     r.resp(m, "pb", &sel, |v| v.as_i64().filter(|v| *v >= 0).map(|v| format!("--vb-pb:{v}px;")).unwrap_or_default());
-    r.resp(m, "min_h", &sel, |v| v.as_i64().filter(|v| *v > 0).map(|v| format!("min-height:{v}vh;")).unwrap_or_else(|| "min-height:0;".into()));
+    r.resp(m, "min_h", &sel, |v| {
+        v.as_i64().filter(|v| *v > 0).map(|v| format!("min-height:{v}vh;")).unwrap_or_else(|| "min-height:0;".into())
+    });
     let inner = format!("{sel} > .vb-in");
     r.resp(m, "edge_padding", &inner, |v| {
         let padding = sides(v);
@@ -614,7 +707,9 @@ fn section(r: &mut R, sec: &Value) -> String {
     if s(m, "layout") == "full" {
         r.rule("", &inner, "max-width:none;");
     } else {
-        r.resp(m, "width", &inner, |v| v.as_i64().filter(|w| *w >= 200).map(|w| format!("max-width:{w}px;")).unwrap_or_default());
+        r.resp(m, "width", &inner, |v| {
+            v.as_i64().filter(|w| *w >= 200).map(|w| format!("max-width:{w}px;")).unwrap_or_default()
+        });
     }
     let row_sel = format!("{sel} > .vb-in > .vb-row");
     r.resp(m, "gap", &row_sel, |v| format!("--vb-gap:{};", px(v)));
@@ -631,7 +726,11 @@ fn section(r: &mut R, sec: &Value) -> String {
     let html = format!(
         r#"<{tag} class="vb-s{cls}{ov}" data-vb-id="{id}"{attrs}>{extra}{top}<div class="vb-in">{row}</div>{bottom}</{tag}>"#,
         cls = common.classes,
-        ov = if extra.contains("vb-overlay") || extra.contains("vb-bgvideo") || extra.contains("vb-slideshow") { " vb-has-ov" } else { "" },
+        ov = if extra.contains("vb-overlay") || extra.contains("vb-bgvideo") || extra.contains("vb-slideshow") {
+            " vb-has-ov"
+        } else {
+            ""
+        },
         id = esc(&id),
         attrs = common.attrs,
     );
@@ -712,7 +811,9 @@ pub(super) fn column(r: &mut R, col: &Value) -> String {
         cls.push_str(" vb-boxed");
     }
     r.rule("", &sel, &d);
-    r.resp(m, "align", &sel, |v| v.as_str().filter(|a| !a.is_empty()).map(|a| format!("text-align:{a};")).unwrap_or_default());
+    r.resp(m, "align", &sel, |v| {
+        v.as_str().filter(|a| !a.is_empty()).map(|a| format!("text-align:{a};")).unwrap_or_default()
+    });
     r.resp(m, "gap", &sel, |v| format!("--vb-wgap:{};", px(v)));
     r.resp(m, "min_h", &sel, |v| format!("min-height:{};", px(v)));
     r.resp(m, "order", &sel, |v| v.as_i64().map(|o| format!("order:{o};")).unwrap_or_default());
@@ -723,22 +824,31 @@ pub(super) fn column(r: &mut R, col: &Value) -> String {
     if body.is_empty() && r.ctx.editing {
         body = format!(r#"<div class="vbx-ph" data-vbx-col="{}"><span>+ Drag a widget here</span></div>"#, esc(&id));
     }
-    let link = m["link"].as_str().map(|u| format!(r#"<a class="vb-col-link" href="{}" aria-hidden="true" tabindex="-1"></a>"#, href(u))).unwrap_or_default();
-    let html = format!(r#"<div class="{cls}{c}" data-vb-id="{id}"{attrs}>{body}{link}</div>"#, c = common.classes, id = esc(&id), attrs = common.attrs);
+    let link = m["link"]
+        .as_str()
+        .map(|u| format!(r#"<a class="vb-col-link" href="{}" aria-hidden="true" tabindex="-1"></a>"#, href(u)))
+        .unwrap_or_default();
+    let html = format!(
+        r#"<div class="{cls}{c}" data-vb-id="{id}"{attrs}>{body}{link}</div>"#,
+        c = common.classes,
+        id = esc(&id),
+        attrs = common.attrs
+    );
     conditional(r, m, &id, html)
 }
 
 pub(super) fn widget(r: &mut R, w: &Value) -> String {
     let kind = s(w, "t").to_string();
-    if kind == "vbuilder-widget"
-        && (super::vbuilder::style::stylesheet_widget(r, w) || !r.ctx.editing)
-    {
+    if kind == "vbuilder-widget" && (super::vbuilder::style::stylesheet_widget(r, w) || !r.ctx.editing) {
         return String::new();
     }
     let id = s(w, "id").to_string();
     // a global widget is drawn as the widget it points at, under this id
     if kind == "global" && r.depth < 3 {
-        let target = w["s"]["ref"].as_str().and_then(|t| r.ctx.templates.get(t)).and_then(|l| l["sections"][0]["cols"][0]["items"][0].as_object().cloned());
+        let target = w["s"]["ref"]
+            .as_str()
+            .and_then(|t| r.ctx.templates.get(t))
+            .and_then(|l| l["sections"][0]["cols"][0]["items"][0].as_object().cloned());
         if let Some(mut g) = target {
             g.insert("id".into(), Value::String(id.clone()));
             r.depth += 1;

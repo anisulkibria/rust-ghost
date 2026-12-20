@@ -30,10 +30,10 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use vuuut_core::automations::{self as rules, Action, ActionKind, Edge, Status, TriggerScope};
-use vuuut_db::repos::automations as repo;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
+use vuuut_core::automations::{self as rules, Action, ActionKind, Edge, Status, TriggerScope};
+use vuuut_db::repos::automations as repo;
 
 use crate::AppState;
 
@@ -62,11 +62,7 @@ pub fn automations_router() -> Router<AppState> {
 // ---------------------------------------------------------------------------
 
 fn err(status: StatusCode, message: &str, error_type: &str) -> Response {
-    (
-        status,
-        Json(json!({ "errors": [{ "message": message, "errorType": error_type }] })),
-    )
-        .into_response()
+    (status, Json(json!({ "errors": [{ "message": message, "errorType": error_type }] }))).into_response()
 }
 
 fn api_error(e: &vuuut_core::VuuutError) -> Response {
@@ -84,15 +80,11 @@ fn api_error(e: &vuuut_core::VuuutError) -> Response {
 }
 
 fn ok_json(body: Value) -> Response {
-    (StatusCode::OK, [(header::CACHE_CONTROL, "private, no-cache, no-store")], Json(body))
-        .into_response()
+    (StatusCode::OK, [(header::CACHE_CONTROL, "private, no-cache, no-store")], Json(body)).into_response()
 }
 
 /// Automations are staff-only, like every other Admin API resource here.
-async fn require_user(
-    state: &AppState,
-    headers: &HeaderMap,
-) -> Result<vuuut_core::models::User, Response> {
+async fn require_user(state: &AppState, headers: &HeaderMap) -> Result<vuuut_core::models::User, Response> {
     crate::permissions::require(state, headers, crate::permissions::Role::Administrator).await
 }
 
@@ -168,10 +160,7 @@ pub fn automation_json(a: &repo::Automation, last_run_at: Option<&str>) -> Value
     // edges; Vuuut sorts them into running order as a convenience, since
     // the list is what the admin screen renders directly.
     let actions = rules::ordered_actions(
-        &a.actions
-            .iter()
-            .map(|s| Action { id: s.id.clone(), kind: s.kind.clone() })
-            .collect::<Vec<_>>(),
+        &a.actions.iter().map(|s| Action { id: s.id.clone(), kind: s.kind.clone() }).collect::<Vec<_>>(),
         &a.edges,
     )
     .iter()
@@ -231,33 +220,22 @@ struct Submission {
 }
 
 fn validation(message: &str, property: &str) -> vuuut_core::VuuutError {
-    vuuut_core::VuuutError::ValidationError {
-        message: message.to_string(),
-        context: Some(property.to_string()),
-    }
+    vuuut_core::VuuutError::ValidationError { message: message.to_string(), context: Some(property.to_string()) }
 }
 
 /// Parse a submitted automation. `existing` supplies the fields an edit may
 /// legitimately omit.
-fn parse_submission(
-    data: &Value,
-    existing: Option<&repo::Automation>,
-) -> vuuut_core::Result<Submission> {
+fn parse_submission(data: &Value, existing: Option<&repo::Automation>) -> vuuut_core::Result<Submission> {
     let str_field = |key: &str| data.get(key).and_then(Value::as_str).map(str::to_string);
 
-    let name = str_field("name")
-        .or_else(|| existing.map(|e| e.summary.name.clone()))
-        .unwrap_or_default();
-    let description = str_field("description")
-        .or_else(|| existing.map(|e| e.summary.description.clone()))
-        .unwrap_or_default();
+    let name = str_field("name").or_else(|| existing.map(|e| e.summary.name.clone())).unwrap_or_default();
+    let description =
+        str_field("description").or_else(|| existing.map(|e| e.summary.description.clone())).unwrap_or_default();
 
-    let status_str = str_field("status")
-        .or_else(|| existing.map(|e| e.summary.status.clone()))
-        .unwrap_or_else(|| "inactive".into());
-    let status = Status::parse(&status_str).ok_or_else(|| {
-        validation("Automation status must be one of: active, inactive, archived.", "status")
-    })?;
+    let status_str =
+        str_field("status").or_else(|| existing.map(|e| e.summary.status.clone())).unwrap_or_else(|| "inactive".into());
+    let status = Status::parse(&status_str)
+        .ok_or_else(|| validation("Automation status must be one of: active, inactive, archived.", "status"))?;
 
     // `trigger_tier_scope` absent on an edit means "leave it alone"; present
     // and null means free signups, which is Ghost's default.
@@ -265,33 +243,21 @@ fn parse_submission(
         Some(Value::Null) => (None, true),
         Some(Value::String(s)) => (
             Some(TriggerScope::parse(s).ok_or_else(|| {
-                validation(
-                    "Trigger tier scope must be one of: free, all_paid, selected_paid.",
-                    "trigger_tier_scope",
-                )
+                validation("Trigger tier scope must be one of: free, all_paid, selected_paid.", "trigger_tier_scope")
             })?),
             true,
         ),
         Some(_) => return Err(validation("Invalid trigger tier scope.", "trigger_tier_scope")),
-        None => (
-            existing.and_then(|e| e.summary.trigger_tier_scope.as_deref()).and_then(TriggerScope::parse),
-            false,
-        ),
+        None => (existing.and_then(|e| e.summary.trigger_tier_scope.as_deref()).and_then(TriggerScope::parse), false),
     };
 
     let trigger_tier_ids: Vec<String> = match data.get("trigger_tier_ids") {
-        Some(Value::Array(ids)) => ids
-            .iter()
-            .filter_map(|v| v.as_str().map(str::to_string))
-            .collect(),
+        Some(Value::Array(ids)) => ids.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
         _ if !scope_given => existing.map(|e| e.trigger_tier_ids.clone()).unwrap_or_default(),
         _ => Vec::new(),
     };
     if trigger_tier_scope == Some(TriggerScope::SelectedPaid) && trigger_tier_ids.is_empty() {
-        return Err(validation(
-            "Select at least one tier for a tier-scoped automation.",
-            "trigger_tier_ids",
-        ));
+        return Err(validation("Select at least one tier for a tier-scoped automation.", "trigger_tier_ids"));
     }
 
     let (actions, edges) = match data.get("actions") {
@@ -324,13 +290,9 @@ fn parse_submission(
         }
         // A status-only edit keeps the chain it already has.
         _ => match existing {
-            Some(e) => (
-                e.actions
-                    .iter()
-                    .map(|s| Action { id: s.id.clone(), kind: s.kind.clone() })
-                    .collect(),
-                e.edges.clone(),
-            ),
+            Some(e) => {
+                (e.actions.iter().map(|s| Action { id: s.id.clone(), kind: s.kind.clone() }).collect(), e.edges.clone())
+            }
             None => (Vec::new(), Vec::new()),
         },
     };
@@ -371,23 +333,12 @@ fn parse_action(item: &Value) -> vuuut_core::Result<Action> {
         Some("send_email") => Ok(Action {
             id,
             kind: ActionKind::SendEmail {
-                subject: data
-                    .get("email_subject")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string(),
-                lexical: data
-                    .get("email_lexical")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string(),
+                subject: data.get("email_subject").and_then(Value::as_str).unwrap_or_default().to_string(),
+                lexical: data.get("email_lexical").and_then(Value::as_str).unwrap_or_default().to_string(),
             },
         }),
         other => Err(validation(
-            &format!(
-                "Automation action type must be wait or send_email, not {}.",
-                other.unwrap_or("nothing")
-            ),
+            &format!("Automation action type must be wait or send_email, not {}.", other.unwrap_or("nothing")),
             "actions",
         )),
     }
@@ -425,11 +376,7 @@ async fn browse(
     }
 }
 
-async fn read(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    headers: HeaderMap,
-) -> Response {
+async fn read(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     if let Err(r) = require_user(&state, &headers).await {
         return r;
     }
@@ -443,11 +390,7 @@ async fn read(
     }
 }
 
-async fn add(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn add(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = require_user(&state, &headers).await {
         return r;
     }
@@ -467,10 +410,8 @@ async fn add(
     // And the host's own cap on top of the engine's, which a hosting plan
     // may set lower. Ghost counts only automations that are active *and*
     // have actions, so a draft does not use up the allowance.
-    if let Err(e) = state
-        .limits
-        .error_if_would_go_over(&state.db, "limitAutomations", vuuut_db::limits::Check::default())
-        .await
+    if let Err(e) =
+        state.limits.error_if_would_go_over(&state.db, "limitAutomations", vuuut_db::limits::Check::default()).await
     {
         return crate::error_json(&e);
     }
@@ -493,11 +434,9 @@ async fn add(
     };
     match repo::create(&state.db, &input).await {
         Ok(id) => match repo::find(&state.db, &id).await {
-            Ok(Some(a)) => (
-                StatusCode::CREATED,
-                Json(json!({ "automations": [automation_json(&a, None)] })),
-            )
-                .into_response(),
+            Ok(Some(a)) => {
+                (StatusCode::CREATED, Json(json!({ "automations": [automation_json(&a, None)] }))).into_response()
+            }
             Ok(None) => err(StatusCode::NOT_FOUND, "Automation not found.", "NotFoundError"),
             Err(e) => api_error(&e),
         },
@@ -518,11 +457,7 @@ async fn edit(
         return err(StatusCode::NOT_FOUND, "Automation not found.", "NotFoundError");
     };
     let Some(data) = body_automation(&body) else {
-        return err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "Invalid automation edit payload.",
-            "ValidationError",
-        );
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "Invalid automation edit payload.", "ValidationError");
     };
     let submission = match parse_submission(data, Some(&existing)) {
         Ok(s) => s,
@@ -588,9 +523,7 @@ async fn browse_runs(
     let limit = q.get("limit").and_then(|l| l.parse::<i64>().ok()).unwrap_or(50).clamp(1, 50);
     let page = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).max(1);
 
-    match repo::browse_runs(&state.db, &id, status, q.get("search").map(String::as_str), limit, page)
-        .await
-    {
+    match repo::browse_runs(&state.db, &id, status, q.get("search").map(String::as_str), limit, page).await {
         Ok((runs, total)) => ok_json(json!({
             "automation_runs": runs.iter().map(run_json).collect::<Vec<_>>(),
             "meta": { "pagination": vuuut_core::models::pagination_json(page, limit, total) },
@@ -610,14 +543,12 @@ async fn read_run(
     // The run must belong to the automation in the path, or a run id would be
     // enough to read any site's history regardless of which automation it is
     // nested under.
-    let owned: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM automation_runs WHERE id = ? AND automation_id = ?",
-    )
-    .bind(&run_id)
-    .bind(&id)
-    .fetch_one(&state.db)
-    .await
-    .unwrap_or(0);
+    let owned: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM automation_runs WHERE id = ? AND automation_id = ?")
+        .bind(&run_id)
+        .bind(&id)
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
     if owned == 0 {
         return err(StatusCode::NOT_FOUND, "Automation run not found.", "NotFoundError");
     }
@@ -625,10 +556,7 @@ async fn read_run(
     match repo::run_history(&state.db, &run_id).await {
         Ok(steps) => {
             let pending = steps.iter().filter(|s| s.status == "pending").count();
-            let exited = steps
-                .iter()
-                .filter(|s| s.status != "pending" && s.status != "finished")
-                .count();
+            let exited = steps.iter().filter(|s| s.status != "pending" && s.status != "finished").count();
             let status = if pending > 0 {
                 "in_progress"
             } else if exited > 0 {
@@ -722,20 +650,17 @@ pub(crate) async fn send_test_email(
     }
 
     let action_id = body.get("action_id").and_then(Value::as_str);
-    let email = automation.actions.iter().find(|a| {
-        matches!(a.kind, ActionKind::SendEmail { .. })
-            && action_id.map(|want| want == a.id).unwrap_or(true)
-    });
-    let Some(repo::StoredAction { kind: ActionKind::SendEmail { subject, lexical }, email_design_setting_id, .. }) = email
+    let email = automation
+        .actions
+        .iter()
+        .find(|a| matches!(a.kind, ActionKind::SendEmail { .. }) && action_id.map(|want| want == a.id).unwrap_or(true));
+    let Some(repo::StoredAction { kind: ActionKind::SendEmail { subject, lexical }, email_design_setting_id, .. }) =
+        email
     else {
-        return err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "This automation has no email to test.",
-            "ValidationError",
-        );
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "This automation has no email to test.", "ValidationError");
     };
-    let subject=body.get("subject").and_then(Value::as_str).unwrap_or(subject);
-    let lexical=body.get("lexical").and_then(Value::as_str).unwrap_or(lexical);
+    let subject = body.get("subject").and_then(Value::as_str).unwrap_or(subject);
+    let lexical = body.get("lexical").and_then(Value::as_str).unwrap_or(lexical);
     if subject.trim().is_empty() || rules::is_empty_lexical(lexical) {
         return err(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -752,8 +677,14 @@ pub(crate) async fn send_test_email(
         name: user.name.as_deref(),
         status: "free",
     };
-    match crate::automations::engine::send_automation_email_with_design(&state, &recipient, subject, lexical,email_design_setting_id.as_deref())
-        .await
+    match crate::automations::engine::send_automation_email_with_design(
+        &state,
+        &recipient,
+        subject,
+        lexical,
+        email_design_setting_id.as_deref(),
+    )
+    .await
     {
         Ok(()) => ok_json(json!({ "sent": true, "email": to })),
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e, "EmailError"),
@@ -809,10 +740,7 @@ mod tests {
     fn a_tier_scoped_automation_needs_tiers() {
         let without = body(json!([]), json!({ "trigger_tier_scope": "selected_paid" }));
         assert!(parse_submission(&without, None).is_err());
-        let with = body(
-            json!([]),
-            json!({ "trigger_tier_scope": "selected_paid", "trigger_tier_ids": ["t1"] }),
-        );
+        let with = body(json!([]), json!({ "trigger_tier_scope": "selected_paid", "trigger_tier_ids": ["t1"] }));
         let s = parse_submission(&with, None).unwrap();
         assert_eq!(s.trigger_tier_scope, Some(TriggerScope::SelectedPaid));
         assert_eq!(s.trigger_tier_ids, vec!["t1".to_string()]);
@@ -826,17 +754,17 @@ mod tests {
 
     #[test]
     fn an_action_without_a_usable_id_gets_one() {
-        let data = body(
-            json!([{ "type": "wait", "data": { "wait_hours": 24 } }]),
-            json!({}),
-        );
+        let data = body(json!([{ "type": "wait", "data": { "wait_hours": 24 } }]), json!({}));
         let s = parse_submission(&data, None).unwrap();
         assert!(vuuut_core::ids::is_objectid(&s.actions[0].id));
     }
 
     #[test]
     fn validation_errors_name_the_field_that_caused_them() {
-        let data = body(json!([{ "id": "aaaaaaaaaaaaaaaaaaaaaaaa", "type": "wait", "data": { "wait_hours": 9999 } }]), json!({}));
+        let data = body(
+            json!([{ "id": "aaaaaaaaaaaaaaaaaaaaaaaa", "type": "wait", "data": { "wait_hours": 9999 } }]),
+            json!({}),
+        );
         let e = parse_submission(&data, None).unwrap_err();
         assert_eq!(e.context(), Some("actions"));
         assert_eq!(e.status_code(), 422);

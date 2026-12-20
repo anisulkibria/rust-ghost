@@ -36,8 +36,9 @@ use vuuut_db::repos;
 static CSS: &str = include_str!("../assets/megamenu.css");
 static JS: &str = include_str!("../assets/megamenu.js");
 
-static PLACEHOLDER: LazyLock<regex::Regex> =
-    LazyLock::new(|| regex::Regex::new(r#"<div class="vmm-slot" data-mega-menu="([a-z0-9-]{1,80})"></div>"#).expect("pattern"));
+static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| {
+    regex::Regex::new(r#"<div class="vmm-slot" data-mega-menu="([a-z0-9-]{1,80})"></div>"#).expect("pattern")
+});
 
 fn version() -> &'static str {
     static V: LazyLock<String> = LazyLock::new(|| {
@@ -55,11 +56,29 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/megamenu/assets/{v}/megamenu.css",
-            get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/megamenu.css")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/megamenu.css"),
+                )
+                    .into_response()
+            }),
         )
         .route(
             "/megamenu/assets/{v}/megamenu.js",
-            get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/megamenu.js")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/megamenu.js"),
+                )
+                    .into_response()
+            }),
         )
 }
 
@@ -92,10 +111,9 @@ fn secret(state: &AppState) -> Option<String> {
 /// Outside the page cache: a preview page is neither served from it nor
 /// worth keeping, and it is marked so nothing downstream keeps it either.
 pub async fn preview_layer(State(state): State<AppState>, req: Request, next: Next) -> Response {
-    let token = req
-        .uri()
-        .query()
-        .and_then(|q| form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == "vmm_preview").map(|(_, v)| v.into_owned()));
+    let token = req.uri().query().and_then(|q| {
+        form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == "vmm_preview").map(|(_, v)| v.into_owned())
+    });
     let Some(token) = token else { return next.run(req).await };
     let id = secret(&state).and_then(|s| rules::check_preview(&s, &token, chrono::Utc::now().timestamp()));
     let Some(id) = id else { return next.run(req).await };
@@ -158,7 +176,14 @@ pub async fn expand_html(state: &AppState, html: String, path: &str) -> String {
 }
 
 /// One mega menu as HTML, its posts and tags fetched.
-pub async fn render(state: &AppState, name: &str, data: &MegaMenu, dom_id: &str, path: &str, open: Option<&str>) -> String {
+pub async fn render(
+    state: &AppState,
+    name: &str,
+    data: &MegaMenu,
+    dom_id: &str,
+    path: &str,
+    open: Option<&str>,
+) -> String {
     let resolved = resolve(state, data).await;
     let base = |u: &str| vuuut_core::url::base(u);
     rules::render(data, &resolved, &RenderOpts { dom_id, label: name, current_path: path, base: &base, open })
@@ -177,7 +202,11 @@ pub async fn resolve(state: &AppState, data: &MegaMenu) -> Resolved {
                 .filter(|t| t.count_posts.unwrap_or(0) > 0)
                 .filter_map(|t| {
                     let slug = t.slug?;
-                    Some(TagLink { name: t.name.unwrap_or_else(|| slug.clone()), url: vuuut_core::url::base(&format!("/tag/{slug}/")), count: t.count_posts.unwrap_or(0) })
+                    Some(TagLink {
+                        name: t.name.unwrap_or_else(|| slug.clone()),
+                        url: vuuut_core::url::base(&format!("/tag/{slug}/")),
+                        count: t.count_posts.unwrap_or(0),
+                    })
                 })
                 .collect();
         }
@@ -273,7 +302,9 @@ mod tests {
     fn the_dropdown_css_is_added_once_and_only_when_needed() {
         let plain = "<html><head></head><body><ul class=\"nav\"></ul></body></html>".to_string();
         assert_eq!(inject_nav_dropdown(plain.clone()), plain);
-        let nested = "<html><head></head><body><ul class=\"nav\"><li><ul class=\"nav-sub\"></ul></li></ul></body></html>".to_string();
+        let nested =
+            "<html><head></head><body><ul class=\"nav\"><li><ul class=\"nav-sub\"></ul></li></ul></body></html>"
+                .to_string();
         let once = inject_nav_dropdown(nested);
         assert_eq!(once.matches("vuuut-nav-dropdown").count(), 1);
         assert_eq!(inject_nav_dropdown(once.clone()), once);

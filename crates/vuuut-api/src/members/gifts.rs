@@ -9,12 +9,8 @@ use super::*;
 /// Ghost's gift catalogue (`gift-checkout-offer.ts`), which Portal's own
 /// picker mirrors: a duration is *total months*, and 12 is sold as a year.
 /// (total months, cadence, billing duration, price multiplier)
-pub(crate) const GIFT_DURATIONS: &[(u32, &str, u32, u32)] = &[
-    (1, "month", 1, 1),
-    (3, "month", 3, 3),
-    (6, "month", 6, 6),
-    (12, "year", 1, 1),
-];
+pub(crate) const GIFT_DURATIONS: &[(u32, &str, u32, u32)] =
+    &[(1, "month", 1, 1), (3, "month", 3, 3), (6, "month", 6, 6), (12, "year", 1, 1)];
 
 /// Resolve what a gift costs: the catalogue entry for the asked duration,
 /// checked against the cadence when one was given.
@@ -77,9 +73,7 @@ pub(crate) async fn gift_tier(state: &AppState, id: &str) -> Option<GiftTier> {
 /// enough to read out, long enough (~71 bits of entropy) to be unguessable.
 pub(crate) fn gift_token() -> String {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-    (0..12)
-        .map(|_| ALPHABET[ids::random_below(ALPHABET.len() as u32) as usize] as char)
-        .collect()
+    (0..12).map(|_| ALPHABET[ids::random_below(ALPHABET.len() as u32) as usize] as char).collect()
 }
 
 /// A purchased-not-yet-redeemed gift, stored as a `tokens` row like a magic
@@ -163,7 +157,7 @@ pub(crate) async fn update_gift(state: &AppState, gift: &Gift) {
 /// Append query parameters to a URL *before* its `#` fragment — `?a=b#x`, not
 /// `#x?a=b` — the way a URL library would. Portal's success URLs are hash
 /// routes, so naively appending would hide the params from it.
-pub(crate) fn add_query_params(base: &str, params: &[( &str, String )]) -> String {
+pub(crate) fn add_query_params(base: &str, params: &[(&str, String)]) -> String {
     let (before_hash, hash) = match base.split_once('#') {
         Some((a, b)) => (a, format!("#{b}")),
         None => (base, String::new()),
@@ -199,11 +193,7 @@ pub(crate) fn gift_duration_label(total_months: u32) -> String {
 /// after Stripe accepts, so a failed session leaves nothing behind.
 pub(crate) async fn gift_checkout(state: &AppState, headers: &HeaderMap, req: &CheckoutRequest) -> Response {
     let Some(cfg) = stripe_cfg(state) else {
-        return api_error(
-            StatusCode::BAD_REQUEST,
-            "This site is not set up to take payments yet.",
-            "BadRequestError",
-        );
+        return api_error(StatusCode::BAD_REQUEST, "This site is not set up to take payments yet.", "BadRequestError");
     };
 
     let Some(tier_id) = req.tier_id.clone().filter(|t| !t.is_empty()) else {
@@ -261,12 +251,7 @@ pub(crate) async fn gift_checkout(state: &AppState, headers: &HeaderMap, req: &C
     let buyer_email = member
         .as_ref()
         .map(|m| m.email.clone())
-        .or_else(|| {
-            req.email
-                .clone()
-                .filter(|e| !e.is_empty())
-                .or_else(|| req.customer_email.clone())
-        })
+        .or_else(|| req.email.clone().filter(|e| !e.is_empty()).or_else(|| req.customer_email.clone()))
         .filter(|e| !e.is_empty());
     let Some(buyer_email) = buyer_email else {
         return api_error(StatusCode::BAD_REQUEST, "A buyer email is required.", "BadRequestError");
@@ -286,21 +271,18 @@ pub(crate) async fn gift_checkout(state: &AppState, headers: &HeaderMap, req: &C
         _ => "link",
     };
 
-    let delivery_at = match scheduled_gift_date(req.delivery_date.as_deref(), &state.settings.get_str("timezone").unwrap_or_else(||"Etc/UTC".into())) {
-        Ok(date)=>date, Err(message)=>return api_error(StatusCode::BAD_REQUEST,&message,"BadRequestError")
+    let delivery_at = match scheduled_gift_date(
+        req.delivery_date.as_deref(),
+        &state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into()),
+    ) {
+        Ok(date) => date,
+        Err(message) => return api_error(StatusCode::BAD_REQUEST, &message, "BadRequestError"),
     };
     let token = gift_token();
     let site_url = state.site_url();
-    let success = req
-        .success_url
-        .clone()
-        .filter(|u| u.starts_with(&site_url))
-        .unwrap_or_else(|| format!("{site_url}/"));
-    let cancel = req
-        .cancel_url
-        .clone()
-        .filter(|u| u.starts_with(&site_url))
-        .unwrap_or_else(|| format!("{site_url}/"));
+    let success =
+        req.success_url.clone().filter(|u| u.starts_with(&site_url)).unwrap_or_else(|| format!("{site_url}/"));
+    let cancel = req.cancel_url.clone().filter(|u| u.starts_with(&site_url)).unwrap_or_else(|| format!("{site_url}/"));
     // Portal's success screen reads these to show the buyer their gift link
     // (link delivery) or say the email is on its way.
     let success = add_query_params(
@@ -365,29 +347,43 @@ pub(crate) async fn gift_checkout(state: &AppState, headers: &HeaderMap, req: &C
 /// delivery sends the recipient their gift; link delivery confirms to the
 /// buyer, repeating the link so it cannot be lost with the browser tab.
 pub(crate) async fn gift_payment_completed(state: &AppState, token: &str) -> vuuut_core::Result<()> {
-    let mut tx=state.db.begin().await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
-    let data:Option<String>=sqlx::query_scalar("SELECT data FROM tokens WHERE token=? LIMIT 1").bind(token).fetch_optional(&mut *tx).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
-    let Some(mut gift)=data.and_then(|data|serde_json::from_str::<Gift>(&data).ok()).filter(|gift|gift.gift) else {
+    let mut tx = state.db.begin().await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    let data: Option<String> = sqlx::query_scalar("SELECT data FROM tokens WHERE token=? LIMIT 1")
+        .bind(token)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    let Some(mut gift) = data.and_then(|data| serde_json::from_str::<Gift>(&data).ok()).filter(|gift| gift.gift) else {
         return Err(vuuut_core::VuuutError::BadRequest("Gift checkout token was not found".into()));
     };
-    if gift.status=="payment_pending" {
-        gift.status="paid".into(); gift.purchased_at=Some(now_rfc3339());
-        sqlx::query("UPDATE tokens SET data=?,updated_at=? WHERE token=?").bind(serde_json::to_string(&gift).map_err(|e|vuuut_core::VuuutError::Internal(e.to_string()))?).bind(now_rfc3339()).bind(token).execute(&mut *tx).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
+    if gift.status == "payment_pending" {
+        gift.status = "paid".into();
+        gift.purchased_at = Some(now_rfc3339());
+        sqlx::query("UPDATE tokens SET data=?,updated_at=? WHERE token=?")
+            .bind(serde_json::to_string(&gift).map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?)
+            .bind(now_rfc3339())
+            .bind(token)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
-    if matches!(gift.status.as_str(),"paid"|"redeemed") {
-        let deliver_at=gift.delivery_at.as_deref().or(gift.purchased_at.as_deref()).unwrap_or("");
-        sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO gift_jobs (token,kind,due_at) VALUES (?,'deliver',?)")).bind(token).bind(deliver_at).execute(&mut *tx).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
+    if matches!(gift.status.as_str(), "paid" | "redeemed") {
+        let deliver_at = gift.delivery_at.as_deref().or(gift.purchased_at.as_deref()).unwrap_or("");
+        sqlx::query(vuuut_db::dialect::sql(
+            "INSERT OR IGNORE INTO gift_jobs (token,kind,due_at) VALUES (?,'deliver',?)",
+        ))
+        .bind(token)
+        .bind(deliver_at)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     }
-    tx.commit().await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
+    tx.commit().await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     deliver_due_gifts(state).await;
     Ok(())
 }
 
-pub(crate) async fn send_gift_email(
-    state: &AppState,
-    gift: &Gift,
-    link: &str,
-) -> vuuut_core::Result<()> {
+pub(crate) async fn send_gift_email(state: &AppState, gift: &Gift, link: &str) -> vuuut_core::Result<()> {
     let site_url = state.site_url();
     let site_title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
     let (to_recipient, to) = if gift.delivery == "email" {
@@ -396,10 +392,7 @@ pub(crate) async fn send_gift_email(
         (false, gift.buyer_email.clone())
     };
     let sender = if to_recipient {
-        gift.buyer_name
-            .clone()
-            .filter(|n| !n.trim().is_empty())
-            .unwrap_or_else(|| gift.buyer_email.clone())
+        gift.buyer_name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| gift.buyer_email.clone())
     } else {
         site_title.clone()
     };
@@ -432,21 +425,19 @@ pub(crate) async fn send_gift_email(
 /// The redemption a gift carries, in Portal's shape. Field names are Ghost's
 /// `GiftRedemption`, wrapped the way its API frame wraps every docName.
 pub(crate) async fn serialize_redemption(state: &AppState, gift: &Gift) -> Value {
-    let tier: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT description, currency FROM products WHERE id = ? LIMIT 1",
-    )
-    .bind(&gift.tier_id)
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten();
-    let benefits: Vec<String> = sqlx::query_scalar(
-        "SELECT name FROM products_benefits WHERE product_id = ? ORDER BY sort_order ASC",
-    )
-    .bind(&gift.tier_id)
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let tier: Option<(Option<String>, Option<String>)> =
+        sqlx::query_as("SELECT description, currency FROM products WHERE id = ? LIMIT 1")
+            .bind(&gift.tier_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
+    let benefits: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM products_benefits WHERE product_id = ? ORDER BY sort_order ASC")
+            .bind(&gift.tier_id)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
 
     // Both dates count from payment, Ghost's GIFT_EXPIRY_DAYS apart; the
     // consumption date is when the redeemer's access runs out.
@@ -494,7 +485,10 @@ pub(crate) fn months_after(from: chrono::DateTime<chrono::Utc>, total_months: u3
 /// Ghost's redeemability rules (`Gift.checkRedeemable`), with its exact
 /// visitor-facing messages. `member_status` is the signed-in member's, or
 /// none for the pre-signin peek Portal makes.
-pub(crate) fn check_redeemable(gift: &Gift, member_status: Option<&str>) -> Result<(), (StatusCode, &'static str, &'static str)> {
+pub(crate) fn check_redeemable(
+    gift: &Gift,
+    member_status: Option<&str>,
+) -> Result<(), (StatusCode, &'static str, &'static str)> {
     match gift.status.as_str() {
         "payment_pending" => {
             return Err((StatusCode::NOT_FOUND, "This gift does not exist.", "NotFoundError"));
@@ -514,18 +508,18 @@ pub(crate) fn check_redeemable(gift: &Gift, member_status: Option<&str>) -> Resu
         return Err((StatusCode::BAD_REQUEST, "This gift has expired.", "BadRequestError"));
     }
     if member_status.is_some_and(|s| s != "free") {
-        return Err((
-            StatusCode::BAD_REQUEST,
-            "You already have an active subscription.",
-            "BadRequestError",
-        ));
+        return Err((StatusCode::BAD_REQUEST, "You already have an active subscription.", "BadRequestError"));
     }
     Ok(())
 }
 
 /// GET /members/api/gifts/{token}/redeem — what Portal shows on the redeem
 /// screen. Unauthenticated on purpose: the recipient has not signed in yet.
-pub(crate) async fn gift_get_redeemable(State(state): State<AppState>, Path(token): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn gift_get_redeemable(
+    State(state): State<AppState>,
+    Path(token): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     let Some(gift) = find_gift(&state, &token).await else {
         return api_error(StatusCode::NOT_FOUND, "This gift does not exist.", "NotFoundError");
     };
@@ -539,7 +533,11 @@ pub(crate) async fn gift_get_redeemable(State(state): State<AppState>, Path(toke
 /// POST /members/api/gifts/{token}/redeem — attach the gift's tier and term
 /// to the signed-in member. Ghost requires a session here; an unsigned
 /// visitor is bounced to signin by Portal.
-pub(crate) async fn gift_redeem(State(state): State<AppState>, Path(token): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn gift_redeem(
+    State(state): State<AppState>,
+    Path(token): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     let Some(member) = current_member(&state, &headers).await else {
         return api_error(StatusCode::UNAUTHORIZED, "Member authentication required.", "UnauthorizedError");
     };
@@ -552,17 +550,12 @@ pub(crate) async fn gift_redeem(State(state): State<AppState>, Path(token): Path
 
     let now = now_rfc3339();
     let redeemed_at = chrono::Utc::now();
-    let consumes_at = months_after(redeemed_at, gift.total_months)
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let consumes_at = months_after(redeemed_at, gift.total_months).format("%Y-%m-%d %H:%M:%S").to_string();
 
     // A gift replaces any tier the member had — Ghost writes a single
     // products row with an expiry — and marks the member `gift`, which reads
     // as paid to content gating.
-    let _ = sqlx::query("DELETE FROM members_products WHERE member_id = ?")
-        .bind(&member.id)
-        .execute(&state.db)
-        .await;
+    let _ = sqlx::query("DELETE FROM members_products WHERE member_id = ?").bind(&member.id).execute(&state.db).await;
     let _ = sqlx::query(
         "INSERT INTO members_products (id, member_id, product_id, sort_order, expiry_at) VALUES (?, ?, ?, 0, ?)",
     )
@@ -586,64 +579,147 @@ pub(crate) async fn gift_redeem(State(state): State<AppState>, Path(token): Path
     private_json(StatusCode::OK, serialize_redemption(&state, &gift).await)
 }
 
-
-pub(crate) fn scheduled_gift_date(date:Option<&str>,timezone:&str)->std::result::Result<Option<String>,String>{
+pub(crate) fn scheduled_gift_date(date: Option<&str>, timezone: &str) -> std::result::Result<Option<String>, String> {
     use chrono::TimeZone;
-    let Some(date)=date.filter(|d|!d.is_empty())else{return Ok(None)};
-    let zone:chrono_tz::Tz=timezone.parse().unwrap_or(chrono_tz::UTC);
-    let selected=chrono::NaiveDate::parse_from_str(date,"%Y-%m-%d").map_err(|_|"Choose a valid gift delivery date".to_string())?;
-    let today=chrono::Utc::now().with_timezone(&zone).date_naive();
-    let days=selected.signed_duration_since(today).num_days();
-    if !(0..=365).contains(&days){return Err("Choose today or a date within the next 365 days".into())}
-    if days==0{return Ok(None)}
-    let at=zone.from_local_datetime(&selected.and_hms_opt(9,0,0).unwrap()).earliest().ok_or_else(||"Invalid local delivery time".to_string())?;
+    let Some(date) = date.filter(|d| !d.is_empty()) else { return Ok(None) };
+    let zone: chrono_tz::Tz = timezone.parse().unwrap_or(chrono_tz::UTC);
+    let selected = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+        .map_err(|_| "Choose a valid gift delivery date".to_string())?;
+    let today = chrono::Utc::now().with_timezone(&zone).date_naive();
+    let days = selected.signed_duration_since(today).num_days();
+    if !(0..=365).contains(&days) {
+        return Err("Choose today or a date within the next 365 days".into());
+    }
+    if days == 0 {
+        return Ok(None);
+    }
+    let at = zone
+        .from_local_datetime(&selected.and_hms_opt(9, 0, 0).unwrap())
+        .earliest()
+        .ok_or_else(|| "Invalid local delivery time".to_string())?;
     Ok(Some(at.with_timezone(&chrono::Utc).format("%Y-%m-%d %H:%M:%S").to_string()))
 }
 /// Native worker with persistent retry state. A process restart does not lose a delivery.
-pub fn spawn_gift_delivery(state:AppState){tokio::spawn(async move{loop{deliver_due_gifts(&state).await;if let Err(e)=send_due_gift_reminders(&state).await{tracing::warn!("Gift reminders: {}",e.message());}tokio::time::sleep(std::time::Duration::from_secs(30)).await;}});}
-pub(crate) async fn deliver_due_gifts(state:&AppState){
+pub fn spawn_gift_delivery(state: AppState) {
+    tokio::spawn(async move {
+        loop {
+            deliver_due_gifts(&state).await;
+            if let Err(e) = send_due_gift_reminders(&state).await {
+                tracing::warn!("Gift reminders: {}", e.message());
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+        }
+    });
+}
+pub(crate) async fn deliver_due_gifts(state: &AppState) {
     let due=sqlx::query_scalar::<_,String>(vuuut_db::dialect::sql("SELECT token FROM gift_jobs WHERE kind='deliver' AND sent_at IS NULL AND attempts<12 AND datetime(due_at)<=datetime('now') AND (claimed_at IS NULL OR datetime(claimed_at)<datetime('now','-5 minutes')) LIMIT 50"))
         .fetch_all(&state.db).await.unwrap_or_default();
-    for token in due{
+    for token in due {
         let claimed=sqlx::query(vuuut_db::dialect::sql("UPDATE gift_jobs SET attempts=attempts+1,claimed_at=? WHERE token=? AND kind='deliver' AND sent_at IS NULL AND (claimed_at IS NULL OR datetime(claimed_at)<datetime('now','-5 minutes'))"))
             .bind(now_rfc3339()).bind(&token).execute(&state.db).await.is_ok_and(|r|r.rows_affected()==1);
-        if !claimed{continue}
-        let Some(gift)=find_gift(state,&token).await.filter(|g|g.status=="paid"||g.status=="redeemed")else{continue};
-        let link=format!("{}/#/portal/gift/redeem/{}",state.site_url(),gift.token);
-        match send_gift_email(state,&gift,&link).await{
-            Ok(())=>{let _=sqlx::query("UPDATE gift_jobs SET sent_at=?,last_error=NULL WHERE token=? AND kind='deliver'").bind(now_rfc3339()).bind(&token).execute(&state.db).await;},
-            Err(error)=>{let _=sqlx::query("UPDATE gift_jobs SET last_error=? WHERE token=? AND kind='deliver'").bind(error.message()).bind(&token).execute(&state.db).await;}
+        if !claimed {
+            continue;
+        }
+        let Some(gift) = find_gift(state, &token).await.filter(|g| g.status == "paid" || g.status == "redeemed") else {
+            continue;
+        };
+        let link = format!("{}/#/portal/gift/redeem/{}", state.site_url(), gift.token);
+        match send_gift_email(state, &gift, &link).await {
+            Ok(()) => {
+                let _ = sqlx::query("UPDATE gift_jobs SET sent_at=?,last_error=NULL WHERE token=? AND kind='deliver'")
+                    .bind(now_rfc3339())
+                    .bind(&token)
+                    .execute(&state.db)
+                    .await;
+            }
+            Err(error) => {
+                let _ = sqlx::query("UPDATE gift_jobs SET last_error=? WHERE token=? AND kind='deliver'")
+                    .bind(error.message())
+                    .bind(&token)
+                    .execute(&state.db)
+                    .await;
+            }
         }
     }
 }
 
 /// Persist reminder scheduling separately from gift data, so retries and process
 /// restarts cannot erase a successful send. Only redeemed, expiring gifts qualify.
-pub async fn send_due_gift_reminders(state:&AppState)->vuuut_core::Result<u64>{
-    let db_error=|e:sqlx::Error|vuuut_core::VuuutError::Db(e.to_string());
+pub async fn send_due_gift_reminders(state: &AppState) -> vuuut_core::Result<u64> {
+    let db_error = |e: sqlx::Error| vuuut_core::VuuutError::Db(e.to_string());
     let gifts=sqlx::query_scalar::<_,String>(vuuut_db::dialect::sql("SELECT token FROM tokens WHERE json_valid(data) AND json_extract(data,'$.gift') IN (1,'true') AND json_extract(data,'$.status')='redeemed'")).fetch_all(&state.db).await.map_err(db_error)?;
     for token in gifts {
-        let Some(gift)=find_gift(state,&token).await else{continue};
-        let Some(at)=gift.redeemed_at.as_deref().and_then(|s|vuuut_core::dates::from_db_string(s).or_else(||chrono::DateTime::parse_from_rfc3339(s).ok().map(|d|d.with_timezone(&chrono::Utc))))else{continue};
-        let end=months_after(at,gift.total_months);let due=end-chrono::Duration::days(7);
-        sqlx::query(vuuut_db::dialect::sql("INSERT INTO gift_jobs(token,kind,due_at) VALUES(?,'remind',?) ON CONFLICT(token,kind) DO NOTHING")).bind(&token).bind(due.format("%Y-%m-%d %H:%M:%S").to_string()).execute(&state.db).await.map_err(db_error)?;
+        let Some(gift) = find_gift(state, &token).await else { continue };
+        let Some(at) = gift.redeemed_at.as_deref().and_then(|s| {
+            vuuut_core::dates::from_db_string(s)
+                .or_else(|| chrono::DateTime::parse_from_rfc3339(s).ok().map(|d| d.with_timezone(&chrono::Utc)))
+        }) else {
+            continue;
+        };
+        let end = months_after(at, gift.total_months);
+        let due = end - chrono::Duration::days(7);
+        sqlx::query(vuuut_db::dialect::sql(
+            "INSERT INTO gift_jobs(token,kind,due_at) VALUES(?,'remind',?) ON CONFLICT(token,kind) DO NOTHING",
+        ))
+        .bind(&token)
+        .bind(due.format("%Y-%m-%d %H:%M:%S").to_string())
+        .execute(&state.db)
+        .await
+        .map_err(db_error)?;
     }
     let due=sqlx::query_scalar::<_,String>(vuuut_db::dialect::sql("SELECT token FROM gift_jobs WHERE kind='remind' AND sent_at IS NULL AND attempts<12 AND datetime(due_at)<=datetime('now') AND (claimed_at IS NULL OR datetime(claimed_at)<datetime('now','-1 hour')) LIMIT 50")).fetch_all(&state.db).await.map_err(db_error)?;
-    let mut sent=0;
-    for token in due{
-        let Some(gift)=find_gift(state,&token).await else{continue};
-        let Some(member_id)=gift.redeemed_by.as_deref()else{continue};
+    let mut sent = 0;
+    for token in due {
+        let Some(gift) = find_gift(state, &token).await else { continue };
+        let Some(member_id) = gift.redeemed_by.as_deref() else { continue };
         let member=sqlx::query_as::<_,(String,Option<String>,String)>(vuuut_db::dialect::sql("SELECT m.email,m.name,mp.expiry_at FROM members m JOIN members_products mp ON mp.member_id=m.id WHERE m.id=? AND mp.product_id=? AND mp.expiry_at IS NOT NULL AND datetime(mp.expiry_at)>datetime('now','+3 days') AND NOT EXISTS(SELECT 1 FROM members_stripe_customers c JOIN subscriptions s ON s.customer_id=c.customer_id WHERE c.member_id=m.id AND s.status IN ('active','trialing')) ORDER BY mp.expiry_at DESC LIMIT 1")).bind(member_id).bind(&gift.tier_id).fetch_optional(&state.db).await.map_err(db_error)?;
-        let Some((email,_name,end))=member else{continue};
+        let Some((email, _name, end)) = member else { continue };
         let claimed=sqlx::query(vuuut_db::dialect::sql("UPDATE gift_jobs SET claimed_at=?,attempts=attempts+1 WHERE token=? AND kind='remind' AND sent_at IS NULL AND (claimed_at IS NULL OR datetime(claimed_at)<datetime('now','-1 hour'))")).bind(vuuut_core::dates::now_db()).bind(&token).execute(&state.db).await.map_err(db_error)?;
-        if claimed.rows_affected()!=1{continue}
-        let link=format!("{}/#/portal/signup",state.site_url());
-        let cfg=vuuut_mail::MailConfig::from_settings(&state.settings,&state.settings.site_name(),&state.site_url());
-        let end=vuuut_core::dates::short_date_in_zone(&end,&state.settings.get_str("timezone").unwrap_or_else(||"Etc/UTC".into()));
-        let text=format!("Your gift subscription to {} ends on {end}. Subscribe to keep your access: {link}",state.settings.site_name());
-        match vuuut_mail::send(&cfg,&vuuut_mail::Message{to:email,subject:format!("Your gift subscription ends on {end}"),html:format!("<p>{}</p><p><a href=\"{link}\">Keep your subscription</a></p>",text.replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;")),text}).await{
-            Ok(())=>{sqlx::query("UPDATE gift_jobs SET sent_at=?,last_error=NULL WHERE token=? AND kind='remind'").bind(vuuut_core::dates::now_db()).bind(&token).execute(&state.db).await.map_err(db_error)?;sent+=1;},
-            Err(e)=>{sqlx::query("UPDATE gift_jobs SET last_error=? WHERE token=? AND kind='remind'").bind(e.message()).bind(&token).execute(&state.db).await.map_err(db_error)?;}
+        if claimed.rows_affected() != 1 {
+            continue;
+        }
+        let link = format!("{}/#/portal/signup", state.site_url());
+        let cfg =
+            vuuut_mail::MailConfig::from_settings(&state.settings, &state.settings.site_name(), &state.site_url());
+        let end = vuuut_core::dates::short_date_in_zone(
+            &end,
+            &state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into()),
+        );
+        let text = format!(
+            "Your gift subscription to {} ends on {end}. Subscribe to keep your access: {link}",
+            state.settings.site_name()
+        );
+        match vuuut_mail::send(
+            &cfg,
+            &vuuut_mail::Message {
+                to: email,
+                subject: format!("Your gift subscription ends on {end}"),
+                html: format!(
+                    "<p>{}</p><p><a href=\"{link}\">Keep your subscription</a></p>",
+                    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+                ),
+                text,
+            },
+        )
+        .await
+        {
+            Ok(()) => {
+                sqlx::query("UPDATE gift_jobs SET sent_at=?,last_error=NULL WHERE token=? AND kind='remind'")
+                    .bind(vuuut_core::dates::now_db())
+                    .bind(&token)
+                    .execute(&state.db)
+                    .await
+                    .map_err(db_error)?;
+                sent += 1;
+            }
+            Err(e) => {
+                sqlx::query("UPDATE gift_jobs SET last_error=? WHERE token=? AND kind='remind'")
+                    .bind(e.message())
+                    .bind(&token)
+                    .execute(&state.db)
+                    .await
+                    .map_err(db_error)?;
+            }
         }
     }
     Ok(sent)

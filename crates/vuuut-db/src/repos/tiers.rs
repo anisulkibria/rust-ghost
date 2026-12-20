@@ -1,6 +1,6 @@
 //! Membership tier visibility shared by the portal settings and tier editor.
-use vuuut_core::Result;
 use crate::Db;
+use vuuut_core::Result;
 
 /// Only current grants count. Expired gifts/complimentary grants must not
 /// unlock a tier even if the cached member status has not been swept yet.
@@ -11,16 +11,31 @@ pub async fn member_tier_ids(pool: &Db, member_id: &str) -> Result<Vec<String>> 
 
 pub async fn post_tier_ids(pool: &Db, post_id: &str) -> Result<Vec<String>> {
     sqlx::query_scalar("SELECT product_id FROM posts_products WHERE post_id = ? ORDER BY sort_order")
-        .bind(post_id).fetch_all(pool).await.map_err(super::dberr)
+        .bind(post_id)
+        .fetch_all(pool)
+        .await
+        .map_err(super::dberr)
 }
 
 pub async fn validate_post_tiers(pool: &Db, visibility: &str, ids: &[String]) -> Result<()> {
-    let invalid = |message: &str| vuuut_core::VuuutError::ValidationError { message: message.into(), context: Some("tiers".into()) };
-    if !matches!(visibility, "public" | "members" | "paid" | "tiers") { return Err(invalid("Invalid post visibility.")); }
+    let invalid = |message: &str| vuuut_core::VuuutError::ValidationError {
+        message: message.into(),
+        context: Some("tiers".into()),
+    };
+    if !matches!(visibility, "public" | "members" | "paid" | "tiers") {
+        return Err(invalid("Invalid post visibility."));
+    }
     for id in ids {
-        let found: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM products WHERE id = ? AND type = 'paid')")
-            .bind(id).fetch_one(pool).await.map_err(super::dberr)? != 0;
-        if !found { return Err(invalid("A selected paid tier does not exist.")); }
+        let found: bool =
+            sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM products WHERE id = ? AND type = 'paid')")
+                .bind(id)
+                .fetch_one(pool)
+                .await
+                .map_err(super::dberr)?
+                != 0;
+        if !found {
+            return Err(invalid("A selected paid tier does not exist."));
+        }
     }
     Ok(())
 }
@@ -119,7 +134,11 @@ pub async fn browse_public(
 /// `type desc, created_at` is the default: paid tiers before the free one, so
 /// Portal's plan list leads with what the publisher sells.
 fn tier_order_clause(order: Option<&str>) -> String {
-    sort_clause(order, &["name", "slug", "type", "visibility", "created_at", "updated_at", "monthly_price", "yearly_price"], "type DESC, created_at")
+    sort_clause(
+        order,
+        &["name", "slug", "type", "visibility", "created_at", "updated_at", "monthly_price", "yearly_price"],
+        "type DESC, created_at",
+    )
 }
 
 /// Active newsletters in the Content API's `newsletters` shape.
@@ -147,7 +166,11 @@ pub async fn browse_newsletters_public(
     let rows = sqlx::query_as::<_, Row>(&format!(
         "SELECT id, uuid, name, description, slug, sender_name, sender_reply_to, visibility, \
          subscribe_on_signup, sort_order FROM newsletters WHERE status = 'active' ORDER BY {}",
-        sort_clause(order, &["name", "slug", "sort_order", "visibility", "created_at", "updated_at"], "sort_order, created_at"),
+        sort_clause(
+            order,
+            &["name", "slug", "sort_order", "visibility", "created_at", "updated_at"],
+            "sort_order, created_at"
+        ),
     ))
     .fetch_all(pool)
     .await
@@ -198,7 +221,11 @@ fn sort_clause(order: Option<&str>, allowed: &[&str], default: &str) -> String {
         };
         parts.push(format!("{field} {dir}"));
     }
-    if parts.is_empty() { default.to_string() } else { parts.join(", ") }
+    if parts.is_empty() {
+        default.to_string()
+    } else {
+        parts.join(", ")
+    }
 }
 
 /// `limit` of -1 means every row; otherwise take the requested page.

@@ -22,12 +22,48 @@ struct Cat {
 }
 
 const CATS: &[Cat] = &[
-    Cat { name: "Development", slug: "development", tint: "blue", image: "1542831371-29b0f74f9713", description: "Build for the web and work with data, one solid step at a time." },
-    Cat { name: "Design", slug: "design", tint: "pink", image: "1561070791-2526d30994b5", description: "Type, colour and layout — the craft behind interfaces people love." },
-    Cat { name: "Business", slug: "business", tint: "amber", image: "1454165804606-c3d57bc86b40", description: "Start, run and grow something of your own." },
-    Cat { name: "Photography", slug: "photography", tint: "teal", image: "1452587925148-ce544e77e70d", description: "See light, frame stories and take control of your camera." },
-    Cat { name: "Writing", slug: "writing", tint: "purple", image: "1471107340929-a87cd0f5b5f3", description: "Say what you mean, clearly, and enjoy doing it." },
-    Cat { name: "Wellbeing", slug: "wellbeing", tint: "green", image: "1544367567-0f2fcb009e0b", description: "Small daily practices for a calmer, stronger you." },
+    Cat {
+        name: "Development",
+        slug: "development",
+        tint: "blue",
+        image: "1542831371-29b0f74f9713",
+        description: "Build for the web and work with data, one solid step at a time.",
+    },
+    Cat {
+        name: "Design",
+        slug: "design",
+        tint: "pink",
+        image: "1561070791-2526d30994b5",
+        description: "Type, colour and layout — the craft behind interfaces people love.",
+    },
+    Cat {
+        name: "Business",
+        slug: "business",
+        tint: "amber",
+        image: "1454165804606-c3d57bc86b40",
+        description: "Start, run and grow something of your own.",
+    },
+    Cat {
+        name: "Photography",
+        slug: "photography",
+        tint: "teal",
+        image: "1452587925148-ce544e77e70d",
+        description: "See light, frame stories and take control of your camera.",
+    },
+    Cat {
+        name: "Writing",
+        slug: "writing",
+        tint: "purple",
+        image: "1471107340929-a87cd0f5b5f3",
+        description: "Say what you mean, clearly, and enjoy doing it.",
+    },
+    Cat {
+        name: "Wellbeing",
+        slug: "wellbeing",
+        tint: "green",
+        image: "1544367567-0f2fcb009e0b",
+        description: "Small daily practices for a calmer, stronger you.",
+    },
 ];
 
 /// `(prompt, kind, options as "text" with a leading `*` for right answers, accepted answer, explanation)`.
@@ -361,9 +397,17 @@ const STUDENTS: &[(&str, &str)] = &[
 ];
 
 const REVIEWS: &[(i64, &str, &str)] = &[
-    (5, "Exactly what I needed", "Clear, practical and never boring. I finally understand how the pieces fit together."),
+    (
+        5,
+        "Exactly what I needed",
+        "Clear, practical and never boring. I finally understand how the pieces fit together.",
+    ),
     (5, "Brilliant teaching", "Short lessons, real exercises, and the feedback on my project was genuinely useful."),
-    (4, "Great value", "Covers the essentials really well. I would have liked one more practice exercise in the middle section."),
+    (
+        4,
+        "Great value",
+        "Covers the essentials really well. I would have liked one more practice exercise in the middle section.",
+    ),
     (5, "Confidence boost", "I went from copying snippets to understanding them. The quizzes are a nice touch."),
     (5, "Calm and clear", "The pace is perfect and the explanations are kind. Recommended to everyone in my team."),
     (4, "Very good", "Well structured and to the point. A few more examples would make it perfect."),
@@ -381,7 +425,11 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
         Err(r) => return r,
     };
     match seed_sample_academy(&state.db, &state.settings, Some(&actor.user.id)).await {
-        Ok(n) => crate::tools::tool_saved(&state, BASE, &format!("Sample academy loaded: {n} courses, ready to edit. The catalogue is switched on.")),
+        Ok(n) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!("Sample academy loaded: {n} courses, ready to edit. The catalogue is switched on."),
+        ),
         Err(e) => {
             tracing::error!("lms: loading the sample academy failed: {}", e.message());
             flash_to(BASE, "error", "The sample academy could not be loaded.")
@@ -393,7 +441,11 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
 /// staff user shown on the courses; none picks the site's owner. Courses
 /// whose address is already taken are skipped, so running it twice adds
 /// nothing. Also the `vuuut seed-lms` command.
-pub async fn seed_sample_academy(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, instructor: Option<&str>) -> vuuut_core::Result<usize> {
+pub async fn seed_sample_academy(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    instructor: Option<&str>,
+) -> vuuut_core::Result<usize> {
     let owner: Option<String> = match instructor {
         Some(i) => Some(i.to_string()),
         None => sqlx::query_scalar("SELECT u.id FROM users u JOIN roles_users ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1")
@@ -417,7 +469,12 @@ pub struct Loaded {
 
 /// Up to `limit` sample courses, for Tools → Dummy content. Switches the
 /// catalogue on when it made any.
-pub async fn load_courses(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, instructor: &str, limit: usize) -> vuuut_core::Result<Loaded> {
+pub async fn load_courses(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    instructor: &str,
+    limit: usize,
+) -> vuuut_core::Result<Loaded> {
     let currency = vuuut_core::ecom::Settings::read(|key| settings.get_str(key)).currency;
     let loaded = load(db, instructor, &currency, limit).await?;
     if !loaded.courses.is_empty() {
@@ -433,7 +490,17 @@ async fn load(db: &vuuut_db::Db, instructor: &str, currency: &str, limit: usize)
         let id = match repo::category_by_slug(db, c.slug).await {
             Some(existing) => existing.id,
             None => {
-                let id = repo::save_category(db, None, c.name, c.slug, c.description, c.tint, &format!("{IMG}{}?w=1200&q=80", c.image), i as i64).await?;
+                let id = repo::save_category(
+                    db,
+                    None,
+                    c.name,
+                    c.slug,
+                    c.description,
+                    c.tint,
+                    &format!("{IMG}{}?w=1200&q=80", c.image),
+                    i as i64,
+                )
+                .await?;
                 out.categories.push(id.clone());
                 id
             }
@@ -504,8 +571,13 @@ async fn load(db: &vuuut_db::Db, instructor: &str, currency: &str, limit: usize)
                 taxable: true,
                 ..Default::default()
             };
-            let minor = |price| vuuut_core::currency::fixed_price_to_minor(price, currency).expect("whole sample price");
-            let variant = vuuut_db::repos::ecom::VariantInput { price_cents: minor(c.price), compare_at_cents: minor(c.compare), ..Default::default() };
+            let minor =
+                |price| vuuut_core::currency::fixed_price_to_minor(price, currency).expect("whole sample price");
+            let variant = vuuut_db::repos::ecom::VariantInput {
+                price_cents: minor(c.price),
+                compare_at_cents: minor(c.compare),
+                ..Default::default()
+            };
             if let Ok(pid) = vuuut_db::repos::ecom::save_product(db, None, &product, &[variant], &[]).await {
                 out.products.push(pid.clone());
                 input.product_id = Some(pid);
@@ -516,9 +588,21 @@ async fn load(db: &vuuut_db::Db, instructor: &str, currency: &str, limit: usize)
         for (title, items) in c.sections {
             let sid = repo::add_section(db, &course_id, title).await?;
             for item in *items {
-                let (title, kind, minutes, preview, video, blocks, questions): (&str, &str, i64, bool, bool, &[Block], &[Q]) = match item {
-                    Item::Lesson { title, minutes, preview, video, body } => (title, "lesson", *minutes, *preview, *video, body, &[]),
-                    Item::Quiz { title, minutes, intro, questions } => (title, "quiz", *minutes, false, false, intro, questions),
+                let (title, kind, minutes, preview, video, blocks, questions): (
+                    &str,
+                    &str,
+                    i64,
+                    bool,
+                    bool,
+                    &[Block],
+                    &[Q],
+                ) = match item {
+                    Item::Lesson { title, minutes, preview, video, body } => {
+                        (title, "lesson", *minutes, *preview, *video, body, &[])
+                    }
+                    Item::Quiz { title, minutes, intro, questions } => {
+                        (title, "quiz", *minutes, false, false, intro, questions)
+                    }
                     Item::Task { title, minutes, body } => (title, "assignment", *minutes, false, false, body, &[]),
                 };
                 let (lexical, html) = html_of(blocks);
@@ -528,7 +612,12 @@ async fn load(db: &vuuut_db::Db, instructor: &str, currency: &str, limit: usize)
                     kind: kind.into(),
                     status: "published".into(),
                     section_id: Some(sid.clone()),
-                    summary: vuuut_render::markdown::html_to_plaintext(&html).chars().take(140).collect::<String>().trim().to_string(),
+                    summary: vuuut_render::markdown::html_to_plaintext(&html)
+                        .chars()
+                        .take(140)
+                        .collect::<String>()
+                        .trim()
+                        .to_string(),
                     content_lexical: lexical,
                     content_html: html,
                     video_url: if video { VIDEO.into() } else { String::new() },
@@ -543,20 +632,31 @@ async fn load(db: &vuuut_db::Db, instructor: &str, currency: &str, limit: usize)
                 day += 1;
                 let lid = repo::insert_lesson(db, &course_id, &li).await?;
                 if !questions.is_empty() {
-                    let qs: Vec<rules::Question> = questions.iter().map(|(prompt, k, opts, answer, explanation)| rules::Question {
-                        id: String::new(),
-                        kind: (*k).into(),
-                        prompt: (*prompt).into(),
-                        options: if *k == "truefalse" {
-                            let truth = opts.first().is_some_and(|o| *o == "True");
-                            vec![rules::Choice { t: "True".into(), c: truth }, rules::Choice { t: "False".into(), c: !truth }]
-                        } else {
-                            opts.iter().map(|o| rules::Choice { t: o.trim_start_matches('*').into(), c: o.starts_with('*') }).collect()
-                        },
-                        answers: answer.split('|').filter(|a| !a.is_empty()).map(str::to_string).collect(),
-                        explanation: (*explanation).into(),
-                        points: 1,
-                    }).collect();
+                    let qs: Vec<rules::Question> = questions
+                        .iter()
+                        .map(|(prompt, k, opts, answer, explanation)| rules::Question {
+                            id: String::new(),
+                            kind: (*k).into(),
+                            prompt: (*prompt).into(),
+                            options: if *k == "truefalse" {
+                                let truth = opts.first().is_some_and(|o| *o == "True");
+                                vec![
+                                    rules::Choice { t: "True".into(), c: truth },
+                                    rules::Choice { t: "False".into(), c: !truth },
+                                ]
+                            } else {
+                                opts.iter()
+                                    .map(|o| rules::Choice {
+                                        t: o.trim_start_matches('*').into(),
+                                        c: o.starts_with('*'),
+                                    })
+                                    .collect()
+                            },
+                            answers: answer.split('|').filter(|a| !a.is_empty()).map(str::to_string).collect(),
+                            explanation: (*explanation).into(),
+                            points: 1,
+                        })
+                        .collect();
                     repo::save_questions(db, &lid, &qs).await?;
                 }
             }
@@ -566,12 +666,25 @@ async fn load(db: &vuuut_db::Db, instructor: &str, currency: &str, limit: usize)
         let lesson_ids: Vec<String> = repo::lessons(db, &course_id).await.into_iter().map(|l| l.id).collect();
         let take = [9, 7, 6, 5, 8, 4, 6][ci % 7].min(members.len());
         for (k, m) in members.iter().enumerate().skip(ci % 3).take(take) {
-            let mut e = repo::enroll(db, &course, m, if c.access == "paid" { "purchase" } else { "free" }, None).await?;
+            let mut e =
+                repo::enroll(db, &course, m, if c.access == "paid" { "purchase" } else { "free" }, None).await?;
             // Spread the demonstration enrolments over the last four weeks.
-            let when = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::hours(((k * 7 + ci * 11) % 28) as i64 * 24 + 3)));
-            let _ = sqlx::query("UPDATE lms_enrollments SET enrolled_at = ?, created_at = ? WHERE id = ?").bind(&when).bind(&when).bind(&e.id).execute(db).await;
+            let when = vuuut_core::dates::to_db_string(
+                &(chrono::Utc::now() - chrono::Duration::hours(((k * 7 + ci * 11) % 28) as i64 * 24 + 3)),
+            );
+            let _ = sqlx::query("UPDATE lms_enrollments SET enrolled_at = ?, created_at = ? WHERE id = ?")
+                .bind(&when)
+                .bind(&when)
+                .bind(&e.id)
+                .execute(db)
+                .await;
             e.enrolled_at = when;
-            let done = match k % 4 { 0 => lesson_ids.len(), 1 => lesson_ids.len() / 2, 2 => 2.min(lesson_ids.len()), _ => 0 };
+            let done = match k % 4 {
+                0 => lesson_ids.len(),
+                1 => lesson_ids.len() / 2,
+                2 => 2.min(lesson_ids.len()),
+                _ => 0,
+            };
             for lid in lesson_ids.iter().take(done) {
                 e = repo::complete_lesson(db, &e, lid, &lesson_ids, true).await?;
             }

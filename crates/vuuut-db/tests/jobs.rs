@@ -1,6 +1,6 @@
 //! Job Boards & Recruitment, on SQLite by default and on MySQL when
 //! VUUUT_TEST_MYSQL_URL is set.
-use vuuut_core::jobs::{AlertInput, ApplicationInput, Answer, CompanyInput, JobInput};
+use vuuut_core::jobs::{AlertInput, Answer, ApplicationInput, CompanyInput, JobInput};
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::jobs as repo;
 
@@ -28,7 +28,18 @@ fn today() -> String {
 async fn the_board_lists_only_live_jobs_and_searches_them() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
-    let company = repo::save_company(&db, None, &CompanyInput { name: "Acme Robotics".into(), slug: "acme-robotics".into(), status: "active".into(), ..Default::default() }).await.unwrap();
+    let company = repo::save_company(
+        &db,
+        None,
+        &CompanyInput {
+            name: "Acme Robotics".into(),
+            slug: "acme-robotics".into(),
+            status: "active".into(),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
     let cat = repo::save_category(&db, None, "Engineering", "engineering", "", "blue", 0).await.unwrap();
 
     let mut a = job("Senior Rust Engineer");
@@ -56,22 +67,35 @@ async fn the_board_lists_only_live_jobs_and_searches_them() {
 
     let public = |b: repo::Browse<'static>| repo::Browse { public: true, limit: 50, ..b };
     let (all, total) = repo::browse(&db, &public(Default::default())).await.unwrap();
-    assert_eq!(total, 2, "expired and draft jobs are not on the board: {:?}", all.iter().map(|j| &j.title).collect::<Vec<_>>());
+    assert_eq!(
+        total,
+        2,
+        "expired and draft jobs are not on the board: {:?}",
+        all.iter().map(|j| &j.title).collect::<Vec<_>>()
+    );
 
     // A job type is matched as a whole key.
-    let (c, _) = repo::browse(&db, &repo::Browse { job_type: Some("contract"), ..public(Default::default()) }).await.unwrap();
+    let (c, _) =
+        repo::browse(&db, &repo::Browse { job_type: Some("contract"), ..public(Default::default()) }).await.unwrap();
     assert_eq!(c.iter().map(|j| j.id.as_str()).collect::<Vec<_>>(), [a_id.as_str()]);
     // Search reaches skills and the company's name.
     let terms = vec!["acme".to_string()];
-    let (c, _) = repo::browse(&db, &repo::Browse { terms: Box::leak(Box::new(terms)), ..public(Default::default()) }).await.unwrap();
+    let (c, _) = repo::browse(&db, &repo::Browse { terms: Box::leak(Box::new(terms)), ..public(Default::default()) })
+        .await
+        .unwrap();
     assert_eq!(c.len(), 1);
     // "remote" as a place finds remote jobs.
-    let (c, _) = repo::browse(&db, &repo::Browse { location: Some("Remote"), ..public(Default::default()) }).await.unwrap();
+    let (c, _) =
+        repo::browse(&db, &repo::Browse { location: Some("Remote"), ..public(Default::default()) }).await.unwrap();
     assert_eq!(c.len(), 1);
     // A minimum salary compares per year: $15/hour is $31,200 a year.
-    let (c, _) = repo::browse(&db, &repo::Browse { min_salary: 5_000_000, ..public(Default::default()) }).await.unwrap();
+    let (c, _) =
+        repo::browse(&db, &repo::Browse { min_salary: 5_000_000, ..public(Default::default()) }).await.unwrap();
     assert_eq!(c.iter().map(|j| j.title.as_str()).collect::<Vec<_>>(), ["Senior Rust Engineer"]);
-    let (c, _) = repo::browse(&db, &repo::Browse { min_salary: 3_000_000, sort: "salary", ..public(Default::default()) }).await.unwrap();
+    let (c, _) =
+        repo::browse(&db, &repo::Browse { min_salary: 3_000_000, sort: "salary", ..public(Default::default()) })
+            .await
+            .unwrap();
     assert_eq!(c.iter().map(|j| j.title.as_str()).collect::<Vec<_>>(), ["Senior Rust Engineer", "Barista"]);
 
     // Filled jobs stay unless the board hides them.
@@ -108,7 +132,12 @@ async fn applications_are_counted_on_their_job_and_survive_its_deletion() {
         answers: vec![Answer { q: "Notice?".into(), a: "Two weeks".into() }],
         ..Default::default()
     };
-    let resume = repo::Resume { path: "2026-11/0123456789abcdef01234567.pdf".into(), name: "grace.pdf".into(), mime: "application/pdf".into(), size: 1234 };
+    let resume = repo::Resume {
+        path: "2026-11/0123456789abcdef01234567.pdf".into(),
+        name: "grace.pdf".into(),
+        mime: "application/pdf".into(),
+        size: 1234,
+    };
     let app = repo::insert_application(&db, &j, &input, Some(&resume)).await.unwrap();
     assert_eq!(repo::find(&db, &id).await.unwrap().applications, 1);
     assert!(repo::already_applied(&db, &id, "grace@example.com").await);
@@ -126,7 +155,10 @@ async fn applications_are_counted_on_their_job_and_survive_its_deletion() {
     let a = repo::find_application(&db, &app).await.unwrap();
     assert_eq!((a.job_id, a.job_title.as_str()), (None, ""));
 
-    assert_eq!(repo::delete_application(&db, &app).await.unwrap().as_deref(), Some("2026-11/0123456789abcdef01234567.pdf"));
+    assert_eq!(
+        repo::delete_application(&db, &app).await.unwrap().as_deref(),
+        Some("2026-11/0123456789abcdef01234567.pdf")
+    );
     assert!(repo::find_application(&db, &app).await.is_none());
 }
 
@@ -134,7 +166,12 @@ async fn applications_are_counted_on_their_job_and_survive_its_deletion() {
 async fn an_alert_signs_up_once_and_needs_confirming() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
-    let input = AlertInput { email: "Ada@Example.com".into(), keywords: "rust".into(), frequency: "daily".into(), ..Default::default() };
+    let input = AlertInput {
+        email: "Ada@Example.com".into(),
+        keywords: "rust".into(),
+        frequency: "daily".into(),
+        ..Default::default()
+    };
     let a = repo::upsert_alert(&db, &input).await.unwrap();
     assert_eq!((a.status.as_str(), a.email.as_str(), a.token.len()), ("pending", "ada@example.com", 48));
     let again = repo::upsert_alert(&db, &AlertInput { frequency: "weekly".into(), ..input.clone() }).await.unwrap();
@@ -155,8 +192,20 @@ async fn an_alert_signs_up_once_and_needs_confirming() {
 async fn deleting_a_company_or_category_keeps_its_jobs() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
-    let company = repo::save_company(&db, None, &CompanyInput { name: "Acme".into(), slug: "acme".into(), status: "active".into(), ..Default::default() }).await.unwrap();
-    let twin = repo::save_company(&db, None, &CompanyInput { name: "Acme".into(), slug: "acme".into(), status: "pending".into(), ..Default::default() }).await.unwrap();
+    let company = repo::save_company(
+        &db,
+        None,
+        &CompanyInput { name: "Acme".into(), slug: "acme".into(), status: "active".into(), ..Default::default() },
+    )
+    .await
+    .unwrap();
+    let twin = repo::save_company(
+        &db,
+        None,
+        &CompanyInput { name: "Acme".into(), slug: "acme".into(), status: "pending".into(), ..Default::default() },
+    )
+    .await
+    .unwrap();
     assert_eq!(repo::find_company(&db, &twin).await.unwrap().slug, "acme-2");
     let cat = repo::save_category(&db, None, "Ops", "ops", "", "blue", 0).await.unwrap();
     let mut j = job("Operator");

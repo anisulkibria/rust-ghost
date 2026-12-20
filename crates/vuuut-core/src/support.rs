@@ -53,9 +53,28 @@ pub const SETTING_SOUND: &str = "support_sound";
 
 /// Every key the settings screen writes, for the migration test.
 pub const SETTING_KEYS: &[&str] = &[
-    SETTING_ENABLED, SETTING_TITLE, SETTING_GREETING, SETTING_REPLY_TIME, SETTING_AWAY, SETTING_COLOR, SETTING_POSITION, SETTING_PRECHAT,
-    SETTING_AVAILABILITY, SETTING_OFFLINE, SETTING_HOURS_ENABLED, SETTING_HOURS_DAYS, SETTING_HOURS_OPEN, SETTING_HOURS_CLOSE, SETTING_TIMEZONE,
-    SETTING_RATING, SETTING_ARTICLES, SETTING_NOTIFY_EMAIL, SETTING_EMAIL_REPLIES, SETTING_AUTO_CLOSE, SETTING_HIDE_PATHS, SETTING_SOUND,
+    SETTING_ENABLED,
+    SETTING_TITLE,
+    SETTING_GREETING,
+    SETTING_REPLY_TIME,
+    SETTING_AWAY,
+    SETTING_COLOR,
+    SETTING_POSITION,
+    SETTING_PRECHAT,
+    SETTING_AVAILABILITY,
+    SETTING_OFFLINE,
+    SETTING_HOURS_ENABLED,
+    SETTING_HOURS_DAYS,
+    SETTING_HOURS_OPEN,
+    SETTING_HOURS_CLOSE,
+    SETTING_TIMEZONE,
+    SETTING_RATING,
+    SETTING_ARTICLES,
+    SETTING_NOTIFY_EMAIL,
+    SETTING_EMAIL_REPLIES,
+    SETTING_AUTO_CLOSE,
+    SETTING_HIDE_PATHS,
+    SETTING_SOUND,
 ];
 
 pub const DEFAULT_TITLE: &str = "Chat with us";
@@ -172,7 +191,13 @@ impl Hours {
         days
     }
     pub fn days_key(&self) -> String {
-        self.days.iter().enumerate().filter(|(_, on)| **on).map(|(i, _)| (i + 1).to_string()).collect::<Vec<_>>().join(",")
+        self.days
+            .iter()
+            .enumerate()
+            .filter(|(_, on)| **on)
+            .map(|(i, _)| (i + 1).to_string())
+            .collect::<Vec<_>>()
+            .join(",")
     }
     /// Whether `now` falls inside the hours, read in `tz`.
     pub fn is_open(&self, now: DateTime<Utc>, tz: chrono_tz::Tz) -> bool {
@@ -213,7 +238,8 @@ pub fn time_label(minutes: u32) -> String {
 pub fn color(raw: &str) -> Option<String> {
     let v = raw.trim();
     let hex = v.strip_prefix('#')?;
-    ((hex.len() == 3 || hex.len() == 6) && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| format!("#{}", hex.to_ascii_lowercase()))
+    ((hex.len() == 3 || hex.len() == 6) && hex.chars().all(|c| c.is_ascii_hexdigit()))
+        .then(|| format!("#{}", hex.to_ascii_lowercase()))
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -259,10 +285,16 @@ impl Settings {
         };
         let text = |k: &str, max: usize, d: &str| {
             let v = clean(&raw(k).unwrap_or_default(), max);
-            if v.is_empty() { d.to_string() } else { v }
+            if v.is_empty() {
+                d.to_string()
+            } else {
+                v
+            }
         };
         let days = raw(SETTING_HOURS_DAYS).map(|d| Hours::parse_days(&d)).unwrap_or(Hours::default().days);
-        let tz = raw(SETTING_TIMEZONE).filter(|t| t.parse::<chrono_tz::Tz>().is_ok()).or_else(|| raw("timezone").filter(|t| t.parse::<chrono_tz::Tz>().is_ok()));
+        let tz = raw(SETTING_TIMEZONE)
+            .filter(|t| t.parse::<chrono_tz::Tz>().is_ok())
+            .or_else(|| raw("timezone").filter(|t| t.parse::<chrono_tz::Tz>().is_ok()));
         Settings {
             enabled: flag(SETTING_ENABLED, false),
             title: text(SETTING_TITLE, 60, DEFAULT_TITLE),
@@ -285,7 +317,10 @@ impl Settings {
             articles: flag(SETTING_ARTICLES, true),
             notify_email: raw(SETTING_NOTIFY_EMAIL).filter(|e| is_email(e)).unwrap_or_default(),
             email_replies: flag(SETTING_EMAIL_REPLIES, true),
-            auto_close_hours: raw(SETTING_AUTO_CLOSE).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(0, 24 * 30)).unwrap_or(24),
+            auto_close_hours: raw(SETTING_AUTO_CLOSE)
+                .and_then(|v| v.parse::<i64>().ok())
+                .map(|n| n.clamp(0, 24 * 30))
+                .unwrap_or(24),
             hide_paths: hide_paths(&raw(SETTING_HIDE_PATHS).unwrap_or_default().replace("\\n", "\n")),
             sound: flag(SETTING_SOUND, true),
         }
@@ -316,11 +351,7 @@ impl Settings {
 
 /// One path prefix per line, each starting with `/`; at most 50.
 pub fn hide_paths(raw: &str) -> Vec<String> {
-    raw.lines()
-        .map(|l| clean(l, 200))
-        .filter(|l| l.starts_with('/'))
-        .take(50)
-        .collect()
+    raw.lines().map(|l| clean(l, 200)).filter(|l| l.starts_with('/')).take(50).collect()
 }
 
 pub fn hidden_on(path: &str, prefixes: &[String]) -> bool {
@@ -518,7 +549,11 @@ pub fn duration_label(seconds: i64) -> String {
         60..=3599 => format!("{}m", s / 60),
         3600..=86_399 => {
             let m = (s % 3600) / 60;
-            if m == 0 { format!("{}h", s / 3600) } else { format!("{}h {m}m", s / 3600) }
+            if m == 0 {
+                format!("{}h", s / 3600)
+            } else {
+                format!("{}h {m}m", s / 3600)
+            }
         }
         _ => format!("{}d", s / 86_400),
     }
@@ -526,7 +561,8 @@ pub fn duration_label(seconds: i64) -> String {
 
 /// Up to two initials for an avatar.
 pub fn initials(name: &str, email: &str) -> String {
-    let from_name: String = name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect::<String>().to_uppercase();
+    let from_name: String =
+        name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect::<String>().to_uppercase();
     if !from_name.is_empty() {
         return from_name;
     }
@@ -610,7 +646,8 @@ mod tests {
         let html = render_text("<script>alert(1)</script>\nsee https://example.com/a?b=1&c=2.");
         assert!(!html.contains("<script>"));
         assert!(html.contains("&lt;script&gt;"));
-        assert!(html.contains(r#"<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener nofollow ugc">"#));
+        assert!(html
+            .contains(r#"<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener nofollow ugc">"#));
         assert!(html.ends_with("</a>."));
         assert!(html.contains("<br>"));
         // A quote cannot break out of the href.
@@ -642,7 +679,7 @@ mod tests {
     fn hours_work_in_the_support_timezone_and_overnight() {
         let tz: chrono_tz::Tz = "Asia/Dhaka".parse().unwrap(); // UTC+6
         let h = Hours::default(); // Mon–Fri 09:00–17:00
-        // Monday 2026-11-30 03:30 UTC = 09:30 in Dhaka.
+                                  // Monday 2026-11-30 03:30 UTC = 09:30 in Dhaka.
         assert!(h.is_open(Utc.with_ymd_and_hms(2026, 11, 30, 3, 30, 0).unwrap(), tz));
         // 02:30 UTC = 08:30 — not yet.
         assert!(!h.is_open(Utc.with_ymd_and_hms(2026, 11, 30, 2, 30, 0).unwrap(), tz));
@@ -677,7 +714,12 @@ mod tests {
     fn hidden_paths_match_whole_segments() {
         let p = hide_paths("/shop\n/checkout/\nnot-a-path\n/");
         assert_eq!(p.len(), 3);
-        assert!(hidden_on("/shop", &p) && hidden_on("/shop/cart/", &p) && hidden_on("/checkout/x", &p) && hidden_on("/", &p));
+        assert!(
+            hidden_on("/shop", &p)
+                && hidden_on("/shop/cart/", &p)
+                && hidden_on("/checkout/x", &p)
+                && hidden_on("/", &p)
+        );
         assert!(!hidden_on("/shopping/", &p) && !hidden_on("/about/", &p));
     }
 

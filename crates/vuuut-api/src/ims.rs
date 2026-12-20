@@ -94,7 +94,14 @@ fn text_of(lead: &str, rows: &[(&str, String)], link: Option<&str>) -> String {
 
 /// The emails an application sends: a receipt to the applicant (when
 /// Settings ask for it) and a notice to the institute.
-pub async fn notify_application(state: &AppState, s: &Settings, id: &str, reference: &str, a: &rules::ApplicationInput, program: &str) {
+pub async fn notify_application(
+    state: &AppState,
+    s: &Settings,
+    id: &str,
+    reference: &str,
+    a: &rules::ApplicationInput,
+    program: &str,
+) {
     let rows = vec![
         ("Application number", reference.to_string()),
         (s.terms().program, program.to_string()),
@@ -102,8 +109,24 @@ pub async fn notify_application(state: &AppState, s: &Settings, id: &str, refere
         ("Date of birth", rules::human_date(&a.dob)),
         ("Email", a.email.clone()),
         ("Phone", a.phone.clone()),
-        ("Guardian", [a.guardian_name.as_str(), a.guardian_phone.as_str(), a.guardian_email.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
-        ("Previous school", [a.previous_school.as_str(), a.previous_result.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
+        (
+            "Guardian",
+            [a.guardian_name.as_str(), a.guardian_phone.as_str(), a.guardian_email.as_str()]
+                .iter()
+                .filter(|x| !x.is_empty())
+                .copied()
+                .collect::<Vec<_>>()
+                .join(" · "),
+        ),
+        (
+            "Previous school",
+            [a.previous_school.as_str(), a.previous_result.as_str()]
+                .iter()
+                .filter(|x| !x.is_empty())
+                .copied()
+                .collect::<Vec<_>>()
+                .join(" · "),
+        ),
     ];
     if s.applicant_email {
         let status = public_url(state, s, "/institute/admissions/status/");
@@ -122,19 +145,34 @@ pub async fn notify_application(state: &AppState, s: &Settings, id: &str, refere
         let lead = format!("A new application arrived from the site for {program}.");
         let mut extra = rows.clone();
         extra.push(("Message", a.message.clone()));
-        send(state, &to, format!("New application: {} ({reference})", a.name), layout(&s.name, &lead, &extra, Some(("Review it", &admin))), text_of(&lead, &extra, Some(&admin)));
+        send(
+            state,
+            &to,
+            format!("New application: {} ({reference})", a.name),
+            layout(&s.name, &lead, &extra, Some(("Review it", &admin))),
+            text_of(&lead, &extra, Some(&admin)),
+        );
     }
 }
 
 /// Tells the applicant their application was accepted, enrolled or turned down.
 pub fn notify_decision(state: &AppState, s: &Settings, app: &repo::Application, program: &str) {
     let lead = match app.status.as_str() {
-        "accepted" => format!("Good news: your application to {} has been accepted. We will contact you about the next steps.", s.name),
+        "accepted" => format!(
+            "Good news: your application to {} has been accepted. We will contact you about the next steps.",
+            s.name
+        ),
         "enrolled" => format!("Welcome to {}. You are now enrolled — your student record is ready.", s.name),
-        "rejected" => format!("Thank you for applying to {}. We are sorry that we cannot offer a place this time.", s.name),
+        "rejected" => {
+            format!("Thank you for applying to {}. We are sorry that we cannot offer a place this time.", s.name)
+        }
         _ => return,
     };
-    let rows = vec![("Application number", app.reference.clone()), (s.terms().program, program.to_string()), ("Applicant", app.name.clone())];
+    let rows = vec![
+        ("Application number", app.reference.clone()),
+        (s.terms().program, program.to_string()),
+        ("Applicant", app.name.clone()),
+    ];
     let portal = (app.status == "enrolled" && s.portal).then(|| public_url(state, s, "/institute/portal/"));
     send(
         state,
@@ -163,7 +201,11 @@ pub async fn give_portal_access(state: &AppState, s: &Settings, student: &repo::
     if let Some(link) = crate::members::magic_link_for(state, &email, action, &portal).await {
         let (bg, to) = (state.clone(), email.clone());
         tokio::spawn(async move {
-            let sent = if created { crate::members::send_signup_email(&bg, &to, &link).await } else { crate::members::send_signin_email(&bg, &to, &link).await };
+            let sent = if created {
+                crate::members::send_signup_email(&bg, &to, &link).await
+            } else {
+                crate::members::send_signin_email(&bg, &to, &link).await
+            };
             if let Err(e) = sent {
                 tracing::warn!("ims: portal access email to {to} failed: {}", e.message());
             }
@@ -181,7 +223,11 @@ pub async fn enrol_in_courses(state: &AppState, program_id: &str) -> usize {
         return 0;
     }
     let courses = vuuut_db::repos::lms::courses_by_ids(&state.db, &ids).await;
-    let (students, _) = repo::browse_students(&state.db, &repo::StudentQuery { program_id: Some(program_id), status: Some("active"), limit: 5000, ..Default::default() }).await;
+    let (students, _) = repo::browse_students(
+        &state.db,
+        &repo::StudentQuery { program_id: Some(program_id), status: Some("active"), limit: 5000, ..Default::default() },
+    )
+    .await;
     let mut n = 0;
     for st in students.iter().filter(|s| s.member_id.is_some()) {
         let member = st.member_id.as_deref().unwrap_or_default();
@@ -218,10 +264,18 @@ pub async fn on_order_paid(state: &AppState, order: &vuuut_db::repos::ecom::Orde
     let today = today();
     let mut settled = 0;
     for item in &items {
-        let Some(plan) = item.product_id.as_deref().and_then(|pid| plans.iter().find(|p| p.product_id.as_deref() == Some(pid))) else { continue };
+        let Some(plan) =
+            item.product_id.as_deref().and_then(|pid| plans.iter().find(|p| p.product_id.as_deref() == Some(pid)))
+        else {
+            continue;
+        };
         let mut left = item.total_cents;
         'students: for st in &students {
-            let mut open: Vec<repo::Invoice> = repo::invoices_for_student(&state.db, &st.id).await.into_iter().filter(|i| i.is_open() && i.plan_id.as_deref() == Some(plan.id.as_str())).collect();
+            let mut open: Vec<repo::Invoice> = repo::invoices_for_student(&state.db, &st.id)
+                .await
+                .into_iter()
+                .filter(|i| i.is_open() && i.plan_id.as_deref() == Some(plan.id.as_str()))
+                .collect();
             open.sort_by(|a, b| a.due_on.cmp(&b.due_on).then(a.issued_on.cmp(&b.issued_on)));
             for inv in open {
                 if left <= 0 {
@@ -231,18 +285,41 @@ pub async fn on_order_paid(state: &AppState, order: &vuuut_db::repos::ecom::Orde
                 if pay <= 0 {
                     continue;
                 }
-                match repo::record_payment(&state.db, &inv, pay, "online", &format!("Order #{}", order.number), &today, "Paid in the store", Some(&order.id)).await {
+                match repo::record_payment(
+                    &state.db,
+                    &inv,
+                    pay,
+                    "online",
+                    &format!("Order #{}", order.number),
+                    &today,
+                    "Paid in the store",
+                    Some(&order.id),
+                )
+                .await
+                {
                     Ok(_) => {
                         left -= pay;
                         settled += 1;
                     }
-                    Err(e) => tracing::error!("ims: recording order {} against {} failed: {}", order.number, inv.number, e.message()),
+                    Err(e) => tracing::error!(
+                        "ims: recording order {} against {} failed: {}",
+                        order.number,
+                        inv.number,
+                        e.message()
+                    ),
                 }
             }
         }
     }
     if settled > 0 {
-        vuuut_db::repos::ecom::add_event(&state.db, &order.id, "fees", &format!("Settled {settled} fee invoice(s) in the Institute Management System."), "").await;
+        vuuut_db::repos::ecom::add_event(
+            &state.db,
+            &order.id,
+            "fees",
+            &format!("Settled {settled} fee invoice(s) in the Institute Management System."),
+            "",
+        )
+        .await;
     }
     settled
 }
@@ -296,7 +373,8 @@ pub async fn report(state: &AppState, s: &Settings, student: &repo::Student, all
         }
         let mut lines = Vec::new();
         let mut calc = Vec::new();
-        let mut ordered: Vec<(&repo::Score, Option<&repo::Subject>)> = mine.iter().map(|x| (*x, subjects.iter().find(|s| s.id == x.subject_id))).collect();
+        let mut ordered: Vec<(&repo::Score, Option<&repo::Subject>)> =
+            mine.iter().map(|x| (*x, subjects.iter().find(|s| s.id == x.subject_id))).collect();
         ordered.sort_by_key(|(_, sub)| sub.map(|s| (s.sort_order, s.code.clone(), s.name.clone())).unwrap_or_default());
         for (x, sub) in ordered {
             let pct = if x.absent != 0 { 0.0 } else { rules::percent(x.score, e.max_marks) };
@@ -313,7 +391,12 @@ pub async fn report(state: &AppState, s: &Settings, student: &repo::Student, all
                 passed: x.absent == 0 && pct + 1e-9 >= s.pass_percent as f64,
                 remark: x.remark.clone(),
             });
-            calc.push(rules::Line { score: x.score, max: e.max_marks, absent: x.absent != 0, credits: sub.map(|s| s.credits).unwrap_or(0) });
+            calc.push(rules::Line {
+                score: x.score,
+                max: e.max_marks,
+                absent: x.absent != 0,
+                credits: sub.map(|s| s.credits).unwrap_or(0),
+            });
         }
         out.push(Report {
             exam_id: e.id.clone(),

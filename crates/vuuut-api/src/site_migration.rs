@@ -134,13 +134,18 @@ pub fn allowed(state: &AppState, url: &str) -> bool {
     if vuuut_core::property_feeds::public_host(&as_https) {
         return true;
     }
-    state.config.env == "development" && !as_https["https://".len()..].split(['/', '?', '#']).next().unwrap_or("").contains('@')
+    state.config.env == "development"
+        && !as_https["https://".len()..].split(['/', '?', '#']).next().unwrap_or("").contains('@')
 }
 
 /// `example.com/blog/` → `https://example.com/blog`.
 pub fn normalize(url: &str) -> String {
     let url = url.trim();
-    let with_scheme = if url.starts_with("http://") || url.starts_with("https://") { url.to_string() } else { format!("https://{url}") };
+    let with_scheme = if url.starts_with("http://") || url.starts_with("https://") {
+        url.to_string()
+    } else {
+        format!("https://{url}")
+    };
     let mut out = with_scheme.split(['?', '#']).next().unwrap_or("").trim_end_matches('/').to_string();
     for suffix in ["/ghost", "/wp-admin", "/wp-json"] {
         if let Some(stripped) = out.strip_suffix(suffix) {
@@ -223,7 +228,11 @@ fn client(state: &AppState) -> reqwest::Client {
         .unwrap_or_default()
 }
 
-async fn get_json(http: &reqwest::Client, url: &str, auth: Option<&str>) -> Result<(Value, reqwest::header::HeaderMap), String> {
+async fn get_json(
+    http: &reqwest::Client,
+    url: &str,
+    auth: Option<&str>,
+) -> Result<(Value, reqwest::header::HeaderMap), String> {
     let mut req = http.get(url).header("Accept", "application/json");
     if let Some(a) = auth {
         req = req.header("Authorization", a);
@@ -238,13 +247,17 @@ async fn get_json(http: &reqwest::Client, url: &str, auth: Option<&str>) -> Resu
     if !status.is_success() {
         let detail = serde_json::from_str::<Value>(&text)
             .ok()
-            .and_then(|v| {
-                v["errors"][0]["message"].as_str().or_else(|| v["message"].as_str()).map(str::to_string)
-            })
+            .and_then(|v| v["errors"][0]["message"].as_str().or_else(|| v["message"].as_str()).map(str::to_string))
             .unwrap_or_default();
-        return Err(format!("{} answered {}{}", host_of(url), status.as_u16(), if detail.is_empty() { String::new() } else { format!(": {detail}") }));
+        return Err(format!(
+            "{} answered {}{}",
+            host_of(url),
+            status.as_u16(),
+            if detail.is_empty() { String::new() } else { format!(": {detail}") }
+        ));
     }
-    let value = serde_json::from_str(&text).map_err(|_| format!("{} did not answer with JSON — is that the right address?", host_of(url)))?;
+    let value = serde_json::from_str(&text)
+        .map_err(|_| format!("{} did not answer with JSON — is that the right address?", host_of(url)))?;
     Ok((value, headers))
 }
 
@@ -276,7 +289,9 @@ async fn run(state: &AppState, req: &Request, owner_id: &str) -> Result<String, 
     }
     step(format!("Importing {} posts and pages", posts.len()));
     let prepared = crate::publishing::prepare_content_import(&data);
-    vuuut_db::transfer::import(&state.db, &prepared, owner_id).await.map_err(|e| format!("The import failed and nothing was changed: {}", e.message()))?;
+    vuuut_db::transfer::import(&state.db, &prepared, owner_id)
+        .await
+        .map_err(|e| format!("The import failed and nothing was changed: {}", e.message()))?;
     let _ = state.settings.reload(&state.db).await;
 
     let mut member_count = 0;
@@ -318,15 +333,26 @@ async fn run(state: &AppState, req: &Request, owner_id: &str) -> Result<String, 
 /// A five-minute Admin API token for an `id:secret` key.
 fn ghost_token(key: &str) -> Result<String, String> {
     let (id, secret) = key.trim().split_once(':').ok_or("An Admin API key looks like id:secret.")?;
-    let secret = hex::decode(secret.trim()).map_err(|_| "That Admin API key is not valid — copy it again from Settings → Integrations.".to_string())?;
+    let secret = hex::decode(secret.trim())
+        .map_err(|_| "That Admin API key is not valid — copy it again from Settings → Integrations.".to_string())?;
     let now = chrono::Utc::now().timestamp();
     let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256);
     header.kid = Some(id.trim().to_string());
-    jsonwebtoken::encode(&header, &json!({"iat": now, "exp": now + 300, "aud": "/admin/"}), &jsonwebtoken::EncodingKey::from_secret(&secret))
-        .map_err(|e| e.to_string())
+    jsonwebtoken::encode(
+        &header,
+        &json!({"iat": now, "exp": now + 300, "aud": "/admin/"}),
+        &jsonwebtoken::EncodingKey::from_secret(&secret),
+    )
+    .map_err(|e| e.to_string())
 }
 
-async fn ghost_all(http: &reqwest::Client, base: &str, key: &str, resource: &str, extra: &str) -> Result<Vec<Value>, String> {
+async fn ghost_all(
+    http: &reqwest::Client,
+    base: &str,
+    key: &str,
+    resource: &str,
+    extra: &str,
+) -> Result<Vec<Value>, String> {
     let admin = key.contains(':');
     let mut out = Vec::new();
     let mut page = 1;
@@ -350,10 +376,35 @@ async fn ghost_all(http: &reqwest::Client, base: &str, key: &str, resource: &str
 }
 
 const GHOST_POST_FIELDS: &[&str] = &[
-    "id", "title", "slug", "html", "lexical", "mobiledoc", "status", "visibility", "featured", "published_at", "created_at",
-    "updated_at", "custom_excerpt", "feature_image", "feature_image_alt", "feature_image_caption", "meta_title",
-    "meta_description", "og_image", "og_title", "og_description", "twitter_image", "twitter_title", "twitter_description",
-    "codeinjection_head", "codeinjection_foot", "custom_template", "canonical_url", "email_subject",
+    "id",
+    "title",
+    "slug",
+    "html",
+    "lexical",
+    "mobiledoc",
+    "status",
+    "visibility",
+    "featured",
+    "published_at",
+    "created_at",
+    "updated_at",
+    "custom_excerpt",
+    "feature_image",
+    "feature_image_alt",
+    "feature_image_caption",
+    "meta_title",
+    "meta_description",
+    "og_image",
+    "og_title",
+    "og_description",
+    "twitter_image",
+    "twitter_title",
+    "twitter_description",
+    "codeinjection_head",
+    "codeinjection_foot",
+    "custom_template",
+    "canonical_url",
+    "email_subject",
 ];
 
 async fn ghost(http: &reqwest::Client, req: &Request) -> Result<(Value, Vec<MemberIn>, String), String> {
@@ -361,7 +412,8 @@ async fn ghost(http: &reqwest::Client, req: &Request) -> Result<(Value, Vec<Memb
     let key = req.key.trim();
     let admin = key.contains(':');
     step(format!("Connecting to the Ghost site at {}", host_of(base)));
-    let formats = if admin { "formats=html,lexical,mobiledoc&include=tags,authors" } else { "formats=html&include=tags,authors" };
+    let formats =
+        if admin { "formats=html,lexical,mobiledoc&include=tags,authors" } else { "formats=html&include=tags,authors" };
     let posts = ghost_all(http, base, key, "posts", formats).await?;
     step(format!("Read {} posts", posts.len()));
     let pages = ghost_all(http, base, key, "pages", formats).await?;
@@ -386,7 +438,17 @@ async fn ghost(http: &reqwest::Client, req: &Request) -> Result<(Value, Vec<Memb
                 let Some(id) = t["id"].as_str() else { continue };
                 if !tags.iter().any(|x| x["id"] == json!(id)) {
                     let mut tag = serde_json::Map::new();
-                    for f in ["id", "name", "slug", "description", "feature_image", "visibility", "meta_title", "meta_description", "accent_color"] {
+                    for f in [
+                        "id",
+                        "name",
+                        "slug",
+                        "description",
+                        "feature_image",
+                        "visibility",
+                        "meta_title",
+                        "meta_description",
+                        "accent_color",
+                    ] {
                         if let Some(v) = t.get(f).filter(|v| !v.is_null()) {
                             tag.insert(f.into(), v.clone());
                         }
@@ -413,8 +475,14 @@ async fn ghost(http: &reqwest::Client, req: &Request) -> Result<(Value, Vec<Memb
                     name: m["name"].as_str().unwrap_or("").to_string(),
                     note: m["note"].as_str().unwrap_or("").to_string(),
                     created_at: m["created_at"].as_str().unwrap_or("").to_string(),
-                    labels: m["labels"].as_array().into_iter().flatten().filter_map(|l| l["name"].as_str().map(str::to_string)).collect(),
-                    subscribed: m["newsletters"].as_array().is_some_and(|n| !n.is_empty()) || m["subscribed"] == json!(true),
+                    labels: m["labels"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|l| l["name"].as_str().map(str::to_string))
+                        .collect(),
+                    subscribed: m["newsletters"].as_array().is_some_and(|n| !n.is_empty())
+                        || m["subscribed"] == json!(true),
                 });
             }
             if paid > 0 {
@@ -427,7 +495,8 @@ async fn ghost(http: &reqwest::Client, req: &Request) -> Result<(Value, Vec<Memb
         }
     }
     if !admin {
-        let note = "Only published, public content came across: a Content API key cannot read drafts or members-only posts.";
+        let note =
+            "Only published, public content came across: a Content API key cannot read drafts or members-only posts.";
         extra = if extra.is_empty() { note.into() } else { format!("{note} {extra}") };
     }
     Ok((json!({"posts": out_posts, "tags": tags}), members, extra))
@@ -445,7 +514,10 @@ async fn wordpress(http: &reqwest::Client, req: &Request) -> Result<Value, Strin
     } else {
         use base64::Engine;
         let pass: String = req.password.split_whitespace().collect();
-        Some(format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("{}:{pass}", req.username.trim()))))
+        Some(format!(
+            "Basic {}",
+            base64::engine::general_purpose::STANDARD.encode(format!("{}:{pass}", req.username.trim()))
+        ))
     };
     // Pretty permalinks give /wp-json/; without them only ?rest_route= works.
     let roots = [format!("{base}/wp-json/wp/v2/"), format!("{base}/?rest_route=/wp/v2/")];
@@ -485,7 +557,11 @@ async fn wordpress(http: &reqwest::Client, req: &Request) -> Result<Value, Strin
                 }
             }
             step(format!("Read {} posts and pages", out.posts.len()));
-            let total: u32 = headers.get("x-wp-totalpages").and_then(|h| h.to_str().ok()).and_then(|s| s.parse().ok()).unwrap_or(page);
+            let total: u32 = headers
+                .get("x-wp-totalpages")
+                .and_then(|h| h.to_str().ok())
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(page);
             if page >= total || page > 1000 {
                 break;
             }
@@ -648,7 +724,8 @@ async fn feed(http: &reqwest::Client, req: &Request) -> Result<Value, String> {
     let head: String = text.chars().take(2000).collect::<String>().to_ascii_lowercase();
     if head.contains("<html") {
         // A web page: follow its <link rel="alternate" type="application/rss+xml">.
-        let found = discover_feed(&text, &url).ok_or("That page does not link to a feed. Enter the feed's own address.")?;
+        let found =
+            discover_feed(&text, &url).ok_or("That page does not link to a feed. Enter the feed's own address.")?;
         step(format!("Found the feed at {found}"));
         text = get_text(http, &found).await?;
     }
@@ -701,18 +778,21 @@ struct MemberIn {
 /// existing paid member here stays paid.
 async fn import_members(state: &AppState, members: &[MemberIn]) -> usize {
     use vuuut_core::{dates, ids};
-    let newsletter: Option<String> = sqlx::query_scalar("SELECT id FROM newsletters WHERE status = 'active' ORDER BY sort_order LIMIT 1")
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten();
+    let newsletter: Option<String> =
+        sqlx::query_scalar("SELECT id FROM newsletters WHERE status = 'active' ORDER BY sort_order LIMIT 1")
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
     let mut done = 0;
     for m in members {
         let email = m.email.trim().to_lowercase();
         if !email.contains('@') || email.contains(['\r', '\n', ' ']) {
             continue;
         }
-        let created = vuuut_core::dates::from_api_string(&m.created_at).map(|d| dates::to_db_string(&d)).unwrap_or_else(dates::now_db);
+        let created = vuuut_core::dates::from_api_string(&m.created_at)
+            .map(|d| dates::to_db_string(&d))
+            .unwrap_or_else(dates::now_db);
         let upsert = sqlx::query(vuuut_db::dialect::sql(
             "INSERT INTO members(id,uuid,transient_id,email,name,note,status,created_at,updated_at) VALUES(?,?,?,?,?,?,'free',?,?) \
              ON CONFLICT(email) DO UPDATE SET name=COALESCE(NULLIF(members.name,''),excluded.name),note=COALESCE(NULLIF(members.note,''),excluded.note)",
@@ -730,7 +810,13 @@ async fn import_members(state: &AppState, members: &[MemberIn]) -> usize {
         if upsert.is_err() {
             continue;
         }
-        let Ok(id) = sqlx::query_scalar::<_, String>("SELECT id FROM members WHERE email=?").bind(&email).fetch_one(&state.db).await else { continue };
+        let Ok(id) = sqlx::query_scalar::<_, String>("SELECT id FROM members WHERE email=?")
+            .bind(&email)
+            .fetch_one(&state.db)
+            .await
+        else {
+            continue;
+        };
         done += 1;
         for label in &m.labels {
             let _ = sqlx::query(vuuut_db::dialect::sql("INSERT INTO labels(id,name,created_at) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET name=excluded.name"))
@@ -739,13 +825,19 @@ async fn import_members(state: &AppState, members: &[MemberIn]) -> usize {
                 .bind(dates::now_db())
                 .execute(&state.db)
                 .await;
-            if let Ok(label_id) = sqlx::query_scalar::<_, String>("SELECT id FROM labels WHERE name=?").bind(label).fetch_one(&state.db).await {
-                let _ = sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO members_labels(id,member_id,label_id) VALUES(?,?,?)"))
-                    .bind(ids::new_id())
-                    .bind(&id)
-                    .bind(label_id)
-                    .execute(&state.db)
-                    .await;
+            if let Ok(label_id) = sqlx::query_scalar::<_, String>("SELECT id FROM labels WHERE name=?")
+                .bind(label)
+                .fetch_one(&state.db)
+                .await
+            {
+                let _ = sqlx::query(vuuut_db::dialect::sql(
+                    "INSERT OR IGNORE INTO members_labels(id,member_id,label_id) VALUES(?,?,?)",
+                ))
+                .bind(ids::new_id())
+                .bind(&id)
+                .bind(label_id)
+                .execute(&state.db)
+                .await;
             }
         }
         if let (true, Some(nl)) = (m.subscribed, newsletter.as_ref()) {
@@ -771,13 +863,22 @@ async fn import_members(state: &AppState, members: &[MemberIn]) -> usize {
 
 /// Image hosts content commonly points at besides the site itself.
 const IMAGE_CDNS: &[&str] = &[
-    "substackcdn.com", "substack-post-media.s3.amazonaws.com", "bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com",
-    "i0.wp.com", "i1.wp.com", "i2.wp.com", "miro.medium.com", "cdn-images-1.medium.com", "blogger.googleusercontent.com",
-    "images.unsplash.com", "64.media.tumblr.com",
+    "substackcdn.com",
+    "substack-post-media.s3.amazonaws.com",
+    "bucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com",
+    "i0.wp.com",
+    "i1.wp.com",
+    "i2.wp.com",
+    "miro.medium.com",
+    "cdn-images-1.medium.com",
+    "blogger.googleusercontent.com",
+    "images.unsplash.com",
+    "64.media.tumblr.com",
 ];
 
 static IMAGE_URL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new(r#"(?i)https?://[^\s"'<>()\\,]+?\.(?:jpe?g|png|gif|webp|avif|svg)(?:\?[^\s"'<>()\\]*)?"#).expect("image url pattern")
+    regex::Regex::new(r#"(?i)https?://[^\s"'<>()\\,]+?\.(?:jpe?g|png|gif|webp|avif|svg)(?:\?[^\s"'<>()\\]*)?"#)
+        .expect("image url pattern")
 });
 
 /// One URL's path inside `content/images/imported/`, made only of safe
@@ -788,13 +889,18 @@ fn local_path(url: &str) -> Option<String> {
     let clean: Vec<String> = path
         .split('/')
         .filter(|s| !s.is_empty() && *s != "." && *s != "..")
-        .map(|s| s.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '-' }).collect::<String>())
+        .map(|s| {
+            s.chars()
+                .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '-' })
+                .collect::<String>()
+        })
         .filter(|s| !s.trim_matches('.').is_empty())
         .collect();
     if clean.is_empty() || host.is_empty() {
         return None;
     }
-    let host: String = host.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '-' }).collect();
+    let host: String =
+        host.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '-' }).collect();
     Some(format!("{host}/{}", clean.join("/")))
 }
 
@@ -808,7 +914,9 @@ async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data:
     urls.dedup();
     urls.retain(|u| {
         let h = host_of(u);
-        h.trim_start_matches("www.") == bare || h.ends_with(&format!(".{bare}")) || IMAGE_CDNS.iter().any(|c| h == *c || h.ends_with(&format!(".{c}")))
+        h.trim_start_matches("www.") == bare
+            || h.ends_with(&format!(".{bare}"))
+            || IMAGE_CDNS.iter().any(|c| h == *c || h.ends_with(&format!(".{c}")))
     });
     urls.truncate(5000);
     if urls.is_empty() {
@@ -836,7 +944,11 @@ async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data:
                     if !res.status().is_success() {
                         return None;
                     }
-                    let ok_type = res.headers().get("content-type").and_then(|v| v.to_str().ok()).is_none_or(|t| t.starts_with("image/") || t.starts_with("application/octet-stream"));
+                    let ok_type = res
+                        .headers()
+                        .get("content-type")
+                        .and_then(|v| v.to_str().ok())
+                        .is_none_or(|t| t.starts_with("image/") || t.starts_with("application/octet-stream"));
                     if !ok_type || res.content_length().is_some_and(|n| n > 25 * 1024 * 1024) {
                         return None;
                     }
@@ -892,20 +1004,26 @@ mod tests {
 
     #[test]
     fn a_feed_is_found_from_its_page() {
-        let html = r#"<html><head><link rel="alternate" type="application/rss+xml" title="x" href="/feed/"></head></html>"#;
+        let html =
+            r#"<html><head><link rel="alternate" type="application/rss+xml" title="x" href="/feed/"></head></html>"#;
         assert_eq!(discover_feed(html, "https://x.test/blog/").as_deref(), Some("https://x.test/feed/"));
     }
 
     #[test]
     fn image_paths_stay_inside_the_folder() {
-        assert_eq!(local_path("https://x.test/wp-content/uploads/2020/01/a b.jpg?resize=300").as_deref(), Some("x.test/wp-content/uploads/2020/01/a-b.jpg"));
+        assert_eq!(
+            local_path("https://x.test/wp-content/uploads/2020/01/a b.jpg?resize=300").as_deref(),
+            Some("x.test/wp-content/uploads/2020/01/a-b.jpg")
+        );
         assert_eq!(local_path("https://x.test/../../etc/passwd.png").as_deref(), Some("x.test/etc/passwd.png"));
         assert!(local_path("https://x.test/").is_none());
     }
 
     #[test]
     fn ghost_admin_keys_become_tokens() {
-        let token = ghost_token("6489b2bd0b1b5e0001a1b2c3:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef").unwrap();
+        let token =
+            ghost_token("6489b2bd0b1b5e0001a1b2c3:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+                .unwrap();
         assert_eq!(token.split('.').count(), 3);
         assert!(ghost_token("nocolon").is_err());
         assert!(ghost_token("id:not-hex").is_err());

@@ -25,7 +25,15 @@ impl Fixture {
 
     /// A published entry, in `locale` (None = the default) and translation
     /// `group`.
-    async fn entry(&self, kind: &str, slug: &str, title: &str, locale: Option<&str>, group: Option<&str>, status: &str) -> String {
+    async fn entry(
+        &self,
+        kind: &str,
+        slug: &str,
+        title: &str,
+        locale: Option<&str>,
+        group: Option<&str>,
+        status: &str,
+    ) -> String {
         let id = vuuut_core::ids::new_id();
         sqlx::query(
             "INSERT INTO posts (id, uuid, title, slug, html, plaintext, type, status, visibility, locale, translation_group, created_at, updated_at, published_at) \
@@ -50,8 +58,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Languages test")),
@@ -63,8 +70,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
@@ -84,9 +90,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -121,8 +125,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -143,8 +146,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -153,15 +155,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
 
 const GROUP: &str = "6553f7a1b2c3d4e5f6a7b800";
 
@@ -232,7 +228,11 @@ async fn an_untranslated_or_draft_entry_keeps_its_original_link() {
     f.entry("page", "dol", "দল", Some("bn"), Some(GROUP), "draft").await;
     f.state
         .settings
-        .set(&f.state.db, "navigation", &serde_json::json!([{"label": "Contact", "url": "/contact/"}, {"label": "Team", "url": "/team/"}]))
+        .set(
+            &f.state.db,
+            "navigation",
+            &serde_json::json!([{"label": "Contact", "url": "/contact/"}, {"label": "Team", "url": "/team/"}]),
+        )
         .await
         .unwrap();
     send(&f.state, "POST", "/languages/settings/", Some(&cookie), Some(ORIGIN), Some(&[("locales", "bn")])).await;
@@ -261,8 +261,10 @@ async fn the_navigation_page_edits_both_menus_of_every_language() {
         Some(&cookie),
         Some(ORIGIN),
         Some(&[
-            ("primary_label", "Home"), ("primary_url", "/"),
-            ("primary.bn_label", "হোম"), ("primary.bn_url", "/bn/"),
+            ("primary_label", "Home"),
+            ("primary_url", "/"),
+            ("primary.bn_label", "হোম"),
+            ("primary.bn_url", "/bn/"),
             ("action", "switcher-primary.bn"),
         ]),
     )
@@ -275,11 +277,16 @@ async fn the_navigation_page_edits_both_menus_of_every_language() {
         Some(&cookie),
         Some(ORIGIN),
         Some(&[
-            ("primary_label", "Home"), ("primary_url", "/"),
-            ("primary_label", "Language"), ("primary_url", "#language-switcher"),
-            ("primary.bn_label", "হোম"), ("primary.bn_url", "/bn/"),
-            ("primary.bn_label", "Language"), ("primary.bn_url", "#language-switcher"),
-            ("secondary.bn_label", "যোগ দিন"), ("secondary.bn_url", "#/portal/"),
+            ("primary_label", "Home"),
+            ("primary_url", "/"),
+            ("primary_label", "Language"),
+            ("primary_url", "#language-switcher"),
+            ("primary.bn_label", "হোম"),
+            ("primary.bn_url", "/bn/"),
+            ("primary.bn_label", "Language"),
+            ("primary.bn_url", "#language-switcher"),
+            ("secondary.bn_label", "যোগ দিন"),
+            ("secondary.bn_url", "#/portal/"),
             ("action", "save"),
         ]),
     )
@@ -307,7 +314,8 @@ async fn public(state: &vuuut_api::AppState, path: &str) -> (StatusCode, String)
 
 /// The language data `{{ghost_head}}` injected for the dropdown, parsed.
 fn switcher_data(html: &str) -> serde_json::Value {
-    let start = html.find(r#"<script id="vuuut-language-data" type="application/json">"#).expect("no switcher data injected");
+    let start =
+        html.find(r#"<script id="vuuut-language-data" type="application/json">"#).expect("no switcher data injected");
     let body = &html[start..];
     let body = &body[body.find('>').unwrap() + 1..];
     serde_json::from_str(&body[..body.find("</script>").unwrap()]).unwrap()
@@ -316,7 +324,8 @@ fn switcher_data(html: &str) -> serde_json::Value {
 #[tokio::test]
 async fn the_switcher_reaches_the_site_as_an_injected_dropdown() {
     let (f, _) = bilingual().await;
-    let switcher = serde_json::json!([{"label": "Home", "url": "/"}, {"label": "Language", "url": "#language-switcher"}]);
+    let switcher =
+        serde_json::json!([{"label": "Home", "url": "/"}, {"label": "Language", "url": "#language-switcher"}]);
     f.state.settings.set(&f.state.db, "navigation", &switcher).await.unwrap();
     f.state
         .settings
@@ -335,7 +344,10 @@ async fn the_switcher_reaches_the_site_as_an_injected_dropdown() {
     let data = switcher_data(&en);
     assert_eq!(data["current"], "en");
     assert_eq!(data["trigger"], serde_json::json!({"label": "English", "url": "/bn/amader-somporke/"}));
-    assert_eq!(data["languages"][1], serde_json::json!({"locale": "bn", "label": "বাংলা", "url": "/bn/amader-somporke/", "active": false}));
+    assert_eq!(
+        data["languages"][1],
+        serde_json::json!({"locale": "bn", "label": "বাংলা", "url": "/bn/amader-somporke/", "active": false})
+    );
 
     // The Bengali page: its own menu, and a dropdown leading back.
     f.state.settings.set(&f.state.db, "locale_hreflang", &serde_json::json!(true)).await.unwrap();
@@ -345,7 +357,8 @@ async fn the_switcher_reaches_the_site_as_an_injected_dropdown() {
     // `x-default` is the default language's URL on every member's page.
     assert!(
         bn.contains(r#"<link rel="alternate" hreflang="x-default" href="https://example.test/who-we-are/" />"#),
-        "x-default points at the wrong language: {}", bn.lines().filter(|l| l.contains("hreflang")).collect::<Vec<_>>().join("\n")
+        "x-default points at the wrong language: {}",
+        bn.lines().filter(|l| l.contains("hreflang")).collect::<Vec<_>>().join("\n")
     );
     assert!(bn.contains(r#"<a href="/who-we-are/">বাংলা</a>"#), "{bn}");
     assert_eq!(switcher_data(&bn)["languages"][0]["url"], "/who-we-are/");
@@ -374,10 +387,8 @@ async fn a_menu_without_the_switcher_injects_nothing() {
 #[tokio::test]
 async fn the_editor_views_an_entry_at_its_language_prefixed_url() {
     let (f, cookie) = bilingual().await;
-    let id: String = sqlx::query_scalar("SELECT id FROM posts WHERE slug = 'amader-somporke'")
-        .fetch_one(&f.state.db)
-        .await
-        .unwrap();
+    let id: String =
+        sqlx::query_scalar("SELECT id FROM posts WHERE slug = 'amader-somporke'").fetch_one(&f.state.db).await.unwrap();
     let editor = send(&f.state, "GET", &format!("/pages/{id}/"), Some(&cookie), None, None).await;
     assert_eq!(editor.status, StatusCode::OK);
     assert!(
@@ -387,10 +398,8 @@ async fn the_editor_views_an_entry_at_its_language_prefixed_url() {
     // The slug preview shows the same URL.
     assert!(editor.body.contains("https://example.test/bn/<b>amader-somporke</b>/"), "slug preview");
     // And a default-language entry is untouched.
-    let en: String = sqlx::query_scalar("SELECT id FROM posts WHERE slug = 'who-we-are'")
-        .fetch_one(&f.state.db)
-        .await
-        .unwrap();
+    let en: String =
+        sqlx::query_scalar("SELECT id FROM posts WHERE slug = 'who-we-are'").fetch_one(&f.state.db).await.unwrap();
     let editor = send(&f.state, "GET", &format!("/pages/{en}/"), Some(&cookie), None, None).await;
     assert!(editor.body.contains(r#"id="editor-view" href="https://example.test/who-we-are/""#));
 }
@@ -410,7 +419,15 @@ async fn changing_the_publication_language_keeps_the_others_and_their_menus() {
         async move {
             // As the Language settings form posts it with scripts off: the
             // new default's box is still an ordinary ticked checkbox.
-            send(&state, "POST", "/languages/settings/", Some(&cookie), Some(ORIGIN), Some(&[("locale", locale), ("locales", locale)])).await
+            send(
+                &state,
+                "POST",
+                "/languages/settings/",
+                Some(&cookie),
+                Some(ORIGIN),
+                Some(&[("locale", locale), ("locales", locale)]),
+            )
+            .await
         }
     };
     general("bn").await;
@@ -457,11 +474,11 @@ async fn changing_the_first_default_keeps_the_old_content_in_its_language() {
     let f = fixture().await;
     let cookie = f.session().await;
     f.entry("page", "our-story", "About", None, None, "published").await;
-    f.state.settings.set(
-        &f.state.db,
-        "navigation",
-        &serde_json::json!([{"label": "About", "url": "/our-story/"}]),
-    ).await.unwrap();
+    f.state
+        .settings
+        .set(&f.state.db, "navigation", &serde_json::json!([{"label": "About", "url": "/our-story/"}]))
+        .await
+        .unwrap();
 
     let response = post(&f.state, "/languages/settings/", &cookie, &[("locale", "bn")]).await;
     assert_eq!(response.status, StatusCode::SEE_OTHER);
@@ -475,11 +492,7 @@ async fn changing_the_first_default_keeps_the_old_content_in_its_language() {
 #[tokio::test]
 async fn language_settings_keep_configured_variants_and_report_unpublished_translations() {
     let (f, cookie) = bilingual().await;
-    f.state.settings.set(
-        &f.state.db,
-        "locales_enabled",
-        &serde_json::json!(["bn", "bn-BD"]),
-    ).await.unwrap();
+    f.state.settings.set(&f.state.db, "locales_enabled", &serde_json::json!(["bn", "bn-BD"])).await.unwrap();
     let original = f.entry("post", "original", "Original article", None, Some("draft-group"), "published").await;
     let draft = f.entry("post", "translated", "বাংলা নিবন্ধ", Some("bn"), Some("draft-group"), "draft").await;
 
@@ -501,11 +514,7 @@ async fn language_settings_keep_configured_variants_and_report_unpublished_trans
             .is_some_and(|line| line.contains(&draft_link))
     };
     assert!(listed_for_bengali(&report.body), "a draft was counted as a live translation");
-    sqlx::query("UPDATE posts SET status = 'published' WHERE id = ?")
-        .bind(draft)
-        .execute(&f.state.db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE posts SET status = 'published' WHERE id = ?").bind(draft).execute(&f.state.db).await.unwrap();
     let report = get(&f.state, "/languages/", &cookie).await;
     assert!(!listed_for_bengali(&report.body));
 }
@@ -513,24 +522,27 @@ async fn language_settings_keep_configured_variants_and_report_unpublished_trans
 #[tokio::test]
 async fn the_link_search_says_when_there_are_more_matches_than_it_shows() {
     let (f, cookie) = bilingual().await;
-    let id: String = sqlx::query_scalar("SELECT id FROM posts WHERE slug = 'amader-somporke'")
-        .fetch_one(&f.state.db)
-        .await
-        .unwrap();
+    let id: String =
+        sqlx::query_scalar("SELECT id FROM posts WHERE slug = 'amader-somporke'").fetch_one(&f.state.db).await.unwrap();
     // French pages: this Bengali page's set already has its English one, so
     // English pages are rightly not offered at all.
     for i in 0..25 {
-        f.entry("page", &format!("english-page-{i}"), &format!("English page {i}"), Some("fr"), None, "published").await;
+        f.entry("page", &format!("english-page-{i}"), &format!("English page {i}"), Some("fr"), None, "published")
+            .await;
     }
-    let reply = send(&f.state, "GET", &format!("/pages/{id}/translations/search/?q=English"), Some(&cookie), None, None).await;
+    let reply =
+        send(&f.state, "GET", &format!("/pages/{id}/translations/search/?q=English"), Some(&cookie), None, None).await;
     let json: serde_json::Value = serde_json::from_str(&reply.body).unwrap();
     assert_eq!(json["entries"].as_array().unwrap().len(), 20, "{json}");
     assert_eq!(json["more"], true);
-    let narrow = send(&f.state, "GET", &format!("/pages/{id}/translations/search/?q=English+page+7"), Some(&cookie), None, None).await;
+    let narrow =
+        send(&f.state, "GET", &format!("/pages/{id}/translations/search/?q=English+page+7"), Some(&cookie), None, None)
+            .await;
     let json: serde_json::Value = serde_json::from_str(&narrow.body).unwrap();
     assert_eq!(json["more"], false, "{json}");
     // An English page is not offered: the set already has one.
-    let english = send(&f.state, "GET", &format!("/pages/{id}/translations/search/?q=who"), Some(&cookie), None, None).await;
+    let english =
+        send(&f.state, "GET", &format!("/pages/{id}/translations/search/?q=who"), Some(&cookie), None, None).await;
     let json: serde_json::Value = serde_json::from_str(&english.body).unwrap();
     assert_eq!(json["entries"], serde_json::json!([]), "{json}");
 }
@@ -566,7 +578,15 @@ async fn each_home_page_lists_only_its_own_language_and_follows_a_change_of_defa
     assert!(!bn.contains(r#"href="/bangla-golpo/""#));
 
     // Make Bengali the default. Nothing else is touched.
-    send(&f.state, "POST", "/languages/settings/", Some(&cookie), Some(ORIGIN), Some(&[("locale", "bn"), ("locales", "bn")])).await;
+    send(
+        &f.state,
+        "POST",
+        "/languages/settings/",
+        Some(&cookie),
+        Some(ORIGIN),
+        Some(&[("locale", "bn"), ("locales", "bn")]),
+    )
+    .await;
 
     let (_, home) = public(&f.state, "/").await;
     assert!(home.contains("Bangla golpo"), "the new default's posts are not on the home page");
@@ -670,7 +690,11 @@ async fn a_page_slugged_with_a_language_code_supplies_that_home_pages_details() 
     assert!(before.contains("The English tagline"), "the site's details are the fallback");
 
     let page = f.entry("page", "bn", "বাংলা সাইট", None, None, "published").await;
-    sqlx::query("UPDATE posts SET custom_excerpt = 'বাংলা ট্যাগলাইন' WHERE id = ?").bind(&page).execute(&f.state.db).await.unwrap();
+    sqlx::query("UPDATE posts SET custom_excerpt = 'বাংলা ট্যাগলাইন' WHERE id = ?")
+        .bind(&page)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
     sqlx::query("INSERT INTO posts_meta (id, post_id, og_title) VALUES (?, ?, 'বাংলা শেয়ার')")
         .bind(vuuut_core::ids::new_id())
         .bind(&page)
@@ -714,7 +738,15 @@ async fn the_default_publication_language_is_set_in_language_settings() {
     assert!(!general.body.contains(r#"name="locale""#));
 
     // A stale General form posting a locale changes nothing.
-    send(&f.state, "POST", "/general/", Some(&cookie), Some(ORIGIN), Some(&[("title", "Languages test"), ("locale", "bn")])).await;
+    send(
+        &f.state,
+        "POST",
+        "/general/",
+        Some(&cookie),
+        Some(ORIGIN),
+        Some(&[("title", "Languages test"), ("locale", "bn")]),
+    )
+    .await;
     // (This fixture never stored `locale`; unset reads as English.)
     assert_ne!(f.state.settings.get_str("locale").as_deref(), Some("bn"), "General changed the language");
     assert_eq!(f.state.settings.get("locales_enabled"), Some(serde_json::json!(["bn"])));
@@ -789,7 +821,10 @@ async fn the_rest_of_the_site_knows_which_language_an_entry_is_in() {
     assert!(page.contains(r#"<meta property="og:locale" content="bn" />"#), "og:locale");
     assert!(page.contains(r#"<meta property="og:locale:alternate" content="en" />"#), "og:locale:alternate");
     assert!(page.contains(r#""inLanguage": "bn""#), "inLanguage");
-    assert!(page.contains(r#"type="application/rss+xml" title="Languages test" href="https://example.test/bn/rss/""#), "the Bengali page's feed");
+    assert!(
+        page.contains(r#"type="application/rss+xml" title="Languages test" href="https://example.test/bn/rss/""#),
+        "the Bengali page's feed"
+    );
 
     // The Bengali feed carries only Bengali posts, and says so.
     let (status, rss) = public(&f.state, "/bn/rss/").await;

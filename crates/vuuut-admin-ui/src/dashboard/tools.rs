@@ -139,7 +139,10 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
     push(
         "portfolio",
         false,
-        vec![(q.portfolio_enquiries, counted(q.portfolio_enquiries, "new portfolio enquiry", "new portfolio enquiries"))],
+        vec![(
+            q.portfolio_enquiries,
+            counted(q.portfolio_enquiries, "new portfolio enquiry", "new portfolio enquiries"),
+        )],
         "A possible client got in touch through your portfolio.",
         "/vuuut/portfolio/enquiries/?status=new",
     );
@@ -175,7 +178,11 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.community_pending, counted(q.community_pending, "post to moderate", "posts to moderate")),
         ],
         "Members flagged something, or posted into a group that holds posts for review.",
-        if q.community_reports > 0 { "/vuuut/moderation/?source=networks" } else { "/vuuut/networks/activity/?status=pending" },
+        if q.community_reports > 0 {
+            "/vuuut/moderation/?source=networks"
+        } else {
+            "/vuuut/networks/activity/?status=pending"
+        },
     );
     push(
         "forums",
@@ -278,7 +285,11 @@ pub(super) struct Agenda {
 }
 
 /// "Today, 14:30" / "Tomorrow, 09:00" / "Thu 4 Dec, 18:00", in the site's zone.
-pub(super) fn agenda_when(at: chrono::DateTime<chrono::Utc>, now: chrono::DateTime<chrono::Utc>, timezone: &str) -> String {
+pub(super) fn agenda_when(
+    at: chrono::DateTime<chrono::Utc>,
+    now: chrono::DateTime<chrono::Utc>,
+    timezone: &str,
+) -> String {
     let tz: chrono_tz::Tz = timezone.parse().unwrap_or(chrono_tz::UTC);
     let local = at.with_timezone(&tz);
     let today = now.with_timezone(&tz).date_naive();
@@ -291,7 +302,12 @@ pub(super) fn agenda_when(at: chrono::DateTime<chrono::Utc>, now: chrono::DateTi
 }
 
 /// Bookings and event sessions in the next week, soonest first.
-pub(super) async fn agenda(state: &AppState, role: Role, timezone: &str, now: chrono::DateTime<chrono::Utc>) -> Vec<Agenda> {
+pub(super) async fn agenda(
+    state: &AppState,
+    role: Role,
+    timezone: &str,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Vec<Agenda> {
     let until = now + chrono::Duration::days(AGENDA_DAYS);
     let mut out: Vec<Agenda> = Vec::new();
 
@@ -310,10 +326,8 @@ pub(super) async fn agenda(state: &AppState, role: Role, timezone: &str, now: ch
         let tz = vuuut_api::events::tz(state, &vuuut_api::events::settings(state));
         let taken = vuuut_db::repos::events::taken_all(&state.db).await;
         for (event, session) in vuuut_api::events::sessions(&live, tz, now, until).into_iter().take(AGENDA_LIMIT) {
-            let registered = taken
-                .get(&(event.id.clone(), vuuut_db::repos::events::db_time(session.start)))
-                .copied()
-                .unwrap_or(0);
+            let registered =
+                taken.get(&(event.id.clone(), vuuut_db::repos::events::db_time(session.start))).copied().unwrap_or(0);
             let href = match vuuut_core::ids::is_objectid(&event.id) {
                 true => format!("/vuuut/events/{}/attendees/", event.id),
                 false => "/vuuut/events/".to_string(),
@@ -338,7 +352,12 @@ pub(super) async fn agenda(state: &AppState, role: Role, timezone: &str, now: ch
     out
 }
 
-fn booking_entry(b: &Booked, start: chrono::DateTime<chrono::Utc>, now: chrono::DateTime<chrono::Utc>, timezone: &str) -> Agenda {
+fn booking_entry(
+    b: &Booked,
+    start: chrono::DateTime<chrono::Utc>,
+    now: chrono::DateTime<chrono::Utc>,
+    timezone: &str,
+) -> Agenda {
     let service = b.service.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or("Booking");
     let who = match b.seats {
         n if n > 1 => format!("{} · {n} people", b.name.trim()),
@@ -387,8 +406,13 @@ pub(super) fn agenda_card(entries: &[Agenda], role: Role) -> String {
         })
         .collect();
     let more = match (may(role, "booking"), may(role, "events")) {
-        (true, _) => format!(r#"<a class="dash-more" href="/vuuut/calendars/all/?view=week&amp;app=booking">Calendar {}</a>"#, svg("chevron")),
-        (false, true) => format!(r#"<a class="dash-more" href="/vuuut/calendars/all/?app=events">Calendar {}</a>"#, svg("chevron")),
+        (true, _) => format!(
+            r#"<a class="dash-more" href="/vuuut/calendars/all/?view=week&amp;app=booking">Calendar {}</a>"#,
+            svg("chevron")
+        ),
+        (false, true) => {
+            format!(r#"<a class="dash-more" href="/vuuut/calendars/all/?app=events">Calendar {}</a>"#, svg("chevron"))
+        }
         _ => String::new(),
     };
     format!(
@@ -413,7 +437,11 @@ pub(super) struct Figure {
 }
 
 /// The figures for the tools that are in use, in a fixed order — money first.
-pub(super) fn figures(a: &ToolActivity, revenue: Option<(String, i64, i64)>, pipeline: Option<(String, i64, i64)>) -> Vec<Figure> {
+pub(super) fn figures(
+    a: &ToolActivity,
+    revenue: Option<(String, i64, i64)>,
+    pipeline: Option<(String, i64, i64)>,
+) -> Vec<Figure> {
     let mut out = Vec::new();
     let count = |tool, label, used: i64, now: i64, before: i64, href| {
         (used > 0 || now > 0).then(|| Figure { tool, label, value: compact(now), change: Ok((now, before)), href })
@@ -430,13 +458,55 @@ pub(super) fn figures(a: &ToolActivity, revenue: Option<(String, i64, i64)>, pip
         }
     }
     out.extend(count("ecom", "Orders", a.products, a.orders_now, a.orders_before, "/vuuut/ecom/orders/"));
-    out.extend(count("booking", "Bookings made", a.services, a.bookings_now, a.bookings_before, "/vuuut/booking/bookings/"));
-    out.extend(count("events", "Event sign-ups", a.events, a.registrations_now, a.registrations_before, "/vuuut/events/registrations/"));
-    out.extend(count("lms", "Course enrolments", a.courses, a.enrolments_now, a.enrolments_before, "/vuuut/lms/students/"));
-    out.extend(count("jobs", "Job applications", a.jobs, a.applications_now, a.applications_before, "/vuuut/jobs/applications/"));
+    out.extend(count(
+        "booking",
+        "Bookings made",
+        a.services,
+        a.bookings_now,
+        a.bookings_before,
+        "/vuuut/booking/bookings/",
+    ));
+    out.extend(count(
+        "events",
+        "Event sign-ups",
+        a.events,
+        a.registrations_now,
+        a.registrations_before,
+        "/vuuut/events/registrations/",
+    ));
+    out.extend(count(
+        "lms",
+        "Course enrolments",
+        a.courses,
+        a.enrolments_now,
+        a.enrolments_before,
+        "/vuuut/lms/students/",
+    ));
+    out.extend(count(
+        "jobs",
+        "Job applications",
+        a.jobs,
+        a.applications_now,
+        a.applications_before,
+        "/vuuut/jobs/applications/",
+    ));
     out.extend(count("support", "Chats", a.chats, a.chats_now, a.chats_before, "/vuuut/support/inbox/?status=all"));
-    out.extend(count("podcast", "Podcast downloads", a.episodes, a.downloads_now, a.downloads_before, "/vuuut/podcast/analytics/"));
-    out.extend(count("communities", "Community posts", a.discussions, a.discussions_now, a.discussions_before, "/vuuut/networks/activity/"));
+    out.extend(count(
+        "podcast",
+        "Podcast downloads",
+        a.episodes,
+        a.downloads_now,
+        a.downloads_before,
+        "/vuuut/podcast/analytics/",
+    ));
+    out.extend(count(
+        "communities",
+        "Community posts",
+        a.discussions,
+        a.discussions_now,
+        a.discussions_before,
+        "/vuuut/networks/activity/",
+    ));
     out.extend(count("crm", "New contacts", a.contacts, a.contacts_now, a.contacts_before, "/vuuut/crm/contacts/"));
     if let Some((currency, value, deals)) = pipeline {
         out.push(Figure {
@@ -447,7 +517,14 @@ pub(super) fn figures(a: &ToolActivity, revenue: Option<(String, i64, i64)>, pip
             href: "/vuuut/crm/deals/",
         });
     }
-    out.extend(count("affiliates", "Referrals", a.affiliates, a.referrals_now, a.referrals_before, "/vuuut/affiliates/referrals/"));
+    out.extend(count(
+        "affiliates",
+        "Referrals",
+        a.affiliates,
+        a.referrals_now,
+        a.referrals_before,
+        "/vuuut/affiliates/referrals/",
+    ));
     out
 }
 
@@ -466,7 +543,8 @@ pub(super) async fn business_section(state: &AppState, role: Role, now: chrono::
     let revenue = match may(role, "ecom") {
         true => {
             let currency = crate::ecom::store_settings(state).currency.to_uppercase();
-            let pick = |rows: Vec<(String, i64)>| rows.into_iter().find(|(c, _)| *c == currency).map(|(_, v)| v).unwrap_or(0);
+            let pick =
+                |rows: Vec<(String, i64)>| rows.into_iter().find(|(c, _)| *c == currency).map(|(_, v)| v).unwrap_or(0);
             let now_total = pick(repo::shop_revenue(&state.db, &from, &to).await);
             let before_total = pick(repo::shop_revenue(&state.db, &before, &from).await);
             Some((currency, now_total, before_total))
@@ -581,7 +659,11 @@ mod tests {
     #[test]
     fn an_unused_tool_shows_no_figure() {
         assert!(figures(&ToolActivity::default(), Some(("USD".into(), 0, 0)), None).is_empty());
-        let shown = figures(&ToolActivity { services: 2, bookings_now: 5, bookings_before: 4, ..Default::default() }, None, None);
+        let shown = figures(
+            &ToolActivity { services: 2, bookings_now: 5, bookings_before: 4, ..Default::default() },
+            None,
+            None,
+        );
         assert_eq!(shown.len(), 1);
         assert_eq!(shown[0].label, "Bookings made");
     }

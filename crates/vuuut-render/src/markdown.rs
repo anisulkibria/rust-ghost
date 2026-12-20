@@ -110,7 +110,10 @@ pub fn html_to_plaintext(html: &str) -> String {
             continue;
         }
         // Inline tags join their neighbours; everything else is a break.
-        if !matches!(name.as_str(), "a" | "b" | "strong" | "i" | "em" | "u" | "s" | "code" | "span" | "mark" | "sub" | "sup" | "") {
+        if !matches!(
+            name.as_str(),
+            "a" | "b" | "strong" | "i" | "em" | "u" | "s" | "code" | "span" | "mark" | "sub" | "sup" | ""
+        ) {
             out.push(' ');
         }
         rest = &after[end + 1..];

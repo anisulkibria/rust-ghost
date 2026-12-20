@@ -110,7 +110,11 @@ fn absolute(state: &AppState, url: &str) -> String {
 }
 
 /// Moves the podcast pages to the address chosen in Settings.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -120,7 +124,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/podcast" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -186,11 +191,21 @@ fn art(url: &str, title: &str, class: &str) -> String {
 
 fn icon(name: &str) -> &'static str {
     match name {
-        "play" => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>"#,
-        "lock" => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4V7z"/></svg>"#,
-        "rss" => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.18 15.64a2.18 2.18 0 1 1 0 4.36 2.18 2.18 0 0 1 0-4.36zM4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44zm0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z"/></svg>"#,
-        "heart" => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09A6 6 0 0 1 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>"#,
-        "mic" => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>"#,
+        "play" => {
+            r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>"#
+        }
+        "lock" => {
+            r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4V7z"/></svg>"#
+        }
+        "rss" => {
+            r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.18 15.64a2.18 2.18 0 1 1 0 4.36 2.18 2.18 0 0 1 0-4.36zM4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44zm0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z"/></svg>"#
+        }
+        "heart" => {
+            r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09A6 6 0 0 1 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>"#
+        }
+        "mic" => {
+            r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>"#
+        }
         _ => "",
     }
 }
@@ -211,25 +226,51 @@ fn play_attrs(s: &Settings, show: &repo::Show, e: &repo::Episode) -> String {
 }
 
 fn date_label(e: &repo::Episode) -> String {
-    e.published_at.as_deref().and_then(vuuut_core::dates::from_db_string).map(|d| d.format("%-d %b %Y").to_string()).unwrap_or_default()
+    e.published_at
+        .as_deref()
+        .and_then(vuuut_core::dates::from_db_string)
+        .map(|d| d.format("%-d %b %Y").to_string())
+        .unwrap_or_default()
 }
 
 fn episode_row(s: &Settings, show: &repo::Show, e: &repo::Episode, member: &Value) -> String {
     let open = can_listen(e, member);
     let label = e.label();
     let button = if open && !e.audio_url.is_empty() {
-        format!(r#"<button class="vp-row-play" type="button" {attrs} aria-label="Play {t}">{i}</button>"#, attrs = play_attrs(s, show, e), t = esc(&e.title), i = icon("play"))
+        format!(
+            r#"<button class="vp-row-play" type="button" {attrs} aria-label="Play {t}">{i}</button>"#,
+            attrs = play_attrs(s, show, e),
+            t = esc(&e.title),
+            i = icon("play")
+        )
     } else {
-        format!(r#"<a class="vp-row-play vp-locked" href="{u}" aria-label="Members only">{i}</a>"#, u = esc(&repo::episode_url(s, show, e)), i = icon("lock"))
+        format!(
+            r#"<a class="vp-row-play vp-locked" href="{u}" aria-label="Members only">{i}</a>"#,
+            u = esc(&repo::episode_url(s, show, e)),
+            i = icon("lock")
+        )
     };
     format!(
         r#"<article class="vp-row">{art}<div class="vp-row-body"><div class="vp-meta">{label}<span>{date}</span>{dur}{lock}</div>
 <h3><a href="{url}">{title}</a></h3>{summary}</div>{button}</article>"#,
         art = art(if e.artwork.is_empty() { &show.artwork } else { &e.artwork }, &e.title, "vp-row-art"),
-        label = if label.is_empty() { String::new() } else { format!(r#"<span class="vp-chip">{}</span>"#, esc(&label)) },
+        label =
+            if label.is_empty() { String::new() } else { format!(r#"<span class="vp-chip">{}</span>"#, esc(&label)) },
         date = esc(&date_label(e)),
-        dur = if e.duration > 0 { format!("<span>{}</span>", esc(&rules::duration_label(e.duration))) } else { String::new() },
-        lock = if e.access != "public" { format!(r#"<span class="vp-chip vp-chip-lock">{} {}</span>"#, icon("lock"), if e.access == "paid" { "Paid" } else { "Members" }) } else { String::new() },
+        dur = if e.duration > 0 {
+            format!("<span>{}</span>", esc(&rules::duration_label(e.duration)))
+        } else {
+            String::new()
+        },
+        lock = if e.access != "public" {
+            format!(
+                r#"<span class="vp-chip vp-chip-lock">{} {}</span>"#,
+                icon("lock"),
+                if e.access == "paid" { "Paid" } else { "Members" }
+            )
+        } else {
+            String::new()
+        },
         url = esc(&repo::episode_url(s, show, e)),
         title = esc(&e.title),
         summary = if e.summary.is_empty() { String::new() } else { format!("<p>{}</p>", esc(&e.summary)) },
@@ -238,8 +279,22 @@ fn episode_row(s: &Settings, show: &repo::Show, e: &repo::Episode, member: &Valu
 
 fn listen_on(s: &Settings, show: &repo::Show) -> String {
     let feed = repo::feed_url(s, show);
-    let mut out: String = show.links().iter().map(|(k, u)| format!(r#"<a class="vp-pill" href="{u}" target="_blank" rel="noopener">{l}</a>"#, u = esc(u), l = esc(rules::platform_label(k)))).collect();
-    out.push_str(&format!(r#"<a class="vp-pill vp-pill-rss" href="{f}" data-vp-copy="{f}" title="Copy the RSS feed address">{i} RSS</a>"#, f = esc(&feed), i = icon("rss")));
+    let mut out: String = show
+        .links()
+        .iter()
+        .map(|(k, u)| {
+            format!(
+                r#"<a class="vp-pill" href="{u}" target="_blank" rel="noopener">{l}</a>"#,
+                u = esc(u),
+                l = esc(rules::platform_label(k))
+            )
+        })
+        .collect();
+    out.push_str(&format!(
+        r#"<a class="vp-pill vp-pill-rss" href="{f}" data-vp-copy="{f}" title="Copy the RSS feed address">{i} RSS</a>"#,
+        f = esc(&feed),
+        i = icon("rss")
+    ));
     format!(r#"<div class="vp-listen" aria-label="Listen on">{out}</div>"#)
 }
 
@@ -253,7 +308,11 @@ fn people_strip(s: &Settings, people: &[(repo::Person, String)]) -> String {
             format!(
                 r#"<a class="vp-person" href="{u}">{img}<span><b>{n}</b><small>{r}</small></span></a>"#,
                 u = esc(&repo::person_url(s, p)),
-                img = if p.photo.is_empty() { format!(r#"<i class="vp-face">{}</i>"#, esc(&p.initials())) } else { format!(r#"<img class="vp-face" src="{}" alt="" loading="lazy">"#, esc(&p.photo)) },
+                img = if p.photo.is_empty() {
+                    format!(r#"<i class="vp-face">{}</i>"#, esc(&p.initials()))
+                } else {
+                    format!(r#"<img class="vp-face" src="{}" alt="" loading="lazy">"#, esc(&p.photo))
+                },
                 n = esc(&p.name),
                 r = esc(if p.title.is_empty() { rules::Role::from_key(role).label() } else { &p.title }),
             )
@@ -269,8 +328,16 @@ fn pager(base: &str, page: i64, pages: i64, keep: &str) -> String {
     let href = |p: i64| format!("{base}?page={p}{keep}#episodes");
     format!(
         r#"<nav class="vp-pager">{prev}<span>Page {page} of {pages}</span>{next}</nav>"#,
-        prev = if page > 1 { format!(r#"<a href="{}">← Newer</a>"#, esc(&href(page - 1))) } else { "<span></span>".into() },
-        next = if page < pages { format!(r#"<a href="{}">Older →</a>"#, esc(&href(page + 1))) } else { "<span></span>".into() },
+        prev = if page > 1 {
+            format!(r#"<a href="{}">← Newer</a>"#, esc(&href(page - 1)))
+        } else {
+            "<span></span>".into()
+        },
+        next = if page < pages {
+            format!(r#"<a href="{}">Older →</a>"#, esc(&href(page + 1)))
+        } else {
+            "<span></span>".into()
+        },
     )
 }
 
@@ -278,7 +345,11 @@ fn pager(base: &str, page: i64, pages: i64, keep: &str) -> String {
 // the hub and a show
 // ---------------------------------------------------------------------------
 
-async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn index(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     if !s.enabled {
         return not_found(&state, BASE, headers).await;
@@ -289,7 +360,8 @@ async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Quer
     }
     let counts = repo::episode_counts(&state.db).await;
     let member = crate::render::member_context(&state, &headers).await;
-    let (latest, _) = repo::episodes(&state.db, &repo::EpisodeQuery { live: true, limit: 8, ..Default::default() }).await;
+    let (latest, _) =
+        repo::episodes(&state.db, &repo::EpisodeQuery { live: true, limit: 8, ..Default::default() }).await;
     let templates = theme_templates(&state, &["podcast/index"]).await;
     if !templates.is_empty() {
         let mut list = Vec::new();
@@ -307,7 +379,20 @@ async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Quer
         data.insert("podcast".into(), podcast_json(&s));
         data.insert("shows".into(), json!(list));
         data.insert("episodes".into(), json!(eps));
-        return render_virtual_page_as(&state, &headers, &public(BASE), &s.title, &s.intro, String::new(), None, false, &templates, data, &["podcast"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(BASE),
+            &s.title,
+            &s.intro,
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["podcast"],
+        )
+        .await;
     }
     let cards: String = shows
         .iter()
@@ -324,20 +409,51 @@ async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Quer
             )
         })
         .collect();
-    let rows: String = latest.iter().filter_map(|e| shows.iter().find(|x| x.id == e.show_id).map(|sh| episode_row(&s, sh, e, &member))).collect();
+    let rows: String = latest
+        .iter()
+        .filter_map(|e| shows.iter().find(|x| x.id == e.show_id).map(|sh| episode_row(&s, sh, e, &member)))
+        .collect();
     let body = format!(
         r#"{assets}<div class="vp"><header class="vp-hub-head"><h1>{title}</h1>{intro}</header>
 {shows}{latest}</div>"#,
         assets = assets(),
         title = esc(&s.title),
         intro = if s.intro.is_empty() { String::new() } else { format!(r#"<p class="vp-lede">{}</p>"#, esc(&s.intro)) },
-        shows = if cards.is_empty() { r#"<p class="vp-empty">No shows yet.</p>"#.to_string() } else { format!(r#"<div class="vp-shows">{cards}</div>"#) },
-        latest = if rows.is_empty() { String::new() } else { format!(r#"<section class="vp-section"><h2>Latest episodes</h2><div class="vp-list">{rows}</div></section>"#) },
+        shows = if cards.is_empty() {
+            r#"<p class="vp-empty">No shows yet.</p>"#.to_string()
+        } else {
+            format!(r#"<div class="vp-shows">{cards}</div>"#)
+        },
+        latest = if rows.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<section class="vp-section"><h2>Latest episodes</h2><div class="vp-list">{rows}</div></section>"#
+            )
+        },
     );
-    render_virtual_page_as(&state, &headers, &public(BASE), &s.title, &s.intro, body, None, false, &[], serde_json::Map::new(), &["podcast"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(BASE),
+        &s.title,
+        &s.intro,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["podcast"],
+    )
+    .await
 }
 
-async fn show_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn show_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}{slug}/");
     if !s.enabled {
@@ -364,22 +480,47 @@ fn show_structured_data(state: &AppState, s: &Settings, show: &repo::Show, hosts
     format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace("</", "<\\/"))
 }
 
-async fn render_show(state: &AppState, headers: HeaderMap, show: repo::Show, q: &HashMap<String, String>, at_hub: bool) -> Response {
+async fn render_show(
+    state: &AppState,
+    headers: HeaderMap,
+    show: repo::Show,
+    q: &HashMap<String, String>,
+    at_hub: bool,
+) -> Response {
     let s = settings(state);
     let member = crate::render::member_context(state, &headers).await;
     let hosts = repo::credits(&state.db, "show", &show.id).await;
     let seasons = repo::seasons(&state.db, &show.id).await;
     let season = q.get("season").and_then(|v| v.parse::<i64>().ok()).filter(|n| seasons.contains(n));
     let search = q.get("q").map(|v| vuuut_core::directory::clean(v, 80)).filter(|v| !v.is_empty());
-    let oldest = q.get("sort").map(String::as_str) == Some("oldest") || (show.show_type == "serial" && q.get("sort").map(String::as_str) != Some("newest"));
+    let oldest = q.get("sort").map(String::as_str) == Some("oldest")
+        || (show.show_type == "serial" && q.get("sort").map(String::as_str) != Some("newest"));
     let page = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);
-    let (rows, total) = repo::episodes(&state.db, &repo::EpisodeQuery {
-        show_id: Some(&show.id), live: true, season, search: search.as_deref(), order: if oldest { "oldest" } else { "newest" },
-        limit: s.per_page, offset: (page - 1) * s.per_page, ..Default::default()
-    }).await;
+    let (rows, total) = repo::episodes(
+        &state.db,
+        &repo::EpisodeQuery {
+            show_id: Some(&show.id),
+            live: true,
+            season,
+            search: search.as_deref(),
+            order: if oldest { "oldest" } else { "newest" },
+            limit: s.per_page,
+            offset: (page - 1) * s.per_page,
+            ..Default::default()
+        },
+    )
+    .await;
     let pages = (total + s.per_page - 1) / s.per_page;
-    let (newest, _) = repo::episodes(&state.db, &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 1, ..Default::default() }).await;
-    let (trailers, _) = repo::episodes(&state.db, &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 50, ..Default::default() }).await;
+    let (newest, _) = repo::episodes(
+        &state.db,
+        &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 1, ..Default::default() },
+    )
+    .await;
+    let (trailers, _) = repo::episodes(
+        &state.db,
+        &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 50, ..Default::default() },
+    )
+    .await;
     let trailer = trailers.iter().find(|e| e.episode_type == "trailer").cloned();
     let reviews = repo::reviews(&state.db, Some(&show.id)).await;
     let counts = repo::episode_counts(&state.db).await;
@@ -392,15 +533,52 @@ async fn render_show(state: &AppState, headers: HeaderMap, show: repo::Show, q: 
         let mut data = serde_json::Map::new();
         data.insert("podcast".into(), podcast_json(&s));
         data.insert("show".into(), repo::show_json(&s, &show, &hosts, live_count));
-        data.insert("episodes".into(), json!(rows.iter().map(|e| repo::episode_json(&s, &show, e, &[], &[], can_listen(e, &member))).collect::<Vec<_>>()));
-        data.insert("latest".into(), newest.first().map(|e| repo::episode_json(&s, &show, e, &[], &[], can_listen(e, &member))).unwrap_or(Value::Null));
-        data.insert("trailer".into(), trailer.as_ref().map(|e| repo::episode_json(&s, &show, e, &[], &[], can_listen(e, &member))).unwrap_or(Value::Null));
+        data.insert(
+            "episodes".into(),
+            json!(rows
+                .iter()
+                .map(|e| repo::episode_json(&s, &show, e, &[], &[], can_listen(e, &member)))
+                .collect::<Vec<_>>()),
+        );
+        data.insert(
+            "latest".into(),
+            newest
+                .first()
+                .map(|e| repo::episode_json(&s, &show, e, &[], &[], can_listen(e, &member)))
+                .unwrap_or(Value::Null),
+        );
+        data.insert(
+            "trailer".into(),
+            trailer
+                .as_ref()
+                .map(|e| repo::episode_json(&s, &show, e, &[], &[], can_listen(e, &member)))
+                .unwrap_or(Value::Null),
+        );
         data.insert("seasons".into(), json!(seasons.iter().map(|n| json!({ "number": n, "url": format!("{url}?season={n}#episodes"), "current": season == Some(*n) })).collect::<Vec<_>>()));
         data.insert("reviews".into(), json!(reviews.iter().map(repo::review_json).collect::<Vec<_>>()));
         data.insert("pagination".into(), json!({ "page": page, "pages": pages, "total": total, "prev": if page > 1 { json!(format!("{url}?page={}", page - 1)) } else { Value::Null }, "next": if page < pages { json!(format!("{url}?page={}", page + 1)) } else { Value::Null } }));
-        data.insert("private_url".into(), if gated { json!(link(&format!("/podcast/{}/private/", show.slug))) } else { Value::Null });
-        data.insert("contact_url".into(), if s.requests { json!(link(&format!("/podcast/{}/contact/", show.slug))) } else { Value::Null });
-        return render_virtual_page_as(state, &headers, &public(&url), &show.title, &show.subtitle, String::new(), (!show.artwork.is_empty()).then(|| show.artwork.clone()), false, &templates, data, &["podcast"]).await;
+        data.insert(
+            "private_url".into(),
+            if gated { json!(link(&format!("/podcast/{}/private/", show.slug))) } else { Value::Null },
+        );
+        data.insert(
+            "contact_url".into(),
+            if s.requests { json!(link(&format!("/podcast/{}/contact/", show.slug))) } else { Value::Null },
+        );
+        return render_virtual_page_as(
+            state,
+            &headers,
+            &public(&url),
+            &show.title,
+            &show.subtitle,
+            String::new(),
+            (!show.artwork.is_empty()).then(|| show.artwork.clone()),
+            false,
+            &templates,
+            data,
+            &["podcast"],
+        )
+        .await;
     }
 
     let latest = newest.first().filter(|_| page == 1 && season.is_none() && search.is_none()).map(|e| {
@@ -418,11 +596,24 @@ async fn render_show(state: &AppState, headers: HeaderMap, show: repo::Show, q: 
             btn = if open && !e.audio_url.is_empty() { format!(r#"<button class="vp-btn" type="button" {}>{} Play episode</button>"#, play_attrs(&s, &show, e), icon("play")) } else { format!(r#"<a class="vp-btn" href="{}">{} Members only</a>"#, esc(&repo::episode_url(&s, &show, e)), icon("lock")) },
         )
     }).unwrap_or_default();
-    let keep = format!("{}{}{}", season.map(|n| format!("&season={n}")).unwrap_or_default(), search.as_ref().map(|v| format!("&q={}", vuuut_core::social_media::encode(v))).unwrap_or_default(), if oldest && show.show_type != "serial" { "&sort=oldest" } else { "" });
+    let keep = format!(
+        "{}{}{}",
+        season.map(|n| format!("&season={n}")).unwrap_or_default(),
+        search.as_ref().map(|v| format!("&q={}", vuuut_core::social_media::encode(v))).unwrap_or_default(),
+        if oldest && show.show_type != "serial" { "&sort=oldest" } else { "" }
+    );
     let season_tabs = if seasons.len() > 1 {
-        let mut t = format!(r#"<a class="vp-tab{}" href="{}#episodes">All</a>"#, if season.is_none() { " on" } else { "" }, esc(&url));
+        let mut t = format!(
+            r#"<a class="vp-tab{}" href="{}#episodes">All</a>"#,
+            if season.is_none() { " on" } else { "" },
+            esc(&url)
+        );
         for n in &seasons {
-            t.push_str(&format!(r#"<a class="vp-tab{on}" href="{u}?season={n}#episodes">Season {n}</a>"#, on = if season == Some(*n) { " on" } else { "" }, u = esc(&url)));
+            t.push_str(&format!(
+                r#"<a class="vp-tab{on}" href="{u}?season={n}#episodes">Season {n}</a>"#,
+                on = if season == Some(*n) { " on" } else { "" },
+                u = esc(&url)
+            ));
         }
         format!(r#"<nav class="vp-tabs" aria-label="Seasons">{t}</nav>"#)
     } else {
@@ -456,7 +647,11 @@ async fn render_show(state: &AppState, headers: HeaderMap, show: repo::Show, q: 
         if !show.funding_url.is_empty() {
             c.push_str(&format!(r#"<a class="vp-cta" href="{}" target="_blank" rel="noopener">{} <span><b>{}</b><small>Keep the show going.</small></span></a>"#, esc(&show.funding_url), icon("heart"), esc(if show.funding_label.is_empty() { "Support the show" } else { &show.funding_label })));
         }
-        if c.is_empty() { c } else { format!(r#"<div class="vp-ctas">{c}</div>"#) }
+        if c.is_empty() {
+            c
+        } else {
+            format!(r#"<div class="vp-ctas">{c}</div>"#)
+        }
     };
     let body = format!(
         r#"{assets}{ld}<div class="vp vp-tint-{tint}">
@@ -490,7 +685,20 @@ async fn render_show(state: &AppState, headers: HeaderMap, show: repo::Show, q: 
         pager = pager(&url, page, pages, &keep),
         reviews = review_html,
     );
-    render_virtual_page_as(state, &headers, &public(&url), &show.title, if show.subtitle.is_empty() { &show.description } else { &show.subtitle }, body, None, false, &[], serde_json::Map::new(), &["podcast"]).await
+    render_virtual_page_as(
+        state,
+        &headers,
+        &public(&url),
+        &show.title,
+        if show.subtitle.is_empty() { &show.description } else { &show.subtitle },
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["podcast"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -499,7 +707,9 @@ async fn render_show(state: &AppState, headers: HeaderMap, show: repo::Show, q: 
 
 async fn find(state: &AppState, show: &str, episode: &str) -> Option<(repo::Show, repo::Episode)> {
     let sh = live_show(state, show).await?;
-    let e = repo::episode_by_slug(&state.db, &sh.id, &vuuut_core::directory::slugify(episode)).await.filter(repo::Episode::is_live)?;
+    let e = repo::episode_by_slug(&state.db, &sh.id, &vuuut_core::directory::slugify(episode))
+        .await
+        .filter(repo::Episode::is_live)?;
     Some((sh, e))
 }
 
@@ -513,7 +723,13 @@ fn transcript_html(t: &str) -> String {
         .map(|c| {
             format!(
                 r#"<p class="vp-cue">{time}{who}<span>{text}</span></p>"#,
-                time = c.start.map(|n| format!(r#"<button type="button" class="vp-ts" data-vp-seek="{n}">{}</button>"#, rules::clock(n))).unwrap_or_default(),
+                time = c
+                    .start
+                    .map(|n| format!(
+                        r#"<button type="button" class="vp-ts" data-vp-seek="{n}">{}</button>"#,
+                        rules::clock(n)
+                    ))
+                    .unwrap_or_default(),
                 who = if c.speaker.is_empty() { String::new() } else { format!("<b>{}</b>", esc(&c.speaker)) },
                 text = esc(&c.text),
             )
@@ -545,13 +761,19 @@ fn episode_structured_data(state: &AppState, s: &Settings, show: &repo::Show, e:
     format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace("</", "<\\/"))
 }
 
-async fn episode_page(State(state): State<AppState>, headers: HeaderMap, Path((show_slug, ep_slug)): Path<(String, String)>) -> Response {
+async fn episode_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((show_slug, ep_slug)): Path<(String, String)>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}{show_slug}/{ep_slug}/");
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
-    let Some((show, e)) = find(&state, &show_slug, &ep_slug).await else { return not_found(&state, &path, headers).await };
+    let Some((show, e)) = find(&state, &show_slug, &ep_slug).await else {
+        return not_found(&state, &path, headers).await;
+    };
     let member = crate::render::member_context(&state, &headers).await;
     let open = can_listen(&e, &member);
     let people = repo::credits(&state.db, "episode", &e.id).await;
@@ -573,11 +795,39 @@ async fn episode_page(State(state): State<AppState>, headers: HeaderMap, Path((s
         data.insert("podcast".into(), podcast_json(&s));
         data.insert("show".into(), repo::show_json(&s, &show, &hosts, 0));
         data.insert("episode".into(), ej);
-        data.insert("older".into(), older.as_ref().map(|x| repo::episode_json(&s, &show, x, &[], &[], can_listen(x, &member))).unwrap_or(Value::Null));
-        data.insert("newer".into(), newer.as_ref().map(|x| repo::episode_json(&s, &show, x, &[], &[], can_listen(x, &member))).unwrap_or(Value::Null));
+        data.insert(
+            "older".into(),
+            older
+                .as_ref()
+                .map(|x| repo::episode_json(&s, &show, x, &[], &[], can_listen(x, &member)))
+                .unwrap_or(Value::Null),
+        );
+        data.insert(
+            "newer".into(),
+            newer
+                .as_ref()
+                .map(|x| repo::episode_json(&s, &show, x, &[], &[], can_listen(x, &member)))
+                .unwrap_or(Value::Null),
+        );
         data.insert("signin_url".into(), json!(vuuut_core::url::base("/#/portal/signin")));
-        data.insert("upgrade_url".into(), json!(vuuut_core::url::base(if member.is_null() { "/#/portal/signup" } else { "/#/portal/account/plans" })));
-        return render_virtual_page_as(&state, &headers, &public(&url), &title, &excerpt, String::new(), (!artwork.is_empty()).then(|| artwork.clone()), false, &templates, data, &["podcast"]).await;
+        data.insert(
+            "upgrade_url".into(),
+            json!(vuuut_core::url::base(if member.is_null() { "/#/portal/signup" } else { "/#/portal/account/plans" })),
+        );
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&url),
+            &title,
+            &excerpt,
+            String::new(),
+            (!artwork.is_empty()).then(|| artwork.clone()),
+            false,
+            &templates,
+            data,
+            &["podcast"],
+        )
+        .await;
     }
 
     let label = e.label();
@@ -592,18 +842,43 @@ async fn episode_page(State(state): State<AppState>, headers: HeaderMap, Path((s
             t = esc(&e.title),
             dur = esc(&rules::clock(e.duration)),
             src = esc(&repo::play_url(&s, &e)),
-            size = if e.audio_bytes > 0 { format!(" · {}", esc(&rules::size_label(e.audio_bytes))) } else { String::new() },
-            transcript_link = if e.transcript.trim().is_empty() { String::new() } else { r##"<a href="#transcript" data-vp-open-transcript>Transcript</a>"##.to_string() },
+            size = if e.audio_bytes > 0 {
+                format!(" · {}", esc(&rules::size_label(e.audio_bytes)))
+            } else {
+                String::new()
+            },
+            transcript_link = if e.transcript.trim().is_empty() {
+                String::new()
+            } else {
+                r##"<a href="#transcript" data-vp-open-transcript>Transcript</a>"##.to_string()
+            },
         )
     } else {
         let signed_in = !member.is_null();
         format!(
             r#"<div class="vp-gate">{lock}<div><b>{head}</b><p>{text}</p></div><a class="vp-btn" href="{href}">{btn}</a></div>"#,
             lock = icon("lock"),
-            head = if e.access == "paid" { "This episode is for paying members" } else { "This episode is for members" },
-            text = if signed_in { "Upgrade your membership to listen here and in your own podcast app." } else { "Sign in or join to listen here and in your own podcast app." },
-            href = esc(&vuuut_core::url::base(if signed_in { "/#/portal/account/plans" } else if e.access == "paid" { "/#/portal/signup" } else { "/#/portal/signin" })),
-            btn = if signed_in { "Upgrade" } else if e.access == "paid" { "Join" } else { "Sign in" },
+            head =
+                if e.access == "paid" { "This episode is for paying members" } else { "This episode is for members" },
+            text = if signed_in {
+                "Upgrade your membership to listen here and in your own podcast app."
+            } else {
+                "Sign in or join to listen here and in your own podcast app."
+            },
+            href = esc(&vuuut_core::url::base(if signed_in {
+                "/#/portal/account/plans"
+            } else if e.access == "paid" {
+                "/#/portal/signup"
+            } else {
+                "/#/portal/signin"
+            })),
+            btn = if signed_in {
+                "Upgrade"
+            } else if e.access == "paid" {
+                "Join"
+            } else {
+                "Sign in"
+            },
         )
     };
     let chapters = e.chapters();
@@ -621,26 +896,61 @@ async fn episode_page(State(state): State<AppState>, headers: HeaderMap, Path((s
     } else {
         String::new()
     };
-    let video = if open { vuuut_core::lms::video_embed(&e.video_url).map(|(u, frame)| if frame {
+    let video = if open {
+        vuuut_core::lms::video_embed(&e.video_url).map(|(u, frame)| if frame {
         format!(r#"<div class="vp-video"><iframe src="{}" title="Video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>"#, esc(&u))
     } else {
         format!(r#"<div class="vp-video"><video src="{}" controls preload="metadata"></video></div>"#, esc(&u))
-    }).unwrap_or_default() } else { String::new() };
-    let sponsor_html = if sponsors.is_empty() { String::new() } else {
+    }).unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let sponsor_html = if sponsors.is_empty() {
+        String::new()
+    } else {
         format!(
             r#"<section class="vp-section"><h2>Thanks to our sponsors</h2><div class="vp-sponsors">{}</div></section>"#,
-            sponsors.iter().map(|sp| format!(
-                r#"<{tag} class="vp-sponsor"{href}>{logo}<span><b>{n}</b>{tag_line}{code}</span></{tag}>"#,
-                tag = if sp.url.is_empty() { "div" } else { "a" },
-                href = if sp.url.is_empty() { String::new() } else { format!(r#" href="{}" target="_blank" rel="sponsored noopener""#, esc(&sp.url)) },
-                logo = if sp.logo.is_empty() { String::new() } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&sp.logo)) },
-                n = esc(&sp.name),
-                tag_line = if sp.tagline.is_empty() { String::new() } else { format!("<small>{}</small>", esc(&sp.tagline)) },
-                code = if sp.promo_code.is_empty() { String::new() } else { format!(r#"<em>Code <code>{}</code></em>"#, esc(&sp.promo_code)) },
-            )).collect::<String>()
+            sponsors
+                .iter()
+                .map(|sp| format!(
+                    r#"<{tag} class="vp-sponsor"{href}>{logo}<span><b>{n}</b>{tag_line}{code}</span></{tag}>"#,
+                    tag = if sp.url.is_empty() { "div" } else { "a" },
+                    href = if sp.url.is_empty() {
+                        String::new()
+                    } else {
+                        format!(r#" href="{}" target="_blank" rel="sponsored noopener""#, esc(&sp.url))
+                    },
+                    logo = if sp.logo.is_empty() {
+                        String::new()
+                    } else {
+                        format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&sp.logo))
+                    },
+                    n = esc(&sp.name),
+                    tag_line = if sp.tagline.is_empty() {
+                        String::new()
+                    } else {
+                        format!("<small>{}</small>", esc(&sp.tagline))
+                    },
+                    code = if sp.promo_code.is_empty() {
+                        String::new()
+                    } else {
+                        format!(r#"<em>Code <code>{}</code></em>"#, esc(&sp.promo_code))
+                    },
+                ))
+                .collect::<String>()
         )
     };
-    let nav = |e2: &Option<repo::Episode>, dir: &str| e2.as_ref().map(|x| format!(r#"<a class="vp-next" href="{}"><small>{dir}</small><b>{}</b></a>"#, esc(&repo::episode_url(&s, &show, x)), esc(&x.title))).unwrap_or_else(|| "<span></span>".into());
+    let nav = |e2: &Option<repo::Episode>, dir: &str| {
+        e2.as_ref()
+            .map(|x| {
+                format!(
+                    r#"<a class="vp-next" href="{}"><small>{dir}</small><b>{}</b></a>"#,
+                    esc(&repo::episode_url(&s, &show, x)),
+                    esc(&x.title)
+                )
+            })
+            .unwrap_or_else(|| "<span></span>".into())
+    };
     let guests: Vec<(repo::Person, String)> = people.iter().filter(|(_, r)| r == "guest").cloned().collect();
     let crew: Vec<(repo::Person, String)> = people.iter().filter(|(_, r)| r != "guest").cloned().collect();
     let body = format!(
@@ -661,42 +971,110 @@ async fn episode_page(State(state): State<AppState>, headers: HeaderMap, Path((s
         date = esc(&date_label(&e)),
         dur = if e.duration > 0 { format!(" · {}", esc(&rules::duration_label(e.duration))) } else { String::new() },
         explicit = if e.explicit != 0 { r#" · <span class="vp-chip">Explicit</span>"# } else { "" },
-        summary = if e.summary.is_empty() { String::new() } else { format!(r#"<p class="vp-lede">{}</p>"#, esc(&e.summary)) },
-        guests = if guests.is_empty() { String::new() } else { format!(r#"<section class="vp-section"><h2>{}</h2>{}</section>"#, if guests.len() == 1 { "Guest" } else { "Guests" }, people_strip(&s, &guests)) },
-        notes = if open { let n = e.notes_markup(); if n.trim().is_empty() { String::new() } else { format!(r#"<section class="vp-section vp-notes"><h2>Show notes</h2><div class="vp-notes-body gh-content">{n}</div></section>"#) } } else { String::new() },
+        summary =
+            if e.summary.is_empty() { String::new() } else { format!(r#"<p class="vp-lede">{}</p>"#, esc(&e.summary)) },
+        guests = if guests.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<section class="vp-section"><h2>{}</h2>{}</section>"#,
+                if guests.len() == 1 { "Guest" } else { "Guests" },
+                people_strip(&s, &guests)
+            )
+        },
+        notes = if open {
+            let n = e.notes_markup();
+            if n.trim().is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<section class="vp-section vp-notes"><h2>Show notes</h2><div class="vp-notes-body gh-content">{n}</div></section>"#
+                )
+            }
+        } else {
+            String::new()
+        },
         chapters = chapters_html,
         transcript = if open { transcript_html(&e.transcript) } else { String::new() },
-        crew = if crew.is_empty() { String::new() } else { format!(r#"<section class="vp-section"><h2>On this episode</h2>{}</section>"#, people_strip(&s, &crew)) },
+        crew = if crew.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vp-section"><h2>On this episode</h2>{}</section>"#, people_strip(&s, &crew))
+        },
         sponsors = sponsor_html,
         older = nav(&older, "Previous episode"),
         newer = nav(&newer, "Next episode"),
         listen = listen_on(&s, &show),
     );
-    render_virtual_page_as(&state, &headers, &public(&url), &title, &excerpt, body, None, false, &[], serde_json::Map::new(), &["podcast"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&url),
+        &title,
+        &excerpt,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["podcast"],
+    )
+    .await
 }
 
-async fn chapters_json(State(state): State<AppState>, headers: HeaderMap, Path((show_slug, ep_slug)): Path<(String, String)>) -> Response {
+async fn chapters_json(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((show_slug, ep_slug)): Path<(String, String)>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}{show_slug}/{ep_slug}/chapters.json");
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
-    let Some((_, e)) = find(&state, &show_slug, &ep_slug).await.filter(|(_, e)| e.access == "public" && !e.chapters().is_empty()) else { return not_found(&state, &path, headers).await };
-    ([(header::CONTENT_TYPE, "application/json+chapters; charset=utf-8"), (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")], rules::chapters_document(&e.chapters()).to_string()).into_response()
+    let Some((_, e)) =
+        find(&state, &show_slug, &ep_slug).await.filter(|(_, e)| e.access == "public" && !e.chapters().is_empty())
+    else {
+        return not_found(&state, &path, headers).await;
+    };
+    (
+        [
+            (header::CONTENT_TYPE, "application/json+chapters; charset=utf-8"),
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+        ],
+        rules::chapters_document(&e.chapters()).to_string(),
+    )
+        .into_response()
 }
 
-async fn transcript(State(state): State<AppState>, headers: HeaderMap, Path((show_slug, ep_slug)): Path<(String, String)>) -> Response {
+async fn transcript(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((show_slug, ep_slug)): Path<(String, String)>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}{show_slug}/{ep_slug}/transcript.txt");
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
     let member = crate::render::member_context(&state, &headers).await;
-    let Some((_, e)) = find(&state, &show_slug, &ep_slug).await.filter(|(_, e)| !e.transcript.trim().is_empty() && can_listen(e, &member)) else { return not_found(&state, &path, headers).await };
+    let Some((_, e)) = find(&state, &show_slug, &ep_slug)
+        .await
+        .filter(|(_, e)| !e.transcript.trim().is_empty() && can_listen(e, &member))
+    else {
+        return not_found(&state, &path, headers).await;
+    };
     // The stored format is served as stored (apps read VTT/SRT for captions);
     // the address stays .txt so one link works for every format.
     let fmt = rules::transcript_format(&e.transcript);
-    ([(header::CONTENT_TYPE, format!("{}; charset=utf-8", fmt.mime())), (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string())], e.transcript.clone()).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, format!("{}; charset=utf-8", fmt.mime())),
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string()),
+        ],
+        e.transcript.clone(),
+    )
+        .into_response()
 }
 
 // ---------------------------------------------------------------------------
@@ -709,12 +1087,21 @@ async fn person_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
-    let Some(p) = repo::person_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await else { return not_found(&state, &path, headers).await };
+    let Some(p) = repo::person_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await else {
+        return not_found(&state, &path, headers).await;
+    };
     let shows = repo::shows(&state.db, false).await;
-    let apps: Vec<(repo::Episode, String)> = repo::appearances(&state.db, &p.id).await.into_iter().filter(|(e, _)| shows.iter().any(|sh| sh.id == e.show_id && sh.public())).collect();
+    let apps: Vec<(repo::Episode, String)> = repo::appearances(&state.db, &p.id)
+        .await
+        .into_iter()
+        .filter(|(e, _)| shows.iter().any(|sh| sh.id == e.show_id && sh.public()))
+        .collect();
     let hosting: Vec<&repo::Show> = {
         let all = repo::all_credits(&state.db, "show").await;
-        shows.iter().filter(|sh| sh.public() && all.get(&sh.id).is_some_and(|v| v.iter().any(|(pid, _)| pid == &p.id))).collect()
+        shows
+            .iter()
+            .filter(|sh| sh.public() && all.get(&sh.id).is_some_and(|v| v.iter().any(|(pid, _)| pid == &p.id)))
+            .collect()
     };
     if apps.is_empty() && hosting.is_empty() {
         return not_found(&state, &path, headers).await;
@@ -725,40 +1112,124 @@ async fn person_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
         let mut data = serde_json::Map::new();
         data.insert("podcast".into(), podcast_json(&s));
         data.insert("person".into(), repo::person_json(&s, &p, None));
-        data.insert("shows".into(), json!(hosting.iter().map(|sh| repo::show_json(&s, sh, &[], 0)).collect::<Vec<_>>()));
-        data.insert("episodes".into(), json!(apps.iter().filter_map(|(e, r)| shows.iter().find(|sh| sh.id == e.show_id).map(|sh| { let mut j = repo::episode_json(&s, sh, e, &[], &[], can_listen(e, &member)); j["role"] = json!(rules::Role::from_key(r).label()); j })).collect::<Vec<_>>()));
-        return render_virtual_page_as(&state, &headers, &public(&path), &p.name, &p.title, String::new(), (!p.photo.is_empty()).then(|| p.photo.clone()), false, &templates, data, &["podcast"]).await;
+        data.insert(
+            "shows".into(),
+            json!(hosting.iter().map(|sh| repo::show_json(&s, sh, &[], 0)).collect::<Vec<_>>()),
+        );
+        data.insert(
+            "episodes".into(),
+            json!(apps
+                .iter()
+                .filter_map(|(e, r)| shows.iter().find(|sh| sh.id == e.show_id).map(|sh| {
+                    let mut j = repo::episode_json(&s, sh, e, &[], &[], can_listen(e, &member));
+                    j["role"] = json!(rules::Role::from_key(r).label());
+                    j
+                }))
+                .collect::<Vec<_>>()),
+        );
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &p.name,
+            &p.title,
+            String::new(),
+            (!p.photo.is_empty()).then(|| p.photo.clone()),
+            false,
+            &templates,
+            data,
+            &["podcast"],
+        )
+        .await;
     }
-    let rows: String = apps.iter().filter_map(|(e, _)| shows.iter().find(|sh| sh.id == e.show_id).map(|sh| episode_row(&s, sh, e, &member))).collect();
-    let links: String = p.links().iter().chain(std::iter::once(&p.website).filter(|w| !w.is_empty())).map(|u| {
-        let host = u.split("//").nth(1).unwrap_or(u).split('/').next().unwrap_or(u).trim_start_matches("www.");
-        format!(r#"<a class="vp-pill" href="{}" target="_blank" rel="noopener">{}</a>"#, esc(u), esc(host))
-    }).collect();
+    let rows: String = apps
+        .iter()
+        .filter_map(|(e, _)| shows.iter().find(|sh| sh.id == e.show_id).map(|sh| episode_row(&s, sh, e, &member)))
+        .collect();
+    let links: String = p
+        .links()
+        .iter()
+        .chain(std::iter::once(&p.website).filter(|w| !w.is_empty()))
+        .map(|u| {
+            let host = u.split("//").nth(1).unwrap_or(u).split('/').next().unwrap_or(u).trim_start_matches("www.");
+            format!(r#"<a class="vp-pill" href="{}" target="_blank" rel="noopener">{}</a>"#, esc(u), esc(host))
+        })
+        .collect();
     let body = format!(
         r#"{assets}<div class="vp"><header class="vp-person-head">{img}<div><h1>{n}</h1>{title}<div class="vp-listen">{links}</div></div></header>
 {bio}{hosting}{eps}</div>"#,
         assets = assets(),
-        img = if p.photo.is_empty() { format!(r#"<i class="vp-face vp-face-xl">{}</i>"#, esc(&p.initials())) } else { format!(r#"<img class="vp-face vp-face-xl" src="{}" alt="">"#, esc(&p.photo)) },
+        img = if p.photo.is_empty() {
+            format!(r#"<i class="vp-face vp-face-xl">{}</i>"#, esc(&p.initials()))
+        } else {
+            format!(r#"<img class="vp-face vp-face-xl" src="{}" alt="">"#, esc(&p.photo))
+        },
         n = esc(&p.name),
         title = if p.title.is_empty() { String::new() } else { format!(r#"<p class="vp-lede">{}</p>"#, esc(&p.title)) },
-        bio = if p.bio.is_empty() { String::new() } else { format!(r#"<div class="vp-about">{}</div>"#, vuuut_core::directory::paragraphs(&p.bio)) },
-        hosting = if hosting.is_empty() { String::new() } else { format!(r#"<section class="vp-section"><h2>Hosts</h2><div class="vp-shows">{}</div></section>"#, hosting.iter().map(|sh| format!(r#"<a class="vp-show-card" href="{}">{}<span class="vp-show-card-body"><b>{}</b><span>{}</span></span></a>"#, esc(&repo::show_url(&s, sh)), art(&sh.artwork, &sh.title, "vp-show-art"), esc(&sh.title), esc(&sh.subtitle))).collect::<String>()) },
-        eps = if rows.is_empty() { String::new() } else { format!(r#"<section class="vp-section"><h2>Episodes</h2><div class="vp-list">{rows}</div></section>"#) },
+        bio = if p.bio.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="vp-about">{}</div>"#, vuuut_core::directory::paragraphs(&p.bio))
+        },
+        hosting = if hosting.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vp-section"><h2>Hosts</h2><div class="vp-shows">{}</div></section>"#, hosting.iter().map(|sh| format!(r#"<a class="vp-show-card" href="{}">{}<span class="vp-show-card-body"><b>{}</b><span>{}</span></span></a>"#, esc(&repo::show_url(&s, sh)), art(&sh.artwork, &sh.title, "vp-show-art"), esc(&sh.title), esc(&sh.subtitle))).collect::<String>())
+        },
+        eps = if rows.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vp-section"><h2>Episodes</h2><div class="vp-list">{rows}</div></section>"#)
+        },
     );
-    render_virtual_page_as(&state, &headers, &public(&path), &p.name, &p.title, body, None, false, &[], serde_json::Map::new(), &["podcast"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        &p.name,
+        &p.title,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["podcast"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
 // feeds
 // ---------------------------------------------------------------------------
 
-async fn build_feed(state: &AppState, s: &Settings, show: &repo::Show, member_status: Option<&str>, token: Option<&str>) -> String {
+async fn build_feed(
+    state: &AppState,
+    s: &Settings,
+    show: &repo::Show,
+    member_status: Option<&str>,
+    token: Option<&str>,
+) -> String {
     let hosts = repo::credits(&state.db, "show", &show.id).await;
-    let (eps, _) = repo::episodes(&state.db, &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 5000, ..Default::default() }).await;
+    let (eps, _) = repo::episodes(
+        &state.db,
+        &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 5000, ..Default::default() },
+    )
+    .await;
     let abs = |u: &str| absolute(state, u);
     // Stored addresses are site-relative without the base path.
-    let abs_asset = |u: &str| if u.starts_with('/') { absolute(state, &vuuut_core::url::base(u)) } else { u.to_string() };
-    let person = |p: &repo::Person, role: &str| (p.name.clone(), match role { "cohost" => "host".to_string(), r => r.to_string() }, if p.photo.is_empty() { String::new() } else { abs_asset(&p.photo) }, abs(&repo::person_url(s, p)));
+    let abs_asset =
+        |u: &str| if u.starts_with('/') { absolute(state, &vuuut_core::url::base(u)) } else { u.to_string() };
+    let person = |p: &repo::Person, role: &str| {
+        (
+            p.name.clone(),
+            match role {
+                "cohost" => "host".to_string(),
+                r => r.to_string(),
+            },
+            if p.photo.is_empty() { String::new() } else { abs_asset(&p.photo) },
+            abs(&repo::person_url(s, p)),
+        )
+    };
     let credits = repo::all_credits(&state.db, "episode").await;
     let people = repo::people(&state.db).await;
     let mut items = Vec::new();
@@ -789,10 +1260,23 @@ async fn build_feed(state: &AppState, s: &Settings, show: &repo::Show, member_st
             episode_type: e.episode_type.clone(),
             explicit: e.explicit != 0,
             pub_date: e.published_at.as_deref().map(rules::rfc2822).unwrap_or_default(),
-            transcript_url: if has_tx && e.access == "public" { abs(&link(&format!("/podcast/{}/{}/transcript.txt", show.slug, e.slug))) } else { String::new() },
+            transcript_url: if has_tx && e.access == "public" {
+                abs(&link(&format!("/podcast/{}/{}/transcript.txt", show.slug, e.slug)))
+            } else {
+                String::new()
+            },
             transcript_type: rules::transcript_format(&e.transcript).mime().into(),
-            chapters_url: if e.access == "public" && !e.chapters().is_empty() { abs(&link(&format!("/podcast/{}/{}/chapters.json", show.slug, e.slug))) } else { String::new() },
-            people: credits.get(&e.id).map(|v| v.iter().filter_map(|(pid, r)| people.iter().find(|p| &p.id == pid).map(|p| person(p, r))).collect()).unwrap_or_default(),
+            chapters_url: if e.access == "public" && !e.chapters().is_empty() {
+                abs(&link(&format!("/podcast/{}/{}/chapters.json", show.slug, e.slug)))
+            } else {
+                String::new()
+            },
+            people: credits
+                .get(&e.id)
+                .map(|v| {
+                    v.iter().filter_map(|(pid, r)| people.iter().find(|p| &p.id == pid).map(|p| person(p, r))).collect()
+                })
+                .unwrap_or_default(),
         });
     }
     let feed_show = rules::FeedShow {
@@ -835,10 +1319,18 @@ async fn feed(State(state): State<AppState>, headers: HeaderMap, Path(slug): Pat
     }
     let Some(show) = live_show(&state, &slug).await else { return not_found(&state, &path, headers).await };
     let xml = build_feed(&state, &s, &show, None, None).await;
-    ([(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")], xml).into_response()
+    (
+        [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")],
+        xml,
+    )
+        .into_response()
 }
 
-async fn private_feed(State(state): State<AppState>, headers: HeaderMap, Path((token, file)): Path<(String, String)>) -> Response {
+async fn private_feed(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((token, file)): Path<(String, String)>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}private/{token}/{file}");
     if !s.enabled {
@@ -847,10 +1339,20 @@ async fn private_feed(State(state): State<AppState>, headers: HeaderMap, Path((t
     let Some(slug) = file.strip_suffix(".xml") else { return not_found(&state, &path, headers).await };
     let (secret, _) = repo::config(&state.db).await;
     let Some(uuid) = rules::feed_token_member(&secret, &token) else { return not_found(&state, &path, headers).await };
-    let Some(status) = repo::member_status(&state.db, &uuid).await else { return not_found(&state, &path, headers).await };
+    let Some(status) = repo::member_status(&state.db, &uuid).await else {
+        return not_found(&state, &path, headers).await;
+    };
     let Some(show) = live_show(&state, slug).await else { return not_found(&state, &path, headers).await };
     let xml = build_feed(&state, &s, &show, Some(&status), Some(&token)).await;
-    ([(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "private, no-store"), (header::HeaderName::from_static("x-robots-tag"), "noindex")], xml).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"),
+            (header::CACHE_CONTROL, "private, no-store"),
+            (header::HeaderName::from_static("x-robots-tag"), "noindex"),
+        ],
+        xml,
+    )
+        .into_response()
 }
 
 async fn private_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {
@@ -864,7 +1366,10 @@ async fn private_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
     let feed = match member.get("uuid").and_then(Value::as_str) {
         Some(uuid) => {
             let (secret, _) = repo::config(&state.db).await;
-            Some(absolute(&state, &link(&format!("/podcast/private/{}/{}.xml", rules::feed_token(&secret, uuid), show.slug))))
+            Some(absolute(
+                &state,
+                &link(&format!("/podcast/private/{}/{}.xml", rules::feed_token(&secret, uuid), show.slug)),
+            ))
         }
         None => None,
     };
@@ -892,7 +1397,20 @@ async fn private_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
             signup = esc(&vuuut_core::url::base("/#/portal/signup")),
         ),
     };
-    let mut resp = render_virtual_page_as(&state, &headers, &public(&path), "Private feed", "", body, None, false, &[], serde_json::Map::new(), &["podcast"]).await;
+    let mut resp = render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        "Private feed",
+        "",
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["podcast"],
+    )
+    .await;
     resp.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("private, no-store"));
     resp
 }
@@ -914,15 +1432,21 @@ async fn play(
     if !s.enabled || !vuuut_core::ids::is_objectid(id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let Some(e) = repo::find_episode(&state.db, id).await.filter(|e| e.is_live() && !e.audio_url.is_empty()) else { return StatusCode::NOT_FOUND.into_response() };
-    let Some(show) = repo::find_show(&state.db, &e.show_id).await.filter(repo::Show::public) else { return StatusCode::NOT_FOUND.into_response() };
+    let Some(e) = repo::find_episode(&state.db, id).await.filter(|e| e.is_live() && !e.audio_url.is_empty()) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Some(show) = repo::find_show(&state.db, &e.show_id).await.filter(repo::Show::public) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
     let mut source = if q.get("s").map(String::as_str) == Some("web") { "web" } else { "feed" };
     if e.access != "public" {
         let by_token = match q.get("k") {
             Some(t) => {
                 let (secret, _) = repo::config(&state.db).await;
                 match rules::feed_token_member(&secret, t) {
-                    Some(uuid) => repo::member_status(&state.db, &uuid).await.is_some_and(|st| e.access().allows(Some(&st))),
+                    Some(uuid) => {
+                        repo::member_status(&state.db, &uuid).await.is_some_and(|st| e.access().allows(Some(&st)))
+                    }
                     None => false,
                 }
             }
@@ -947,11 +1471,24 @@ async fn play(
         let day = chrono::Utc::now().format("%Y-%m-%d").to_string();
         let listener = rules::listener_key(&ip, ua, &day, &salt);
         let country = crate::analytics::visitor_country(&state, &headers, &ip).unwrap_or_default();
-        repo::record_download(&state.db, &repo::Download {
-            episode_id: &e.id, show_id: &show.id, day: &day, listener: &listener, app: if source == "web" { "Web player" } else { rules::app_from_user_agent(ua) }, country: &country, source,
-        }).await;
+        repo::record_download(
+            &state.db,
+            &repo::Download {
+                episode_id: &e.id,
+                show_id: &show.id,
+                day: &day,
+                listener: &listener,
+                app: if source == "web" { "Web player" } else { rules::app_from_user_agent(ua) },
+                country: &country,
+                source,
+            },
+        )
+        .await;
     }
-    let target = vuuut_core::url::absolute(&state.site_url(), &if e.audio_url.starts_with('/') { vuuut_core::url::base(&e.audio_url) } else { e.audio_url.clone() });
+    let target = vuuut_core::url::absolute(
+        &state.site_url(),
+        &if e.audio_url.starts_with('/') { vuuut_core::url::base(&e.audio_url) } else { e.audio_url.clone() },
+    );
     ([(header::LOCATION, target), (header::CACHE_CONTROL, "no-store".to_string())], StatusCode::FOUND).into_response()
 }
 
@@ -963,7 +1500,12 @@ fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
-async fn contact_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn contact_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}{slug}/contact/");
     if !s.enabled || !s.requests {
@@ -978,7 +1520,17 @@ async fn contact_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
     } else {
         String::new()
     };
-    let kinds: String = rules::RequestKind::ALL.iter().map(|k| format!(r#"<option value="{}"{}>{}</option>"#, k.key(), if k.key() == kind { " selected" } else { "" }, esc(k.label()))).collect();
+    let kinds: String = rules::RequestKind::ALL
+        .iter()
+        .map(|k| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                k.key(),
+                if k.key() == kind { " selected" } else { "" },
+                esc(k.label())
+            )
+        })
+        .collect();
     let body = format!(
         r#"{assets}<div class="vp vp-narrow"><nav class="vp-crumbs"><a href="{su}">{st}</a></nav><h1>Get in touch with the show</h1>
 <p class="vp-lede">Want to come on as a guest, or have a question you'd like us to answer on air? Tell us here.</p>{banner}
@@ -996,10 +1548,24 @@ async fn contact_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
         action = esc(&link(&path)),
         t = now_ms(),
     );
-    render_virtual_page_as(&state, &headers, &public(&path), &format!("Contact {}", show.title), "", body, None, false, &[], serde_json::Map::new(), &["podcast"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        &format!("Contact {}", show.title),
+        "",
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["podcast"],
+    )
+    .await
 }
 
-const PER_IP: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
+const PER_IP: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 
 async fn contact_submit(
     State(state): State<AppState>,
@@ -1017,7 +1583,9 @@ async fn contact_submit(
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
-    let back = |msg: &str| Redirect::to(&format!("{}?error={}", link(&path), vuuut_core::social_media::encode(msg))).into_response();
+    let back = |msg: &str| {
+        Redirect::to(&format!("{}?error={}", link(&path), vuuut_core::social_media::encode(msg))).into_response()
+    };
     let done = Redirect::to(&format!("{}?sent=1", link(&path))).into_response();
     if form.get("website_url").is_some_and(|v| !v.is_empty()) {
         return done;

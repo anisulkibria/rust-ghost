@@ -14,7 +14,11 @@ pub(crate) const TAG_FILTERS: &[(&str, &str, Option<&str>)] = &[
     ("internal", "Internal Tags", Some("internal")),
 ];
 
-pub(crate) async fn tags_list(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn tags_list(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     // Tags are the Permissions matrix's call now, not a fixed role: "view
     // only" opens this screen read-only, and "no access" is refused.
     let actor = match require_actor(&state, &headers).await {
@@ -34,10 +38,7 @@ pub(crate) async fn tags_list(State(state): State<AppState>, headers: HeaderMap,
         *counts.entry(t.visibility.clone()).or_insert(0) += 1;
     }
     let selected = q.get("filter").map(String::as_str).unwrap_or("all");
-    let selected = TAG_FILTERS
-        .iter()
-        .find(|(key, _, _)| *key == selected)
-        .unwrap_or(&TAG_FILTERS[0]);
+    let selected = TAG_FILTERS.iter().find(|(key, _, _)| *key == selected).unwrap_or(&TAG_FILTERS[0]);
     if let Some(visibility) = selected.2 {
         tags.retain(|t| t.visibility == visibility);
     }
@@ -67,7 +68,7 @@ pub(crate) async fn tags_list(State(state): State<AppState>, headers: HeaderMap,
             )
         })
         .collect();
-    page_for_role(actor_role, 
+    page_for_role(actor_role,
         "Tags",
         "tags",
         Some(&user),
@@ -188,9 +189,7 @@ pub(crate) async fn tag_archive_url(state: &AppState, tag: &vuuut_core::models::
 }
 
 pub(crate) fn tag_flash(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/tags/{id}/?{encoded}")).into_response()
 }
 
@@ -220,7 +219,7 @@ pub(crate) async fn tag_edit_page(
     let accent = tag.accent_color.clone().unwrap_or_default();
     let locales = crate::settings::site_locales(&state);
 
-    page_for_role(actor_role, 
+    page_for_role(actor_role,
         "Tag",
         "tags",
         Some(&user),
@@ -428,7 +427,11 @@ pub(crate) struct TagForm {
     name: String,
 }
 
-pub(crate) async fn tag_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<TagForm>) -> Response {
+pub(crate) async fn tag_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<TagForm>,
+) -> Response {
     // Creating, editing and deleting a tag all need "create & edit"; a role
     // the Owner left on "view only" reaches the list and none of these.
     let actor = match require_actor(&state, &headers).await {
@@ -438,14 +441,8 @@ pub(crate) async fn tag_create(State(state): State<AppState>, headers: HeaderMap
     if !crate::permissions::tags_for(&state, actor.role).may_write() {
         return crate::permissions::content_refused(&actor, &headers, "Tags");
     }
-    if let Ok(tag) = repos::tags::insert(
-        &state.db,
-        &repos::tags::NewTag {
-            name: form.name,
-            ..Default::default()
-        },
-    )
-    .await
+    if let Ok(tag) =
+        repos::tags::insert(&state.db, &repos::tags::NewTag { name: form.name, ..Default::default() }).await
     {
         fire_tag_webhook(&state, "tag.added", &tag);
     }

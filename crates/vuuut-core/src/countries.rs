@@ -264,8 +264,5 @@ pub const COUNTRY_NAMES: &[(&str, &str)] = &[
 /// called once per row of every locations table.
 pub fn country_name(code: &str) -> Option<&'static str> {
     let upper = code.to_ascii_uppercase();
-    COUNTRY_NAMES
-        .binary_search_by(|(c, _)| (*c).cmp(upper.as_str()))
-        .ok()
-        .map(|i| COUNTRY_NAMES[i].1)
+    COUNTRY_NAMES.binary_search_by(|(c, _)| (*c).cmp(upper.as_str())).ok().map(|i| COUNTRY_NAMES[i].1)
 }

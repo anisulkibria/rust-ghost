@@ -20,8 +20,8 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 pub fn admin_router() -> Router<AppState> {
     let mut router = Router::new();
@@ -52,11 +52,7 @@ async fn stored(state: &AppState) -> Vec<Value> {
 
 async fn save(state: &AppState, notifications: Vec<Value>) -> Result<()> {
     let trimmed: Vec<Value> = notifications.into_iter().take(MAX_STORED).collect();
-    state
-        .settings
-        .set(&state.db, "notifications", &json!(trimmed))
-        .await
-        .map_err(|e| VuuutError::Internal(e.message()))
+    state.settings.set(&state.db, "notifications", &json!(trimmed)).await.map_err(|e| VuuutError::Internal(e.message()))
 }
 
 /// Raise a notification from inside the server.
@@ -118,7 +114,9 @@ async fn add(State(state): State<AppState>, headers: HeaderMap, Json(body): Json
     if incoming.is_empty() {
         return (
             StatusCode::UNPROCESSABLE_ENTITY,
-            Json(json!({"errors":[{"message":"At least one notification is required.","errorType":"ValidationError"}]})),
+            Json(
+                json!({"errors":[{"message":"At least one notification is required.","errorType":"ValidationError"}]}),
+            ),
         )
             .into_response();
     }

@@ -271,11 +271,7 @@ fn len(s: &str) -> usize {
 pub fn audit(entry: &Entry) -> Vec<Finding> {
     let mut out = Vec::new();
     let mut add = |code: &'static str, message: String| {
-        let severity = CHECKS
-            .iter()
-            .find(|(c, _, _)| *c == code)
-            .map(|(_, s, _)| *s)
-            .unwrap_or(Severity::Warning);
+        let severity = CHECKS.iter().find(|(c, _, _)| *c == code).map(|(_, s, _)| *s).unwrap_or(Severity::Warning);
         out.push(Finding { code, severity, message });
     };
 
@@ -299,9 +295,15 @@ pub fn audit(entry: &Entry) -> Vec<Finding> {
         Some(description) => {
             let n = len(description);
             if n > DESCRIPTION_MAX {
-                add("description_long", format!("The description is {n} characters; around {DESCRIPTION_MAX} is shown."));
+                add(
+                    "description_long",
+                    format!("The description is {n} characters; around {DESCRIPTION_MAX} is shown."),
+                );
             } else if n < DESCRIPTION_MIN {
-                add("description_short", format!("The description is only {n} characters — most results show about {DESCRIPTION_MAX}."));
+                add(
+                    "description_short",
+                    format!("The description is only {n} characters — most results show about {DESCRIPTION_MAX}."),
+                );
             }
         }
     }
@@ -313,7 +315,10 @@ pub fn audit(entry: &Entry) -> Vec<Finding> {
     }
 
     if entry.word_count > 0 && entry.word_count < THIN_CONTENT_WORDS {
-        add("thin_content", format!("About {} words; under {THIN_CONTENT_WORDS} rarely ranks for anything.", entry.word_count));
+        add(
+            "thin_content",
+            format!("About {} words; under {THIN_CONTENT_WORDS} rarely ranks for anything.", entry.word_count),
+        );
     }
 
     // A page is not expected to be tagged — tags are the post taxonomy.
@@ -395,13 +400,9 @@ pub fn audit_all(entries: &mut [Entry]) -> Vec<(usize, Vec<Finding>)> {
             entry.duplicate_description = false;
             continue;
         }
-        entry.duplicate_title = titles
-            .get(&key(entry, entry.effective_title()))
-            .is_some_and(|n| *n > 1);
-        entry.duplicate_description = entry
-            .effective_description()
-            .and_then(|d| descriptions.get(&key(entry, d)))
-            .is_some_and(|n| *n > 1);
+        entry.duplicate_title = titles.get(&key(entry, entry.effective_title())).is_some_and(|n| *n > 1);
+        entry.duplicate_description =
+            entry.effective_description().and_then(|d| descriptions.get(&key(entry, d))).is_some_and(|n| *n > 1);
     }
     entries.iter().enumerate().map(|(i, e)| (i, audit(e))).collect()
 }
@@ -570,9 +571,8 @@ mod tests {
         assert_eq!(score(&error), 80);
         assert_eq!(score(&warning), 92);
         // and it never goes below zero however long the list is
-        let many: Vec<Finding> = (0..20)
-            .map(|_| Finding { code: "no_title", severity: Severity::Error, message: String::new() })
-            .collect();
+        let many: Vec<Finding> =
+            (0..20).map(|_| Finding { code: "no_title", severity: Severity::Error, message: String::new() }).collect();
         assert_eq!(score(&many), 0);
     }
 
@@ -609,9 +609,6 @@ mod tests {
     fn an_unoffered_referrer_policy_is_refused() {
         assert_eq!(referrer_policy(&json!({})), DEFAULT_REFERRER_POLICY);
         assert_eq!(referrer_policy(&json!({"seo_referrer_policy": "same-origin"})), "same-origin");
-        assert_eq!(
-            referrer_policy(&json!({"seo_referrer_policy": "\" onload=\"alert(1)"})),
-            DEFAULT_REFERRER_POLICY
-        );
+        assert_eq!(referrer_policy(&json!({"seo_referrer_policy": "\" onload=\"alert(1)"})), DEFAULT_REFERRER_POLICY);
     }
 }

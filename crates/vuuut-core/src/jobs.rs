@@ -51,7 +51,8 @@ pub const DEFAULT_BASE: &str = "jobs";
 pub const DEFAULT_PER_PAGE: i64 = 20;
 pub const DEFAULT_DURATION: i64 = 30;
 /// The board's own addresses; never a job's slug.
-pub const RESERVED_SLUGS: &[&str] = &["assets", "category", "company", "companies", "post", "alerts", "feed", "search", "apply", "type", "remote"];
+pub const RESERVED_SLUGS: &[&str] =
+    &["assets", "category", "company", "companies", "post", "alerts", "feed", "search", "apply", "type", "remote"];
 
 pub const MAX_TITLE: usize = 160;
 pub const MAX_SUMMARY: usize = 300;
@@ -88,7 +89,20 @@ impl Paths {
         }
         let clean = crate::ecom::clean_address(base)?;
         let first = clean.split('/').next().unwrap_or_default();
-        if matches!(first, "shop" | "directory" | "courses" | "book" | "properties" | "events" | "community" | "network" | "forums" | "podcast" | "portfolio") {
+        if matches!(
+            first,
+            "shop"
+                | "directory"
+                | "courses"
+                | "book"
+                | "properties"
+                | "events"
+                | "community"
+                | "network"
+                | "forums"
+                | "podcast"
+                | "portfolio"
+        ) {
             return None;
         }
         Some(Paths { base: clean })
@@ -226,7 +240,9 @@ impl Settings {
             Some("false") | Some("0") => false,
             _ => d,
         };
-        let num = |k: &str, d: i64, lo: i64, hi: i64| raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d);
+        let num = |k: &str, d: i64, lo: i64, hi: i64| {
+            raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d)
+        };
         let title = clean(&raw(SETTING_TITLE).unwrap_or_default(), 60);
         Settings {
             enabled: flag(SETTING_ENABLED, false),
@@ -467,7 +483,11 @@ pub fn salary_short(min: i64, max: i64, period: &str, currency: &str) -> String 
         } else {
             return amount(c, currency);
         };
-        if symbol.is_empty() { format!("{n} {currency}") } else { format!("{symbol}{n}") }
+        if symbol.is_empty() {
+            format!("{n} {currency}")
+        } else {
+            format!("{symbol}{n}")
+        }
     };
     match (min > 0, max > 0) {
         (false, false) => String::new(),
@@ -488,7 +508,9 @@ pub fn date_after(today: &str, days: i64) -> String {
     if days <= 0 {
         return String::new();
     }
-    chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d").map(|d| (d + chrono::Duration::days(days)).format("%Y-%m-%d").to_string()).unwrap_or_default()
+    chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d")
+        .map(|d| (d + chrono::Duration::days(days)).format("%Y-%m-%d").to_string())
+        .unwrap_or_default()
 }
 
 /// Has the listing expired (its last day was before today)?
@@ -503,7 +525,10 @@ pub fn past_deadline(deadline: &str, today: &str) -> bool {
 
 /// "Posted 3 days ago" style, from a stored timestamp's day.
 pub fn posted_ago(day: &str, today: &str) -> String {
-    let (Ok(a), Ok(b)) = (chrono::NaiveDate::parse_from_str(day.get(..10).unwrap_or(day), "%Y-%m-%d"), chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d")) else {
+    let (Ok(a), Ok(b)) = (
+        chrono::NaiveDate::parse_from_str(day.get(..10).unwrap_or(day), "%Y-%m-%d"),
+        chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d"),
+    ) else {
         return String::new();
     };
     match (b - a).num_days() {
@@ -582,7 +607,12 @@ pub struct JobInput {
 
 /// The parts of a job form staff and public posters share: everything a job
 /// says about itself, without its status, company or SEO.
-fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, today: &str, default_days: i64) -> Result<JobInput, String> {
+fn job_core(
+    get: &dyn Fn(&str) -> String,
+    all: &dyn Fn(&str) -> Vec<String>,
+    today: &str,
+    default_days: i64,
+) -> Result<JobInput, String> {
     let on = |k: &str| matches!(get(k).as_str(), "1" | "on" | "true");
     let title = clean(&get("title"), MAX_TITLE);
     if title.chars().count() < 3 {
@@ -590,7 +620,11 @@ fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, tod
     }
     let money = |k: &str, what: &str| -> Result<i64, String> {
         let c = parse_price(&get(k)).ok_or_else(|| format!("The {what} is not a number."))?;
-        if c > MAX_SALARY_CENTS { Err(format!("The {what} is too large.")) } else { Ok(c) }
+        if c > MAX_SALARY_CENTS {
+            Err(format!("The {what} is too large."))
+        } else {
+            Ok(c)
+        }
     };
     let mut min = money("salary_min", "lowest salary")?;
     let mut max = money("salary_max", "highest salary")?;
@@ -598,7 +632,8 @@ fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, tod
         std::mem::swap(&mut min, &mut max);
     }
     let wanted = all("job_type");
-    let job_types: Vec<String> = JOB_TYPES.iter().filter(|t| wanted.iter().any(|w| w == t.0)).map(|t| t.0.to_string()).collect();
+    let job_types: Vec<String> =
+        JOB_TYPES.iter().filter(|t| wanted.iter().any(|w| w == t.0)).map(|t| t.0.to_string()).collect();
     let method = ApplyMethod::from_key(&get("apply_method"));
     let apply_email = clean(&get("apply_email"), 191);
     if !apply_email.is_empty() && !is_email(&apply_email) {
@@ -607,7 +642,9 @@ fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, tod
     let apply_url = safe_url(&get("apply_url")).ok_or("The application address must start with https://.")?;
     match method {
         ApplyMethod::Email if apply_email.is_empty() => return Err("Give the email address applications go to.".into()),
-        ApplyMethod::Url if apply_url.is_empty() => return Err("Give the address of the page where people apply.".into()),
+        ApplyMethod::Url if apply_url.is_empty() => {
+            return Err("Give the address of the page where people apply.".into())
+        }
         _ => {}
     }
     let deadline = get("deadline").trim().to_string();
@@ -623,7 +660,11 @@ fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, tod
         // No expiry chosen: the board's default length, but never before
         // the closing date.
         let d = date_after(today, default_days);
-        if !d.is_empty() && !deadline.is_empty() && d < deadline { deadline.clone() } else { d }
+        if !d.is_empty() && !deadline.is_empty() && d < deadline {
+            deadline.clone()
+        } else {
+            d
+        }
     } else if valid_date(&expires) {
         expires
     } else {
@@ -633,7 +674,11 @@ fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, tod
     Ok(JobInput {
         slug: {
             let s = slugify(&get("slug"));
-            if s.is_empty() { slugify(&title) } else { s }
+            if s.is_empty() {
+                slugify(&title)
+            } else {
+                s
+            }
         },
         title,
         status: Status::Draft.key().into(),
@@ -656,7 +701,13 @@ fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, tod
         description_lexical: String::new(),
         description_html: String::new(),
         skills: skill_list(&get("skills")),
-        benefits: clean_text(&get("benefits"), 4000).lines().map(|l| clean(l.trim_start_matches(['-', '*', '•', ' ']), 120)).filter(|l| !l.is_empty()).take(30).collect::<Vec<_>>().join("\n"),
+        benefits: clean_text(&get("benefits"), 4000)
+            .lines()
+            .map(|l| clean(l.trim_start_matches(['-', '*', '•', ' ']), 120))
+            .filter(|l| !l.is_empty())
+            .take(30)
+            .collect::<Vec<_>>()
+            .join("\n"),
         questions: question_list(&clean_text(&get("questions"), 4000)),
         apply_method: method.key().into(),
         apply_email,
@@ -675,12 +726,19 @@ fn job_core(get: &dyn Fn(&str) -> String, all: &dyn Fn(&str) -> Vec<String>, tod
 
 impl JobInput {
     /// The admin's job form.
-    pub fn from_form(pairs: &[(String, String)], today: &str, default_days: i64, known: impl Fn(&str, &str) -> bool) -> Result<JobInput, String> {
+    pub fn from_form(
+        pairs: &[(String, String)],
+        today: &str,
+        default_days: i64,
+        known: impl Fn(&str, &str) -> bool,
+    ) -> Result<JobInput, String> {
         let get = |k: &str| pairs.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone()).unwrap_or_default();
         let all = |k: &str| pairs.iter().filter(|(x, _)| x == k).map(|(_, v)| v.clone()).collect::<Vec<_>>();
         let on = |k: &str| matches!(get(k).as_str(), "1" | "on" | "true");
         let mut i = job_core(&get, &all, today, default_days)?;
-        let id_of = |k: &str, kind: &str| Some(get(k).trim().to_string()).filter(|v| !v.is_empty() && crate::ids::is_objectid(v) && known(kind, v));
+        let id_of = |k: &str, kind: &str| {
+            Some(get(k).trim().to_string()).filter(|v| !v.is_empty() && crate::ids::is_objectid(v) && known(kind, v))
+        };
         i.status = Status::from_key(&get("status")).key().into();
         i.company_id = id_of("company_id", "company");
         i.category_id = id_of("category_id", "category");
@@ -706,9 +764,15 @@ pub struct SubmissionInput {
 }
 
 impl SubmissionInput {
-    pub fn from_form(get: impl Fn(&str) -> Option<String>, today: &str, default_days: i64, known_category: impl Fn(&str) -> bool) -> Result<SubmissionInput, String> {
+    pub fn from_form(
+        get: impl Fn(&str) -> Option<String>,
+        today: &str,
+        default_days: i64,
+        known_category: impl Fn(&str) -> bool,
+    ) -> Result<SubmissionInput, String> {
         let g = |k: &str| get(k).unwrap_or_default();
-        let all = |k: &str| g(k).split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect::<Vec<_>>();
+        let all =
+            |k: &str| g(k).split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect::<Vec<_>>();
         let name = clean(&g("your_name"), 120);
         if name.chars().count() < 2 {
             return Err("Please tell us your name.".into());
@@ -791,12 +855,17 @@ impl CompanyInput {
         if !email.is_empty() && !is_email(&email) {
             return Err("That email address does not look right.".into());
         }
-        let url = |k: &str, what: &str| safe_url(get(k)).ok_or_else(|| format!("The {what} must be an https:// address."));
+        let url =
+            |k: &str, what: &str| safe_url(get(k)).ok_or_else(|| format!("The {what} must be an https:// address."));
         let size = get("size").trim();
         Ok(CompanyInput {
             slug: {
                 let s = slugify(get("slug"));
-                if s.is_empty() { slugify(&name) } else { s }
+                if s.is_empty() {
+                    slugify(&name)
+                } else {
+                    s
+                }
             },
             name,
             tagline: clean(get("tagline"), 200),
@@ -863,7 +932,8 @@ impl ApplicationInput {
         }
         let phone = clean_phone(&g("phone")).ok_or("That phone number does not look right.")?;
         let linkedin = safe_url(&g("linkedin")).ok_or("Your LinkedIn address must start with https://.")?;
-        let portfolio = safe_url(&g("portfolio")).ok_or("Your website or portfolio address must start with https://.")?;
+        let portfolio =
+            safe_url(&g("portfolio")).ok_or("Your website or portfolio address must start with https://.")?;
         let mut answers = Vec::new();
         for (i, q) in questions.iter().enumerate().take(MAX_QUESTIONS) {
             let a = clean_text(&g(&format!("answer_{i}")), 2000);
@@ -896,8 +966,12 @@ pub fn resume_kind(bytes: &[u8], file_name: &str) -> Option<(&'static str, &'sta
         [b'{', b'\\', b'r', b't', b'f', ..] => Some(("rtf", "application/rtf")),
         // Both DOCX and ODT are zip files; the name tells them apart, and a
         // zip that claims neither is refused.
-        [b'P', b'K', 0x03, 0x04, ..] if lower.ends_with(".docx") => Some(("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")),
-        [b'P', b'K', 0x03, 0x04, ..] if lower.ends_with(".odt") => Some(("odt", "application/vnd.oasis.opendocument.text")),
+        [b'P', b'K', 0x03, 0x04, ..] if lower.ends_with(".docx") => {
+            Some(("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+        }
+        [b'P', b'K', 0x03, 0x04, ..] if lower.ends_with(".odt") => {
+            Some(("odt", "application/vnd.oasis.opendocument.text"))
+        }
         _ => None,
     }
 }
@@ -907,7 +981,10 @@ pub fn resume_kind(bytes: &[u8], file_name: &str) -> Option<(&'static str, &'sta
 pub fn safe_file_name(raw: &str, ext: &str) -> String {
     let stem = raw.rsplit(['/', '\\']).next().unwrap_or(raw);
     let stem = stem.rsplit_once('.').map(|(a, _)| a).unwrap_or(stem);
-    let mut s: String = crate::site_search::normalize(stem).chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') { c } else { '-' }).collect();
+    let mut s: String = crate::site_search::normalize(stem)
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') { c } else { '-' })
+        .collect();
     while s.contains("--") {
         s = s.replace("--", "-");
     }
@@ -945,7 +1022,10 @@ pub struct AlertInput {
 }
 
 impl AlertInput {
-    pub fn from_form(get: impl Fn(&str) -> Option<String>, known_category: impl Fn(&str) -> bool) -> Result<AlertInput, String> {
+    pub fn from_form(
+        get: impl Fn(&str) -> Option<String>,
+        known_category: impl Fn(&str) -> bool,
+    ) -> Result<AlertInput, String> {
         let g = |k: &str| get(k).unwrap_or_default();
         let email = clean(&g("email"), 191);
         if !is_email(&email) {
@@ -1008,7 +1088,8 @@ pub fn alert_due(frequency: &str, last_sent_hours_ago: Option<i64>) -> bool {
 // public search
 // ---------------------------------------------------------------------------
 
-pub const SORTS: &[(&str, &str)] = &[("", "Featured first"), ("newest", "Newest"), ("salary", "Highest salary"), ("closing", "Closing soonest")];
+pub const SORTS: &[(&str, &str)] =
+    &[("", "Featured first"), ("newest", "Newest"), ("salary", "Highest salary"), ("closing", "Closing soonest")];
 
 /// A public search, reduced to values the board knows. Each field is checked
 /// here, so a link rebuilt from it carries nothing a visitor typed except
@@ -1040,7 +1121,10 @@ impl Filters {
             job_type: JOB_TYPES.iter().map(|t| t.0).find(|t| *t == jt.trim()),
             workplace: Workplace::ALL.iter().map(|w| w.key()).find(|w| *w == wp.trim()),
             experience: EXPERIENCE.iter().map(|e| e.0).find(|e| !e.is_empty() && *e == ex.trim()),
-            min_salary: get("min_salary").and_then(|v| parse_price(&v)).filter(|c| *c > 0 && *c <= MAX_SALARY_CENTS).unwrap_or(0),
+            min_salary: get("min_salary")
+                .and_then(|v| parse_price(&v))
+                .filter(|c| *c > 0 && *c <= MAX_SALARY_CENTS)
+                .unwrap_or(0),
             sort: SORTS.iter().find(|s| Some(s.0) == get("sort").as_deref().map(str::trim)).map(|s| s.0).unwrap_or(""),
             page: get("page").and_then(|p| p.parse().ok()).unwrap_or(1).clamp(1, 10_000),
         }
@@ -1082,7 +1166,13 @@ impl Filters {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.q.is_empty() && self.location.is_empty() && self.category.is_empty() && self.job_type.is_none() && self.workplace.is_none() && self.experience.is_none() && self.min_salary == 0
+        self.q.is_empty()
+            && self.location.is_empty()
+            && self.category.is_empty()
+            && self.job_type.is_none()
+            && self.workplace.is_none()
+            && self.experience.is_none()
+            && self.min_salary == 0
     }
 }
 
@@ -1154,24 +1244,31 @@ mod tests {
         let p = pairs(&[("title", "Chef"), ("apply_method", "url"), ("apply_url", "javascript:alert(1)")]);
         assert!(JobInput::from_form(&p, "2026-11-30", 30, |_, _| false).is_err());
         let p = pairs(&[("title", "Chef"), ("apply_method", "url"), ("apply_url", "https://example.com/careers")]);
-        assert_eq!(JobInput::from_form(&p, "2026-11-30", 30, |_, _| false).unwrap().apply_url, "https://example.com/careers");
+        assert_eq!(
+            JobInput::from_form(&p, "2026-11-30", 30, |_, _| false).unwrap().apply_url,
+            "https://example.com/careers"
+        );
     }
 
     #[test]
     fn a_public_submission_is_always_pending_and_never_featured() {
         let get = |k: &str| {
-            Some(match k {
-                "your_name" => "Ada",
-                "your_email" => "ada@example.com",
-                "company_name" => "Analytical Engines Ltd",
-                "title" => "Mechanic",
-                "description" => "Look after the difference engine, oil the gears and keep the punch cards in order.",
-                "featured" => "1",
-                "status" => "published",
-                "apply_method" => "email",
-                _ => return None,
-            }
-            .to_string())
+            Some(
+                match k {
+                    "your_name" => "Ada",
+                    "your_email" => "ada@example.com",
+                    "company_name" => "Analytical Engines Ltd",
+                    "title" => "Mechanic",
+                    "description" => {
+                        "Look after the difference engine, oil the gears and keep the punch cards in order."
+                    }
+                    "featured" => "1",
+                    "status" => "published",
+                    "apply_method" => "email",
+                    _ => return None,
+                }
+                .to_string(),
+            )
         };
         let s = SubmissionInput::from_form(get, "2026-11-30", 30, |_| true).unwrap();
         assert_eq!(s.job.status, "pending");
@@ -1231,16 +1328,24 @@ mod tests {
 
     #[test]
     fn forged_search_filters_collapse_to_known_values() {
-        let f = Filters::from_query(|k| Some(match k {
-            "type" => "<script>",
-            "workplace" => "remote",
-            "category" => "Design & UX",
-            "min_salary" => "abc",
-            "sort" => "drop table",
-            "page" => "-4",
-            _ => return None,
-        }.to_string()));
-        assert_eq!((f.job_type, f.workplace, f.category.as_str(), f.min_salary, f.sort, f.page), (None, Some("remote"), "design-ux", 0, "", 1));
+        let f = Filters::from_query(|k| {
+            Some(
+                match k {
+                    "type" => "<script>",
+                    "workplace" => "remote",
+                    "category" => "Design & UX",
+                    "min_salary" => "abc",
+                    "sort" => "drop table",
+                    "page" => "-4",
+                    _ => return None,
+                }
+                .to_string(),
+            )
+        });
+        assert_eq!(
+            (f.job_type, f.workplace, f.category.as_str(), f.min_salary, f.sort, f.page),
+            (None, Some("remote"), "design-ux", 0, "", 1)
+        );
         assert_eq!(f.query_string(2), "category=design-ux&workplace=remote&page=2");
     }
 
@@ -1260,7 +1365,12 @@ mod tests {
         assert!(alert_due("daily", Some(21)));
         assert!(!alert_due("weekly", Some(100)));
         assert!(alert_due("weekly", Some(160)));
-        let a = AlertInput { workplace: "remote".into(), job_type: "contract".into(), location: "Berlin".into(), ..Default::default() };
+        let a = AlertInput {
+            workplace: "remote".into(),
+            job_type: "contract".into(),
+            location: "Berlin".into(),
+            ..Default::default()
+        };
         assert_eq!(a.describe(Some("Design")), "Remote contract Design jobs in Berlin");
     }
 

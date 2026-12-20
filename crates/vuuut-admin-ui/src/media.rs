@@ -88,7 +88,10 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 
 /// Back to one file's own screen.
 fn back_to(at: &Location) -> String {
-    format!("/vuuut/media/item/?{}", form_urlencoded::Serializer::new(String::new()).append_pair("path", &at.path()).finish())
+    format!(
+        "/vuuut/media/item/?{}",
+        form_urlencoded::Serializer::new(String::new()).append_pair("path", &at.path()).finish()
+    )
 }
 
 fn server_error(message: &str) -> Response {
@@ -236,12 +239,8 @@ fn when(modified: i64, timezone: &str) -> String {
 // the library: filters, reduced to values that are safe to link
 // ---------------------------------------------------------------------------
 
-const SORTS: &[(&str, &str)] = &[
-    ("new", "Newest first"),
-    ("old", "Oldest first"),
-    ("big", "Largest first"),
-    ("name", "By name"),
-];
+const SORTS: &[(&str, &str)] =
+    &[("new", "Newest first"), ("old", "Oldest first"), ("big", "Largest first"), ("name", "By name")];
 
 /// How a request asked for the library to be narrowed, after every value has
 /// been reduced to one this module offers.
@@ -264,11 +263,7 @@ fn filters(q: &HashMap<String, String>, folders: &[String]) -> Filters {
     Filters {
         kind: Kind::parse(kind),
         sort: SORTS.iter().map(|(v, _)| *v).find(|v| *v == sort).unwrap_or("new"),
-        folder: q
-            .get("folder")
-            .filter(|f| folders.iter().any(|known| known == *f))
-            .cloned()
-            .unwrap_or_default(),
+        folder: q.get("folder").filter(|f| folders.iter().any(|known| known == *f)).cloned().unwrap_or_default(),
         q: rules::clean_text(q.get("q").map(String::as_str).unwrap_or(""), false, 80),
     }
 }
@@ -551,11 +546,7 @@ fn summary(library: &Library, total_bytes: u64) -> String {
     if library.assets.is_empty() {
         return "Images, video, audio and documents for this publication.".into();
     }
-    format!(
-        "{} · {} on disk",
-        countable(library.assets.len() as i64, "file"),
-        rules::format_bytes(total_bytes),
-    )
+    format!("{} · {} on disk", countable(library.assets.len() as i64, "file"), rules::format_bytes(total_bytes),)
 }
 
 /// The Upload control.
@@ -705,10 +696,8 @@ pub(crate) async fn upload(State(state): State<AppState>, headers: HeaderMap, mu
             continue;
         }
         let filename = field.file_name().map(str::to_string);
-        let content_type = field
-            .content_type()
-            .map(str::to_string)
-            .unwrap_or_else(|| "application/octet-stream".into());
+        let content_type =
+            field.content_type().map(str::to_string).unwrap_or_else(|| "application/octet-stream".into());
         let data = match field.bytes().await {
             Ok(d) => d,
             Err(e) => {
@@ -733,11 +722,8 @@ pub(crate) async fn upload(State(state): State<AppState>, headers: HeaderMap, mu
     }
 
     if wants_json {
-        let status = if stored.is_empty() && !refused.is_empty() {
-            StatusCode::UNPROCESSABLE_ENTITY
-        } else {
-            StatusCode::OK
-        };
+        let status =
+            if stored.is_empty() && !refused.is_empty() { StatusCode::UNPROCESSABLE_ENTITY } else { StatusCode::OK };
         return (status, axum::Json(serde_json::json!({ "stored": stored, "refused": refused }))).into_response();
     }
     match (stored.len(), refused.len()) {
@@ -757,13 +743,7 @@ pub(crate) async fn upload(State(state): State<AppState>, headers: HeaderMap, mu
 /// Bounded and de-controlled here rather than at each point of output; it is
 /// still escaped when written into the page, like every other value.
 fn shown_name(filename: Option<&str>) -> String {
-    let name = filename
-        .unwrap_or("")
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_string();
+    let name = filename.unwrap_or("").rsplit(['/', '\\']).next().unwrap_or("").trim().to_string();
     let name = rules::clean_text(&name, false, 80);
     if name.is_empty() {
         "That file".into()
@@ -1090,7 +1070,11 @@ pub(crate) async fn item_rename(
         // failed request that would leave the page claiming the old name.
         tracing::error!("media admin: metadata did not follow {} → {}: {}", at.path(), to.path(), e.message());
     }
-    flash_to(&back_to(&to), "ok", &format!("Renamed to {name}. Anything that linked to the old name no longer finds it."))
+    flash_to(
+        &back_to(&to),
+        "ok",
+        &format!("Renamed to {name}. Anything that linked to the old name no longer finds it."),
+    )
 }
 
 /// Overwrite a file's contents, keeping its name and its link.
@@ -1116,10 +1100,8 @@ pub(crate) async fn item_replace(
             }
             "file" => {
                 let filename = field.file_name().map(str::to_string);
-                let content_type = field
-                    .content_type()
-                    .map(str::to_string)
-                    .unwrap_or_else(|| "application/octet-stream".into());
+                let content_type =
+                    field.content_type().map(str::to_string).unwrap_or_else(|| "application/octet-stream".into());
                 match field.bytes().await {
                     Ok(data) if !data.is_empty() => upload = Some((filename, content_type, data.to_vec())),
                     _ => {}
@@ -1139,7 +1121,9 @@ pub(crate) async fn item_replace(
     };
     let extension = match at.kind.extension(&content_type, filename.as_deref()) {
         Ok(extension) => extension,
-        Err(message) => return flash_to(&back_to(&at), "error", &format!("That cannot replace this file — {message}.")),
+        Err(message) => {
+            return flash_to(&back_to(&at), "error", &format!("That cannot replace this file — {message}."))
+        }
     };
     if !rules::same_format(&extension, &at.extension()) {
         return flash_to(
@@ -1155,10 +1139,8 @@ pub(crate) async fn item_replace(
             &format!("That file is larger than the {}MB limit.", at.kind.max_bytes() / 1024 / 1024),
         );
     }
-    if let Err(e) = state
-        .limits
-        .error_if_is_over(&state.db, "uploads", vuuut_db::limits::Check::of_size(data.len() as i64))
-        .await
+    if let Err(e) =
+        state.limits.error_if_is_over(&state.db, "uploads", vuuut_db::limits::Check::of_size(data.len() as i64)).await
     {
         return flash_to(&back_to(&at), "error", &e.message());
     }
@@ -1176,7 +1158,11 @@ pub(crate) async fn item_replace(
     // object a visitor actually loads and not only the local original.
     if let Err(e) = vuuut_api::storage::publish_upload(&state, &at.path(), &content_type, &data, at.url()).await {
         tracing::error!("media admin: replaced {} locally but not in object storage: {}", at.path(), e.message());
-        return flash_to(&back_to(&at), "error", "The file was replaced on this server, but object storage refused it — check the logs.");
+        return flash_to(
+            &back_to(&at),
+            "error",
+            "The file was replaced on this server, but object storage refused it — check the logs.",
+        );
     }
     flash_to(
         &back_to(&at),
@@ -1216,11 +1202,8 @@ pub(crate) async fn bulk_delete(
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
-    let paths: Vec<Location> = posted
-        .iter()
-        .filter(|(key, _)| key == "paths")
-        .filter_map(|(_, value)| rules::parse_location(value))
-        .collect();
+    let paths: Vec<Location> =
+        posted.iter().filter(|(key, _)| key == "paths").filter_map(|(_, value)| rules::parse_location(value)).collect();
     if paths.is_empty() {
         return flash_to("/vuuut/media/", "error", "Nothing was selected.");
     }
@@ -1239,11 +1222,9 @@ pub(crate) async fn bulk_delete(
     match (gone, failed) {
         (0, _) => flash_to("/vuuut/media/", "error", "Nothing could be deleted — check the logs."),
         (n, 0) => flash_to("/vuuut/media/", "ok", &format!("{} deleted.", countable(n as i64, "file"))),
-        (n, f) => flash_to(
-            "/vuuut/media/",
-            "error",
-            &format!("{} deleted; {} could not be.", countable(n as i64, "file"), f),
-        ),
+        (n, f) => {
+            flash_to("/vuuut/media/", "error", &format!("{} deleted; {} could not be.", countable(n as i64, "file"), f))
+        }
     }
 }
 
@@ -1305,11 +1286,7 @@ mod tests {
         // A forged kind, a forged order and a folder the walk never found all
         // collapse to the default rather than reaching a link or a filter.
         let f = filters(
-            &query(&[
-                ("kind", r#""><script>"#),
-                ("sort", "'; DROP TABLE posts;--"),
-                ("folder", "../../etc"),
-            ]),
+            &query(&[("kind", r#""><script>"#), ("sort", "'; DROP TABLE posts;--"), ("folder", "../../etc")]),
             &folders,
         );
         assert!(f.kind.is_none());
@@ -1331,10 +1308,7 @@ mod tests {
         assert_eq!(f.href(&[("kind", "all"), ("folder", ""), ("sort", "new")]), "/vuuut/media/?q=cover");
         // Clear empties every filter in the toolbar, search included, and
         // leaves the family tab where it was.
-        assert_eq!(
-            f.href(&[("q", ""), ("folder", ""), ("sort", "new"), ("page", "1")]),
-            "/vuuut/media/?kind=images"
-        );
+        assert_eq!(f.href(&[("q", ""), ("folder", ""), ("sort", "new"), ("page", "1")]), "/vuuut/media/?kind=images");
     }
 
     #[test]
@@ -1355,10 +1329,7 @@ mod tests {
     #[test]
     fn a_tile_escapes_the_name_and_the_title_it_shows() {
         let hostile = asset(r#"images/2026/11/a-b.jpg"#, 2048, 1_760_000_000);
-        let meta = repo::Meta {
-            title: r#"<img src=x onerror=alert(1)>"#.into(),
-            ..Default::default()
-        };
+        let meta = repo::Meta { title: r#"<img src=x onerror=alert(1)>"#.into(), ..Default::default() };
         let html = tile(&hostile, Some(&meta), "Etc/UTC", 0);
         assert!(!html.contains("<img src=x"), "{html}");
         assert!(html.contains("&lt;img src=x"), "{html}");
@@ -1442,10 +1413,8 @@ mod tests {
     fn the_summary_counts_the_whole_library_not_the_filtered_view() {
         let empty = Library { assets: vec![], capped: false };
         assert!(summary(&empty, 0).contains("Images, video, audio"));
-        let two = Library {
-            assets: vec![asset("images/a.jpg", 1024, 1), asset("files/b.pdf", 2_097_152, 2)],
-            capped: false,
-        };
+        let two =
+            Library { assets: vec![asset("images/a.jpg", 1024, 1), asset("files/b.pdf", 2_097_152, 2)], capped: false };
         assert_eq!(summary(&two, 1024 + 2_097_152), "2 files · 2.0 MB on disk");
     }
 }

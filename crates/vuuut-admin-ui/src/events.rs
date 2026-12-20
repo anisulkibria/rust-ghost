@@ -34,7 +34,9 @@ mod setup;
 pub(crate) use attendees::*;
 pub(crate) use editor::*;
 pub(crate) use sample::events_sample_load;
-pub use sample::{load_sample, seed_city_events, seed_ngo_events, seed_sample_events, seed_school_events, seed_university_events};
+pub use sample::{
+    load_sample, seed_city_events, seed_ngo_events, seed_sample_events, seed_school_events, seed_university_events,
+};
 pub(crate) use setup::*;
 
 const BASE: &str = "/vuuut/events/";
@@ -92,14 +94,20 @@ fn tabs(active: &str, admin: bool, pending: i64) -> String {
 }
 
 async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM event_registrations WHERE status = 'pending'").fetch_one(&state.db).await.unwrap_or(0);
+    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM event_registrations WHERE status = 'pending'")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
     tabs(active, actor.role.is_admin(), pending)
 }
 
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
-        ic = svg(icon), value = esc(value), label = esc(label), detail = esc(detail),
+        ic = svg(icon),
+        value = esc(value),
+        label = esc(label),
+        detail = esc(detail),
     );
     match href {
         Some(h) => format!(r#"<a class="card padded dr-tile" href="{h}">{body}</a>"#),
@@ -135,7 +143,11 @@ struct Names {
 
 impl Names {
     async fn load(state: &AppState) -> Names {
-        Names { events: repo::events(&state.db, false).await, cals: repo::calendars(&state.db).await, venues: repo::venues(&state.db).await }
+        Names {
+            events: repo::events(&state.db, false).await,
+            cals: repo::calendars(&state.db).await,
+            venues: repo::venues(&state.db).await,
+        }
     }
     fn event(&self, id: &str) -> Option<&repo::Event> {
         self.events.iter().find(|e| e.id == id)
@@ -188,12 +200,39 @@ fn session_row(n: &Names, e: &repo::Event, o: &rules::Occurrence, taken: i64, si
         mon = local.format("%b"),
         id = esc(&e.id),
         title = esc(&e.title),
-        status = if e.status == "published" { String::new() } else { format!(r#" <span class="chip {chip}">{label}</span>"#) },
+        status = if e.status == "published" {
+            String::new()
+        } else {
+            format!(r#" <span class="chip {chip}">{label}</span>"#)
+        },
         series = if e.is_series() { r#" <span class="chip tonal">Series</span>"# } else { "" },
-        vis = match e.visibility.as_str() { "members" => r#" <span class="chip tonal">Members</span>"#, "unlisted" => r#" <span class="chip tonal">Unlisted</span>"#, _ => "" },
-        time = esc(&format!("{} · {}", local.format("%a"), if e.all_day != 0 { "All day".to_string() } else { format!("{} – {}", rules::time_label(o.start, tz), rules::time_label(o.end, tz)) })),
-        place = { let p = n.place(e); if p.is_empty() { String::new() } else { format!(" · {}", esc(&p)) } },
-        fill = if matches!(e.registration.as_str(), "rsvp" | "tickets") { fill_bar(taken, e.capacity) } else { String::new() },
+        vis = match e.visibility.as_str() {
+            "members" => r#" <span class="chip tonal">Members</span>"#,
+            "unlisted" => r#" <span class="chip tonal">Unlisted</span>"#,
+            _ => "",
+        },
+        time = esc(&format!(
+            "{} · {}",
+            local.format("%a"),
+            if e.all_day != 0 {
+                "All day".to_string()
+            } else {
+                format!("{} – {}", rules::time_label(o.start, tz), rules::time_label(o.end, tz))
+            }
+        )),
+        place = {
+            let p = n.place(e);
+            if p.is_empty() {
+                String::new()
+            } else {
+                format!(" · {}", esc(&p))
+            }
+        },
+        fill = if matches!(e.registration.as_str(), "rsvp" | "tickets") {
+            fill_bar(taken, e.capacity)
+        } else {
+            String::new()
+        },
         ic = svg("group"),
     )
 }
@@ -208,7 +247,14 @@ fn reg_row(r: &repo::Registration, n: &Names, site_tz: chrono_tz::Tz, s: &Settin
         ini = esc(&initials(&r.name)),
         id = esc(&r.id),
         name = esc(&r.name),
-        paid = match r.payment_status.as_str() { "paid" => r#" <span class="chip published">Paid</span>"#.to_string(), "unpaid" if r.price_cents > 0 => format!(r#" <span class="chip tonal">{} due</span>"#, esc(&rules::format_price(r.price_cents, &s.currency))), _ => String::new() },
+        paid = match r.payment_status.as_str() {
+            "paid" => r#" <span class="chip published">Paid</span>"#.to_string(),
+            "unpaid" if r.price_cents > 0 => format!(
+                r#" <span class="chip tonal">{} due</span>"#,
+                esc(&rules::format_price(r.price_cents, &s.currency))
+            ),
+            _ => String::new(),
+        },
         inn = if r.checked_in > 0 { r#" <span class="chip published">Checked in</span>"# } else { "" },
         event = esc(e.map(|e| e.title.as_str()).unwrap_or("Deleted event")),
         when = esc(&r.at().with_timezone(&tz).format("%a %-d %b, %H:%M").to_string()),
@@ -226,7 +272,11 @@ pub(crate) fn initials(name: &str) -> String {
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn events_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -239,10 +289,13 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
     let next30 = vuuut_api::events::sessions(&live_events, tz, now, now + Duration::days(30));
     let upcoming = vuuut_api::events::sessions(&live_events, tz, now, now + Duration::days(366));
     let taken = repo::taken_all(&state.db).await;
-    let t = |e: &repo::Event, o: &rules::Occurrence| taken.get(&(e.id.clone(), repo::db_time(o.start))).copied().unwrap_or(0);
+    let t = |e: &repo::Event, o: &rules::Occurrence| {
+        taken.get(&(e.id.clone(), repo::db_time(o.start))).copied().unwrap_or(0)
+    };
     let st = repo::stats(&state.db).await;
     let (recent, _) = repo::browse(&state.db, &repo::Query { limit: 8, ..Default::default() }).await;
-    let (pending, _) = repo::browse(&state.db, &repo::Query { status: Some("pending"), limit: 20, ..Default::default() }).await;
+    let (pending, _) =
+        repo::browse(&state.db, &repo::Query { status: Some("pending"), limit: 20, ..Default::default() }).await;
 
     let live = if s.enabled {
         format!(
@@ -260,7 +313,11 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Your events page is not public yet.</b>
 <p class="muted">Add your events, then switch the events page on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/events/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/events/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
     let empty_state = if n.events.is_empty() {
@@ -270,7 +327,14 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
 <div class="lm-empty-actions"><a class="btn" href="/vuuut/events/new/">{add} New event</a>{sample}</div></div>"#,
             ic = svg("event"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/events/sample/"><button class="btn tonal" type="submit">{} Load sample events</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/events/sample/"><button class="btn tonal" type="submit">{} Load sample events</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -278,18 +342,42 @@ pub(crate) async fn events_page(State(state): State<AppState>, headers: HeaderMa
     let next_list = if upcoming.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">Nothing scheduled. Published events with dates still to come show here.</p></div>"#.to_string()
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, upcoming.iter().take(8).map(|(e, o)| session_row(&n, e, o, t(e, o), tz)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            upcoming.iter().take(8).map(|(e, o)| session_row(&n, e, o, t(e, o), tz)).collect::<String>()
+        )
     };
     let since = repo::db_time(now - Duration::days(30));
     let per: HashMap<String, i64> = repo::per_day(&state.db, &since).await.into_iter().collect();
-    let days: Vec<(String, i64)> = (0..30).rev().map(|i| { let d = (now - Duration::days(i)).format("%Y-%m-%d").to_string(); let v = per.get(&d).copied().unwrap_or(0); (d, v) }).collect();
+    let days: Vec<(String, i64)> = (0..30)
+        .rev()
+        .map(|i| {
+            let d = (now - Duration::days(i)).format("%Y-%m-%d").to_string();
+            let v = per.get(&d).copied().unwrap_or(0);
+            (d, v)
+        })
+        .collect();
     let peak = days.iter().map(|(_, v)| *v).max().unwrap_or(0).max(1);
     let made: i64 = days.iter().map(|(_, v)| v).sum();
     let chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{made}</b><span class="muted">sign-ups in the last 30 days</span></div><div class="lm-chart">{}</div></div>"#,
-        days.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{}%"></span>"#, (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>()
+        days.iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{}%"></span>"#,
+                (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>()
     );
-    let reg_list = |rows: &[repo::Registration], none: &str| if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0">{none}</p></div>"#) } else { format!(r#"<div class="card rows">{}</div>"#, rows.iter().map(|r| reg_row(r, &n, tz, &s)).collect::<String>()) };
+    let reg_list = |rows: &[repo::Registration], none: &str| {
+        if rows.is_empty() {
+            format!(r#"<div class="card padded"><p class="muted" style="margin:0">{none}</p></div>"#)
+        } else {
+            format!(
+                r#"<div class="card rows">{}</div>"#,
+                rows.iter().map(|r| reg_row(r, &n, tz, &s)).collect::<String>()
+            )
+        }
+    };
     let drafts = n.events.iter().filter(|e| e.status == "draft").count();
     page_for_role(
         actor.role,
@@ -340,7 +428,11 @@ fn list_filter(q: &HashMap<String, String>) -> &'static str {
     }
 }
 
-pub(crate) async fn all_events_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn all_events_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -354,7 +446,9 @@ pub(crate) async fn all_events_page(State(state): State<AppState>, headers: Head
     let mut rows: Vec<(&repo::Event, Option<rules::Occurrence>)> = n
         .events
         .iter()
-        .filter(|e| search.is_empty() || e.title.to_lowercase().contains(&search) || e.summary.to_lowercase().contains(&search))
+        .filter(|e| {
+            search.is_empty() || e.title.to_lowercase().contains(&search) || e.summary.to_lowercase().contains(&search)
+        })
         .map(|e| (e, e.next_session(tz, now)))
         .filter(|(e, next)| match show {
             "upcoming" => next.is_some() && matches!(e.status.as_str(), "published" | "postponed"),
@@ -368,23 +462,40 @@ pub(crate) async fn all_events_page(State(state): State<AppState>, headers: Head
         "past" => rows.sort_by(|a, b| b.0.end().cmp(&a.0.end())),
         _ => rows.sort_by_key(|(e, next)| next.map(|o| o.start).unwrap_or_else(|| e.start())),
     }
-    let count = |f: &str| n.events.iter().filter(|e| match f {
-        "upcoming" => e.next_session(tz, now).is_some() && matches!(e.status.as_str(), "published" | "postponed"),
-        "drafts" => e.status == "draft",
-        "cancelled" => e.status == "cancelled",
-        _ => true,
-    }).count();
-    let seg = |key: &str, label: &str, c: Option<usize>| format!(
-        r#"<a class="seg{on}" href="{ALL}?show={key}">{label}{c}</a>"#,
-        on = if key == show { " on" } else { "" },
-        c = c.map(|c| format!(" <span class=\"muted\">{c}</span>")).unwrap_or_default(),
-    );
+    let count = |f: &str| {
+        n.events
+            .iter()
+            .filter(|e| match f {
+                "upcoming" => {
+                    e.next_session(tz, now).is_some() && matches!(e.status.as_str(), "published" | "postponed")
+                }
+                "drafts" => e.status == "draft",
+                "cancelled" => e.status == "cancelled",
+                _ => true,
+            })
+            .count()
+    };
+    let seg = |key: &str, label: &str, c: Option<usize>| {
+        format!(
+            r#"<a class="seg{on}" href="{ALL}?show={key}">{label}{c}</a>"#,
+            on = if key == show { " on" } else { "" },
+            c = c.map(|c| format!(" <span class=\"muted\">{c}</span>")).unwrap_or_default(),
+        )
+    };
     let list: String = rows
         .iter()
         .map(|(e, next)| {
-            let o = next.or_else(|| e.session_at(tz, e.start())).unwrap_or(rules::Occurrence { start: e.start(), end: e.end(), index: 0 });
+            let o = next.or_else(|| e.session_at(tz, e.start())).unwrap_or(rules::Occurrence {
+                start: e.start(),
+                end: e.end(),
+                index: 0,
+            });
             let t = taken.get(&(e.id.clone(), repo::db_time(o.start))).copied().unwrap_or(0);
-            let thumb = if e.image.is_empty() { String::new() } else { format!(r#"<img class="dr-thumb ev-thumb" src="{}" alt="" loading="lazy">"#, esc(&e.image)) };
+            let thumb = if e.image.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<img class="dr-thumb ev-thumb" src="{}" alt="" loading="lazy">"#, esc(&e.image))
+            };
             session_row(&n, e, &o, t, tz).replacen(r#"<div class="body">"#, &format!(r#"{thumb}<div class="body">"#), 1)
         })
         .collect();
@@ -433,15 +544,41 @@ fn csv_response(state: &AppState, rows: &[repo::Registration], n: &Names, name: 
         let e = n.event(&r.event_id);
         let local = r.at().with_timezone(&e.map(|e| e.tz(tz)).unwrap_or(tz));
         let answers = r.answers().iter().map(|(k, v)| format!("{k}: {v}")).collect::<Vec<_>>().join(" | ");
-        out.push_str(&[
-            cell(&r.r#ref), cell(&r.status), cell(e.map(|e| e.title.as_str()).unwrap_or("")), cell(&local.format("%Y-%m-%d").to_string()), cell(&local.format("%H:%M").to_string()),
-            cell(&r.name), cell(&r.email), cell(&r.phone), cell(&r.what()), cell(&r.quantity.to_string()), cell(&format!("{}.{:02}", r.price_cents / 100, r.price_cents % 100)),
-            cell(&r.payment_status), cell(&r.checked_in.to_string()), cell(&answers), cell(&r.source), cell(&r.created_at),
-        ].join(","));
+        out.push_str(
+            &[
+                cell(&r.r#ref),
+                cell(&r.status),
+                cell(e.map(|e| e.title.as_str()).unwrap_or("")),
+                cell(&local.format("%Y-%m-%d").to_string()),
+                cell(&local.format("%H:%M").to_string()),
+                cell(&r.name),
+                cell(&r.email),
+                cell(&r.phone),
+                cell(&r.what()),
+                cell(&r.quantity.to_string()),
+                cell(&format!("{}.{:02}", r.price_cents / 100, r.price_cents % 100)),
+                cell(&r.payment_status),
+                cell(&r.checked_in.to_string()),
+                cell(&answers),
+                cell(&r.source),
+                cell(&r.created_at),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     let _ = s;
-    ([(header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}-{}.csv\"", crate::export_date_stamp()))], out).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}-{}.csv\"", crate::export_date_stamp()),
+            ),
+        ],
+        out,
+    )
+        .into_response()
 }
 
 #[cfg(test)]

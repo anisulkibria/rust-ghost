@@ -10,13 +10,7 @@
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::seo;
 
-async fn entry(
-    db: &vuuut_db::Db,
-    slug: &str,
-    title: &str,
-    status: &str,
-    plaintext: &str,
-) -> String {
+async fn entry(db: &vuuut_db::Db, slug: &str, title: &str, status: &str, plaintext: &str) -> String {
     let id = vuuut_core::ids::new_id();
     sqlx::query(
         "INSERT INTO posts (id, uuid, title, slug, html, plaintext, type, status, visibility, created_at, updated_at, published_at) \

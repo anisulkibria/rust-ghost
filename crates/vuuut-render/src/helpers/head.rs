@@ -71,9 +71,8 @@ impl HelperDef for BodyClass {
         let this = current_value(rc, ctx);
         let page = this.get("page").filter(|v| v.is_object());
         let obj = this.get("post").filter(|v| v.is_object()).or(page);
-        let slug_of = |v: Option<&Value>| {
-            v.and_then(|o| o.get("slug")).and_then(|s| s.as_str()).unwrap_or_default().to_string()
-        };
+        let slug_of =
+            |v: Option<&Value>| v.and_then(|o| o.get("slug")).and_then(|s| s.as_str()).unwrap_or_default().to_string();
 
         // exactly one template class, chosen by the first matching context
         let mut classes: Vec<String> = Vec::new();
@@ -125,8 +124,10 @@ impl HelperDef for PostClass {
         // `post`) and inside a {{#foreach posts}} block
         let post = this.get("post").filter(|v| v.is_object());
         let field = |name: &str| post.and_then(|p| p.get(name)).or_else(|| this.get(name));
-        let truthy = |v: Option<&Value>| !matches!(v, None | Some(Value::Null) | Some(Value::Bool(false)))
-            && v != Some(&Value::String(String::new()));
+        let truthy = |v: Option<&Value>| {
+            !matches!(v, None | Some(Value::Null) | Some(Value::Bool(false)))
+                && v != Some(&Value::String(String::new()))
+        };
 
         let mut classes = vec!["post".to_string()];
         if let Some(tags) = field("tags").and_then(|t| t.as_array()) {
@@ -196,10 +197,7 @@ pub fn members_helper(site: &serde_json::Value, origin: &str, frontend_key: &str
         r#"<script defer src="{}" {attrs} crossorigin="anonymous"></script>"#,
         crate::apps::portal_script_url()
     );
-    out.push_str(&format!(
-        r#"<style id="gh-members-styles">{}</style>"#,
-        crate::apps::MEMBERS_CTA_STYLES
-    ));
+    out.push_str(&format!(r#"<style id="gh-members-styles">{}</style>"#, crate::apps::MEMBERS_CTA_STYLES));
     // Stripe's SDK only matters once a paid tier exists; Portal loads its
     // checkout flows against it.
     if flag("paid_members_enabled") {
@@ -292,10 +290,7 @@ impl HelperDef for VuuutHead {
                 Some("webp") => "webp",
                 _ => "x-icon",
             };
-            tags.push(format!(
-                r#"<link rel="icon" href="{}" type="image/{kind}" />"#,
-                html_escape(icon)
-            ));
+            tags.push(format!(r#"<link rel="icon" href="{}" type="image/{kind}" />"#, html_escape(icon)));
         }
 
         let canonical = meta.canonical();
@@ -359,11 +354,7 @@ impl HelperDef for VuuutHead {
             // `@site.locale` is the language of *this page*; the site's
             // default is the first of `@site.locales`. Reading the former
             // pointed `x-default` at the Bengali URL on every Bengali page.
-            let default_locale = site
-                .get("locales")
-                .and_then(|l| l.get(0))
-                .and_then(Value::as_str)
-                .unwrap_or("en");
+            let default_locale = site.get("locales").and_then(|l| l.get(0)).and_then(Value::as_str).unwrap_or("en");
             tags.extend(meta.hreflang_tags(&translations, default_locale));
         }
 
@@ -432,11 +423,8 @@ impl HelperDef for VuuutHead {
         let comments_enabled = site.get("comments_enabled").and_then(|v| v.as_str()).unwrap_or("off");
         if comments_enabled != "off" {
             let src = vuuut_core::url::base("/public/comment-counts.min.js");
-            let api = format!(
-                "{}{}/members/api/comments/counts/",
-                origin.trim_end_matches('/'),
-                vuuut_core::url::subdir()
-            );
+            let api =
+                format!("{}{}/members/api/comments/counts/", origin.trim_end_matches('/'), vuuut_core::url::subdir());
             tags.push(format!(
                 r#"<script defer src="{src}" data-ghost-comments-counts-api="{}"></script>"#,
                 html_escape(&api)
@@ -512,26 +500,13 @@ impl HelperDef for VuuutHead {
 /// The tag goes out whenever there is something to announce *and* somebody to
 /// announce it to; an empty visibility list means nobody, so no tag.
 pub(crate) fn announcement_bar(site: &serde_json::Value, origin: &str) -> String {
-    let filled = site
-        .get("announcement_content")
-        .and_then(|c| c.as_str())
-        .is_some_and(|c| !c.is_empty())
-        && site
-            .get("announcement_visibility")
-            .and_then(|v| v.as_array())
-            .is_some_and(|a| !a.is_empty());
+    let filled = site.get("announcement_content").and_then(|c| c.as_str()).is_some_and(|c| !c.is_empty())
+        && site.get("announcement_visibility").and_then(|v| v.as_array()).is_some_and(|a| !a.is_empty());
     if !filled {
         return String::new();
     }
-    let api = format!(
-        "{}{}/members/api/announcement/",
-        origin.trim_end_matches('/'),
-        vuuut_core::url::subdir()
-    );
-    let attrs = data_attributes(&[
-        ("announcement-bar", origin.trim_end_matches('/').to_string()),
-        ("api-url", api),
-    ]);
+    let api = format!("{}{}/members/api/announcement/", origin.trim_end_matches('/'), vuuut_core::url::subdir());
+    let attrs = data_attributes(&[("announcement-bar", origin.trim_end_matches('/').to_string()), ("api-url", api)]);
     format!(
         r#"<script defer src="{}" {attrs} crossorigin="anonymous"></script>"#,
         crate::apps::announcement_bar_script_url()
@@ -573,23 +548,39 @@ impl HelperDef for VuuutFoot {
         if let Some(ci) = this.get("codeinjection_foot").and_then(|c| c.as_str()).filter(|c| !c.is_empty()) {
             parts.push(ci.to_string());
         }
-        let tracker=root_get(rc,ctx,"config.click_tracker");
-        if let (Some(base),Some(collection))=(tracker.get("base").and_then(|v|v.as_str()),tracker.get("collection").and_then(|v|v.as_str())) {
-            parts.push(format!(r#"<script defer src="{}/tracker.js" data-website="{}"{}{}{}></script>"#,
-                handlebars::html_escape(base),handlebars::html_escape(collection),
-                if tracker.get("consent").and_then(|v|v.as_bool())==Some(true) {" data-consent=\"required\""} else {" data-consent=\"anonymous\""},
-                if tracker.get("engagement").and_then(|v|v.as_bool())==Some(true) {" data-engagement=\"true\""} else {""},
-                if tracker.get("persistent").and_then(|v|v.as_bool())==Some(true) {" data-identity=\"persistent\""} else {""}));
+        let tracker = root_get(rc, ctx, "config.click_tracker");
+        if let (Some(base), Some(collection)) =
+            (tracker.get("base").and_then(|v| v.as_str()), tracker.get("collection").and_then(|v| v.as_str()))
+        {
+            parts.push(format!(
+                r#"<script defer src="{}/tracker.js" data-website="{}"{}{}{}></script>"#,
+                handlebars::html_escape(base),
+                handlebars::html_escape(collection),
+                if tracker.get("consent").and_then(|v| v.as_bool()) == Some(true) {
+                    " data-consent=\"required\""
+                } else {
+                    " data-consent=\"anonymous\""
+                },
+                if tracker.get("engagement").and_then(|v| v.as_bool()) == Some(true) {
+                    " data-engagement=\"true\""
+                } else {
+                    ""
+                },
+                if tracker.get("persistent").and_then(|v| v.as_bool()) == Some(true) {
+                    " data-identity=\"persistent\""
+                } else {
+                    ""
+                }
+            ));
         }
         // The store's cart badge: pages are cached for everyone, so the
         // count they were rendered with is not this visitor's. The script
         // asks the store and fills `[data-vs-cart-count]`. Only while the
         // store is on, which is when `shop` is in the page data.
         let shop = root_get(rc, ctx, "shop");
-        if let (Some(src), Some(count)) = (
-            shop.get("count_script_url").and_then(|v| v.as_str()),
-            shop.get("count_url").and_then(|v| v.as_str()),
-        ) {
+        if let (Some(src), Some(count)) =
+            (shop.get("count_script_url").and_then(|v| v.as_str()), shop.get("count_url").and_then(|v| v.as_str()))
+        {
             parts.push(format!(
                 r#"<script defer src="{}" data-count-url="{}"></script>"#,
                 handlebars::html_escape(src),
@@ -630,30 +621,17 @@ pub fn meta_title_with(rc: &RenderContext, ctx: &Context, page_format: Option<&s
     let site = root_get(rc, ctx, "site");
     let site_title = root_get(rc, ctx, "site.title").as_str().unwrap_or_default().to_string();
     let ctx_list = root_get(rc, ctx, "context");
-    let has = |name: &str| {
-        ctx_list
-            .as_array()
-            .map(|a| a.iter().any(|c| c.as_str() == Some(name)))
-            .unwrap_or(false)
-    };
-    let own = |key: &str| {
-        this.get(key)
-            .and_then(|v| v.as_str())
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string)
-    };
+    let has = |name: &str| ctx_list.as_array().map(|a| a.iter().any(|c| c.as_str() == Some(name))).unwrap_or(false);
+    let own =
+        |key: &str| this.get(key).and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
 
     // The suffix a page past the first carries. Ghost keys this off
     // `pagination.total > 1`, which counts *posts* and so labels the only
     // page of a short archive "(Page 1)"; this reads the page number, which
     // is what the suffix claims to be about.
     let page = root_get(rc, ctx, "pagination.page").as_u64().unwrap_or(1);
-    let page_suffix = if page > 1 {
-        page_format.unwrap_or(" (Page %)").replace('%', &page.to_string())
-    } else {
-        String::new()
-    };
+    let page_suffix =
+        if page > 1 { page_format.unwrap_or(" (Page %)").replace('%', &page.to_string()) } else { String::new() };
     let with_site = |text: String| match site_title.is_empty() {
         true => format!("{text}{page_suffix}"),
         false => format!("{text} - {site_title}{page_suffix}"),
@@ -725,19 +703,12 @@ pub fn meta_description_text(rc: &RenderContext, ctx: &Context) -> String {
 }
 
 pub(crate) fn html_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 /// lodash's `_.escape`, which `{{excerpt}}` runs its text through.
 pub(crate) fn html_escape_full(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#x27;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#x27;")
 }
 
 /// handlebars' `escapeExpression`, which escapes two more characters than

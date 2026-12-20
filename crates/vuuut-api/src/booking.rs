@@ -35,17 +35,29 @@ fn esc(s: &str) -> String {
 pub async fn people(state: &AppState, service: &repo::Service, only: Option<&str>) -> Vec<repo::Staff> {
     let all = repo::staff(&state.db, true).await;
     let linked = repo::staff_ids_for(&state.db, &service.id).await;
-    let mut chosen: Vec<repo::Staff> = if linked.is_empty() { all.clone() } else { all.into_iter().filter(|p| linked.contains(&p.id)).collect() };
+    let mut chosen: Vec<repo::Staff> =
+        if linked.is_empty() { all.clone() } else { all.into_iter().filter(|p| linked.contains(&p.id)).collect() };
     if let Some(o) = only.filter(|o| !o.is_empty()) {
         chosen.retain(|p| p.id == o);
     }
     if chosen.is_empty() && only.is_none_or(|o| o.is_empty()) && repo::staff(&state.db, true).await.is_empty() {
-        chosen.push(repo::Staff { id: String::new(), name: state.settings.get_str("title").unwrap_or_default(), status: "active".into(), ..Default::default() });
+        chosen.push(repo::Staff {
+            id: String::new(),
+            name: state.settings.get_str("title").unwrap_or_default(),
+            status: "active".into(),
+            ..Default::default()
+        });
     }
     chosen
 }
 
-async fn persons(state: &AppState, service: &repo::Service, people: &[repo::Staff], from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<rules::Person> {
+async fn persons(
+    state: &AppState,
+    service: &repo::Service,
+    people: &[repo::Staff],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> Vec<rules::Person> {
     let services = repo::services(&state.db, false).await;
     let mut busy = repo::busy(&state.db, from, to, &services).await;
     let everyone = busy.remove("*").unwrap_or_default();
@@ -61,7 +73,12 @@ async fn persons(state: &AppState, service: &repo::Service, people: &[repo::Staf
 }
 
 /// Free start times on `date` (the business's local date).
-pub async fn day_slots(state: &AppState, service: &repo::Service, date: NaiveDate, only: Option<&str>) -> Vec<rules::Slot> {
+pub async fn day_slots(
+    state: &AppState,
+    service: &repo::Service,
+    date: NaiveDate,
+    only: Option<&str>,
+) -> Vec<rules::Slot> {
     let s = settings(state);
     let zone = tz(state, &s);
     let people = people(state, service, only).await;
@@ -75,7 +92,13 @@ pub async fn day_slots(state: &AppState, service: &repo::Service, date: NaiveDat
 }
 
 /// The days of `year`-`month` with at least one free time.
-pub async fn month_days(state: &AppState, service: &repo::Service, year: i32, month: u32, only: Option<&str>) -> Vec<NaiveDate> {
+pub async fn month_days(
+    state: &AppState,
+    service: &repo::Service,
+    year: i32,
+    month: u32,
+    only: Option<&str>,
+) -> Vec<NaiveDate> {
     let s = settings(state);
     let zone = tz(state, &s);
     let people = people(state, service, only).await;
@@ -102,7 +125,12 @@ pub async fn month_days(state: &AppState, service: &repo::Service, year: i32, mo
 }
 
 /// The first day from today with a free time, looking `days` ahead.
-pub async fn next_free_day(state: &AppState, service: &repo::Service, only: Option<&str>, days: i64) -> Option<NaiveDate> {
+pub async fn next_free_day(
+    state: &AppState,
+    service: &repo::Service,
+    only: Option<&str>,
+    days: i64,
+) -> Option<NaiveDate> {
     let s = settings(state);
     let zone = tz(state, &s);
     let people = people(state, service, only).await;
@@ -113,7 +141,9 @@ pub async fn next_free_day(state: &AppState, service: &repo::Service, only: Opti
     let from = rules::local(zone, today, 0).unwrap_or_else(Utc::now);
     let persons = persons(state, service, &people, from, from + Duration::days(days + 1)).await;
     let rule = service.rule();
-    (0..days).filter_map(|i| today.checked_add_signed(Duration::days(i))).find(|d| !rules::slots_for_day(*d, zone, Utc::now(), &rule, &s.hours, &persons).is_empty())
+    (0..days)
+        .filter_map(|i| today.checked_add_signed(Duration::days(i)))
+        .find(|d| !rules::slots_for_day(*d, zone, Utc::now(), &rule, &s.hours, &persons).is_empty())
 }
 
 pub enum Booked {
@@ -149,18 +179,40 @@ pub async fn book(
             return Err("Sorry — that time has just been taken. Please choose another.".into());
         };
         if slot.seats_left < input.seats {
-            return Err(format!("Only {} place{} left at that time.", slot.seats_left, if slot.seats_left == 1 { "" } else { "s" }));
+            return Err(format!(
+                "Only {} place{} left at that time.",
+                slot.seats_left,
+                if slot.seats_left == 1 { "" } else { "s" }
+            ));
         }
         // "Anyone": spread the work — the free person with the fewest bookings that day.
         let mut pick = slot.staff.first().cloned().unwrap_or_default();
         if staff_pref.is_none_or(|p| p.is_empty()) && slot.staff.len() > 1 {
             let day_from = rules::local(zone, date, 0).unwrap_or(start);
-            let (rows, _) = repo::browse(&state.db, &repo::Query { from: Some(&repo::db_time(day_from)), to: Some(&repo::db_time(day_from + Duration::days(1))), status: Some("active"), limit: 500, ..Default::default() }).await;
-            pick = slot.staff.iter().min_by_key(|id| rows.iter().filter(|b| b.staff_id.as_deref() == Some(id.as_str())).count()).cloned().unwrap_or(pick);
+            let (rows, _) = repo::browse(
+                &state.db,
+                &repo::Query {
+                    from: Some(&repo::db_time(day_from)),
+                    to: Some(&repo::db_time(day_from + Duration::days(1))),
+                    status: Some("active"),
+                    limit: 500,
+                    ..Default::default()
+                },
+            )
+            .await;
+            pick = slot
+                .staff
+                .iter()
+                .min_by_key(|id| rows.iter().filter(|b| b.staff_id.as_deref() == Some(id.as_str())).count())
+                .cloned()
+                .unwrap_or(pick);
         }
         Some(pick).filter(|p| !p.is_empty())
     };
-    let pay_online = !staff_booking && service.payment() == rules::Payment::Online && service.price_cents > 0 && crate::ecom::stripe(state).is_some();
+    let pay_online = !staff_booking
+        && service.payment() == rules::Payment::Online
+        && service.price_cents > 0
+        && crate::ecom::stripe(state).is_some();
     let (status, payment_status) = if staff_booking {
         ("confirmed", if service.price_cents > 0 { "unpaid" } else { "none" })
     } else if pay_online {
@@ -170,17 +222,20 @@ pub async fn book(
     } else {
         ("confirmed", if service.price_cents > 0 { "unpaid" } else { "none" })
     };
-    let b = repo::insert_booking(&state.db, &repo::NewBooking {
-        service,
-        staff_id: staff_id.as_deref(),
-        start,
-        input,
-        status,
-        payment_status,
-        timezone: customer_tz,
-        member_id,
-        source,
-    })
+    let b = repo::insert_booking(
+        &state.db,
+        &repo::NewBooking {
+            service,
+            staff_id: staff_id.as_deref(),
+            start,
+            input,
+            status,
+            payment_status,
+            timezone: customer_tz,
+            member_id,
+            source,
+        },
+    )
     .await
     .map_err(|e| {
         tracing::error!("booking: saving failed: {}", e.message());
@@ -197,7 +252,9 @@ pub async fn book(
         return match start_payment(state, service, &b).await {
             Some(url) => Ok(Booked::Pay(b, url)),
             None => {
-                let _ = repo::set_status(&state.db, &b.id, if service.approval != 0 { "pending" } else { "confirmed" }, "").await;
+                let _ =
+                    repo::set_status(&state.db, &b.id, if service.approval != 0 { "pending" } else { "confirmed" }, "")
+                        .await;
                 let b = repo::find_booking(&state.db, &b.id).await.unwrap_or(b);
                 announce(state, &b, true).await;
                 Ok(Booked::Done(b))
@@ -210,16 +267,33 @@ pub async fn book(
 
 /// Public addresses of a booking's pages.
 pub fn manage_url(state: &AppState, s: &Settings, b: &repo::Booking) -> String {
-    vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path(&format!("/book/manage/{}/", b.token))))
+    vuuut_core::url::absolute(
+        &state.site_url(),
+        &vuuut_core::url::base(&s.paths.public_path(&format!("/book/manage/{}/", b.token))),
+    )
 }
 
 async fn start_payment(state: &AppState, service: &repo::Service, b: &repo::Booking) -> Option<String> {
     let cfg = crate::ecom::stripe(state)?;
     let s = settings(state);
     let manage = manage_url(state, &s, b);
-    let success = vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path(&format!("/book/paid/{}/", b.token)))) + "?session={CHECKOUT_SESSION_ID}";
+    let success = vuuut_core::url::absolute(
+        &state.site_url(),
+        &vuuut_core::url::base(&s.paths.public_path(&format!("/book/paid/{}/", b.token))),
+    ) + "?session={CHECKOUT_SESSION_ID}";
     let label = format!("{} — {}", service.name, rules::day_label(b.start(), tz(state, &s)));
-    match vuuut_payments::create_shop_checkout_session(&cfg, &b.id, &label, b.price_cents, &s.currency, &b.email, &success, &manage).await {
+    match vuuut_payments::create_shop_checkout_session(
+        &cfg,
+        &b.id,
+        &label,
+        b.price_cents,
+        &s.currency,
+        &b.email,
+        &success,
+        &manage,
+    )
+    .await
+    {
         Ok((_, url)) => Some(url),
         Err(e) => {
             tracing::warn!("booking: Stripe checkout for {} failed: {}", b.r#ref, e.message());
@@ -236,7 +310,9 @@ pub async fn settle_payment(state: &AppState, b: &repo::Booking, session: &str) 
     }
     let Some(cfg) = crate::ecom::stripe(state) else { return false };
     let Ok(v) = vuuut_payments::get_checkout_session(&cfg, session).await else { return false };
-    let ok = v["payment_status"].as_str() == Some("paid") && v["client_reference_id"].as_str() == Some(b.id.as_str()) && v["amount_total"].as_i64() == Some(b.price_cents);
+    let ok = v["payment_status"].as_str() == Some("paid")
+        && v["client_reference_id"].as_str() == Some(b.id.as_str())
+        && v["amount_total"].as_i64() == Some(b.price_cents);
     if !ok {
         return false;
     }
@@ -291,15 +367,42 @@ async fn facts(state: &AppState, s: &Settings, b: &repo::Booking) -> (String, St
         None => String::new(),
     };
     let mut rows = vec![
-        ("When", format!("{}, {} – {} ({})", rules::day_label(b.start(), zone), rules::time_label(b.start(), zone), rules::time_label(b.end(), zone), zone.name())),
+        (
+            "When",
+            format!(
+                "{}, {} – {} ({})",
+                rules::day_label(b.start(), zone),
+                rules::time_label(b.start(), zone),
+                rules::time_label(b.end(), zone),
+                zone.name()
+            ),
+        ),
         ("What", if b.seats > 1 { format!("{} × {}", svc.name, b.seats) } else { svc.name.clone() }),
-        ("Where", if svc.location_type == "video" && !svc.location.is_empty() { svc.location.clone() } else { svc.where_label(s) }),
+        (
+            "Where",
+            if svc.location_type == "video" && !svc.location.is_empty() {
+                svc.location.clone()
+            } else {
+                svc.where_label(s)
+            },
+        ),
     ];
     if !who.is_empty() {
         rows.push(("With", who));
     }
     if b.price_cents > 0 {
-        rows.push(("Price", format!("{}{}", rules::format_price(b.price_cents, &s.currency), match b.payment_status.as_str() { "paid" => " · paid", "unpaid" if svc.payment == "onsite" => " · pay at the appointment", _ => "" })));
+        rows.push((
+            "Price",
+            format!(
+                "{}{}",
+                rules::format_price(b.price_cents, &s.currency),
+                match b.payment_status.as_str() {
+                    "paid" => " · paid",
+                    "unpaid" if svc.payment == "onsite" => " · pay at the appointment",
+                    _ => "",
+                }
+            ),
+        ));
     }
     rows.push(("Reference", b.r#ref.clone()));
     let html = format!(
@@ -311,7 +414,11 @@ async fn facts(state: &AppState, s: &Settings, b: &repo::Booking) -> (String, St
 }
 
 fn button(href: &str, label: &str) -> String {
-    format!(r#"<p style="margin:0 0 18px"><a href="{}" style="display:inline-block;background:#1f4d3f;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">{}</a></p>"#, esc(href), esc(label))
+    format!(
+        r#"<p style="margin:0 0 18px"><a href="{}" style="display:inline-block;background:#1f4d3f;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">{}</a></p>"#,
+        esc(href),
+        esc(label)
+    )
 }
 
 /// After a booking is made or confirmed: the customer's email, and a notice
@@ -324,34 +431,61 @@ pub async fn announce(state: &AppState, b: &repo::Booking, staff_too: bool) {
     let (head, lede) = match b.status.as_str() {
         "pending" => ("Request received", "Thanks — we'll confirm your booking shortly and email you again."),
         "awaiting_payment" => return,
-        _ => ("You're booked", "Your booking is confirmed. Add it to your calendar, and use the button below if anything changes."),
+        _ => (
+            "You're booked",
+            "Your booking is confirmed. Add it to your calendar, and use the button below if anything changes.",
+        ),
     };
     let body = format!(
         r#"<h1 style="font-size:24px;margin:0 0 6px">{head}</h1><p style="color:#55524b;margin:0 0 20px">{lede}</p>{table}{btn}<p style="color:#77736b;font-size:13px;margin:0">{policy}</p>"#,
         btn = button(&manage, "View, reschedule or cancel"),
-        policy = if s.cancel_hours > 0 { format!("You can change or cancel online until {} hours before.", s.cancel_hours) } else { "You can change or cancel online any time before.".into() },
+        policy = if s.cancel_hours > 0 {
+            format!("You can change or cancel online until {} hours before.", s.cancel_hours)
+        } else {
+            "You can change or cancel online any time before.".into()
+        },
     );
-    send(state, &b.email, format!("{head}: {svc}"), wrap(&site, &body), format!("{head}\n\n{text}\n\nManage: {manage}"));
+    send(
+        state,
+        &b.email,
+        format!("{head}: {svc}"),
+        wrap(&site, &body),
+        format!("{head}\n\n{text}\n\nManage: {manage}"),
+    );
     if staff_too {
         let staff_email = match &b.staff_id {
             Some(id) => repo::find_staff(&state.db, id).await.map(|p| p.email).unwrap_or_default(),
             None => String::new(),
         };
-        let admin = format!("{}/{}/booking/bookings/{}/", state.site_url().trim_end_matches('/'), state.admin_slug(), b.id);
+        let admin =
+            format!("{}/{}/booking/bookings/{}/", state.site_url().trim_end_matches('/'), state.admin_slug(), b.id);
         let body = format!(
             r#"<h1 style="font-size:22px;margin:0 0 6px">New booking{p}</h1><p style="color:#55524b;margin:0 0 20px">{n} · <a href="mailto:{e}">{e}</a>{ph}</p>{table}{notes}{btn}"#,
             p = if b.status == "pending" { " — needs approval" } else { "" },
             n = esc(&b.name),
             e = esc(&b.email),
             ph = if b.phone.is_empty() { String::new() } else { format!(" · {}", esc(&b.phone)) },
-            notes = if b.notes.is_empty() { String::new() } else { format!(r#"<p style="background:#f6f3ee;border-radius:10px;padding:12px 14px;margin:0 0 18px">{}</p>"#, esc(&b.notes)) },
+            notes = if b.notes.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<p style="background:#f6f3ee;border-radius:10px;padding:12px 14px;margin:0 0 18px">{}</p>"#,
+                    esc(&b.notes)
+                )
+            },
             btn = button(&admin, "Open in the admin"),
         );
         let subject = format!("New booking: {svc} — {}", b.name);
         let mut sent: Vec<String> = Vec::new();
         for to in [staff_email, s.notify_email.clone()] {
             if !to.is_empty() && !sent.contains(&to) {
-                send(state, &to, subject.clone(), wrap(&site, &body), format!("New booking\n\n{}\n{}\n\n{text}\n\n{admin}", b.name, b.email));
+                send(
+                    state,
+                    &to,
+                    subject.clone(),
+                    wrap(&site, &body),
+                    format!("New booking\n\n{}\n{}\n\n{text}\n\n{admin}", b.name, b.email),
+                );
                 sent.push(to);
             }
         }
@@ -362,19 +496,47 @@ pub async fn notify_cancelled(state: &AppState, b: &repo::Booking, by_customer: 
     let s = settings(state);
     let site = state.settings.get_str("title").unwrap_or_default();
     let (table, text, svc) = facts(state, &s, b).await;
-    let book_again = vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path("/book/")));
+    let book_again =
+        vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path("/book/")));
     let body = format!(
         r#"<h1 style="font-size:24px;margin:0 0 6px">Booking cancelled</h1><p style="color:#55524b;margin:0 0 20px">{why}</p>{table}{btn}"#,
-        why = if by_customer { "As you asked, this booking is cancelled.".to_string() } else if b.cancel_reason.is_empty() { "We're sorry — we've had to cancel this booking.".to_string() } else { format!("We're sorry — we've had to cancel this booking: {}", esc(&b.cancel_reason)) },
+        why = if by_customer {
+            "As you asked, this booking is cancelled.".to_string()
+        } else if b.cancel_reason.is_empty() {
+            "We're sorry — we've had to cancel this booking.".to_string()
+        } else {
+            format!("We're sorry — we've had to cancel this booking: {}", esc(&b.cancel_reason))
+        },
         btn = button(&book_again, "Book another time"),
     );
     send(state, &b.email, format!("Cancelled: {svc}"), wrap(&site, &body), format!("Booking cancelled\n\n{text}"));
     if by_customer {
-        if let Some(p) = match &b.staff_id { Some(id) => repo::find_staff(&state.db, id).await, None => None } {
-            send(state, &p.email, format!("Cancelled by {}: {svc}", b.name), wrap(&site, &format!("<h1 style=\"font-size:22px;margin:0 0 16px\">Cancelled by the customer</h1>{table}")), text.clone());
+        if let Some(p) = match &b.staff_id {
+            Some(id) => repo::find_staff(&state.db, id).await,
+            None => None,
+        } {
+            send(
+                state,
+                &p.email,
+                format!("Cancelled by {}: {svc}", b.name),
+                wrap(
+                    &site,
+                    &format!("<h1 style=\"font-size:22px;margin:0 0 16px\">Cancelled by the customer</h1>{table}"),
+                ),
+                text.clone(),
+            );
         }
         if !s.notify_email.is_empty() {
-            send(state, &s.notify_email, format!("Cancelled by {}: {svc}", b.name), wrap(&site, &format!("<h1 style=\"font-size:22px;margin:0 0 16px\">Cancelled by the customer</h1>{table}")), text);
+            send(
+                state,
+                &s.notify_email,
+                format!("Cancelled by {}: {svc}", b.name),
+                wrap(
+                    &site,
+                    &format!("<h1 style=\"font-size:22px;margin:0 0 16px\">Cancelled by the customer</h1>{table}"),
+                ),
+                text,
+            );
         }
     }
 }
@@ -384,7 +546,10 @@ pub async fn notify_moved(state: &AppState, b: &repo::Booking) {
     let site = state.settings.get_str("title").unwrap_or_default();
     let (table, text, svc) = facts(state, &s, b).await;
     let manage = manage_url(state, &s, b);
-    let body = format!(r#"<h1 style="font-size:24px;margin:0 0 6px">New time confirmed</h1><p style="color:#55524b;margin:0 0 20px">Your booking has moved. Here are the new details.</p>{table}{}"#, button(&manage, "View your booking"));
+    let body = format!(
+        r#"<h1 style="font-size:24px;margin:0 0 6px">New time confirmed</h1><p style="color:#55524b;margin:0 0 20px">Your booking has moved. Here are the new details.</p>{table}{}"#,
+        button(&manage, "View your booking")
+    );
     send(state, &b.email, format!("Rescheduled: {svc}"), wrap(&site, &body), format!("New time\n\n{text}\n\n{manage}"));
 }
 
@@ -393,7 +558,10 @@ async fn remind(state: &AppState, b: &repo::Booking) {
     let site = state.settings.get_str("title").unwrap_or_default();
     let (table, text, svc) = facts(state, &s, b).await;
     let manage = manage_url(state, &s, b);
-    let body = format!(r#"<h1 style="font-size:24px;margin:0 0 6px">See you soon</h1><p style="color:#55524b;margin:0 0 20px">A reminder of your upcoming booking.</p>{table}{}"#, button(&manage, "View or change"));
+    let body = format!(
+        r#"<h1 style="font-size:24px;margin:0 0 6px">See you soon</h1><p style="color:#55524b;margin:0 0 20px">A reminder of your upcoming booking.</p>{table}{}"#,
+        button(&manage, "View or change")
+    );
     send(state, &b.email, format!("Reminder: {svc}"), wrap(&site, &body), format!("Reminder\n\n{text}\n\n{manage}"));
     repo::mark_reminded(&state.db, &b.id).await;
 }

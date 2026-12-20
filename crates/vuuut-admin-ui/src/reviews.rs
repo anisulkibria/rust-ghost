@@ -45,9 +45,19 @@ pub(crate) fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 pub(crate) fn select(name: &str, label: &str, options: &[(String, String)], current: &str) -> String {
     let opts: String = options
         .iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l)))
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
         .collect();
-    format!(r#"<label class="field fixed"><select name="{name}">{opts}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{opts}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
 pub(crate) fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -55,15 +65,26 @@ pub(crate) fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
 }
 
 pub(crate) fn input(name: &str, label: &str, value: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 pub(crate) fn textarea(name: &str, label: &str, value: &str, rows: u32, max: usize) -> String {
-    format!(r#"<label class="field"><textarea name="{name}" rows="{rows}" maxlength="{max}" placeholder=" ">{v}</textarea><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><textarea name="{name}" rows="{rows}" maxlength="{max}" placeholder=" ">{v}</textarea><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 pub(crate) fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 pub(crate) fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -90,7 +111,12 @@ pub(crate) fn seg_tabs(aria: &str, tabs: &[(&str, &str, String)], active: &str) 
         .iter()
         .map(|(k, label, href)| {
             let on = *k == active;
-            format!(r#"<a class="seg{}" href="{}"{}>{label}<span style="width:8px"></span></a>"#, if on { " on" } else { "" }, esc(href), if on { r#" aria-current="page""# } else { "" })
+            format!(
+                r#"<a class="seg{}" href="{}"{}>{label}<span style="width:8px"></span></a>"#,
+                if on { " on" } else { "" },
+                esc(href),
+                if on { r#" aria-current="page""# } else { "" }
+            )
         })
         .collect();
     format!(r#"<nav class="seg-bar rise" style="--i:1" aria-label="{}">{inner}</nav>"#, esc(aria))
@@ -106,7 +132,14 @@ pub(crate) fn usage_card(items: &[(&str, &str, String)]) -> String {
 pub(crate) fn usage_card_titled(heading: &str, items: &[(&str, &str, String)]) -> String {
     let inner: String = items
         .iter()
-        .map(|(title, detail, code)| format!(r#"<div class="tl-use"><b>{}</b><span class="muted">{}</span>{}</div>"#, esc(title), esc(detail), if code.is_empty() { String::new() } else { format!("<code>{}</code>", esc(code)) }))
+        .map(|(title, detail, code)| {
+            format!(
+                r#"<div class="tl-use"><b>{}</b><span class="muted">{}</span>{}</div>"#,
+                esc(title),
+                esc(detail),
+                if code.is_empty() { String::new() } else { format!("<code>{}</code>", esc(code)) }
+            )
+        })
         .collect();
     format!(r#"<div class="section">{}</div><div class="card padded tl-uses">{inner}</div>"#, esc(heading))
 }
@@ -116,7 +149,11 @@ fn screen(actor: &Actor, title: &str, body: String) -> Response {
 }
 
 fn tabs(active: &str) -> String {
-    seg_tabs("Reviews", &[("reviews", "Reviews", BASE.to_string()), ("settings", "Settings", format!("{BASE}settings/"))], active)
+    seg_tabs(
+        "Reviews",
+        &[("reviews", "Reviews", BASE.to_string()), ("settings", "Settings", format!("{BASE}settings/"))],
+        active,
+    )
 }
 
 fn is_id(v: &str) -> bool {
@@ -139,17 +176,26 @@ fn stars_small(rating: i64) -> String {
         return r#"<span class="muted">No stars</span>"#.into();
     }
     let r = rating.clamp(1, 5) as usize;
-    format!(r#"<span class="rv-stars" aria-label="{r} out of 5">{}<span class="off">{}</span></span>"#, "★".repeat(r), "★".repeat(5 - r))
+    format!(
+        r#"<span class="rv-stars" aria-label="{r} out of 5">{}<span class="off">{}</span></span>"#,
+        "★".repeat(r),
+        "★".repeat(5 - r)
+    )
 }
 
 fn when(stored: &str) -> String {
-    chrono::NaiveDateTime::parse_from_str(stored, "%Y-%m-%d %H:%M:%S").map(|n| n.format("%-d %b %Y").to_string()).unwrap_or_default()
+    chrono::NaiveDateTime::parse_from_str(stored, "%Y-%m-%d %H:%M:%S")
+        .map(|n| n.format("%-d %b %Y").to_string())
+        .unwrap_or_default()
 }
 
 /// Every thing a review can be about, grouped by kind, as `subject:id`.
 /// Kinds whose app has nothing yet are left out.
 async fn about_options(state: &AppState, current: &str) -> String {
-    let mut out = format!(r#"<option value="site"{}>The business (testimonial)</option>"#, if current == "site" || current.is_empty() { " selected" } else { "" });
+    let mut out = format!(
+        r#"<option value="site"{}>The business (testimonial)</option>"#,
+        if current == "site" || current.is_empty() { " selected" } else { "" }
+    );
     for (key, label, _) in rules::SUBJECTS.iter().filter(|(k, _, _)| *k != "site") {
         let names = repo::subject_names(&state.db, key).await;
         if names.is_empty() {
@@ -159,7 +205,12 @@ async fn about_options(state: &AppState, current: &str) -> String {
             .iter()
             .map(|(id, name)| {
                 let v = format!("{key}:{id}");
-                format!(r#"<option value="{v}"{s}>{n}</option>"#, v = esc(&v), s = if v == current { " selected" } else { "" }, n = esc(name))
+                format!(
+                    r#"<option value="{v}"{s}>{n}</option>"#,
+                    v = esc(&v),
+                    s = if v == current { " selected" } else { "" },
+                    n = esc(name)
+                )
             })
             .collect();
         out.push_str(&format!(r#"<optgroup label="{}">{opts}</optgroup>"#, esc(label)));
@@ -195,7 +246,11 @@ async fn about_label(state: &AppState, names: &mut HashMap<String, Vec<(String, 
     if !names.contains_key(&r.subject) {
         names.insert(r.subject.clone(), repo::subject_names(&state.db, &r.subject).await);
     }
-    let name = names.get(&r.subject).and_then(|l| l.iter().find(|(id, _)| id == &r.subject_id)).map(|(_, n)| n.clone()).unwrap_or_else(|| "(removed)".into());
+    let name = names
+        .get(&r.subject)
+        .and_then(|l| l.iter().find(|(id, _)| id == &r.subject_id))
+        .map(|(_, n)| n.clone())
+        .unwrap_or_else(|| "(removed)".into());
     let kind = rules::subject_label(&r.subject);
     format!("{} · {name}", kind.trim_end_matches('s'))
 }
@@ -204,7 +259,11 @@ async fn about_label(state: &AppState, names: &mut HashMap<String, Vec<(String, 
 // the inbox
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn reviews_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -222,7 +281,13 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
         },
     };
     let rating = q.get("rating").and_then(|r| r.parse::<i64>().ok()).filter(|r| (0..=5).contains(r));
-    let filter = Filter { subject: subject.clone(), subject_id: subject_id.clone(), status: status.clone(), rating, q: q.get("q").cloned().filter(|v| !v.trim().is_empty()) };
+    let filter = Filter {
+        subject: subject.clone(),
+        subject_id: subject_id.clone(),
+        status: status.clone(),
+        rating,
+        q: q.get("q").cloned().filter(|v| !v.trim().is_empty()),
+    };
     let page = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).max(1);
     let total = repo::count(&state.db, &filter).await;
     let list = repo::list(&state.db, &filter, PER_PAGE, (page - 1) * PER_PAGE).await.unwrap_or_default();
@@ -231,7 +296,9 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
     // Keep the other filters when a tab or a page changes.
     let keep = |drop: &[&str], add: &[(&str, String)]| -> String {
         let mut s = form_urlencoded::Serializer::new(String::new());
-        for (k, v) in q.iter().filter(|(k, _)| !drop.contains(&k.as_str()) && k.as_str() != "page" && !["ok", "error", "fs"].contains(&k.as_str())) {
+        for (k, v) in q.iter().filter(|(k, _)| {
+            !drop.contains(&k.as_str()) && k.as_str() != "page" && !["ok", "error", "fs"].contains(&k.as_str())
+        }) {
             s.append_pair(k, v);
         }
         for (k, v) in add {
@@ -240,12 +307,20 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
             }
         }
         let qs = s.finish();
-        if qs.is_empty() { BASE.to_string() } else { format!("{BASE}?{qs}") }
+        if qs.is_empty() {
+            BASE.to_string()
+        } else {
+            format!("{BASE}?{qs}")
+        }
     };
     let all_n: i64 = counts.values().sum();
     let seg = |key: &str, label: &str, n: i64| {
         let on = status.as_deref().unwrap_or("") == key;
-        format!(r#"<a class="seg{}" href="{}">{label} <span class="muted">{n}</span><span style="width:8px"></span></a>"#, if on { " on" } else { "" }, esc(&keep(&["status"], &[("status", key.to_string())])))
+        format!(
+            r#"<a class="seg{}" href="{}">{label} <span class="muted">{n}</span><span style="width:8px"></span></a>"#,
+            if on { " on" } else { "" },
+            esc(&keep(&["status"], &[("status", key.to_string())]))
+        )
     };
     let about_now = match (&subject, &subject_id) {
         (Some(s), Some(id)) => format!("{s}:{id}"),
@@ -258,7 +333,10 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
         if n == 0 && *key != "site" && about_now != *key {
             continue;
         }
-        about_kinds.push_str(&format!(r#"<option value="{key}"{s}>{label} ({n})</option>"#, s = if about_now == *key { " selected" } else { "" }));
+        about_kinds.push_str(&format!(
+            r#"<option value="{key}"{s}>{label} ({n})</option>"#,
+            s = if about_now == *key { " selected" } else { "" }
+        ));
     }
     if subject_id.is_some() {
         about_kinds.push_str(&format!(r#"<option value="{v}" selected>This one only</option>"#, v = esc(&about_now)));
@@ -275,7 +353,10 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
         seg("published", "Published", c("published")),
         seg("hidden", "Hidden", c("hidden")),
         seg("spam", "Spam", c("spam")),
-        status_in = status.as_ref().map(|s| format!(r#"<input type="hidden" name="status" value="{}">"#, esc(s))).unwrap_or_default(),
+        status_in = status
+            .as_ref()
+            .map(|s| format!(r#"<input type="hidden" name="status" value="{}">"#, esc(s)))
+            .unwrap_or_default(),
         qv = esc(q.get("q").map(String::as_str).unwrap_or("")),
         rating = select("rating", "Stars", &rating_opts, &rating.map(|r| r.to_string()).unwrap_or_default()),
     );
@@ -306,7 +387,12 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
     let mut rows = String::new();
     for r in &list {
         let about = about_label(&state, &mut names, r).await;
-        let who = [r.role.as_str(), r.company.as_str()].iter().filter(|v| !v.is_empty()).copied().collect::<Vec<_>>().join(", ");
+        let who = [r.role.as_str(), r.company.as_str()]
+            .iter()
+            .filter(|v| !v.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(", ");
         let excerpt: String = r.body.chars().take(180).collect();
         let more = if r.body.chars().count() > 180 { "…" } else { "" };
         rows.push_str(&format!(
@@ -351,8 +437,22 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
     let pager = if pages > 1 {
         format!(
             r#"<div class="rv-pager">{}<span class="muted">Page {page} of {pages}</span>{}</div>"#,
-            if page > 1 { format!(r#"<a class="btn text" href="{}">← Newer</a>"#, esc(&keep(&[], &[("page", (page - 1).to_string())]))) } else { String::new() },
-            if page < pages { format!(r#"<a class="btn text" href="{}">Older →</a>"#, esc(&keep(&[], &[("page", (page + 1).to_string())]))) } else { String::new() },
+            if page > 1 {
+                format!(
+                    r#"<a class="btn text" href="{}">← Newer</a>"#,
+                    esc(&keep(&[], &[("page", (page - 1).to_string())]))
+                )
+            } else {
+                String::new()
+            },
+            if page < pages {
+                format!(
+                    r#"<a class="btn text" href="{}">Older →</a>"#,
+                    esc(&keep(&[], &[("page", (page + 1).to_string())]))
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -371,35 +471,61 @@ pub(crate) async fn reviews_page(State(state): State<AppState>, headers: HeaderM
     let body = format!(
         r#"{head}{tabs}{banner}{choosing}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{filters}
 <div class="card ec-table-card rise" style="--i:4">{table}</div>{pager}{script}"#,
-        head = crate::tools::tool_head("reviews", None, &format!(r#"<a class="btn" href="{BASE}new/">{} Add a review</a>"#, svg("add"))),
+        head = crate::tools::tool_head(
+            "reviews",
+            None,
+            &format!(r#"<a class="btn" href="{BASE}new/">{} Add a review</a>"#, svg("add"))
+        ),
         tabs = tabs("reviews"),
         banner = flash_banner(&q),
         choosing = choosing.unwrap_or_default(),
-        a = tile("Average rating", &if site.count > 0 { format!("{} / 5", site.average_label()) } else { "—".into() }, &format!("from {}", rules::count_label(site.count)), "star", "amber"),
+        a = tile(
+            "Average rating",
+            &if site.count > 0 { format!("{} / 5", site.average_label()) } else { "—".into() },
+            &format!("from {}", rules::count_label(site.count)),
+            "star",
+            "amber"
+        ),
         b = tile("Waiting", &c("pending").to_string(), "for an editor to approve", "inbox", "blue"),
         c = tile("Published", &c("published").to_string(), "showing on the site", "check", "green"),
         d = tile("Spam", &c("spam").to_string(), "never shown", "block", "slate"),
         table = if rows.is_empty() {
             empty
         } else {
-            format!(r#"{bulk}<table class="ec-table rv-table"><thead><tr><th></th><th>Reviewer</th><th>Review</th><th>About</th><th>From</th><th>Status</th><th><span class="sr-only">Featured</span></th></tr></thead><tbody>{rows}</tbody></table>"#)
+            format!(
+                r#"{bulk}<table class="ec-table rv-table"><thead><tr><th></th><th>Reviewer</th><th>Review</th><th>About</th><th>From</th><th>Status</th><th><span class="sr-only">Featured</span></th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
         },
         script = r#"<script>(()=>{const a=document.querySelector('[data-rv-all]');if(a)a.addEventListener('change',()=>document.querySelectorAll('input[form=rv-bulk][name=id]').forEach(c=>c.checked=a.checked));const f=document.getElementById('rv-bulk');if(f)f.addEventListener('submit',e=>{if(!document.querySelector('input[form=rv-bulk][name=id]:checked')){e.preventDefault();alert('Select one or more reviews first.');return;}if(f.action.value==='delete'&&!confirm('Delete the selected reviews? This cannot be undone.'))e.preventDefault();});})();</script>"#,
     );
     screen(&actor, "Reviews", body)
 }
 
-pub(crate) async fn reviews_bulk(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn reviews_bulk(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let ids: Vec<String> = f.iter().filter(|(k, v)| k == "id" && is_id(v)).map(|(_, v)| v.clone()).collect();
     let action = f.iter().find(|(k, _)| k == "action").map(|(_, v)| v.as_str()).unwrap_or("");
-    let back = f.iter().find(|(k, _)| k == "back").map(|(_, v)| v.as_str()).filter(|b| b.starts_with(BASE)).unwrap_or(BASE).to_string();
+    let back = f
+        .iter()
+        .find(|(k, _)| k == "back")
+        .map(|(_, v)| v.as_str())
+        .filter(|b| b.starts_with(BASE))
+        .unwrap_or(BASE)
+        .to_string();
     if ids.is_empty() {
         return flash_to(&back, "error", "Select one or more reviews first.");
     }
-    let done = if action == "delete" { repo::delete(&state.db, &ids).await } else { repo::set_status(&state.db, &ids, action).await };
+    let done = if action == "delete" {
+        repo::delete(&state.db, &ids).await
+    } else {
+        repo::set_status(&state.db, &ids, action).await
+    };
     match done {
         Ok(n) => {
             let verb = match action {
@@ -416,7 +542,11 @@ pub(crate) async fn reviews_bulk(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn review_feature(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn review_feature(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -429,12 +559,24 @@ pub(crate) async fn review_feature(State(state): State<AppState>, headers: Heade
         return flash_to(&back, "error", "That review could not be found.");
     };
     match repo::set_featured(&state.db, &r.id, r.featured == 0).await {
-        Ok(()) => flash_to(&back, "ok", if r.featured == 0 { "Featured — it leads every block that shows featured reviews." } else { "No longer featured." }),
+        Ok(()) => flash_to(
+            &back,
+            "ok",
+            if r.featured == 0 {
+                "Featured — it leads every block that shows featured reviews."
+            } else {
+                "No longer featured."
+            },
+        ),
         Err(e) => flash_to(&back, "error", &e.message()),
     }
 }
 
-pub(crate) async fn reviews_sample(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn reviews_sample(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -450,7 +592,11 @@ pub(crate) async fn reviews_sample(State(state): State<AppState>, headers: Heade
 // ---------------------------------------------------------------------------
 
 async fn editor(state: &AppState, r: &Review, action: &str) -> String {
-    let about_now = if r.subject == "site" || r.subject.is_empty() { "site".to_string() } else { format!("{}:{}", r.subject, r.subject_id) };
+    let about_now = if r.subject == "site" || r.subject.is_empty() {
+        "site".to_string()
+    } else {
+        format!("{}:{}", r.subject, r.subject_id)
+    };
     let written = r.created_at.get(..10).unwrap_or("").to_string();
     let rating_opts: String = (0..=5)
         .rev()
@@ -479,34 +625,86 @@ async fn editor(state: &AppState, r: &Review, action: &str) -> String {
         company = input("company", "Company", &r.company, r#" maxlength="120""#),
         photo = input("photo", "Photo address (optional)", &r.photo, r#" maxlength="500""#),
         reply = textarea("reply", "Reply", &r.reply, 4, rules::MAX_REPLY),
-        status = select("status", "Status", &pairs(rules::STATUSES), if r.status.is_empty() { "published" } else { &r.status }),
+        status = select(
+            "status",
+            "Status",
+            &pairs(rules::STATUSES),
+            if r.status.is_empty() { "published" } else { &r.status }
+        ),
         featured = switch("featured", r.featured != 0),
         about = about_options(state, &about_now).await,
         open_in = subject_href(&r.subject, &r.subject_id)
-            .map(|h| format!(r#"<p class="muted rv-hint rv-open"><a href="{}">{} Open the {} in its app</a></p>"#, esc(&h), svg("open"), esc(&rules::subject_label(&r.subject).trim_end_matches('s').to_lowercase())))
+            .map(|h| format!(
+                r#"<p class="muted rv-hint rv-open"><a href="{}">{} Open the {} in its app</a></p>"#,
+                esc(&h),
+                svg("open"),
+                esc(&rules::subject_label(&r.subject).trim_end_matches('s').to_lowercase())
+            ))
             .unwrap_or_default(),
-        source = select("source", "Where it was written", &pairs(rules::SOURCES), if r.source.is_empty() { "direct" } else { &r.source }),
-        order = input("sort_order", "Order (lower first among featured)", &r.sort_order.to_string(), r#" type="number" min="-9999" max="9999""#),
+        source = select(
+            "source",
+            "Where it was written",
+            &pairs(rules::SOURCES),
+            if r.source.is_empty() { "direct" } else { &r.source }
+        ),
+        order = input(
+            "sort_order",
+            "Order (lower first among featured)",
+            &r.sort_order.to_string(),
+            r#" type="number" min="-9999" max="9999""#
+        ),
     )
 }
 
-pub(crate) async fn review_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn review_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let (subject, subject_id) = q.get("about").and_then(|a| a.split_once(':')).map(|(s, i)| (s.to_string(), i.to_string())).unwrap_or(("site".into(), String::new()));
-    let r = Review { subject, subject_id, status: "published".into(), source: "direct".into(), rating: 5, ..Default::default() };
+    let (subject, subject_id) = q
+        .get("about")
+        .and_then(|a| a.split_once(':'))
+        .map(|(s, i)| (s.to_string(), i.to_string()))
+        .unwrap_or(("site".into(), String::new()));
+    let r = Review {
+        subject,
+        subject_id,
+        status: "published".into(),
+        source: "direct".into(),
+        rating: 5,
+        ..Default::default()
+    };
     // From an app's editor: back there once it is saved.
     let action = match q.get("back").filter(|b| safe_back(b)) {
         Some(b) => format!("{BASE}new/?back={}", vuuut_core::social_media::encode(b)),
         None => format!("{BASE}new/"),
     };
-    let body = format!("{}{}{}", crate::tools::item_head("reviews", BASE, "Add a review", "One you've collected elsewhere — Google, email, a thank-you card.", Some("rv-review"), ""), flash_banner(&q), editor(&state, &r, &action).await);
+    let body = format!(
+        "{}{}{}",
+        crate::tools::item_head(
+            "reviews",
+            BASE,
+            "Add a review",
+            "One you've collected elsewhere — Google, email, a thank-you card.",
+            Some("rv-review"),
+            ""
+        ),
+        flash_banner(&q),
+        editor(&state, &r, &action).await
+    );
     screen(&actor, "Add a review", body)
 }
 
-pub(crate) async fn review_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn review_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -515,10 +713,22 @@ pub(crate) async fn review_edit(State(state): State<AppState>, headers: HeaderMa
         return not_found_page_for(actor.role, &actor.user, "That review could not be found.");
     };
     let about = about_label(&state, &mut HashMap::new(), &r).await;
-    let sub = [about, rules::source_label(&r.source).to_string(), when(&r.created_at)].into_iter().filter(|v| !v.is_empty()).map(|v| esc(&v)).collect::<Vec<_>>().join(" · ");
+    let sub = [about, rules::source_label(&r.source).to_string(), when(&r.created_at)]
+        .into_iter()
+        .filter(|v| !v.is_empty())
+        .map(|v| esc(&v))
+        .collect::<Vec<_>>()
+        .join(" · ");
     let body = format!(
         r#"{}{}{}<div class="nb-danger"><form method="post" action="{BASE}{id}/delete/" data-confirm="Delete this review|It is deleted for good. This cannot be undone."><button class="btn tonal danger small" type="submit">{del} Delete</button></form></div>"#,
-        crate::tools::item_head("reviews", BASE, &format!("Review by {}", if r.author.is_empty() { "someone" } else { &r.author }), &sub, Some("rv-review"), &status_chip(&r.status)),
+        crate::tools::item_head(
+            "reviews",
+            BASE,
+            &format!("Review by {}", if r.author.is_empty() { "someone" } else { &r.author }),
+            &sub,
+            Some("rv-review"),
+            &status_chip(&r.status)
+        ),
         flash_banner(&q),
         editor(&state, &r, &format!("{BASE}{}/", r.id)).await,
         id = esc(&r.id),
@@ -544,7 +754,12 @@ fn posted(f: &HashMap<String, String>) -> Result<ReviewInput, String> {
     ReviewInput::from_form(&form)
 }
 
-pub(crate) async fn review_create(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn review_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -562,7 +777,12 @@ pub(crate) async fn review_create(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn review_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn review_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -580,7 +800,11 @@ pub(crate) async fn review_save(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn review_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn review_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -597,14 +821,26 @@ pub(crate) async fn review_delete(State(state): State<AppState>, headers: Header
 // settings
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = vuuut_front::reviews::settings(&state);
-    let collect = [("anyone", "Anyone — visitors and members"), ("members", "Signed-in members only"), ("off", "Nobody — staff add them")];
-    let moderate = [("visitors", "Visitors' reviews wait; members' publish at once"), ("all", "Every new review waits"), ("none", "Publish them all at once")];
+    let collect = [
+        ("anyone", "Anyone — visitors and members"),
+        ("members", "Signed-in members only"),
+        ("off", "Nobody — staff add them"),
+    ];
+    let moderate = [
+        ("visitors", "Visitors' reviews wait; members' publish at once"),
+        ("all", "Every new review waits"),
+        ("none", "Publish them all at once"),
+    ];
     let lms = vuuut_core::lms::Settings::read(|k| state.settings.get_str(k)).enabled;
     let body = format!(
         r#"{head}{tabs}{banner}<form id="rv-settings" method="post" action="{BASE}settings/" class="rise" style="--i:2">
@@ -629,16 +865,35 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
     screen(&actor, "Reviews settings", body)
 }
 
-pub(crate) async fn settings_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let back = format!("{BASE}settings/");
-    let pick = |k: &str, allowed: &[&str], fallback: &str| f.get(k).filter(|v| allowed.contains(&v.as_str())).cloned().unwrap_or_else(|| fallback.into());
+    let pick = |k: &str, allowed: &[&str], fallback: &str| {
+        f.get(k).filter(|v| allowed.contains(&v.as_str())).cloned().unwrap_or_else(|| fallback.into())
+    };
     let writes = [
-        (rules::SETTING_COLLECT, serde_json::json!(pick(rules::SETTING_COLLECT, &["anyone", "members", "off"], "anyone"))),
-        (rules::SETTING_MODERATE, serde_json::json!(pick(rules::SETTING_MODERATE, &["visitors", "all", "none"], "visitors"))),
-        (rules::SETTING_COURSES, serde_json::json!(if f.get(rules::SETTING_COURSES).is_some_and(|v| !v.is_empty()) { "true" } else { "false" })),
+        (
+            rules::SETTING_COLLECT,
+            serde_json::json!(pick(rules::SETTING_COLLECT, &["anyone", "members", "off"], "anyone")),
+        ),
+        (
+            rules::SETTING_MODERATE,
+            serde_json::json!(pick(rules::SETTING_MODERATE, &["visitors", "all", "none"], "visitors")),
+        ),
+        (
+            rules::SETTING_COURSES,
+            serde_json::json!(if f.get(rules::SETTING_COURSES).is_some_and(|v| !v.is_empty()) {
+                "true"
+            } else {
+                "false"
+            }),
+        ),
     ];
     match state.settings.set_many(&state.db, &writes).await {
         Ok(()) => flash_to(&back, "ok", "Saved."),
@@ -692,15 +947,25 @@ fn safe_back(b: &str) -> bool {
 
 /// POST `/vuuut/reviews/{id}/attach/` — choosing mode's Add: the review is now
 /// about the app's entry.
-pub(crate) async fn review_attach(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn review_attach(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let next = f.get("next").filter(|b| safe_back(b)).cloned().unwrap_or_else(|| BASE.to_string());
-    let Some((subject, subject_id)) = f.get("about").and_then(|a| a.split_once(':')).map(|(s, i)| (s.to_string(), i.to_string())) else {
+    let Some((subject, subject_id)) =
+        f.get("about").and_then(|a| a.split_once(':')).map(|(s, i)| (s.to_string(), i.to_string()))
+    else {
         return flash_to(&next, "error", "Choose what the review is about.");
     };
-    if !rules::is_subject(&subject) || subject == "site" || repo::subject_name(&state.db, &subject, &subject_id).await.is_empty() {
+    if !rules::is_subject(&subject)
+        || subject == "site"
+        || repo::subject_name(&state.db, &subject, &subject_id).await.is_empty()
+    {
         return flash_to(&next, "error", "That item no longer exists.");
     }
     if !is_id(&id) || repo::find(&state.db, &id).await.ok().flatten().is_none() {
@@ -720,10 +985,19 @@ pub(crate) async fn review_attach(State(state): State<AppState>, headers: Header
 pub(crate) async fn about_card(state: &AppState, subject: &str, subject_id: Option<&str>, here: &str) -> String {
     let title = format!(r#"<h2 class="ec-card-title"><span class="ic tint-amber">{}</span>Reviews</h2>"#, svg("star"));
     let Some(id) = subject_id else {
-        return format!(r#"<section class="card padded ec-card">{title}<p class="muted ec-hint" style="margin:0">Save it first, then add reviews from Tools → Reviews &amp; Testimonials — ones you have, or new ones.</p></section>"#);
+        return format!(
+            r#"<section class="card padded ec-card">{title}<p class="muted ec-hint" style="margin:0">Save it first, then add reviews from Tools → Reviews &amp; Testimonials — ones you have, or new ones.</p></section>"#
+        );
     };
     let sum = repo::summary(&state.db, Some(subject), Some(id)).await;
-    let latest = repo::list(&state.db, &Filter { subject: Some(subject.to_string()), subject_id: Some(id.to_string()), ..Default::default() }, 4, 0).await.unwrap_or_default();
+    let latest = repo::list(
+        &state.db,
+        &Filter { subject: Some(subject.to_string()), subject_id: Some(id.to_string()), ..Default::default() },
+        4,
+        0,
+    )
+    .await
+    .unwrap_or_default();
     let back = vuuut_core::social_media::encode(here);
     let rows: String = latest
         .iter()
@@ -743,10 +1017,18 @@ pub(crate) async fn about_card(state: &AppState, subject: &str, subject_id: Opti
     format!(
         r#"<section class="card padded ec-card rv-about-card">{title}<p class="rv-about-sum">{sum}</p>{rows}
 <div class="rv-about-actions"><a class="btn tonal small" href="{BASE}?attach={subject}:{id}&amp;back={back}">Add one that exists</a><a class="btn tonal small" href="{BASE}new/?about={subject}:{id}&amp;back={back}">{add} Write a new one</a>{all}</div></section>"#,
-        sum = if sum.count > 0 { format!("{} · {} / 5", esc(&rules::count_label(sum.count)), esc(&sum.average_label())) } else { "No reviews yet.".to_string() },
+        sum = if sum.count > 0 {
+            format!("{} · {} / 5", esc(&rules::count_label(sum.count)), esc(&sum.average_label()))
+        } else {
+            "No reviews yet.".to_string()
+        },
         subject = esc(subject),
         id = esc(id),
         add = svg("add"),
-        all = if sum.count > 4 { format!(r#"<a class="btn text small" href="{BASE}?about={}:{}">See all</a>"#, esc(subject), esc(id)) } else { String::new() },
+        all = if sum.count > 4 {
+            format!(r#"<a class="btn text small" href="{BASE}?about={}:{}">See all</a>"#, esc(subject), esc(id))
+        } else {
+            String::new()
+        },
     )
 }

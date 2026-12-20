@@ -70,8 +70,7 @@ pub(crate) fn signup_form_snippet(e: SignupFormEmbed<'_>) -> String {
         }
     };
 
-    let data: String =
-        attrs.iter().map(|(k, v)| format!(r#" data-{k}="{}""#, esc(v))).collect();
+    let data: String = attrs.iter().map(|(k, v)| format!(r#" data-{k}="{}""#, esc(v))).collect();
     format!(
         r#"<div style="{style}"><script src="{src}"{data} async></script></div>"#,
         style = esc(style),
@@ -87,7 +86,14 @@ pub(crate) fn signup_form_snippet(e: SignupFormEmbed<'_>) -> String {
 /// The signup form as the embed draws it, for the admin's preview: the
 /// layout, colours, title, description and icon from the same settings, as
 /// a static document with no script.
-pub(crate) fn signup_preview_doc(layout: &str, bg: &str, button: &str, title: &str, description: &str, icon: &str) -> String {
+pub(crate) fn signup_preview_doc(
+    layout: &str,
+    bg: &str,
+    button: &str,
+    title: &str,
+    description: &str,
+    icon: &str,
+) -> String {
     let minimal = layout == "minimal";
     let text = vuuut_render::color::contrast_text_color(bg);
     let button_text = vuuut_render::color::contrast_text_color(button);
@@ -101,7 +107,8 @@ pub(crate) fn signup_preview_doc(layout: &str, bg: &str, button: &str, title: &s
             format!(r#"<img class="icon" src="{}" alt="">"#, esc(&icon_at_192(&vuuut_core::url::base_asset(icon))))
         };
         let title = if title.trim().is_empty() { String::new() } else { format!("<h1>{}</h1>", esc(title)) };
-        let description = if description.trim().is_empty() { String::new() } else { format!("<p>{}</p>", esc(description)) };
+        let description =
+            if description.trim().is_empty() { String::new() } else { format!("<p>{}</p>", esc(description)) };
         format!(r#"<main class="aio">{icon}{title}{description}{form}</main>"#)
     };
     format!(
@@ -160,7 +167,14 @@ pub(crate) fn hex6(raw: &str, fallback: &str) -> String {
 }
 
 /// The page shell the Sharing sections share.
-fn growth_shell(actor_role: Role, user: &vuuut_core::models::User, title: &str, active: &str, banner: String, body: String) -> Response {
+fn growth_shell(
+    actor_role: Role,
+    user: &vuuut_core::models::User,
+    title: &str,
+    active: &str,
+    banner: String,
+    body: String,
+) -> Response {
     page_for_role(
         actor_role,
         title,
@@ -174,13 +188,21 @@ fn growth_shell(actor_role: Role, user: &vuuut_core::models::User, title: &str, 
 
 /// The old Growth page: its sections are tabs of Social & Growth now.
 pub(crate) async fn growth_page(Query(q): Query<HashMap<String, String>>) -> Response {
-    let to = if q.keys().any(|k| k.starts_with("sf_")) { "/vuuut/sharing/signup-forms/" } else { "/vuuut/sharing/recommendations/" };
+    let to = if q.keys().any(|k| k.starts_with("sf_")) {
+        "/vuuut/sharing/signup-forms/"
+    } else {
+        "/vuuut/sharing/recommendations/"
+    };
     let query: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(q.iter()).finish();
     Redirect::permanent(&if query.is_empty() { to.to_string() } else { format!("{to}?{query}") }).into_response()
 }
 
 /// Social & Growth → Recommendations.
-pub(crate) async fn recommendations_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn recommendations_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -195,7 +217,8 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
         ),
         None => format!(r#"<span class="ic tint-slate">{}</span>"#, svg("globe")),
     };
-    let host = |url: &str| url.trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/').to_string();
+    let host =
+        |url: &str| url.trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/').to_string();
 
     let recs = sqlx::query_as::<_, (String, String, String, Option<String>, i64, Option<String>)>(
         "SELECT id, url, title, description, one_click_subscribe, favicon FROM recommendations \
@@ -300,9 +323,23 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
 <div class="card rows rise" style="--i:5;margin-top:12px">{rec_rows}</div>
 <div class="section rise" style="--i:6">Recommending you</div>
 <div class="card rows rise" style="--i:6">{in_rows}</div>"#,
-        t1 = crate::crm::tile("Recommending", &recs.len().to_string(), if enabled { "shown to new members" } else { "hidden — switched off" }, None, "star", "amber"),
+        t1 = crate::crm::tile(
+            "Recommending",
+            &recs.len().to_string(),
+            if enabled { "shown to new members" } else { "hidden — switched off" },
+            None,
+            "star",
+            "amber"
+        ),
         t2 = crate::crm::tile("One-click", &one_click.to_string(), "subscribe without leaving", None, "bolt", "purple"),
-        t3 = crate::crm::tile("Recommending you", &incoming.len().to_string(), "publications that picked you", None, "heart", "pink"),
+        t3 = crate::crm::tile(
+            "Recommending you",
+            &incoming.len().to_string(),
+            "publications that picked you",
+            None,
+            "heart",
+            "pink"
+        ),
         star = svg("star"),
         add = svg("add"),
         rec_ck = if enabled { " checked" } else { "" },
@@ -311,30 +348,30 @@ pub(crate) async fn recommendations_page(State(state): State<AppState>, headers:
 }
 
 /// Social & Growth → Signup forms.
-pub(crate) async fn signup_forms_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn signup_forms_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
     let origin = state.site_url();
     let signup_builder_html = {
-    let sf_layout = q.get("sf_layout").cloned().unwrap_or_else(|| "all-in-one".into());
-    let sf_layout = if sf_layout == "minimal" { "minimal" } else { "all-in-one" };
-    let accent = state
-        .settings
-        .get_str("accent_color")
-        .filter(|c| !c.is_empty())
-        .unwrap_or_else(|| "#15171A".into());
-    let sf_bg = hex6(q.get("sf_bg").map(String::as_str).unwrap_or(""), "#f1f3f4");
-    let sf_btn = hex6(q.get("sf_btn").map(String::as_str).unwrap_or(""), &hex6(&accent, "#15171a"));
-    let sf_labels = q.get("sf_labels").cloned().unwrap_or_default();
+        let sf_layout = q.get("sf_layout").cloned().unwrap_or_else(|| "all-in-one".into());
+        let sf_layout = if sf_layout == "minimal" { "minimal" } else { "all-in-one" };
+        let accent =
+            state.settings.get_str("accent_color").filter(|c| !c.is_empty()).unwrap_or_else(|| "#15171A".into());
+        let sf_bg = hex6(q.get("sf_bg").map(String::as_str).unwrap_or(""), "#f1f3f4");
+        let sf_btn = hex6(q.get("sf_btn").map(String::as_str).unwrap_or(""), &hex6(&accent, "#15171a"));
+        let sf_labels = q.get("sf_labels").cloned().unwrap_or_default();
 
         let site_title = state.settings.get_str("title").unwrap_or_default();
         let site_desc = state.settings.get_str("description").unwrap_or_default();
         let icon = state.settings.get_str("icon").unwrap_or_default();
         let locale = state.settings.get_str("locale").unwrap_or_else(|| "en".into());
-        let labels: Vec<&str> =
-            sf_labels.split(',').map(str::trim).filter(|l| !l.is_empty()).take(10).collect();
+        let labels: Vec<&str> = sf_labels.split(',').map(str::trim).filter(|l| !l.is_empty()).take(10).collect();
 
         let snippet = signup_form_snippet(SignupFormEmbed {
             site_url: origin.trim_end_matches('/'),
@@ -410,25 +447,29 @@ pub(crate) async fn signup_forms_page(State(state): State<AppState>, headers: He
                 "The all-in-one layout carries your site title, description and icon, from Settings → General and Design."
             },
         )
-    
     };
-    let body = format!(
-        r#"{builder}"#,
-        builder = signup_builder_html,
-    );
+    let body = format!(r#"{builder}"#, builder = signup_builder_html,);
     growth_shell(actor_role, &user, "Signup forms", "signup", flash_banner(&q), body)
 }
 
 /// Social & Growth → Vuuut Explore: a directory of Vuuut sites, coming soon.
-pub(crate) async fn explore_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn explore_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
-    let point = |icon: &str, tint: &str, title: &str, detail: &str| format!(
-        r#"<div class="row"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div></div>"#,
-        ic = svg(icon), title = esc(title), detail = esc(detail),
-    );
+    let point = |icon: &str, tint: &str, title: &str, detail: &str| {
+        format!(
+            r#"<div class="row"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div></div>"#,
+            ic = svg(icon),
+            title = esc(title),
+            detail = esc(detail),
+        )
+    };
     let body = format!(
         r#"<div class="card padded sg-soon rise" style="--i:1">
 <span class="ic tint-purple">{ic}</span>
@@ -439,14 +480,33 @@ pub(crate) async fn explore_page(State(state): State<AppState>, headers: HeaderM
 <div class="card rows rise" style="--i:2">{a}{b}{c}</div>
 <p class="muted rise" style="--i:3;margin:14px 4px 0">Nothing is shared yet. When Explore opens, listing your site will be a choice you make here — private sites and local addresses will never be listed.</p>"#,
         ic = svg("search"),
-        a = point("globe", "teal", "List your publication", "Your title, description, icon and topics in a directory readers can browse."),
-        b = point("trending", "green", "Rank by growth, if you choose", "Opt in to share member growth so active publications rise; the exact numbers stay private."),
-        c = point("group", "blue", "Grow from the network", "Readers who find you there subscribe in one click, and your recommendations show up beside you."),
+        a = point(
+            "globe",
+            "teal",
+            "List your publication",
+            "Your title, description, icon and topics in a directory readers can browse."
+        ),
+        b = point(
+            "trending",
+            "green",
+            "Rank by growth, if you choose",
+            "Opt in to share member growth so active publications rise; the exact numbers stay private."
+        ),
+        c = point(
+            "group",
+            "blue",
+            "Grow from the network",
+            "Readers who find you there subscribe in one click, and your recommendations show up beside you."
+        ),
     );
     growth_shell(actor_role, &user, "Vuuut Explore", "explore", flash_banner(&q), body)
 }
 
-pub(crate) async fn growth_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn growth_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -569,7 +629,11 @@ pub(crate) async fn recommendation_new(
         return r;
     }
     let Some(url) = recommendation_url(&form.url) else {
-        return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "Enter the full address of the site to recommend.");
+        return crate::tools::tool_flash(
+            "/vuuut/sharing/recommendations/",
+            "error",
+            "Enter the full address of the site to recommend.",
+        );
     };
     // `url` is unique in Ghost — recommending the same site twice says nothing
     // the first one did not.
@@ -579,7 +643,11 @@ pub(crate) async fn recommendation_new(
         .await
         .unwrap_or(0);
     if taken > 0 {
-        return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "That site is already recommended.");
+        return crate::tools::tool_flash(
+            "/vuuut/sharing/recommendations/",
+            "error",
+            "That site is already recommended.",
+        );
     }
     // Read the site's own name, description, social image and favicon before
     // saving, the way Ghost's add dialog does. Without these the member-facing
@@ -615,7 +683,9 @@ pub(crate) async fn recommendation_new(
             vuuut_api::mentions::announce_recommendation(&state, url.clone());
             crate::tools::tool_flash("/vuuut/sharing/recommendations/", "ok", "Recommendation added.")
         }
-        Err(e) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", &format!("Could not add it: {e}")),
+        Err(e) => {
+            crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", &format!("Could not add it: {e}"))
+        }
     }
 }
 
@@ -632,16 +702,19 @@ pub(crate) async fn recommendation_save(
     // and the subscribe flag — so a field the submitted form did not include
     // keeps its stored value rather than being blanked.
     // Booleans are 0/1 integers; `Any` does not decode one as a `bool`.
-    let existing: Option<(String, String, Option<String>, i64)> = sqlx::query_as(
-        "SELECT url, title, description, one_click_subscribe FROM recommendations WHERE id = ?",
-    )
-    .bind(&id)
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten();
+    let existing: Option<(String, String, Option<String>, i64)> =
+        sqlx::query_as("SELECT url, title, description, one_click_subscribe FROM recommendations WHERE id = ?")
+            .bind(&id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
     let Some((old_url, old_title, old_desc, old_oc)) = existing else {
-        return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "That recommendation no longer exists.");
+        return crate::tools::tool_flash(
+            "/vuuut/sharing/recommendations/",
+            "error",
+            "That recommendation no longer exists.",
+        );
     };
 
     let url = if form.url.trim().is_empty() {
@@ -649,14 +722,16 @@ pub(crate) async fn recommendation_save(
     } else {
         match recommendation_url(&form.url) {
             Some(u) => u,
-            None => return crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", "That does not look like a site address."),
+            None => {
+                return crate::tools::tool_flash(
+                    "/vuuut/sharing/recommendations/",
+                    "error",
+                    "That does not look like a site address.",
+                )
+            }
         }
     };
-    let title = if form.title.trim().is_empty() {
-        old_title
-    } else {
-        recommendation_title(&form.title, &url)
-    };
+    let title = if form.title.trim().is_empty() { old_title } else { recommendation_title(&form.title, &url) };
     // Only the form that carries the description may change it.
     let description = if form.description.trim().is_empty() && form.one_click_subscribe.is_empty() {
         old_desc.unwrap_or_default()
@@ -682,7 +757,9 @@ pub(crate) async fn recommendation_save(
     .await;
     match res {
         Ok(_) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "ok", "Recommendation saved."),
-        Err(e) => crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", &format!("Could not save it: {e}")),
+        Err(e) => {
+            crate::tools::tool_flash("/vuuut/sharing/recommendations/", "error", &format!("Could not save it: {e}"))
+        }
     }
 }
 
@@ -694,18 +771,14 @@ pub(crate) async fn recommendation_delete(
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let _ = sqlx::query("DELETE FROM recommendations WHERE id = ?")
-        .bind(&id)
-        .execute(&state.db)
-        .await;
+    let _ = sqlx::query("DELETE FROM recommendations WHERE id = ?").bind(&id).execute(&state.db).await;
     crate::tools::tool_flash("/vuuut/sharing/recommendations/", "ok", "Recommendation removed.")
 }
 
 // --- offers -----------------------------------------------------------------
 
 pub(crate) fn offer_flash(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String =
-        form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/memberships/offers/{id}/?{encoded}")).into_response()
 }
 
@@ -724,13 +797,12 @@ pub(crate) async fn offer_new(State(state): State<AppState>, headers: HeaderMap)
         return r;
     }
     // An offer discounts a tier, so there has to be a paid one to discount.
-    let tier: Option<String> = sqlx::query_scalar(
-        "SELECT id FROM products WHERE type = 'paid' AND active = 1 ORDER BY created_at LIMIT 1",
-    )
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten();
+    let tier: Option<String> =
+        sqlx::query_scalar("SELECT id FROM products WHERE type = 'paid' AND active = 1 ORDER BY created_at LIMIT 1")
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
     let Some(tier) = tier else {
         return crate::tools::tool_flash(
             "/vuuut/memberships/offers/",
@@ -782,12 +854,11 @@ pub(crate) async fn offer_edit_page(
     // would describe something different from what they are being charged.
     let locked = redemptions > 0;
 
-    let tiers: Vec<(String, String)> = sqlx::query_as::<_, (String, String)>(
-        "SELECT id, name FROM products WHERE type = 'paid' ORDER BY created_at",
-    )
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let tiers: Vec<(String, String)> =
+        sqlx::query_as::<_, (String, String)>("SELECT id, name FROM products WHERE type = 'paid' ORDER BY created_at")
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
     let tier_opts: String = tiers
         .iter()
         .map(|(tid, name)| {
@@ -990,7 +1061,11 @@ pub(crate) async fn offer_save(
     }
 
     let one_of = |v: &str, allowed: &[&str], fallback: &str| {
-        if allowed.contains(&v) { v.to_string() } else { fallback.to_string() }
+        if allowed.contains(&v) {
+            v.to_string()
+        } else {
+            fallback.to_string()
+        }
     };
     input.product_id = form.product_id.trim().to_string();
     input.interval = one_of(form.interval.trim(), &["month", "year"], "month");
@@ -1001,14 +1076,13 @@ pub(crate) async fn offer_save(
 
     // The tier has to exist and be paid — the select is built from that list,
     // but the form is a POST like any other.
-    let tier: Option<(String, Option<String>)> = sqlx::query_as(
-        "SELECT id, currency FROM products WHERE id = ? AND type = 'paid' LIMIT 1",
-    )
-    .bind(&input.product_id)
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten();
+    let tier: Option<(String, Option<String>)> =
+        sqlx::query_as("SELECT id, currency FROM products WHERE id = ? AND type = 'paid' LIMIT 1")
+            .bind(&input.product_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
     let Some((_, tier_currency)) = tier else {
         return offer_flash(&id, "error", "Choose a paid tier for this offer.");
     };
@@ -1017,12 +1091,8 @@ pub(crate) async fn offer_save(
         "percent" if !(1..=100).contains(&amount) => {
             return offer_flash(&id, "error", "A percentage discount must be between 1 and 100.")
         }
-        "trial" if amount < 1 => {
-            return offer_flash(&id, "error", "A free trial needs at least one day.")
-        }
-        "fixed" if amount < 1 => {
-            return offer_flash(&id, "error", "An amount discount must be more than zero.")
-        }
+        "trial" if amount < 1 => return offer_flash(&id, "error", "A free trial needs at least one day."),
+        "fixed" if amount < 1 => return offer_flash(&id, "error", "An amount discount must be more than zero."),
         _ => {}
     }
     if input.discount_type == "repeating" && input.duration_in_months.is_none() {
@@ -1062,14 +1132,8 @@ pub(crate) async fn offer_save(
         } else {
             vuuut_payments::Discount::Percent(input.discount_amount)
         };
-        match vuuut_payments::create_coupon(
-            &cfg,
-            &input.name,
-            discount,
-            &input.duration,
-            input.duration_in_months,
-        )
-        .await
+        match vuuut_payments::create_coupon(&cfg, &input.name, discount, &input.duration, input.duration_in_months)
+            .await
         {
             Ok(coupon) => input.stripe_coupon_id = Some(coupon),
             Err(e) => return offer_flash(&id, "error", &format!("Stripe: {}", e.message())),
@@ -1126,8 +1190,7 @@ pub(crate) async fn offer_set_status(
     let active = form.active == "1";
     // An offer with no coupon has never had its terms saved, so there is
     // nothing for a redeemer to actually get.
-    if active && offer.discount_type.as_deref() != Some("trial") && offer.stripe_coupon_id.is_none()
-    {
+    if active && offer.discount_type.as_deref() != Some("trial") && offer.stripe_coupon_id.is_none() {
         return offer_flash(&id, "error", "Save the discount first — this offer has no Stripe coupon yet.");
     }
     match repos::offers::set_active(&state.db, &id, active).await {

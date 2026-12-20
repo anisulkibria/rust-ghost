@@ -10,8 +10,8 @@
 //! values and resolves them at render time. `vuuut_mail::newsletter` holds
 //! that resolution logic, so it must see the raw value.
 
-use vuuut_core::Result;
 use crate::Db;
+use vuuut_core::Result;
 
 use super::dberr;
 
@@ -152,13 +152,11 @@ pub async fn list(pool: &Db) -> Result<Vec<Newsletter>> {
 }
 
 pub async fn find_by_id(pool: &Db, id: &str) -> Result<Option<Newsletter>> {
-    sqlx::query_as::<_, Newsletter>(&format!(
-        "SELECT {NEWSLETTER_COLS} FROM newsletters WHERE id = ?"
-    ))
-    .bind(id)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)
+    sqlx::query_as::<_, Newsletter>(&format!("SELECT {NEWSLETTER_COLS} FROM newsletters WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)
 }
 
 /// The newsletter a post goes out on when it does not name one: the first
@@ -330,9 +328,7 @@ pub async fn create(pool: &Db, name: &str) -> Result<Newsletter> {
     .await
     .map_err(dberr)?;
 
-    find_by_id(pool, &id)
-        .await?
-        .ok_or_else(|| vuuut_core::VuuutError::Db("newsletter vanished after insert".into()))
+    find_by_id(pool, &id).await?.ok_or_else(|| vuuut_core::VuuutError::Db("newsletter vanished after insert".into()))
 }
 
 async fn slug_taken(pool: &Db, slug: &str) -> bool {
@@ -345,16 +341,8 @@ async fn slug_taken(pool: &Db, slug: &str) -> bool {
 }
 
 fn slugify(s: &str) -> String {
-    let slug: String = s
-        .to_lowercase()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
-    let slug = slug
-        .split('-')
-        .filter(|p| !p.is_empty())
-        .collect::<Vec<_>>()
-        .join("-");
+    let slug: String = s.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let slug = slug.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
     if slug.is_empty() {
         "newsletter".to_string()
     } else {
@@ -528,11 +516,7 @@ pub async fn programme(pool: &Db, since: &str) -> Result<Counts> {
 /// value among fifteen integers, and `MAX` over an empty table comes back as
 /// NULL, which would make the whole struct fail to decode.
 pub async fn last_sent(pool: &Db) -> Option<String> {
-    sqlx::query_scalar::<_, Option<String>>("SELECT MAX(created_at) FROM emails")
-        .fetch_one(pool)
-        .await
-        .ok()
-        .flatten()
+    sqlx::query_scalar::<_, Option<String>>("SELECT MAX(created_at) FROM emails").fetch_one(pool).await.ok().flatten()
 }
 
 /// One edition: a post that was emailed, and what became of it.
@@ -664,10 +648,7 @@ mod tests {
             "title_alignment",
             "body_font_category",
         ] {
-            assert!(
-                NEWSLETTER_COLS.contains(col),
-                "{col} missing from NEWSLETTER_COLS — it would read as a default"
-            );
+            assert!(NEWSLETTER_COLS.contains(col), "{col} missing from NEWSLETTER_COLS — it would read as a default");
         }
     }
 }

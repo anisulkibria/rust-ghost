@@ -70,18 +70,32 @@ pub fn clean_url(raw: &str) -> Option<String> {
         return Some(String::new());
     }
     let lower = v.to_ascii_lowercase();
-    let ok = (lower.starts_with("https://") || lower.starts_with("http://")) && v.len() <= 500 && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'));
+    let ok = (lower.starts_with("https://") || lower.starts_with("http://"))
+        && v.len() <= 500
+        && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'));
     ok.then(|| v.to_string())
 }
 
 pub fn clean_email(v: &str) -> String {
     let v = v.trim().to_lowercase();
-    let ok = v.len() <= 190 && v.split_once('@').is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.starts_with('.') && !b.ends_with('.')) && !v.contains([' ', '<', '>', '"']);
-    if ok { v } else { String::new() }
+    let ok = v.len() <= 190
+        && v.split_once('@')
+            .is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.starts_with('.') && !b.ends_with('.'))
+        && !v.contains([' ', '<', '>', '"']);
+    if ok {
+        v
+    } else {
+        String::new()
+    }
 }
 
 fn clean_phone(v: &str) -> String {
-    line(v, 40).chars().filter(|c| c.is_ascii_digit() || " +-().#ext".contains(*c)).collect::<String>().trim().to_string()
+    line(v, 40)
+        .chars()
+        .filter(|c| c.is_ascii_digit() || " +-().#ext".contains(*c))
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 /// `jane-doe` from "Jane Doe".
@@ -121,7 +135,11 @@ impl PersonInput {
         let website = clean_url(get("website")).ok_or("The website must be an https:// address.")?;
         let mut links = Vec::new();
         for l in get("links").lines().map(str::trim).filter(|l| !l.is_empty()).take(MAX_LINKS) {
-            links.push(clean_url(l).filter(|u| !u.is_empty()).ok_or_else(|| format!("“{}” is not an https:// link.", line(l, 40)))?);
+            links.push(
+                clean_url(l)
+                    .filter(|u| !u.is_empty())
+                    .ok_or_else(|| format!("“{}” is not an https:// link.", line(l, 40)))?,
+            );
         }
         let photo_raw = get("photo").trim();
         let photo = clean_photo(photo_raw);
@@ -154,7 +172,15 @@ pub fn initials(name: &str) -> String {
 
 /// A link's label: the site it points at ("LinkedIn", "github.com").
 pub fn link_label(url: &str) -> String {
-    let host = url.split("://").nth(1).unwrap_or(url).split('/').next().unwrap_or("").trim_start_matches("www.").to_lowercase();
+    let host = url
+        .split("://")
+        .nth(1)
+        .unwrap_or(url)
+        .split('/')
+        .next()
+        .unwrap_or("")
+        .trim_start_matches("www.")
+        .to_lowercase();
     let known = [
         ("linkedin.com", "LinkedIn"),
         ("x.com", "X"),
@@ -170,7 +196,11 @@ pub fn link_label(url: &str) -> String {
         ("behance.net", "Behance"),
         ("threads.net", "Threads"),
     ];
-    known.iter().find(|(h, _)| host == *h || host.ends_with(&format!(".{h}"))).map(|(_, l)| l.to_string()).unwrap_or(host)
+    known
+        .iter()
+        .find(|(h, _)| host == *h || host.ends_with(&format!(".{h}")))
+        .map(|(_, l)| l.to_string())
+        .unwrap_or(host)
 }
 
 /// One person, as themes see them (`{{#get "people"}}`).
@@ -194,7 +224,13 @@ pub struct View {
 /// the site, and a theme should not be able to undo that. Apps that publish
 /// contact details (an agent's page) still do, through their own resources.
 pub fn person_json(v: &View) -> Value {
-    let bio_html: String = v.bio.split("\n\n").map(str::trim).filter(|p| !p.is_empty()).map(|p| format!("<p>{}</p>", crate::sliders::esc(p).replace('\n', "<br>"))).collect();
+    let bio_html: String = v
+        .bio
+        .split("\n\n")
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(|p| format!("<p>{}</p>", crate::sliders::esc(p).replace('\n', "<br>")))
+        .collect();
     json!({
         "id": v.id,
         "slug": v.slug,
@@ -221,7 +257,14 @@ mod tests {
 
     #[test]
     fn input_is_cleaned() {
-        let p = PersonInput::from_form(&form(&[("name", "  Dr Ana\u{7} Marsh "), ("email", "ANA@Example.com"), ("links", "https://linkedin.com/in/ana\n\nhttps://x.com/ana"), ("phone", "+1 (503) 555-0148<b>"), ("status", "weird")])).unwrap();
+        let p = PersonInput::from_form(&form(&[
+            ("name", "  Dr Ana\u{7} Marsh "),
+            ("email", "ANA@Example.com"),
+            ("links", "https://linkedin.com/in/ana\n\nhttps://x.com/ana"),
+            ("phone", "+1 (503) 555-0148<b>"),
+            ("status", "weird"),
+        ]))
+        .unwrap();
         assert_eq!(p.name, "Dr Ana  Marsh");
         assert_eq!(p.slug, "dr-ana-marsh");
         assert_eq!(p.email, "ana@example.com");

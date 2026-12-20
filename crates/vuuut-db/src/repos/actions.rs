@@ -6,8 +6,8 @@
 //! nobody opens the History screen on still keeps to its own rule.
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use vuuut_core::{dates, ids, Result};
 use crate::Db;
+use vuuut_core::{dates, ids, Result};
 
 /// How many days of history to keep; `0` keeps everything.
 pub const RETENTION_SETTING: &str = "history_retention_days";
@@ -20,13 +20,7 @@ pub const RETENTION_DAYS: &[i64] = &[0, 30, 90, 180, 365, 730];
 /// Unix seconds of the last prune this process ran.
 static LAST_PRUNE: AtomicI64 = AtomicI64::new(0);
 
-pub async fn record(
-    pool: &Db,
-    resource_type: &str,
-    resource_id: &str,
-    actor_id: &str,
-    event: &str,
-) -> Result<()> {
+pub async fn record(pool: &Db, resource_type: &str, resource_id: &str, actor_id: &str, event: &str) -> Result<()> {
     let now = dates::now_db();
     let context = serde_json::json!({}).to_string();
     sqlx::query("INSERT INTO actions (id, resource_id, resource_type, actor_id, actor_type, event, context, created_at) VALUES (?, ?, ?, ?, 'user', ?, ?, ?)")

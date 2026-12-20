@@ -33,7 +33,18 @@ pub const KEY_FRAME: &str = "maintenance_frame";
 pub const KEY_RETRY_HOURS: &str = "maintenance_retry_hours";
 pub const KEY_TITLE: &str = "maintenance_title";
 
-pub const KEYS: &[&str] = &[KEY_MODE, KEY_DESIGN, KEY_ENDS_AT, KEY_AUTO_OFF, KEY_PREVIEW_KEY, KEY_ALLOW_PATHS, KEY_ALLOW_IPS, KEY_FRAME, KEY_RETRY_HOURS, KEY_TITLE];
+pub const KEYS: &[&str] = &[
+    KEY_MODE,
+    KEY_DESIGN,
+    KEY_ENDS_AT,
+    KEY_AUTO_OFF,
+    KEY_PREVIEW_KEY,
+    KEY_ALLOW_PATHS,
+    KEY_ALLOW_IPS,
+    KEY_FRAME,
+    KEY_RETRY_HOURS,
+    KEY_TITLE,
+];
 
 /// The builder template kind of a maintenance or coming-soon page.
 pub const TEMPLATE_KIND: &str = "maintenance";
@@ -143,7 +154,11 @@ pub fn clean_time(s: &str) -> Option<String> {
 pub fn clean_path(s: &str) -> Option<String> {
     let t = s.trim();
     let t = t.split(['?', '#']).next().unwrap_or("");
-    if !t.starts_with('/') || t.len() > 200 || t.contains("..") || t.chars().any(|c| c.is_whitespace() || c.is_control() || c == '<' || c == '>' || c == '"') {
+    if !t.starts_with('/')
+        || t.len() > 200
+        || t.contains("..")
+        || t.chars().any(|c| c.is_whitespace() || c.is_control() || c == '<' || c == '>' || c == '"')
+    {
         return None;
     }
     if t.contains('*') && (!t.ends_with('*') || t.matches('*').count() > 1) {
@@ -195,7 +210,11 @@ impl Settings {
 
     /// The mode in force at `now`.
     pub fn effective(&self, now: chrono::DateTime<chrono::Utc>) -> Mode {
-        if self.expired(now) { Mode::Off } else { self.mode }
+        if self.expired(now) {
+            Mode::Off
+        } else {
+            self.mode
+        }
     }
 
     /// Whether `path` stays open while a mode is on.
@@ -273,7 +292,9 @@ pub fn has_countdown(layout: &Value) -> bool {
     let mut found = false;
     let mut copy = layout.clone();
     walk(&mut copy, &mut |w| {
-        if w.get("t").and_then(Value::as_str) == Some("countdown") && w["s"].get("mode").and_then(Value::as_str) != Some("evergreen") {
+        if w.get("t").and_then(Value::as_str) == Some("countdown")
+            && w["s"].get("mode").and_then(Value::as_str) != Some("evergreen")
+        {
             found = true;
         }
     });
@@ -298,19 +319,74 @@ pub struct Premade {
 
 macro_rules! premade {
     ($key:literal, $name:literal, $mode:expr, $blurb:literal, $swatch:expr) => {
-        Premade { key: $key, name: $name, made_for: $mode, blurb: $blurb, swatch: $swatch, json: include_str!(concat!("../assets/maintenance/", $key, ".json")) }
+        Premade {
+            key: $key,
+            name: $name,
+            made_for: $mode,
+            blurb: $blurb,
+            swatch: $swatch,
+            json: include_str!(concat!("../assets/maintenance/", $key, ".json")),
+        }
     };
 }
 
 pub const PREMADE: &[Premade] = &[
-    premade!("aurora", "Aurora", Mode::ComingSoon, "Northern lights over deep night, a glass countdown and a signup.", ["#0b1026", "#7c5cff", "#2de2c4"]),
-    premade!("broadsheet", "Broadsheet", Mode::ComingSoon, "An editorial front page: big serif headline, what to expect, a quiet countdown.", ["#f3ede3", "#1d1a16", "#b4432c"]),
-    premade!("horizon", "Horizon", Mode::ComingSoon, "A full-bleed landscape at first light, white type and a signup.", ["#1b2a3a", "#f2c48d", "#ffffff"]),
-    premade!("voltage", "Voltage", Mode::ComingSoon, "A launch page in black and electric lime, with typing headline and ticker.", ["#0a0a0a", "#c6ff3d", "#f5f5f5"]),
-    premade!("greenhouse", "Greenhouse", Mode::Maintenance, "A calm card on sage: what is being done, how far along, when it is back.", ["#e9efe7", "#2f5d50", "#ffffff"]),
-    premade!("blueprint", "Blueprint", Mode::Maintenance, "A technical status board on drafting blue, with each job's progress.", ["#0e3a66", "#8fd3ff", "#ffffff"]),
-    premade!("swiss", "Swiss", Mode::Maintenance, "White space, one red dot and a precise return time.", ["#ffffff", "#111111", "#e30613"]),
-    premade!("nightshift", "Night shift", Mode::Maintenance, "Stars over the mountains: back before sunrise.", ["#090d1a", "#f6c667", "#c9d3ff"]),
+    premade!(
+        "aurora",
+        "Aurora",
+        Mode::ComingSoon,
+        "Northern lights over deep night, a glass countdown and a signup.",
+        ["#0b1026", "#7c5cff", "#2de2c4"]
+    ),
+    premade!(
+        "broadsheet",
+        "Broadsheet",
+        Mode::ComingSoon,
+        "An editorial front page: big serif headline, what to expect, a quiet countdown.",
+        ["#f3ede3", "#1d1a16", "#b4432c"]
+    ),
+    premade!(
+        "horizon",
+        "Horizon",
+        Mode::ComingSoon,
+        "A full-bleed landscape at first light, white type and a signup.",
+        ["#1b2a3a", "#f2c48d", "#ffffff"]
+    ),
+    premade!(
+        "voltage",
+        "Voltage",
+        Mode::ComingSoon,
+        "A launch page in black and electric lime, with typing headline and ticker.",
+        ["#0a0a0a", "#c6ff3d", "#f5f5f5"]
+    ),
+    premade!(
+        "greenhouse",
+        "Greenhouse",
+        Mode::Maintenance,
+        "A calm card on sage: what is being done, how far along, when it is back.",
+        ["#e9efe7", "#2f5d50", "#ffffff"]
+    ),
+    premade!(
+        "blueprint",
+        "Blueprint",
+        Mode::Maintenance,
+        "A technical status board on drafting blue, with each job's progress.",
+        ["#0e3a66", "#8fd3ff", "#ffffff"]
+    ),
+    premade!(
+        "swiss",
+        "Swiss",
+        Mode::Maintenance,
+        "White space, one red dot and a precise return time.",
+        ["#ffffff", "#111111", "#e30613"]
+    ),
+    premade!(
+        "nightshift",
+        "Night shift",
+        Mode::Maintenance,
+        "Stars over the mountains: back before sunrise.",
+        ["#090d1a", "#f6c667", "#c9d3ff"]
+    ),
 ];
 
 pub fn premade(key: &str) -> Option<&'static Premade> {
@@ -343,7 +419,11 @@ mod tests {
         assert_eq!(s.effective(before), Mode::Maintenance);
         assert_eq!(s.effective(after), Mode::Off);
         let stays = with(&[(KEY_MODE, "maintenance"), (KEY_ENDS_AT, "2026-12-05T14:00")]);
-        assert_eq!(stays.effective(after), Mode::Maintenance, "without auto-off the end time is only for the countdown");
+        assert_eq!(
+            stays.effective(after),
+            Mode::Maintenance,
+            "without auto-off the end time is only for the countdown"
+        );
     }
 
     #[test]

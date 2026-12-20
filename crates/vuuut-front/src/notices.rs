@@ -29,8 +29,8 @@ use axum::{
 };
 use serde_json::json;
 use std::collections::HashMap;
-use vuuut_api::AppState;
 use std::sync::Arc;
+use vuuut_api::AppState;
 use vuuut_core::notices::{self as rules, Board, Filters};
 use vuuut_db::repos::notices as repo;
 
@@ -50,7 +50,19 @@ fn css_version() -> &'static str {
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/notice-boards/assets/{v}/notices.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/notices.css")).into_response() }))
+        .route(
+            "/notice-boards/assets/{v}/notices.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/notices.css"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/notice-boards/{board}/", get(board))
         .route("/notice-boards/{board}/rss/", get(rss))
         .route("/notice-boards/{board}/download/{id}/{name}", get(download))
@@ -63,7 +75,8 @@ pub fn router() -> Router<AppState> {
 /// cache, which the entry holds on to so its address is never reused.
 pub async fn boards(state: &AppState) -> Arc<Vec<Board>> {
     type Entry = (u64, Arc<vuuut_db::SettingsCache>, Arc<Vec<Board>>);
-    static CACHE: std::sync::LazyLock<tokio::sync::RwLock<HashMap<usize, Entry>>> = std::sync::LazyLock::new(Default::default);
+    static CACHE: std::sync::LazyLock<tokio::sync::RwLock<HashMap<usize, Entry>>> =
+        std::sync::LazyLock::new(Default::default);
     let site = Arc::as_ptr(&state.settings) as usize;
     let generation = vuuut_db::content::generation();
     if let Some((g, _, list)) = CACHE.read().await.get(&site) {
@@ -78,7 +91,11 @@ pub async fn boards(state: &AppState) -> Arc<Vec<Board>> {
 
 /// Answers each board's public address: `/tenders/x/` is served by
 /// `/notice-boards/{id}/x/`, and `/tenders` gains its slash.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let path = req.uri().path().to_string();
     if !path.starts_with(rules::INTERNAL) && !path.starts_with("/content/") && !path.starts_with("/assets/") {
         let all = boards(&state).await;
@@ -114,7 +131,10 @@ async fn theme_templates(state: &AppState, names: &[&str]) -> Vec<String> {
 }
 
 fn assets() -> String {
-    format!(r#"<link rel="stylesheet" href="{}">"#, vuuut_core::url::base(&format!("{}/assets/{}/notices.css", rules::INTERNAL, css_version())))
+    format!(
+        r#"<link rel="stylesheet" href="{}">"#,
+        vuuut_core::url::base(&format!("{}/assets/{}/notices.css", rules::INTERNAL, css_version()))
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -133,7 +153,10 @@ const DOWNLOAD: &str = r#"<svg class="vn-dl" viewBox="0 0 24 24" aria-hidden="tr
 
 fn file_link(f: &serde_json::Value, big: bool) -> String {
     let s = |k: &str| f[k].as_str().unwrap_or("").to_string();
-    let count = f["downloads"].as_i64().map(|n| format!(" · {n} {}", if n == 1 { "download" } else { "downloads" })).unwrap_or_default();
+    let count = f["downloads"]
+        .as_i64()
+        .map(|n| format!(" · {n} {}", if n == 1 { "download" } else { "downloads" }))
+        .unwrap_or_default();
     format!(
         r#"<a class="vn-file{big}" href="{url}" download title="Download {name}">{icon}<span class="vn-file-text"><span class="vn-file-name">{name}</span><small>{label} · {size}{count}</small></span>{DOWNLOAD}</a>"#,
         big = if big { " vn-file-lg" } else { "" },
@@ -188,18 +211,33 @@ fn meta_line(n: &serde_json::Value) -> String {
     // seen without opening it ("Closes 12 January 2027").
     let caption = n["expires_caption"].as_str().unwrap_or("");
     if !caption.is_empty() && n["archived"].as_bool() != Some(true) {
-        bits.push(format!(r#"<span class="vn-deadline">{} {}</span>"#, esc(caption), esc(n["expires_label"].as_str().unwrap_or(""))));
+        bits.push(format!(
+            r#"<span class="vn-deadline">{} {}</span>"#,
+            esc(caption),
+            esc(n["expires_label"].as_str().unwrap_or(""))
+        ));
     }
-    if bits.is_empty() { String::new() } else { format!(r#"<p class="vn-meta">{}</p>"#, bits.join(r#"<span aria-hidden="true">·</span>"#)) }
+    if bits.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="vn-meta">{}</p>"#, bits.join(r#"<span aria-hidden="true">·</span>"#))
+    }
 }
 
 fn row(n: &serde_json::Value) -> String {
     let s = |k: &str| n[k].as_str().unwrap_or("").to_string();
-    let files: String = n["files"].as_array().map(|fs| fs.iter().map(|f| file_link(f, false)).collect()).unwrap_or_default();
+    let files: String =
+        n["files"].as_array().map(|fs| fs.iter().map(|f| file_link(f, false)).collect()).unwrap_or_default();
     format!(
         r#"<article class="vn-row{urgent}"><time class="vn-date" datetime="{date}"><b>{day}</b><span>{month} {year}</span></time>
 <div class="vn-row-main"><div class="vn-tags">{cat}{badges}</div><h2><a href="{url}">{title}</a></h2>{meta}{summary}{files}</div></article>"#,
-        urgent = if n["urgent"].as_bool() == Some(true) { " is-urgent" } else if n["pinned"].as_bool() == Some(true) { " is-pinned" } else { "" },
+        urgent = if n["urgent"].as_bool() == Some(true) {
+            " is-urgent"
+        } else if n["pinned"].as_bool() == Some(true) {
+            " is-pinned"
+        } else {
+            ""
+        },
         date = esc(&s("date")),
         day = esc(&s("day")),
         month = esc(&s("month")),
@@ -209,8 +247,16 @@ fn row(n: &serde_json::Value) -> String {
         url = esc(&s("url")),
         title = esc(&s("title")),
         meta = meta_line(n),
-        summary = if s("summary").is_empty() { String::new() } else { format!(r#"<p class="vn-summary">{}</p>"#, esc(&s("summary"))) },
-        files = if files.is_empty() { String::new() } else { format!(r#"<div class="vn-files" aria-label="Downloads">{files}</div>"#) },
+        summary = if s("summary").is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p class="vn-summary">{}</p>"#, esc(&s("summary")))
+        },
+        files = if files.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="vn-files" aria-label="Downloads">{files}</div>"#)
+        },
     )
 }
 
@@ -223,7 +269,12 @@ fn public_path(b: &Board, tail: &str) -> String {
     format!("/{}/{}", b.path, tail.trim_start_matches('/'))
 }
 
-async fn board(State(state): State<AppState>, headers: HeaderMap, Path(board_id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn board(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(board_id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let Some(b) = find_board(&state, &board_id).await else {
         return not_found(&state, &headers, &format!("{}/{board_id}/", rules::INTERNAL)).await;
     };
@@ -249,18 +300,41 @@ async fn board(State(state): State<AppState>, headers: HeaderMap, Path(board_id)
     if let Some(o) = board_data.as_object_mut() {
         o.insert("title".into(), json!(b.name));
         o.insert("in_archive".into(), json!(f.archive));
-        o.insert("categories".into(), json!(cats.iter().map(|c| {
-            let mut j = repo::category_json(&b, c, counts.get(&c.id).copied());
-            j["active"] = json!(cat.is_some_and(|x| x.id == c.id));
-            j
-        }).collect::<Vec<_>>()));
+        o.insert(
+            "categories".into(),
+            json!(cats
+                .iter()
+                .map(|c| {
+                    let mut j = repo::category_json(&b, c, counts.get(&c.id).copied());
+                    j["active"] = json!(cat.is_some_and(|x| x.id == c.id));
+                    j
+                })
+                .collect::<Vec<_>>()),
+        );
         o.insert("years".into(), json!(years));
-        o.insert("types".into(), json!(rules::FAMILIES.iter().map(|(k, l)| json!({"key": k, "label": l})).collect::<Vec<_>>()));
+        o.insert(
+            "types".into(),
+            json!(rules::FAMILIES.iter().map(|(k, l)| json!({"key": k, "label": l})).collect::<Vec<_>>()),
+        );
         o.insert("filters".into(), json!({ "q": f.q, "category": f.category, "year": f.year, "type": f.kind, "archive": f.archive, "narrowed": f.narrowed() }));
-        o.insert("category".into(), cat.map(|c| repo::category_json(&b, c, counts.get(&c.id).copied())).unwrap_or(serde_json::Value::Null));
+        o.insert(
+            "category".into(),
+            cat.map(|c| repo::category_json(&b, c, counts.get(&c.id).copied())).unwrap_or(serde_json::Value::Null),
+        );
         o.insert("total".into(), json!(total));
         o.insert("pagination".into(), json!({ "page": f.page, "pages": pages, "prev": if f.page > 1 { json!(page_url(f.page - 1)) } else { json!(null) }, "next": if f.page < pages { json!(page_url(f.page + 1)) } else { json!(null) } }));
-        o.insert("boards".into(), json!(all_boards.iter().filter(|x| x.visible).map(|x| { let mut j = repo::board_json(x, None); j["active"] = json!(x.id == b.id); j }).collect::<Vec<_>>()));
+        o.insert(
+            "boards".into(),
+            json!(all_boards
+                .iter()
+                .filter(|x| x.visible)
+                .map(|x| {
+                    let mut j = repo::board_json(x, None);
+                    j["active"] = json!(x.id == b.id);
+                    j
+                })
+                .collect::<Vec<_>>()),
+        );
     }
     let title = cat.map(|c| format!("{} — {}", c.name, b.name)).unwrap_or_else(|| b.name.clone());
     let key_template = format!("notices/{}", b.key());
@@ -269,34 +343,62 @@ async fn board(State(state): State<AppState>, headers: HeaderMap, Path(board_id)
         let mut data = serde_json::Map::new();
         data.insert("notice_board".into(), board_data);
         data.insert("notices".into(), json!(notices));
-        return render_virtual_page_as(&state, &headers, &here_path, &title, &b.intro, String::new(), None, false, &templates[..1], data, &["notices"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &here_path,
+            &title,
+            &b.intro,
+            String::new(),
+            None,
+            false,
+            &templates[..1],
+            data,
+            &["notices"],
+        )
+        .await;
     }
 
     // the board, drawn here
-    let opt = |v: &str, l: &str, cur: &str| format!(r#"<option value="{}"{}>{}</option>"#, esc(v), if v == cur { " selected" } else { "" }, esc(l));
-    let cat_opts: String = std::iter::once(opt("", "All categories", &f.category)).chain(cats.iter().map(|c| opt(&c.slug, &c.name, &f.category))).collect();
-    let year_opts: String = std::iter::once(opt("", "Any year", &f.year)).chain(years.iter().map(|y| opt(y, y, &f.year))).collect();
-    let type_opts: String = std::iter::once(opt("", "Any notice", &f.kind)).chain(std::iter::once(opt("any", "With downloads", &f.kind))).chain(rules::FAMILIES.iter().map(|(k, l)| opt(k, l, &f.kind))).collect();
+    let opt = |v: &str, l: &str, cur: &str| {
+        format!(r#"<option value="{}"{}>{}</option>"#, esc(v), if v == cur { " selected" } else { "" }, esc(l))
+    };
+    let cat_opts: String = std::iter::once(opt("", "All categories", &f.category))
+        .chain(cats.iter().map(|c| opt(&c.slug, &c.name, &f.category)))
+        .collect();
+    let year_opts: String =
+        std::iter::once(opt("", "Any year", &f.year)).chain(years.iter().map(|y| opt(y, y, &f.year))).collect();
+    let type_opts: String = std::iter::once(opt("", "Any notice", &f.kind))
+        .chain(std::iter::once(opt("any", "With downloads", &f.kind)))
+        .chain(rules::FAMILIES.iter().map(|(k, l)| opt(k, l, &f.kind)))
+        .collect();
     let chips: String = if cats.is_empty() {
         String::new()
     } else {
-        std::iter::once(format!(r#"<a class="vn-chip{}" href="{}">All</a>"#, if cat.is_none() { " on" } else { "" }, esc(&format!("{here}{}", Filters { category: String::new(), page: 1, ..f.clone() }.query(1)))))
-            .chain(cats.iter().map(|c| {
-                let on = cat.is_some_and(|x| x.id == c.id);
-                format!(
-                    r#"<a class="vn-chip vn-t-{tint}{on}" href="{href}">{name}<span>{n}</span></a>"#,
-                    tint = esc(&c.tint),
-                    on = if on { " on" } else { "" },
-                    href = esc(&format!("{here}{}", Filters { category: c.slug.clone(), page: 1, ..f.clone() }.query(1))),
-                    name = esc(&c.name),
-                    n = counts.get(&c.id).copied().unwrap_or(0),
-                )
-            }))
-            .collect()
+        std::iter::once(format!(
+            r#"<a class="vn-chip{}" href="{}">All</a>"#,
+            if cat.is_none() { " on" } else { "" },
+            esc(&format!("{here}{}", Filters { category: String::new(), page: 1, ..f.clone() }.query(1)))
+        ))
+        .chain(cats.iter().map(|c| {
+            let on = cat.is_some_and(|x| x.id == c.id);
+            format!(
+                r#"<a class="vn-chip vn-t-{tint}{on}" href="{href}">{name}<span>{n}</span></a>"#,
+                tint = esc(&c.tint),
+                on = if on { " on" } else { "" },
+                href = esc(&format!("{here}{}", Filters { category: c.slug.clone(), page: 1, ..f.clone() }.query(1))),
+                name = esc(&c.name),
+                n = counts.get(&c.id).copied().unwrap_or(0),
+            )
+        }))
+        .collect()
     };
     let rows: String = notices.iter().map(row).collect();
     let empty = if f.narrowed() {
-        format!(r#"<div class="vn-empty"><p>No notices match.</p><a class="vn-btn vn-btn-ghost" href="{}">Clear the filters</a></div>"#, esc(&format!("{here}{}", if f.archive { "?archive=1" } else { "" })))
+        format!(
+            r#"<div class="vn-empty"><p>No notices match.</p><a class="vn-btn vn-btn-ghost" href="{}">Clear the filters</a></div>"#,
+            esc(&format!("{here}{}", if f.archive { "?archive=1" } else { "" }))
+        )
     } else if f.archive {
         r#"<div class="vn-empty"><p>The archive is empty.</p></div>"#.to_string()
     } else {
@@ -305,10 +407,24 @@ async fn board(State(state): State<AppState>, headers: HeaderMap, Path(board_id)
     let pager = if pages > 1 {
         format!(
             r#"<nav class="vn-pager" aria-label="Pages">{}<span>Page {} of {}</span>{}</nav>"#,
-            if f.page > 1 { format!(r#"<a class="vn-btn vn-btn-ghost" rel="prev" href="{}">← Newer</a>"#, esc(&page_url(f.page - 1))) } else { "<span></span>".into() },
+            if f.page > 1 {
+                format!(
+                    r#"<a class="vn-btn vn-btn-ghost" rel="prev" href="{}">← Newer</a>"#,
+                    esc(&page_url(f.page - 1))
+                )
+            } else {
+                "<span></span>".into()
+            },
             f.page,
             pages,
-            if f.page < pages { format!(r#"<a class="vn-btn vn-btn-ghost" rel="next" href="{}">Older →</a>"#, esc(&page_url(f.page + 1))) } else { "<span></span>".into() },
+            if f.page < pages {
+                format!(
+                    r#"<a class="vn-btn vn-btn-ghost" rel="next" href="{}">Older →</a>"#,
+                    esc(&page_url(f.page + 1))
+                )
+            } else {
+                "<span></span>".into()
+            },
         )
     } else {
         String::new()
@@ -318,7 +434,15 @@ async fn board(State(state): State<AppState>, headers: HeaderMap, Path(board_id)
     let board_tabs = if others.len() > 1 {
         format!(
             r#"<nav class="vn-boards" aria-label="Boards">{}</nav>"#,
-            others.iter().map(|x| format!(r#"<a href="{}"{}>{}</a>"#, esc(&x.link("")), if x.id == b.id { r#" class="on" aria-current="page""# } else { "" }, esc(&x.name))).collect::<String>()
+            others
+                .iter()
+                .map(|x| format!(
+                    r#"<a href="{}"{}>{}</a>"#,
+                    esc(&x.link("")),
+                    if x.id == b.id { r#" class="on" aria-current="page""# } else { "" },
+                    esc(&x.name)
+                ))
+                .collect::<String>()
         )
     } else {
         String::new()
@@ -336,7 +460,11 @@ async fn board(State(state): State<AppState>, headers: HeaderMap, Path(board_id)
         title = esc(&cat.map(|c| c.name.clone()).unwrap_or_else(|| b.name.clone())),
         intro = {
             let t = cat.map(|c| c.description.clone()).filter(|d| !d.is_empty()).unwrap_or_else(|| b.intro.clone());
-            if t.is_empty() { String::new() } else { format!(r#"<p class="vn-intro">{}</p>"#, esc(&t)) }
+            if t.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<p class="vn-intro">{}</p>"#, esc(&t))
+            }
         },
         rss = esc(&b.link("rss/")),
         here = esc(&here),
@@ -353,14 +481,31 @@ async fn board(State(state): State<AppState>, headers: HeaderMap, Path(board_id)
         },
         rows = if rows.is_empty() { empty } else { rows },
     );
-    render_virtual_page_as(&state, &headers, &here_path, &title, &b.intro, main, None, false, &[], serde_json::Map::new(), &["notices"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &here_path,
+        &title,
+        &b.intro,
+        main,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["notices"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
 // one notice
 // ---------------------------------------------------------------------------
 
-async fn notice_page(State(state): State<AppState>, headers: HeaderMap, Path((board_id, slug)): Path<(String, String)>) -> Response {
+async fn notice_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((board_id, slug)): Path<(String, String)>,
+) -> Response {
     let Some(b) = find_board(&state, &board_id).await else {
         return not_found(&state, &headers, &format!("{}/{board_id}/{slug}/", rules::INTERNAL)).await;
     };
@@ -377,7 +522,13 @@ async fn notice_page(State(state): State<AppState>, headers: HeaderMap, Path((bo
     let related_list: Vec<repo::Notice> = {
         let f = Filters { page: 1, ..Default::default() };
         let more = Board { per_page: 6, ..b.clone() };
-        repo::public_page(&state.db, &more, &f, category.map(|c| c.id.as_str())).await.0.into_iter().filter(|x| x.id != n.id).take(4).collect()
+        repo::public_page(&state.db, &more, &f, category.map(|c| c.id.as_str()))
+            .await
+            .0
+            .into_iter()
+            .filter(|x| x.id != n.id)
+            .take(4)
+            .collect()
     };
     let all_boards = boards(&state).await;
     let related = repo::notices_json(&state.db, &all_boards, &related_list).await;
@@ -390,7 +541,20 @@ async fn notice_page(State(state): State<AppState>, headers: HeaderMap, Path((bo
         data.insert("notice_board".into(), bj);
         data.insert("notice".into(), notice);
         data.insert("related".into(), json!(related));
-        return render_virtual_page_as(&state, &headers, &path, &n.title, &n.summary, String::new(), None, false, &templates[..1], data, &["notices"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &path,
+            &n.title,
+            &n.summary,
+            String::new(),
+            None,
+            false,
+            &templates[..1],
+            data,
+            &["notices"],
+        )
+        .await;
     }
     let st = |k: &str| notice[k].as_str().unwrap_or("").to_string();
     let mut facts = Vec::new();
@@ -407,7 +571,8 @@ async fn notice_page(State(state): State<AppState>, headers: HeaderMap, Path((bo
         facts.push((notice["expires_caption"].as_str().unwrap_or("Valid until"), esc(&st("expires_label"))));
     }
     let facts: String = facts.iter().map(|(l, v)| format!("<div><dt>{l}</dt><dd>{v}</dd></div>")).collect();
-    let file_list: String = notice["files"].as_array().map(|fs| fs.iter().map(|f| file_link(f, true)).collect()).unwrap_or_default();
+    let file_list: String =
+        notice["files"].as_array().map(|fs| fs.iter().map(|f| file_link(f, true)).collect()).unwrap_or_default();
     let main = format!(
         r#"{css}<div class="vn vn-one"><a class="vn-link" href="{back}">← {board}</a>
 <article class="vn-notice{urgent}"><div class="vn-tags">{cat}{badges}</div><h1>{title}</h1>{summary}
@@ -422,24 +587,57 @@ async fn notice_page(State(state): State<AppState>, headers: HeaderMap, Path((bo
         cat = category_chip(&notice),
         badges = badges(&notice),
         title = esc(&n.title),
-        summary = if n.summary.is_empty() { String::new() } else { format!(r#"<p class="vn-lede">{}</p>"#, esc(&n.summary)) },
-        downloads = if file_list.is_empty() { String::new() } else { format!(r#"<section class="vn-downloads"><h2>Downloads <span>{}</span></h2><div class="vn-files-lg">{file_list}</div></section>"#, files.len()) },
+        summary =
+            if n.summary.is_empty() { String::new() } else { format!(r#"<p class="vn-lede">{}</p>"#, esc(&n.summary)) },
+        downloads = if file_list.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<section class="vn-downloads"><h2>Downloads <span>{}</span></h2><div class="vn-files-lg">{file_list}</div></section>"#,
+                files.len()
+            )
+        },
         body = st("body_html"),
-        related = if related.is_empty() { String::new() } else { format!(r#"<section class="vn-related"><h2>More notices</h2><div class="vn-list">{}</div></section>"#, related.iter().map(row).collect::<String>()) },
+        related = if related.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<section class="vn-related"><h2>More notices</h2><div class="vn-list">{}</div></section>"#,
+                related.iter().map(row).collect::<String>()
+            )
+        },
     );
-    render_virtual_page_as(&state, &headers, &path, &n.title, &n.summary, main, None, false, &[], serde_json::Map::new(), &["notices"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &path,
+        &n.title,
+        &n.summary,
+        main,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["notices"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
 // downloads and the feed
 // ---------------------------------------------------------------------------
 
-async fn download(State(state): State<AppState>, headers: HeaderMap, Path((board_id, id, _name)): Path<(String, String, String)>) -> Response {
+async fn download(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((board_id, id, _name)): Path<(String, String, String)>,
+) -> Response {
     let missing = format!("{}/{board_id}/download/{id}/", rules::INTERNAL);
     let Some(b) = find_board(&state, &board_id).await else {
         return not_found(&state, &headers, &missing).await;
     };
-    let Some(file) = (if vuuut_core::ids::is_objectid(&id) { repo::find_file(&state.db, &id).await } else { None }) else {
+    let Some(file) = (if vuuut_core::ids::is_objectid(&id) { repo::find_file(&state.db, &id).await } else { None })
+    else {
         return not_found(&state, &headers, &missing).await;
     };
     // Only a file on a notice of this board that a visitor may see.

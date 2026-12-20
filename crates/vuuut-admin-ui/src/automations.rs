@@ -20,19 +20,16 @@ use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::automations::{self as rules, Action, ActionKind, Status, TriggerScope};
 use vuuut_db::repos::automations as repo;
-use std::collections::HashMap;
 
 use crate::{esc, flash_banner, page_for_role, require_role, svg, Role, SELECT_CARET};
 
 /// The list's view selector, mirroring Ghost's.
-const VIEWS: &[(&str, &str)] = &[
-    ("active", "Active sequences"),
-    ("archived", "Archived sequences"),
-    ("all", "All sequences"),
-];
+const VIEWS: &[(&str, &str)] =
+    &[("active", "Active sequences"), ("archived", "Archived sequences"), ("all", "All sequences")];
 
 // ---------------------------------------------------------------------------
 // the list
@@ -79,10 +76,9 @@ pub(crate) async fn member_section(state: &AppState, view: &str) -> String {
 
     let empty = match view {
         "archived" => ("Nothing archived", "Archiving a sequence takes it off your list without deleting it."),
-        "active" if automation_count(state).await > 0 => (
-            "No active sequences",
-            "Every sequence you have is archived. Switch views to see them.",
-        ),
+        "active" if automation_count(state).await > 0 => {
+            ("No active sequences", "Every sequence you have is archived. Switch views to see them.")
+        }
         _ => ("No member sequences yet", "Sequences you create will show up here."),
     };
     let body = if list.is_empty() {
@@ -138,10 +134,7 @@ async fn row(state: &AppState, a: &repo::AutomationSummary, last_run_at: Option<
         .unwrap_or("Free member signed up");
 
     let last = match last_run_at {
-        Some(at) => format!(
-            "Last started {}",
-            esc(&vuuut_core::dates::short_date_in_zone(at, &timezone))
-        ),
+        Some(at) => format!("Last started {}", esc(&vuuut_core::dates::short_date_in_zone(at, &timezone))),
         None => "Never started".to_string(),
     };
 
@@ -196,10 +189,7 @@ pub async fn automation_create(State(state): State<AppState>, headers: HeaderMap
         return r;
     }
     if automation_count(&state).await >= rules::MAX_AUTOMATIONS {
-        return flash(
-            "error",
-            &format!("You can have at most {} automations.", rules::MAX_AUTOMATIONS),
-        );
+        return flash("error", &format!("You can have at most {} automations.", rules::MAX_AUTOMATIONS));
     }
     let input = repo::AutomationInput {
         name: "New automation",
@@ -236,14 +226,20 @@ pub async fn automation_page(
     };
 
     let ordered = ordered(&automation);
-    let scope = automation
-        .summary
-        .trigger_tier_scope
-        .as_deref()
-        .and_then(TriggerScope::parse)
-        .unwrap_or(TriggerScope::Free);
+    let scope =
+        automation.summary.trigger_tier_scope.as_deref().and_then(TriggerScope::parse).unwrap_or(TriggerScope::Free);
 
-    let chain = format!(r#"{}{}<script src="{}/react.js" defer></script><script src="{}/react-jsx.js" defer></script><script src="{}/react-dom.js" defer></script><script src="{}/koenig-lexical.js" defer></script><script src="{}/koenig-integrations.js" defer></script><script src="{}/automation-editor.js" defer></script>"#,chain_markup(&id,&ordered,&automation),crate::pintura_asset_tags(&crate::pintura_config(&state.settings)),crate::ASSETS,crate::ASSETS,crate::ASSETS,crate::ASSETS,crate::ASSETS,crate::ASSETS);
+    let chain = format!(
+        r#"{}{}<script src="{}/react.js" defer></script><script src="{}/react-jsx.js" defer></script><script src="{}/react-dom.js" defer></script><script src="{}/koenig-lexical.js" defer></script><script src="{}/koenig-integrations.js" defer></script><script src="{}/automation-editor.js" defer></script>"#,
+        chain_markup(&id, &ordered, &automation),
+        crate::pintura_asset_tags(&crate::pintura_config(&state.settings)),
+        crate::ASSETS,
+        crate::ASSETS,
+        crate::ASSETS,
+        crate::ASSETS,
+        crate::ASSETS,
+        crate::ASSETS
+    );
     let runs = runs_panel(&state, &id).await;
     let tiers = tier_checkboxes(&state, &automation).await;
 
@@ -385,11 +381,8 @@ pub async fn automation_page(
 
 /// The automation's actions in running order.
 fn ordered(automation: &repo::Automation) -> Vec<repo::StoredAction> {
-    let as_actions: Vec<Action> = automation
-        .actions
-        .iter()
-        .map(|s| Action { id: s.id.clone(), kind: s.kind.clone() })
-        .collect();
+    let as_actions: Vec<Action> =
+        automation.actions.iter().map(|s| Action { id: s.id.clone(), kind: s.kind.clone() }).collect();
     rules::ordered_actions(&as_actions, &automation.edges)
         .iter()
         .filter_map(|o| automation.actions.iter().find(|s| s.id == o.id).cloned())
@@ -402,12 +395,11 @@ fn ordered(automation: &repo::Automation) -> Vec<repo::StoredAction> {
 /// the author still needs to be able to pick tiers, and an unticked box on a
 /// non-tier scope is simply ignored on save.
 async fn tier_checkboxes(state: &AppState, automation: &repo::Automation) -> String {
-    let tiers: Vec<(String, String)> = sqlx::query_as(
-        "SELECT id, name FROM products WHERE type = 'paid' AND active = 1 ORDER BY name",
-    )
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let tiers: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, name FROM products WHERE type = 'paid' AND active = 1 ORDER BY name")
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
 
     if tiers.is_empty() {
         return format!(
@@ -448,15 +440,13 @@ fn chain_markup(id: &str, ordered: &[repo::StoredAction], automation: &repo::Aut
 <div class="row"><span class="ic tint-green">{bolt}</span>
 <div class="body"><span class="title">Trigger</span><span class="detail">{trigger}</span></div></div>"#,
         bolt = svg("flow"),
-        trigger = esc(
-            automation
-                .summary
-                .trigger_tier_scope
-                .as_deref()
-                .and_then(TriggerScope::parse)
-                .map(TriggerScope::label)
-                .unwrap_or("Free member signed up")
-        ),
+        trigger = esc(automation
+            .summary
+            .trigger_tier_scope
+            .as_deref()
+            .and_then(TriggerScope::parse)
+            .map(TriggerScope::label)
+            .unwrap_or("Free member signed up")),
     ));
 
     for (index, action) in ordered.iter().enumerate() {
@@ -544,11 +534,7 @@ fn step_markup(id: &str, index: usize, total: usize, action: &repo::StoredAction
                     r#"<p class="muted" style="margin:8px 0 0">Sent {sent} · opened {opened}{rate}</p>"#,
                     sent = action.stats.sent,
                     opened = action.stats.opened,
-                    rate = action
-                        .stats
-                        .opened_rate()
-                        .map(|r| format!(" ({r}%)"))
-                        .unwrap_or_default(),
+                    rate = action.stats.opened_rate().map(|r| format!(" ({r}%)")).unwrap_or_default(),
                 )
             } else {
                 String::new()
@@ -689,12 +675,8 @@ pub async fn automation_save(
         return flash("error", "That automation no longer exists.");
     };
 
-    let single = |key: &str| {
-        form.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone()).unwrap_or_default()
-    };
-    let multi = |key: &str| -> Vec<String> {
-        form.iter().filter(|(k, _)| k == key).map(|(_, v)| v.clone()).collect()
-    };
+    let single = |key: &str| form.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone()).unwrap_or_default();
+    let multi = |key: &str| -> Vec<String> { form.iter().filter(|(k, _)| k == key).map(|(_, v)| v.clone()).collect() };
 
     let scope = TriggerScope::parse(&single("trigger_tier_scope")).unwrap_or(TriggerScope::Free);
     let tier_ids = multi("trigger_tier_ids");
@@ -709,35 +691,41 @@ pub async fn automation_save(
     let actions: Vec<Action> = ordered
         .iter()
         .map(|stored| {
-            let kind = match &stored.kind {
-                ActionKind::Wait { wait_hours } => ActionKind::Wait {
-                    wait_hours: single(&format!("wait_hours__{}", stored.id))
-                        .parse()
-                        .unwrap_or(*wait_hours),
-                },
-                ActionKind::SendEmail { subject, lexical } => {
-                    let markdown = single(&format!("markdown__{}", stored.id));
-                    ActionKind::SendEmail {
-                        subject: match form.iter().find(|(k, _)| *k == format!("subject__{}", stored.id)) {
-                            Some((_, v)) => v.clone(),
-                            None => subject.clone(),
-                        },
-                        lexical: form.iter().find(|(key,_)|*key==format!("lexical__{}",stored.id))
-                            .and_then(|(_,value)|serde_json::from_str::<serde_json::Value>(value).ok().filter(|v|v.get("root").is_some()).map(|_|value.clone()))
-                            .or_else(||(markdown==markdown_of(lexical)).then(||lexical.clone()))
-                            .or_else(||vuuut_render::lexical::wrap_existing(Some(&markdown), None))
-                            // An emptied body keeps its shape as an empty
-                            // Lexical document rather than becoming invalid.
-                            .unwrap_or_else(|| {
-                                if markdown.trim().is_empty() {
-                                    empty_lexical()
-                                } else {
-                                    lexical.clone()
-                                }
-                            }),
+            let kind =
+                match &stored.kind {
+                    ActionKind::Wait { wait_hours } => ActionKind::Wait {
+                        wait_hours: single(&format!("wait_hours__{}", stored.id)).parse().unwrap_or(*wait_hours),
+                    },
+                    ActionKind::SendEmail { subject, lexical } => {
+                        let markdown = single(&format!("markdown__{}", stored.id));
+                        ActionKind::SendEmail {
+                            subject: match form.iter().find(|(k, _)| *k == format!("subject__{}", stored.id)) {
+                                Some((_, v)) => v.clone(),
+                                None => subject.clone(),
+                            },
+                            lexical: form
+                                .iter()
+                                .find(|(key, _)| *key == format!("lexical__{}", stored.id))
+                                .and_then(|(_, value)| {
+                                    serde_json::from_str::<serde_json::Value>(value)
+                                        .ok()
+                                        .filter(|v| v.get("root").is_some())
+                                        .map(|_| value.clone())
+                                })
+                                .or_else(|| (markdown == markdown_of(lexical)).then(|| lexical.clone()))
+                                .or_else(|| vuuut_render::lexical::wrap_existing(Some(&markdown), None))
+                                // An emptied body keeps its shape as an empty
+                                // Lexical document rather than becoming invalid.
+                                .unwrap_or_else(|| {
+                                    if markdown.trim().is_empty() {
+                                        empty_lexical()
+                                    } else {
+                                        lexical.clone()
+                                    }
+                                }),
+                        }
                     }
-                }
-            };
+                };
             Action { id: stored.id.clone(), kind }
         })
         .collect();
@@ -771,8 +759,7 @@ pub async fn automation_save(
 }
 
 fn empty_lexical() -> String {
-    r#"{"root":{"children":[],"direction":null,"format":"","indent":0,"type":"root","version":1}}"#
-        .to_string()
+    r#"{"root":{"children":[],"direction":null,"format":"","indent":0,"type":"root","version":1}}"#.to_string()
 }
 
 #[derive(serde::Deserialize)]
@@ -802,18 +789,11 @@ pub async fn automation_set_status(
     };
 
     if status == Status::Active {
-        let actions: Vec<Action> = ordered(&existing)
-            .iter()
-            .map(|s| Action { id: s.id.clone(), kind: s.kind.clone() })
-            .collect();
+        let actions: Vec<Action> =
+            ordered(&existing).iter().map(|s| Action { id: s.id.clone(), kind: s.kind.clone() }).collect();
         let edges = rules::edges_for_chain(&actions);
-        if let Err(e) = rules::validate(
-            status,
-            &existing.summary.name,
-            &existing.summary.description,
-            &actions,
-            &edges,
-        ) {
+        if let Err(e) = rules::validate(status, &existing.summary.name, &existing.summary.description, &actions, &edges)
+        {
             return flash_to(&id, "error", &e.message());
         }
     }
@@ -821,8 +801,7 @@ pub async fn automation_set_status(
     match repo::set_status(&state.db, &id, status).await {
         Ok(true) => {
             vuuut_api::automations::engine::request_poll();
-            let was_archived =
-                Status::parse(&existing.summary.status) == Some(Status::Archived);
+            let was_archived = Status::parse(&existing.summary.status) == Some(Status::Archived);
             let message = match status {
                 Status::Active => "Automation is on. New members matching the trigger will start it.",
                 // landing on paused means one of two things, and the reader
@@ -849,11 +828,7 @@ pub async fn automation_set_status(
 /// every boot, so deleting one would only look deleted until the next
 /// restart. Pausing or archiving is the durable way to silence those — and
 /// archiving is what keeps the run history this delete does not.
-pub async fn automation_delete(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    headers: HeaderMap,
-) -> Response {
+pub async fn automation_delete(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -861,10 +836,7 @@ pub async fn automation_delete(
         return flash("error", "That automation no longer exists.");
     };
     if rules::is_welcome_email_slug(existing.summary.slug.as_deref()) {
-        return flash(
-            "error",
-            "The built-in welcome flows cannot be deleted — pause or archive them instead.",
-        );
+        return flash("error", "The built-in welcome flows cannot be deleted — pause or archive them instead.");
     }
     match repo::delete(&state.db, &id).await {
         Ok(true) => {
@@ -899,25 +871,16 @@ pub async fn action_add(
     let Ok(Some(existing)) = repo::find(&state.db, &id).await else {
         return flash("error", "That automation no longer exists.");
     };
-    let mut actions: Vec<Action> = ordered(&existing)
-        .iter()
-        .map(|s| Action { id: s.id.clone(), kind: s.kind.clone() })
-        .collect();
+    let mut actions: Vec<Action> =
+        ordered(&existing).iter().map(|s| Action { id: s.id.clone(), kind: s.kind.clone() }).collect();
     if actions.len() >= rules::MAX_ACTIONS {
-        return flash_to(
-            &id,
-            "error",
-            &format!("An automation can have at most {} steps.", rules::MAX_ACTIONS),
-        );
+        return flash_to(&id, "error", &format!("An automation can have at most {} steps.", rules::MAX_ACTIONS));
     }
 
     let kind = match form.action_type.as_str() {
         // One day is Ghost's own starting point for a new wait.
         "wait" => ActionKind::Wait { wait_hours: 24 },
-        "send_email" => ActionKind::SendEmail {
-            subject: String::new(),
-            lexical: empty_lexical(),
-        },
+        "send_email" => ActionKind::SendEmail { subject: String::new(), lexical: empty_lexical() },
         _ => return flash_to(&id, "error", "Unknown step type."),
     };
     actions.push(Action { id: vuuut_core::ids::new_id(), kind });
@@ -962,10 +925,8 @@ pub async fn action_move(
     let Ok(Some(existing)) = repo::find(&state.db, &id).await else {
         return flash("error", "That automation no longer exists.");
     };
-    let mut actions: Vec<Action> = ordered(&existing)
-        .iter()
-        .map(|s| Action { id: s.id.clone(), kind: s.kind.clone() })
-        .collect();
+    let mut actions: Vec<Action> =
+        ordered(&existing).iter().map(|s| Action { id: s.id.clone(), kind: s.kind.clone() }).collect();
     let Some(index) = actions.iter().position(|a| a.id == action_id) else {
         return flash_to(&id, "error", "That step no longer exists.");
     };
@@ -989,20 +950,10 @@ async fn save_chain(
 ) -> Response {
     let status = Status::parse(&existing.summary.status).unwrap_or(Status::Inactive);
     let edges = rules::edges_for_chain(&actions);
-    if let Err(e) = rules::validate(
-        status,
-        &existing.summary.name,
-        &existing.summary.description,
-        &actions,
-        &edges,
-    ) {
+    if let Err(e) = rules::validate(status, &existing.summary.name, &existing.summary.description, &actions, &edges) {
         return flash_to(id, "error", &e.message());
     }
-    let scope = existing
-        .summary
-        .trigger_tier_scope
-        .as_deref()
-        .and_then(TriggerScope::parse);
+    let scope = existing.summary.trigger_tier_scope.as_deref().and_then(TriggerScope::parse);
     let input = repo::AutomationInput {
         name: &existing.summary.name,
         description: &existing.summary.description,
@@ -1048,11 +999,7 @@ pub async fn action_test(
         return flash_to(&id, "error", "Only email steps can be tested.");
     };
     if subject.trim().is_empty() || rules::is_empty_lexical(lexical) {
-        return flash_to(
-            &id,
-            "error",
-            "Add a subject line and a message before this email can be sent.",
-        );
+        return flash_to(&id, "error", "Add a subject line and a message before this email can be sent.");
     }
 
     // Default to the signed-in user's own address, which is almost always
@@ -1073,8 +1020,14 @@ pub async fn action_test(
         name: actor.user.name.as_deref(),
         status: "free",
     };
-    match vuuut_api::automations::engine::send_automation_email_with_design(&state, &recipient, subject, lexical,action.email_design_setting_id.as_deref())
-        .await
+    match vuuut_api::automations::engine::send_automation_email_with_design(
+        &state,
+        &recipient,
+        subject,
+        lexical,
+        action.email_design_setting_id.as_deref(),
+    )
+    .await
     {
         Ok(()) => flash_to(&id, "ok", &format!("Test email sent to {to}.")),
         Err(e) => flash_to(&id, "error", &e),
@@ -1086,16 +1039,12 @@ pub async fn action_test(
 // ---------------------------------------------------------------------------
 
 fn flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/crm/automations/?{encoded}")).into_response()
 }
 
 fn flash_to(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/crm/automations/{id}/?{encoded}")).into_response()
 }
 
@@ -1125,10 +1074,7 @@ mod tests {
         assert!(serde_json::from_str::<serde_json::Value>(&empty).is_ok());
         assert!(rules::is_empty_lexical(&empty));
         // which is exactly what blocks activation
-        let action = Action {
-            id: "a".into(),
-            kind: ActionKind::SendEmail { subject: "Hi".into(), lexical: empty },
-        };
+        let action = Action { id: "a".into(), kind: ActionKind::SendEmail { subject: "Hi".into(), lexical: empty } };
         assert!(rules::validate(Status::Active, "n", "", &[action.clone()], &[]).is_err());
         assert!(rules::validate(Status::Inactive, "n", "", &[action], &[]).is_ok());
     }

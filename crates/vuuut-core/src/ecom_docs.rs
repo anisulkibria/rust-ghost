@@ -34,8 +34,22 @@ pub const KEY_CUSTOMER: &str = "ecom_doc_customer";
 
 /// Every key, for the settings form and the migration that creates rows.
 pub const KEYS: &[&str] = &[
-    KEY_COMPANY, KEY_ADDRESS, KEY_TAX_LABEL, KEY_TAX_ID, KEY_CONTACT, KEY_LOGO, KEY_FOOTER, KEY_PREFIX,
-    KEY_SUFFIX, KEY_PADDING, KEY_START, KEY_PAPER, KEY_ACCENT, KEY_SHOW_SKU, KEY_SLIP_PRICES, KEY_ATTACH,
+    KEY_COMPANY,
+    KEY_ADDRESS,
+    KEY_TAX_LABEL,
+    KEY_TAX_ID,
+    KEY_CONTACT,
+    KEY_LOGO,
+    KEY_FOOTER,
+    KEY_PREFIX,
+    KEY_SUFFIX,
+    KEY_PADDING,
+    KEY_START,
+    KEY_PAPER,
+    KEY_ACCENT,
+    KEY_SHOW_SKU,
+    KEY_SLIP_PRICES,
+    KEY_ATTACH,
     KEY_CUSTOMER,
 ];
 
@@ -110,12 +124,7 @@ fn one_line(s: &str, max: usize) -> String {
 
 /// Multiline text with each line trimmed, blank lines removed, bounded.
 pub fn lines_of(s: &str, max_lines: usize, max_len: usize) -> String {
-    s.lines()
-        .map(|l| one_line(l, max_len))
-        .filter(|l| !l.is_empty())
-        .take(max_lines)
-        .collect::<Vec<_>>()
-        .join("\n")
+    s.lines().map(|l| one_line(l, max_len)).filter(|l| !l.is_empty()).take(max_lines).collect::<Vec<_>>().join("\n")
 }
 
 /// `#abc` / `#aabbcc`, lower-cased, or `None`.
@@ -144,7 +153,11 @@ pub fn clean_logo(s: &str) -> String {
         && !t.contains("..")
         && !t.contains(['\\', '?', '#', '"', '<', '>', ' '])
         && [".png", ".jpg", ".jpeg", ".webp"].iter().any(|e| t.to_ascii_lowercase().ends_with(e));
-    if ok { t.to_string() } else { String::new() }
+    if ok {
+        t.to_string()
+    } else {
+        String::new()
+    }
 }
 
 impl DocSettings {
@@ -191,13 +204,7 @@ fn fill_date(s: &str, issued: &str) -> String {
 
 /// The number as printed: prefix, the sequence padded with zeros, suffix.
 pub fn invoice_number(seq: i64, prefix: &str, suffix: &str, padding: u32, issued: &str) -> String {
-    format!(
-        "{}{:0width$}{}",
-        fill_date(prefix, issued),
-        seq,
-        fill_date(suffix, issued),
-        width = padding as usize
-    )
+    format!("{}{:0width$}{}", fill_date(prefix, issued), seq, fill_date(suffix, issued), width = padding as usize)
 }
 
 /// Whether a buyer may download the invoice for an order: once it is paid —
@@ -223,10 +230,8 @@ pub fn payment_stamp(financial_status: &str, cancelled: bool) -> &'static str {
 /// A file name for a download: `invoice-INV-00012.pdf`. Only characters
 /// every file system and every `Content-Disposition` reader accepts.
 pub fn file_name(kind: &str, number: &str) -> String {
-    let safe: String = number
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
-        .collect();
+    let safe: String =
+        number.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).collect();
     let mut out = String::new();
     for c in safe.chars() {
         if !(c == '-' && out.ends_with('-')) {
@@ -278,7 +283,13 @@ mod tests {
     #[test]
     fn only_local_images_are_logos() {
         assert_eq!(clean_logo(" /content/images/2026/12/logo.png "), "/content/images/2026/12/logo.png");
-        for bad in ["https://evil.test/logo.png", "/content/images/../data/x.png", "/content/images/a.svg", "file:///etc/passwd", "/content/images/a.png?x"] {
+        for bad in [
+            "https://evil.test/logo.png",
+            "/content/images/../data/x.png",
+            "/content/images/a.svg",
+            "file:///etc/passwd",
+            "/content/images/a.png?x",
+        ] {
             assert_eq!(clean_logo(bad), "", "{bad}");
         }
     }

@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-use crate::{VuuutError, Result};
+use crate::{Result, VuuutError};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Config {
@@ -244,8 +244,8 @@ impl Config {
         // Environment variable overrides: VUUUT_DATABASE__CONNECTION__FILENAME=x
         apply_env_overrides(&mut merged);
 
-        let mut cfg: Config = serde_json::from_value(merged)
-            .map_err(|e| VuuutError::ConfigError(format!("invalid config: {e}")))?;
+        let mut cfg: Config =
+            serde_json::from_value(merged).map_err(|e| VuuutError::ConfigError(format!("invalid config: {e}")))?;
         cfg.env = env;
         cfg.base_dir = base_dir;
 
@@ -256,9 +256,8 @@ impl Config {
         // The path component of `url` becomes the base path the whole app
         // mounts under, so an unusable one has to be a boot failure with a
         // readable reason rather than a site that 404s everywhere.
-        crate::url::normalize(&cfg.url_path()).map_err(|e| {
-            VuuutError::ConfigError(format!("config url '{}': {e}", cfg.url))
-        })?;
+        crate::url::normalize(&cfg.url_path())
+            .map_err(|e| VuuutError::ConfigError(format!("config url '{}': {e}", cfg.url)))?;
         Ok(cfg)
     }
 
@@ -298,8 +297,7 @@ impl Config {
     /// file being moved. Falls back to the default file when the config
     /// names no filename, which is the case on a MySQL site.
     pub fn db_path(&self) -> PathBuf {
-        let configured =
-            self.database.connection.filename.as_deref().unwrap_or("content/data/vuuut.db");
+        let configured = self.database.connection.filename.as_deref().unwrap_or("content/data/vuuut.db");
         let f = Path::new(configured);
         if f.is_absolute() {
             f.to_path_buf()
@@ -324,15 +322,13 @@ impl Config {
                 // A host writes this block, and a half-written one is the
                 // likeliest way a provisioned site fails to start.
                 let need = |field: &str, value: Option<&str>| -> Result<String> {
-                    value.map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(
-                        || {
-                            VuuutError::ConfigError(format!(
-                                "database.client is \"{}\" but database.connection.{field} \
+                    value.map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(|| {
+                        VuuutError::ConfigError(format!(
+                            "database.client is \"{}\" but database.connection.{field} \
                                  is missing",
-                                self.database.client
-                            ))
-                        },
-                    )
+                            self.database.client
+                        ))
+                    })
                 };
 
                 let host = need("host", c.host.as_deref())?;
@@ -356,11 +352,7 @@ impl Config {
     }
 
     fn url_path(&self) -> String {
-        self.url
-            .splitn(4, '/')
-            .nth(3)
-            .map(|s| format!("/{s}"))
-            .unwrap_or_default()
+        self.url.splitn(4, '/').nth(3).map(|s| format!("/{s}")).unwrap_or_default()
     }
 
     /// The site url with any subdir stripped, no trailing slash.
@@ -420,13 +412,10 @@ impl Config {
             Ssl::Toggle(true) => Some(SslOptions::default()),
             Ssl::Options(o) => Some((**o).clone()),
         };
-        let mode = opts
-            .as_ref()
-            .and_then(|o| o.mode.clone())
-            .unwrap_or_else(|| match opts.is_some() {
-                true => "auto".into(),
-                false => "off".into(),
-            });
+        let mode = opts.as_ref().and_then(|o| o.mode.clone()).unwrap_or_else(|| match opts.is_some() {
+            true => "auto".into(),
+            false => "off".into(),
+        });
 
         let tls = match mode.as_str() {
             "off" | "false" | "none" => TlsPlan::Off,
@@ -488,11 +477,8 @@ impl Config {
         // default happened to equal the port everyone wrote in their url. The
         // moment the two differ, a config with `url: http://host:8080` and no
         // `server.port` would bind one port and write links to another.
-        let port = self
-            .server
-            .port
-            .or_else(|| port_in_url(&self.url))
-            .unwrap_or(if is_tls { 443 } else { DEFAULT_PORT });
+        let port =
+            self.server.port.or_else(|| port_in_url(&self.url)).unwrap_or(if is_tls { 443 } else { DEFAULT_PORT });
         let redirect_http = match (is_tls, opts.as_ref().and_then(|o| o.redirect_http)) {
             (false, _) => None,
             (true, Some(0)) => None,
@@ -665,10 +651,7 @@ mod tests {
     fn canonical_url_is_origin_plus_base_path() {
         assert_eq!(with_url("https://site.com/blog/").canonical_url(), "https://site.com/blog");
         assert_eq!(with_url("https://site.com/").canonical_url(), "https://site.com");
-        assert_eq!(
-            with_url("http://localhost:1971/blog").canonical_url(),
-            "http://localhost:1971/blog"
-        );
+        assert_eq!(with_url("http://localhost:1971/blog").canonical_url(), "http://localhost:1971/blog");
     }
 
     #[test]

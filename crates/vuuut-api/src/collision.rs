@@ -79,9 +79,7 @@ pub fn collides(submitted: &Value, stored: &Value) -> bool {
     // The stamps disagree, so this client is working from an older copy. It is
     // only a collision if the request actually carries an edit.
     let Some(fields) = submitted.as_object() else { return false };
-    fields
-        .keys()
-        .any(|field| !IGNORED.contains(&field.as_str()) && differs(submitted, stored, field))
+    fields.keys().any(|field| !IGNORED.contains(&field.as_str()) && differs(submitted, stored, field))
 }
 
 /// Ghost's own wording and error code, which the editor matches on to offer

@@ -39,7 +39,11 @@ impl Kind {
         }
     }
     pub fn from_key(k: &str) -> Kind {
-        if k.trim() == "classified" { Kind::Classified } else { Kind::Directory }
+        if k.trim() == "classified" {
+            Kind::Classified
+        } else {
+            Kind::Directory
+        }
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -95,7 +99,8 @@ pub enum PriceType {
 }
 
 impl PriceType {
-    pub const ALL: [PriceType; 5] = [PriceType::Fixed, PriceType::Negotiable, PriceType::Free, PriceType::OnRequest, PriceType::None];
+    pub const ALL: [PriceType; 5] =
+        [PriceType::Fixed, PriceType::Negotiable, PriceType::Free, PriceType::OnRequest, PriceType::None];
     pub fn key(self) -> &'static str {
         match self {
             PriceType::None => "none",
@@ -135,7 +140,11 @@ pub fn format_price(cents: i64, currency: &str, t: PriceType) -> Option<String> 
             digits.push(c);
         }
         let n = if frac == 0 { digits } else { format!("{digits}.{frac:02}") };
-        if symbol.is_empty() { format!("{n} {currency}") } else { format!("{symbol}{n}") }
+        if symbol.is_empty() {
+            format!("{n} {currency}")
+        } else {
+            format!("{symbol}{n}")
+        }
     };
     match t {
         PriceType::None => None,
@@ -185,16 +194,13 @@ impl Default for Paths {
 
 impl Paths {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        Self::new(
-            &get(SETTING_BASE_PATH).unwrap_or_default(),
-            &get(SETTING_LISTING_PATH).unwrap_or_default(),
-        ).unwrap_or_default()
+        Self::new(&get(SETTING_BASE_PATH).unwrap_or_default(), &get(SETTING_LISTING_PATH).unwrap_or_default())
+            .unwrap_or_default()
     }
 
     pub fn new(base: &str, listing: &str) -> Option<Self> {
-        let normalize = |raw: &str| {
-            crate::ecom::clean_address(raw).filter(|path| path.split('/').next() != Some("shop"))
-        };
+        let normalize =
+            |raw: &str| crate::ecom::clean_address(raw).filter(|path| path.split('/').next() != Some("shop"));
         let base = if base.trim().is_empty() { DEFAULT_BASE.into() } else { normalize(base)? };
         let listing = if listing.trim().is_empty() { String::new() } else { normalize(listing)? };
         // Keep the default address available for redirects. Within the directory
@@ -210,14 +216,18 @@ impl Paths {
     }
 
     fn listing_prefix(&self) -> &str {
-        if self.listing.is_empty() { &self.base } else { &self.listing }
+        if self.listing.is_empty() {
+            &self.base
+        } else {
+            &self.listing
+        }
     }
 
     pub fn overlaps_store(&self, base: &str, product: &str) -> bool {
         [&*self.base, self.listing_prefix()].iter().any(|directory| {
-            [base, product].iter().any(|store| {
-                path_tail(directory, store).is_some() || path_tail(store, directory).is_some()
-            })
+            [base, product]
+                .iter()
+                .any(|store| path_tail(directory, store).is_some() || path_tail(store, directory).is_some())
         })
     }
 
@@ -247,7 +257,11 @@ impl Paths {
 
 fn path_tail<'a>(path: &'a str, prefix: &str) -> Option<&'a str> {
     let tail = path.strip_prefix(prefix)?;
-    if tail.is_empty() { Some(tail) } else { tail.strip_prefix('/') }
+    if tail.is_empty() {
+        Some(tail)
+    } else {
+        tail.strip_prefix('/')
+    }
 }
 
 fn is_directory_route(tail: &str) -> bool {
@@ -302,7 +316,13 @@ impl Settings {
         };
         let num = |k: &str| get(k).and_then(|v| v.trim().trim_matches('"').parse::<i64>().ok());
         let title = clean(&get(SETTING_TITLE).unwrap_or_default(), 60);
-        let currency = crate::currency::configured(&get).or_else(|| get(SETTING_CURRENCY).map(|c| c.trim().trim_matches('"').to_uppercase()).filter(|c| CURRENCIES.contains(&c.as_str()))).unwrap_or_else(|| "USD".into());
+        let currency = crate::currency::configured(&get)
+            .or_else(|| {
+                get(SETTING_CURRENCY)
+                    .map(|c| c.trim().trim_matches('"').to_uppercase())
+                    .filter(|c| CURRENCIES.contains(&c.as_str()))
+            })
+            .unwrap_or_else(|| "USD".into());
         Settings {
             enabled: flag(SETTING_ENABLED, false),
             title: if title.is_empty() { DEFAULT_TITLE.into() } else { title },
@@ -355,7 +375,9 @@ pub fn safe_url(raw: &str) -> Option<String> {
         return Some(String::new());
     }
     let lower = v.to_ascii_lowercase();
-    if (lower.starts_with("https://") || lower.starts_with("http://")) && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\')) {
+    if (lower.starts_with("https://") || lower.starts_with("http://"))
+        && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'))
+    {
         Some(v)
     } else {
         None
@@ -365,7 +387,10 @@ pub fn safe_url(raw: &str) -> Option<String> {
 /// An image: an http(s) address or a path in this site's content folder.
 pub fn safe_image(raw: &str) -> Option<String> {
     let v = clean(raw, MAX_URL);
-    if v.starts_with("/content/images/") && !v.contains("..") && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>')) {
+    if v.starts_with("/content/images/")
+        && !v.contains("..")
+        && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>'))
+    {
         return Some(v);
     }
     safe_url(&v)
@@ -400,7 +425,11 @@ pub fn parse_price(raw: &str) -> Option<i64> {
         return Some(0);
     }
     let (whole, frac) = v.split_once('.').unwrap_or((&v, ""));
-    if whole.is_empty() && frac.is_empty() || !whole.chars().all(|c| c.is_ascii_digit()) || !frac.chars().all(|c| c.is_ascii_digit()) || frac.len() > 2 {
+    if whole.is_empty() && frac.is_empty()
+        || !whole.chars().all(|c| c.is_ascii_digit())
+        || !frac.chars().all(|c| c.is_ascii_digit())
+        || frac.len() > 2
+    {
         return None;
     }
     let w: i64 = if whole.is_empty() { 0 } else { whole.parse().ok()? };
@@ -532,7 +561,8 @@ pub const SOCIALS: &[(&str, &str, &str)] = &[
     ("yelp", "Yelp", "https://"),
 ];
 
-pub const PRICE_LEVELS: [(i64, &str, &str); 4] = [(1, "$", "Inexpensive"), (2, "$$", "Moderate"), (3, "$$$", "Pricey"), (4, "$$$$", "Very expensive")];
+pub const PRICE_LEVELS: [(i64, &str, &str); 4] =
+    [(1, "$", "Inexpensive"), (2, "$$", "Moderate"), (3, "$$$", "Pricey"), (4, "$$$$", "Very expensive")];
 
 pub fn label_of<'a>(list: &'a [(&str, &str)], key: &str) -> Option<&'a str> {
     list.iter().find(|(k, _)| *k == key).map(|(_, l)| *l)
@@ -605,7 +635,11 @@ pub fn clock_label(m: u16) -> String {
         12 => (12, "pm"),
         _ => (h - 12, "pm"),
     };
-    if min == 0 { format!("{h12} {mer}") } else { format!("{h12}:{min:02} {mer}") }
+    if min == 0 {
+        format!("{h12} {mer}")
+    } else {
+        format!("{h12}:{min:02} {mer}")
+    }
 }
 
 impl Day {
@@ -634,7 +668,11 @@ impl Day {
                     })
                     .take(3)
                     .collect();
-                if ranges.is_empty() { Day::Unknown } else { Day::Open(ranges) }
+                if ranges.is_empty() {
+                    Day::Unknown
+                } else {
+                    Day::Open(ranges)
+                }
             }
         }
     }
@@ -643,7 +681,9 @@ impl Day {
     /// form themes parse for "Open now".
     pub fn plain(&self) -> String {
         match self {
-            Day::Open(r) => r.iter().map(|(a, b)| format!("{}–{}", hhmm(*a), hhmm(*b % (24 * 60)))).collect::<Vec<_>>().join(", "),
+            Day::Open(r) => {
+                r.iter().map(|(a, b)| format!("{}–{}", hhmm(*a), hhmm(*b % (24 * 60)))).collect::<Vec<_>>().join(", ")
+            }
             other => other.label(),
         }
     }
@@ -654,7 +694,11 @@ impl Day {
             Day::Unknown => String::new(),
             Day::Closed => "Closed".into(),
             Day::AllDay => "Open 24 hours".into(),
-            Day::Open(r) => r.iter().map(|(a, b)| format!("{} – {}", clock_label(*a), clock_label(*b))).collect::<Vec<_>>().join(", "),
+            Day::Open(r) => r
+                .iter()
+                .map(|(a, b)| format!("{} – {}", clock_label(*a), clock_label(*b)))
+                .collect::<Vec<_>>()
+                .join(", "),
         }
     }
 }
@@ -700,9 +744,19 @@ impl Hours {
                 "closed" => Day::Closed,
                 "24h" => Day::AllDay,
                 "open" => {
-                    let shift = |a: &str, b: &str| Some((parse_clock(&get(&format!("hours_{k}_{a}")))?, parse_clock(&get(&format!("hours_{k}_{b}")))?));
-                    let r: Vec<(u16, u16)> = [shift("open", "close"), shift("open2", "close2")].into_iter().flatten().collect();
-                    if r.is_empty() { Day::Unknown } else { Day::Open(r) }
+                    let shift = |a: &str, b: &str| {
+                        Some((
+                            parse_clock(&get(&format!("hours_{k}_{a}")))?,
+                            parse_clock(&get(&format!("hours_{k}_{b}")))?,
+                        ))
+                    };
+                    let r: Vec<(u16, u16)> =
+                        [shift("open", "close"), shift("open2", "close2")].into_iter().flatten().collect();
+                    if r.is_empty() {
+                        Day::Unknown
+                    } else {
+                        Day::Open(r)
+                    }
                 }
                 _ => Day::Unknown,
             };
@@ -730,7 +784,8 @@ impl Details {
         };
         let mut socials = Vec::new();
         for (key, label, _) in SOCIALS {
-            let v = safe_url(&get(&format!("social_{key}"))).ok_or(format!("The {label} link must be an http(s) address."))?;
+            let v = safe_url(&get(&format!("social_{key}")))
+                .ok_or(format!("The {label} link must be an http(s) address."))?;
             if !v.is_empty() {
                 socials.push((key.to_string(), v));
             }
@@ -753,7 +808,12 @@ impl Details {
             video_url: url("video_url", "video link")?,
             hours: Hours::from_form(get),
             hours_note: clean(&get_owned(form, "hours_note"), 160),
-            price_level: get_owned(form, "price_level").trim().parse::<i64>().ok().filter(|n| (0..=4).contains(n)).unwrap_or(0),
+            price_level: get_owned(form, "price_level")
+                .trim()
+                .parse::<i64>()
+                .ok()
+                .filter(|n| (0..=4).contains(n))
+                .unwrap_or(0),
             amenities: pick_keys(AMENITIES, &many("amenity")),
             payments: pick_keys(PAYMENTS, &many("payment")),
             socials,
@@ -778,7 +838,11 @@ pub fn host_of(url: &str) -> String {
 impl ListingInput {
     /// `staff` relaxes nothing about shape, only which fields are read: a
     /// visitor cannot set `featured` or the slug.
-    pub fn from_form(form: &HashMap<String, String>, staff: bool, category_exists: impl Fn(&str) -> bool) -> Result<ListingInput, String> {
+    pub fn from_form(
+        form: &HashMap<String, String>,
+        staff: bool,
+        category_exists: impl Fn(&str) -> bool,
+    ) -> Result<ListingInput, String> {
         let get = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
         let title = clean(get("title"), MAX_TITLE);
         if title.chars().count() < 3 {
@@ -792,7 +856,8 @@ impl ListingInput {
             return Err("That email address does not look right.".into());
         }
         let phone = clean_phone(get("phone")).ok_or("That phone number does not look right.")?;
-        let price_type = if kind == Kind::Classified { PriceType::from_key(get("price_type")) } else { PriceType::None };
+        let price_type =
+            if kind == Kind::Classified { PriceType::from_key(get("price_type")) } else { PriceType::None };
         let price_cents = match price_type {
             PriceType::Fixed | PriceType::Negotiable => {
                 let p = parse_price(get("price")).ok_or("The price must be a number, like 25 or 1,250.50.")?;
@@ -862,7 +927,13 @@ pub fn paragraphs(text: &str) -> String {
 /// A search term: words, bounded, for a `LIKE` the repo binds.
 pub fn search_terms(q: &str) -> Vec<String> {
     q.split_whitespace()
-        .map(|w| w.chars().filter(|c| c.is_alphanumeric() || matches!(c, '-' | '\'' | '.')).take(40).collect::<String>().to_lowercase())
+        .map(|w| {
+            w.chars()
+                .filter(|c| c.is_alphanumeric() || matches!(c, '-' | '\'' | '.'))
+                .take(40)
+                .collect::<String>()
+                .to_lowercase()
+        })
         .filter(|w| w.chars().count() >= 2)
         .take(5)
         .collect()
@@ -883,16 +954,26 @@ mod tests {
         let s = Settings::default();
         assert!(!s.enabled && !s.submissions && !s.members_only);
         assert!(s.moderate && s.show_contact);
-        assert_eq!((s.classified_days, s.per_page, s.currency.as_str(), s.title.as_str()), (30, 10, "USD", "Directory"));
+        assert_eq!(
+            (s.classified_days, s.per_page, s.currency.as_str(), s.title.as_str()),
+            (30, 10, "USD", "Directory")
+        );
     }
 
     #[test]
     fn a_visitor_submission_is_rebuilt_and_cannot_feature_itself() {
         let f = form(&[
-            ("title", "  Vintage <b>bike</b>  "), ("kind", "classified"), ("price_type", "negotiable"), ("price", "1,250.5"),
-            ("description", "A lovely bike in good order, ridden twice."), ("category_id", "cat1"),
-            ("submitter_email", "Me@Example.com"), ("featured", "1"), ("slug", "hijack"),
-            ("website", "https://shop.example/x"), ("phone", "+1 (555) 010-2030"),
+            ("title", "  Vintage <b>bike</b>  "),
+            ("kind", "classified"),
+            ("price_type", "negotiable"),
+            ("price", "1,250.5"),
+            ("description", "A lovely bike in good order, ridden twice."),
+            ("category_id", "cat1"),
+            ("submitter_email", "Me@Example.com"),
+            ("featured", "1"),
+            ("slug", "hijack"),
+            ("website", "https://shop.example/x"),
+            ("phone", "+1 (555) 010-2030"),
         ]);
         let l = ListingInput::from_form(&f, false, |c| c == "cat1").unwrap();
         assert_eq!(l.title, "Vintage <b>bike</b>", "stored as typed; escaped where shown");
@@ -904,7 +985,12 @@ mod tests {
 
     #[test]
     fn each_field_says_what_is_wrong() {
-        let base = [("title", "A title"), ("description", "Long enough description here."), ("category_id", "c"), ("submitter_email", "a@b.co")];
+        let base = [
+            ("title", "A title"),
+            ("description", "Long enough description here."),
+            ("category_id", "c"),
+            ("submitter_email", "a@b.co"),
+        ];
         let with = |extra: &[(&'static str, &'static str)]| {
             let mut v: Vec<(&str, &str)> = base.to_vec();
             v.extend_from_slice(extra);
@@ -914,10 +1000,14 @@ mod tests {
         assert!(with(&[("image", "data:image/png;base64,x")]).unwrap_err().contains("image"));
         assert!(with(&[("email", "nope")]).unwrap_err().contains("email"));
         assert!(with(&[("phone", "call me")]).unwrap_err().contains("phone"));
-        assert!(with(&[("kind", "classified"), ("price_type", "fixed"), ("price", "abc")]).unwrap_err().contains("price"));
+        assert!(with(&[("kind", "classified"), ("price_type", "fixed"), ("price", "abc")])
+            .unwrap_err()
+            .contains("price"));
         assert!(with(&[("kind", "classified"), ("price_type", "fixed")]).unwrap_err().contains("Free"));
         assert!(ListingInput::from_form(&form(&[("title", "Hi")]), true, |_| true).unwrap_err().contains("title"));
-        assert!(ListingInput::from_form(&form(&[("title", "A title")]), false, |_| true).unwrap_err().contains("email"));
+        assert!(ListingInput::from_form(&form(&[("title", "A title")]), false, |_| true)
+            .unwrap_err()
+            .contains("email"));
         assert!(with(&[("image", "/content/images/2026/a.jpg")]).is_ok());
     }
 
@@ -937,7 +1027,8 @@ mod tests {
 
     #[test]
     fn opening_hours_round_trip_and_read_the_editor() {
-        let stored = r#"{"mon":"closed","tue":"12:00-15:00,18:00-22:30","fri":"17:00-01:00","sun":"24h","sat":"nonsense"}"#;
+        let stored =
+            r#"{"mon":"closed","tue":"12:00-15:00,18:00-22:30","fri":"17:00-01:00","sun":"24h","sat":"nonsense"}"#;
         let h = Hours::from_json(stored);
         assert_eq!(h.0[0], Day::Closed);
         assert_eq!(h.0[1], Day::Open(vec![(720, 900), (1080, 1350)]));
@@ -948,8 +1039,16 @@ mod tests {
         assert_eq!(Hours::from_json(&h.to_json()), h);
         assert_eq!(Hours::default().to_json(), "");
 
-        let form = form(&[("hours_mon", "open"), ("hours_mon_open", "09:00"), ("hours_mon_close", "17:30"),
-            ("hours_tue", "open"), ("hours_tue_open", "25:00"), ("hours_tue_close", "17:00"), ("hours_wed", "closed"), ("hours_thu", "24h")]);
+        let form = form(&[
+            ("hours_mon", "open"),
+            ("hours_mon_open", "09:00"),
+            ("hours_mon_close", "17:30"),
+            ("hours_tue", "open"),
+            ("hours_tue_open", "25:00"),
+            ("hours_tue_close", "17:00"),
+            ("hours_wed", "closed"),
+            ("hours_thu", "24h"),
+        ]);
         let h = Hours::from_form(|k| form.get(k).cloned().unwrap_or_default());
         assert_eq!(h.0[0], Day::Open(vec![(540, 1050)]));
         assert_eq!(h.0[1], Day::Unknown, "an impossible time is dropped, not stored");
@@ -958,10 +1057,23 @@ mod tests {
 
     #[test]
     fn details_keep_only_known_choices_and_safe_links() {
-        let pairs: Vec<(String, String)> = [("amenity", "wifi"), ("amenity", "<script>"), ("amenity", "parking"), ("payment", "cash"),
-            ("gallery", "javascript:alert(1)"), ("gallery", "/content/images/a.jpg")]
-            .iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-        let f = form(&[("latitude", "40.71283"), ("longitude", "-74.006"), ("price_level", "9"), ("social_instagram", "https://instagram.com/x")]);
+        let pairs: Vec<(String, String)> = [
+            ("amenity", "wifi"),
+            ("amenity", "<script>"),
+            ("amenity", "parking"),
+            ("payment", "cash"),
+            ("gallery", "javascript:alert(1)"),
+            ("gallery", "/content/images/a.jpg"),
+        ]
+        .iter()
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+        let f = form(&[
+            ("latitude", "40.71283"),
+            ("longitude", "-74.006"),
+            ("price_level", "9"),
+            ("social_instagram", "https://instagram.com/x"),
+        ]);
         let d = Details::from_form(&f, &pairs).unwrap();
         assert_eq!(d.amenities, ["wifi", "parking"]);
         assert_eq!(d.payments, ["cash"]);
@@ -977,7 +1089,10 @@ mod tests {
 
     #[test]
     fn descriptions_become_escaped_paragraphs() {
-        assert_eq!(paragraphs("One\nline two\n\n<script>x</script>"), "<p>One<br>line two</p><p>&lt;script&gt;x&lt;/script&gt;</p>");
+        assert_eq!(
+            paragraphs("One\nline two\n\n<script>x</script>"),
+            "<p>One<br>line two</p><p>&lt;script&gt;x&lt;/script&gt;</p>"
+        );
     }
 
     #[test]

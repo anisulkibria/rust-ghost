@@ -96,7 +96,29 @@ pub const DEFAULT_BASE: &str = "network";
 pub const INTERNAL_BASE: &str = "community";
 pub const DEFAULT_TITLE: &str = "Community";
 /// Handles nobody may take: the community's own pages and staff-sounding names.
-pub const RESERVED_HANDLES: &[&str] = &["admin", "administrator", "moderator", "mod", "staff", "support", "help", "system", "root", "owner", "team", "everyone", "here", "me", "new", "members", "groups", "messages", "notifications", "settings", "join"];
+pub const RESERVED_HANDLES: &[&str] = &[
+    "admin",
+    "administrator",
+    "moderator",
+    "mod",
+    "staff",
+    "support",
+    "help",
+    "system",
+    "root",
+    "owner",
+    "team",
+    "everyone",
+    "here",
+    "me",
+    "new",
+    "members",
+    "groups",
+    "messages",
+    "notifications",
+    "settings",
+    "join",
+];
 /// Group addresses that are the groups pages' own.
 pub const RESERVED_SLUGS: &[&str] = &["new", "assets", "mine"];
 
@@ -121,7 +143,21 @@ impl Paths {
             return Some(Self::default());
         }
         let clean = crate::ecom::clean_address(b)?;
-        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "podcast" | "portfolio" | "book" | "events" | "tag" | "author" | "p" | "members" | "search") {
+        if matches!(
+            clean.split('/').next().unwrap_or_default(),
+            "shop"
+                | "directory"
+                | "courses"
+                | "podcast"
+                | "portfolio"
+                | "book"
+                | "events"
+                | "tag"
+                | "author"
+                | "p"
+                | "members"
+                | "search"
+        ) {
             return None;
         }
         Some(Paths { base: clean })
@@ -170,7 +206,10 @@ pub fn profile_fields_from_lines(raw: &str) -> Vec<ProfileField> {
             continue;
         }
         let (label, options) = match line.split_once(':') {
-            Some((l, o)) => (l.trim().to_string(), o.split(',').map(|x| clean(x, 60)).filter(|x| !x.is_empty()).take(30).collect::<Vec<_>>()),
+            Some((l, o)) => (
+                l.trim().to_string(),
+                o.split(',').map(|x| clean(x, 60)).filter(|x| !x.is_empty()).take(30).collect::<Vec<_>>(),
+            ),
             None => (line.clone(), Vec::new()),
         };
         let (label, kind) = match label.strip_suffix("(link)") {
@@ -238,15 +277,28 @@ impl Settings {
             _ => d,
         };
         let title = clean(&raw(SETTING_TITLE).unwrap_or_default(), 80);
-        let fields: Vec<ProfileField> = get(SETTING_PROFILE_FIELDS).and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default();
+        let fields: Vec<ProfileField> =
+            get(SETTING_PROFILE_FIELDS).and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default();
         Settings {
             enabled: flag(SETTING_ENABLED, false),
             title: if title.is_empty() { DEFAULT_TITLE.into() } else { title },
             intro: clean(&raw(SETTING_INTRO).unwrap_or_default(), 400),
-            visibility: if raw(SETTING_VISIBILITY).as_deref() == Some("members") { "members".into() } else { "public".into() },
-            who_can_join: if raw(SETTING_WHO_CAN_JOIN).as_deref() == Some("paid") { "paid".into() } else { "members".into() },
+            visibility: if raw(SETTING_VISIBILITY).as_deref() == Some("members") {
+                "members".into()
+            } else {
+                "public".into()
+            },
+            who_can_join: if raw(SETTING_WHO_CAN_JOIN).as_deref() == Some("paid") {
+                "paid".into()
+            } else {
+                "members".into()
+            },
             moderation: Moderation::from_key(&raw(SETTING_MODERATION).unwrap_or_default()),
-            group_creation: if raw(SETTING_GROUP_CREATION).as_deref() == Some("staff") { "staff".into() } else { "members".into() },
+            group_creation: if raw(SETTING_GROUP_CREATION).as_deref() == Some("staff") {
+                "staff".into()
+            } else {
+                "members".into()
+            },
             messaging: flag(SETTING_MESSAGING, true),
             blocked_words: blocked_words(&raw(SETTING_BLOCKED_WORDS).unwrap_or_default()),
             profile_fields: fields.into_iter().take(12).collect(),
@@ -264,7 +316,8 @@ impl Settings {
 
 /// Words, comma- or line-separated, lower-cased, de-duplicated.
 pub fn blocked_words(raw: &str) -> Vec<String> {
-    let mut v: Vec<String> = raw.split([',', '\n']).map(|w| clean(w, 60).to_lowercase()).filter(|w| !w.is_empty()).collect();
+    let mut v: Vec<String> =
+        raw.split([',', '\n']).map(|w| clean(w, 60).to_lowercase()).filter(|w| !w.is_empty()).collect();
     v.sort();
     v.dedup();
     v.truncate(500);
@@ -277,7 +330,8 @@ pub fn contains_blocked(text: &str, words: &[String]) -> Option<String> {
         return None;
     }
     let lower = text.to_lowercase();
-    let tokens: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|t| !t.is_empty()).collect();
+    let tokens: Vec<&str> =
+        lower.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|t| !t.is_empty()).collect();
     words
         .iter()
         .find(|w| if w.contains(' ') { lower.contains(w.as_str()) } else { tokens.contains(&w.as_str()) })
@@ -290,7 +344,13 @@ pub fn contains_blocked(text: &str, words: &[String]) -> Option<String> {
 
 /// A handle as typed: `@Ada_Lovelace` → `ada_lovelace`.
 pub fn normalize_handle(raw: &str) -> String {
-    raw.trim().trim_start_matches('@').to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(30).collect()
+    raw.trim()
+        .trim_start_matches('@')
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .take(30)
+        .collect()
 }
 
 pub fn handle_problem(h: &str) -> Option<&'static str> {
@@ -308,7 +368,11 @@ pub fn handle_problem(h: &str) -> Option<&'static str> {
 
 /// A handle suggestion from a name or an email.
 pub fn suggest_handle(name: &str, email: &str) -> String {
-    let from_name: String = crate::site_search::normalize(name).chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_lowercase();
+    let from_name: String = crate::site_search::normalize(name)
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect::<String>()
+        .to_lowercase();
     let from_email = normalize_handle(email.split('@').next().unwrap_or(""));
     let mut h = if from_name.len() >= 3 { from_name } else { from_email };
     if !h.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
@@ -352,7 +416,9 @@ impl ProfileInput {
                 continue;
             }
             let v = match d.kind.as_str() {
-                "url" => safe_url(&v).filter(|u| !u.is_empty()).ok_or_else(|| format!("“{}” must be a web address (https://…).", d.label))?,
+                "url" => safe_url(&v)
+                    .filter(|u| !u.is_empty())
+                    .ok_or_else(|| format!("“{}” must be a web address (https://…).", d.label))?,
                 "select" if !d.options.contains(&v) => continue,
                 _ => v,
             };
@@ -469,7 +535,12 @@ pub fn mentions(text: &str) -> Vec<String> {
 /// links only: http(s) addresses (`rel="nofollow ugc noopener"`), @handles
 /// that `is_member` knows (to `member_url`), and #hashtags (to `tag_url`).
 /// Paragraphs on blank lines, `<br>` on single ones.
-pub fn render_body(text: &str, is_member: impl Fn(&str) -> bool, member_url: impl Fn(&str) -> String, tag_url: impl Fn(&str) -> String) -> String {
+pub fn render_body(
+    text: &str,
+    is_member: impl Fn(&str) -> bool,
+    member_url: impl Fn(&str) -> String,
+    tag_url: impl Fn(&str) -> String,
+) -> String {
     let render_line = |line: &str| -> String {
         let mut out = String::new();
         for (wi, word) in line.split(' ').enumerate() {
@@ -480,22 +551,45 @@ pub fn render_body(text: &str, is_member: impl Fn(&str) -> bool, member_url: imp
             let trimmed = word.trim_end_matches(['.', ',', '!', '?', ')', ';', ':', '"', '\'']);
             let tail = &word[trimmed.len()..];
             let lower = trimmed.to_ascii_lowercase();
-            if (lower.starts_with("https://") || lower.starts_with("http://")) && trimmed.len() > 8 && safe_url(trimmed).is_some_and(|u| !u.is_empty()) {
+            if (lower.starts_with("https://") || lower.starts_with("http://"))
+                && trimmed.len() > 8
+                && safe_url(trimmed).is_some_and(|u| !u.is_empty())
+            {
                 let shown: String = trimmed.split("://").nth(1).unwrap_or(trimmed).chars().take(48).collect();
-                out.push_str(&format!(r#"<a href="{}" rel="nofollow ugc noopener" target="_blank">{}{}</a>{}"#, esc(trimmed), esc(&shown), if trimmed.len() > shown.len() + 8 { "…" } else { "" }, esc(tail)));
+                out.push_str(&format!(
+                    r#"<a href="{}" rel="nofollow ugc noopener" target="_blank">{}{}</a>{}"#,
+                    esc(trimmed),
+                    esc(&shown),
+                    if trimmed.len() > shown.len() + 8 { "…" } else { "" },
+                    esc(tail)
+                ));
                 continue;
             }
             if let Some(h) = trimmed.strip_prefix('@') {
                 let handle = normalize_handle(h);
                 if handle.len() == h.len() && handle.len() >= 3 && is_member(&handle) {
-                    out.push_str(&format!(r#"<a class="vc-mention" href="{}">@{}</a>{}"#, esc(&member_url(&handle)), esc(h), esc(tail)));
+                    out.push_str(&format!(
+                        r#"<a class="vc-mention" href="{}">@{}</a>{}"#,
+                        esc(&member_url(&handle)),
+                        esc(h),
+                        esc(tail)
+                    ));
                     continue;
                 }
             }
             if let Some(t) = trimmed.strip_prefix('#') {
                 let tag: String = t.chars().filter(|c| c.is_alphanumeric() || *c == '_').collect();
-                if !tag.is_empty() && tag.chars().count() == t.chars().count() && tag.chars().any(|c| c.is_alphabetic()) && tag.chars().count() <= 40 {
-                    out.push_str(&format!(r#"<a class="vc-tag" href="{}">#{}</a>{}"#, esc(&tag_url(&tag.to_lowercase())), esc(t), esc(tail)));
+                if !tag.is_empty()
+                    && tag.chars().count() == t.chars().count()
+                    && tag.chars().any(|c| c.is_alphabetic())
+                    && tag.chars().count() <= 40
+                {
+                    out.push_str(&format!(
+                        r#"<a class="vc-tag" href="{}">#{}</a>{}"#,
+                        esc(&tag_url(&tag.to_lowercase())),
+                        esc(t),
+                        esc(tail)
+                    ));
                     continue;
                 }
             }
@@ -573,7 +667,10 @@ mod tests {
         assert!(html.contains(r#"<a class="vc-mention" href="/community/members/ada/">@ada</a>"#));
         assert!(html.contains("@nobody"), "an unknown handle stays text");
         assert!(html.contains("&lt;script&gt;") && !html.contains("<script>"));
-        assert!(html.contains(r#"href="https://example.com/a?b=1" rel="nofollow ugc noopener""#) && html.contains("</a>."), "trailing dot outside the link");
+        assert!(
+            html.contains(r#"href="https://example.com/a?b=1" rel="nofollow ugc noopener""#) && html.contains("</a>."),
+            "trailing dot outside the link"
+        );
         assert!(html.contains(r#"href="/community/?tag=rust_lang">#Rust_lang</a>!"#));
         assert!(html.contains("<br>") && html.matches("<p>").count() == 2);
         let js = render_body("javascript:alert(1) http://\"onmouseover=x", |_| false, |h| h.into(), |t| t.into());
@@ -598,12 +695,27 @@ mod tests {
         assert_eq!(defs.len(), 3);
         assert_eq!((defs[1].kind.as_str(), defs[2].kind.as_str()), ("select", "url"));
         assert_eq!(profile_fields_to_lines(&defs), "Company\nRole: Designer, Engineer, Other\nPortfolio (link)");
-        let p = ProfileInput::from_form(&form(&[("handle", "@Ada"), ("display_name", "Ada"), ("field_role", "Hacker"), ("field_company", "Analytical"), ("website", "")]), &defs).unwrap();
+        let p = ProfileInput::from_form(
+            &form(&[
+                ("handle", "@Ada"),
+                ("display_name", "Ada"),
+                ("field_role", "Hacker"),
+                ("field_company", "Analytical"),
+                ("website", ""),
+            ]),
+            &defs,
+        )
+        .unwrap();
         assert_eq!(p.handle, "ada");
         assert_eq!(p.fields.get("company").map(String::as_str), Some("Analytical"));
         assert!(!p.fields.contains_key("role"), "a choice not offered is dropped");
-        assert!(ProfileInput::from_form(&form(&[("handle", "ada"), ("display_name", "Ada"), ("field_portfolio", "javascript:x")]), &defs).is_err());
-        let g = GroupInput::from_form(&form(&[("name", "Book Club"), ("privacy", "sideways"), ("tint", "neon")])).unwrap();
+        assert!(ProfileInput::from_form(
+            &form(&[("handle", "ada"), ("display_name", "Ada"), ("field_portfolio", "javascript:x")]),
+            &defs
+        )
+        .is_err());
+        let g =
+            GroupInput::from_form(&form(&[("name", "Book Club"), ("privacy", "sideways"), ("tint", "neon")])).unwrap();
         assert_eq!((g.slug.as_str(), g.privacy.as_str(), g.tint.as_str()), ("book-club", "public", "blue"));
         assert!(GroupRole::Moderator.moderates() && !GroupRole::Moderator.manages());
     }

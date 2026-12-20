@@ -16,8 +16,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
-use vuuut_core::media::Kind;
 use serde_json::json;
+use vuuut_core::media::Kind;
 
 use crate::state::AppState;
 
@@ -38,8 +38,14 @@ fn upload_router(kind: Kind) -> Router<AppState> {
         .route("/upload", post(move |s, h, m| upload(s, h, m, kind)))
         .route("/upload/", post(move |s, h, m| upload(s, h, m, kind)))
         // Koenig's video/audio cards send a generated poster frame here.
-        .route("/thumbnail/upload", post(move |s, h, m| upload(s, h, m, Kind::Image)).put(move |s, h, m| upload(s, h, m, Kind::Image)))
-        .route("/thumbnail/upload/", post(move |s, h, m| upload(s, h, m, Kind::Image)).put(move |s, h, m| upload(s, h, m, Kind::Image)))
+        .route(
+            "/thumbnail/upload",
+            post(move |s, h, m| upload(s, h, m, Kind::Image)).put(move |s, h, m| upload(s, h, m, Kind::Image)),
+        )
+        .route(
+            "/thumbnail/upload/",
+            post(move |s, h, m| upload(s, h, m, Kind::Image)).put(move |s, h, m| upload(s, h, m, Kind::Image)),
+        )
         // Axum caps request bodies at 2 MB by default, which is below every
         // limit this module enforces — without this, the size check below
         // would never be the thing that rejected a large upload.
@@ -109,10 +115,8 @@ pub async fn store(
     // And the host's own ceiling, if it has set one. This one is unusual among
     // the limits: the figure being compared is the size of the file in hand,
     // not a count taken from the database, so it is passed in.
-    if let Err(e) = state
-        .limits
-        .error_if_is_over(&state.db, "uploads", vuuut_db::limits::Check::of_size(data.len() as i64))
-        .await
+    if let Err(e) =
+        state.limits.error_if_is_over(&state.db, "uploads", vuuut_db::limits::Check::of_size(data.len() as i64)).await
     {
         return Err(Refused::new(StatusCode::UNPROCESSABLE_ENTITY, e.message()));
     }
@@ -235,7 +239,8 @@ async fn upload(State(state): State<AppState>, headers: HeaderMap, mut multipart
             continue;
         }
         let filename = field.file_name().map(str::to_string);
-        let content_type = field.content_type().map(str::to_string).unwrap_or_else(|| "application/octet-stream".into());
+        let content_type =
+            field.content_type().map(str::to_string).unwrap_or_else(|| "application/octet-stream".into());
         let data = match field.bytes().await {
             Ok(d) => d,
             Err(e) => return error(StatusCode::BAD_REQUEST, &e.to_string(), "BadRequestError"),

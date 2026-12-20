@@ -46,7 +46,8 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 }
 
 fn editor_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/polls-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/polls-editor.js")));
     &HASH
 }
 
@@ -66,7 +67,10 @@ fn to_local(stored: &str, tz: chrono_tz::Tz) -> String {
 fn from_local(raw: &str, tz: chrono_tz::Tz) -> String {
     use chrono::TimeZone;
     let Ok(n) = chrono::NaiveDateTime::parse_from_str(raw.trim(), "%Y-%m-%dT%H:%M") else { return String::new() };
-    tz.from_local_datetime(&n).earliest().map(|d| vuuut_core::dates::to_db_string(&d.with_timezone(&chrono::Utc))).unwrap_or_default()
+    tz.from_local_datetime(&n)
+        .earliest()
+        .map(|d| vuuut_core::dates::to_db_string(&d.with_timezone(&chrono::Utc)))
+        .unwrap_or_default()
 }
 
 /// "12 Dec 2026, 09:00" in the site's zone.
@@ -148,20 +152,32 @@ fn kind_tint(kind: &str) -> &'static str {
 }
 
 fn usage_code(slug: &str) -> String {
-    format!(r#"<code class="pl-code" data-copy="{{{{poll &quot;{s}&quot;}}}}" title="Copy — use in a theme template">{{{{poll "{s}"}}}}</code>"#, s = esc(slug))
+    format!(
+        r#"<code class="pl-code" data-copy="{{{{poll &quot;{s}&quot;}}}}" title="Copy — use in a theme template">{{{{poll "{s}"}}}}</code>"#,
+        s = esc(slug)
+    )
 }
 
 /// The leading answers as small bars, for the list.
 fn glimpse(p: &Poll, s: &rules::Summary) -> String {
     match p.kind.as_str() {
-        "rating" if s.total > 0 => format!(r#"<div class="pl-big"><b>{:.1}</b><span>★ average of {}</span></div>"#, s.average.unwrap_or(0.0), esc(&rules::plural(s.total, "rating", "ratings"))),
+        "rating" if s.total > 0 => format!(
+            r#"<div class="pl-big"><b>{:.1}</b><span>★ average of {}</span></div>"#,
+            s.average.unwrap_or(0.0),
+            esc(&rules::plural(s.total, "rating", "ratings"))
+        ),
         "nps" if s.total > 0 => {
             let (score, ..) = s.nps.unwrap_or_default();
-            format!(r#"<div class="pl-big"><b>{}{score}</b><span>NPS from {}</span></div>"#, if score > 0 { "+" } else { "" }, esc(&rules::plural(s.total, "answer", "answers")))
+            format!(
+                r#"<div class="pl-big"><b>{}{score}</b><span>NPS from {}</span></div>"#,
+                if score > 0 { "+" } else { "" },
+                esc(&rules::plural(s.total, "answer", "answers"))
+            )
         }
         "open" => format!(r#"<div class="pl-big"><b>{}</b><span>written answers</span></div>"#, s.total),
         _ if s.total == 0 => {
-            let names: Vec<String> = p.choices().into_iter().take(4).map(|(_, l)| format!("<li>{}</li>", esc(&l))).collect();
+            let names: Vec<String> =
+                p.choices().into_iter().take(4).map(|(_, l)| format!("<li>{}</li>", esc(&l))).collect();
             format!(r#"<ul class="pl-opts-mini">{}</ul>"#, names.join(""))
         }
         _ => {
@@ -192,7 +208,11 @@ fn glimpse(p: &Poll, s: &rules::Summary) -> String {
 // the list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn polls_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn polls_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -280,10 +300,38 @@ pub(crate) async fn polls_page(State(state): State<AppState>, headers: HeaderMap
             r#"<div class="dr-tiles rise" style="--i:2">{t1}{t2}{t3}{t4}</div>
 <nav class="seg-bar rise" style="--i:3" aria-label="Show">{a}{b}{c}{d}{e}</nav>
 <div class="pl-grid rise" style="--i:3">{cards}</div>"#,
-            t1 = crate::ecom::tile("Live now", &live.to_string(), "taking votes", Some(&format!("{BASE}?show=live")), "bolt", "green"),
-            t2 = crate::ecom::tile("Scheduled", &scheduled.to_string(), "open later", Some(&format!("{BASE}?show=scheduled")), "calendar", "blue"),
-            t3 = crate::ecom::tile("Votes", &rules::plural(all_votes, "", "").trim().to_string(), "on every poll", None, "group", "purple"),
-            t4 = crate::ecom::tile("This week", &rules::plural(recent, "", "").trim().to_string(), "votes in 7 days", None, "trending", "amber"),
+            t1 = crate::ecom::tile(
+                "Live now",
+                &live.to_string(),
+                "taking votes",
+                Some(&format!("{BASE}?show=live")),
+                "bolt",
+                "green"
+            ),
+            t2 = crate::ecom::tile(
+                "Scheduled",
+                &scheduled.to_string(),
+                "open later",
+                Some(&format!("{BASE}?show=scheduled")),
+                "calendar",
+                "blue"
+            ),
+            t3 = crate::ecom::tile(
+                "Votes",
+                &rules::plural(all_votes, "", "").trim().to_string(),
+                "on every poll",
+                None,
+                "group",
+                "purple"
+            ),
+            t4 = crate::ecom::tile(
+                "This week",
+                &rules::plural(recent, "", "").trim().to_string(),
+                "votes in 7 days",
+                None,
+                "trending",
+                "amber"
+            ),
             a = tab("all", "All", 0),
             b = tab("live", "Live", live),
             c = tab("scheduled", "Scheduled", scheduled),
@@ -298,7 +346,11 @@ pub(crate) async fn polls_page(State(state): State<AppState>, headers: HeaderMap
         Some(&actor.user),
         &format!(
             "{head}{banner}{body}",
-            head = crate::tools::tool_head("polls", None, &format!(r#"<a class="btn" href="{BASE}new/">{} New poll</a>"#, svg("add"))),
+            head = crate::tools::tool_head(
+                "polls",
+                None,
+                &format!(r#"<a class="btn" href="{BASE}new/">{} New poll</a>"#, svg("add"))
+            ),
             banner = flash_banner(&q),
         ),
         true,
@@ -317,7 +369,9 @@ fn kind_sketch(kind: &str) -> &'static str {
         "image" => r#"<span class="pk-pics"><i class="on"></i><i></i><i></i></span>"#,
         "yesno" => r#"<span class="pk-yn"><i class="on">👍 Yes</i><i>👎 No</i></span>"#,
         "rating" => r#"<span class="pk-stars">★★★★<em>★</em></span>"#,
-        "nps" => r#"<span class="pk-nps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></span>"#,
+        "nps" => {
+            r#"<span class="pk-nps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></span>"#
+        }
         "ranking" => r#"<span class="pk-rank"><i>1</i><i>2</i><i>3</i></span>"#,
         "reaction" => r#"<span class="pk-emo">😍 😂 😮 😢</span>"#,
         "open" => r#"<span class="pk-open"><i></i><i></i></span>"#,
@@ -325,7 +379,11 @@ fn kind_sketch(kind: &str) -> &'static str {
     }
 }
 
-pub(crate) async fn poll_new_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn poll_new_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -356,7 +414,11 @@ pub(crate) async fn poll_new_page(State(state): State<AppState>, headers: Header
     .into_response()
 }
 
-pub(crate) async fn poll_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn poll_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -379,7 +441,14 @@ pub(crate) async fn poll_create(State(state): State<AppState>, headers: HeaderMa
 fn sel(name: &str, label: &str, value: &str, choices: &[(&str, &str)]) -> String {
     let opts: String = choices
         .iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), l = esc(l), s = if *v == value { " selected" } else { "" }))
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                l = esc(l),
+                s = if *v == value { " selected" } else { "" }
+            )
+        })
         .collect();
     format!(
         r#"<label class="field fixed"><select name="{name}">{opts}</select><span>{label}</span>{caret}</label>"#,
@@ -427,13 +496,22 @@ fn opt_row(o: &Opt) -> String {
         emoji = esc(&o.emoji),
         label = esc(&o.label),
         image = esc(&o.image),
-        thumb = if o.image.is_empty() { String::new() } else { format!(r#" style="background-image:url('{}')""#, esc(&o.image)) },
+        thumb = if o.image.is_empty() {
+            String::new()
+        } else {
+            format!(r#" style="background-image:url('{}')""#, esc(&o.image))
+        },
         lib = svg("library"),
         del = svg("delete"),
     )
 }
 
-pub(crate) async fn poll_edit_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn poll_edit_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -484,18 +562,40 @@ pub(crate) async fn poll_edit_page(State(state): State<AppState>, headers: Heade
         desc = esc(&p.description),
         max_opts = rules::MAX_OPTIONS,
         add = svg("add"),
-        pick_many = crate::editor::toggle_row("pick_many", "Readers may pick several pictures", "Otherwise one.", p.pick_many),
+        pick_many =
+            crate::editor::toggle_row("pick_many", "Readers may pick several pictures", "Otherwise one.", p.pick_many),
         min = text_field("min_choices", "At least", &p.min_choices.to_string(), r#" type="number" min="1" max="20""#),
-        max = text_field("max_choices", "At most (0 = no limit)", &p.max_choices.to_string(), r#" type="number" min="0" max="20""#),
-        other = crate::editor::toggle_row("allow_other", "An “Other” answer", "With a box to say what. Written answers are listed under Results.", p.allow_other),
+        max = text_field(
+            "max_choices",
+            "At most (0 = no limit)",
+            &p.max_choices.to_string(),
+            r#" type="number" min="0" max="20""#
+        ),
+        other = crate::editor::toggle_row(
+            "allow_other",
+            "An “Other” answer",
+            "With a box to say what. Written answers are listed under Results.",
+            p.allow_other
+        ),
         other_label = text_field("other_label", "Its label", &p.other_label, r#" maxlength="60""#),
-        shuffle = crate::editor::toggle_row("shuffle", "Shuffle the answers", "A fresh order for every reader, so the first answer is not favoured.", p.shuffle),
+        shuffle = crate::editor::toggle_row(
+            "shuffle",
+            "Shuffle the answers",
+            "A fresh order for every reader, so the first answer is not favoured.",
+            p.shuffle
+        ),
         scale = sel("scale", "Stars", &p.scale.to_string(), &scale_refs),
         low = text_field("low_label", "Low end label", &p.low_label, r#" maxlength="60""#),
         high = text_field("high_label", "High end label", &p.high_label, r#" maxlength="60""#),
     );
 
-    let status_now = if row.status == "closed" { "closed" } else if row.status == "active" { "active" } else { "draft" };
+    let status_now = if row.status == "closed" {
+        "closed"
+    } else if row.status == "active" {
+        "active"
+    } else {
+        "draft"
+    };
     let schedule = format!(
         r#"<section class="pl-panel" data-panel="schedule" hidden>
 <div class="card padded"><div class="pl-card-head"><b>Status</b>{chip}</div>
@@ -510,14 +610,37 @@ pub(crate) async fn poll_edit_page(State(state): State<AppState>, headers: Heade
         status = choice_cards(
             "status",
             status_now,
-            &[("draft", "Draft", "Shows nowhere."), ("active", "Live", "Shows wherever it is placed, on its schedule."), ("closed", "Closed", "Stops voting now; shows what “after it ends” says.")]
+            &[
+                ("draft", "Draft", "Shows nowhere."),
+                ("active", "Live", "Shows wherever it is placed, on its schedule."),
+                ("closed", "Closed", "Stops voting now; shows what “after it ends” says.")
+            ]
         ),
         tzname = esc(tz.name()),
         starts = to_local(&p.schedule.starts_at, tz),
         ends = to_local(&p.schedule.ends_at, tz),
-        before = sel("before", "Before it opens", &p.schedule.before, &[("hide", "Hide it"), ("notice", "Show “Voting opens on…”")]),
-        after = sel("after", "After it ends", &p.schedule.after, &[("results", "Show the final results"), ("notice", "Show “This poll has closed”"), ("hide", "Remove it from the page")]),
-        max_votes = text_field("max_votes", "Close after this many votes (0 = no limit)", &p.schedule.max_votes.to_string(), r#" type="number" min="0""#),
+        before = sel(
+            "before",
+            "Before it opens",
+            &p.schedule.before,
+            &[("hide", "Hide it"), ("notice", "Show “Voting opens on…”")]
+        ),
+        after = sel(
+            "after",
+            "After it ends",
+            &p.schedule.after,
+            &[
+                ("results", "Show the final results"),
+                ("notice", "Show “This poll has closed”"),
+                ("hide", "Remove it from the page")
+            ]
+        ),
+        max_votes = text_field(
+            "max_votes",
+            "Close after this many votes (0 = no limit)",
+            &p.schedule.max_votes.to_string(),
+            r#" type="number" min="0""#
+        ),
     );
 
     let voting = format!(
@@ -563,11 +686,23 @@ pub(crate) async fn poll_edit_page(State(state): State<AppState>, headers: Heade
                 ("never", "Never", "Only you, under Results."),
             ]
         ),
-        percent = crate::editor::toggle_row("r_percent", "Percentages", "Each answer's share of the votes.", p.results.percent),
-        counts = crate::editor::toggle_row("r_counts", "Vote counts", "How many votes each answer has.", p.results.counts),
+        percent = crate::editor::toggle_row(
+            "r_percent",
+            "Percentages",
+            "Each answer's share of the votes.",
+            p.results.percent
+        ),
+        counts =
+            crate::editor::toggle_row("r_counts", "Vote counts", "How many votes each answer has.", p.results.counts),
         total = crate::editor::toggle_row("r_total", "Total votes", "Under the results.", p.results.total),
-        winner = crate::editor::toggle_row("r_winner", "Mark the leading answer", "“Leading” while open, “Winner” once it ends.", p.results.winner),
-        sort = sel("r_sort", "Order of results", &p.results.sort, &[("order", "As asked"), ("votes", "Most votes first")]),
+        winner = crate::editor::toggle_row(
+            "r_winner",
+            "Mark the leading answer",
+            "“Leading” while open, “Winner” once it ends.",
+            p.results.winner
+        ),
+        sort =
+            sel("r_sort", "Order of results", &p.results.sort, &[("order", "As asked"), ("votes", "Most votes first")]),
     );
 
     let design = format!(
@@ -583,15 +718,34 @@ pub(crate) async fn poll_edit_page(State(state): State<AppState>, headers: Heade
         layout = choice_cards(
             "s_layout",
             &p.style.layout,
-            &[("card", "Card", "A bordered box that lifts off the page."), ("bold", "Bold", "A tinted panel in the accent colour."), ("plain", "Plain", "No box — part of the text.")]
+            &[
+                ("card", "Card", "A bordered box that lifts off the page."),
+                ("bold", "Bold", "A tinted panel in the accent colour."),
+                ("plain", "Plain", "No box — part of the text.")
+            ]
         ),
-        theme = sel("s_theme", "Colours", &p.style.theme, &[("auto", "Follow the theme"), ("light", "Always light"), ("dark", "Always dark")]),
-        width = sel("s_width", "Width", &p.style.width, &[("content", "Text width"), ("wide", "Wide"), ("full", "Full width")]),
+        theme = sel(
+            "s_theme",
+            "Colours",
+            &p.style.theme,
+            &[("auto", "Follow the theme"), ("light", "Always light"), ("dark", "Always dark")]
+        ),
+        width = sel(
+            "s_width",
+            "Width",
+            &p.style.width,
+            &[("content", "Text width"), ("wide", "Wide"), ("full", "Full width")]
+        ),
         align = sel("s_align", "Alignment", &p.style.align, &[("left", "Left"), ("center", "Centred")]),
         accent_pick = if p.style.accent.is_empty() { "#3a5ccc".to_string() } else { p.style.accent.clone() },
         site_accent = if p.style.accent.is_empty() { " checked" } else { "" },
         radius = p.style.radius,
-        bars = sel("s_bars", "Result bars", &p.style.bars, &[("solid", "Slim bars"), ("soft", "Tall soft bars"), ("striped", "Striped")]),
+        bars = sel(
+            "s_bars",
+            "Result bars",
+            &p.style.bars,
+            &[("solid", "Slim bars"), ("soft", "Tall soft bars"), ("striped", "Striped")]
+        ),
     );
 
     let embed = format!(
@@ -612,16 +766,37 @@ pub(crate) async fn poll_edit_page(State(state): State<AppState>, headers: Heade
         usage = usage_code(&row.slug),
     );
 
-    let tabs = [("content", "Content"), ("schedule", "Schedule"), ("voting", "Voting"), ("results", "Results"), ("design", "Design"), ("embed", "Embed")]
-        .iter()
-        .enumerate()
-        .map(|(i, (k, l))| format!(r#"<button type="button" class="seg{on}" data-tab="{k}">{l}</button>"#, on = if i == 0 { " on" } else { "" }))
-        .collect::<String>();
+    let tabs = [
+        ("content", "Content"),
+        ("schedule", "Schedule"),
+        ("voting", "Voting"),
+        ("results", "Results"),
+        ("design", "Design"),
+        ("embed", "Embed"),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, (k, l))| {
+        format!(
+            r#"<button type="button" class="seg{on}" data-tab="{k}">{l}</button>"#,
+            on = if i == 0 { " on" } else { "" }
+        )
+    })
+    .collect::<String>();
 
     let publish = match row.status.as_str() {
-        "draft" => format!(r#"<button class="btn" type="submit" name="action" value="publish" form="pl-form">{} Publish</button>"#, svg("eye")),
-        "active" => format!(r#"<button class="btn text" type="submit" name="action" value="close" form="pl-form" data-confirm="Close this poll?|Voting stops now. You can reopen it later.">{} Close poll</button>"#, svg("lock")),
-        _ => format!(r#"<button class="btn text" type="submit" name="action" value="reopen" form="pl-form">{} Reopen</button>"#, svg("repeat")),
+        "draft" => format!(
+            r#"<button class="btn" type="submit" name="action" value="publish" form="pl-form">{} Publish</button>"#,
+            svg("eye")
+        ),
+        "active" => format!(
+            r#"<button class="btn text" type="submit" name="action" value="close" form="pl-form" data-confirm="Close this poll?|Voting stops now. You can reopen it later.">{} Close poll</button>"#,
+            svg("lock")
+        ),
+        _ => format!(
+            r#"<button class="btn text" type="submit" name="action" value="reopen" form="pl-form">{} Reopen</button>"#,
+            svg("repeat")
+        ),
     };
     let head = crate::tools::tool_head_back(
         "polls",
@@ -674,7 +849,8 @@ pub(crate) async fn poll_edit_page(State(state): State<AppState>, headers: Heade
 /// The editor's fields, read into a poll. `(name, slug, status, poll)`.
 fn posted(pairs: &[(String, String)], tz: chrono_tz::Tz) -> (String, String, String, Poll) {
     let get = |k: &str| pairs.iter().find(|(key, _)| key == k).map(|(_, v)| v.trim().to_string()).unwrap_or_default();
-    let all = |k: &str| -> Vec<String> { pairs.iter().filter(|(key, _)| key == k).map(|(_, v)| v.to_string()).collect() };
+    let all =
+        |k: &str| -> Vec<String> { pairs.iter().filter(|(key, _)| key == k).map(|(_, v)| v.to_string()).collect() };
     let on = |k: &str| get(k) == "1";
     let num = |k: &str| get(k).parse::<u64>().unwrap_or(0);
 
@@ -696,7 +872,11 @@ fn posted(pairs: &[(String, String)], tz: chrono_tz::Tz) -> (String, String, Str
     let p = Poll {
         kind: get("kind"),
         question: get("question"),
-        description: pairs.iter().find(|(k, _)| k == "description").map(|(_, v)| v.replace("\r\n", "\n")).unwrap_or_default(),
+        description: pairs
+            .iter()
+            .find(|(k, _)| k == "description")
+            .map(|(_, v)| v.replace("\r\n", "\n"))
+            .unwrap_or_default(),
         options,
         min_choices: num("min_choices") as u32,
         max_choices: num("max_choices") as u32,
@@ -714,7 +894,12 @@ fn posted(pairs: &[(String, String)], tz: chrono_tz::Tz) -> (String, String, Str
             after: get("after"),
             max_votes: num("max_votes"),
         },
-        voting: rules::Voting { who: get("who"), repeat: get("repeat"), allow_change: on("allow_change"), per_network: on("per_network") },
+        voting: rules::Voting {
+            who: get("who"),
+            repeat: get("repeat"),
+            allow_change: on("allow_change"),
+            per_network: on("per_network"),
+        },
         results: rules::ResultsRules {
             show: get("r_show"),
             counts: on("r_counts"),
@@ -723,7 +908,12 @@ fn posted(pairs: &[(String, String)], tz: chrono_tz::Tz) -> (String, String, Str
             winner: on("r_winner"),
             sort: get("r_sort"),
         },
-        text: rules::Texts { button: get("t_button"), thanks: get("t_thanks"), closed: get("t_closed"), members: get("t_members") },
+        text: rules::Texts {
+            button: get("t_button"),
+            thanks: get("t_thanks"),
+            closed: get("t_closed"),
+            members: get("t_members"),
+        },
         style: rules::Style {
             theme: get("s_theme"),
             accent: if on("s_accent_site") { String::new() } else { get("s_accent_pick") },
@@ -742,7 +932,12 @@ fn posted(pairs: &[(String, String)], tz: chrono_tz::Tz) -> (String, String, Str
     (get("name"), get("slug"), status.to_string(), rules::normalise(p))
 }
 
-pub(crate) async fn poll_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+pub(crate) async fn poll_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: axum::body::Bytes,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -752,7 +947,8 @@ pub(crate) async fn poll_save(State(state): State<AppState>, headers: HeaderMap,
     let Some(row) = repo::find(&state.db, &id).await.ok().flatten() else {
         return flash_to(BASE, "error", "That poll no longer exists.");
     };
-    let pairs: Vec<(String, String)> = form_urlencoded::parse(&body).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    let pairs: Vec<(String, String)> =
+        form_urlencoded::parse(&body).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
     let (name, slug, mut status, p) = posted(&pairs, tz(&state));
     let action = pairs.iter().find(|(k, _)| k == "action").map(|(_, v)| v.as_str()).unwrap_or("save");
     match action {
@@ -773,7 +969,11 @@ pub(crate) async fn poll_save(State(state): State<AppState>, headers: HeaderMap,
     if p.kind == "reaction" && p.options.iter().any(|o| o.emoji.is_empty()) {
         return flash_to(&back, "error", "Every reaction needs an emoji.");
     }
-    let name = if name.is_empty() { p.question.chars().take(120).collect() } else { name.chars().take(120).collect::<String>() };
+    let name = if name.is_empty() {
+        p.question.chars().take(120).collect()
+    } else {
+        name.chars().take(120).collect::<String>()
+    };
     let slug = rules::slugify(&slug);
     if let Err(e) = repo::update(&state.db, &row.id, &name, &slug, &status, &p).await {
         tracing::error!("polls: save failed: {e}");
@@ -791,14 +991,17 @@ pub(crate) async fn poll_save(State(state): State<AppState>, headers: HeaderMap,
 /// The preview frame's document: the site's poll markup, styles and script,
 /// with sample results for the results view.
 fn preview_doc(p: &Poll, view: &str, dark: bool, accent: &str) -> String {
-    let opts = rules::RenderOpts { dom_id: "vpl-preview", id: "preview", api: "", phase: Phase::Open, tz: chrono_tz::UTC };
+    let opts =
+        rules::RenderOpts { dom_id: "vpl-preview", id: "preview", api: "", phase: Phase::Open, tz: chrono_tz::UTC };
     let mut html = rules::render(p, &opts);
     if view == "results" {
         let s = rules::summarise(p, &rules::sample_tally(p));
         let results = rules::render_results(p, &s, "Sample results.");
-        html = html
-            .replacen(r#"<form class="vpl-form""#, r#"<form hidden class="vpl-form""#, 1)
-            .replacen(r#"<div class="vpl-results" aria-live="polite" hidden></div>"#, &format!(r#"<div class="vpl-results" aria-live="polite">{results}</div>"#), 1);
+        html = html.replacen(r#"<form class="vpl-form""#, r#"<form hidden class="vpl-form""#, 1).replacen(
+            r#"<div class="vpl-results" aria-live="polite" hidden></div>"#,
+            &format!(r#"<div class="vpl-results" aria-live="polite">{results}</div>"#),
+            1,
+        );
     }
     format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview</title>
@@ -812,25 +1015,40 @@ fn preview_doc(p: &Poll, view: &str, dark: bool, accent: &str) -> String {
     )
 }
 
-pub(crate) async fn poll_preview(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+pub(crate) async fn poll_preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: axum::body::Bytes,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     }
-    let pairs: Vec<(String, String)> = form_urlencoded::parse(&body).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    let pairs: Vec<(String, String)> =
+        form_urlencoded::parse(&body).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
     let (_, _, _, p) = posted(&pairs, tz(&state));
     let view = pairs.iter().find(|(k, _)| k == "_view").map(|(_, v)| v.as_str()).unwrap_or("vote");
     let dark = pairs.iter().any(|(k, v)| k == "_scheme" && v == "dark");
-    ([(header::CACHE_CONTROL, "no-store")], Html(preview_doc(&p, view, dark, &state.settings.get_str("accent_color").unwrap_or_default()))).into_response()
+    (
+        [(header::CACHE_CONTROL, "no-store")],
+        Html(preview_doc(&p, view, dark, &state.settings.get_str("accent_color").unwrap_or_default())),
+    )
+        .into_response()
 }
 
 // ---------------------------------------------------------------------------
 // results
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn poll_results(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn poll_results(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -855,37 +1073,85 @@ pub(crate) async fn poll_results(State(state): State<AppState>, headers: HeaderM
     let aud = repo::audience(&state.db, &row.id).await.unwrap_or_default();
 
     let headline = match p.kind.as_str() {
-        "rating" => crate::ecom::tile("Average", &s.average.map(|a| format!("{a:.2} ★")).unwrap_or_else(|| "—".into()), &format!("out of {}", p.scale), None, "star", "amber"),
+        "rating" => crate::ecom::tile(
+            "Average",
+            &s.average.map(|a| format!("{a:.2} ★")).unwrap_or_else(|| "—".into()),
+            &format!("out of {}", p.scale),
+            None,
+            "star",
+            "amber",
+        ),
         "nps" => {
             let v = s.nps.map(|(n, ..)| format!("{}{n}", if n > 0 { "+" } else { "" })).unwrap_or_else(|| "—".into());
             crate::ecom::tile("NPS", &v, "−100 to +100", None, "trending", "teal")
         }
-        "open" => crate::ecom::tile("Written answers", &aud.ballots.to_string(), "below", Some("#written"), "comment", "blue"),
+        "open" => {
+            crate::ecom::tile("Written answers", &aud.ballots.to_string(), "below", Some("#written"), "comment", "blue")
+        }
         _ => {
-            let lead = s.lines.iter().filter(|l| l.winner).map(|l| l.label.clone()).next().unwrap_or_else(|| "—".into());
-            crate::ecom::tile(if ph.is_over() { "Winner" } else { "Leading" }, &lead, &s.lines.iter().find(|l| l.winner).map(|l| rules::pct_label(l.pct)).unwrap_or_default(), None, "flag", "pink")
+            let lead =
+                s.lines.iter().filter(|l| l.winner).map(|l| l.label.clone()).next().unwrap_or_else(|| "—".into());
+            crate::ecom::tile(
+                if ph.is_over() { "Winner" } else { "Leading" },
+                &lead,
+                &s.lines.iter().find(|l| l.winner).map(|l| rules::pct_label(l.pct)).unwrap_or_default(),
+                None,
+                "flag",
+                "pink",
+            )
         }
     };
     let tiles = format!(
         r#"<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>"#,
-        a = crate::ecom::tile(if p.kind == "open" { "Answers" } else { "Votes" }, &rules::plural(aud.ballots, "", "").trim().to_string(), &format!("{} voters", aud.voters), None, "group", "purple"),
+        a = crate::ecom::tile(
+            if p.kind == "open" { "Answers" } else { "Votes" },
+            &rules::plural(aud.ballots, "", "").trim().to_string(),
+            &format!("{} voters", aud.voters),
+            None,
+            "group",
+            "purple"
+        ),
         b = headline,
-        c = crate::ecom::tile("Members", &aud.members.to_string(), &format!("{} without an account", aud.ballots.saturating_sub(aud.members)), None, "person", "green"),
-        d = crate::ecom::tile("Last vote", &if aud.last.is_empty() { "—".into() } else { ago(&aud.last) }, &if aud.first.is_empty() { "none yet".into() } else { format!("first {}", when(&aud.first, tz)) }, None, "history", "blue"),
+        c = crate::ecom::tile(
+            "Members",
+            &aud.members.to_string(),
+            &format!("{} without an account", aud.ballots.saturating_sub(aud.members)),
+            None,
+            "person",
+            "green"
+        ),
+        d = crate::ecom::tile(
+            "Last vote",
+            &if aud.last.is_empty() { "—".into() } else { ago(&aud.last) },
+            &if aud.first.is_empty() { "none yet".into() } else { format!("first {}", when(&aud.first, tz)) },
+            None,
+            "history",
+            "blue"
+        ),
     );
 
     // Votes per day, the last 30.
     let since = (chrono::Utc::now() - chrono::Duration::days(29)).format("%Y-%m-%d").to_string();
-    let daily: HashMap<String, u64> = repo::daily(&state.db, &row.id, &since).await.unwrap_or_default().into_iter().collect();
-    let days: Vec<(String, u64)> = (0..30).rev().map(|i| {
-        let d = (chrono::Utc::now() - chrono::Duration::days(i)).format("%Y-%m-%d").to_string();
-        let n = daily.get(&d).copied().unwrap_or(0);
-        (d, n)
-    }).collect();
+    let daily: HashMap<String, u64> =
+        repo::daily(&state.db, &row.id, &since).await.unwrap_or_default().into_iter().collect();
+    let days: Vec<(String, u64)> = (0..30)
+        .rev()
+        .map(|i| {
+            let d = (chrono::Utc::now() - chrono::Duration::days(i)).format("%Y-%m-%d").to_string();
+            let n = daily.get(&d).copied().unwrap_or(0);
+            (d, n)
+        })
+        .collect();
     let peak = days.iter().map(|d| d.1).max().unwrap_or(0).max(1);
     let bars: String = days
         .iter()
-        .map(|(d, n)| format!(r#"<span title="{d}: {n}" style="--h:{h}%"{cls}></span>"#, h = if *n == 0 { 2 } else { (*n * 100 / peak).max(6) }, cls = if *n == 0 { r#" class="pl-zero""# } else { "" }))
+        .map(|(d, n)| {
+            format!(
+                r#"<span title="{d}: {n}" style="--h:{h}%"{cls}></span>"#,
+                h = if *n == 0 { 2 } else { (*n * 100 / peak).max(6) },
+                cls = if *n == 0 { r#" class="pl-zero""# } else { "" }
+            )
+        })
         .collect();
     let in_month: u64 = days.iter().map(|d| d.1).sum();
 
@@ -903,7 +1169,12 @@ pub(crate) async fn poll_results(State(state): State<AppState>, headers: HeaderM
     // Written answers: open polls and "Other".
     let page_no: i64 = q.get("page").and_then(|v| v.parse().ok()).filter(|n: &i64| *n >= 1).unwrap_or(1);
     let (written, written_total) = repo::written(&state.db, &row.id, 50, (page_no - 1) * 50).await.unwrap_or_default();
-    let emails = repo::member_emails(&state.db, &written.iter().filter(|w| !w.member_id.is_empty()).map(|w| w.member_id.clone()).collect::<Vec<_>>()).await.unwrap_or_default();
+    let emails = repo::member_emails(
+        &state.db,
+        &written.iter().filter(|w| !w.member_id.is_empty()).map(|w| w.member_id.clone()).collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap_or_default();
     let written_html = if written_total == 0 {
         String::new()
     } else {
@@ -925,8 +1196,16 @@ pub(crate) async fn poll_results(State(state): State<AppState>, headers: HeaderM
         let pager = if pages_n > 1 {
             format!(
                 r#"<div class="ims-pager">{prev}<span class="muted">Page {page_no} of {pages_n}</span>{next}</div>"#,
-                prev = if page_no > 1 { format!(r#"<a class="btn text small" href="?page={}#written">Newer</a>"#, page_no - 1) } else { String::new() },
-                next = if page_no < pages_n { format!(r#"<a class="btn text small" href="?page={}#written">Older</a>"#, page_no + 1) } else { String::new() },
+                prev = if page_no > 1 {
+                    format!(r#"<a class="btn text small" href="?page={}#written">Newer</a>"#, page_no - 1)
+                } else {
+                    String::new()
+                },
+                next = if page_no < pages_n {
+                    format!(r#"<a class="btn text small" href="?page={}#written">Older</a>"#, page_no + 1)
+                } else {
+                    String::new()
+                },
             )
         } else {
             String::new()
@@ -944,7 +1223,11 @@ pub(crate) async fn poll_results(State(state): State<AppState>, headers: HeaderM
         bars = esc(&p.style.bars),
         kind = esc(&p.kind),
         phase = ph.key(),
-        vars = esc(&if p.style.accent.is_empty() { "--vpl-accent:var(--primary)".to_string() } else { format!("--vpl-accent:{}", p.style.accent) }),
+        vars = esc(&if p.style.accent.is_empty() {
+            "--vpl-accent:var(--primary)".to_string()
+        } else {
+            format!("--vpl-accent:{}", p.style.accent)
+        }),
     );
 
     let head = crate::tools::tool_head_back(
@@ -987,7 +1270,8 @@ pub(crate) async fn poll_results(State(state): State<AppState>, headers: HeaderM
         repeat = svg("repeat"),
         css = esc(&vuuut_core::url::base(&format!("/polls/assets/{}/polls.css", css_version()))),
     );
-    page_for_role(actor.role, &format!("Results · {}", row.name), "tools", Some(&actor.user), &body, true).into_response()
+    page_for_role(actor.role, &format!("Results · {}", row.name), "tools", Some(&actor.user), &body, true)
+        .into_response()
 }
 
 /// The public stylesheet's address carries a hash; the admin reads the same
@@ -1019,7 +1303,11 @@ pub(crate) async fn poll_export(State(state): State<AppState>, headers: HeaderMa
             .iter()
             .map(|(c, pos)| {
                 let l = labels.get(c).cloned().unwrap_or_else(|| c.clone());
-                if row.data.kind == "ranking" { format!("{pos}. {l}") } else { l }
+                if row.data.kind == "ranking" {
+                    format!("{pos}. {l}")
+                } else {
+                    l
+                }
             })
             .collect::<Vec<_>>()
             .join(" | ");
@@ -1052,7 +1340,11 @@ pub(crate) async fn poll_reset(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn vote_delete(State(state): State<AppState>, headers: HeaderMap, Path((id, vote)): Path<(String, String)>) -> Response {
+pub(crate) async fn vote_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, vote)): Path<(String, String)>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -1066,7 +1358,11 @@ pub(crate) async fn vote_delete(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn poll_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn poll_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -1141,9 +1437,25 @@ mod tests {
     #[test]
     fn the_posted_form_becomes_a_clean_poll() {
         let pairs: Vec<(String, String)> = [
-            ("kind", "multiple"), ("question", " Pick some "), ("opt_id", "o1"), ("opt_label", "A"), ("opt_image", ""), ("opt_emoji", ""),
-            ("opt_id", ""), ("opt_label", "B"), ("opt_image", ""), ("opt_emoji", ""), ("opt_id", ""), ("opt_label", ""), ("opt_image", ""), ("opt_emoji", ""),
-            ("max_choices", "9"), ("status", "active"), ("s_accent_site", "1"), ("s_accent_pick", "#ff0000"), ("r_percent", "1"),
+            ("kind", "multiple"),
+            ("question", " Pick some "),
+            ("opt_id", "o1"),
+            ("opt_label", "A"),
+            ("opt_image", ""),
+            ("opt_emoji", ""),
+            ("opt_id", ""),
+            ("opt_label", "B"),
+            ("opt_image", ""),
+            ("opt_emoji", ""),
+            ("opt_id", ""),
+            ("opt_label", ""),
+            ("opt_image", ""),
+            ("opt_emoji", ""),
+            ("max_choices", "9"),
+            ("status", "active"),
+            ("s_accent_site", "1"),
+            ("s_accent_pick", "#ff0000"),
+            ("r_percent", "1"),
         ]
         .iter()
         .map(|(a, b)| (a.to_string(), b.to_string()))

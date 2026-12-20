@@ -28,7 +28,8 @@ use vuuut_db::repos::maps::{self as repo, Map};
 static CSS: &str = include_str!("../assets/maps.css");
 static JS: &str = include_str!("../assets/maps.js");
 
-static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(rules::PLACEHOLDER_PATTERN).expect("pattern"));
+static PLACEHOLDER: LazyLock<regex::Regex> =
+    LazyLock::new(|| regex::Regex::new(rules::PLACEHOLDER_PATTERN).expect("pattern"));
 static POINT: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(rules::POINT_PATTERN).expect("pattern"));
 
 fn version() -> &'static str {
@@ -46,11 +47,29 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/maps/assets/{v}/maps.css",
-            get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/maps.css")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/maps.css"),
+                )
+                    .into_response()
+            }),
         )
         .route(
             "/maps/assets/{v}/maps.js",
-            get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/maps.js")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/maps.js"),
+                )
+                    .into_response()
+            }),
         )
 }
 
@@ -160,7 +179,9 @@ pub async fn expand_html(state: &AppState, html: String) -> String {
         for handle in &handles {
             n += 1;
             let out = match repo::find_by_handle(&state.db, handle).await.ok().flatten() {
-                Some(m) if m.is_active() => rules::render(&view(state, &m).await, &format!("vmp-{}{n}", vuuut_core::ids::random_hex(3))),
+                Some(m) if m.is_active() => {
+                    rules::render(&view(state, &m).await, &format!("vmp-{}{n}", vuuut_core::ids::random_hex(3)))
+                }
                 _ => String::new(),
             };
             drew_any |= !out.is_empty();

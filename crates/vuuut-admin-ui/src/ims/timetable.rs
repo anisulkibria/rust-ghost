@@ -6,7 +6,11 @@ use super::*;
 
 const TIMETABLE: &str = "/vuuut/ims/timetable/";
 
-pub(crate) async fn timetable_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn timetable_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -15,11 +19,27 @@ pub(crate) async fn timetable_page(State(state): State<AppState>, headers: Heade
     let t = s.terms();
     let programs = repo::programs(&state.db).await;
     let sections = repo::sections(&state.db).await;
-    let section = id_of(q.get("section")).filter(|id| sections.iter().any(|x| &x.id == id)).or_else(|| sections.first().map(|x| x.id.clone()));
+    let section = id_of(q.get("section"))
+        .filter(|id| sections.iter().any(|x| &x.id == id))
+        .or_else(|| sections.first().map(|x| x.id.clone()));
     let picker = format!(
         r#"<form class="ims-filters rise" style="--i:2" method="get" action="{TIMETABLE}">{}<button class="btn tonal" type="submit">Show</button>{print}</form>"#,
-        select("section", t.section, &section_options(&programs, &sections), section.as_deref().unwrap_or(""), None, true),
-        print = section.as_deref().map(|id| format!(r#"<a class="btn text" target="_blank" href="{TIMETABLE}print/?section={}">{} Print</a>"#, esc(id), svg("open"))).unwrap_or_default(),
+        select(
+            "section",
+            t.section,
+            &section_options(&programs, &sections),
+            section.as_deref().unwrap_or(""),
+            None,
+            true
+        ),
+        print = section
+            .as_deref()
+            .map(|id| format!(
+                r#"<a class="btn text" target="_blank" href="{TIMETABLE}print/?section={}">{} Print</a>"#,
+                esc(id),
+                svg("open")
+            ))
+            .unwrap_or_default(),
     );
     let Some(section) = section else {
         let body = format!(
@@ -44,7 +64,16 @@ pub(crate) async fn timetable_page(State(state): State<AppState>, headers: Heade
     let days: Vec<(String, String)> = s
         .week_order()
         .into_iter()
-        .map(|n| (n.to_string(), if s.is_school_day(n) { rules::day_name(n).to_string() } else { format!("{} (day off)", rules::day_name(n)) }))
+        .map(|n| {
+            (
+                n.to_string(),
+                if s.is_school_day(n) {
+                    rules::day_name(n).to_string()
+                } else {
+                    format!("{} (day off)", rules::day_name(n))
+                },
+            )
+        })
         .collect();
     let body = format!(
         r#"{head}{banner}{picker}
@@ -54,8 +83,20 @@ pub(crate) async fn timetable_page(State(state): State<AppState>, headers: Heade
         head = head(&state, &actor, "timetable", None, "").await,
         banner = flash_banner(&q),
         sid = esc(&section),
-        day = select("day", "Day", &days, &q.get("day").cloned().unwrap_or_else(|| s.school_days().first().copied().unwrap_or(1).to_string()), None, true),
-        starts = input("starts", "Starts", q.get("starts").map(String::as_str).unwrap_or("09:00"), r#" type="time" required"#),
+        day = select(
+            "day",
+            "Day",
+            &days,
+            &q.get("day").cloned().unwrap_or_else(|| s.school_days().first().copied().unwrap_or(1).to_string()),
+            None,
+            true
+        ),
+        starts = input(
+            "starts",
+            "Starts",
+            q.get("starts").map(String::as_str).unwrap_or("09:00"),
+            r#" type="time" required"#
+        ),
         ends = input("ends", "Ends", q.get("ends").map(String::as_str).unwrap_or("09:45"), r#" type="time" required"#),
         subject = select("subject", t.subject, &program_subjects, "", Some("— (break, assembly…)"), false),
         teacher = select("teacher", t.staff, &staff_options(&staff), "", Some("Default"), false),
@@ -69,9 +110,16 @@ pub(crate) async fn timetable_page(State(state): State<AppState>, headers: Heade
 
 /// The week as columns of days. With `actions`, each period has a remove
 /// button (the admin); without, it is the printable / portal view.
-pub(crate) fn grid(s: &Settings, periods: &[repo::Period], subjects: &[repo::Subject], staff: &[repo::Staff], actions: bool) -> String {
+pub(crate) fn grid(
+    s: &Settings,
+    periods: &[repo::Period],
+    subjects: &[repo::Subject],
+    staff: &[repo::Staff],
+    actions: bool,
+) -> String {
     // The school week in its own order; a day off shows only when something is on it.
-    let used: Vec<i64> = s.week_order().into_iter().filter(|d| s.is_school_day(*d) || periods.iter().any(|p| p.day == *d)).collect();
+    let used: Vec<i64> =
+        s.week_order().into_iter().filter(|d| s.is_school_day(*d) || periods.iter().any(|p| p.day == *d)).collect();
     let cols: String = used
         .iter()
         .map(|d| {
@@ -99,7 +147,11 @@ pub(crate) fn grid(s: &Settings, periods: &[repo::Period], subjects: &[repo::Sub
     format!(r#"<div class="ims-week">{cols}</div>"#)
 }
 
-pub(crate) async fn timetable_print(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn timetable_print(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -120,7 +172,11 @@ pub(crate) async fn timetable_print(State(state): State<AppState>, headers: Head
     printable(&s, &format!("Timetable — {label}"), &body)
 }
 
-pub(crate) async fn period_add(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn period_add(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -147,9 +203,22 @@ pub(crate) async fn period_add(State(state): State<AppState>, headers: HeaderMap
     let teacher = id_of(f.get("teacher")).or_else(|| subject.as_ref().and_then(|x| x.teacher_id.clone()));
     let room = {
         let r = vuuut_core::directory::clean(&get("room"), 40);
-        if r.is_empty() { sec.room.clone() } else { r }
+        if r.is_empty() {
+            sec.room.clone()
+        } else {
+            r
+        }
     };
-    let p = repo::Period { section_id: section_id.clone(), day, starts: starts.clone(), ends: ends.clone(), subject_id: subject.map(|x| x.id), teacher_id: teacher, room, ..Default::default() };
+    let p = repo::Period {
+        section_id: section_id.clone(),
+        day,
+        starts: starts.clone(),
+        ends: ends.clone(),
+        subject_id: subject.map(|x| x.id),
+        teacher_id: teacher,
+        room,
+        ..Default::default()
+    };
     let next = format!("&day={day}&starts={ends}");
     let clashes = repo::clashes(&state.db, &p).await;
     if let Some(c) = clashes.first() {
@@ -160,9 +229,17 @@ pub(crate) async fn period_add(State(state): State<AppState>, headers: HeaderMap
         } else if c.teacher_id.is_some() && c.teacher_id == p.teacher_id {
             format!("the teacher is with {} then", section_label(&programs, &sections, Some(&c.section_id), None))
         } else {
-            format!("room {} is used by {} then", p.room, section_label(&programs, &sections, Some(&c.section_id), None))
+            format!(
+                "room {} is used by {} then",
+                p.room,
+                section_label(&programs, &sections, Some(&c.section_id), None)
+            )
         };
-        return flash_to(&back_q(&format!("&day={day}&starts={starts}&ends={ends}")), "error", &format!("That clashes: {why} ({}–{}).", c.starts, c.ends));
+        return flash_to(
+            &back_q(&format!("&day={day}&starts={starts}&ends={ends}")),
+            "error",
+            &format!("That clashes: {why} ({}–{}).", c.starts, c.ends),
+        );
     }
     match repo::add_period(&state.db, &p).await {
         Ok(_) => flash_to(&back_q(&next), "ok", "Period added."),
@@ -170,7 +247,12 @@ pub(crate) async fn period_add(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn period_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn period_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

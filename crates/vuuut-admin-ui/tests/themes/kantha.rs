@@ -26,7 +26,8 @@ async fn state() -> (vuuut_db::TestDb, vuuut_api::AppState) {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/kantha");
     let deps = vuuut_render::HelperDeps {
@@ -63,7 +64,12 @@ struct Reply {
 }
 
 async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option<&[(&str, &str)]>) -> Reply {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html").header("origin", ORIGIN);
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("origin", ORIGIN);
     let body = match form {
         Some(pairs) => {
             req = req.header("content-type", "application/x-www-form-urlencoded");
@@ -113,8 +119,14 @@ async fn the_fashion_store_renders_through_kantha() {
     assert!(home.contains(r#"class="kt-hero""#) && home.contains("vsl"), "the slider");
     assert!(home.contains("vmm-look-showroom"), "the mega menu");
     assert_eq!(home.matches(r#"<li class="kt-dept">"#).count(), 7, "the seven departments, not their collections");
-    assert!(home.contains("data-kt-newtabs") && home.contains(r#"data-dept="kids""#), "department tabs over new arrivals");
-    assert!(home.contains(r#"data-depts="kids|girls-8-15|""#) || home.contains(r#"data-depts="girls-8-15|kids|""#), "cards know their departments");
+    assert!(
+        home.contains("data-kt-newtabs") && home.contains(r#"data-dept="kids""#),
+        "department tabs over new arrivals"
+    );
+    assert!(
+        home.contains(r#"data-depts="kids|girls-8-15|""#) || home.contains(r#"data-depts="girls-8-15|kids|""#),
+        "cards know their departments"
+    );
     assert!(home.contains(r#"class="nav nav--footer-help""#), "footer menus");
 
     // A department: banner, its collections as tiles, then everything in it.
@@ -134,10 +146,22 @@ async fn the_fashion_store_renders_through_kantha() {
 
     // A product: the store's hooks, the breadcrumb, the size guide, the maker.
     let frock = page(&state, "/shop/products/polka-dot-frock/").await;
-    for hook in [r#"class="vs-buy kt-config""#, r#"id="vs-variant""#, r#"id="vs-add""#, r#"id="vs-stock""#, r#"id="vs-price-row""#, r#"id="vs-main-img""#, "vs-thumb"] {
+    for hook in [
+        r#"class="vs-buy kt-config""#,
+        r#"id="vs-variant""#,
+        r#"id="vs-add""#,
+        r#"id="vs-stock""#,
+        r#"id="vs-price-row""#,
+        r#"id="vs-main-img""#,
+        "vs-thumb",
+    ] {
         assert!(frock.contains(hook), "store hook {hook}");
     }
-    assert!(frock.contains(r#"<a href="/shop/collections/girls-8-15/">Girls (8Y–15Y)</a>"#) && frock.contains(r#"<a href="/shop/collections/kids/">Kids</a>"#), "Home / Kids / Girls / product");
+    assert!(
+        frock.contains(r#"<a href="/shop/collections/girls-8-15/">Girls (8Y–15Y)</a>"#)
+            && frock.contains(r#"<a href="/shop/collections/kids/">Kids</a>"#),
+        "Home / Kids / Girls / product"
+    );
     assert!(frock.contains("data-kt-guide-open") && frock.contains("data-kt-guide"), "the size guide");
     assert!(frock.contains("The maker's thread") && frock.contains("Hand smocked yoke"), "the maker's card from tags");
     assert!(frock.contains("Complete the look"));

@@ -5,7 +5,7 @@
 //! MySQL `bool` — so `gpc` is a SMALLINT read as i64, and this round trip is
 //! what proves it on the engine where it matters.
 
-use vuuut_core::cookies::{Choice, Declared, Category};
+use vuuut_core::cookies::{Category, Choice, Declared};
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::cookies as repo;
 
@@ -16,7 +16,16 @@ async fn a_decision_is_logged_exactly_as_rebuilt_and_found_by_its_id_prefix() {
     let id = "0f8fad5b-d9cb-469f-a165-70867728950e";
     let choice = Choice::parse("custom", "analytics,marketing").unwrap();
     repo::record(&pool, id, &choice, 3, true, "/about/").await.unwrap();
-    repo::record(&pool, "11111111-2222-4333-8444-555555555555", &Choice::parse("reject_all", "").unwrap(), 3, false, "").await.unwrap();
+    repo::record(
+        &pool,
+        "11111111-2222-4333-8444-555555555555",
+        &Choice::parse("reject_all", "").unwrap(),
+        3,
+        false,
+        "",
+    )
+    .await
+    .unwrap();
 
     let found = repo::log(&pool, "0f8fad5b", 10).await.unwrap();
     assert_eq!(found.len(), 1);

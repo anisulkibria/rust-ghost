@@ -56,7 +56,11 @@ fn tabs(active: &str) -> String {
             on = if key == active { " on" } else { "" },
             ic = svg(icon),
             label = esc(label),
-            dot = if key == "migrate" && running { r#" <span class="bm-live" title="A migration is running"></span>"# } else { "" },
+            dot = if key == "migrate" && running {
+                r#" <span class="bm-live" title="A migration is running"></span>"#
+            } else {
+                ""
+            },
         )
     };
     format!(
@@ -68,7 +72,11 @@ fn tabs(active: &str) -> String {
     )
 }
 
-async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<(vuuut_core::models::User, Role), Response> {
+async fn guard(
+    state: &AppState,
+    headers: &HeaderMap,
+    writes: bool,
+) -> Result<(vuuut_core::models::User, Role), Response> {
     let a = require_role(state, headers, Role::Administrator).await?;
     if writes && !vuuut_api::forms::same_origin(headers, &state.site_url()) {
         return Err((StatusCode::FORBIDDEN, "This request did not come from the admin.").into_response());
@@ -76,13 +84,24 @@ async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<(v
     Ok((a.user, a.role))
 }
 
-fn page(role: Role, user: &vuuut_core::models::User, active: &str, q: &HashMap<String, String>, body: &str) -> Response {
+fn page(
+    role: Role,
+    user: &vuuut_core::models::User,
+    active: &str,
+    q: &HashMap<String, String>,
+    body: &str,
+) -> Response {
     page_for_role(
         role,
         "Backup & Migration",
         "tools",
         Some(user),
-        &format!("{head}{tabs}{banner}{body}", head = crate::tools::tool_head("backups", None, ""), tabs = tabs(active), banner = flash_banner(q)),
+        &format!(
+            "{head}{tabs}{banner}{body}",
+            head = crate::tools::tool_head("backups", None, ""),
+            tabs = tabs(active),
+            banner = flash_banner(q)
+        ),
         true,
     )
     .into_response()
@@ -110,7 +129,8 @@ fn backup_row(state: &AppState, b: &Backup, newest: bool) -> String {
         String::new()
     };
     let from = if b.site.is_empty() { String::new() } else { format!(" · {}", esc(&b.site)) };
-    let note = if b.note.is_empty() { String::new() } else { format!(r#"<span class="bk-note">{}</span>"#, esc(&b.note)) };
+    let note =
+        if b.note.is_empty() { String::new() } else { format!(r#"<span class="bk-note">{}</span>"#, esc(&b.note)) };
     format!(
         r#"<div class="row bk-row"><span class="ic tint-{tint}">{ic}</span>
 <div class="body"><span class="title">{when} {chip}{latest}</span>{note}
@@ -122,7 +142,13 @@ fn backup_row(state: &AppState, b: &Backup, newest: bool) -> String {
 <form method="post" action="/vuuut/backups/delete/" data-confirm="Delete this backup?|The backup from {when_attr} is deleted for good.">
 <input type="hidden" name="name" value="{name}"><button class="icon-btn danger" type="submit" title="Delete" aria-label="Delete this backup">{del}</button></form>
 </div></div>"#,
-        tint = if b.kind.is_automatic() { "green" } else if b.kind == Kind::PreRestore { "blue" } else { "slate" },
+        tint = if b.kind.is_automatic() {
+            "green"
+        } else if b.kind == Kind::PreRestore {
+            "blue"
+        } else {
+            "slate"
+        },
         ic = svg("history"),
         when = esc(&when),
         when_attr = esc(&when),
@@ -141,10 +167,19 @@ fn backup_row(state: &AppState, b: &Backup, newest: bool) -> String {
 }
 
 fn tile(label: &str, value: &str, delta: &str) -> String {
-    format!(r#"<div class="tile"><div class="label">{}</div><div class="value">{}</div><div class="delta">{}</div></div>"#, esc(label), esc(value), esc(delta))
+    format!(
+        r#"<div class="tile"><div class="label">{}</div><div class="value">{}</div><div class="delta">{}</div></div>"#,
+        esc(label),
+        esc(value),
+        esc(delta)
+    )
 }
 
-pub(crate) async fn backups_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn backups_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, role) = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -162,7 +197,11 @@ pub(crate) async fn backups_page(State(state): State<AppState>, headers: HeaderM
     let tiles = format!(
         r#"<div class="tiles rise" style="--i:1">{}{}{}{}</div>"#,
         match list.first() {
-            Some(b) => tile("Latest backup", &backups::local_time(&state, b.taken_at), &format!("{} · {}", b.kind.label(), human_size(b.size))),
+            Some(b) => tile(
+                "Latest backup",
+                &backups::local_time(&state, b.taken_at),
+                &format!("{} · {}", b.kind.label(), human_size(b.size))
+            ),
             None => tile("Latest backup", "None yet", "Take one below"),
         },
         tile(
@@ -194,9 +233,15 @@ pub(crate) async fn backups_page(State(state): State<AppState>, headers: HeaderM
     };
     let keep_options: String = KEEP_CHOICES
         .iter()
-        .map(|n| format!(r#"<option value="{n}"{sel}>Keep {n}</option>"#, sel = if *n == keep { " selected" } else { "" }))
+        .map(|n| {
+            format!(r#"<option value="{n}"{sel}>Keep {n}</option>"#, sel = if *n == keep { " selected" } else { "" })
+        })
         .collect();
-    let keep_options = if KEEP_CHOICES.contains(&keep) { keep_options } else { format!(r#"<option value="{keep}" selected>Keep {keep}</option>{keep_options}"#) };
+    let keep_options = if KEEP_CHOICES.contains(&keep) {
+        keep_options
+    } else {
+        format!(r#"<option value="{keep}" selected>Keep {keep}</option>{keep_options}"#)
+    };
 
     let body = format!(
         r#"{tiles}{busy}
@@ -236,11 +281,23 @@ Backups hold passwords and keys — keep downloaded copies somewhere safe.</p>
         upload = svg("upload"),
         max_note = backups::MAX_NOTE,
         next = esc(&next),
-        seg = segmented("schedule", &[("off", "Off"), ("daily", "Daily"), ("weekly", "Weekly"), ("monthly", "Monthly")], schedule.as_str()),
+        seg = segmented(
+            "schedule",
+            &[("off", "Off"), ("daily", "Daily"), ("weekly", "Weekly"), ("monthly", "Monthly")],
+            schedule.as_str()
+        ),
         used = list.len().min(keep),
         holds = [
-            "Posts & pages", "Members & subscriptions", "Newsletters & emails", "Settings & staff", "API keys & integrations",
-            "Shop, courses, forums, bookings, events, jobs…", "Every other tool's data", "Images, media & files", "Shop downloads", "Themes",
+            "Posts & pages",
+            "Members & subscriptions",
+            "Newsletters & emails",
+            "Settings & staff",
+            "API keys & integrations",
+            "Shop, courses, forums, bookings, events, jobs…",
+            "Every other tool's data",
+            "Images, media & files",
+            "Shop downloads",
+            "Themes",
             "Routes & redirects",
         ]
         .iter()
@@ -258,7 +315,11 @@ pub(crate) struct ScheduleForm {
     keep: String,
 }
 
-pub(crate) async fn backups_schedule_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ScheduleForm>) -> Response {
+pub(crate) async fn backups_schedule_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ScheduleForm>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -285,11 +346,16 @@ pub(crate) async fn backups_schedule_save(State(state): State<AppState>, headers
 }
 
 /// The body is read by hand: "Back up now" may arrive with no form at all.
-pub(crate) async fn backups_create(State(state): State<AppState>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+pub(crate) async fn backups_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let note = form_urlencoded::parse(&body).find(|(k, _)| k == "note").map(|(_, v)| v.into_owned()).unwrap_or_default();
+    let note =
+        form_urlencoded::parse(&body).find(|(k, _)| k == "note").map(|(_, v)| v.into_owned()).unwrap_or_default();
     match backups::create_with_note(&state, Kind::Manual, &note).await {
         Ok(b) => crate::tools::tool_flash(BASE, "ok", &format!("Backup taken — {}.", human_size(b.size))),
         Err(e) => crate::tools::tool_flash(BASE, "error", &format!("The backup failed: {}", e.message())),
@@ -302,7 +368,11 @@ pub(crate) struct NameForm {
     name: String,
 }
 
-pub(crate) async fn backups_restore(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<NameForm>) -> Response {
+pub(crate) async fn backups_restore(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<NameForm>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -324,7 +394,11 @@ pub(crate) async fn backups_restore(State(state): State<AppState>, headers: Head
     }
 }
 
-pub(crate) async fn backups_delete(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<NameForm>) -> Response {
+pub(crate) async fn backups_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<NameForm>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -334,7 +408,11 @@ pub(crate) async fn backups_delete(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn backups_download(State(state): State<AppState>, headers: HeaderMap, Path(name): Path<String>) -> Response {
+pub(crate) async fn backups_download(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(name): Path<String>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -355,7 +433,11 @@ pub(crate) async fn backups_download(State(state): State<AppState>, headers: Hea
     }
 }
 
-pub(crate) async fn backups_upload(State(state): State<AppState>, headers: HeaderMap, mut multipart: Multipart) -> Response {
+pub(crate) async fn backups_upload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -368,7 +450,11 @@ pub(crate) async fn backups_upload(State(state): State<AppState>, headers: Heade
             Err(e) => return crate::tools::tool_flash(BASE, "error", &format!("Upload failed: {e}")),
         };
         return match backups::store_upload(&state, bytes).await {
-            Ok(b) => crate::tools::tool_flash(BASE, "ok", &format!("Backup added — {}. Restore it from the list when you are ready.", human_size(b.size))),
+            Ok(b) => crate::tools::tool_flash(
+                BASE,
+                "ok",
+                &format!("Backup added — {}. Restore it from the list when you are ready.", human_size(b.size)),
+            ),
             Err(e) => crate::tools::tool_flash(BASE, "error", &e.message()),
         };
     }
@@ -380,10 +466,28 @@ pub(crate) async fn backups_upload(State(state): State<AppState>, headers: Heade
 // ---------------------------------------------------------------------------
 
 const SOURCES: &[(&str, &str, &str, &str, &str)] = &[
-    ("ghost", "Ghost", "ghost", "purple", "Posts and pages with their full editor content, tags and members — drafts too."),
-    ("wordpress", "WordPress", "globe", "blue", "Posts, pages, categories, tags and feature images through the REST API."),
+    (
+        "ghost",
+        "Ghost",
+        "ghost",
+        "purple",
+        "Posts and pages with their full editor content, tags and members — drafts too.",
+    ),
+    (
+        "wordpress",
+        "WordPress",
+        "globe",
+        "blue",
+        "Posts, pages, categories, tags and feature images through the REST API.",
+    ),
     ("substack", "Substack", "mail", "amber", "Every published post, with subtitles, covers and paid-only flags."),
-    ("feed", "Medium, Blogger & others", "share", "teal", "Anything with an RSS or Atom feed: Medium, Blogger, Tumblr, Micro.blog…"),
+    (
+        "feed",
+        "Medium, Blogger & others",
+        "share",
+        "teal",
+        "Anything with an RSS or Atom feed: Medium, Blogger, Tumblr, Micro.blog…",
+    ),
 ];
 
 fn progress_card(p: &migration::Progress) -> String {
@@ -416,7 +520,11 @@ var l=document.querySelector('[data-migration-log]');if(l){{l.innerHTML='';p.log
             cls = if p.ok { "ok" } else { "failed" },
             tint = if p.ok { "green" } else { "red" },
             ic = svg(if p.ok { "check" } else { "warning" }),
-            title = if p.ok { format!("Migrated from {}", esc(&p.host)) } else { format!("The migration from {} stopped", esc(&p.host)) },
+            title = if p.ok {
+                format!("Migrated from {}", esc(&p.host))
+            } else {
+                format!("The migration from {} stopped", esc(&p.host))
+            },
             summary = esc(&p.summary),
             close = svg("close"),
             log = p.log.iter().map(|l| format!("<li>{}</li>", esc(l))).collect::<String>(),
@@ -429,7 +537,11 @@ var l=document.querySelector('[data-migration-log]');if(l){{l.innerHTML='';p.log
     }
 }
 
-pub(crate) async fn backups_migrate_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn backups_migrate_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, role) = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -528,7 +640,11 @@ pub(crate) struct MigrateForm {
     backup: Option<String>,
 }
 
-pub(crate) async fn backups_migrate_start(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<MigrateForm>) -> Response {
+pub(crate) async fn backups_migrate_start(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<MigrateForm>,
+) -> Response {
     let (user, _) = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -571,7 +687,11 @@ pub(crate) async fn backups_migrate_dismiss(State(state): State<AppState>, heade
 // Import a file
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn backups_import_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn backups_import_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, role) = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -623,7 +743,11 @@ Nothing else is removed. To put the whole site back as it was instead, restore a
 // Export
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn backups_exports_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn backups_exports_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, role) = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -737,14 +861,20 @@ pub(crate) async fn migration_export_wordpress(State(state): State<AppState>, he
     let title = state.settings.site_name();
     let description = state.settings.get_str("description").unwrap_or_default();
     let url = state.site_url();
-    let xml = vuuut_core::content_import::wordpress_export(&vuuut_core::content_import::WxrSite { title: &title, description: &description, url: &url }, data);
+    let xml = vuuut_core::content_import::wordpress_export(
+        &vuuut_core::content_import::WxrSite { title: &title, description: &description, url: &url },
+        data,
+    );
     let slug = vuuut_core::slug::safe_string(&title);
     let prefix = if slug.is_empty() { "site".to_string() } else { slug };
     (
         StatusCode::OK,
         [
             (header::CONTENT_TYPE, "application/xml; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{prefix}.wordpress.{}.xml\"", export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{prefix}.wordpress.{}.xml\"", export_date_stamp()),
+            ),
         ],
         xml,
     )

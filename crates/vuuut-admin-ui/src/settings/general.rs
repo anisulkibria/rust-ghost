@@ -8,7 +8,11 @@ use super::*;
 
 // --- general: title & description, timezone, staff ---
 
-pub(crate) async fn general_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn general_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -88,7 +92,11 @@ pub(crate) async fn general_page(State(state): State<AppState>, headers: HeaderM
     .into_response()
 }
 
-pub(crate) async fn general_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn general_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -99,7 +107,11 @@ pub(crate) async fn general_save(State(state): State<AppState>, headers: HeaderM
     }
     let non_empty = |v: String, fallback: &str| {
         let v = v.trim();
-        if v.is_empty() { fallback.to_string() } else { v.to_string() }
+        if v.is_empty() {
+            fallback.to_string()
+        } else {
+            v.to_string()
+        }
     };
     let timezone = non_empty(get("timezone"), "Etc/UTC");
     let mut ok = state.settings.set(&state.db, "title", &serde_json::json!(title)).await.is_ok()
@@ -143,15 +155,21 @@ fn admin_address_form(state: &AppState) -> String {
     let path = esc(&state.admin_slug());
     let site = esc(&state.site_url());
     let default = address::DEFAULT;
-    let checked = if state.settings.get(address::REDIRECT_KEY).is_none()
-        || state.settings.get_bool(address::REDIRECT_KEY) { " checked" } else { "" };
-    format!(r#"<div class="section" id="admin-address">Admin address</div>
+    let checked =
+        if state.settings.get(address::REDIRECT_KEY).is_none() || state.settings.get_bool(address::REDIRECT_KEY) {
+            " checked"
+        } else {
+            ""
+        };
+    format!(
+        r#"<div class="section" id="admin-address">Admin address</div>
 <form class="card padded rise" method="post" action="/vuuut/general/admin-address/">
 <label class="ec-urlfield"><span class="ec-urlfield-label">Dashboard path</span><span class="ec-urlfield-box">
 <span class="ec-urlfield-site">{site}/</span><input name="admin_path" value="{path}" placeholder="{default}" maxlength="64" required spellcheck="false"><span class="ec-urlfield-site">/</span></span></label>
 <p><label><input type="checkbox" name="admin_default_redirect" value="1"{checked}> Redirect the default /{default}/ address to the current dashboard</label></p>
 <button class="btn" type="submit">Save admin address</button>
-</form>"#)
+</form>"#
+    )
 }
 
 pub(crate) async fn admin_address_save(
@@ -175,10 +193,15 @@ pub(crate) async fn admin_address_save(
     }
     let changed = slug != state.admin_slug();
     let redirect = form.get(address::REDIRECT_KEY).is_some_and(|value| value == "1");
-    if state.settings.set_many(&state.db, &[
-        (address::PATH_KEY, serde_json::json!(slug)),
-        (address::REDIRECT_KEY, serde_json::json!(redirect)),
-    ]).await.is_err() {
+    if state
+        .settings
+        .set_many(
+            &state.db,
+            &[(address::PATH_KEY, serde_json::json!(slug)), (address::REDIRECT_KEY, serde_json::json!(redirect))],
+        )
+        .await
+        .is_err()
+    {
         return settings_flash("general", "error", "Could not save the admin address.");
     }
     let mut response = settings_saved(&state, "general", "Admin address saved.");
@@ -194,7 +217,8 @@ async fn admin_address_taken(state: &AppState, slug: &str) -> bool {
     let store = vuuut_api::ecom::paths(state);
     let directory = vuuut_core::directory::Paths::read(|key| state.settings.get_str(key));
     if [store.base.as_str(), &store.product, &directory.base, &directory.listing]
-        .iter().any(|prefix| vuuut_core::admin_address::suffix(prefix, slug).is_some())
+        .iter()
+        .any(|prefix| vuuut_core::admin_address::suffix(prefix, slug).is_some())
     {
         return true;
     }
@@ -249,11 +273,8 @@ pub(crate) fn meta_field_row(icon_svg: &str, tint: &str, key: &str, label: &str,
 pub(crate) fn search_preview(site_url: &str, icon: &str, title: &str, description: &str) -> String {
     let trimmed = site_url.trim_end_matches('/');
     let host = trimmed.split("://").nth(1).unwrap_or(trimmed);
-    let favicon = if icon.is_empty() {
-        String::new()
-    } else {
-        format!(r#" style="background-image:url('{}')""#, esc(icon))
-    };
+    let favicon =
+        if icon.is_empty() { String::new() } else { format!(r#" style="background-image:url('{}')""#, esc(icon)) };
     format!(
         r#"<div class="seo-prev rise" style="--i:1"><span class="cap">Preview</span>
 <div class="sheet">
@@ -285,18 +306,12 @@ pub(crate) fn social_card_preview(
 ) -> String {
     let trimmed = site_url.trim_end_matches('/');
     let host = trimmed.split("://").nth(1).unwrap_or(trimmed);
-    let avatar = if icon.is_empty() {
-        String::new()
-    } else {
-        format!(r#" style="background-image:url('{}')""#, esc(icon))
-    };
+    let avatar =
+        if icon.is_empty() { String::new() } else { format!(r#" style="background-image:url('{}')""#, esc(icon)) };
     let shot = if image.is_empty() {
         format!(r#"<span class="shot empty" data-prev="{network}-shot">No image set</span>"#)
     } else {
-        format!(
-            r#"<span class="shot" data-prev="{network}-shot"><img src="{src}" alt=""></span>"#,
-            src = esc(image)
-        )
+        format!(r#"<span class="shot" data-prev="{network}-shot"><img src="{src}" alt=""></span>"#, src = esc(image))
     };
     format!(
         r#"<div class="seo-prev social rise" style="--i:1"><span class="cap">Preview</span>
@@ -364,11 +379,15 @@ pub(crate) fn metadata_sections(state: &AppState) -> String {
             return specific;
         }
         let meta = raw(meta);
-        if !meta.is_empty() { meta } else { site.to_string() }
+        if !meta.is_empty() {
+            meta
+        } else {
+            site.to_string()
+        }
     };
 
     format!(
-            r#"<div class="section">Meta data · search</div>
+        r#"<div class="section">Meta data · search</div>
 {search_preview}
 <div class="card rows rise" style="--i:4">
 {meta_title}{meta_description}
@@ -384,56 +403,103 @@ pub(crate) fn metadata_sections(state: &AppState) -> String {
 <div class="card rows rise" style="--i:6">
 {og_title}{og_description}{og_image}
 </div>"#,
-            // Ghost reads this as "on unless explicitly false", so a site that
-            // has never touched it is opted in.
-            llms_row = format!(
-                r#"<div class="row toggle-row"><span class="ic tint-purple">{ic}</span>
+        // Ghost reads this as "on unless explicitly false", so a site that
+        // has never touched it is opted in.
+        llms_row = format!(
+            r#"<div class="row toggle-row"><span class="ic tint-purple">{ic}</span>
 <div class="label"><b>Enable structured data for LLMs and AI search engines</b>
 <span>Publishes <code>/llms.txt</code>, and lets any post or page URL be fetched as Markdown by appending <code>.md</code>.</span></div>
 <label class="switch"><input type="checkbox" name="llms_enabled" value="1"{on} form="general-form"><span class="track"><span class="thumb"></span></span></label></div>"#,
-                ic = svg("globe"),
-                on = if llms_enabled(state) { " checked" } else { "" },
-            ),
-            search_preview = search_preview(
-                &site_url,
-                &icon,
-                &fallback("meta_title", "title", &site_title),
-                &fallback("meta_description", "description", &site_description),
-            ),
-            x_preview = social_card_preview(
-                "twitter",
-                &site_url,
-                &site_title,
-                &icon,
-                &raw("twitter_image"),
-                &fallback("twitter_title", "meta_title", &site_title),
-                &fallback("twitter_description", "meta_description", &site_description),
-            ),
-            fb_preview = social_card_preview(
-                "og",
-                &site_url,
-                &site_title,
-                &icon,
-                &raw("og_image"),
-                &fallback("og_title", "meta_title", &site_title),
-                &fallback("og_description", "meta_description", &site_description),
-            ),
-            meta_title = meta_field_row(&svg("title"), "purple", "meta_title", "Meta title", &s("meta_title"), "Recommended: under 70 characters. Falls back to the site title."),
-            meta_description = meta_field_row(&svg("notes"), "purple", "meta_description", "Meta description", &s("meta_description"), "Recommended: under 156 characters. Falls back to the site description."),
-            // The settings keys stay `twitter_*`: Ghost renamed the label to X
-            // but kept the keys, and they are what `twitter:` meta tags read.
-            twitter_title = meta_field_row(&svg("title"), "purple", "twitter_title", "X title", &s("twitter_title"), "Recommended: under 70 characters."),
-            twitter_description = meta_field_row(&svg("notes"), "purple", "twitter_description", "X description", &s("twitter_description"), "Recommended: under 200 characters."),
-            twitter_image = meta_image_row("twitter_image", "X image", &s("twitter_image")),
-            og_title = meta_field_row(&svg("title"), "purple", "og_title", "Facebook title", &s("og_title"), "Recommended: under 70 characters."),
-            og_description = meta_field_row(&svg("notes"), "purple", "og_description", "Facebook description", &s("og_description"), "Recommended: under 200 characters."),
-            og_image = meta_image_row("og_image", "Facebook image", &s("og_image")),
+            ic = svg("globe"),
+            on = if llms_enabled(state) { " checked" } else { "" },
+        ),
+        search_preview = search_preview(
+            &site_url,
+            &icon,
+            &fallback("meta_title", "title", &site_title),
+            &fallback("meta_description", "description", &site_description),
+        ),
+        x_preview = social_card_preview(
+            "twitter",
+            &site_url,
+            &site_title,
+            &icon,
+            &raw("twitter_image"),
+            &fallback("twitter_title", "meta_title", &site_title),
+            &fallback("twitter_description", "meta_description", &site_description),
+        ),
+        fb_preview = social_card_preview(
+            "og",
+            &site_url,
+            &site_title,
+            &icon,
+            &raw("og_image"),
+            &fallback("og_title", "meta_title", &site_title),
+            &fallback("og_description", "meta_description", &site_description),
+        ),
+        meta_title = meta_field_row(
+            &svg("title"),
+            "purple",
+            "meta_title",
+            "Meta title",
+            &s("meta_title"),
+            "Recommended: under 70 characters. Falls back to the site title."
+        ),
+        meta_description = meta_field_row(
+            &svg("notes"),
+            "purple",
+            "meta_description",
+            "Meta description",
+            &s("meta_description"),
+            "Recommended: under 156 characters. Falls back to the site description."
+        ),
+        // The settings keys stay `twitter_*`: Ghost renamed the label to X
+        // but kept the keys, and they are what `twitter:` meta tags read.
+        twitter_title = meta_field_row(
+            &svg("title"),
+            "purple",
+            "twitter_title",
+            "X title",
+            &s("twitter_title"),
+            "Recommended: under 70 characters."
+        ),
+        twitter_description = meta_field_row(
+            &svg("notes"),
+            "purple",
+            "twitter_description",
+            "X description",
+            &s("twitter_description"),
+            "Recommended: under 200 characters."
+        ),
+        twitter_image = meta_image_row("twitter_image", "X image", &s("twitter_image")),
+        og_title = meta_field_row(
+            &svg("title"),
+            "purple",
+            "og_title",
+            "Facebook title",
+            &s("og_title"),
+            "Recommended: under 70 characters."
+        ),
+        og_description = meta_field_row(
+            &svg("notes"),
+            "purple",
+            "og_description",
+            "Facebook description",
+            &s("og_description"),
+            "Recommended: under 200 characters."
+        ),
+        og_image = meta_image_row("og_image", "Facebook image", &s("og_image")),
     )
 }
 
 /// The text keys the Meta data sections own.
 pub(crate) const METADATA_KEYS: &[&str] = &[
-    "meta_title", "meta_description",
-    "twitter_title", "twitter_description", "twitter_image",
-    "og_title", "og_description", "og_image",
+    "meta_title",
+    "meta_description",
+    "twitter_title",
+    "twitter_description",
+    "twitter_image",
+    "og_title",
+    "og_description",
+    "og_image",
 ];

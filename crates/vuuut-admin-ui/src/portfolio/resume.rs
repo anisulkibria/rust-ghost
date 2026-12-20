@@ -15,20 +15,53 @@ fn entry_form(e: Option<&repo::Entry>, action: &str, button: &str) -> String {
 <div class="ec-grid3">{from}{to}<label class="ec-check" style="align-self:center"><input type="checkbox" name="current" value="1"{cur}> To the present</label></div>{url}{desc}
 <div class="ec-grid2">{order}<div class="dr-cat-actions" style="align-self:center">{extra}<button class="btn small" type="submit">{button}</button></div></div></form>"#,
         kind = select("kind", "Kind", &rules::EntryKind::options(), e.map(|x| x.kind.as_str()).unwrap_or("work")),
-        title = field("title", "Title — a role, a degree, an award", &get(|x| &x.title), "text", r#" required maxlength="160""#),
+        title = field(
+            "title",
+            "Title — a role, a degree, an award",
+            &get(|x| &x.title),
+            "text",
+            r#" required maxlength="160""#
+        ),
         org = field("organisation", "Organisation", &get(|x| &x.organisation), "text", r#" maxlength="160""#),
         loc = field("location", "Location", &get(|x| &x.location), "text", r#" maxlength="120""#),
-        from = field("start", "From (2021 or 2021-03)", &get(|x| &x.date_from), "text", r#" maxlength="7" pattern="[0-9]{4}(-[0-9]{1,2})?""#),
+        from = field(
+            "start",
+            "From (2021 or 2021-03)",
+            &get(|x| &x.date_from),
+            "text",
+            r#" maxlength="7" pattern="[0-9]{4}(-[0-9]{1,2})?""#
+        ),
         to = field("end", "To", &get(|x| &x.date_to), "text", r#" maxlength="7" pattern="[0-9]{4}(-[0-9]{1,2})?""#),
         cur = if e.is_some_and(|x| x.ongoing != 0) { " checked" } else { "" },
         url = field("url", "Link (optional)", &get(|x| &x.url), "url", r#" maxlength="500""#),
-        desc = textarea("description", "What you did, what you learned", &get(|x| &x.description), 3, r#" maxlength="3000""#),
-        order = field("sort_order", "Order within its kind (lower first)", &e.map(|x| x.sort_order).unwrap_or(0).to_string(), "number", r#" min="0" max="9999""#),
-        extra = e.map(|x| format!(r#"<button class="btn tonal small danger" type="submit" form="del-{}">Delete</button>"#, esc(&x.id))).unwrap_or_default(),
+        desc = textarea(
+            "description",
+            "What you did, what you learned",
+            &get(|x| &x.description),
+            3,
+            r#" maxlength="3000""#
+        ),
+        order = field(
+            "sort_order",
+            "Order within its kind (lower first)",
+            &e.map(|x| x.sort_order).unwrap_or(0).to_string(),
+            "number",
+            r#" min="0" max="9999""#
+        ),
+        extra = e
+            .map(|x| format!(
+                r#"<button class="btn tonal small danger" type="submit" form="del-{}">Delete</button>"#,
+                esc(&x.id)
+            ))
+            .unwrap_or_default(),
     )
 }
 
-pub(crate) async fn resume_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn resume_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -62,7 +95,14 @@ pub(crate) async fn resume_page(State(state): State<AppState>, headers: HeaderMa
         bar = if k.level > 0 { format!(r#"<i class="pf-level" style="--l:{}%"></i>"#, k.level.clamp(0, 100)) } else { "<i></i>".into() },
         id = esc(&k.id), del = svg("close"),
     )).collect();
-    let preview = if s.enabled && !entries.is_empty() { format!(r#" <a href="{}" target="_blank" rel="noopener">See the résumé page ↗</a>"#, public_href(&s, "/portfolio/resume/")) } else { String::new() };
+    let preview = if s.enabled && !entries.is_empty() {
+        format!(
+            r#" <a href="{}" target="_blank" rel="noopener">See the résumé page ↗</a>"#,
+            public_href(&s, "/portfolio/resume/")
+        )
+    } else {
+        String::new()
+    };
     page_for_role(
         actor.role,
         if s.studio() { "Awards & press" } else { "Résumé" },
@@ -94,7 +134,11 @@ pub(crate) async fn resume_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn entry_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn entry_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -108,7 +152,12 @@ pub(crate) async fn entry_create(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn entry_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn entry_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -125,7 +174,11 @@ pub(crate) async fn entry_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn entry_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn entry_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -135,7 +188,11 @@ pub(crate) async fn entry_delete(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn skill_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn skill_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -149,7 +206,11 @@ pub(crate) async fn skill_create(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn skill_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn skill_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

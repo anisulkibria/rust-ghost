@@ -28,7 +28,8 @@ async fn state() -> (vuuut_db::TestDb, vuuut_api::AppState) {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/threshold");
     let deps = vuuut_render::HelperDeps {
@@ -65,7 +66,12 @@ struct Reply {
 }
 
 async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option<&[(&str, &str)]>) -> Reply {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html").header("origin", ORIGIN);
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("origin", ORIGIN);
     let body = match form {
         Some(pairs) => {
             req = req.header("content-type", "application/x-www-form-urlencoded");
@@ -100,7 +106,10 @@ async fn the_catalogue_renders_through_threshold() {
     // come through ({{./price}}, not Ghost's price helper).
     let home = page(&state, "/").await;
     assert!(home.contains("homes on the market"), "the live count from {{#get \"properties\"}} pagination");
-    assert!(home.contains(r#"class="hero-card""#) && home.contains(r#"class="hero-card-price">$"#), "the featured home, with its price");
+    assert!(
+        home.contains(r#"class="hero-card""#) && home.contains(r#"class="hero-card-price">$"#),
+        "the featured home, with its price"
+    );
     assert!(home.contains(r#"class="card-price">$"#), "cards with prices");
     assert!(home.contains(r#"class="type tint-"#), "types from {{#get \"property_types\"}}");
     assert!(home.contains(r#"class="index-name">Portland<"#), "places from {{#get \"property_cities\"}}");
@@ -109,8 +118,14 @@ async fn the_catalogue_renders_through_threshold() {
 
     // The catalogue, through properties/index.hbs, with Vuuut's search and map hooks.
     let cat = page(&state, "/properties/").await;
-    assert!(cat.contains(r#"class="vh th-vh catalogue" data-base="/properties/""#), "the theme's catalogue with properties.js's root");
-    assert!(cat.contains("data-search") && cat.contains("data-map-src=") && cat.contains("data-compare-bar"), "search, map and compare hooks");
+    assert!(
+        cat.contains(r#"class="vh th-vh catalogue" data-base="/properties/""#),
+        "the theme's catalogue with properties.js's root"
+    );
+    assert!(
+        cat.contains("data-search") && cat.contains("data-map-src=") && cat.contains("data-compare-bar"),
+        "search, map and compare hooks"
+    );
     assert!(cat.contains(r#"data-fav=""#), "favourites on cards");
     let rent = page(&state, "/properties/?purpose=rent").await;
     let all = cat.matches(r#"<article class="card m-"#).count();
@@ -134,8 +149,19 @@ async fn the_catalogue_renders_through_threshold() {
 
     // IDX lead capture: past the limit (this visitor has seen 5 listings,
     // the limit is 3), the sign-in prompt instead of the details.
-    state.settings.set(&state.db, vuuut_core::property_feeds::SETTING_REGISTRATION, &serde_json::json!("3")).await.unwrap();
-    let req = Request::builder().method("GET").uri(format!("/properties/{slug}/")).header("host", HOST).header("accept", "text/html").header("cookie", "vh-seen=5").body(Body::empty()).unwrap();
+    state
+        .settings
+        .set(&state.db, vuuut_core::property_feeds::SETTING_REGISTRATION, &serde_json::json!("3"))
+        .await
+        .unwrap();
+    let req = Request::builder()
+        .method("GET")
+        .uri(format!("/properties/{slug}/"))
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("cookie", "vh-seen=5")
+        .body(Body::empty())
+        .unwrap();
     let resp = vuuut_front::site_router(state.clone()).oneshot(req).await.unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
     let gated = String::from_utf8_lossy(&to_bytes(resp.into_body(), 20_000_000).await.unwrap()).into_owned();

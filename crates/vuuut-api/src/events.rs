@@ -39,8 +39,14 @@ fn esc(s: &str) -> String {
 }
 
 /// Every session overlapping `[from, to)` of the given events, in order.
-pub fn sessions<'a>(events: &'a [repo::Event], zone: chrono_tz::Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<(&'a repo::Event, rules::Occurrence)> {
-    let mut out: Vec<(&repo::Event, rules::Occurrence)> = events.iter().flat_map(|e| e.sessions(zone, from, to).into_iter().map(move |o| (e, o))).collect();
+pub fn sessions<'a>(
+    events: &'a [repo::Event],
+    zone: chrono_tz::Tz,
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> Vec<(&'a repo::Event, rules::Occurrence)> {
+    let mut out: Vec<(&repo::Event, rules::Occurrence)> =
+        events.iter().flat_map(|e| e.sessions(zone, from, to).into_iter().map(move |o| (e, o))).collect();
     out.sort_by(|a, b| a.1.start.cmp(&b.1.start).then_with(|| a.0.title.cmp(&b.0.title)));
     out
 }
@@ -76,7 +82,8 @@ pub async fn register(
         return Err("This event does not take sign-ups here.".into());
     }
     if !staff {
-        if let Some(why) = rules::closed_reason(event.status(), reg, session.start, event.opens(), event.closes(), now) {
+        if let Some(why) = rules::closed_reason(event.status(), reg, session.start, event.opens(), event.closes(), now)
+        {
             return Err(why);
         }
     }
@@ -86,20 +93,36 @@ pub async fn register(
     let mut lines: Vec<repo::Line> = Vec::new();
     if reg == rules::Registration::Tickets {
         for (tid, qty) in &input.lines {
-            let Some(t) = tickets.iter().find(|t| &t.id == tid) else { return Err("One of those tickets is no longer available.".into()) };
+            let Some(t) = tickets.iter().find(|t| &t.id == tid) else {
+                return Err("One of those tickets is no longer available.".into());
+            };
             if !staff && !t.on_sale(now) {
                 return Err(format!("“{}” is not on sale right now.", t.name));
             }
             if t.quantity > 0 && !force {
                 let left = (t.quantity - taken.by_ticket.get(&t.id).copied().unwrap_or(0)).max(0);
                 if *qty > left {
-                    return Err(if left == 0 { format!("“{}” has sold out.", t.name) } else { format!("Only {left} “{}” left.", t.name) });
+                    return Err(if left == 0 {
+                        format!("“{}” has sold out.", t.name)
+                    } else {
+                        format!("Only {left} “{}” left.", t.name)
+                    });
                 }
             }
-            lines.push(repo::Line { ticket_id: t.id.clone(), name: t.name.clone(), quantity: *qty, price_cents: t.price_cents });
+            lines.push(repo::Line {
+                ticket_id: t.id.clone(),
+                name: t.name.clone(),
+                quantity: *qty,
+                price_cents: t.price_cents,
+            });
         }
     } else {
-        lines.push(repo::Line { ticket_id: String::new(), name: String::new(), quantity: input.quantity().max(1), price_cents: 0 });
+        lines.push(repo::Line {
+            ticket_id: String::new(),
+            name: String::new(),
+            quantity: input.quantity().max(1),
+            price_cents: 0,
+        });
     }
     let wanted: i64 = lines.iter().map(|l| l.quantity).sum();
     let total: i64 = lines.iter().map(|l| l.price_cents * l.quantity).sum();
@@ -124,19 +147,22 @@ pub async fn register(
     } else {
         ("confirmed", if total > 0 { "unpaid" } else { "none" })
     };
-    let r = repo::insert_registration(&state.db, &repo::NewRegistration {
-        event_id: &event.id,
-        occurrence: session.start,
-        lines: &lines,
-        name: &input.name,
-        email: &input.email,
-        phone: &input.phone,
-        answers: &input.answers,
-        status,
-        payment_status,
-        member_id,
-        source,
-    })
+    let r = repo::insert_registration(
+        &state.db,
+        &repo::NewRegistration {
+            event_id: &event.id,
+            occurrence: session.start,
+            lines: &lines,
+            name: &input.name,
+            email: &input.email,
+            phone: &input.phone,
+            answers: &input.answers,
+            status,
+            payment_status,
+            member_id,
+            source,
+        },
+    )
     .await
     .map_err(|e| {
         tracing::error!("events: saving a registration failed: {}", e.message());
@@ -174,7 +200,8 @@ pub async fn register(
             Some(url) => Ok(Registered::Pay(r, url)),
             None => {
                 // Stripe would not start: keep the place, pay at the door.
-                let _ = repo::set_status(&state.db, &r.id, if event.approval != 0 { "pending" } else { "confirmed" }).await;
+                let _ =
+                    repo::set_status(&state.db, &r.id, if event.approval != 0 { "pending" } else { "confirmed" }).await;
                 let r = repo::find_registration(&state.db, &r.id).await.unwrap_or(r);
                 announce(state, &r, true).await;
                 Ok(Registered::Done(r))
@@ -190,11 +217,17 @@ pub async fn register(
 
 /// The attendee's own page.
 pub fn attendee_url(state: &AppState, s: &Settings, r: &repo::Registration) -> String {
-    vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path(&format!("/events/r/{}/", r.token))))
+    vuuut_core::url::absolute(
+        &state.site_url(),
+        &vuuut_core::url::base(&s.paths.public_path(&format!("/events/r/{}/", r.token))),
+    )
 }
 
 pub fn event_url(state: &AppState, s: &Settings, e: &repo::Event) -> String {
-    vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path(&format!("/events/{}/", e.slug))))
+    vuuut_core::url::absolute(
+        &state.site_url(),
+        &vuuut_core::url::base(&s.paths.public_path(&format!("/events/{}/", e.slug))),
+    )
 }
 
 /// Stripe Checkout for a registration's balance. `None` when Stripe is not
@@ -206,10 +239,24 @@ pub async fn start_payment(state: &AppState, event: &repo::Event, r: &repo::Regi
     let cfg = crate::ecom::stripe(state)?;
     let s = settings(state);
     let back = attendee_url(state, &s, r);
-    let success = vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path(&format!("/events/paid/{}/", r.token)))) + "?session={CHECKOUT_SESSION_ID}";
+    let success = vuuut_core::url::absolute(
+        &state.site_url(),
+        &vuuut_core::url::base(&s.paths.public_path(&format!("/events/paid/{}/", r.token))),
+    ) + "?session={CHECKOUT_SESSION_ID}";
     let zone = event.tz(tz(state, &s));
     let label = format!("{} — {} ({})", event.title, rules::day_label(r.at(), zone), r.what());
-    match vuuut_payments::create_shop_checkout_session(&cfg, &r.id, &label, r.price_cents, &s.currency, &r.email, &success, &back).await {
+    match vuuut_payments::create_shop_checkout_session(
+        &cfg,
+        &r.id,
+        &label,
+        r.price_cents,
+        &s.currency,
+        &r.email,
+        &success,
+        &back,
+    )
+    .await
+    {
         Ok((_, url)) => Some(url),
         Err(e) => {
             tracing::warn!("events: Stripe checkout for {} failed: {}", r.r#ref, e.message());
@@ -226,7 +273,9 @@ pub async fn settle_payment(state: &AppState, r: &repo::Registration, session: &
     }
     let Some(cfg) = crate::ecom::stripe(state) else { return false };
     let Ok(v) = vuuut_payments::get_checkout_session(&cfg, session).await else { return false };
-    let ok = v["payment_status"].as_str() == Some("paid") && v["client_reference_id"].as_str() == Some(r.id.as_str()) && v["amount_total"].as_i64() == Some(r.price_cents);
+    let ok = v["payment_status"].as_str() == Some("paid")
+        && v["client_reference_id"].as_str() == Some(r.id.as_str())
+        && v["amount_total"].as_i64() == Some(r.price_cents);
     if !ok {
         return false;
     }
@@ -252,7 +301,9 @@ pub async fn cancel_registration(state: &AppState, r: &repo::Registration, by_at
     if r.status == "cancelled" {
         return Ok(());
     }
-    repo::set_status(&state.db, &r.id, "cancelled").await.map_err(|_| "That did not work. Please try again.".to_string())?;
+    repo::set_status(&state.db, &r.id, "cancelled")
+        .await
+        .map_err(|_| "That did not work. Please try again.".to_string())?;
     if let Some(after) = repo::find_registration(&state.db, &r.id).await {
         notify_cancelled(state, &after, by_attendee, "").await;
     }
@@ -294,7 +345,9 @@ pub async fn promote_waitlist(state: &AppState, event_id: &str, occurrence: Date
 /// Cancel a whole event: every registration for a session still to come is
 /// cancelled and emailed. Refunds are made in Stripe.
 pub async fn cancel_event(state: &AppState, event: &repo::Event, reason: &str) -> Result<usize, String> {
-    repo::set_event_status(&state.db, &event.id, "cancelled", reason).await.map_err(|_| "The event could not be cancelled.".to_string())?;
+    repo::set_event_status(&state.db, &event.id, "cancelled", reason)
+        .await
+        .map_err(|_| "The event could not be cancelled.".to_string())?;
     let now = Utc::now();
     let mut n = 0;
     for r in repo::for_event(&state.db, &event.id, None).await {
@@ -311,10 +364,17 @@ pub async fn cancel_event(state: &AppState, event: &repo::Event, reason: &str) -
 
 /// Cancel one session of a series: it becomes an exception date, and its
 /// registrations are cancelled and emailed.
-pub async fn cancel_session(state: &AppState, event: &repo::Event, at: DateTime<Utc>, reason: &str) -> Result<usize, String> {
+pub async fn cancel_session(
+    state: &AppState,
+    event: &repo::Event,
+    at: DateTime<Utc>,
+    reason: &str,
+) -> Result<usize, String> {
     let s = settings(state);
     let zone = event.tz(tz(state, &s));
-    repo::skip_session(&state.db, &event.id, at.with_timezone(&zone).date_naive()).await.map_err(|_| "That session could not be cancelled.".to_string())?;
+    repo::skip_session(&state.db, &event.id, at.with_timezone(&zone).date_naive())
+        .await
+        .map_err(|_| "That session could not be cancelled.".to_string())?;
     let mut n = 0;
     for r in repo::for_event(&state.db, &event.id, Some(at)).await {
         if r.status != "cancelled" {
@@ -358,28 +418,59 @@ fn send(state: &AppState, to: &str, subject: String, html: String, text: String)
 }
 
 fn button(href: &str, label: &str) -> String {
-    format!(r#"<p style="margin:0 0 18px"><a href="{}" style="display:inline-block;background:#2a3b8f;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">{}</a></p>"#, esc(href), esc(label))
+    format!(
+        r#"<p style="margin:0 0 18px"><a href="{}" style="display:inline-block;background:#2a3b8f;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">{}</a></p>"#,
+        esc(href),
+        esc(label)
+    )
 }
 
 /// The facts table every email carries: `(html, text, event title)`.
-async fn facts(state: &AppState, s: &Settings, r: &repo::Registration) -> (String, String, String, Option<repo::Event>) {
+async fn facts(
+    state: &AppState,
+    s: &Settings,
+    r: &repo::Registration,
+) -> (String, String, String, Option<repo::Event>) {
     let event = repo::find_event(&state.db, &r.event_id).await;
     let Some(e) = event.clone() else { return (String::new(), String::new(), "your event".into(), None) };
     let zone = e.tz(tz(state, s));
     let start = r.at();
     let end = start + e.length();
-    let venue = match &e.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
-    let place = venue.as_ref().map(|v| format!("{} — {}", v.name, v.full_address())).unwrap_or_else(|| e.location.clone());
-    let mut rows: Vec<(&str, String)> = vec![("When", format!("{} ({})", rules::when_label(start, end, e.all_day != 0, zone), zone.name()))];
+    let venue = match &e.venue_id {
+        Some(v) => repo::find_venue(&state.db, v).await,
+        None => None,
+    };
+    let place =
+        venue.as_ref().map(|v| format!("{} — {}", v.name, v.full_address())).unwrap_or_else(|| e.location.clone());
+    let mut rows: Vec<(&str, String)> =
+        vec![("When", format!("{} ({})", rules::when_label(start, end, e.all_day != 0, zone), zone.name()))];
     if e.mode != "online" && !place.trim().is_empty() {
         rows.push(("Where", place));
     }
     if e.mode != "in_person" {
-        rows.push(("Online", if r.status == "confirmed" && !e.online_url.is_empty() { e.online_url.clone() } else { "The joining link is on your registration page".into() }));
+        rows.push((
+            "Online",
+            if r.status == "confirmed" && !e.online_url.is_empty() {
+                e.online_url.clone()
+            } else {
+                "The joining link is on your registration page".into()
+            },
+        ));
     }
     rows.push(("Tickets", r.what()));
     if r.price_cents > 0 {
-        rows.push(("Total", format!("{}{}", rules::format_price(r.price_cents, &s.currency), match r.payment_status.as_str() { "paid" => " · paid", "refunded" => " · refunded", _ => " · to pay" })));
+        rows.push((
+            "Total",
+            format!(
+                "{}{}",
+                rules::format_price(r.price_cents, &s.currency),
+                match r.payment_status.as_str() {
+                    "paid" => " · paid",
+                    "refunded" => " · refunded",
+                    _ => " · to pay",
+                }
+            ),
+        ));
     }
     rows.push(("Reference", r.r#ref.clone()));
     let html = format!(
@@ -398,23 +489,46 @@ pub async fn announce(state: &AppState, r: &repo::Registration, staff_too: bool)
     let (table, text, title, event) = facts(state, &s, r).await;
     let page = attendee_url(state, &s, r);
     let (head, lede) = match r.status.as_str() {
-        "pending" => ("Request received", "Thanks — the organiser will confirm your place shortly, and we'll email you again."),
-        "waitlisted" => ("You're on the waitlist", "The event is full right now. If a place opens up, we'll email you straight away."),
+        "pending" => {
+            ("Request received", "Thanks — the organiser will confirm your place shortly, and we'll email you again.")
+        }
+        "waitlisted" => (
+            "You're on the waitlist",
+            "The event is full right now. If a place opens up, we'll email you straight away.",
+        ),
         "awaiting_payment" | "cancelled" => return,
-        _ => ("You're going!", "Your place is confirmed. Add it to your calendar, and keep this email — your reference gets you in."),
+        _ => (
+            "You're going!",
+            "Your place is confirmed. Add it to your calendar, and keep this email — your reference gets you in.",
+        ),
     };
     let body = format!(
         r#"<h1 style="font-size:24px;margin:0 0 6px">{head}</h1><p style="color:#55524b;margin:0 0 20px">{lede}</p>{table}{btn}<p style="color:#77736b;font-size:13px;margin:0">{policy}</p>"#,
         btn = button(&page, "Your registration"),
-        policy = if s.cancel_hours > 0 { format!("Can't make it? Cancel from your registration page until {} hours before, so someone else can have your place.", s.cancel_hours) } else { "Can't make it? Cancel from your registration page so someone else can have your place.".into() },
+        policy = if s.cancel_hours > 0 {
+            format!("Can't make it? Cancel from your registration page until {} hours before, so someone else can have your place.", s.cancel_hours)
+        } else {
+            "Can't make it? Cancel from your registration page so someone else can have your place.".into()
+        },
     );
-    send(state, &r.email, format!("{head}: {title}"), wrap(&site, &body), format!("{head}\n\n{text}\n\nYour registration: {page}"));
+    send(
+        state,
+        &r.email,
+        format!("{head}: {title}"),
+        wrap(&site, &body),
+        format!("{head}\n\n{text}\n\nYour registration: {page}"),
+    );
     if staff_too {
         let organizer = event.as_ref().map(|e| e.organizer_email.clone()).unwrap_or_default();
-        let admin = format!("{}/{}/events/registrations/{}/", state.site_url().trim_end_matches('/'), state.admin_slug(), r.id);
+        let admin =
+            format!("{}/{}/events/registrations/{}/", state.site_url().trim_end_matches('/'), state.admin_slug(), r.id);
         let body = format!(
             r#"<h1 style="font-size:22px;margin:0 0 6px">New {kind}</h1><p style="color:#55524b;margin:0 0 20px">{n} · <a href="mailto:{e}">{e}</a></p>{table}{btn}"#,
-            kind = match r.status.as_str() { "pending" => "sign-up — needs approval", "waitlisted" => "waitlist sign-up", _ => "registration" },
+            kind = match r.status.as_str() {
+                "pending" => "sign-up — needs approval",
+                "waitlisted" => "waitlist sign-up",
+                _ => "registration",
+            },
             n = esc(&r.name),
             e = esc(&r.email),
             btn = button(&admin, "Open in the admin"),
@@ -423,7 +537,13 @@ pub async fn announce(state: &AppState, r: &repo::Registration, staff_too: bool)
         let mut sent: Vec<String> = Vec::new();
         for to in [organizer, s.notify_email.clone()] {
             if !to.is_empty() && !sent.contains(&to) {
-                send(state, &to, subject.clone(), wrap(&site, &body), format!("New registration\n\n{}\n{}\n\n{text}\n\n{admin}", r.name, r.email));
+                send(
+                    state,
+                    &to,
+                    subject.clone(),
+                    wrap(&site, &body),
+                    format!("New registration\n\n{}\n{}\n\n{text}\n\n{admin}", r.name, r.email),
+                );
                 sent.push(to);
             }
         }
@@ -442,14 +562,36 @@ pub async fn notify_cancelled(state: &AppState, r: &repo::Registration, by_atten
     } else {
         format!("We're sorry — {}", esc(reason.trim()))
     };
-    let refund = if r.payment_status == "paid" && !by_attendee { r#"<p style="color:#55524b;margin:0 0 20px">You paid for this; the organiser will refund you.</p>"# } else { "" };
-    let body = format!(r#"<h1 style="font-size:24px;margin:0 0 6px">Registration cancelled</h1><p style="color:#55524b;margin:0 0 20px">{why}</p>{refund}{table}{}"#, button(&more, "See other events"));
-    send(state, &r.email, format!("Cancelled: {title}"), wrap(&site, &body), format!("Registration cancelled\n\n{text}"));
+    let refund = if r.payment_status == "paid" && !by_attendee {
+        r#"<p style="color:#55524b;margin:0 0 20px">You paid for this; the organiser will refund you.</p>"#
+    } else {
+        ""
+    };
+    let body = format!(
+        r#"<h1 style="font-size:24px;margin:0 0 6px">Registration cancelled</h1><p style="color:#55524b;margin:0 0 20px">{why}</p>{refund}{table}{}"#,
+        button(&more, "See other events")
+    );
+    send(
+        state,
+        &r.email,
+        format!("Cancelled: {title}"),
+        wrap(&site, &body),
+        format!("Registration cancelled\n\n{text}"),
+    );
     if by_attendee {
         let organizer = event.map(|e| e.organizer_email).unwrap_or_default();
         for to in [organizer, s.notify_email.clone()] {
             if !to.is_empty() {
-                send(state, &to, format!("Cancelled by {}: {title}", r.name), wrap(&site, &format!("<h1 style=\"font-size:22px;margin:0 0 16px\">Cancelled by the attendee</h1>{table}")), text.clone());
+                send(
+                    state,
+                    &to,
+                    format!("Cancelled by {}: {title}", r.name),
+                    wrap(
+                        &site,
+                        &format!("<h1 style=\"font-size:22px;margin:0 0 16px\">Cancelled by the attendee</h1>{table}"),
+                    ),
+                    text.clone(),
+                );
             }
         }
     }
@@ -466,7 +608,13 @@ async fn notify_promoted(state: &AppState, event: &repo::Event, r: &repo::Regist
         button(&page, if pay { "Pay and see your registration" } else { "Your registration" }),
         p = if r.status == "pending" { " — the organiser will confirm shortly" } else { "" },
     );
-    send(state, &r.email, format!("You're in: {}", event.title), wrap(&site, &body), format!("A place opened up\n\n{text}\n\n{page}"));
+    send(
+        state,
+        &r.email,
+        format!("You're in: {}", event.title),
+        wrap(&site, &body),
+        format!("A place opened up\n\n{text}\n\n{page}"),
+    );
 }
 
 async fn remind(state: &AppState, r: &repo::Registration) {
@@ -478,7 +626,11 @@ async fn remind(state: &AppState, r: &repo::Registration) {
         return;
     }
     let page = attendee_url(state, &s, r);
-    let body = format!(r#"<h1 style="font-size:24px;margin:0 0 6px">See you soon</h1><p style="color:#55524b;margin:0 0 20px">A reminder that {} is coming up.</p>{table}{}"#, esc(&title), button(&page, "Your registration"));
+    let body = format!(
+        r#"<h1 style="font-size:24px;margin:0 0 6px">See you soon</h1><p style="color:#55524b;margin:0 0 20px">A reminder that {} is coming up.</p>{table}{}"#,
+        esc(&title),
+        button(&page, "Your registration")
+    );
     send(state, &r.email, format!("Reminder: {title}"), wrap(&site, &body), format!("Reminder\n\n{text}\n\n{page}"));
     repo::mark_reminded(&state.db, &r.id).await;
 }
@@ -486,7 +638,14 @@ async fn remind(state: &AppState, r: &repo::Registration) {
 /// An email from the organiser to everyone going to an event (or one
 /// session). Only confirmed and pending attendees are written to. Returns
 /// how many emails were queued.
-pub async fn message_attendees(state: &AppState, event: &repo::Event, occurrence: Option<DateTime<Utc>>, subject: &str, message: &str, include_waitlist: bool) -> usize {
+pub async fn message_attendees(
+    state: &AppState,
+    event: &repo::Event,
+    occurrence: Option<DateTime<Utc>>,
+    subject: &str,
+    message: &str,
+    include_waitlist: bool,
+) -> usize {
     let s = settings(state);
     let site = state.settings.get_str("title").unwrap_or_default();
     let mut sent: Vec<String> = Vec::new();
@@ -496,14 +655,25 @@ pub async fn message_attendees(state: &AppState, event: &repo::Event, occurrence
             continue;
         }
         let page = attendee_url(state, &s, &r);
-        let paragraphs: String = message.split("\n\n").map(|p| format!(r#"<p style="margin:0 0 14px;line-height:1.55">{}</p>"#, esc(p.trim()).replace('\n', "<br>"))).collect();
+        let paragraphs: String = message
+            .split("\n\n")
+            .map(|p| {
+                format!(r#"<p style="margin:0 0 14px;line-height:1.55">{}</p>"#, esc(p.trim()).replace('\n', "<br>"))
+            })
+            .collect();
         let body = format!(
             r#"<p style="color:#77736b;margin:0 0 8px;font-size:13px">About {}</p><h1 style="font-size:22px;margin:0 0 16px">{}</h1>{paragraphs}{}"#,
             esc(&event.title),
             esc(subject),
             button(&page, "Your registration")
         );
-        send(state, &r.email, subject.to_string(), wrap(&site, &body), format!("{message}\n\nYour registration: {page}"));
+        send(
+            state,
+            &r.email,
+            subject.to_string(),
+            wrap(&site, &body),
+            format!("{message}\n\nYour registration: {page}"),
+        );
         sent.push(r.email.clone());
     }
     sent.len()

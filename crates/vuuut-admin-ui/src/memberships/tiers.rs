@@ -147,10 +147,7 @@ fn tier_row(t: &repo::TierStat) -> String {
     // id of an unexpected shape is shown without one rather than dropped —
     // hiding it would make a broken row invisible instead of inert.
     if vuuut_core::ids::is_objectid(&t.id) {
-        format!(
-            r#"<a class="row" href="/vuuut/memberships/settings/tiers/{id}/">{inner}</a>"#,
-            id = esc(&t.id),
-        )
+        format!(r#"<a class="row" href="/vuuut/memberships/settings/tiers/{id}/">{inner}</a>"#, id = esc(&t.id),)
     } else {
         format!(r#"<div class="row">{inner}</div>"#)
     }

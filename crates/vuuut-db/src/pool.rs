@@ -24,12 +24,12 @@
 //! cannot be set the way they were before. They are applied in
 //! [`after_connect`] instead, on every new connection. Losing them is a
 //! correctness regression, not a slow one.
-use vuuut_core::database::{Engine, Target};
-use vuuut_core::{VuuutError, Result};
 use sqlx::any::{install_default_drivers, AnyPoolOptions};
 use sqlx::migrate::MigrateDatabase;
 use sqlx::{Any, AnyPool, Executor};
 use std::path::Path;
+use vuuut_core::database::{Engine, Target};
+use vuuut_core::{Result, VuuutError};
 
 /// The site's connection pool, whichever engine is behind it.
 pub type Db = AnyPool;
@@ -187,62 +187,56 @@ struct DropDatabase {
 impl Drop for DropDatabase {
     fn drop(&mut self) {
         std::thread::scope(|scope| {
-            scope.spawn(|| {
-                let rt = match tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()
-                {
-                    Ok(rt) => rt,
-                    Err(_) => return,
-                };
-                rt.block_on(async {
-                    for _ in 0..3 {
-                        if let Ok(admin) = sqlx::AnyPool::connect(&format!("{}/mysql", self.server)).await {
-                            // Bound the wait rather than queue behind a lock
-                            // for ever: a wedged drop should fail and be
-                            // retried, not hang the test binary.
-                            let _ = sqlx::query("SET SESSION lock_wait_timeout = 5")
-                                .execute(&admin)
-                                .await;
-                            // The pool this test used may still hold
-                            // connections open against its database. sqlx
-                            // rolls a dropped `Transaction` back *lazily*, so
-                            // a connection returned to the pool mid-
-                            // transaction sits idle holding InnoDB's metadata
-                            // lock, and `DROP DATABASE` would wait on it
-                            // indefinitely. The test is over; its connections
-                            // have no further use. `CONNECTION_ID()` is this
-                            // admin session, excluded so the drop does not
-                            // kill its own connection.
-                            if let Ok(users) = sqlx::query_scalar::<_, i64>(
-                                "SELECT id FROM information_schema.processlist \
+            scope
+                .spawn(|| {
+                    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+                        Ok(rt) => rt,
+                        Err(_) => return,
+                    };
+                    rt.block_on(async {
+                        for _ in 0..3 {
+                            if let Ok(admin) = sqlx::AnyPool::connect(&format!("{}/mysql", self.server)).await {
+                                // Bound the wait rather than queue behind a lock
+                                // for ever: a wedged drop should fail and be
+                                // retried, not hang the test binary.
+                                let _ = sqlx::query("SET SESSION lock_wait_timeout = 5").execute(&admin).await;
+                                // The pool this test used may still hold
+                                // connections open against its database. sqlx
+                                // rolls a dropped `Transaction` back *lazily*, so
+                                // a connection returned to the pool mid-
+                                // transaction sits idle holding InnoDB's metadata
+                                // lock, and `DROP DATABASE` would wait on it
+                                // indefinitely. The test is over; its connections
+                                // have no further use. `CONNECTION_ID()` is this
+                                // admin session, excluded so the drop does not
+                                // kill its own connection.
+                                if let Ok(users) = sqlx::query_scalar::<_, i64>(
+                                    "SELECT id FROM information_schema.processlist \
                                  WHERE db = ? AND id <> CONNECTION_ID()",
-                            )
-                            .bind(&self.name)
-                            .fetch_all(&admin)
-                            .await
-                            {
-                                for id in users {
-                                    let _ = sqlx::query(&format!("KILL {id}"))
-                                        .execute(&admin)
-                                        .await;
+                                )
+                                .bind(&self.name)
+                                .fetch_all(&admin)
+                                .await
+                                {
+                                    for id in users {
+                                        let _ = sqlx::query(&format!("KILL {id}")).execute(&admin).await;
+                                    }
+                                }
+                                let dropped = sqlx::query(&format!("DROP DATABASE IF EXISTS `{}`", self.name))
+                                    .execute(&admin)
+                                    .await
+                                    .is_ok();
+                                admin.close().await;
+                                if dropped {
+                                    return;
                                 }
                             }
-                            let dropped = sqlx::query(&format!("DROP DATABASE IF EXISTS `{}`", self.name))
-                                .execute(&admin)
-                                .await
-                                .is_ok();
-                            admin.close().await;
-                            if dropped {
-                                return;
-                            }
+                            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
                         }
-                        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-                    }
-                });
-            })
-            .join()
-            .ok();
+                    });
+                })
+                .join()
+                .ok();
         });
     }
 }
@@ -285,12 +279,10 @@ async fn connect_test_upto(version: Option<i64>) -> Result<TestDb> {
     let admin = AnyPool::connect(&format!("{server}/mysql"))
         .await
         .map_err(|e| VuuutError::Db(format!("could not reach the test MySQL server: {e}")))?;
-    sqlx::query(&format!(
-        "CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-    ))
-    .execute(&admin)
-    .await
-    .map_err(|e| VuuutError::Db(format!("could not create the test database {name}: {e}")))?;
+    sqlx::query(&format!("CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"))
+        .execute(&admin)
+        .await
+        .map_err(|e| VuuutError::Db(format!("could not create the test database {name}: {e}")))?;
     admin.close().await;
 
     remember(Engine::MySql);
@@ -313,10 +305,7 @@ async fn connect_test_upto(version: Option<i64>) -> Result<TestDb> {
 ///
 /// `after_connect` rather than connect options, because `Any` drops per-engine
 /// options; see the module docs.
-async fn after_connect(
-    engine: Engine,
-    conn: &mut sqlx::AnyConnection,
-) -> std::result::Result<(), sqlx::Error> {
+async fn after_connect(engine: Engine, conn: &mut sqlx::AnyConnection) -> std::result::Result<(), sqlx::Error> {
     match engine {
         Engine::Sqlite => {
             // Each fixes a specific way SQLite misbehaves under a web server:
@@ -348,8 +337,7 @@ async fn after_connect(
             // * **NO_ENGINE_SUBSTITUTION** refuses to quietly swap the storage
             //   engine, which would cost us transactions.
             conn.execute("SET time_zone = '+00:00'").await?;
-            conn.execute("SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION'")
-                .await?;
+            conn.execute("SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION'").await?;
         }
     }
     Ok(())
@@ -571,7 +559,9 @@ mod tests {
     #[tokio::test]
     async fn foreign_keys_are_enforced() {
         // SQLite only: opening it would flip the engine under a MySQL run.
-        if std::env::var(TEST_MYSQL_URL).is_ok() { return; }
+        if std::env::var(TEST_MYSQL_URL).is_ok() {
+            return;
+        }
         let pool = connect_in_memory().await.unwrap();
         let (on,): (i64,) = sqlx::query_as("PRAGMA foreign_keys").fetch_one(&pool).await.unwrap();
         assert_eq!(on, 1, "foreign keys are not being enforced");
@@ -580,7 +570,9 @@ mod tests {
     #[test]
     fn the_engine_defaults_to_sqlite() {
         // On a MySQL run another test has already switched the engine.
-        if std::env::var(TEST_MYSQL_URL).is_ok() { return; }
+        if std::env::var(TEST_MYSQL_URL).is_ok() {
+            return;
+        }
         assert_eq!(engine(), Engine::Sqlite);
     }
 }

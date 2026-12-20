@@ -17,16 +17,30 @@ use super::*;
 
 /// Where an action returns to: a page of this tool, or the registration.
 fn safe_back(back: Option<&String>, fallback: &str) -> String {
-    back.filter(|b| b.starts_with("/vuuut/events/") && !b.contains("//") && !b.contains('\\') && !b.contains('"') && !b.contains('<')).cloned().unwrap_or_else(|| fallback.to_string())
+    back.filter(|b| {
+        b.starts_with("/vuuut/events/")
+            && !b.contains("//")
+            && !b.contains('\\')
+            && !b.contains('"')
+            && !b.contains('<')
+    })
+    .cloned()
+    .unwrap_or_else(|| fallback.to_string())
 }
 
 /// The session `?at=` names, else the next one, else the last.
 fn chosen_session(e: &repo::Event, tz: chrono_tz::Tz, at: Option<&String>) -> Option<rules::Occurrence> {
     let now = Utc::now();
-    if let Some(o) = at.and_then(|a| a.parse::<i64>().ok()).and_then(|a| DateTime::<Utc>::from_timestamp(a, 0)).and_then(|t| e.session_at(tz, t)) {
+    if let Some(o) = at
+        .and_then(|a| a.parse::<i64>().ok())
+        .and_then(|a| DateTime::<Utc>::from_timestamp(a, 0))
+        .and_then(|t| e.session_at(tz, t))
+    {
         return Some(o);
     }
-    e.next_session(tz, now).or_else(|| e.sessions(tz, now - Duration::days(rules::HORIZON_DAYS), now).into_iter().last()).or_else(|| e.session_at(tz, e.start()))
+    e.next_session(tz, now)
+        .or_else(|| e.sessions(tz, now - Duration::days(rules::HORIZON_DAYS), now).into_iter().last())
+        .or_else(|| e.session_at(tz, e.start()))
 }
 
 fn status_filter(q: &HashMap<String, String>) -> &'static str {
@@ -41,7 +55,12 @@ fn status_filter(q: &HashMap<String, String>) -> &'static str {
     }
 }
 
-pub(crate) async fn event_attendees(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn event_attendees(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -49,11 +68,17 @@ pub(crate) async fn event_attendees(State(state): State<AppState>, headers: Head
     if !vuuut_core::ids::is_objectid(&id) {
         return not_found_page_for(actor.role, &actor.user, "That event could not be found.");
     }
-    let Some(e) = repo::find_event(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That event could not be found.") };
+    let Some(e) = repo::find_event(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That event could not be found.");
+    };
     let s = events_settings(&state);
     let site_tz = zone(&state);
     let tz = e.tz(site_tz);
-    let o = chosen_session(&e, site_tz, q.get("at")).unwrap_or(rules::Occurrence { start: e.start(), end: e.end(), index: 0 });
+    let o = chosen_session(&e, site_tz, q.get("at")).unwrap_or(rules::Occurrence {
+        start: e.start(),
+        end: e.end(),
+        index: 0,
+    });
     let at_q = if e.is_series() { format!("?at={}", o.start.timestamp()) } else { String::new() };
     let here = format!("{BASE}{}/attendees/{at_q}", e.id);
     let all = repo::for_event(&state.db, &e.id, Some(o.start)).await;
@@ -67,7 +92,12 @@ pub(crate) async fn event_attendees(State(state): State<AppState>, headers: Head
             "checked_in" => r.checked_in > 0,
             f => r.status == f,
         })
-        .filter(|r| search.is_empty() || r.name.to_lowercase().contains(&search) || r.email.to_lowercase().contains(&search) || r.r#ref.to_lowercase().contains(&search))
+        .filter(|r| {
+            search.is_empty()
+                || r.name.to_lowercase().contains(&search)
+                || r.email.to_lowercase().contains(&search)
+                || r.r#ref.to_lowercase().contains(&search)
+        })
         .collect();
     let tickets = repo::tickets(&state.db, &e.id).await;
     // The series' session picker: the next dozen, the chosen one, and a few past.
@@ -79,14 +109,22 @@ pub(crate) async fn event_attendees(State(state): State<AppState>, headers: Head
             list.push(o);
             list.sort_by_key(|x| x.start);
         }
-        let opts: String = list.iter().map(|x| format!(
-            r#"<option value="{ts}"{sel}>{w}{past}</option>"#,
-            ts = x.start.timestamp(),
-            sel = if x.start == o.start { " selected" } else { "" },
-            w = esc(&rules::when_label(x.start, x.end, e.all_day != 0, tz)),
-            past = if x.end < now { " (past)" } else { "" },
-        )).collect();
-        format!(r#"<form method="get" action="{BASE}{id}/attendees/" class="ev-session-pick" data-autosubmit><label class="field fixed" style="margin:0"><select name="at" onchange="this.form.submit()">{opts}</select><span>Session</span>{SELECT_CARET}</label><noscript><button class="btn tonal small">Show</button></noscript></form>"#, id = esc(&e.id))
+        let opts: String = list
+            .iter()
+            .map(|x| {
+                format!(
+                    r#"<option value="{ts}"{sel}>{w}{past}</option>"#,
+                    ts = x.start.timestamp(),
+                    sel = if x.start == o.start { " selected" } else { "" },
+                    w = esc(&rules::when_label(x.start, x.end, e.all_day != 0, tz)),
+                    past = if x.end < now { " (past)" } else { "" },
+                )
+            })
+            .collect();
+        format!(
+            r#"<form method="get" action="{BASE}{id}/attendees/" class="ev-session-pick" data-autosubmit><label class="field fixed" style="margin:0"><select name="at" onchange="this.form.submit()">{opts}</select><span>Session</span>{SELECT_CARET}</label><noscript><button class="btn tonal small">Show</button></noscript></form>"#,
+            id = esc(&e.id)
+        )
     } else {
         String::new()
     };
@@ -95,7 +133,11 @@ pub(crate) async fn event_attendees(State(state): State<AppState>, headers: Head
         if e.is_series() {
             u.push_str(&format!("&amp;at={}", o.start.timestamp()));
         }
-        format!(r#"<a class="seg{on}" href="{u}">{label}{c}</a>"#, on = if key == filter { " on" } else { "" }, c = n.map(|n| format!(" <span class=\"muted\">{n}</span>")).unwrap_or_default())
+        format!(
+            r#"<a class="seg{on}" href="{u}">{label}{c}</a>"#,
+            on = if key == filter { " on" } else { "" },
+            c = n.map(|n| format!(" <span class=\"muted\">{n}</span>")).unwrap_or_default()
+        )
     };
     let count = |st: &str| all.iter().filter(|r| r.status == st).count() as i64;
     let rows: String = shown
@@ -144,8 +186,20 @@ pub(crate) async fn event_attendees(State(state): State<AppState>, headers: Head
         .collect();
     let left = rules::places_left(e.capacity, t.total);
     let ticket_select = if e.registration == "tickets" && !tickets.is_empty() {
-        let opts: String = tickets.iter().map(|tk| format!(r#"<option value="{}">{} — {}</option>"#, esc(&tk.id), esc(&tk.name), esc(&rules::format_price(tk.price_cents, &s.currency)))).collect();
-        format!(r#"<label class="field fixed"><select name="ticket">{opts}</select><span>Ticket</span>{SELECT_CARET}</label>"#)
+        let opts: String = tickets
+            .iter()
+            .map(|tk| {
+                format!(
+                    r#"<option value="{}">{} — {}</option>"#,
+                    esc(&tk.id),
+                    esc(&tk.name),
+                    esc(&rules::format_price(tk.price_cents, &s.currency))
+                )
+            })
+            .collect();
+        format!(
+            r#"<label class="field fixed"><select name="ticket">{opts}</select><span>Ticket</span>{SELECT_CARET}</label>"#
+        )
     } else {
         String::new()
     };
@@ -174,7 +228,11 @@ pub(crate) async fn event_attendees(State(state): State<AppState>, headers: Head
         title = esc(&e.title),
         sess = if e.is_series() { " this session" } else { "" },
         wl = super::editor::check("include_waitlist", "1", "Include the waitlist", false),
-        allsess = if e.is_series() { super::editor::check("all_sessions", "1", "Every session, not just this one", false) } else { String::new() },
+        allsess = if e.is_series() {
+            super::editor::check("all_sessions", "1", "Every session, not just this one", false)
+        } else {
+            String::new()
+        },
         send = svg("send"),
     );
     let cancel_session = if e.is_series() && o.start > now {
@@ -182,7 +240,10 @@ pub(crate) async fn event_attendees(State(state): State<AppState>, headers: Head
             r#"<details class="card padded ev-panel"><summary><span class="ic tint-red">{ic}</span><b>Cancel this session</b><span class="muted">Only this date — the rest of the series goes ahead</span></summary>
 <form method="post" action="{BASE}{id}/session/cancel/"><input type="hidden" name="at" value="{at}"><label class="field"><textarea name="reason" rows="2" maxlength="300" placeholder=" "></textarea><span>Why (sent to attendees)</span></label>
 <button class="btn danger" type="submit" data-confirm="Cancel this session?|Its {n} attendee(s) are emailed.">Cancel session</button></form></details>"#,
-            ic = svg("close"), id = esc(&e.id), at = o.start.timestamp(), n = all.iter().filter(|r| r.status != "cancelled").count(),
+            ic = svg("close"),
+            id = esc(&e.id),
+            at = o.start.timestamp(),
+            n = all.iter().filter(|r| r.status != "cancelled").count(),
         )
     } else {
         String::new()
@@ -251,16 +312,25 @@ pub(crate) struct AddForm {
 }
 
 /// Sign someone up from the admin.
-pub(crate) async fn attendee_add(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<AddForm>) -> Response {
+pub(crate) async fn attendee_add(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<AddForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(ALL, "error", "That event could not be found.");
     }
-    let Some(e) = repo::find_event(&state.db, &id).await else { return flash_to(ALL, "error", "That event could not be found.") };
+    let Some(e) = repo::find_event(&state.db, &id).await else {
+        return flash_to(ALL, "error", "That event could not be found.");
+    };
     let back = format!("{BASE}{id}/attendees/{}", if e.is_series() { format!("?at={}", f.at) } else { String::new() });
-    let Some(at) = DateTime::<Utc>::from_timestamp(f.at, 0) else { return flash_to(&back, "error", "Choose a session.") };
+    let Some(at) = DateTime::<Utc>::from_timestamp(f.at, 0) else {
+        return flash_to(&back, "error", "Choose a session.");
+    };
     let mut form: HashMap<String, String> = HashMap::new();
     form.insert("name".into(), f.name.clone());
     form.insert("email".into(), f.email.clone());
@@ -305,14 +375,21 @@ pub(crate) struct CheckinForm {
 }
 
 /// The door: a reference, an email or a full name checks that person in.
-pub(crate) async fn event_checkin(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<CheckinForm>) -> Response {
+pub(crate) async fn event_checkin(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<CheckinForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(ALL, "error", "That event could not be found.");
     }
-    let Some(e) = repo::find_event(&state.db, &id).await else { return flash_to(ALL, "error", "That event could not be found.") };
+    let Some(e) = repo::find_event(&state.db, &id).await else {
+        return flash_to(ALL, "error", "That event could not be found.");
+    };
     let back = format!("{BASE}{id}/attendees/{}", if e.is_series() { format!("?at={}", f.at) } else { String::new() });
     let code = vuuut_core::directory::clean(&f.code, 120);
     if code.is_empty() {
@@ -325,7 +402,9 @@ pub(crate) async fn event_checkin(State(state): State<AppState>, headers: Header
     let found: Vec<&repo::Registration> = regs
         .iter()
         .filter(|r| r.status != "cancelled")
-        .filter(|r| r.r#ref.replace('-', "") == norm.replace('-', "") || r.email == lower || r.name.to_lowercase() == lower)
+        .filter(|r| {
+            r.r#ref.replace('-', "") == norm.replace('-', "") || r.email == lower || r.name.to_lowercase() == lower
+        })
         .collect();
     match found.as_slice() {
         [] => {
@@ -338,13 +417,33 @@ pub(crate) async fn event_checkin(State(state): State<AppState>, headers: Header
         }
         [r] => {
             if r.status == "waitlisted" {
-                return flash_to(&back, "error", &format!("{} is on the waitlist, not confirmed. Give them a place first.", r.name));
+                return flash_to(
+                    &back,
+                    "error",
+                    &format!("{} is on the waitlist, not confirmed. Give them a place first.", r.name),
+                );
             }
             if r.checked_in >= r.quantity {
                 return flash_to(&back, "ok", &format!("{} was already checked in.", r.name));
             }
             match repo::check_in(&state.db, &r.id, r.quantity).await {
-                Ok(()) => flash_to(&back, "ok", &format!("✓ {} checked in{}{}.", r.name, if r.quantity > 1 { format!(" — {} places", r.quantity) } else { String::new() }, if r.payment_status == "unpaid" && r.price_cents > 0 { format!(" · {} still to pay", rules::format_price(r.price_cents, &events_settings(&state).currency)) } else { String::new() })),
+                Ok(()) => flash_to(
+                    &back,
+                    "ok",
+                    &format!(
+                        "✓ {} checked in{}{}.",
+                        r.name,
+                        if r.quantity > 1 { format!(" — {} places", r.quantity) } else { String::new() },
+                        if r.payment_status == "unpaid" && r.price_cents > 0 {
+                            format!(
+                                " · {} still to pay",
+                                rules::format_price(r.price_cents, &events_settings(&state).currency)
+                            )
+                        } else {
+                            String::new()
+                        }
+                    ),
+                ),
                 Err(_) => flash_to(&back, "error", "That did not work."),
             }
         }
@@ -362,26 +461,40 @@ pub(crate) struct MessageForm {
     all_sessions: String,
 }
 
-pub(crate) async fn event_message(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<MessageForm>) -> Response {
+pub(crate) async fn event_message(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<MessageForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(ALL, "error", "That event could not be found.");
     }
-    let Some(e) = repo::find_event(&state.db, &id).await else { return flash_to(ALL, "error", "That event could not be found.") };
+    let Some(e) = repo::find_event(&state.db, &id).await else {
+        return flash_to(ALL, "error", "That event could not be found.");
+    };
     let back = format!("{BASE}{id}/attendees/{}", if e.is_series() { format!("?at={}", f.at) } else { String::new() });
     let subject = vuuut_core::directory::clean(&f.subject, 160);
     let message = vuuut_core::directory::clean_text(&f.message, 8000);
     if subject.is_empty() || message.is_empty() {
         return flash_to(&back, "error", "Write a subject and a message.");
     }
-    let occurrence = if e.is_series() && f.all_sessions != "1" { DateTime::<Utc>::from_timestamp(f.at, 0) } else { None };
-    let n = vuuut_api::events::message_attendees(&state, &e, occurrence, &subject, &message, f.include_waitlist == "1").await;
+    let occurrence =
+        if e.is_series() && f.all_sessions != "1" { DateTime::<Utc>::from_timestamp(f.at, 0) } else { None };
+    let n = vuuut_api::events::message_attendees(&state, &e, occurrence, &subject, &message, f.include_waitlist == "1")
+        .await;
     flash_to(&back, "ok", &format!("Sent to {n} attendee{}.", if n == 1 { "" } else { "s" }))
 }
 
-pub(crate) async fn attendees_csv(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn attendees_csv(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
@@ -399,7 +512,11 @@ pub(crate) async fn attendees_csv(State(state): State<AppState>, headers: Header
 // every registration
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn registrations_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn registrations_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -411,15 +528,39 @@ pub(crate) async fn registrations_page(State(state): State<AppState>, headers: H
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
     let page = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);
     let per = 50;
-    let (rows, total) = repo::browse(&state.db, &repo::Query { status: Some(filter).filter(|f| !f.is_empty()), search: Some(search.as_str()), limit: per, offset: (page - 1) * per, ..Default::default() }).await;
-    let seg = |key: &str, label: &str| format!(r#"<a class="seg{on}" href="{REGS}?status={key}">{label}</a>"#, on = if key == filter { " on" } else { "" });
+    let (rows, total) = repo::browse(
+        &state.db,
+        &repo::Query {
+            status: Some(filter).filter(|f| !f.is_empty()),
+            search: Some(search.as_str()),
+            limit: per,
+            offset: (page - 1) * per,
+            ..Default::default()
+        },
+    )
+    .await;
+    let seg = |key: &str, label: &str| {
+        format!(
+            r#"<a class="seg{on}" href="{REGS}?status={key}">{label}</a>"#,
+            on = if key == filter { " on" } else { "" }
+        )
+    };
     let pager = if total > per {
         let last = (total + per - 1) / per;
-        let link = |p: i64| format!("{REGS}?status={filter}&amp;q={}&amp;page={p}", vuuut_core::social_media::encode(&search));
+        let link =
+            |p: i64| format!("{REGS}?status={filter}&amp;q={}&amp;page={p}", vuuut_core::social_media::encode(&search));
         format!(
             r#"<div class="ev-pager">{prev}<span class="muted">Page {page} of {last}</span>{next}</div>"#,
-            prev = if page > 1 { format!(r#"<a class="btn text small" href="{}">← Newer</a>"#, link(page - 1)) } else { String::new() },
-            next = if page < last { format!(r#"<a class="btn text small" href="{}">Older →</a>"#, link(page + 1)) } else { String::new() },
+            prev = if page > 1 {
+                format!(r#"<a class="btn text small" href="{}">← Newer</a>"#, link(page - 1))
+            } else {
+                String::new()
+            },
+            next = if page < last {
+                format!(r#"<a class="btn text small" href="{}">Older →</a>"#, link(page + 1))
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -452,7 +593,12 @@ pub(crate) async fn registrations_page(State(state): State<AppState>, headers: H
     .into_response()
 }
 
-pub(crate) async fn registration_detail(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn registration_detail(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -460,17 +606,21 @@ pub(crate) async fn registration_detail(State(state): State<AppState>, headers: 
     if !vuuut_core::ids::is_objectid(&id) {
         return not_found_page_for(actor.role, &actor.user, "That registration could not be found.");
     }
-    let Some(r) = repo::find_registration(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That registration could not be found.") };
+    let Some(r) = repo::find_registration(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That registration could not be found.");
+    };
     let e = repo::find_event(&state.db, &r.event_id).await;
     let s = events_settings(&state);
     let site_tz = zone(&state);
     let tz = e.as_ref().map(|e| e.tz(site_tz)).unwrap_or(site_tz);
     let (chip, label) = reg_chip(&r.status);
-    let act = |action: &str, text: &str, style: &str, confirm: &str| format!(
-        r#"<form method="post" action="{REGS}{id}/action/"{c}><input type="hidden" name="action" value="{action}"><button class="btn {style} small" type="submit">{text}</button></form>"#,
-        id = esc(&r.id),
-        c = if confirm.is_empty() { String::new() } else { format!(r#" data-confirm="{}""#, esc(confirm)) },
-    );
+    let act = |action: &str, text: &str, style: &str, confirm: &str| {
+        format!(
+            r#"<form method="post" action="{REGS}{id}/action/"{c}><input type="hidden" name="action" value="{action}"><button class="btn {style} small" type="submit">{text}</button></form>"#,
+            id = esc(&r.id),
+            c = if confirm.is_empty() { String::new() } else { format!(r#" data-confirm="{}""#, esc(confirm)) },
+        )
+    };
     let mut actions = Vec::new();
     match r.status.as_str() {
         "pending" => actions.push(act("confirm", "Approve", "", "")),
@@ -480,27 +630,74 @@ pub(crate) async fn registration_detail(State(state): State<AppState>, headers: 
         _ => {}
     }
     if matches!(r.status.as_str(), "confirmed" | "pending") {
-        actions.push(if r.checked_in > 0 { act("checkout", "Undo check-in", "tonal", "") } else { act("checkin", "Check in", "tonal", "") });
+        actions.push(if r.checked_in > 0 {
+            act("checkout", "Undo check-in", "tonal", "")
+        } else {
+            act("checkin", "Check in", "tonal", "")
+        });
         actions.push(act("waitlist", "Move to waitlist", "text", ""));
     }
     if r.price_cents > 0 {
         match r.payment_status.as_str() {
-            "paid" => actions.push(act("refunded", "Mark refunded", "text", "Mark as refunded?|Refund the money in Stripe yourself; this only records it.")),
+            "paid" => actions.push(act(
+                "refunded",
+                "Mark refunded",
+                "text",
+                "Mark as refunded?|Refund the money in Stripe yourself; this only records it.",
+            )),
             _ => actions.push(act("paid", "Mark paid", "text", "")),
         }
     }
     if r.status != "cancelled" {
         actions.push(act("resend", "Resend confirmation", "text", ""));
-        actions.push(act("cancel", "Cancel registration", "text danger", "Cancel this registration?|They are emailed, and the waitlist moves up."));
+        actions.push(act(
+            "cancel",
+            "Cancel registration",
+            "text danger",
+            "Cancel this registration?|They are emailed, and the waitlist moves up.",
+        ));
     }
     let facts: Vec<(&str, String)> = vec![
         ("Event", e.as_ref().map(|e| e.title.clone()).unwrap_or_else(|| "Deleted event".into())),
-        ("Session", e.as_ref().map(|e| rules::when_label(r.at(), r.at() + e.length(), e.all_day != 0, tz)).unwrap_or_default()),
+        (
+            "Session",
+            e.as_ref().map(|e| rules::when_label(r.at(), r.at() + e.length(), e.all_day != 0, tz)).unwrap_or_default(),
+        ),
         ("Tickets", r.what()),
-        ("Total", if r.price_cents > 0 { format!("{} · {}", rules::format_price(r.price_cents, &s.currency), r.payment_status) } else { "Free".into() }),
-        ("Checked in", if r.checked_in > 0 { format!("{} of {} · {}", r.checked_in, r.quantity, r.checked_in_at.as_deref().and_then(repo::parse_time).map(|d| d.with_timezone(&tz).format("%-d %b %H:%M").to_string()).unwrap_or_default()) } else { "Not yet".into() }),
+        (
+            "Total",
+            if r.price_cents > 0 {
+                format!("{} · {}", rules::format_price(r.price_cents, &s.currency), r.payment_status)
+            } else {
+                "Free".into()
+            },
+        ),
+        (
+            "Checked in",
+            if r.checked_in > 0 {
+                format!(
+                    "{} of {} · {}",
+                    r.checked_in,
+                    r.quantity,
+                    r.checked_in_at
+                        .as_deref()
+                        .and_then(repo::parse_time)
+                        .map(|d| d.with_timezone(&tz).format("%-d %b %H:%M").to_string())
+                        .unwrap_or_default()
+                )
+            } else {
+                "Not yet".into()
+            },
+        ),
         ("Reference", r.r#ref.clone()),
-        ("Signed up", format!("{} · via {}", r.created().with_timezone(&tz).format("%-d %b %Y %H:%M"), if r.source == "staff" { "the admin" } else { "the site" })),
+        (
+            "Signed up",
+            format!(
+                "{} · via {}",
+                r.created().with_timezone(&tz).format("%-d %b %Y %H:%M"),
+                if r.source == "staff" { "the admin" } else { "the site" }
+            ),
+        ),
     ];
     let facts_html: String = facts.iter().map(|(k, v)| format!(r#"<div class="row"><div class="body"><span class="detail">{k}</span><span class="title">{}</span></div></div>"#, esc(v))).collect();
     let answers: String = r.answers().iter().map(|(k, v)| format!(r#"<div class="row"><div class="body"><span class="detail">{}</span><span class="title ev-pre">{}</span></div></div>"#, esc(k), esc(v))).collect();
@@ -554,7 +751,12 @@ pub(crate) struct ContactForm {
     internal_note: String,
 }
 
-pub(crate) async fn registration_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ContactForm>) -> Response {
+pub(crate) async fn registration_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ContactForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -567,8 +769,12 @@ pub(crate) async fn registration_save(State(state): State<AppState>, headers: He
     if name.chars().count() < 2 || !vuuut_core::directory::is_email(&email) {
         return flash_to(&back, "error", "Give a name and a valid email.");
     }
-    let Some(phone) = vuuut_core::directory::clean_phone(&f.phone) else { return flash_to(&back, "error", "That phone number does not look right.") };
-    if repo::update_contact(&state.db, &id, &name, &email, &phone).await.is_err() || repo::set_note(&state.db, &id, &vuuut_core::directory::clean_text(&f.internal_note, 4000)).await.is_err() {
+    let Some(phone) = vuuut_core::directory::clean_phone(&f.phone) else {
+        return flash_to(&back, "error", "That phone number does not look right.");
+    };
+    if repo::update_contact(&state.db, &id, &name, &email, &phone).await.is_err()
+        || repo::set_note(&state.db, &id, &vuuut_core::directory::clean_text(&f.internal_note, 4000)).await.is_err()
+    {
         return flash_to(&back, "error", "That could not be saved.");
     }
     flash_to(&back, "ok", "Saved.")
@@ -581,7 +787,12 @@ pub(crate) struct ActionForm {
     back: String,
 }
 
-pub(crate) async fn registration_action(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn registration_action(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -590,7 +801,9 @@ pub(crate) async fn registration_action(State(state): State<AppState>, headers: 
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(REGS, "error", "That registration could not be found.");
     }
-    let Some(r) = repo::find_registration(&state.db, &id).await else { return flash_to(REGS, "error", "That registration could not be found.") };
+    let Some(r) = repo::find_registration(&state.db, &id).await else {
+        return flash_to(REGS, "error", "That registration could not be found.");
+    };
     let done = |msg: &str| flash_to(&back, "ok", msg);
     let failed = || flash_to(&back, "error", "That did not work.");
     match f.action.as_str() {
@@ -633,7 +846,11 @@ pub(crate) async fn registration_action(State(state): State<AppState>, headers: 
     }
 }
 
-pub(crate) async fn registration_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn registration_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -660,7 +877,13 @@ mod tests {
     fn an_action_only_returns_to_this_tools_own_pages() {
         let ok = "/vuuut/events/abc/attendees/?at=1".to_string();
         assert_eq!(safe_back(Some(&ok), "/x"), ok);
-        for bad in ["https://evil.example/", "//evil.example/ghost/events/", "/vuuut/events//evil", "/vuuut/members/", "/vuuut/events/\"><script>"] {
+        for bad in [
+            "https://evil.example/",
+            "//evil.example/ghost/events/",
+            "/vuuut/events//evil",
+            "/vuuut/members/",
+            "/vuuut/events/\"><script>",
+        ] {
             assert_eq!(safe_back(Some(&bad.to_string()), "/fallback"), "/fallback", "{bad}");
         }
     }

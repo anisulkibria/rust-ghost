@@ -146,21 +146,33 @@ pub async fn status_counts(pool: &Db) -> HashMap<String, i64> {
 
 /// `subject → how many`, published only.
 pub async fn subject_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT subject, COUNT(*) FROM reviews WHERE status = 'published' GROUP BY subject")
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .collect()
+    sqlx::query_as::<_, (String, i64)>(
+        "SELECT subject, COUNT(*) FROM reviews WHERE status = 'published' GROUP BY subject",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .collect()
 }
 
 pub async fn find(pool: &Db, id: &str) -> Result<Option<Review>> {
-    sqlx::query_as::<_, Review>(&format!("SELECT {COLS} FROM reviews WHERE id = ?")).bind(id).fetch_optional(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Review>(&format!("SELECT {COLS} FROM reviews WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)
 }
 
 /// Published reviews of a subject. `subject_id` `None` takes every one of
 /// that subject (every course); `subject` `None` takes every subject.
-pub async fn published(pool: &Db, subject: Option<&str>, subject_id: Option<&str>, featured_only: bool, limit: i64) -> Vec<Review> {
+pub async fn published(
+    pool: &Db,
+    subject: Option<&str>,
+    subject_id: Option<&str>,
+    featured_only: bool,
+    limit: i64,
+) -> Vec<Review> {
     let mut sql = format!("SELECT {COLS} FROM reviews WHERE status = 'published'");
     if subject.is_some() {
         sql.push_str(" AND subject = ?");
@@ -203,11 +215,13 @@ pub async fn summary(pool: &Db, subject: Option<&str>, subject_id: Option<&str>)
 
 /// Every subject id of one kind with its score: course cards show theirs.
 pub async fn summaries(pool: &Db, subject: &str) -> HashMap<String, Summary> {
-    let rows = sqlx::query_as::<_, (String, i64)>("SELECT subject_id, rating FROM reviews WHERE status = 'published' AND rating > 0 AND subject = ?")
-        .bind(subject)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default();
+    let rows = sqlx::query_as::<_, (String, i64)>(
+        "SELECT subject_id, rating FROM reviews WHERE status = 'published' AND rating > 0 AND subject = ?",
+    )
+    .bind(subject)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     let mut by: HashMap<String, Vec<i64>> = HashMap::new();
     for (id, r) in rows {
         by.entry(id).or_default().push(r);
@@ -217,27 +231,36 @@ pub async fn summaries(pool: &Db, subject: &str) -> HashMap<String, Summary> {
 
 /// `(subject, subject_id, rating)` of every published, rated review.
 pub async fn all_ratings(pool: &Db) -> Vec<(String, String, i64)> {
-    sqlx::query_as::<_, (String, String, i64)>("SELECT subject, subject_id, rating FROM reviews WHERE status = 'published' AND rating > 0")
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, (String, String, i64)>(
+        "SELECT subject, subject_id, rating FROM reviews WHERE status = 'published' AND rating > 0",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// A member's own review of a subject, whatever its status.
 pub async fn by_member(pool: &Db, subject: &str, subject_id: &str, member_id: &str) -> Option<Review> {
-    sqlx::query_as::<_, Review>(&format!("SELECT {COLS} FROM reviews WHERE subject = ? AND subject_id = ? AND member_id = ? ORDER BY created_at LIMIT 1"))
-        .bind(subject)
-        .bind(subject_id)
-        .bind(member_id)
-        .fetch_optional(pool)
-        .await
-        .ok()
-        .flatten()
+    sqlx::query_as::<_, Review>(&format!(
+        "SELECT {COLS} FROM reviews WHERE subject = ? AND subject_id = ? AND member_id = ? ORDER BY created_at LIMIT 1"
+    ))
+    .bind(subject)
+    .bind(subject_id)
+    .bind(member_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 /// How many reviews one visitor (by address hash) sent since `since`.
 pub async fn sent_since(pool: &Db, ip_hash: &str, since: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM reviews WHERE ip_hash = ? AND created_at >= ?").bind(ip_hash).bind(since).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM reviews WHERE ip_hash = ? AND created_at >= ?")
+        .bind(ip_hash)
+        .bind(since)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 /// Staff write a review (or a testimonial).
@@ -277,7 +300,12 @@ pub async fn update(pool: &Db, id: &str, i: &ReviewInput) -> Result<()> {
     .await
     .map_err(dberr)?;
     if !i.written_on.is_empty() {
-        sqlx::query("UPDATE reviews SET created_at = ? WHERE id = ?").bind(format!("{} 12:00:00", i.written_on)).bind(id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE reviews SET created_at = ? WHERE id = ?")
+            .bind(format!("{} 12:00:00", i.written_on))
+            .bind(id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     crate::content::touch();
     Ok(())
@@ -285,7 +313,15 @@ pub async fn update(pool: &Db, id: &str, i: &ReviewInput) -> Result<()> {
 
 /// A review a visitor (or a signed-in member) sent from the site.
 #[allow(clippy::too_many_arguments)]
-pub async fn insert_visitor(pool: &Db, subject: &str, subject_id: &str, member_id: &str, v: &rules::VisitorReview, status: &str, ip_hash: &str) -> Result<String> {
+pub async fn insert_visitor(
+    pool: &Db,
+    subject: &str,
+    subject_id: &str,
+    member_id: &str,
+    v: &rules::VisitorReview,
+    status: &str,
+    ip_hash: &str,
+) -> Result<String> {
     let id = ids::new_id();
     let now = dates::now_db();
     sqlx::query(
@@ -303,7 +339,14 @@ pub async fn insert_visitor(pool: &Db, subject: &str, subject_id: &str, member_i
 
 /// One review per member and subject: a second one replaces the first (an
 /// LMS student editing their course review).
-pub async fn upsert_by_member(pool: &Db, subject: &str, subject_id: &str, member_id: &str, v: &rules::VisitorReview, status: &str) -> Result<String> {
+pub async fn upsert_by_member(
+    pool: &Db,
+    subject: &str,
+    subject_id: &str,
+    member_id: &str,
+    v: &rules::VisitorReview,
+    status: &str,
+) -> Result<String> {
     if let Some(old) = by_member(pool, subject, subject_id, member_id).await {
         sqlx::query("UPDATE reviews SET author = ?, email = ?, rating = ?, title = ?, body = ?, status = ?, updated_at = ? WHERE id = ?")
             .bind(&v.author).bind(&v.email).bind(v.rating).bind(&v.title).bind(&v.body).bind(status).bind(dates::now_db()).bind(&old.id)
@@ -323,14 +366,27 @@ pub async fn set_status(pool: &Db, ids: &[String], status: &str) -> Result<u64> 
     let mut n = 0;
     let now = dates::now_db();
     for id in ids {
-        n += sqlx::query("UPDATE reviews SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(&now).bind(id).execute(pool).await.map_err(dberr)?.rows_affected();
+        n += sqlx::query("UPDATE reviews SET status = ?, updated_at = ? WHERE id = ?")
+            .bind(status)
+            .bind(&now)
+            .bind(id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?
+            .rows_affected();
     }
     crate::content::touch();
     Ok(n)
 }
 
 pub async fn set_featured(pool: &Db, id: &str, featured: bool) -> Result<()> {
-    sqlx::query("UPDATE reviews SET featured = ?, updated_at = ? WHERE id = ?").bind(featured as i64).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE reviews SET featured = ?, updated_at = ? WHERE id = ?")
+        .bind(featured as i64)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -352,11 +408,19 @@ pub async fn set_reply(pool: &Db, id: &str, reply: &str) -> Result<()> {
 pub async fn delete(pool: &Db, ids: &[String]) -> Result<u64> {
     // A portfolio project that showed one of these shows none.
     for id in ids {
-        let _ = sqlx::query("UPDATE portfolio_projects SET testimonial_id = NULL WHERE testimonial_id = ?").bind(id).execute(pool).await;
+        let _ = sqlx::query("UPDATE portfolio_projects SET testimonial_id = NULL WHERE testimonial_id = ?")
+            .bind(id)
+            .execute(pool)
+            .await;
     }
     let mut n = 0;
     for id in ids {
-        n += sqlx::query("DELETE FROM reviews WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?.rows_affected();
+        n += sqlx::query("DELETE FROM reviews WHERE id = ?")
+            .bind(id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?
+            .rows_affected();
     }
     crate::content::touch();
     Ok(n)
@@ -365,7 +429,12 @@ pub async fn delete(pool: &Db, ids: &[String]) -> Result<u64> {
 /// When an app deletes the thing reviewed (a course, a show), its reviews
 /// go with it.
 pub async fn delete_subject(pool: &Db, subject: &str, subject_id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM reviews WHERE subject = ? AND subject_id = ?").bind(subject).bind(subject_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM reviews WHERE subject = ? AND subject_id = ?")
+        .bind(subject)
+        .bind(subject_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }

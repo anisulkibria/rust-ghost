@@ -1,7 +1,7 @@
 //! Users (staff) repository.
-use vuuut_core::{dates, ids, models::User, slug, VuuutError, Result};
 use crate::Db;
 use std::collections::BTreeSet;
+use vuuut_core::{dates, ids, models::User, slug, Result, VuuutError};
 
 use super::{dberr, UserRow, USER_COLS};
 
@@ -22,38 +22,32 @@ pub async fn find_by_ids(pool: &Db, user_ids: &BTreeSet<String>) -> Result<Vec<U
 }
 
 pub async fn find_by_email(pool: &Db, email: &str) -> Result<Option<User>> {
-    let user = sqlx::query_as::<_, UserRow>(&format!(
-        "SELECT {USER_COLS} FROM users WHERE email = ? LIMIT 1"
-    ))
-    .bind(email)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?
-    .map(Into::into);
+    let user = sqlx::query_as::<_, UserRow>(&format!("SELECT {USER_COLS} FROM users WHERE email = ? LIMIT 1"))
+        .bind(email)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?
+        .map(Into::into);
     Ok(user)
 }
 
 pub async fn find_by_slug(pool: &Db, slug_: &str) -> Result<Option<User>> {
-    let user = sqlx::query_as::<_, UserRow>(&format!(
-        "SELECT {USER_COLS} FROM users WHERE slug = ? LIMIT 1"
-    ))
-    .bind(slug_)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?
-    .map(Into::into);
+    let user = sqlx::query_as::<_, UserRow>(&format!("SELECT {USER_COLS} FROM users WHERE slug = ? LIMIT 1"))
+        .bind(slug_)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?
+        .map(Into::into);
     Ok(user)
 }
 
 pub async fn find_by_id(pool: &Db, id: &str) -> Result<Option<User>> {
-    let user = sqlx::query_as::<_, UserRow>(&format!(
-        "SELECT {USER_COLS} FROM users WHERE id = ? LIMIT 1"
-    ))
-    .bind(id)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?
-    .map(Into::into);
+    let user = sqlx::query_as::<_, UserRow>(&format!("SELECT {USER_COLS} FROM users WHERE id = ? LIMIT 1"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?
+        .map(Into::into);
     Ok(user)
 }
 
@@ -139,24 +133,22 @@ async fn unique_slug(pool: &Db, base: &str, self_id: Option<&str>) -> Result<Str
 
 /// Complete setup: activate the placeholder Owner with real credentials.
 pub async fn setup_owner(pool: &Db, name: &str, email: &str, password_hash: &str) -> Result<User> {
-    let mut owner = find_owner(pool)
-        .await?
-        .ok_or_else(|| VuuutError::Internal("placeholder owner missing".into()))?;
+    let mut owner = find_owner(pool).await?.ok_or_else(|| VuuutError::Internal("placeholder owner missing".into()))?;
     let now = dates::now_db();
     let slug_ = unique_slug(pool, name, Some(&owner.id)).await?;
-    sqlx::query("UPDATE users SET name = ?, email = ?, password = ?, slug = ?, status = 'active', updated_at = ? WHERE id = ?")
-        .bind(name)
-        .bind(email)
-        .bind(password_hash)
-        .bind(&slug_)
-        .bind(&now)
-        .bind(&owner.id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
-    owner = find_by_id(pool, &owner.id)
-        .await?
-        .ok_or_else(|| VuuutError::Internal("owner vanished".into()))?;
+    sqlx::query(
+        "UPDATE users SET name = ?, email = ?, password = ?, slug = ?, status = 'active', updated_at = ? WHERE id = ?",
+    )
+    .bind(name)
+    .bind(email)
+    .bind(password_hash)
+    .bind(&slug_)
+    .bind(&now)
+    .bind(&owner.id)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
+    owner = find_by_id(pool, &owner.id).await?.ok_or_else(|| VuuutError::Internal("owner vanished".into()))?;
     Ok(owner)
 }
 
@@ -198,7 +190,9 @@ pub struct UserChanges {
 }
 
 pub async fn update(pool: &Db, id: &str, changes: &UserChanges) -> Result<User> {
-    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
+    let existing = find_by_id(pool, id)
+        .await?
+        .ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
     let now = dates::now_db();
     let name = changes.name.clone().unwrap_or(existing.name.clone().unwrap_or_default());
     let existing_slug = existing.slug.clone().unwrap_or_default();
@@ -293,11 +287,7 @@ pub async fn insert_staff(pool: &Db, name: &str, email: &str, password_hash: &st
 
 pub async fn update_last_seen(pool: &Db, id: &str) -> Result<()> {
     let now = dates::now_db();
-    let _ = sqlx::query("UPDATE users SET last_seen = ? WHERE id = ?")
-        .bind(&now)
-        .bind(id)
-        .execute(pool)
-        .await;
+    let _ = sqlx::query("UPDATE users SET last_seen = ? WHERE id = ?").bind(&now).bind(id).execute(pool).await;
     Ok(())
 }
 
@@ -370,11 +360,8 @@ mod tests {
         let (pool, _dir) = test_pool().await;
         let user = a_user(&pool).await;
 
-        let changes = UserChanges {
-            name: Some("Josephine Bloggs".into()),
-            slug: Some("jo-bloggs".into()),
-            ..Default::default()
-        };
+        let changes =
+            UserChanges { name: Some("Josephine Bloggs".into()), slug: Some("jo-bloggs".into()), ..Default::default() };
         let updated = update(&pool, &user.id, &changes).await.expect("update");
         assert_eq!(updated.slug.as_deref(), Some("jo-bloggs"));
     }
@@ -395,9 +382,7 @@ mod tests {
     async fn an_edited_slug_stays_unique() {
         let (pool, _dir) = test_pool().await;
         let taken = a_user(&pool).await;
-        let other = insert_staff(&pool, "Sam Reed", "sam@example.com", "hash", "Author")
-            .await
-            .expect("insert");
+        let other = insert_staff(&pool, "Sam Reed", "sam@example.com", "hash", "Author").await.expect("insert");
 
         let changes = UserChanges { slug: taken.slug.clone(), ..Default::default() };
         let updated = update(&pool, &other.id, &changes).await.expect("update");

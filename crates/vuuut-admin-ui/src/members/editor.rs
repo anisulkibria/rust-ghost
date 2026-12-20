@@ -36,10 +36,7 @@ impl MemberEditForm {
                     // so a path is free to contain one.
                     if let Some(rest) = other.strip_prefix("mf:") {
                         if let Some((key, path)) = rest.split_once(':') {
-                            f.metafields
-                                .entry(key.to_string())
-                                .or_default()
-                                .insert(path.to_string(), v.into_owned());
+                            f.metafields.entry(key.to_string()).or_default().insert(path.to_string(), v.into_owned());
                         }
                     }
                 }
@@ -52,17 +49,14 @@ impl MemberEditForm {
 impl<S: Send + Sync> axum::extract::FromRequest<S> for MemberEditForm {
     type Rejection = Response;
     async fn from_request(req: axum::extract::Request, state: &S) -> Result<Self, Self::Rejection> {
-        let bytes = axum::body::Bytes::from_request(req, state)
-            .await
-            .map_err(axum::response::IntoResponse::into_response)?;
+        let bytes =
+            axum::body::Bytes::from_request(req, state).await.map_err(axum::response::IntoResponse::into_response)?;
         Ok(MemberEditForm::parse(&String::from_utf8_lossy(&bytes)))
     }
 }
 
 pub(crate) fn member_edit_flash(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/members/{id}/?{encoded}")).into_response()
 }
 
@@ -77,7 +71,6 @@ pub(crate) async fn member_labels(state: &AppState, member_id: &str) -> Vec<Stri
     .await
     .unwrap_or_default()
 }
-
 
 /// How one post did: read on the web, received in the inbox, and the members
 /// it brought in.
@@ -96,17 +89,35 @@ pub(crate) async fn post_analytics_page(
         Err(r) => return r,
     };
     let Ok(Some(post)) = repos::posts::find_by_id(&state.db, &id).await else {
-        return page_for_role(actor_role, "Not found", "posts", Some(&user), "<div class='banner error'>That post no longer exists.</div>", true).into_response();
+        return page_for_role(
+            actor_role,
+            "Not found",
+            "posts",
+            Some(&user),
+            "<div class='banner error'>That post no longer exists.</div>",
+            true,
+        )
+        .into_response();
     };
     let Some(stats) = vuuut_api::stats::post_stats_value(&state, &id).await else {
-        return page_for_role(actor_role, "Not found", "posts", Some(&user), "<div class='banner error'>That post no longer exists.</div>", true).into_response();
+        return page_for_role(
+            actor_role,
+            "Not found",
+            "posts",
+            Some(&user),
+            "<div class='banner error'>That post no longer exists.</div>",
+            true,
+        )
+        .into_response();
     };
 
     let figure = |n: i64| n.to_string();
     let tile = |label: &str, value: String, note: &str| {
         format!(
             r#"<div class="tile"><div class="label">{}</div><div class="value">{}</div><div class="delta">{}</div></div>"#,
-            esc(label), esc(&value), esc(note)
+            esc(label),
+            esc(&value),
+            esc(note)
         )
     };
     let views = stats["views"].as_i64().unwrap_or(0);
@@ -145,7 +156,13 @@ pub(crate) async fn post_analytics_page(
                 clicked = tile("Click rate", rate("click_rate"), &format!("{} clicked a link", number("clicked"))),
                 send_ic = svg("send"),
                 status = esc(status),
-                chip = if status == "submitted" { "published" } else if status == "failed" { "draft" } else { "scheduled" },
+                chip = if status == "submitted" {
+                    "published"
+                } else if status == "failed" {
+                    "draft"
+                } else {
+                    "scheduled"
+                },
                 status_note = if status == "submitting" {
                     "This send is still going out."
                 } else if status == "failed" {
@@ -171,10 +188,22 @@ pub(crate) async fn post_analytics_page(
     let paths = post_paths_for(&state, &post).await;
     {
         if let Ok(Some(_)) = vuuut_api::click::connection(&state).await {
-            return click::post_analytics(&state, actor_role, &user, &id, &post.title.clone().unwrap_or_else(|| "Untitled".into()), &paths, free, paid, &email_card).await;
+            return click::post_analytics(
+                &state,
+                actor_role,
+                &user,
+                &id,
+                &post.title.clone().unwrap_or_else(|| "Untitled".into()),
+                &paths,
+                free,
+                paid,
+                &email_card,
+            )
+            .await;
         }
     }
-    let click_post_report=if actor_role>=Role::Administrator {click::post_report_link(&state,&paths).await} else {String::new()};
+    let click_post_report =
+        if actor_role >= Role::Administrator { click::post_report_link(&state, &paths).await } else { String::new() };
 
     // The shape of its readership over its first 30 days, or the last 30 if
     // it is older — a post's traffic is a curve, and four totals do not show
@@ -190,19 +219,15 @@ pub(crate) async fn post_analytics_page(
         // Worked out here rather than asked of the database: `date('now', ?)`
         // takes its offset as a bound parameter, which MySQL cannot express,
         // and the answer never depended on the server anyway.
-        let day: String = (chrono::Utc::now() - chrono::Duration::days(back))
-            .format("%Y-%m-%d")
-            .to_string();
+        let day: String = (chrono::Utc::now() - chrono::Duration::days(back)).format("%Y-%m-%d").to_string();
         post_days.push(DayViews { views: seen.get(&day).copied().unwrap_or(0), day });
     }
 
     let post_locations = analytics::locations_for_paths(&state.db, &paths, 20).await;
     let post_placed = post_locations.iter().any(|(code, _, _)| code.is_some());
     let post_campaigns = analytics::campaigns_for_paths(&state.db, &paths, "campaign", 10).await;
-    let campaign_rows: Vec<(String, String, i64, i64)> = post_campaigns
-        .into_iter()
-        .map(|(name, visitors, views)| (String::new(), name, visitors, views))
-        .collect();
+    let campaign_rows: Vec<(String, String, i64, i64)> =
+        post_campaigns.into_iter().map(|(name, visitors, views)| (String::new(), name, visitors, views)).collect();
 
     // Where the readers came from. Direct traffic is a real answer, so it is
     // named rather than left blank.
@@ -287,7 +312,11 @@ pub(crate) async fn post_paths_for(state: &AppState, post: &vuuut_core::models::
     // were recorded at /bn/…, and would never match the neutral path.
     let path = vuuut_api::locales::entry_path(state, post).await;
     let bare = path.trim_end_matches('/').to_string();
-    if bare.is_empty() { vec!["/".into()] } else { vec![format!("{bare}/"), bare] }
+    if bare.is_empty() {
+        vec!["/".into()]
+    } else {
+        vec![format!("{bare}/"), bare]
+    }
 }
 
 /// A member's activity, as the rows of a card.
@@ -317,7 +346,11 @@ pub(crate) async fn member_activity_card(state: &AppState, member_id: &str) -> S
                         "tags",
                         "amber",
                         format!("Subscription {kind}"),
-                        if delta == 0 { String::new() } else { format!("{} MRR", money(delta, extra["currency"].as_str())) },
+                        if delta == 0 {
+                            String::new()
+                        } else {
+                            format!("{} MRR", money(delta, extra["currency"].as_str()))
+                        },
                     )
                 }
                 "cancel_event" => ("tags", "red", "Cancelled their subscription".to_string(), String::new()),
@@ -327,7 +360,9 @@ pub(crate) async fn member_activity_card(state: &AppState, member_id: &str) -> S
                     format!("Paid {}", money(extra["amount"].as_i64().unwrap_or(0), extra["currency"].as_str())),
                     String::new(),
                 ),
-                "newsletter_event" => ("mail", "green", "Changed their newsletter preferences".to_string(), String::new()),
+                "newsletter_event" => {
+                    ("mail", "green", "Changed their newsletter preferences".to_string(), String::new())
+                }
                 "email_change_event" => ("mail", "blue", "Changed their email address".to_string(), String::new()),
                 "comment_event" => ("comment", "purple", "Commented".to_string(), post_title.to_string()),
                 "click_event" => (
@@ -339,13 +374,19 @@ pub(crate) async fn member_activity_card(state: &AppState, member_id: &str) -> S
                 "feedback_event" => (
                     "send",
                     "purple",
-                    if extra["score"].as_i64() == Some(1) { "More like this".to_string() } else { "Less like this".to_string() },
+                    if extra["score"].as_i64() == Some(1) {
+                        "More like this".to_string()
+                    } else {
+                        "Less like this".to_string()
+                    },
                     post_title.to_string(),
                 ),
                 "email_sent_event" => ("send", "blue", "Was sent an email".to_string(), email_title.to_string()),
                 "email_delivered_event" => ("send", "green", "Received an email".to_string(), email_title.to_string()),
                 "email_opened_event" => ("send", "green", "Opened an email".to_string(), email_title.to_string()),
-                "email_failed_event" => ("send", "red", "An email could not be delivered".to_string(), email_title.to_string()),
+                "email_failed_event" => {
+                    ("send", "red", "An email could not be delivered".to_string(), email_title.to_string())
+                }
                 other => ("ghost", "blue", other.replace('_', " "), String::new()),
             };
             let at = data["created_at"].as_str().unwrap_or("");
@@ -353,7 +394,11 @@ pub(crate) async fn member_activity_card(state: &AppState, member_id: &str) -> S
                 &svg(icon),
                 tint,
                 &title,
-                &if detail.is_empty() { esc(&at[..10.min(at.len())]) } else { format!("{} · {}", esc(&detail), esc(&at[..10.min(at.len())])) },
+                &if detail.is_empty() {
+                    esc(&at[..10.min(at.len())])
+                } else {
+                    format!("{} · {}", esc(&detail), esc(&at[..10.min(at.len())]))
+                },
                 "",
                 None,
             )
@@ -437,9 +482,7 @@ pub(crate) async fn member_form(
         if !def.is_active() && values.map(|v| v.is_empty()).unwrap_or(true) {
             continue;
         }
-        let at = |path: &str| {
-            values.and_then(|v| v.get(path)).map(String::as_str).unwrap_or_default().to_string()
-        };
+        let at = |path: &str| values.and_then(|v| v.get(path)).map(String::as_str).unwrap_or_default().to_string();
         // Inputs are named `mf:<key>:<path>` so one flat form carries every
         // field and part without the names colliding with the member's own.
         let body = match def.parts() {
@@ -493,8 +536,7 @@ pub(crate) async fn member_form(
             } else if def.is_active() {
                 String::new()
             } else {
-                r#"<span class="detail" style="display:block;margin:0 0 14px">archived</span>"#
-                    .to_string()
+                r#"<span class="detail" style="display:block;margin:0 0 14px">archived</span>"#.to_string()
             },
             body = body,
         ));
@@ -548,10 +590,7 @@ pub(crate) async fn member_form(
         car = SELECT_CARET,
         newsletter_rows = newsletter_rows,
         metafields_card = metafields_card,
-        status_opts = select_options(
-            &[("free", "Free"), ("comped", "Complimentary — paid access, no charge")],
-            status
-        ),
+        status_opts = select_options(&[("free", "Free"), ("comped", "Complimentary — paid access, no charge")], status),
         status_note = if status == "paid" {
             "This member has a paid subscription. Changing it here does not touch billing, so the list is limited to the states this port can honour."
         } else {
@@ -623,8 +662,11 @@ pub(crate) async fn member_edit_page(
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
-    let row = sqlx::query_as::<_, (String, Option<String>, String, String, Option<String>, String, Option<String>, Option<String>)>(
-        "SELECT id, name, email, status, note, created_at, uuid, commenting FROM members WHERE id = ? LIMIT 1",
+    let row = sqlx::query_as::<
+        _,
+        (String, Option<String>, String, String, Option<String>, String, Option<String>, Option<String>),
+    >(
+        "SELECT id, name, email, status, note, created_at, uuid, commenting FROM members WHERE id = ? LIMIT 1"
     )
     .bind(&id)
     .fetch_optional(&state.db)
@@ -647,13 +689,12 @@ pub(crate) async fn member_edit_page(
             .unwrap_or(0);
 
     let labels = member_labels(&state, &mid).await;
-    let subscribed: Vec<String> = sqlx::query_scalar::<_, String>(
-        "SELECT newsletter_id FROM members_newsletters WHERE member_id = ?",
-    )
-    .bind(&mid)
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let subscribed: Vec<String> =
+        sqlx::query_scalar::<_, String>("SELECT newsletter_id FROM members_newsletters WHERE member_id = ?")
+            .bind(&mid)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
 
     let held = repos::metafields::values_for_member(&state.db, &mid).await.unwrap_or_default();
 
@@ -746,27 +787,23 @@ pub(crate) async fn member_edit_save(
         _ => "free",
     };
     let now = vuuut_core::dates::now_db();
-    let updated = sqlx::query(
-        "UPDATE members SET name = ?, email = ?, note = ?, status = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(form.name.trim())
-    .bind(&email)
-    .bind(form.note.trim())
-    .bind(status)
-    .bind(&now)
-    .bind(&id)
-    .execute(&state.db)
-    .await;
+    let updated =
+        sqlx::query("UPDATE members SET name = ?, email = ?, note = ?, status = ?, updated_at = ? WHERE id = ?")
+            .bind(form.name.trim())
+            .bind(&email)
+            .bind(form.note.trim())
+            .bind(status)
+            .bind(&now)
+            .bind(&id)
+            .execute(&state.db)
+            .await;
     if let Err(e) = updated {
         return member_edit_flash(&id, "error", &format!("Could not save: {e}"));
     }
 
     // Newsletters: the posted set replaces whatever was stored, so an
     // unticked box really does unsubscribe.
-    let _ = sqlx::query("DELETE FROM members_newsletters WHERE member_id = ?")
-        .bind(&id)
-        .execute(&state.db)
-        .await;
+    let _ = sqlx::query("DELETE FROM members_newsletters WHERE member_id = ?").bind(&id).execute(&state.db).await;
     for nid in &form.newsletters {
         let _ = sqlx::query(
             "INSERT INTO members_newsletters (id, member_id, newsletter_id, status) VALUES (?, ?, ?, 'confirmed')",
@@ -788,9 +825,7 @@ pub(crate) async fn member_edit_save(
             Err(_) => String::new(),
         };
         let writer = repos::metafields::Writer::staff(&actor);
-        if let Err(e) =
-            repos::metafields::write_values(&state.db, &id, &form.metafields, &writer).await
-        {
+        if let Err(e) = repos::metafields::write_values(&state.db, &id, &form.metafields, &writer).await {
             return member_edit_flash(
                 &id,
                 "error",
@@ -833,10 +868,7 @@ pub(crate) async fn ensure_label(state: &AppState, name: &str) -> Option<String>
 /// Replace a member's labels with the comma-separated list, creating any
 /// label that does not exist yet (Ghost does the same from its label picker).
 pub(crate) async fn sync_member_labels(state: &AppState, member_id: &str, csv: &str) {
-    let _ = sqlx::query("DELETE FROM members_labels WHERE member_id = ?")
-        .bind(member_id)
-        .execute(&state.db)
-        .await;
+    let _ = sqlx::query("DELETE FROM members_labels WHERE member_id = ?").bind(member_id).execute(&state.db).await;
     let mut seen: Vec<String> = Vec::new();
     for raw in csv.split(',') {
         let name = raw.trim();
@@ -847,14 +879,12 @@ pub(crate) async fn sync_member_labels(state: &AppState, member_id: &str, csv: &
         let Some(label_id) = ensure_label(state, name).await else {
             continue;
         };
-        let _ = sqlx::query(
-            "INSERT INTO members_labels (id, member_id, label_id, sort_order) VALUES (?, ?, ?, 0)",
-        )
-        .bind(vuuut_core::ids::new_id())
-        .bind(member_id)
-        .bind(&label_id)
-        .execute(&state.db)
-        .await;
+        let _ = sqlx::query("INSERT INTO members_labels (id, member_id, label_id, sort_order) VALUES (?, ?, ?, 0)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(member_id)
+            .bind(&label_id)
+            .execute(&state.db)
+            .await;
     }
 }
 
@@ -935,9 +965,7 @@ pub(crate) async fn member_create(State(state): State<AppState>, headers: Header
     // their page rather than sending the whole form back.
     if !form.metafields.is_empty() {
         let writer = repos::metafields::Writer::staff(&user.id);
-        if let Err(e) =
-            repos::metafields::write_values(&state.db, &id, &form.metafields, &writer).await
-        {
+        if let Err(e) = repos::metafields::write_values(&state.db, &id, &form.metafields, &writer).await {
             return member_edit_flash(
                 &id,
                 "error",
@@ -954,20 +982,18 @@ pub(crate) async fn member_create(State(state): State<AppState>, headers: Header
 pub(crate) async fn delete_member(state: &AppState, actor_id: &str, id: &str) -> bool {
     // Who they were, read before the row goes: a delete webhook carrying
     // only an id tells a CRM nothing it can act on.
-    let gone: Option<(String, Option<String>)> =
-        sqlx::query_as("SELECT email, name FROM members WHERE id = ?")
-            .bind(id)
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten();
+    let gone: Option<(String, Option<String>)> = sqlx::query_as("SELECT email, name FROM members WHERE id = ?")
+        .bind(id)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
 
     // clear the join tables first — FKs point at members
-    for table in ["members_products", "members_newsletters", "members_labels", "members_stripe_customers", "subscriptions"] {
-        let _ = sqlx::query(&format!("DELETE FROM {table} WHERE member_id = ?"))
-            .bind(id)
-            .execute(&state.db)
-            .await;
+    for table in
+        ["members_products", "members_newsletters", "members_labels", "members_stripe_customers", "subscriptions"]
+    {
+        let _ = sqlx::query(&format!("DELETE FROM {table} WHERE member_id = ?")).bind(id).execute(&state.db).await;
     }
     let _ = sqlx::query("DELETE FROM members WHERE id = ?").bind(id).execute(&state.db).await;
     let _ = repos::actions::record(&state.db, "members", id, actor_id, "deleted").await;
@@ -978,7 +1004,11 @@ pub(crate) async fn delete_member(state: &AppState, actor_id: &str, id: &str) ->
     existed
 }
 
-pub(crate) async fn member_delete(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn member_delete(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     let (user, _actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,

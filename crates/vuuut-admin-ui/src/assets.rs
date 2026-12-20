@@ -29,11 +29,17 @@ pub(crate) const ASSETS: &str = concat!("/vuuut/assets/", koenig_version!());
 
 pub(crate) const ECOM_EDITOR_JS: &str = include_str!("../assets/ecom-editor.js");
 pub(crate) const PUBLISHING_WORKFLOWS_JS: &str = include_str!("../assets/publishing-workflows.js");
-pub(crate) const BUILDER_EDITOR_CSS: &str = concat!(include_str!("../assets/unsplash-picker.css"), include_str!("../assets/media-picker.css"), include_str!("../assets/builder-editor.css"));
+pub(crate) const BUILDER_EDITOR_CSS: &str = concat!(
+    include_str!("../assets/unsplash-picker.css"),
+    include_str!("../assets/media-picker.css"),
+    include_str!("../assets/builder-editor.css")
+);
 
 pub(crate) fn pintura_asset_tags(config: &serde_json::Value) -> String {
     match (config["jsUrl"].as_str(), config["cssUrl"].as_str()) {
-        (Some(js), Some(css)) => format!(r#"<link rel="stylesheet" href="{}"><script src="{}" defer></script>"#, esc(css), esc(js)),
+        (Some(js), Some(css)) => {
+            format!(r#"<link rel="stylesheet" href="{}"><script src="{}" defer></script>"#, esc(css), esc(js))
+        }
         _ => String::new(),
     }
 }
@@ -66,7 +72,10 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
             let css = include_str!("../assets/font-awesome-4.7.0.min.css");
             return ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), immutable], css).into_response();
         }
-        "spellcheck-en_US.aff" | "spellcheck-en_US.dic" | "font-awesome-LICENSE.txt" | "spellcheck-en_US-LICENSE.txt" => {
+        "spellcheck-en_US.aff"
+        | "spellcheck-en_US.dic"
+        | "font-awesome-LICENSE.txt"
+        | "spellcheck-en_US-LICENSE.txt" => {
             let text = match file.as_str() {
                 "spellcheck-en_US.aff" => include_str!("../assets/spellcheck-en_US.aff"),
                 "spellcheck-en_US.dic" => include_str!("../assets/spellcheck-en_US.dic"),
@@ -187,9 +196,21 @@ fn dev_body(file: &str, embedded: &'static str) -> std::borrow::Cow<'static, str
     let here = (file!(), env!("CARGO_MANIFEST_DIR"));
     match file {
         _ if !vuuut_core::dev_assets::enabled() => std::borrow::Cow::Borrowed(embedded),
-        "react.js" | "react-jsx.js" | "react-dom.js" | "koenig-lexical.js" | "world-map.json" => std::borrow::Cow::Borrowed(embedded),
-        "admin.css" => load(embedded, here.0, here.1, &["../assets/admin.css", "../assets/unsplash-picker.css", "../assets/media-picker.css"]),
-        "builder-editor.css" => load(embedded, here.0, here.1, &["../assets/unsplash-picker.css", "../assets/media-picker.css", "../assets/builder-editor.css"]),
+        "react.js" | "react-jsx.js" | "react-dom.js" | "koenig-lexical.js" | "world-map.json" => {
+            std::borrow::Cow::Borrowed(embedded)
+        }
+        "admin.css" => load(
+            embedded,
+            here.0,
+            here.1,
+            &["../assets/admin.css", "../assets/unsplash-picker.css", "../assets/media-picker.css"],
+        ),
+        "builder-editor.css" => load(
+            embedded,
+            here.0,
+            here.1,
+            &["../assets/unsplash-picker.css", "../assets/media-picker.css", "../assets/builder-editor.css"],
+        ),
         _ => load(embedded, here.0, here.1, &[&format!("../assets/{file}")]),
     }
 }

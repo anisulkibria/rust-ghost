@@ -66,27 +66,17 @@ pub struct PageMeta {
 /// HTML-entity escaping here would be the wrong layer *and* actively harmful:
 /// the block is read as JSON and never HTML-decoded, so `&` must stay `&`.
 pub fn escape_json_ld(json: &str) -> String {
-    json.replace('<', "\\u003c")
-        .replace('>', "\\u003e")
-        .replace('\u{2028}', "\\u2028")
-        .replace('\u{2029}', "\\u2029")
+    json.replace('<', "\\u003c").replace('>', "\\u003e").replace('\u{2028}', "\\u2028").replace('\u{2029}', "\\u2029")
 }
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 /// A non-empty string field, or `None` — the shape every precedence chain
 /// below is written in.
 fn str_field(v: &Value, key: &str) -> Option<String> {
-    v.get(key)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
+    v.get(key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
 fn meta_tag(property: &str, content: &str) -> String {
@@ -187,10 +177,7 @@ impl PageMeta {
     fn card_title(&self, property: &str) -> String {
         let key = format!("{property}_title");
         if self.has("home") {
-            return self
-                .site_str(&key)
-                .or_else(|| self.site_str("title"))
-                .unwrap_or_default();
+            return self.site_str(&key).or_else(|| self.site_str("title")).unwrap_or_default();
         }
         self.own(&key).unwrap_or_else(|| self.meta_title.clone())
     }
@@ -273,9 +260,7 @@ impl PageMeta {
         } else if self.has("author") {
             self.own("cover_image")
         } else if self.has("tag") {
-            self.own("og_image")
-                .or_else(|| self.own("feature_image"))
-                .or_else(|| self.site_str("cover_image"))
+            self.own("og_image").or_else(|| self.own("feature_image")).or_else(|| self.site_str("cover_image"))
         } else {
             None
         };
@@ -294,9 +279,7 @@ impl PageMeta {
         } else if self.has("author") {
             self.own("cover_image")
         } else if self.has("tag") {
-            self.own("twitter_image")
-                .or_else(|| self.own("feature_image"))
-                .or_else(|| self.site_str("cover_image"))
+            self.own("twitter_image").or_else(|| self.own("feature_image")).or_else(|| self.site_str("cover_image"))
         } else {
             None
         };
@@ -349,9 +332,7 @@ impl PageMeta {
     }
 
     pub fn author_url(&self) -> Option<String> {
-        self.author()
-            .and_then(|a| str_field(a, "url"))
-            .map(|u| vuuut_core::url::absolute(&self.origin, &u))
+        self.author().and_then(|a| str_field(a, "url")).map(|u| vuuut_core::url::absolute(&self.origin, &u))
     }
 
     fn author_image(&self) -> Option<String> {
@@ -366,9 +347,7 @@ impl PageMeta {
 
     /// `article:author` — a Facebook profile URL, built from the handle.
     fn author_facebook(&self) -> Option<String> {
-        self.author()
-            .and_then(|a| str_field(a, "facebook"))
-            .and_then(|h| crate::social::url_for("facebook", &h))
+        self.author().and_then(|a| str_field(a, "facebook")).and_then(|h| crate::social::url_for("facebook", &h))
     }
 
     /// The URL of page `n` of this archive, Ghost's `getPaginatedUrl`.
@@ -382,10 +361,7 @@ impl PageMeta {
     }
 
     fn page_link(&self, key: &str) -> Option<String> {
-        self.pagination
-            .get(key)
-            .and_then(Value::as_i64)
-            .map(|page| self.paginated(page))
+        self.pagination.get(key).and_then(Value::as_i64).map(|page| self.paginated(page))
     }
 
     pub fn prev_url(&self) -> Option<String> {
@@ -443,10 +419,7 @@ impl PageMeta {
             for keyword in self.keywords() {
                 push("article:tag", Some(keyword));
             }
-            push(
-                "article:publisher",
-                self.site_str("facebook").and_then(|h| crate::social::url_for("facebook", &h)),
-            );
+            push("article:publisher", self.site_str("facebook").and_then(|h| crate::social::url_for("facebook", &h)));
             push("article:author", self.author_facebook());
         }
         push("twitter:card", Some(self.twitter_card().to_string()));
@@ -464,14 +437,8 @@ impl PageMeta {
             push("twitter:label2", Some("Filed under".into()));
             push("twitter:data2", Some(keywords.join(", ")));
         }
-        push(
-            "twitter:site",
-            self.site_str("twitter").map(|h| format!("@{}", h.trim_start_matches('@'))),
-        );
-        push(
-            "twitter:creator",
-            self.creator_twitter().map(|h| format!("@{}", h.trim_start_matches('@'))),
-        );
+        push("twitter:site", self.site_str("twitter").map(|h| format!("@{}", h.trim_start_matches('@'))));
+        push("twitter:creator", self.creator_twitter().map(|h| format!("@{}", h.trim_start_matches('@'))));
         tags
     }
 
@@ -538,8 +505,7 @@ impl PageMeta {
                     a.iter()
                         .skip(1)
                         .map(|p| {
-                            let url = str_field(p, "url")
-                                .map(|u| vuuut_core::url::absolute(&self.origin, &u));
+                            let url = str_field(p, "url").map(|u| vuuut_core::url::absolute(&self.origin, &u));
                             self.person(p, url)
                         })
                         .collect()
@@ -638,16 +604,9 @@ impl PageMeta {
                 continue;
             };
             let absolute = vuuut_core::url::absolute(&self.origin, url);
-            tags.push(format!(
-                r#"<link rel="alternate" hreflang="{}" href="{}" />"#,
-                esc(code),
-                esc(&absolute)
-            ));
+            tags.push(format!(r#"<link rel="alternate" hreflang="{}" href="{}" />"#, esc(code), esc(&absolute)));
             if code.eq_ignore_ascii_case(default_locale) {
-                tags.push(format!(
-                    r#"<link rel="alternate" hreflang="x-default" href="{}" />"#,
-                    esc(&absolute)
-                ));
+                tags.push(format!(r#"<link rel="alternate" hreflang="x-default" href="{}" />"#, esc(&absolute)));
             }
         }
         tags
@@ -663,10 +622,7 @@ impl PageMeta {
             m.insert("inLanguage".into(), Value::String(current));
         }
         let body = serde_json::to_string_pretty(&schema).ok()?;
-        Some(format!(
-            "<script type=\"application/ld+json\">\n{}\n    </script>",
-            escape_json_ld(&body)
-        ))
+        Some(format!("<script type=\"application/ld+json\">\n{}\n    </script>", escape_json_ld(&body)))
     }
 }
 
@@ -690,11 +646,8 @@ fn non_empty_list<T>(items: Vec<T>) -> Option<Vec<T>> {
 fn trim(value: Value) -> Value {
     match value {
         Value::Object(map) => {
-            let kept: Map<String, Value> = map
-                .into_iter()
-                .filter(|(_, v)| !v.is_null())
-                .map(|(k, v)| (k, trim(v)))
-                .collect();
+            let kept: Map<String, Value> =
+                map.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k, trim(v))).collect();
             Value::Object(kept)
         }
         Value::Array(items) => Value::Array(items.into_iter().map(trim).collect()),
@@ -905,9 +858,7 @@ mod tests {
         assert_eq!(home["@type"], json!("WebSite"));
         assert_eq!(home["url"], json!("https://example.com/"));
 
-        let tag = meta(&["tag"], json!({"id": "t", "name": "Engineering"}), "/tag/engineering/")
-            .schema()
-            .unwrap();
+        let tag = meta(&["tag"], json!({"id": "t", "name": "Engineering"}), "/tag/engineering/").schema().unwrap();
         assert_eq!(tag["@type"], json!("Series"));
         assert_eq!(tag["name"], json!("Engineering"));
 

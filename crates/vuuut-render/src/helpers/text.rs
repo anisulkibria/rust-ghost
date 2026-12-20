@@ -179,13 +179,8 @@ impl HelperDef for Translate {
         // key itself. A page in a language whose locale file is missing a
         // string shows the English (or key) text rather than a blank.
         let requested = root_get(rc, ctx, "locale").as_str().unwrap_or_default().to_string();
-        let lookup = |code: &str| {
-            self.translations
-                .get(code)
-                .and_then(|map| map.get(&key))
-                .filter(|t| !t.is_empty())
-                .cloned()
-        };
+        let lookup =
+            |code: &str| self.translations.get(code).and_then(|map| map.get(&key)).filter(|t| !t.is_empty()).cloned();
         // Ghost's locale files list every string with an empty value until
         // it is actually translated, and fall back to the key itself.
         let mut s = lookup(&requested).or_else(|| lookup("")).unwrap_or(key);

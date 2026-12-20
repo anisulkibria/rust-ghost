@@ -11,9 +11,9 @@
 use super::dberr;
 use crate::types::Text;
 use crate::Db;
-use vuuut_core::ecom::{self as rules, Address, CartLine, ProductOption};
-use vuuut_core::{dates, ids, VuuutError, Result};
 use std::collections::HashMap;
+use vuuut_core::ecom::{self as rules, Address, CartLine, ProductOption};
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 mod carts;
 mod downloads;
@@ -25,7 +25,11 @@ pub use orders::*;
 pub use products::*;
 
 fn flag(b: bool) -> i64 {
-    if b { 1 } else { 0 }
+    if b {
+        1
+    } else {
+        0
+    }
 }
 
 /// `?,?,?` for an `IN (…)`.
@@ -80,7 +84,9 @@ pub fn card_json(p: &Product, vs: &[Variant], s: &rules::Settings, url: &str) ->
     // the values of a "Size" option, for size filters and pills on a card
     let options = p.option_list();
     let size_at = options.iter().position(|o| o.name.trim().eq_ignore_ascii_case("size"));
-    let colour_at = options.iter().position(|o| matches!(o.name.trim().to_ascii_lowercase().as_str(), "color" | "colour" | "finish"));
+    let colour_at = options
+        .iter()
+        .position(|o| matches!(o.name.trim().to_ascii_lowercase().as_str(), "color" | "colour" | "finish"));
     let sizes: Vec<String> = size_at.map(|i| options[i].values.clone()).unwrap_or_default();
     let value = |v: &Variant, i: usize| v.values().get(i).cloned().unwrap_or_default();
     // Colourways: each colour with its own picture (its first variant's,
@@ -107,7 +113,9 @@ pub fn card_json(p: &Product, vs: &[Variant], s: &rules::Settings, url: &str) ->
                 .values
                 .iter()
                 .filter_map(|size| {
-                    let v = vs.iter().find(|v| value(v, si) == *size && lead.as_ref().is_none_or(|(ci, c)| value(v, *ci) == *c))?;
+                    let v = vs
+                        .iter()
+                        .find(|v| value(v, si) == *size && lead.as_ref().is_none_or(|(ci, c)| value(v, *ci) == *c))?;
                     Some(json!({ "size": size, "variant": v.id, "available": v.available(1) }))
                 })
                 .collect()

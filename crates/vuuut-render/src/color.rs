@@ -127,12 +127,7 @@ fn parse_hsl_fn(rest: &str) -> Option<Rgba> {
         _ => (c, 0.0, x),
     };
     let to8 = |v: f64| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
-    Some(Rgba {
-        r: to8(r1),
-        g: to8(g1),
-        b: to8(b1),
-        a: args.get(3).map(|a| alpha(a)).unwrap_or(1.0),
-    })
+    Some(Rgba { r: to8(r1), g: to8(g1), b: to8(b1), a: args.get(3).map(|a| alpha(a)).unwrap_or(1.0) })
 }
 
 /// `{{color_to_rgba color alpha}}` — the `color` package's `.rgb().string()`
@@ -158,14 +153,22 @@ pub fn contrast_text_color(color: &str) -> String {
         return "#FFFFFF".to_string();
     };
     let yiq = c.r as f64 * 0.299 + c.g as f64 * 0.587 + c.b as f64 * 0.114;
-    if yiq >= 186.0 { "#000000".into() } else { "#FFFFFF".into() }
+    if yiq >= 186.0 {
+        "#000000".into()
+    } else {
+        "#FFFFFF".into()
+    }
 }
 
 /// Render a float the way JSON.stringify would: no trailing zeros.
 fn trim_float(v: f64) -> String {
     let s = format!("{v:.4}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
-    if s.is_empty() { "0".into() } else { s.to_string() }
+    if s.is_empty() {
+        "0".into()
+    } else {
+        s.to_string()
+    }
 }
 
 /// The CSS named colours a theme setting realistically carries.

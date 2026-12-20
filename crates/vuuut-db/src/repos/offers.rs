@@ -3,8 +3,8 @@
 //! Ghost's shape, kept whole: an offer discounts one tier at one cadence, by a
 //! percentage, a flat amount, or a free trial. The Stripe coupon that actually
 //! applies the discount is minted alongside and its id stored here.
-use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 use super::dberr;
 
@@ -108,12 +108,10 @@ const COLS: &str = "id, active, name, code, product_id, stripe_coupon_id, `inter
      portal_description, redemption_type, created_at, updated_at";
 
 pub async fn list(pool: &Db) -> Result<Vec<Offer>> {
-    let rows = sqlx::query_as::<_, Offer>(&format!(
-        "SELECT {COLS} FROM offers ORDER BY active DESC, created_at DESC"
-    ))
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
+    let rows = sqlx::query_as::<_, Offer>(&format!("SELECT {COLS} FROM offers ORDER BY active DESC, created_at DESC"))
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     Ok(rows)
 }
 
@@ -129,13 +127,11 @@ pub async fn find_by_id(pool: &Db, id: &str) -> Result<Option<Offer>> {
 /// The lookup the portal does when a visitor arrives on an offer URL. Only
 /// active offers resolve — an archived code must stop working.
 pub async fn find_redeemable_by_code(pool: &Db, code: &str) -> Result<Option<Offer>> {
-    let row = sqlx::query_as::<_, Offer>(&format!(
-        "SELECT {COLS} FROM offers WHERE code = ? AND active = 1 LIMIT 1"
-    ))
-    .bind(code)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?;
+    let row = sqlx::query_as::<_, Offer>(&format!("SELECT {COLS} FROM offers WHERE code = ? AND active = 1 LIMIT 1"))
+        .bind(code)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?;
     Ok(row)
 }
 
@@ -169,30 +165,23 @@ pub struct OfferInput {
 }
 
 /// Whether `name` or `code` is already taken by a *different* offer.
-pub async fn conflict(
-    pool: &Db,
-    name: &str,
-    code: &str,
-    self_id: Option<&str>,
-) -> Result<Option<&'static str>> {
+pub async fn conflict(pool: &Db, name: &str, code: &str, self_id: Option<&str>) -> Result<Option<&'static str>> {
     let id = self_id.unwrap_or("");
-    let name_taken: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM offers WHERE name = ? AND id != ?")
-            .bind(name)
-            .bind(id)
-            .fetch_one(pool)
-            .await
-            .map_err(dberr)?;
+    let name_taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM offers WHERE name = ? AND id != ?")
+        .bind(name)
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
     if name_taken > 0 {
         return Ok(Some("name"));
     }
-    let code_taken: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM offers WHERE code = ? AND id != ?")
-            .bind(code)
-            .bind(id)
-            .fetch_one(pool)
-            .await
-            .map_err(dberr)?;
+    let code_taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM offers WHERE code = ? AND id != ?")
+        .bind(code)
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
     if code_taken > 0 {
         return Ok(Some("code"));
     }
@@ -297,10 +286,7 @@ mod tests {
     fn summaries_read_the_way_ghost_describes_an_offer() {
         assert_eq!(offer("percent", 20, "forever", None).summary(), "20% off forever");
         assert_eq!(offer("percent", 50, "once", None).summary(), "50% off once");
-        assert_eq!(
-            offer("percent", 10, "repeating", Some(3)).summary(),
-            "10% off for 3 months"
-        );
+        assert_eq!(offer("percent", 10, "repeating", Some(3)).summary(), "10% off for 3 months");
         // a single month is not "1 months"
         assert_eq!(offer("percent", 10, "repeating", Some(1)).summary(), "10% off for 1 month");
         assert_eq!(offer("fixed", 500, "once", None).summary(), "USD 5.00 off once");

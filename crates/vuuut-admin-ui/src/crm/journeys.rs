@@ -28,7 +28,11 @@ fn status_chip(status: &str) -> &'static str {
 
 /// Ready-made journeys: key, name, description, trigger, steps.
 fn templates() -> Vec<(&'static str, &'static str, &'static str, rules::Trigger, Vec<Step>)> {
-    let t = |kind: &str, detail: &str| rules::Trigger { kind: kind.into(), detail: detail.into(), segment_id: String::new() };
+    let t = |kind: &str, detail: &str| rules::Trigger {
+        kind: kind.into(),
+        detail: detail.into(),
+        segment_id: String::new(),
+    };
     vec![
         ("welcome", "Welcome new leads", "Say hello when someone fills in a form, follow up, and hand warm leads to sales.", t("form_submitted", ""), vec![
             Step::Email { subject: "Thanks for getting in touch, {{first_name|there}}".into(), body: "Hi {{first_name|there}},\n\nThanks for reaching out to {{site_title}} — we've got your message and will reply shortly.\n\nIn the meantime, here's what people usually ask us first…\n\n— {{owner_name|The team}}".into() },
@@ -73,7 +77,11 @@ pub(crate) async fn journeys_page(Query(q): Query<HashMap<String, String>>) -> R
 
 /// CRM → Automations: contact journeys and member email sequences, the two
 /// engines that send email on a trigger, side by side.
-pub(crate) async fn automations_hub(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn automations_hub(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -109,13 +117,38 @@ pub(crate) async fn automations_hub(State(state): State<AppState>, headers: Head
 
     let tiles = format!(
         r#"<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>"#,
-        a = tile("Live journeys", &live.to_string(), &format!("of {} journey{}", list.len(), if list.len() == 1 { "" } else { "s" }), Some("#journeys"), "flow", "teal"),
+        a = tile(
+            "Live journeys",
+            &live.to_string(),
+            &format!("of {} journey{}", list.len(), if list.len() == 1 { "" } else { "s" }),
+            Some("#journeys"),
+            "flow",
+            "teal"
+        ),
         b = if admin {
-            tile("Live member sequences", &members_live.to_string(), if crate::automations::system_off(&state) { "switched off in Features" } else { "start when someone joins" }, Some("#members"), "mail", "purple")
+            tile(
+                "Live member sequences",
+                &members_live.to_string(),
+                if crate::automations::system_off(&state) {
+                    "switched off in Features"
+                } else {
+                    "start when someone joins"
+                },
+                Some("#members"),
+                "mail",
+                "purple",
+            )
         } else {
             tile("Contacts in journeys", &waiting.to_string(), "partway through right now", None, "group", "purple")
         },
-        c = tile("In progress", &(waiting + members_waiting).to_string(), "people partway through", None, "history", "amber"),
+        c = tile(
+            "In progress",
+            &(waiting + members_waiting).to_string(),
+            "people partway through",
+            None,
+            "history",
+            "amber"
+        ),
         d = tile("Emails · 30 days", &sent30.to_string(), "sent by journeys", None, "send", "blue"),
     );
 
@@ -126,7 +159,11 @@ pub(crate) async fn automations_hub(State(state): State<AppState>, headers: Head
 <div class="rise" style="--i:3">{list}</div>
 <div class="section rise" style="--i:4">Start a journey from a template</div><div class="crm-templates rise" style="--i:4">{tpl}</div>"#,
         add = svg("add"),
-        list = if list.is_empty() { empty("No journeys yet — start from a template below or build one from scratch.") } else { format!(r#"<div class="crm-journeys">{rows}</div>"#) },
+        list = if list.is_empty() {
+            empty("No journeys yet — start from a template below or build one from scratch.")
+        } else {
+            format!(r#"<div class="crm-journeys">{rows}</div>"#)
+        },
     );
 
     let members = if admin {
@@ -145,7 +182,12 @@ pub(crate) async fn automations_hub(State(state): State<AppState>, headers: Head
         r#"{tiles}{journeys}{members}
 <p class="muted rise" style="--i:6;margin:18px 4px 0">Journeys check for new activity every 30 seconds and take each contact through once. Every email respects unsubscribes and suppressions and carries an unsubscribe link.</p>"#,
     );
-    let head = crate::tools::tool_head_back("crm", BASE, None, &format!(r#"<a class="btn" href="{JOURNEYS}new/">{} New journey</a>"#, svg("add")));
+    let head = crate::tools::tool_head_back(
+        "crm",
+        BASE,
+        None,
+        &format!(r#"<a class="btn" href="{JOURNEYS}new/">{} New journey</a>"#, svg("add")),
+    );
     crm_page(&actor, "Automations", head, tabs_for(&state, "automations", &actor).await, flash_banner(&q), body)
 }
 
@@ -159,8 +201,18 @@ fn step_label(kind: &str) -> &'static str {
 
 fn step_fields(i: usize, s: &Step, staff: &[(String, String)], cfg: &rules::Config) -> String {
     let p = format!("s{i}_");
-    let input = |name: &str, label: &str, value: &str, extra: &str| format!(r#"<label class="field"><input name="{p}{name}" value="{v}" placeholder=" " {extra}><span>{label}</span></label>"#, v = esc(value));
-    let area = |name: &str, label: &str, value: &str, rows: u8| format!(r#"<label class="field"><textarea name="{p}{name}" rows="{rows}" placeholder=" " maxlength="20000">{v}</textarea><span>{label}</span></label>"#, v = esc(value));
+    let input = |name: &str, label: &str, value: &str, extra: &str| {
+        format!(
+            r#"<label class="field"><input name="{p}{name}" value="{v}" placeholder=" " {extra}><span>{label}</span></label>"#,
+            v = esc(value)
+        )
+    };
+    let area = |name: &str, label: &str, value: &str, rows: u8| {
+        format!(
+            r#"<label class="field"><textarea name="{p}{name}" rows="{rows}" placeholder=" " maxlength="20000">{v}</textarea><span>{label}</span></label>"#,
+            v = esc(value)
+        )
+    };
     match s {
         Step::Wait { amount, unit } => format!(
             r#"<div class="crm-step-row"><label class="field" style="margin:0"><input type="number" name="{p}amount" value="{amount}" min="1" max="365" placeholder=" "><span>Wait</span></label>
@@ -206,13 +258,24 @@ async fn editor(state: &AppState, actor: &Actor, q: &HashMap<String, String>, j:
     let staff = repo::staff(db).await;
     let cfg = repo::config(db).await;
     let segs = repo::segments(db).await;
-    let journey = j.clone().unwrap_or_else(|| repo::Journey { trigger: rules::Trigger { kind: "form_submitted".into(), ..Default::default() }, ..Default::default() });
-    let action = match &j { Some(j) => format!("{JOURNEYS}{}/", j.id), None => format!("{JOURNEYS}new/") };
-    let waiting = match &j { Some(j) => repo::step_counts(db, &j.id).await, None => HashMap::new() };
+    let journey = j.clone().unwrap_or_else(|| repo::Journey {
+        trigger: rules::Trigger { kind: "form_submitted".into(), ..Default::default() },
+        ..Default::default()
+    });
+    let action = match &j {
+        Some(j) => format!("{JOURNEYS}{}/", j.id),
+        None => format!("{JOURNEYS}new/"),
+    };
+    let waiting = match &j {
+        Some(j) => repo::step_counts(db, &j.id).await,
+        None => HashMap::new(),
+    };
     let n = journey.steps.len();
 
-    let trigger_opts = opt("manual", "Added by hand or from a segment", &journey.trigger.kind) + &*rules::trigger_kinds().iter().map(|(k, l)| opt(k, l, &journey.trigger.kind)).collect::<String>();
-    let seg_opts = opt("", "Everyone", &journey.trigger.segment_id) + &*segs.iter().map(|s| opt(&s.id, &s.name, &journey.trigger.segment_id)).collect::<String>();
+    let trigger_opts = opt("manual", "Added by hand or from a segment", &journey.trigger.kind)
+        + &*rules::trigger_kinds().iter().map(|(k, l)| opt(k, l, &journey.trigger.kind)).collect::<String>();
+    let seg_opts = opt("", "Everyone", &journey.trigger.segment_id)
+        + &*segs.iter().map(|s| opt(&s.id, &s.name, &journey.trigger.segment_id)).collect::<String>();
     let detail_stage = rules::stage_key(&journey.trigger.detail).unwrap_or("");
     let trigger = format!(
         r#"<section class="card padded crm-trigger"><div class="crm-step-badge tint-green">{bolt} Starts when</div>
@@ -239,7 +302,16 @@ async fn editor(state: &AppState, actor: &Actor, q: &HashMap<String, String>, j:
             fields = step_fields(i, s, &staff, &cfg),
         )
     }).collect();
-    let add_menu: String = rules::STEP_TYPES.iter().map(|(k, l, ic)| format!(r#"<button class="crm-add-step" name="add" value="{k}" type="submit" formnovalidate>{} {}</button>"#, svg(ic), esc(l))).collect();
+    let add_menu: String = rules::STEP_TYPES
+        .iter()
+        .map(|(k, l, ic)| {
+            format!(
+                r#"<button class="crm-add-step" name="add" value="{k}" type="submit" formnovalidate>{} {}</button>"#,
+                svg(ic),
+                esc(l)
+            )
+        })
+        .collect();
 
     let side = match &j {
         Some(j) => {
@@ -284,16 +356,36 @@ async fn editor(state: &AppState, actor: &Actor, q: &HashMap<String, String>, j:
 <div class="crm-form-foot"><button class="btn" type="submit">{check} Save</button></div>
 </div><aside>{side}</aside></div></form>
 <script src="{assets}/crm.js?v={hash}" defer></script>"#,
-        name = esc(&journey.name), desc = esc(&journey.description),
+        name = esc(&journey.name),
+        desc = esc(&journey.description),
         open_add = if journey.steps.is_empty() { " open" } else { "" },
-        add = svg("add"), exit = svg("check"), check = svg("check"),
-        assets = crate::ASSETS, hash = contacts::script_hash(),
+        add = svg("add"),
+        exit = svg("check"),
+        check = svg("check"),
+        assets = crate::ASSETS,
+        hash = contacts::script_hash(),
     );
     let title = if j.is_some() { journey.name.clone() } else { "New journey".into() };
-    crm_page(actor, &title, crate::tools::tool_head_back("crm", AUTOMATIONS, None, r#"<button class="btn" type="submit" form="crm-journey">Save</button>"#), tabs_for(state, "automations", actor).await, flash_banner(q), body)
+    crm_page(
+        actor,
+        &title,
+        crate::tools::tool_head_back(
+            "crm",
+            AUTOMATIONS,
+            None,
+            r#"<button class="btn" type="submit" form="crm-journey">Save</button>"#,
+        ),
+        tabs_for(state, "automations", actor).await,
+        flash_banner(q),
+        body,
+    )
 }
 
-pub(crate) async fn journey_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn journey_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -301,21 +393,39 @@ pub(crate) async fn journey_new(State(state): State<AppState>, headers: HeaderMa
     editor(&state, &actor, &q, None).await
 }
 
-pub(crate) async fn journey_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn journey_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(id) = valid_id(&id) else { return not_found_page_for(actor.role, &actor.user, "That journey could not be found.") };
-    let Some(j) = repo::find_journey(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That journey could not be found.") };
+    let Some(id) = valid_id(&id) else {
+        return not_found_page_for(actor.role, &actor.user, "That journey could not be found.");
+    };
+    let Some(j) = repo::find_journey(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That journey could not be found.");
+    };
     editor(&state, &actor, &q, Some(j)).await
 }
 
-pub(crate) async fn journey_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn journey_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     save(state, headers, None, form).await
 }
 
-pub(crate) async fn journey_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn journey_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     match valid_id(&id) {
         Some(id) => save(state, headers, Some(id), form).await,
         None => flash_to(AUTOMATIONS, "error", "That journey could not be found."),
@@ -329,7 +439,11 @@ async fn save(state: AppState, headers: HeaderMap, id: Option<String>, form: Vec
     let f = F(form);
     let kind = f.get("trigger_kind");
     let trigger = rules::Trigger {
-        detail: match kind.as_str() { "stage_changed" => f.get("trigger_stage"), "tag_added" => f.get("trigger_tag"), _ => String::new() },
+        detail: match kind.as_str() {
+            "stage_changed" => f.get("trigger_stage"),
+            "tag_added" => f.get("trigger_tag"),
+            _ => String::new(),
+        },
         segment_id: f.id("trigger_segment").unwrap_or_default(),
         kind,
     };
@@ -340,9 +454,17 @@ async fn save(state: AppState, headers: HeaderMap, id: Option<String>, form: Vec
     if let Some((what, at)) = op.split_once(':') {
         if let Ok(i) = at.parse::<usize>() {
             match what {
-                "up" if i > 0 && i < steps.len() => { steps.swap(i, i - 1); anchor = format!("#step-{i}"); }
-                "down" if i + 1 < steps.len() => { steps.swap(i, i + 1); anchor = format!("#step-{}", i + 2); }
-                "del" if i < steps.len() => { steps.remove(i); }
+                "up" if i > 0 && i < steps.len() => {
+                    steps.swap(i, i - 1);
+                    anchor = format!("#step-{i}");
+                }
+                "down" if i + 1 < steps.len() => {
+                    steps.swap(i, i + 1);
+                    anchor = format!("#step-{}", i + 2);
+                }
+                "del" if i < steps.len() => {
+                    steps.remove(i);
+                }
                 _ => {}
             }
         }
@@ -354,35 +476,65 @@ async fn save(state: AppState, headers: HeaderMap, id: Option<String>, form: Vec
             anchor = format!("#step-{}", steps.len());
         }
     }
-    let name = { let n = f.get("name"); if n.trim().is_empty() { "Untitled journey".to_string() } else { n } };
+    let name = {
+        let n = f.get("name");
+        if n.trim().is_empty() {
+            "Untitled journey".to_string()
+        } else {
+            n
+        }
+    };
     match repo::save_journey(&state.db, id.as_deref(), &name, &f.get("description"), &trigger, &steps).await {
         Ok(id) => {
-            let msg = if !add.is_empty() { "Step added." } else if !op.is_empty() { "Updated." } else { "Journey saved." };
+            let msg = if !add.is_empty() {
+                "Step added."
+            } else if !op.is_empty() {
+                "Updated."
+            } else {
+                "Journey saved."
+            };
             let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair("ok", msg).finish();
             Redirect::to(&format!("{JOURNEYS}{id}/?{encoded}{anchor}")).into_response()
         }
-        Err(e) => flash_to(&id.map(|i| format!("{JOURNEYS}{i}/")).unwrap_or_else(|| format!("{JOURNEYS}new/")), "error", &e.message()),
+        Err(e) => flash_to(
+            &id.map(|i| format!("{JOURNEYS}{i}/")).unwrap_or_else(|| format!("{JOURNEYS}new/")),
+            "error",
+            &e.message(),
+        ),
     }
 }
 
-pub(crate) async fn journey_template(State(state): State<AppState>, headers: HeaderMap, Path(key): Path<String>) -> Response {
+pub(crate) async fn journey_template(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(key): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some((_, name, desc, trigger, steps)) = templates().into_iter().find(|t| t.0 == key) else { return flash_to(AUTOMATIONS, "error", "That template does not exist.") };
+    let Some((_, name, desc, trigger, steps)) = templates().into_iter().find(|t| t.0 == key) else {
+        return flash_to(AUTOMATIONS, "error", "That template does not exist.");
+    };
     match repo::save_journey(&state.db, None, name, desc, &trigger, &steps).await {
         Ok(id) => flash_to(&format!("{JOURNEYS}{id}/"), "ok", "Created as a draft — check the wording, then go live."),
         Err(e) => flash_to(AUTOMATIONS, "error", &e.message()),
     }
 }
 
-pub(crate) async fn journey_status(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn journey_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let Some(id) = valid_id(&id) else { return flash_to(AUTOMATIONS, "error", "That journey could not be found.") };
     let back = format!("{JOURNEYS}{id}/");
-    let Some(j) = repo::find_journey(&state.db, &id).await else { return flash_to(AUTOMATIONS, "error", "That journey could not be found.") };
+    let Some(j) = repo::find_journey(&state.db, &id).await else {
+        return flash_to(AUTOMATIONS, "error", "That journey could not be found.");
+    };
     let status = F(form).get("status");
     if status == "active" && j.steps.is_empty() {
         return flash_to(&back, "error", "Add at least one step before going live.");
@@ -393,19 +545,34 @@ pub(crate) async fn journey_status(State(state): State<AppState>, headers: Heade
         vuuut_api::crm::tick(&state).await;
     }
     match repo::set_journey_status(&state.db, &id, &status).await {
-        Ok(()) => flash_to(&back, "ok", match status.as_str() { "active" => "Live. New activity that matches will start it.", "paused" => "Paused. Contacts in it wait where they are.", _ => "Saved as draft." }),
+        Ok(()) => flash_to(
+            &back,
+            "ok",
+            match status.as_str() {
+                "active" => "Live. New activity that matches will start it.",
+                "paused" => "Paused. Contacts in it wait where they are.",
+                _ => "Saved as draft.",
+            },
+        ),
         Err(e) => flash_to(&back, "error", &e.message()),
     }
 }
 
-pub(crate) async fn journey_enroll(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn journey_enroll(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let Some(id) = valid_id(&id) else { return flash_to(AUTOMATIONS, "error", "That journey could not be found.") };
     let back = format!("{JOURNEYS}{id}/");
     let Some(seg_id) = F(form).id("segment") else { return flash_to(&back, "error", "Choose a segment.") };
-    let Some(seg) = repo::find_segment(&state.db, &seg_id).await else { return flash_to(&back, "error", "That segment no longer exists.") };
+    let Some(seg) = repo::find_segment(&state.db, &seg_id).await else {
+        return flash_to(&back, "error", "That segment no longer exists.");
+    };
     let ids = repo::segment_contact_ids(&state.db, &seg.segment, 10_000).await;
     let mut added = 0;
     for c in &ids {
@@ -417,7 +584,11 @@ pub(crate) async fn journey_enroll(State(state): State<AppState>, headers: Heade
     flash_to(&back, "ok", &format!("Added {added} contact{} from “{}”.", if added == 1 { "" } else { "s" }, seg.name))
 }
 
-pub(crate) async fn journey_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn journey_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

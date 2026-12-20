@@ -94,7 +94,9 @@ impl HelperDef for PrevNextPost {
         let lang = page_language(rc, ctx);
         let found: Option<Value> = runtime.block_on(async move {
             let (items, _) =
-                run_get(&deps, "posts", &Some(filter), "1", 1, Some(order), Some("authors,tags"), lang.as_ref(), None).await.ok()?;
+                run_get(&deps, "posts", &Some(filter), "1", 1, Some(order), Some("authors,tags"), lang.as_ref(), None)
+                    .await
+                    .ok()?;
             items.as_array().and_then(|a| a.first().cloned())
         });
 

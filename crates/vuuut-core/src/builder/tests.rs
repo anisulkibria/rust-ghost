@@ -27,11 +27,11 @@ fn settings_default_and_reject_out_of_range() {
 #[test]
 fn normalise_drops_unknown_and_unsafe() {
     let raw = json!({"sections": [{"id": "s<1", "s": {"bg": "colour", "bg_colour": "red;}", "pt": 99999, "evil": 1, "pt_m": 20},
-        "cols": [{"s": {"w": 40}, "items": [
-            {"t": "button", "s": {"text": "Go", "href": "java\nscript:alert(1)", "onclick": "x", "attrs": [{"name": "onmouseover", "value": "x"}, {"name": "data-x", "value": "1"}]}},
-            {"t": "nope", "s": {}},
-            {"t": "heading", "s": {"text": "<b>Hi</b>", "tag": "script"}}
-        ]}]}]});
+    "cols": [{"s": {"w": 40}, "items": [
+        {"t": "button", "s": {"text": "Go", "href": "java\nscript:alert(1)", "onclick": "x", "attrs": [{"name": "onmouseover", "value": "x"}, {"name": "data-x", "value": "1"}]}},
+        {"t": "nope", "s": {}},
+        {"t": "heading", "s": {"text": "<b>Hi</b>", "tag": "script"}}
+    ]}]}]});
     let l = normalise(&raw).unwrap();
     let sec = &l["sections"][0];
     assert_ne!(sec["id"], "s<1");
@@ -54,7 +54,9 @@ fn normalise_drops_unknown_and_unsafe() {
 
 #[test]
 fn text_widget_is_sanitised_and_tags_marked() {
-    let html = draw(&json!({"sections": [{"cols": [{"items": [{"t": "text", "s": {"html": "<p onclick=x>Hi [[post.title]] <script>bad()</script><a href=\"javascript:x\">l</a></p>"}}]}]}]}));
+    let html = draw(
+        &json!({"sections": [{"cols": [{"items": [{"t": "text", "s": {"html": "<p onclick=x>Hi [[post.title]] <script>bad()</script><a href=\"javascript:x\">l</a></p>"}}]}]}]}),
+    );
     assert!(html.contains("<p>Hi %%vb:post.title%% <a>l</a></p>"), "{html}");
     assert!(!html.contains("bad()"));
 }
@@ -99,7 +101,8 @@ fn every_widget_renders_with_defaults_and_empty() {
     for w in spec::WIDGETS {
         let defaults: Value = serde_json::from_str(w.defaults).unwrap_or_else(|e| panic!("{} defaults: {e}", w.key));
         for s in [json!({}), defaults] {
-            let l = normalise(&json!({"sections": [{"cols": [{"items": [{"id": "w1", "t": w.key, "s": s}]}]}]})).unwrap();
+            let l =
+                normalise(&json!({"sections": [{"cols": [{"items": [{"id": "w1", "t": w.key, "s": s}]}]}]})).unwrap();
             let html = render(&l, &Settings::default());
             assert!(html.contains("vb-page"), "{}", w.key);
         }
@@ -108,7 +111,9 @@ fn every_widget_renders_with_defaults_and_empty() {
 
 #[test]
 fn custom_css_and_page_css_cannot_close_style() {
-    let html = draw(&json!({"page": {"css": "a{}</style><script>x</script>"}, "sections": [{"cols": [{"items": [{"t": "heading", "s": {"css": "selector{color:red}</style><b>"}}]}]}]}));
+    let html = draw(
+        &json!({"page": {"css": "a{}</style><script>x</script>"}, "sections": [{"cols": [{"items": [{"t": "heading", "s": {"css": "selector{color:red}</style><b>"}}]}]}]}),
+    );
     assert!(!html.contains("</style><script>"));
     assert!(!html.contains("</style><b>"));
     assert!(html.contains(r#".vb-Lp [data-vb-id="x"#) || html.contains(r#"[data-vb-id="#));
@@ -129,8 +134,13 @@ fn conditions_wrap_on_the_site_not_in_the_editor() {
 #[test]
 fn global_widgets_follow_their_template() {
     let mut t = HashMap::new();
-    t.insert("g1".to_string(), json!({"sections": [{"cols": [{"items": [{"id": "orig", "t": "button", "s": {"text": "Shared label"}}]}]}]}));
-    let l = normalise(&json!({"sections": [{"cols": [{"items": [{"id": "here", "t": "global", "s": {"ref": "g1"}}]}]}]})).unwrap();
+    t.insert(
+        "g1".to_string(),
+        json!({"sections": [{"cols": [{"items": [{"id": "orig", "t": "button", "s": {"text": "Shared label"}}]}]}]}),
+    );
+    let l =
+        normalise(&json!({"sections": [{"cols": [{"items": [{"id": "here", "t": "global", "s": {"ref": "g1"}}]}]}]}))
+            .unwrap();
     let s = Settings::default();
     let html = render_with(&l, &Ctx { settings: &s, scope: "p", editing: false, templates: &t });
     assert!(html.contains("Shared label"));
@@ -150,7 +160,8 @@ fn google_fonts_load_only_when_used() {
     let used = draw(&json!({"sections": [{"cols": [{"items": [{"t": "heading", "s": {"font": "poppins"}}]}]}]}));
     assert!(used.contains("family=Poppins"));
     let s = Settings::read(|k| (k == SETTING_GOOGLE_FONTS).then(|| "false".into()));
-    let l = normalise(&json!({"sections": [{"cols": [{"items": [{"t": "heading", "s": {"font": "poppins"}}]}]}]})).unwrap();
+    let l =
+        normalise(&json!({"sections": [{"cols": [{"items": [{"t": "heading", "s": {"font": "poppins"}}]}]}]})).unwrap();
     assert!(!render(&l, &s).contains("fonts.googleapis.com"));
 }
 

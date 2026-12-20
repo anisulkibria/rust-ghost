@@ -78,7 +78,9 @@ pub(crate) async fn user_from_api_key(state: &AppState, headers: &HeaderMap) -> 
         None if verified.integration_id.is_some() => repos::users::find_owner(&state.db).await.ok().flatten()?,
         None => return None,
     };
-    if user.status.as_deref() != Some("active") { return None; }
+    if user.status.as_deref() != Some("active") {
+        return None;
+    }
 
     // Ghost records this so the Integrations screen can say when a key was
     // last used, which is how you tell a live integration from a stale one.
@@ -105,7 +107,11 @@ pub(crate) async fn require_user(state: &AppState, headers: &HeaderMap) -> Resul
 /// work, so the flag follows the site's own scheme. This is what the members
 /// session cookie already does; the admin's is the more valuable of the two.
 pub fn cookie_secure(state: &AppState) -> &'static str {
-    if state.site_url().starts_with("https://") { "; Secure" } else { "" }
+    if state.site_url().starts_with("https://") {
+        "; Secure"
+    } else {
+        ""
+    }
 }
 
 pub(crate) fn session_cookie_header(state: &AppState, sid: &str, max_age_secs: i64) -> String {
@@ -117,11 +123,7 @@ pub(crate) fn session_cookie_header(state: &AppState, sid: &str, max_age_secs: i
 }
 
 pub(crate) fn clear_session_cookie_header(state: &AppState) -> String {
-    format!(
-        "{SESSION_COOKIE}=; Path={}; HttpOnly; SameSite=Lax; Max-Age=0{}",
-        state.admin_path(),
-        cookie_secure(state)
-    )
+    format!("{SESSION_COOKIE}=; Path={}; HttpOnly; SameSite=Lax; Max-Age=0{}", state.admin_path(), cookie_secure(state))
 }
 
 // ---------------------------------------------------------------------------
@@ -179,17 +181,12 @@ pub(crate) async fn complete_setup(
     // name is the owner's, and a later title change leaves it alone.
     let _ = repos::newsletters::name_after_site(&state.db, &seeded_title, blog_title).await;
     // fix fixture post placeholders
-    let _ = sqlx::query("UPDATE posts SET title = ? WHERE slug = 'coming-soon'")
-        .bind(blog_title)
-        .execute(&state.db)
-        .await;
+    let _ =
+        sqlx::query("UPDATE posts SET title = ? WHERE slug = 'coming-soon'").bind(blog_title).execute(&state.db).await;
     state.refresh_setup_flag().await;
     let _ = repos::actions::record(&state.db, "user", &owner.id, &owner.id, "setup").await;
 
-    (
-        StatusCode::CREATED,
-        Json(json!({ "users": [vuuut_core::models::user_public_json(&owner, None)] })),
-    )
+    (StatusCode::CREATED, Json(json!({ "users": [vuuut_core::models::user_public_json(&owner, None)] })))
         .into_response()
 }
 
@@ -219,9 +216,7 @@ pub(crate) async fn login(
     let ip = crate::brute::client_ip_for(&state, &headers, peer);
     let login_key = format!("user_login:{ip}");
     let route_key = format!("/session:{ip}");
-    for (key, budget) in
-        [(&login_key, &crate::brute::USER_LOGIN), (&route_key, &crate::brute::GLOBAL_BLOCK)]
-    {
+    for (key, budget) in [(&login_key, &crate::brute::USER_LOGIN), (&route_key, &crate::brute::GLOBAL_BLOCK)] {
         if let Err(blocked) = crate::brute::check(&state.db, key, budget).await {
             return too_many_requests(&blocked);
         }
@@ -254,14 +249,21 @@ pub(crate) async fn login(
                 match repos::sessions::verify_auth_code(&state.db, &sid, token).await {
                     Ok(CodeCheck::Verified) => {
                         let _ = repos::users::update_last_seen(&state.db, &user.id).await;
-                        let mut resp = (StatusCode::CREATED, Json(json!({ "users": [admin_user_json(&user)] }))).into_response();
+                        let mut resp =
+                            (StatusCode::CREATED, Json(json!({ "users": [admin_user_json(&user)] }))).into_response();
                         resp.headers_mut().insert(
                             header::SET_COOKIE,
                             session_cookie_header(&state, &sid, 60 * 60 * 24 * 7).parse().unwrap(),
                         );
                         return resp;
                     }
-                    _ => return err(StatusCode::UNAUTHORIZED, "That verification code is not valid", "UnauthorizedError"),
+                    _ => {
+                        return err(
+                            StatusCode::UNAUTHORIZED,
+                            "That verification code is not valid",
+                            "UnauthorizedError",
+                        )
+                    }
                 }
             }
             _ => {
@@ -272,11 +274,10 @@ pub(crate) async fn login(
                 let Ok(sid) = repos::sessions::create_unverified(&state.db, &user.id).await else {
                     return err(StatusCode::INTERNAL_SERVER_ERROR, "Could not start a session", "InternalServerError");
                 };
-                let mut resp = err(StatusCode::FORBIDDEN, "A verification code is required to sign in", "Needs2FAError");
-                resp.headers_mut().insert(
-                    header::SET_COOKIE,
-                    session_cookie_header(&state, &sid, 60 * 60 * 24 * 7).parse().unwrap(),
-                );
+                let mut resp =
+                    err(StatusCode::FORBIDDEN, "A verification code is required to sign in", "Needs2FAError");
+                resp.headers_mut()
+                    .insert(header::SET_COOKIE, session_cookie_header(&state, &sid, 60 * 60 * 24 * 7).parse().unwrap());
                 return resp;
             }
         }
@@ -288,15 +289,9 @@ pub(crate) async fn login(
     };
     let _ = repos::users::update_last_seen(&state.db, &user.id).await;
 
-    let mut resp = (
-        StatusCode::CREATED,
-        Json(json!({ "users": [admin_user_json(&user)] })),
-    )
-        .into_response();
-    resp.headers_mut().insert(
-        header::SET_COOKIE,
-        session_cookie_header(&state, &sid, 60 * 60 * 24 * 7).parse().unwrap(),
-    );
+    let mut resp = (StatusCode::CREATED, Json(json!({ "users": [admin_user_json(&user)] }))).into_response();
+    resp.headers_mut()
+        .insert(header::SET_COOKIE, session_cookie_header(&state, &sid, 60 * 60 * 24 * 7).parse().unwrap());
     resp
 }
 
@@ -317,11 +312,7 @@ pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) ->
             let _ = repos::sessions::destroy(&state.db, sid).await;
         }
     }
-    (
-        StatusCode::NO_CONTENT,
-        [(header::SET_COOKIE, clear_session_cookie_header(&state))],
-    )
-        .into_response()
+    (StatusCode::NO_CONTENT, [(header::SET_COOKIE, clear_session_cookie_header(&state))]).into_response()
 }
 
 /// Refuse a state-changing request that carries the staff session cookie but

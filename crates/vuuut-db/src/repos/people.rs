@@ -16,7 +16,7 @@ use crate::types::Text;
 use crate::Db;
 use std::collections::HashMap;
 use vuuut_core::people::{self as rules, PersonInput, View};
-use vuuut_core::{dates, ids, VuuutError, Result};
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct Person {
@@ -65,7 +65,8 @@ impl Person {
     }
 }
 
-const COLS: &str = "id, slug, name, title, bio, photo, email, phone, website, links, status, sort_order, created_at, updated_at";
+const COLS: &str =
+    "id, slug, name, title, bio, photo, email, phone, website, links, status, sort_order, created_at, updated_at";
 
 /// The apps that give people a role, by key (`people_roles.app`).
 const APP_KEYS: &[&str] = &["booking", "properties", "podcast", "portfolio", "ims"];
@@ -80,15 +81,28 @@ pub const ROLE_FROM: &str = "people_roles r JOIN people p ON p.id = r.person_id"
 
 pub async fn list(pool: &Db, include_hidden: bool) -> Vec<Person> {
     let f = if include_hidden { "" } else { " WHERE status = 'active'" };
-    sqlx::query_as::<_, Person>(&format!("SELECT {COLS} FROM people{f} ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Person>(&format!("SELECT {COLS} FROM people{f} ORDER BY sort_order, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find(pool: &Db, id: &str) -> Option<Person> {
-    sqlx::query_as::<_, Person>(&format!("SELECT {COLS} FROM people WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Person>(&format!("SELECT {COLS} FROM people WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn by_slug(pool: &Db, slug: &str) -> Option<Person> {
-    sqlx::query_as::<_, Person>(&format!("SELECT {COLS} FROM people WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Person>(&format!("SELECT {COLS} FROM people WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn count(pool: &Db) -> i64 {
@@ -97,14 +111,22 @@ pub async fn count(pool: &Db) -> i64 {
 
 /// The apps a person is in, each with the app's own row id.
 pub async fn memberships(pool: &Db, person_id: &str) -> Vec<(&'static str, String)> {
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT app, id FROM people_roles WHERE person_id = ? ORDER BY created_at, id").bind(person_id).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT app, id FROM people_roles WHERE person_id = ? ORDER BY created_at, id")
+            .bind(person_id)
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
     rows.into_iter().filter_map(|(app, id)| app_key(&app).map(|k| (k, id))).collect()
 }
 
 /// Every person's apps, for the list.
 pub async fn all_memberships(pool: &Db) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT person_id, app FROM people_roles ORDER BY created_at, id").fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT person_id, app FROM people_roles ORDER BY created_at, id")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     for (p, app) in rows {
         let apps = out.entry(p).or_default();
         if !apps.contains(&app) {
@@ -116,12 +138,24 @@ pub async fn all_memberships(pool: &Db) -> HashMap<String, Vec<String>> {
 
 /// The app's row for this person, if they are in it.
 pub async fn app_row(pool: &Db, app: &str, person_id: &str) -> Option<String> {
-    sqlx::query_scalar("SELECT id FROM people_roles WHERE app = ? AND person_id = ? LIMIT 1").bind(app).bind(person_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_scalar("SELECT id FROM people_roles WHERE app = ? AND person_id = ? LIMIT 1")
+        .bind(app)
+        .bind(person_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// The person an app's row belongs to.
 pub async fn person_of(pool: &Db, app: &str, row_id: &str) -> Option<Person> {
-    let pid: String = sqlx::query_scalar("SELECT person_id FROM people_roles WHERE app = ? AND id = ?").bind(app).bind(row_id).fetch_optional(pool).await.ok().flatten()?;
+    let pid: String = sqlx::query_scalar("SELECT person_id FROM people_roles WHERE app = ? AND id = ?")
+        .bind(app)
+        .bind(row_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()?;
     find(pool, &pid).await
 }
 
@@ -129,7 +163,12 @@ async fn unique_slug(pool: &Db, wanted: &str, except: &str) -> String {
     let base = if wanted.is_empty() { "person".to_string() } else { wanted.to_string() };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM people WHERE slug = ? AND id <> ?").bind(&candidate).bind(except).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM people WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -145,7 +184,15 @@ pub async fn save(pool: &Db, id: Option<&str>, i: &PersonInput) -> Result<String
         Some(id) => id.to_string(),
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO people (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(ids::new_id()).bind(&i.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+            sqlx::query("INSERT INTO people (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)")
+                .bind(&id)
+                .bind(ids::new_id())
+                .bind(&i.name)
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             id
         }
     };
@@ -173,7 +220,13 @@ pub async fn delete(pool: &Db, id: &str) -> Result<()> {
 /// Move an app's row to another person.
 pub async fn link(pool: &Db, app: &str, row_id: &str, person_id: &str) -> Result<()> {
     let app = app_key(app).ok_or_else(|| VuuutError::BadRequest("No such app.".into()))?;
-    sqlx::query("UPDATE people_roles SET person_id = ? WHERE app = ? AND id = ?").bind(person_id).bind(app).bind(row_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE people_roles SET person_id = ? WHERE app = ? AND id = ?")
+        .bind(person_id)
+        .bind(app)
+        .bind(row_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -206,7 +259,11 @@ pub struct RoleFields<'a> {
 
 fn slug_from(p: &RoleProfile<'_>) -> String {
     let s = vuuut_core::directory::slugify(if p.slug.trim().is_empty() { p.name } else { p.slug });
-    if s.is_empty() { "person".into() } else { s.chars().take(150).collect() }
+    if s.is_empty() {
+        "person".into()
+    } else {
+        s.chars().take(150).collect()
+    }
 }
 
 /// The person a new app row belongs to: the one with the same email, else
@@ -214,7 +271,13 @@ fn slug_from(p: &RoleProfile<'_>) -> String {
 async fn person_for_new_row(pool: &Db, p: &RoleProfile<'_>) -> Result<String> {
     let email = p.email.map(rules::clean_email).unwrap_or_default();
     if !email.is_empty() {
-        if let Some(id) = sqlx::query_scalar::<_, String>("SELECT id FROM people WHERE email = ? LIMIT 1").bind(&email).fetch_optional(pool).await.ok().flatten() {
+        if let Some(id) = sqlx::query_scalar::<_, String>("SELECT id FROM people WHERE email = ? LIMIT 1")
+            .bind(&email)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten()
+        {
             return Ok(id);
         }
     }
@@ -225,7 +288,15 @@ async fn person_for_new_row(pool: &Db, p: &RoleProfile<'_>) -> Result<String> {
     let now = dates::now_db();
     let id = ids::new_id();
     let slug = unique_slug(pool, &wanted, &id).await;
-    sqlx::query("INSERT INTO people (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(&slug).bind(p.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+    sqlx::query("INSERT INTO people (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)")
+        .bind(&id)
+        .bind(&slug)
+        .bind(p.name)
+        .bind(&now)
+        .bind(&now)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(id)
 }
 
@@ -234,11 +305,22 @@ async fn person_for_new_row(pool: &Db, p: &RoleProfile<'_>) -> Result<String> {
 /// A new row gets a person ([`person_for_new_row`]) and keeps `id` if one is
 /// given. The address (slug) is the person's: it is set when the person is
 /// made, and changed in Team & People. Returns the row's id.
-pub async fn save_role(pool: &Db, app: &str, id: Option<&str>, p: &RoleProfile<'_>, r: &RoleFields<'_>) -> Result<String> {
+pub async fn save_role(
+    pool: &Db,
+    app: &str,
+    id: Option<&str>,
+    p: &RoleProfile<'_>,
+    r: &RoleFields<'_>,
+) -> Result<String> {
     let app = app_key(app).ok_or_else(|| VuuutError::BadRequest("No such app.".into()))?;
     let now = dates::now_db();
     let existing: Option<String> = match id {
-        Some(id) => sqlx::query_scalar("SELECT person_id FROM people_roles WHERE app = ? AND id = ?").bind(app).bind(id).fetch_optional(pool).await.map_err(dberr)?,
+        Some(id) => sqlx::query_scalar("SELECT person_id FROM people_roles WHERE app = ? AND id = ?")
+            .bind(app)
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?,
         None => None,
     };
     let person = match &existing {
@@ -246,7 +328,12 @@ pub async fn save_role(pool: &Db, app: &str, id: Option<&str>, p: &RoleProfile<'
         _ => person_for_new_row(pool, p).await?,
     };
     let mut sets = vec!["name = ?", "title = ?", "bio = ?", "photo = ?"];
-    let mut vals: Vec<String> = vec![p.name.to_string(), p.title.to_string(), p.bio.chars().take(rules::MAX_BIO).collect(), p.photo.to_string()];
+    let mut vals: Vec<String> = vec![
+        p.name.to_string(),
+        p.title.to_string(),
+        p.bio.chars().take(rules::MAX_BIO).collect(),
+        p.photo.to_string(),
+    ];
     for (col, v) in [
         ("email = ?", p.email.map(rules::clean_email)),
         ("phone = ?", p.phone.map(str::to_string)),
@@ -286,7 +373,12 @@ pub async fn save_role(pool: &Db, app: &str, id: Option<&str>, p: &RoleProfile<'
 
 /// Take a person out of an app. Their profile stays in Team & People.
 pub async fn delete_role(pool: &Db, app: &str, id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM people_roles WHERE app = ? AND id = ?").bind(app).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM people_roles WHERE app = ? AND id = ?")
+        .bind(app)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }

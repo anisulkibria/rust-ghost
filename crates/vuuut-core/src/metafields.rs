@@ -89,8 +89,7 @@ pub fn member_can_write(level: &str) -> bool {
 /// `custom.shipping_address.country` only parses if a key can never contain
 /// one.
 pub fn is_valid_key(key: &str) -> bool {
-    !key.is_empty()
-        && key.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+    !key.is_empty() && key.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
 /// Mint a key from a field's display name, the way Admin offers one.

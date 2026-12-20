@@ -59,10 +59,7 @@ pub fn extra_menus(setting: Option<&Value>) -> Vec<ExtraMenu> {
 /// The stored form of a list of menus.
 pub fn extra_to_value(menus: &[ExtraMenu]) -> Value {
     Value::Array(
-        menus
-            .iter()
-            .map(|m| serde_json::json!({ "name": m.name, "slug": m.slug, "items": m.items }))
-            .collect(),
+        menus.iter().map(|m| serde_json::json!({ "name": m.name, "slug": m.slug, "items": m.items })).collect(),
     )
 }
 
@@ -101,12 +98,7 @@ pub fn slugify(name: &str) -> String {
 
 /// `navigation_locales_shared` read back.
 pub fn shared_locales(setting: Option<&Value>) -> Vec<String> {
-    json(setting)
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|c| c.as_str().map(str::to_string))
-        .collect()
+    json(setting).as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_string)).collect()
 }
 
 #[cfg(test)]

@@ -64,8 +64,32 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/events/", get(index))
         .route("/events", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/events/assets/{v}/events.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/events.css")).into_response() }))
-        .route("/events/assets/{v}/events.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/events.js")).into_response() }))
+        .route(
+            "/events/assets/{v}/events.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/events.css"),
+                )
+                    .into_response()
+            }),
+        )
+        .route(
+            "/events/assets/{v}/events.js",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/events.js"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/events/past/", get(past))
         .route("/events/feed.ics", get(feed_all))
         .route("/events/calendar/{slug}/", get(calendar_page))
@@ -101,7 +125,11 @@ fn link(path: &str) -> String {
 }
 
 /// Moves the events pages to the address chosen in Settings.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -111,7 +139,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/events" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -211,14 +240,20 @@ impl Catalog {
 /// calendar in Tools → Calendars draws beside its own entries. Empty while
 /// the Events app is off.
 /// `only`: just the events filed in that calendar (Calendars & Schedules).
-pub async fn calendar_items(state: &AppState, from: NaiveDate, to: NaiveDate, only: Option<&str>) -> Vec<vuuut_core::calendars::Item> {
+pub async fn calendar_items(
+    state: &AppState,
+    from: NaiveDate,
+    to: NaiveDate,
+    only: Option<&str>,
+) -> Vec<vuuut_core::calendars::Item> {
     let s = settings(state);
     if !s.enabled {
         return Vec::new();
     }
     let zone = site_tz(state, &s);
     let c = Catalog::load(state).await;
-    let listed: Vec<repo::Event> = c.listed().into_iter().filter(|e| only.is_none_or(|id| e.calendar_id.as_deref() == Some(id))).collect();
+    let listed: Vec<repo::Event> =
+        c.listed().into_iter().filter(|e| only.is_none_or(|id| e.calendar_id.as_deref() == Some(id))).collect();
     let a = rules::local_to_utc(zone, from.and_hms_opt(0, 0, 0).unwrap_or_default());
     let b = rules::local_to_utc(zone, (to + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default());
     vuuut_api::events::sessions(&listed, zone, a, b)
@@ -263,9 +298,19 @@ fn read_filter(q: &HashMap<String, String>, s: &Settings, today: NaiveDate, cals
     let view = match q.get("view").map(String::as_str) {
         Some("month") => "month",
         Some("list") => "list",
-        _ => if s.default_view == "month" { "month" } else { "list" },
+        _ => {
+            if s.default_view == "month" {
+                "month"
+            } else {
+                "list"
+            }
+        }
     };
-    let month = q.get("month").and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok()).filter(|d| (d.year() - today.year()).abs() <= 10).unwrap_or_else(|| today.with_day(1).unwrap_or(today));
+    let month = q
+        .get("month")
+        .and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok())
+        .filter(|d| (d.year() - today.year()).abs() <= 10)
+        .unwrap_or_else(|| today.with_day(1).unwrap_or(today));
     let calendar = q.get("calendar").filter(|c| cals.iter().any(|x| &x.slug == *c && x.public != 0)).cloned();
     let q = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
     Filter { view, month, calendar, q }
@@ -279,7 +324,14 @@ fn matches(e: &repo::Event, f: &Filter, cats: &Catalog) -> bool {
     }
     if !f.q.is_empty() {
         let needle = f.q.to_lowercase();
-        let hay = format!("{} {} {} {}", e.title, e.summary, e.location, cats.venue(e).map(|v| format!("{} {}", v.name, v.city)).unwrap_or_default()).to_lowercase();
+        let hay = format!(
+            "{} {} {} {}",
+            e.title,
+            e.summary,
+            e.location,
+            cats.venue(e).map(|v| format!("{} {}", v.name, v.city)).unwrap_or_default()
+        )
+        .to_lowercase();
         if !hay.contains(&needle) {
             return false;
         }
@@ -313,13 +365,20 @@ fn session_card(v: &Value, compact: bool) -> String {
     } else if v["postponed"].as_bool() == Some(true) {
         r#"<span class="ve-badge ve-badge-off">Postponed</span>"#.to_string()
     } else if v["sold_out"].as_bool() == Some(true) {
-        format!(r#"<span class="ve-badge">{}</span>"#, if v["waitlist"].as_bool() == Some(true) { "Waitlist" } else { "Sold out" })
+        format!(
+            r#"<span class="ve-badge">{}</span>"#,
+            if v["waitlist"].as_bool() == Some(true) { "Waitlist" } else { "Sold out" }
+        )
     } else if let Some(n) = v["places_left"].as_i64().filter(|n| *n <= 10) {
         format!(r#"<span class="ve-badge ve-badge-hot">{n} left</span>"#)
     } else {
         String::new()
     };
-    let place = if v["online"].as_bool() == Some(true) && v["in_person"].as_bool() != Some(true) { "Online".to_string() } else { v["venue"]["name"].as_str().map(str::to_string).unwrap_or_else(|| st("location")) };
+    let place = if v["online"].as_bool() == Some(true) && v["in_person"].as_bool() != Some(true) {
+        "Online".to_string()
+    } else {
+        v["venue"]["name"].as_str().map(str::to_string).unwrap_or_else(|| st("location"))
+    };
     format!(
         r#"<a class="ve-card{compact} tint-{tint}{off}" href="{href}"><span class="ve-date"><b>{day}</b><span>{mon}</span><small>{wd}</small></span>
 {art}<span class="ve-card-body"><span class="ve-meta">{cal}<span>{time}</span>{rec}</span><b class="ve-title">{title}</b>{sub}<span class="ve-foot"><span class="ve-place">{place}</span>{price}{badge}</span></span></a>"#,
@@ -330,14 +389,37 @@ fn session_card(v: &Value, compact: bool) -> String {
         day = esc(&st("day")),
         mon = esc(&st("month")),
         wd = esc(&st("weekday_short")),
-        art = if compact { String::new() } else { v.get("feature_image").and_then(Value::as_str).map(|u| format!(r#"<span class="ve-art"><img src="{}" alt="" loading="lazy"></span>"#, esc(u))).unwrap_or_default() },
-        cal = v["calendar"]["name"].as_str().map(|n| format!(r#"<span class="ve-cal">{}</span>"#, esc(n))).unwrap_or_default(),
-        time = esc(&if st("end_time").is_empty() { st("time") } else { format!("{} – {}", st("time"), st("end_time")) }),
-        rec = if v["recurring"].as_bool() == Some(true) { r#"<span title="Repeats">↻</span>"#.to_string() } else { String::new() },
+        art = if compact {
+            String::new()
+        } else {
+            v.get("feature_image")
+                .and_then(Value::as_str)
+                .map(|u| format!(r#"<span class="ve-art"><img src="{}" alt="" loading="lazy"></span>"#, esc(u)))
+                .unwrap_or_default()
+        },
+        cal = v["calendar"]["name"]
+            .as_str()
+            .map(|n| format!(r#"<span class="ve-cal">{}</span>"#, esc(n)))
+            .unwrap_or_default(),
+        time =
+            esc(&if st("end_time").is_empty() { st("time") } else { format!("{} – {}", st("time"), st("end_time")) }),
+        rec = if v["recurring"].as_bool() == Some(true) {
+            r#"<span title="Repeats">↻</span>"#.to_string()
+        } else {
+            String::new()
+        },
         title = esc(&st("title")),
-        sub = if compact || st("summary").is_empty() { String::new() } else { format!(r#"<span class="ve-sub">{}</span>"#, esc(&st("summary"))) },
+        sub = if compact || st("summary").is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="ve-sub">{}</span>"#, esc(&st("summary")))
+        },
         place = esc(&place),
-        price = if st("price_label").is_empty() { String::new() } else { format!(r#"<span class="ve-price">{}</span>"#, esc(&st("price_label"))) },
+        price = if st("price_label").is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="ve-price">{}</span>"#, esc(&st("price_label")))
+        },
     )
 }
 
@@ -347,10 +429,22 @@ fn toolbar(f: &Filter, cals: &[repo::Calendar], base: &str, show_views: bool) ->
         String::new()
     } else {
         let all = Filter { view: f.view, month: f.month, calendar: None, q: f.q.clone() };
-        let mut out = format!(r#"<a class="ve-chip{}" href="{}{}">All</a>"#, if f.calendar.is_none() { " on" } else { "" }, link(BASE), query_string(&all, f.view, Some(f.month)));
+        let mut out = format!(
+            r#"<a class="ve-chip{}" href="{}{}">All</a>"#,
+            if f.calendar.is_none() { " on" } else { "" },
+            link(BASE),
+            query_string(&all, f.view, Some(f.month))
+        );
         for c in public_cals {
             let one = Filter { view: f.view, month: f.month, calendar: Some(c.slug.clone()), q: f.q.clone() };
-            out.push_str(&format!(r#"<a class="ve-chip tint-{t}{on}" href="{h}{q}"><i></i>{n}</a>"#, t = esc(&c.tint), on = if f.calendar.as_deref() == Some(c.slug.as_str()) { " on" } else { "" }, h = link(BASE), q = query_string(&one, f.view, Some(f.month)), n = esc(&c.name)));
+            out.push_str(&format!(
+                r#"<a class="ve-chip tint-{t}{on}" href="{h}{q}"><i></i>{n}</a>"#,
+                t = esc(&c.tint),
+                on = if f.calendar.as_deref() == Some(c.slug.as_str()) { " on" } else { "" },
+                h = link(BASE),
+                q = query_string(&one, f.view, Some(f.month)),
+                n = esc(&c.name)
+            ));
         }
         format!(r#"<nav class="ve-chips" aria-label="Calendars">{out}</nav>"#)
     };
@@ -369,9 +463,16 @@ fn toolbar(f: &Filter, cals: &[repo::Calendar], base: &str, show_views: bool) ->
         r#"<div class="ve-toolbar"><form class="ve-search" method="get" action="{base}"><input type="hidden" name="view" value="{view}">{cal}<input type="search" name="q" value="{q}" placeholder="Search events" aria-label="Search events"></form>{views}
 <a class="ve-subscribe" href="{feed}" title="Subscribe in your calendar app" data-subscribe>Subscribe</a></div>{chips}"#,
         view = f.view,
-        cal = f.calendar.as_ref().map(|c| format!(r#"<input type="hidden" name="calendar" value="{}">"#, esc(c))).unwrap_or_default(),
+        cal = f
+            .calendar
+            .as_ref()
+            .map(|c| format!(r#"<input type="hidden" name="calendar" value="{}">"#, esc(c)))
+            .unwrap_or_default(),
         q = esc(&f.q),
-        feed = match &f.calendar { Some(c) => link(&format!("/events/calendar/{c}/feed.ics")), None => link("/events/feed.ics") },
+        feed = match &f.calendar {
+            Some(c) => link(&format!("/events/calendar/{c}/feed.ics")),
+            None => link("/events/feed.ics"),
+        },
         base = if base.is_empty() { link(BASE) } else { base.to_string() },
         views = views,
         chips = chips,
@@ -380,7 +481,12 @@ fn toolbar(f: &Filter, cals: &[repo::Calendar], base: &str, show_views: bool) ->
 
 fn month_grid(s: &Settings, f: &Filter, items: &[Value], today: NaiveDate) -> String {
     let days = vuuut_core::calendars::month_grid(f.month.year(), f.month.month(), s.week_start);
-    let heads: String = (0..7).map(|i| { let wd = if s.week_start == 0 { (i + 6) % 7 } else { i }; format!("<span>{}</span>", rules::WEEKDAYS[wd]) }).collect();
+    let heads: String = (0..7)
+        .map(|i| {
+            let wd = if s.week_start == 0 { (i + 6) % 7 } else { i };
+            format!("<span>{}</span>", rules::WEEKDAYS[wd])
+        })
+        .collect();
     let prev = f.month.checked_sub_months(chrono::Months::new(1)).unwrap_or(f.month);
     let next = f.month.checked_add_months(chrono::Months::new(1)).unwrap_or(f.month);
     let cells: String = days
@@ -396,7 +502,11 @@ fn month_grid(s: &Settings, f: &Filter, items: &[Value], today: NaiveDate) -> St
                 time = esc(if v["all_day"].as_bool() == Some(true) { "" } else { v["time"].as_str().unwrap_or("") }),
                 title = esc(v["title"].as_str().unwrap_or("")),
             )).collect();
-            let more = if todays.len() > 3 { format!(r#"<span class="ve-more">+{} more</span>"#, todays.len() - 3) } else { String::new() };
+            let more = if todays.len() > 3 {
+                format!(r#"<span class="ve-more">+{} more</span>"#, todays.len() - 3)
+            } else {
+                String::new()
+            };
             format!(
                 r#"<div class="ve-cell{out}{today}{has}"><span class="ve-dom">{dom}</span>{shown}{more}</div>"#,
                 out = if d.month() != f.month.month() { " is-out" } else { "" },
@@ -434,7 +544,13 @@ fn by_month(items: &[Value]) -> Vec<Value> {
     groups
 }
 
-async fn listing(state: &AppState, headers: HeaderMap, q: HashMap<String, String>, forced_cal: Option<repo::Calendar>, past_view: bool) -> Response {
+async fn listing(
+    state: &AppState,
+    headers: HeaderMap,
+    q: HashMap<String, String>,
+    forced_cal: Option<repo::Calendar>,
+    past_view: bool,
+) -> Response {
     let s = settings(state);
     let path = match (&forced_cal, past_view) {
         (Some(c), _) => format!("{BASE}calendar/{}/", c.slug),
@@ -466,7 +582,10 @@ async fn listing(state: &AppState, headers: HeaderMap, q: HashMap<String, String
         let days = vuuut_core::calendars::month_grid(f.month.year(), f.month.month(), s.week_start);
         let a = days.first().copied().unwrap_or(f.month);
         let b = days.last().copied().unwrap_or(f.month) + Duration::days(1);
-        (rules::local_to_utc(zone, a.and_hms_opt(0, 0, 0).unwrap_or_default()), rules::local_to_utc(zone, b.and_hms_opt(0, 0, 0).unwrap_or_default()))
+        (
+            rules::local_to_utc(zone, a.and_hms_opt(0, 0, 0).unwrap_or_default()),
+            rules::local_to_utc(zone, b.and_hms_opt(0, 0, 0).unwrap_or_default()),
+        )
     } else {
         (now, now + Duration::days(366))
     };
@@ -477,14 +596,27 @@ async fn listing(state: &AppState, headers: HeaderMap, q: HashMap<String, String
     }
     let limit = if f.view == "month" { 1000 } else { 120 };
     let items: Vec<Value> = sessions.iter().take(limit).map(|(e, o)| c.json(&s, zone, e, o)).collect();
-    let featured: Vec<Value> = if past_view { Vec::new() } else { items.iter().filter(|v| v["featured"].as_bool() == Some(true) && v["cancelled"].as_bool() != Some(true)).take(3).cloned().collect() };
+    let featured: Vec<Value> = if past_view {
+        Vec::new()
+    } else {
+        items
+            .iter()
+            .filter(|v| v["featured"].as_bool() == Some(true) && v["cancelled"].as_bool() != Some(true))
+            .take(3)
+            .cloned()
+            .collect()
+    };
     let months = by_month(&items);
     let title = match (&forced_cal, past_view) {
         (Some(cal), _) => cal.name.clone(),
         (None, true) => format!("Past {}", s.title.to_lowercase()),
         _ => s.title.clone(),
     };
-    let intro = match &forced_cal { Some(cal) => cal.description.clone(), None if past_view => String::new(), None => s.intro.clone() };
+    let intro = match &forced_cal {
+        Some(cal) => cal.description.clone(),
+        None if past_view => String::new(),
+        None => s.intro.clone(),
+    };
 
     let templates = theme_templates(state, &["events/index"]).await;
     if !templates.is_empty() {
@@ -495,17 +627,42 @@ async fn listing(state: &AppState, headers: HeaderMap, q: HashMap<String, String
         data.insert("featured".into(), json!(featured));
         data.insert("view".into(), json!(f.view));
         data.insert("past".into(), json!(past_view));
-        data.insert("calendar".into(), forced_cal.as_ref().map(|cal| repo::calendar_json(&s, cal, items.len())).unwrap_or(Value::Null));
+        data.insert(
+            "calendar".into(),
+            forced_cal.as_ref().map(|cal| repo::calendar_json(&s, cal, items.len())).unwrap_or(Value::Null),
+        );
         data.insert("heading".into(), json!(title));
-        data.insert("month_grid".into(), json!(if f.view == "month" { month_grid(&s, &f, &items, today) } else { String::new() }));
+        data.insert(
+            "month_grid".into(),
+            json!(if f.view == "month" { month_grid(&s, &f, &items, today) } else { String::new() }),
+        );
         data.insert("toolbar".into(), json!(toolbar(&f, &c.cals, "", !past_view)));
-        return render_virtual_page_as(state, &headers, &public(&path), &title, &intro, String::new(), None, false, &templates, data, &["events"]).await;
+        return render_virtual_page_as(
+            state,
+            &headers,
+            &public(&path),
+            &title,
+            &intro,
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["events"],
+        )
+        .await;
     }
 
     let body_list = if items.is_empty() {
         format!(
             r#"<div class="ve-empty"><b>{}</b><p>{}</p></div>"#,
-            if past_view { "No past events yet." } else if !f.q.is_empty() || f.calendar.is_some() { "Nothing matches." } else { "Nothing scheduled yet." },
+            if past_view {
+                "No past events yet."
+            } else if !f.q.is_empty() || f.calendar.is_some() {
+                "Nothing matches."
+            } else {
+                "Nothing scheduled yet."
+            },
             if past_view { "" } else { "Subscribe to the calendar to hear about new events as they're added." }
         )
     } else {
@@ -523,7 +680,10 @@ async fn listing(state: &AppState, headers: HeaderMap, q: HashMap<String, String
             r#"<a class="ve-feature tint-{t}" href="{h}">{img}<span class="ve-feature-body"><span class="ve-kicker">Featured · {when}</span><b>{title}</b><span>{sum}</span><span class="ve-btn">View event →</span></span></a>"#,
             t = esc(v["tint"].as_str().unwrap_or("blue")),
             h = esc(v["url"].as_str().unwrap_or("")),
-            img = v["feature_image"].as_str().map(|u| format!(r#"<span class="ve-feature-art"><img src="{}" alt=""></span>"#, esc(u))).unwrap_or_default(),
+            img = v["feature_image"]
+                .as_str()
+                .map(|u| format!(r#"<span class="ve-feature-art"><img src="{}" alt=""></span>"#, esc(u)))
+                .unwrap_or_default(),
             when = esc(v["when"].as_str().unwrap_or("")),
             title = esc(v["title"].as_str().unwrap_or("")),
             sum = esc(v["summary"].as_str().unwrap_or("")),
@@ -533,17 +693,42 @@ async fn listing(state: &AppState, headers: HeaderMap, q: HashMap<String, String
         r#"{assets}<div class="ve"><header class="ve-hero">{crumb}<h1>{title}</h1>{intro}</header>
 {toolbar}{feature}{main}{foot}</div>"#,
         assets = assets(),
-        crumb = if forced_cal.is_some() || past_view { format!(r#"<nav class="ve-crumbs"><a href="{}">← {}</a></nav>"#, link(BASE), esc(&s.title)) } else { String::new() },
+        crumb = if forced_cal.is_some() || past_view {
+            format!(r#"<nav class="ve-crumbs"><a href="{}">← {}</a></nav>"#, link(BASE), esc(&s.title))
+        } else {
+            String::new()
+        },
         title = esc(&title),
         intro = if intro.is_empty() { String::new() } else { format!(r#"<p class="ve-lede">{}</p>"#, esc(&intro)) },
         toolbar = toolbar(&f, &c.cals, &link(&path), !past_view),
         main = if f.view == "month" { month_grid(&s, &f, &items, today) } else { body_list },
-        foot = if s.show_past && !past_view { format!(r#"<p class="ve-past-link"><a href="{}">Past events →</a></p>"#, link("/events/past/")) } else { String::new() },
+        foot = if s.show_past && !past_view {
+            format!(r#"<p class="ve-past-link"><a href="{}">Past events →</a></p>"#, link("/events/past/"))
+        } else {
+            String::new()
+        },
     );
-    render_virtual_page_as(state, &headers, &public(&path), &title, &intro, body, None, false, &[], serde_json::Map::new(), &["events"]).await
+    render_virtual_page_as(
+        state,
+        &headers,
+        &public(&path),
+        &title,
+        &intro,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["events"],
+    )
+    .await
 }
 
-async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn index(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     listing(&state, headers, q, None, false).await
 }
 
@@ -551,8 +736,15 @@ async fn past(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
     listing(&state, headers, q, None, true).await
 }
 
-async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
-    let Some(cal) = repo::calendar_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await.filter(|c| c.public != 0) else {
+async fn calendar_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
+    let Some(cal) =
+        repo::calendar_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await.filter(|c| c.public != 0)
+    else {
         return not_found(&state, &format!("{BASE}calendar/{slug}/"), headers).await;
     };
     listing(&state, headers, q, Some(cal), false).await
@@ -566,7 +758,12 @@ fn host(state: &AppState) -> String {
     state.site_url().split("://").nth(1).unwrap_or("vuuut").split('/').next().unwrap_or("vuuut").to_string()
 }
 
-fn ics_events(state: &AppState, s: &Settings, c: &Catalog, events: &[repo::Event]) -> Vec<vuuut_core::calendars::IcsEvent> {
+fn ics_events(
+    state: &AppState,
+    s: &Settings,
+    c: &Catalog,
+    events: &[repo::Event],
+) -> Vec<vuuut_core::calendars::IcsEvent> {
     let zone = site_tz(state, s);
     let now = Utc::now();
     let site = vuuut_core::url::absolute(&state.site_url(), "");
@@ -576,7 +773,13 @@ fn ics_events(state: &AppState, s: &Settings, c: &Catalog, events: &[repo::Event
         .take(2000)
         .map(|(e, o)| {
             let venue = c.venue(e);
-            let place = venue.map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| if e.mode == "online" { "Online".into() } else { e.location.clone() });
+            let place = venue.map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| {
+                if e.mode == "online" {
+                    "Online".into()
+                } else {
+                    e.location.clone()
+                }
+            });
             let url = format!("{}{}", site.trim_end_matches('/'), link(&format!("/events/{}/", e.slug)));
             vuuut_core::calendars::IcsEvent {
                 uid: format!("{}-{}@{h}", e.id, o.start.timestamp()),
@@ -597,9 +800,15 @@ fn ics_events(state: &AppState, s: &Settings, c: &Catalog, events: &[repo::Event
 }
 
 fn ics_response(body: String, name: &str, download: bool) -> Response {
-    let mut headers = vec![(header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()), (header::CACHE_CONTROL, "public, max-age=900".to_string())];
+    let mut headers = vec![
+        (header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()),
+        (header::CACHE_CONTROL, "public, max-age=900".to_string()),
+    ];
     if download {
-        headers.push((header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}.ics\"", vuuut_core::directory::slugify(name))));
+        headers.push((
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"{}.ics\"", vuuut_core::directory::slugify(name)),
+        ));
     }
     let mut r = body.into_response();
     for (k, v) in headers {
@@ -618,7 +827,11 @@ async fn feed_all(State(state): State<AppState>, headers: HeaderMap) -> Response
     let c = Catalog::load(&state).await;
     let listed = c.listed();
     let site = state.settings.get_str("title").unwrap_or_default();
-    ics_response(vuuut_core::calendars::ics_calendar(&format!("{site} — {}", s.title), &ics_events(&state, &s, &c, &listed)), "events", false)
+    ics_response(
+        vuuut_core::calendars::ics_calendar(&format!("{site} — {}", s.title), &ics_events(&state, &s, &c, &listed)),
+        "events",
+        false,
+    )
 }
 
 async fn feed_calendar(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {
@@ -627,11 +840,20 @@ async fn feed_calendar(State(state): State<AppState>, headers: HeaderMap, Path(s
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
-    let Some(cal) = repo::calendar_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await.filter(|c| c.public != 0) else { return not_found(&state, &path, headers).await };
+    let Some(cal) =
+        repo::calendar_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await.filter(|c| c.public != 0)
+    else {
+        return not_found(&state, &path, headers).await;
+    };
     let c = Catalog::load(&state).await;
-    let listed: Vec<repo::Event> = c.listed().into_iter().filter(|e| e.calendar_id.as_deref() == Some(cal.id.as_str())).collect();
+    let listed: Vec<repo::Event> =
+        c.listed().into_iter().filter(|e| e.calendar_id.as_deref() == Some(cal.id.as_str())).collect();
     let site = state.settings.get_str("title").unwrap_or_default();
-    ics_response(vuuut_core::calendars::ics_calendar(&format!("{site} — {}", cal.name), &ics_events(&state, &s, &c, &listed)), &cal.slug, false)
+    ics_response(
+        vuuut_core::calendars::ics_calendar(&format!("{site} — {}", cal.name), &ics_events(&state, &s, &c, &listed)),
+        &cal.slug,
+        false,
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -644,19 +866,39 @@ async fn venue_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
-    let Some(v) = repo::venue_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await else { return not_found(&state, &path, headers).await };
+    let Some(v) = repo::venue_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await else {
+        return not_found(&state, &path, headers).await;
+    };
     let zone = site_tz(&state, &s);
     let now = Utc::now();
     let c = Catalog::load(&state).await;
-    let here: Vec<repo::Event> = c.listed().into_iter().filter(|e| e.venue_id.as_deref() == Some(v.id.as_str())).collect();
-    let items: Vec<Value> = vuuut_api::events::sessions(&here, zone, now, now + Duration::days(366)).iter().take(60).map(|(e, o)| c.json(&s, zone, e, o)).collect();
+    let here: Vec<repo::Event> =
+        c.listed().into_iter().filter(|e| e.venue_id.as_deref() == Some(v.id.as_str())).collect();
+    let items: Vec<Value> = vuuut_api::events::sessions(&here, zone, now, now + Duration::days(366))
+        .iter()
+        .take(60)
+        .map(|(e, o)| c.json(&s, zone, e, o))
+        .collect();
     let templates = theme_templates(&state, &["events/venue"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("events".into(), events_json(&s, zone, &c.cals));
         data.insert("venue".into(), repo::venue_json(&v));
         data.insert("sessions".into(), json!(items));
-        return render_virtual_page_as(&state, &headers, &public(&path), &v.name, &v.full_address(), String::new(), None, false, &templates, data, &["events"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &v.name,
+            &v.full_address(),
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["events"],
+        )
+        .await;
     }
     let body = format!(
         r#"{assets}<div class="ve"><nav class="ve-crumbs"><a href="{home}">← {t}</a></nav><header class="ve-hero"><h1>{name}</h1><p class="ve-lede">{addr}</p>
@@ -666,14 +908,50 @@ async fn venue_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         t = esc(&s.title),
         name = esc(&v.name),
         addr = esc(&v.full_address()),
-        map = if v.map().is_empty() { String::new() } else { format!(r#"<a class="ve-btn ve-btn-ghost" href="{}" target="_blank" rel="noopener">Map ↗</a>"#, esc(&v.map())) },
-        site = if v.website.is_empty() { String::new() } else { format!(r#"<a class="ve-btn ve-btn-ghost" href="{}" target="_blank" rel="noopener">Website ↗</a>"#, esc(&v.website)) },
-        notes = if v.notes.trim().is_empty() { String::new() } else { format!(r#"<div class="ve-prose">{}</div>"#, vuuut_core::directory::paragraphs(&v.notes)) },
+        map = if v.map().is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<a class="ve-btn ve-btn-ghost" href="{}" target="_blank" rel="noopener">Map ↗</a>"#,
+                esc(&v.map())
+            )
+        },
+        site = if v.website.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<a class="ve-btn ve-btn-ghost" href="{}" target="_blank" rel="noopener">Website ↗</a>"#,
+                esc(&v.website)
+            )
+        },
+        notes = if v.notes.trim().is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="ve-prose">{}</div>"#, vuuut_core::directory::paragraphs(&v.notes))
+        },
         // Tools → Maps draws the venue when it has been placed.
-        pin = v.coords().map(|(lat, lng)| vuuut_core::maps::point_placeholder(lat, lng, 16, &v.name)).unwrap_or_default(),
-        cards = if items.is_empty() { r#"<div class="ve-empty"><b>Nothing scheduled here right now.</b></div>"#.to_string() } else { items.iter().map(|x| session_card(x, false)).collect() },
+        pin =
+            v.coords().map(|(lat, lng)| vuuut_core::maps::point_placeholder(lat, lng, 16, &v.name)).unwrap_or_default(),
+        cards = if items.is_empty() {
+            r#"<div class="ve-empty"><b>Nothing scheduled here right now.</b></div>"#.to_string()
+        } else {
+            items.iter().map(|x| session_card(x, false)).collect()
+        },
     );
-    render_virtual_page_as(&state, &headers, &public(&path), &v.name, &v.full_address(), body, None, false, &[], serde_json::Map::new(), &["events"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        &v.name,
+        &v.full_address(),
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["events"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -684,23 +962,41 @@ async fn venue_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
 /// else the next one to come, else the last one.
 fn pick_session(e: &repo::Event, zone: chrono_tz::Tz, at: Option<&String>) -> Option<rules::Occurrence> {
     let now = Utc::now();
-    if let Some(o) = at.and_then(|a| a.parse::<i64>().ok()).and_then(|a| DateTime::<Utc>::from_timestamp(a, 0)).and_then(|t| e.session_at(zone, t)) {
+    if let Some(o) = at
+        .and_then(|a| a.parse::<i64>().ok())
+        .and_then(|a| DateTime::<Utc>::from_timestamp(a, 0))
+        .and_then(|t| e.session_at(zone, t))
+    {
         return Some(o);
     }
-    e.next_session(zone, now).or_else(|| e.sessions(zone, now - Duration::days(rules::HORIZON_DAYS), now).into_iter().last()).or_else(|| e.session_at(zone, e.start()))
+    e.next_session(zone, now)
+        .or_else(|| e.sessions(zone, now - Duration::days(rules::HORIZON_DAYS), now).into_iter().last())
+        .or_else(|| e.session_at(zone, e.start()))
 }
 
 /// The sign-up form, or the reason there is none. `form` holds what the
 /// visitor typed when the page is shown again after a refusal.
 #[allow(clippy::too_many_arguments)]
-async fn register_form(state: &AppState, headers: &HeaderMap, s: &Settings, e: &repo::Event, o: &rules::Occurrence, tickets: &[repo::Ticket], taken: &repo::Taken, form: &HashMap<String, String>) -> String {
+async fn register_form(
+    state: &AppState,
+    headers: &HeaderMap,
+    s: &Settings,
+    e: &repo::Event,
+    o: &rules::Occurrence,
+    tickets: &[repo::Ticket],
+    taken: &repo::Taken,
+    form: &HashMap<String, String>,
+) -> String {
     let now = Utc::now();
     let reg = e.registration();
     if reg == rules::Registration::None {
         return String::new();
     }
     if reg == rules::Registration::External {
-        return format!(r#"<div class="ve-register" id="register"><a class="ve-btn ve-btn-wide" href="{}" target="_blank" rel="noopener">Get tickets ↗</a><p class="ve-note">Sign-up is handled on another site.</p></div>"#, esc(&e.external_url));
+        return format!(
+            r#"<div class="ve-register" id="register"><a class="ve-btn ve-btn-wide" href="{}" target="_blank" rel="noopener">Get tickets ↗</a><p class="ve-note">Sign-up is handled on another site.</p></div>"#,
+            esc(&e.external_url)
+        );
     }
     if let Some(why) = rules::closed_reason(e.status(), reg, o.start, e.opens(), e.closes(), now) {
         return format!(r#"<div class="ve-register ve-closed" id="register"><p><b>{}</b></p></div>"#, esc(&why));
@@ -717,8 +1013,16 @@ async fn register_form(state: &AppState, headers: &HeaderMap, s: &Settings, e: &
     }
     let val = |k: &str| esc(form.get(k).map(String::as_str).unwrap_or(""));
     let member = vuuut_api::members::current_member(state, headers).await;
-    let name_v = if form.contains_key("name") { val("name") } else { esc(member.as_ref().and_then(|m| m.name.clone()).as_deref().unwrap_or("")) };
-    let email_v = if form.contains_key("email") { val("email") } else { esc(member.as_ref().map(|m| m.email.as_str()).unwrap_or("")) };
+    let name_v = if form.contains_key("name") {
+        val("name")
+    } else {
+        esc(member.as_ref().and_then(|m| m.name.clone()).as_deref().unwrap_or(""))
+    };
+    let email_v = if form.contains_key("email") {
+        val("email")
+    } else {
+        esc(member.as_ref().map(|m| m.email.as_str()).unwrap_or(""))
+    };
     let max = e.max_per_order.clamp(1, 50);
     let choose = if reg == rules::Registration::Tickets {
         let rows: String = tickets
@@ -752,12 +1056,29 @@ async fn register_form(state: &AppState, headers: &HeaderMap, s: &Settings, e: &
                 )
             })
             .collect();
-        format!(r#"<div class="ve-tickets">{rows}</div><p class="ve-total" data-total data-currency="{}" hidden>Total <b></b></p>"#, esc(&s.currency))
+        format!(
+            r#"<div class="ve-tickets">{rows}</div><p class="ve-total" data-total data-currency="{}" hidden>Total <b></b></p>"#,
+            esc(&s.currency)
+        )
     } else {
         let cap = if full { max } else { left.map(|l| l.min(max)).unwrap_or(max) };
         if cap > 1 {
-            let opts: String = (1..=cap).map(|n| format!(r#"<option value="{n}"{s}>{n} {w}</option>"#, s = if form.get("quantity").and_then(|v| v.parse::<i64>().ok()) == Some(n) { " selected" } else { "" }, w = if n == 1 { "person" } else { "people" })).collect();
-            format!(r#"<label class="ve-field"><span>How many places?</span><select name="quantity">{opts}</select></label>"#)
+            let opts: String = (1..=cap)
+                .map(|n| {
+                    format!(
+                        r#"<option value="{n}"{s}>{n} {w}</option>"#,
+                        s = if form.get("quantity").and_then(|v| v.parse::<i64>().ok()) == Some(n) {
+                            " selected"
+                        } else {
+                            ""
+                        },
+                        w = if n == 1 { "person" } else { "people" }
+                    )
+                })
+                .collect();
+            format!(
+                r#"<label class="ve-field"><span>How many places?</span><select name="quantity">{opts}</select></label>"#
+            )
         } else {
             r#"<input type="hidden" name="quantity" value="1">"#.to_string()
         }
@@ -777,8 +1098,13 @@ async fn register_form(state: &AppState, headers: &HeaderMap, s: &Settings, e: &
             format!(r#"<label class="ve-field"><span>{}{}</span>{input}</label>"#, esc(&q.label), if q.required { " *" } else { "" })
         })
         .collect();
-    let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-    let action = format!("{}{}", link(&format!("/events/{}/", e.slug)), if e.is_series() { format!("?at={}", o.start.timestamp()) } else { String::new() });
+    let started =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    let action = format!(
+        "{}{}",
+        link(&format!("/events/{}/", e.slug)),
+        if e.is_series() { format!("?at={}", o.start.timestamp()) } else { String::new() }
+    );
     format!(
         r#"<form class="ve-register" id="register" method="post" action="{action}" data-register>
 <h2>{head}</h2>{waitnote}{choose}
@@ -788,19 +1114,57 @@ async fn register_form(state: &AppState, headers: &HeaderMap, s: &Settings, e: &
 <input type="hidden" name="at" value="{at}"><input type="hidden" name="t" value="{started}">
 <label class="ve-hp" aria-hidden="true">Leave this empty<input name="website_url" tabindex="-1" autocomplete="off"></label>
 {terms}<button class="ve-btn ve-btn-wide" type="submit">{cta}</button></form>"#,
-        head = if full { "Join the waitlist" } else if reg == rules::Registration::Tickets { "Tickets" } else { "Register" },
-        waitnote = if full { r#"<p class="ve-note">This session is full. Leave your details and we'll email you if a place opens up.</p>"# } else { "" },
-        phone = format!(r#"<label class="ve-field"><span>Phone{}</span><input name="phone" type="tel" value="{}" maxlength="40" autocomplete="tel"{}></label>"#, if s.require_phone { " *" } else { "" }, val("phone"), if s.require_phone { " required" } else { "" }),
+        head = if full {
+            "Join the waitlist"
+        } else if reg == rules::Registration::Tickets {
+            "Tickets"
+        } else {
+            "Register"
+        },
+        waitnote = if full {
+            r#"<p class="ve-note">This session is full. Leave your details and we'll email you if a place opens up.</p>"#
+        } else {
+            ""
+        },
+        phone = format!(
+            r#"<label class="ve-field"><span>Phone{}</span><input name="phone" type="tel" value="{}" maxlength="40" autocomplete="tel"{}></label>"#,
+            if s.require_phone { " *" } else { "" },
+            val("phone"),
+            if s.require_phone { " required" } else { "" }
+        ),
         at = o.start.timestamp(),
-        terms = if s.terms.is_empty() { String::new() } else { format!(r#"<p class="ve-terms">{}</p>"#, esc(&s.terms)) },
-        cta = if full { "Join the waitlist" } else if reg == rules::Registration::Tickets { "Get tickets" } else { "Register" },
+        terms =
+            if s.terms.is_empty() { String::new() } else { format!(r#"<p class="ve-terms">{}</p>"#, esc(&s.terms)) },
+        cta = if full {
+            "Join the waitlist"
+        } else if reg == rules::Registration::Tickets {
+            "Get tickets"
+        } else {
+            "Register"
+        },
     )
 }
 
 /// The schema.org Event description search engines read.
-fn json_ld(state: &AppState, e: &repo::Event, o: &rules::Occurrence, venue: Option<&repo::Venue>, tickets: &[repo::Ticket], s: &Settings, url: &str) -> String {
-    let mode = match e.mode() { rules::Mode::InPerson => "OfflineEventAttendanceMode", rules::Mode::Online => "OnlineEventAttendanceMode", rules::Mode::Hybrid => "MixedEventAttendanceMode" };
-    let status = match e.status() { rules::Status::Cancelled => "EventCancelled", rules::Status::Postponed => "EventPostponed", _ => "EventScheduled" };
+fn json_ld(
+    state: &AppState,
+    e: &repo::Event,
+    o: &rules::Occurrence,
+    venue: Option<&repo::Venue>,
+    tickets: &[repo::Ticket],
+    s: &Settings,
+    url: &str,
+) -> String {
+    let mode = match e.mode() {
+        rules::Mode::InPerson => "OfflineEventAttendanceMode",
+        rules::Mode::Online => "OnlineEventAttendanceMode",
+        rules::Mode::Hybrid => "MixedEventAttendanceMode",
+    };
+    let status = match e.status() {
+        rules::Status::Cancelled => "EventCancelled",
+        rules::Status::Postponed => "EventPostponed",
+        _ => "EventScheduled",
+    };
     let mut loc: Vec<Value> = Vec::new();
     if e.mode != "online" {
         loc.push(json!({ "@type": "Place", "name": venue.map(|v| v.name.clone()).unwrap_or_else(|| e.location.clone()), "address": venue.map(|v| v.full_address()).unwrap_or_else(|| e.location.clone()) }));
@@ -830,10 +1194,21 @@ fn json_ld(state: &AppState, e: &repo::Event, o: &rules::Occurrence, venue: Opti
     }
     // `<`, `>` and `&` as JSON escapes: nothing a title holds can close the
     // element or start a nested one, and the JSON still means the same.
-    format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026"))
+    format!(
+        r#"<script type="application/ld+json">{}</script>"#,
+        v.to_string().replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026")
+    )
 }
 
-async fn render_event(state: &AppState, headers: HeaderMap, s: &Settings, e: &repo::Event, q: &HashMap<String, String>, error: Option<&str>, form: &HashMap<String, String>) -> Response {
+async fn render_event(
+    state: &AppState,
+    headers: HeaderMap,
+    s: &Settings,
+    e: &repo::Event,
+    q: &HashMap<String, String>,
+    error: Option<&str>,
+    form: &HashMap<String, String>,
+) -> Response {
     let zone = site_tz(state, s);
     let path = format!("{BASE}{}/", e.slug);
     let Some(o) = pick_session(e, zone, q.get("at")) else { return not_found(state, &path, headers).await };
@@ -844,15 +1219,30 @@ async fn render_event(state: &AppState, headers: HeaderMap, s: &Settings, e: &re
     let mut ej = repo::event_json(s, zone, e, &o, c.cal(e), c.venue(e), &tickets, taken.total, Utc::now());
     let venue = c.venue(e);
     let now = Utc::now();
-    let upcoming: Vec<rules::Occurrence> = if e.is_series() { e.sessions(zone, now, now + Duration::days(rules::HORIZON_DAYS)).into_iter().take(12).collect() } else { Vec::new() };
+    let upcoming: Vec<rules::Occurrence> = if e.is_series() {
+        e.sessions(zone, now, now + Duration::days(rules::HORIZON_DAYS)).into_iter().take(12).collect()
+    } else {
+        Vec::new()
+    };
     let base_url = link(&format!("/events/{}/", e.slug));
     let session_links: Vec<Value> = upcoming
         .iter()
         .map(|x| json!({ "when": rules::when_label(x.start, x.end, e.all_day != 0, tz), "url": format!("{base_url}?at={}", x.start.timestamp()), "current": x.start == o.start, "places_left": rules::places_left(e.capacity, c.taken(e, x)) }))
         .collect();
-    let abs = vuuut_core::url::absolute(&state.site_url(), &format!("{base_url}{}", if e.is_series() { format!("?at={}", o.start.timestamp()) } else { String::new() }));
+    let abs = vuuut_core::url::absolute(
+        &state.site_url(),
+        &format!("{base_url}{}", if e.is_series() { format!("?at={}", o.start.timestamp()) } else { String::new() }),
+    );
     let place = venue.map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| e.location.clone());
-    let gcal = vuuut_core::calendars::google_calendar_url(o.start, o.end, e.all_day != 0, tz, &e.title, &format!("{}\n\n{abs}", e.summary), &place);
+    let gcal = vuuut_core::calendars::google_calendar_url(
+        o.start,
+        o.end,
+        e.all_day != 0,
+        tz,
+        &e.title,
+        &format!("{}\n\n{abs}", e.summary),
+        &place,
+    );
     let outlook = vuuut_core::calendars::outlook_calendar_url(o.start, o.end, e.all_day != 0, &e.title, &abs, &place);
     let form_html = register_form(state, &headers, s, e, &o, &tickets, &taken, form).await;
     ej["description_html"] = json!(e.description_markup());
@@ -873,12 +1263,30 @@ async fn render_event(state: &AppState, headers: HeaderMap, s: &Settings, e: &re
         data.insert("error".into(), error.map(|m| json!(m)).unwrap_or(Value::Null));
         let title = if e.seo_title.is_empty() { e.title.clone() } else { e.seo_title.clone() };
         let desc = if e.seo_description.is_empty() { e.summary.clone() } else { e.seo_description.clone() };
-        return render_virtual_page_as(state, &headers, &public(&path), &title, &desc, String::new(), (!e.image.is_empty()).then(|| e.image.clone()), false, &templates, data, &["events"]).await;
+        return render_virtual_page_as(
+            state,
+            &headers,
+            &public(&path),
+            &title,
+            &desc,
+            String::new(),
+            (!e.image.is_empty()).then(|| e.image.clone()),
+            false,
+            &templates,
+            data,
+            &["events"],
+        )
+        .await;
     }
 
     let banner = match e.status() {
-        rules::Status::Cancelled => format!(r#"<p class="ve-alert">This event has been cancelled.{}</p>"#, if e.cancel_reason.is_empty() { String::new() } else { format!(" {}", esc(&e.cancel_reason)) }),
-        rules::Status::Postponed => r#"<p class="ve-alert">This event is postponed. New dates will be announced.</p>"#.to_string(),
+        rules::Status::Cancelled => format!(
+            r#"<p class="ve-alert">This event has been cancelled.{}</p>"#,
+            if e.cancel_reason.is_empty() { String::new() } else { format!(" {}", esc(&e.cancel_reason)) }
+        ),
+        rules::Status::Postponed => {
+            r#"<p class="ve-alert">This event is postponed. New dates will be announced.</p>"#.to_string()
+        }
         _ if o.end < now => r#"<p class="ve-alert ve-alert-soft">This event has taken place.</p>"#.to_string(),
         _ => String::new(),
     };
@@ -905,13 +1313,20 @@ async fn render_event(state: &AppState, headers: HeaderMap, s: &Settings, e: &re
     let sessions_html = if upcoming.len() > 1 {
         format!(
             r#"<div class="ve-sessions"><h3>Choose a date</h3><div class="ve-session-list">{}</div></div>"#,
-            upcoming.iter().map(|x| format!(
-                r#"<a class="ve-session{on}" href="{u}#register">{w}{left}</a>"#,
-                on = if x.start == o.start { " on" } else { "" },
-                u = format!("{base_url}?at={}", x.start.timestamp()),
-                w = esc(&rules::when_label(x.start, x.end, e.all_day != 0, tz)),
-                left = match rules::places_left(e.capacity, c.taken(e, x)) { Some(0) => r#" <small>Full</small>"#.to_string(), Some(n) if n <= 10 => format!(" <small>{n} left</small>"), _ => String::new() },
-            )).collect::<String>()
+            upcoming
+                .iter()
+                .map(|x| format!(
+                    r#"<a class="ve-session{on}" href="{u}#register">{w}{left}</a>"#,
+                    on = if x.start == o.start { " on" } else { "" },
+                    u = format!("{base_url}?at={}", x.start.timestamp()),
+                    w = esc(&rules::when_label(x.start, x.end, e.all_day != 0, tz)),
+                    left = match rules::places_left(e.capacity, c.taken(e, x)) {
+                        Some(0) => r#" <small>Full</small>"#.to_string(),
+                        Some(n) if n <= 10 => format!(" <small>{n} left</small>"),
+                        _ => String::new(),
+                    },
+                ))
+                .collect::<String>()
         )
     } else {
         String::new()
@@ -929,25 +1344,73 @@ async fn render_event(state: &AppState, headers: HeaderMap, s: &Settings, e: &re
         tint = esc(ej["tint"].as_str().unwrap_or("blue")),
         home = link(BASE),
         t = esc(&s.title),
-        cal = c.cal(e).filter(|x| x.public != 0).map(|x| format!(r#" <span>·</span> <a href="{}">{}</a>"#, link(&format!("/events/calendar/{}/", x.slug)), esc(&x.name))).unwrap_or_default(),
-        art = if e.image.is_empty() { String::new() } else { format!(r#"<figure class="ve-hero-art"><img src="{}" alt=""></figure>"#, esc(&e.image)) },
+        cal = c
+            .cal(e)
+            .filter(|x| x.public != 0)
+            .map(|x| format!(
+                r#" <span>·</span> <a href="{}">{}</a>"#,
+                link(&format!("/events/calendar/{}/", x.slug)),
+                esc(&x.name)
+            ))
+            .unwrap_or_default(),
+        art = if e.image.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<figure class="ve-hero-art"><img src="{}" alt=""></figure>"#, esc(&e.image))
+        },
         day = esc(ej["day"].as_str().unwrap_or("")),
         mon = esc(ej["month"].as_str().unwrap_or("")),
         title = esc(&e.title),
-        sum = if e.summary.is_empty() { String::new() } else { format!(r#"<p class="ve-lede">{}</p>"#, esc(&e.summary)) },
+        sum =
+            if e.summary.is_empty() { String::new() } else { format!(r#"<p class="ve-lede">{}</p>"#, esc(&e.summary)) },
         when = esc(&rules::when_label(o.start, o.end, e.all_day != 0, tz)),
         tzn = esc(&format!("Times in {}", tz.name().replace('_', " "))),
-        repeats = e.recurrence().map(|r| format!(" · {}", esc(&r.describe(e.start().with_timezone(&tz).date_naive())))).unwrap_or_default(),
+        repeats = e
+            .recurrence()
+            .map(|r| format!(" · {}", esc(&r.describe(e.start().with_timezone(&tz).date_naive()))))
+            .unwrap_or_default(),
         ics = esc(ej["ics_url"].as_str().unwrap_or("")),
         gcal = esc(&gcal),
         outlook = esc(&outlook),
-        org = if e.organizer_name.is_empty() { String::new() } else { format!(r#"<div class="ve-fact"><span class="ve-fact-ic">☺</span><div><span>Hosted by</span><b>{}</b></div></div>"#, esc(&e.organizer_name)) },
-        going = if s.show_attendees && taken.total > 0 { format!(r#"<div class="ve-fact"><span class="ve-fact-ic">✓</span><div><b>{} going</b>{}</div></div>"#, taken.total, match rules::places_left(e.capacity, taken.total) { Some(0) => " <span>Full</span>".to_string(), Some(n) => format!("<span>{n} place{} left</span>", if n == 1 { "" } else { "s" }), None => String::new() }) } else { String::new() },
+        org = if e.organizer_name.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="ve-fact"><span class="ve-fact-ic">☺</span><div><span>Hosted by</span><b>{}</b></div></div>"#,
+                esc(&e.organizer_name)
+            )
+        },
+        going = if s.show_attendees && taken.total > 0 {
+            format!(
+                r#"<div class="ve-fact"><span class="ve-fact-ic">✓</span><div><b>{} going</b>{}</div></div>"#,
+                taken.total,
+                match rules::places_left(e.capacity, taken.total) {
+                    Some(0) => " <span>Full</span>".to_string(),
+                    Some(n) => format!("<span>{n} place{} left</span>", if n == 1 { "" } else { "s" }),
+                    None => String::new(),
+                }
+            )
+        } else {
+            String::new()
+        },
         desc = e.description_markup(),
     );
     let title = if e.seo_title.is_empty() { e.title.clone() } else { e.seo_title.clone() };
     let desc = if e.seo_description.is_empty() { e.summary.clone() } else { e.seo_description.clone() };
-    render_virtual_page_as(state, &headers, &public(&path), &title, &desc, body, (!e.image.is_empty()).then(|| e.image.clone()), false, &[], serde_json::Map::new(), &["events"]).await
+    render_virtual_page_as(
+        state,
+        &headers,
+        &public(&path),
+        &title,
+        &desc,
+        body,
+        (!e.image.is_empty()).then(|| e.image.clone()),
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["events"],
+    )
+    .await
 }
 
 async fn viewable(state: &AppState, slug: &str) -> Option<(Settings, repo::Event)> {
@@ -965,15 +1428,32 @@ async fn viewable(state: &AppState, slug: &str) -> Option<(Settings, repo::Event
     Some((s, e))
 }
 
-async fn event_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
-    let Some((s, e)) = viewable(&state, &slug).await else { return not_found(&state, &format!("{BASE}{slug}/"), headers).await };
+async fn event_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
+    let Some((s, e)) = viewable(&state, &slug).await else {
+        return not_found(&state, &format!("{BASE}{slug}/"), headers).await;
+    };
     render_event(&state, headers, &s, &e, &q, None, &HashMap::new()).await
 }
 
-const PER_IP: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 10, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
+const PER_IP: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 10, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 
-async fn register(State(state): State<AppState>, vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>, Form(form): Form<HashMap<String, String>>) -> Response {
-    let Some((s, e)) = viewable(&state, &slug).await else { return not_found(&state, &format!("{BASE}{slug}/"), headers).await };
+async fn register(
+    State(state): State<AppState>,
+    vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
+    let Some((s, e)) = viewable(&state, &slug).await else {
+        return not_found(&state, &format!("{BASE}{slug}/"), headers).await;
+    };
     if !same_origin(&state, &headers) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
@@ -984,44 +1464,88 @@ async fn register(State(state): State<AppState>, vuuut_api::brute::ClientAddr(pe
     // A bot that fills the decoy, or a form sent in under two seconds, is
     // shown the page again with nothing saved.
     let started = form.get("t").and_then(|t| t.parse::<i64>().ok()).unwrap_or(0);
-    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    let now_ms =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
     if form.get("website_url").is_some_and(|v| !v.is_empty()) || now_ms - started < 2000 {
         return render_event(&state, headers, &s, &e, &q, Some("Please try again."), &form).await;
     }
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     if vuuut_api::brute::check(&state.db, &format!("events:{ip}"), &PER_IP).await.is_err() {
-        return render_event(&state, headers, &s, &e, &q, Some("Too many sign-ups from here. Please wait a little."), &form).await;
+        return render_event(
+            &state,
+            headers,
+            &s,
+            &e,
+            &q,
+            Some("Too many sign-ups from here. Please wait a little."),
+            &form,
+        )
+        .await;
     }
     let member = vuuut_api::members::current_member(&state, &headers).await;
     if e.visibility == "members" && member.is_none() {
         return render_event(&state, headers, &s, &e, &q, Some("Please sign in as a member to register."), &form).await;
     }
     let zone = site_tz(&state, &s);
-    let Some(at) = form.get("at").and_then(|a| a.parse::<i64>().ok()).and_then(|a| DateTime::<Utc>::from_timestamp(a, 0)).filter(|t| e.session_at(zone, *t).is_some()) else {
+    let Some(at) = form
+        .get("at")
+        .and_then(|a| a.parse::<i64>().ok())
+        .and_then(|a| DateTime::<Utc>::from_timestamp(a, 0))
+        .filter(|t| e.session_at(zone, *t).is_some())
+    else {
         return render_event(&state, headers, &s, &e, &q, Some("Please choose a date."), &form).await;
     };
-    let ticket_ids: Vec<String> = if e.registration == "tickets" { repo::tickets(&state.db, &e.id).await.into_iter().map(|t| t.id).collect() } else { Vec::new() };
-    let input = match rules::RegistrationInput::from_form(&form, &e.questions(), &ticket_ids, s.require_phone, e.max_per_order) {
-        Ok(i) => i,
-        Err(m) => return render_event(&state, headers, &s, &e, &q, Some(&m), &form).await,
+    let ticket_ids: Vec<String> = if e.registration == "tickets" {
+        repo::tickets(&state.db, &e.id).await.into_iter().map(|t| t.id).collect()
+    } else {
+        Vec::new()
     };
-    match vuuut_api::events::register(&state, &e, at, &input, member.as_ref().map(|m| m.id.as_str()), "site", false).await {
-        Ok(vuuut_api::events::Registered::Done(r)) => Redirect::to(&format!("{}?new=1", link(&format!("{BASE}r/{}/", r.token)))).into_response(),
+    let input =
+        match rules::RegistrationInput::from_form(&form, &e.questions(), &ticket_ids, s.require_phone, e.max_per_order)
+        {
+            Ok(i) => i,
+            Err(m) => return render_event(&state, headers, &s, &e, &q, Some(&m), &form).await,
+        };
+    match vuuut_api::events::register(&state, &e, at, &input, member.as_ref().map(|m| m.id.as_str()), "site", false)
+        .await
+    {
+        Ok(vuuut_api::events::Registered::Done(r)) => {
+            Redirect::to(&format!("{}?new=1", link(&format!("{BASE}r/{}/", r.token)))).into_response()
+        }
         Ok(vuuut_api::events::Registered::Pay(_, url)) => Redirect::to(&url).into_response(),
         Err(m) => render_event(&state, headers, &s, &e, &q, Some(&m), &form).await,
     }
 }
 
-async fn event_ics(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
-    let Some((s, e)) = viewable(&state, &slug).await else { return not_found(&state, &format!("{BASE}{slug}/event.ics"), headers).await };
+async fn event_ics(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
+    let Some((s, e)) = viewable(&state, &slug).await else {
+        return not_found(&state, &format!("{BASE}{slug}/event.ics"), headers).await;
+    };
     let zone = site_tz(&state, &s);
-    let Some(o) = pick_session(&e, zone, q.get("at")) else { return not_found(&state, &format!("{BASE}{slug}/event.ics"), headers).await };
+    let Some(o) = pick_session(&e, zone, q.get("at")) else {
+        return not_found(&state, &format!("{BASE}{slug}/event.ics"), headers).await;
+    };
     let c = Catalog::load(&state).await;
     let mut ev = ics_events(&state, &s, &c, std::slice::from_ref(&e));
     ev.retain(|x| x.start == Some(o.start));
     if ev.is_empty() {
         let venue = c.venue(&e);
-        ev.push(vuuut_core::calendars::IcsEvent { uid: format!("{}-{}@{}", e.id, o.start.timestamp(), host(&state)), start: Some(o.start), end: Some(o.end), all_day: e.all_day != 0, tz: Some(e.tz(zone)), summary: e.title.clone(), description: e.summary.clone(), location: venue.map(|v| v.full_address()).unwrap_or_else(|| e.location.clone()), ..Default::default() });
+        ev.push(vuuut_core::calendars::IcsEvent {
+            uid: format!("{}-{}@{}", e.id, o.start.timestamp(), host(&state)),
+            start: Some(o.start),
+            end: Some(o.end),
+            all_day: e.all_day != 0,
+            tz: Some(e.tz(zone)),
+            summary: e.title.clone(),
+            description: e.summary.clone(),
+            location: venue.map(|v| v.full_address()).unwrap_or_else(|| e.location.clone()),
+            ..Default::default()
+        });
     }
     ics_response(vuuut_core::calendars::ics_calendar(&e.title, &ev), &e.slug, true)
 }
@@ -1041,35 +1565,62 @@ async fn by_token(state: &AppState, token: &str) -> Option<(Settings, repo::Regi
 }
 
 fn can_cancel(s: &Settings, r: &repo::Registration) -> bool {
-    matches!(r.status.as_str(), "confirmed" | "pending" | "waitlisted" | "awaiting_payment") && r.at() - Duration::hours(s.cancel_hours) > Utc::now()
+    matches!(r.status.as_str(), "confirmed" | "pending" | "waitlisted" | "awaiting_payment")
+        && r.at() - Duration::hours(s.cancel_hours) > Utc::now()
 }
 
-async fn registration_page(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn registration_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}r/{token}/");
     let Some((s, r, e)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     let zone = site_tz(&state, &s);
     let tz = e.tz(zone);
     let start = r.at();
     let end = start + e.length();
-    let venue = match &e.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
-    let place = venue.as_ref().map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| e.location.clone());
+    let venue = match &e.venue_id {
+        Some(v) => repo::find_venue(&state.db, v).await,
+        None => None,
+    };
+    let place =
+        venue.as_ref().map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| e.location.clone());
     let page_abs = vuuut_api::events::attendee_url(&state, &s, &r);
-    let gcal = vuuut_core::calendars::google_calendar_url(start, end, e.all_day != 0, tz, &e.title, &format!("Reference {}\n{page_abs}", r.r#ref), &place);
+    let gcal = vuuut_core::calendars::google_calendar_url(
+        start,
+        end,
+        e.all_day != 0,
+        tz,
+        &e.title,
+        &format!("Reference {}\n{page_abs}", r.r#ref),
+        &place,
+    );
     let fresh = q.contains_key("new") || q.contains_key("paid");
     let (head, lede) = match (r.status.as_str(), e.status.as_str()) {
         (_, "cancelled") if r.status != "cancelled" => ("Event cancelled", "Sorry — this event has been cancelled."),
         ("confirmed", _) if fresh => ("You're going!", "A confirmation is on its way to your inbox."),
         ("confirmed", _) => ("You're going", "Everything you need, in one place."),
         ("pending", _) => ("Request received", "The organiser will confirm your place shortly and email you."),
-        ("waitlisted", _) => ("You're on the waitlist", "The event is full. If a place opens up, we'll email you straight away."),
-        ("awaiting_payment", _) => ("Payment not finished", "Your places are held for a few minutes. Complete the payment to confirm them."),
+        ("waitlisted", _) => {
+            ("You're on the waitlist", "The event is full. If a place opens up, we'll email you straight away.")
+        }
+        ("awaiting_payment", _) => {
+            ("Payment not finished", "Your places are held for a few minutes. Complete the payment to confirm them.")
+        }
         ("cancelled", _) => ("Registration cancelled", "This registration is cancelled."),
         _ => ("Your registration", ""),
     };
     let cancellable = can_cancel(&s, &r) && e.status != "cancelled";
     let stripe = vuuut_api::ecom::stripe(&state).is_some();
-    let can_pay = stripe && r.price_cents > 0 && r.payment_status == "unpaid" && matches!(r.status.as_str(), "confirmed" | "pending" | "awaiting_payment") && start > Utc::now();
-    let online = (e.mode != "in_person" && r.status == "confirmed" && !e.online_url.is_empty()).then(|| e.online_url.clone());
+    let can_pay = stripe
+        && r.price_cents > 0
+        && r.payment_status == "unpaid"
+        && matches!(r.status.as_str(), "confirmed" | "pending" | "awaiting_payment")
+        && start > Utc::now();
+    let online =
+        (e.mode != "in_person" && r.status == "confirmed" && !e.online_url.is_empty()).then(|| e.online_url.clone());
     let local = start.with_timezone(&tz);
     let rj = json!({
         "ref": r.r#ref, "status": r.status, "status_label": rules::RegStatus::from_key(&r.status).label(),
@@ -1086,12 +1637,26 @@ async fn registration_page(State(state): State<AppState>, headers: HeaderMap, Pa
         "can_cancel": cancellable, "cancel_hours": s.cancel_hours, "events_url": link(BASE),
     });
     let cancel_form = if cancellable {
-        format!(r#"<form method="post" action="{}" class="ve-cancel" data-confirm-cancel><button class="ve-btn ve-btn-ghost" type="submit">Cancel my registration</button></form>"#, link(&format!("{BASE}r/{}/cancel/", r.token)))
+        format!(
+            r#"<form method="post" action="{}" class="ve-cancel" data-confirm-cancel><button class="ve-btn ve-btn-ghost" type="submit">Cancel my registration</button></form>"#,
+            link(&format!("{BASE}r/{}/cancel/", r.token))
+        )
     } else {
         String::new()
     };
-    let pay_form = if can_pay { format!(r#"<form method="post" action="{}"><button class="ve-btn" type="submit">Pay {} now</button></form>"#, link(&format!("{BASE}r/{}/pay/", r.token)), esc(&rules::format_price(r.price_cents, &s.currency))) } else { String::new() };
-    let flash = q.get("ok").or_else(|| q.get("error")).map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
+    let pay_form = if can_pay {
+        format!(
+            r#"<form method="post" action="{}"><button class="ve-btn" type="submit">Pay {} now</button></form>"#,
+            link(&format!("{BASE}r/{}/pay/", r.token)),
+            esc(&rules::format_price(r.price_cents, &s.currency))
+        )
+    } else {
+        String::new()
+    };
+    let flash = q
+        .get("ok")
+        .or_else(|| q.get("error"))
+        .map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
     let templates = theme_templates(&state, &["events/registration"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
@@ -1099,7 +1664,20 @@ async fn registration_page(State(state): State<AppState>, headers: HeaderMap, Pa
         data.insert("registration".into(), rj);
         data.insert("forms".into(), json!({ "cancel": cancel_form, "pay": pay_form }));
         data.insert("flash".into(), flash.map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(Value::Null));
-        return render_virtual_page_as(&state, &headers, &public(&path), head, "", String::new(), None, false, &templates, data, &["events"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            head,
+            "",
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["events"],
+        )
+        .await;
     }
     let body = format!(
         r#"{assets}<div class="ve ve-reg{celebrate}">{flash}<header class="ve-done"><span class="ve-done-ic">{ic}</span><h1>{head}</h1><p class="ve-lede">{lede}</p></header>
@@ -1110,10 +1688,25 @@ async fn registration_page(State(state): State<AppState>, headers: HeaderMap, Pa
 <p class="ve-note">{policy}</p></div>"#,
         assets = assets(),
         celebrate = if fresh && r.status == "confirmed" { " ve-new" } else { "" },
-        flash = flash.as_ref().map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "ve-error" } else { "ve-ok" }, esc(m))).unwrap_or_default(),
-        ic = match r.status.as_str() { "cancelled" => "✕", "waitlisted" | "pending" | "awaiting_payment" => "…", _ => "✓" },
+        flash = flash
+            .as_ref()
+            .map(|(e, m)| format!(
+                r#"<p class="{}" role="status">{}</p>"#,
+                if *e { "ve-error" } else { "ve-ok" },
+                esc(m)
+            ))
+            .unwrap_or_default(),
+        ic = match r.status.as_str() {
+            "cancelled" => "✕",
+            "waitlisted" | "pending" | "awaiting_payment" => "…",
+            _ => "✓",
+        },
         off = if r.status == "cancelled" || e.status == "cancelled" { " is-off" } else { "" },
-        art = if e.image.is_empty() { String::new() } else { format!(r#"<img class="ve-pass-art" src="{}" alt="">"#, esc(&e.image)) },
+        art = if e.image.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<img class="ve-pass-art" src="{}" alt="">"#, esc(&e.image))
+        },
         dom = local.format("%-d"),
         mon = local.format("%b"),
         eu = link(&format!("/events/{}/", e.slug)),
@@ -1121,18 +1714,53 @@ async fn registration_page(State(state): State<AppState>, headers: HeaderMap, Pa
         when = esc(&rules::when_label(start, end, e.all_day != 0, tz)),
         tzn = esc(tz.name()),
         place = esc(if e.mode == "online" { "Online" } else { place.as_str() }),
-        online = online.as_ref().map(|u| format!(r#"<p><a class="ve-small-link" href="{}" target="_blank" rel="noopener">Join online ↗</a></p>"#, esc(u))).unwrap_or_default(),
+        online = online
+            .as_ref()
+            .map(|u| format!(
+                r#"<p><a class="ve-small-link" href="{}" target="_blank" rel="noopener">Join online ↗</a></p>"#,
+                esc(u)
+            ))
+            .unwrap_or_default(),
         name = esc(&r.name),
         what = esc(&r.what()),
-        total = if r.price_cents > 0 { format!(r#"<div><span>Total</span><b>{}{}</b></div>"#, esc(&rules::format_price(r.price_cents, &s.currency)), if r.payment_status == "paid" { " · paid" } else { "" }) } else { String::new() },
+        total = if r.price_cents > 0 {
+            format!(
+                r#"<div><span>Total</span><b>{}{}</b></div>"#,
+                esc(&rules::format_price(r.price_cents, &s.currency)),
+                if r.payment_status == "paid" { " · paid" } else { "" }
+            )
+        } else {
+            String::new()
+        },
         rf = esc(&r.r#ref),
         status = esc(rules::RegStatus::from_key(&r.status).label()),
         ghost = if can_pay { " ve-btn-ghost" } else { "" },
         ics = link(&format!("{BASE}r/{}/event.ics", r.token)),
         gcal = esc(&gcal),
-        policy = if cancellable { if s.cancel_hours > 0 { format!("Can't make it? You can cancel here until {} hours before.", s.cancel_hours) } else { "Can't make it? You can cancel here any time before it starts.".into() } } else { String::new() },
+        policy = if cancellable {
+            if s.cancel_hours > 0 {
+                format!("Can't make it? You can cancel here until {} hours before.", s.cancel_hours)
+            } else {
+                "Can't make it? You can cancel here any time before it starts.".into()
+            }
+        } else {
+            String::new()
+        },
     );
-    render_virtual_page_as(&state, &headers, &public(&path), head, "", body, None, false, &[], serde_json::Map::new(), &["events"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        head,
+        "",
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["events"],
+    )
+    .await
 }
 
 async fn registration_cancel(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>) -> Response {
@@ -1169,9 +1797,16 @@ async fn registration_ics(State(state): State<AppState>, headers: HeaderMap, Pat
     let path = format!("{BASE}r/{token}/event.ics");
     let Some((s, r, e)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     let zone = site_tz(&state, &s);
-    let venue = match &e.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
+    let venue = match &e.venue_id {
+        Some(v) => repo::find_venue(&state.db, v).await,
+        None => None,
+    };
     let page = vuuut_api::events::attendee_url(&state, &s, &r);
-    let online = if e.mode != "in_person" && r.status == "confirmed" && !e.online_url.is_empty() { format!("\nJoin: {}", e.online_url) } else { String::new() };
+    let online = if e.mode != "in_person" && r.status == "confirmed" && !e.online_url.is_empty() {
+        format!("\nJoin: {}", e.online_url)
+    } else {
+        String::new()
+    };
     let ev = vuuut_core::calendars::IcsEvent {
         uid: format!("{}@{}", r.r#ref, host(&state)),
         start: Some(r.at()),
@@ -1180,7 +1815,13 @@ async fn registration_ics(State(state): State<AppState>, headers: HeaderMap, Pat
         tz: Some(e.tz(zone)),
         summary: e.title.clone(),
         description: format!("Reference {} · {}{online}\n{page}", r.r#ref, r.what()),
-        location: venue.map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| if e.mode == "online" { e.online_url.clone() } else { e.location.clone() }),
+        location: venue.map(|v| format!("{}, {}", v.name, v.full_address())).unwrap_or_else(|| {
+            if e.mode == "online" {
+                e.online_url.clone()
+            } else {
+                e.location.clone()
+            }
+        }),
         url: page,
         cancelled: r.status == "cancelled" || e.status == "cancelled",
         updated: None,
@@ -1189,14 +1830,23 @@ async fn registration_ics(State(state): State<AppState>, headers: HeaderMap, Pat
     ics_response(vuuut_core::calendars::ics_calendar(&e.title, &[ev]), &r.r#ref, true)
 }
 
-async fn paid(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn paid(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}paid/{token}/");
     let Some((_, r, _)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     let session = q.get("session").map(String::as_str).unwrap_or("");
     if vuuut_api::events::settle_payment(&state, &r, session).await {
         return Redirect::to(&format!("{}?paid=1", link(&format!("{BASE}r/{token}/")))).into_response();
     }
-    back_to(&format!("{BASE}r/{token}/"), "error", "We could not confirm the payment yet. If you were charged, it will show here shortly.")
+    back_to(
+        &format!("{BASE}r/{token}/"),
+        "error",
+        "We could not confirm the payment yet. If you were charged, it will show here shortly.",
+    )
 }
 
 #[cfg(test)]
@@ -1207,14 +1857,24 @@ mod tests {
     fn forged_listing_filters_collapse_to_known_values() {
         let s = Settings::default();
         let today = NaiveDate::from_ymd_opt(2027, 1, 15).unwrap();
-        let cals = vec![repo::Calendar { slug: "talks".into(), public: 1, ..Default::default() }, repo::Calendar { slug: "staff".into(), public: 0, ..Default::default() }];
-        let q: HashMap<String, String> = [("view", "<script>"), ("month", "9999-99"), ("calendar", "staff"), ("q", "  hi\u{0} ")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let cals = vec![
+            repo::Calendar { slug: "talks".into(), public: 1, ..Default::default() },
+            repo::Calendar { slug: "staff".into(), public: 0, ..Default::default() },
+        ];
+        let q: HashMap<String, String> =
+            [("view", "<script>"), ("month", "9999-99"), ("calendar", "staff"), ("q", "  hi\u{0} ")]
+                .iter()
+                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .collect();
         let f = read_filter(&q, &s, today, &cals);
         assert_eq!(f.view, "list");
         assert_eq!(f.month, NaiveDate::from_ymd_opt(2027, 1, 1).unwrap());
         assert!(f.calendar.is_none(), "a staff-only calendar is not a public filter");
         assert_eq!(f.q, "hi");
-        let q: HashMap<String, String> = [("calendar", "talks"), ("view", "month"), ("month", "2027-03")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let q: HashMap<String, String> = [("calendar", "talks"), ("view", "month"), ("month", "2027-03")]
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
         let f = read_filter(&q, &s, today, &cals);
         assert_eq!((f.view, f.calendar.as_deref()), ("month", Some("talks")));
         assert_eq!(query_string(&f, "month", Some(f.month)), "?view=month&amp;month=2027-03&amp;calendar=talks");

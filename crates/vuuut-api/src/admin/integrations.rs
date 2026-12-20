@@ -6,26 +6,40 @@ use super::*;
 // integrations
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn require_integration_admin(state: &AppState, headers: &HeaderMap) -> Result<vuuut_core::models::User, Response> {
+pub(crate) async fn require_integration_admin(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<vuuut_core::models::User, Response> {
     let user = require_user(state, headers).await?;
     if headers.contains_key(header::AUTHORIZATION)
-        || !matches!(repos::users::role_name(&state.db, &user.id).await.ok().flatten().as_deref(), Some("Owner" | "Administrator"))
+        || !matches!(
+            repos::users::role_name(&state.db, &user.id).await.ok().flatten().as_deref(),
+            Some("Owner" | "Administrator")
+        )
     {
         return Err(err(StatusCode::FORBIDDEN, "Only administrators can manage integrations", "NoPermissionError"));
     }
     Ok(user)
 }
 
-pub(crate) async fn integration_json(state: &AppState, integration: &vuuut_core::models::Integration) -> Result<Value, vuuut_core::VuuutError> {
+pub(crate) async fn integration_json(
+    state: &AppState,
+    integration: &vuuut_core::models::Integration,
+) -> Result<Value, vuuut_core::VuuutError> {
     let mut value = serde_json::to_value(integration)?;
     value["api_keys"] = json!(repos::api_keys::find_by_integration(&state.db, &integration.id).await?);
-    value["webhooks"] = json!(repos::webhooks::list_for_integration(&state.db, &integration.id).await?
-        .iter().map(webhook_json).collect::<Vec<_>>());
+    value["webhooks"] = json!(repos::webhooks::list_for_integration(&state.db, &integration.id)
+        .await?
+        .iter()
+        .map(webhook_json)
+        .collect::<Vec<_>>());
     Ok(value)
 }
 
 pub(crate) async fn admin_browse_integrations(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(response) = require_integration_admin(&state, &headers).await { return response; }
+    if let Err(response) = require_integration_admin(&state, &headers).await {
+        return response;
+    }
     let result = async {
         let mut items = Vec::new();
         for item in repos::integrations::list_custom(&state.db).await? {
@@ -33,15 +47,22 @@ pub(crate) async fn admin_browse_integrations(State(state): State<AppState>, hea
             items.push(integration_json(&state, &item).await?);
         }
         Ok::<_, vuuut_core::VuuutError>(items)
-    }.await;
+    }
+    .await;
     match result {
         Ok(items) => ok_json(json!({"integrations": items})),
         Err(error) => from_ghost(error),
     }
 }
 
-pub(crate) async fn admin_read_integration(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
-    if let Err(response) = require_integration_admin(&state, &headers).await { return response; }
+pub(crate) async fn admin_read_integration(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(response) = require_integration_admin(&state, &headers).await {
+        return response;
+    }
     match repos::integrations::find_by_id(&state.db, &id).await {
         Ok(Some(item)) => match integration_json(&state, &item).await {
             Ok(value) => ok_json(json!({"integrations": [value]})),
@@ -52,14 +73,21 @@ pub(crate) async fn admin_read_integration(State(state): State<AppState>, Path(i
     }
 }
 
-pub(crate) async fn admin_add_integration(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
-    let user = match require_integration_admin(&state, &headers).await { Ok(user) => user, Err(response) => return response };
-    let Some(input) = first_of(&body, "integrations") else { return err(StatusCode::BAD_REQUEST, "No integration was given", "BadRequestError") };
+pub(crate) async fn admin_add_integration(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let user = match require_integration_admin(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let Some(input) = first_of(&body, "integrations") else {
+        return err(StatusCode::BAD_REQUEST, "No integration was given", "BadRequestError");
+    };
     // Custom integrations are a plan feature on a hosted site.
-    if let Err(e) = state
-        .limits
-        .error_if_would_go_over(&state.db, "customIntegrations", vuuut_db::limits::Check::default())
-        .await
+    if let Err(e) =
+        state.limits.error_if_would_go_over(&state.db, "customIntegrations", vuuut_db::limits::Check::default()).await
     {
         return crate::error_json(&e);
     }
@@ -67,7 +95,12 @@ pub(crate) async fn admin_add_integration(State(state): State<AppState>, headers
     match repos::integrations::create_custom(&state.db, name, input.get("description").and_then(Value::as_str)).await {
         Ok(item) => {
             if let Some(icon) = input.get("icon_image").and_then(Value::as_str) {
-                if let Err(error) = sqlx::query("UPDATE integrations SET icon_image = ? WHERE id = ?").bind(icon).bind(&item.id).execute(&state.db).await {
+                if let Err(error) = sqlx::query("UPDATE integrations SET icon_image = ? WHERE id = ?")
+                    .bind(icon)
+                    .bind(&item.id)
+                    .execute(&state.db)
+                    .await
+                {
                     return from_ghost(vuuut_core::VuuutError::Db(error.to_string()));
                 }
             }
@@ -86,19 +119,36 @@ pub(crate) async fn admin_add_integration(State(state): State<AppState>, headers
     }
 }
 
-pub(crate) async fn admin_edit_integration(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
-    let user = match require_integration_admin(&state, &headers).await { Ok(user) => user, Err(response) => return response };
+pub(crate) async fn admin_edit_integration(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let user = match require_integration_admin(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
     let item = match repos::integrations::find_by_id(&state.db, &id).await {
         Ok(Some(item)) if item.integration_type == "custom" => item,
         Ok(_) => return err(StatusCode::NOT_FOUND, "Custom integration not found", "NotFoundError"),
         Err(error) => return from_ghost(error),
     };
-    let Some(input) = first_of(&body, "integrations") else { return err(StatusCode::BAD_REQUEST, "No integration was given", "BadRequestError") };
+    let Some(input) = first_of(&body, "integrations") else {
+        return err(StatusCode::BAD_REQUEST, "No integration was given", "BadRequestError");
+    };
     let name = input.get("name").and_then(Value::as_str).unwrap_or(&item.name);
     let description = input.get("description").map(|v| v.as_str()).unwrap_or(item.description.as_deref());
-    if let Err(error) = repos::integrations::update_custom(&state.db, &id, name, description).await { return from_ghost(error); }
+    if let Err(error) = repos::integrations::update_custom(&state.db, &id, name, description).await {
+        return from_ghost(error);
+    }
     if let Some(icon) = input.get("icon_image") {
-        if let Err(error) = sqlx::query("UPDATE integrations SET icon_image = ? WHERE id = ?").bind(icon.as_str()).bind(&id).execute(&state.db).await {
+        if let Err(error) = sqlx::query("UPDATE integrations SET icon_image = ? WHERE id = ?")
+            .bind(icon.as_str())
+            .bind(&id)
+            .execute(&state.db)
+            .await
+        {
             return from_ghost(vuuut_core::VuuutError::Db(error.to_string()));
         }
     }
@@ -106,18 +156,28 @@ pub(crate) async fn admin_edit_integration(State(state): State<AppState>, Path(i
     admin_read_integration(State(state), Path(id), headers).await
 }
 
-pub(crate) async fn admin_delete_integration(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
-    let user = match require_integration_admin(&state, &headers).await { Ok(user) => user, Err(response) => return response };
+pub(crate) async fn admin_delete_integration(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_integration_admin(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
     match repos::integrations::delete_custom(&state.db, &id).await {
         Ok(()) => {
             let _ = repos::actions::record(&state.db, "integration", &id, &user.id, "deleted").await;
             StatusCode::NO_CONTENT.into_response()
-        },
+        }
         Err(error) => from_ghost(error),
     }
 }
 
-pub(crate) async fn site_info(State(state): State<AppState>, Query(params): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn site_info(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Response {
     let _ = params;
     // The Ghost version, not this crate's. SDKs and integrations branch on
     // it to decide which API shape to speak; reporting `1.0.0` told every
@@ -175,9 +235,15 @@ pub(crate) fn valid_webhook_url(url: &str) -> bool {
     reqwest::Url::parse(url).is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.host_str().is_some())
 }
 
-pub(crate) async fn require_webhook_access(state: &AppState, headers: &HeaderMap, integration: &str) -> Result<(), Response> {
+pub(crate) async fn require_webhook_access(
+    state: &AppState,
+    headers: &HeaderMap,
+    integration: &str,
+) -> Result<(), Response> {
     if let Some(owner) = integration_from_api_key(state, headers).await {
-        if owner == integration { return Ok(()); }
+        if owner == integration {
+            return Ok(());
+        }
         return Err(err(StatusCode::FORBIDDEN, "Cannot modify another integration's webhooks", "NoPermissionError"));
     }
     require_integration_admin(state, headers).await.map(|_| ())
@@ -196,8 +262,7 @@ pub(crate) async fn admin_add_webhook(
     if let Err(r) = require_user(&state, &headers).await {
         return r;
     }
-    let Some(input) = first_of(&body, "webhooks")
-        .and_then(|v| serde_json::from_value::<WebhookInput>(v.clone()).ok())
+    let Some(input) = first_of(&body, "webhooks").and_then(|v| serde_json::from_value::<WebhookInput>(v.clone()).ok())
     else {
         return err(StatusCode::BAD_REQUEST, "No webhook was given", "BadRequestError");
     };
@@ -210,11 +275,7 @@ pub(crate) async fn admin_add_webhook(
         );
     }
     if !valid_webhook_url(&input.target_url) {
-        return err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "target_url must be an http or https URL",
-            "ValidationError",
-        );
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "target_url must be an http or https URL", "ValidationError");
     }
 
     // The integration the webhook belongs to: the one the body named, else
@@ -237,7 +298,9 @@ pub(crate) async fn admin_add_webhook(
         },
     };
 
-    if let Err(response) = require_webhook_access(&state, &headers, &integration_id).await { return response; }
+    if let Err(response) = require_webhook_access(&state, &headers, &integration_id).await {
+        return response;
+    }
     if !matches!(repos::integrations::find_by_id(&state.db, &integration_id).await, Ok(Some(_))) {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "Integration not found", "ValidationError");
     }
@@ -269,7 +332,9 @@ pub(crate) async fn admin_edit_webhook(
     let Ok(Some(existing)) = repos::webhooks::find(&state.db, &id).await else {
         return err(StatusCode::NOT_FOUND, "Webhook not found", "NotFoundError");
     };
-    if let Err(response) = require_webhook_access(&state, &headers, &existing.integration_id).await { return response; }
+    if let Err(response) = require_webhook_access(&state, &headers, &existing.integration_id).await {
+        return response;
+    }
     let input = first_of(&body, "webhooks").cloned().unwrap_or(Value::Null);
     let take = |key: &str, fallback: &str| -> String {
         input.get(key).and_then(|v| v.as_str()).unwrap_or(fallback).to_string()
@@ -277,11 +342,7 @@ pub(crate) async fn admin_edit_webhook(
 
     let event = take("event", &existing.event);
     if !crate::webhooks::is_known_event(&event) {
-        return err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            &format!("Unknown webhook event: {event}"),
-            "ValidationError",
-        );
+        return err(StatusCode::UNPROCESSABLE_ENTITY, &format!("Unknown webhook event: {event}"), "ValidationError");
     }
     let target_url = take("target_url", &existing.target_url);
     let name = take("name", existing.name.as_deref().unwrap_or(""));
@@ -290,18 +351,16 @@ pub(crate) async fn admin_edit_webhook(
         return err(StatusCode::UNPROCESSABLE_ENTITY, "target_url must be an http or https URL", "ValidationError");
     }
 
-    if sqlx::query(
-        "UPDATE webhooks SET event = ?, target_url = ?, name = ?, secret = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(&event)
-    .bind(&target_url)
-    .bind(&name)
-    .bind(&secret)
-    .bind(vuuut_core::dates::now_db())
-    .bind(&id)
-    .execute(&state.db)
-    .await
-    .is_err()
+    if sqlx::query("UPDATE webhooks SET event = ?, target_url = ?, name = ?, secret = ?, updated_at = ? WHERE id = ?")
+        .bind(&event)
+        .bind(&target_url)
+        .bind(&name)
+        .bind(&secret)
+        .bind(vuuut_core::dates::now_db())
+        .bind(&id)
+        .execute(&state.db)
+        .await
+        .is_err()
     {
         return err(StatusCode::INTERNAL_SERVER_ERROR, "Could not save", "InternalServerError");
     }
@@ -325,7 +384,9 @@ pub(crate) async fn admin_delete_webhook(
         Ok(Some(existing)) => existing,
         _ => return err(StatusCode::NOT_FOUND, "Webhook not found", "NotFoundError"),
     };
-    if let Err(response) = require_webhook_access(&state, &headers, &existing.integration_id).await { return response; }
+    if let Err(response) = require_webhook_access(&state, &headers, &existing.integration_id).await {
+        return response;
+    }
     match repos::webhooks::delete(&state.db, &id).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.message(), "InternalServerError"),
@@ -345,11 +406,9 @@ pub(crate) async fn integration_from_api_key(state: &AppState, headers: &HeaderM
 /// custom integration, else any. A webhook row must belong to something —
 /// the column is a foreign key.
 pub(crate) async fn default_integration_id(state: &AppState) -> Option<String> {
-    sqlx::query_scalar::<_, String>(
-        "SELECT id FROM integrations ORDER BY type = 'custom' DESC, created_at LIMIT 1",
-    )
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten()
+    sqlx::query_scalar::<_, String>("SELECT id FROM integrations ORDER BY type = 'custom' DESC, created_at LIMIT 1")
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
 }

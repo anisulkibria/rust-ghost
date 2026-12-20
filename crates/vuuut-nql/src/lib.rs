@@ -14,8 +14,8 @@
 //! The parser produces an [`Expr`]; callers either compile it to
 //! parameterized SQL ([`compile`]) or evaluate it in memory against a
 //! serialized resource ([`evaluate`]) for routing ownership checks.
-use vuuut_core::{VuuutError, Result};
 use serde_json::Value;
+use vuuut_core::{Result, VuuutError};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum NqlValue {
@@ -33,10 +33,7 @@ impl NqlValue {
             NqlValue::Num(n) => serde_json::json!(n),
             NqlValue::Bool(b) => Value::Bool(*b),
             NqlValue::Null => Value::Null,
-            NqlValue::List(items) => items
-                .first()
-                .map(|v| v.to_bind())
-                .unwrap_or(Value::Null),
+            NqlValue::List(items) => items.first().map(|v| v.to_bind()).unwrap_or(Value::Null),
         }
     }
 }
@@ -104,14 +101,45 @@ fn lex(input: &str) -> Result<Vec<Tok>> {
         let c = chars[i];
         match c {
             ' ' | '\t' => i += 1,
-            '[' => { toks.push(Tok::LBracket); i += 1; }
-            ']' => { toks.push(Tok::RBracket); value_pos = false; i += 1; }
-            '(' => { toks.push(Tok::LParen); value_pos = false; i += 1; }
-            ')' => { toks.push(Tok::RParen); value_pos = false; i += 1; }
-            '+' => { toks.push(Tok::Plus); value_pos = false; i += 1; }
-            ',' => { toks.push(Tok::Comma); value_pos = false; i += 1; }
-            ':' => { toks.push(Tok::Colon); value_pos = true; i += 1; }
-            '~' => { toks.push(Tok::Comparator("~".into())); value_pos = true; i += 1; }
+            '[' => {
+                toks.push(Tok::LBracket);
+                i += 1;
+            }
+            ']' => {
+                toks.push(Tok::RBracket);
+                value_pos = false;
+                i += 1;
+            }
+            '(' => {
+                toks.push(Tok::LParen);
+                value_pos = false;
+                i += 1;
+            }
+            ')' => {
+                toks.push(Tok::RParen);
+                value_pos = false;
+                i += 1;
+            }
+            '+' => {
+                toks.push(Tok::Plus);
+                value_pos = false;
+                i += 1;
+            }
+            ',' => {
+                toks.push(Tok::Comma);
+                value_pos = false;
+                i += 1;
+            }
+            ':' => {
+                toks.push(Tok::Colon);
+                value_pos = true;
+                i += 1;
+            }
+            '~' => {
+                toks.push(Tok::Comparator("~".into()));
+                value_pos = true;
+                i += 1;
+            }
             '>' | '<' => {
                 let mut op = c.to_string();
                 if i + 1 < chars.len() && chars[i + 1] == '=' {
@@ -407,10 +435,7 @@ fn exists(sql: &str) -> Result<Col> {
 }
 
 fn unknown(key: &str) -> VuuutError {
-    VuuutError::ValidationError {
-        message: format!("filter key not recognised: {key}"),
-        context: None,
-    }
+    VuuutError::ValidationError { message: format!("filter key not recognised: {key}"), context: None }
 }
 
 /// Known keys per resource (virtual keys expanded). Unknown keys → 422.
@@ -707,15 +732,13 @@ fn json_str_list(v: &Value) -> Vec<String> {
     match v {
         Value::Array(items) => items
             .iter()
-            .filter_map(|i| {
-                match i {
-                    Value::Object(o) => o
-                        .get("slug")
-                        .and_then(|s| s.as_str())
-                        .map(str::to_string)
-                        .or_else(|| o.get("name").and_then(|s| s.as_str()).map(str::to_string)),
-                    other => other.as_str().map(str::to_string),
-                }
+            .filter_map(|i| match i {
+                Value::Object(o) => o
+                    .get("slug")
+                    .and_then(|s| s.as_str())
+                    .map(str::to_string)
+                    .or_else(|| o.get("name").and_then(|s| s.as_str()).map(str::to_string)),
+                other => other.as_str().map(str::to_string),
             })
             .collect(),
         Value::String(s) => vec![s.clone()],

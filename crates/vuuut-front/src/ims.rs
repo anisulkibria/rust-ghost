@@ -69,7 +69,19 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/institute/", get(home))
         .route("/institute", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/institute/assets/{v}/ims.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/ims.css")).into_response() }))
+        .route(
+            "/institute/assets/{v}/ims.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/ims.css"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/institute/programs/", get(programs_page))
         .route("/institute/programs/{slug}/", get(program_page))
         .route("/institute/departments/", get(departments_page))
@@ -102,7 +114,11 @@ fn link(path: &str) -> String {
 }
 
 /// Moves the institute to the address chosen in Settings.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -112,7 +128,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/institute" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -143,7 +160,8 @@ fn guard_fields() -> String {
 }
 
 fn looks_automated(website: &str, started: &str) -> bool {
-    !website.trim().is_empty() || started.parse::<i64>().map(|t| Utc::now().timestamp_millis() - t < rules::MIN_FILL_MS).unwrap_or(true)
+    !website.trim().is_empty()
+        || started.parse::<i64>().map(|t| Utc::now().timestamp_millis() - t < rules::MIN_FILL_MS).unwrap_or(true)
 }
 
 fn money(s: &Settings, cents: i64) -> String {
@@ -164,7 +182,10 @@ async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>
     if !s.enabled {
         return Err(crate::render::error_page(state, StatusCode::NOT_FOUND, &public(path), headers.clone()).await);
     }
-    let flash = q.get("ok").map(|m| (false, m.chars().take(240).collect())).or_else(|| q.get("error").map(|m| (true, m.chars().take(240).collect())));
+    let flash = q
+        .get("ok")
+        .map(|m| (false, m.chars().take(240).collect()))
+        .or_else(|| q.get("error").map(|m| (true, m.chars().take(240).collect())));
     Ok(Ctx { s, flash })
 }
 
@@ -178,13 +199,26 @@ async fn theme_templates(state: &AppState, names: &[&str]) -> Vec<String> {
 }
 
 fn flash_html(c: &Ctx) -> String {
-    c.flash.as_ref().map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vi-error" } else { "vi-ok" }, esc(m))).unwrap_or_default()
+    c.flash
+        .as_ref()
+        .map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vi-error" } else { "vi-ok" }, esc(m)))
+        .unwrap_or_default()
 }
 
 fn nav(c: &Ctx, active: &str) -> String {
     let t = c.s.terms();
-    let item = |k: &str, l: &str, href: String| format!(r#"<a class="vi-nav-item{on}" href="{href}">{l}</a>"#, on = if k == active { " on" } else { "" }, l = esc(l));
-    let crest = if c.s.logo.is_empty() { format!(r#"<span class="vi-crest" aria-hidden="true">{}</span>"#, esc(&rules::initials(&c.s.name))) } else { format!(r#"<img class="vi-crest" src="{}" alt="">"#, esc(&c.s.logo)) };
+    let item = |k: &str, l: &str, href: String| {
+        format!(
+            r#"<a class="vi-nav-item{on}" href="{href}">{l}</a>"#,
+            on = if k == active { " on" } else { "" },
+            l = esc(l)
+        )
+    };
+    let crest = if c.s.logo.is_empty() {
+        format!(r#"<span class="vi-crest" aria-hidden="true">{}</span>"#, esc(&rules::initials(&c.s.name)))
+    } else {
+        format!(r#"<img class="vi-crest" src="{}" alt="">"#, esc(&c.s.logo))
+    };
     format!(
         r#"<nav class="vi-nav"><a class="vi-brand" href="{home}">{crest}<span>{name}</span></a><span class="vi-nav-links">{progs}{depts}{fac}{notices}{cal}{results}</span><span class="vi-nav-cta">{portal}{apply}</span></nav>"#,
         home = link(BASE),
@@ -195,8 +229,16 @@ fn nav(c: &Ctx, active: &str) -> String {
         notices = item("notices", "Notices", link("/institute/notices/")),
         cal = item("calendar", "Calendar", link("/institute/calendar/")),
         results = if c.s.results { item("results", "Results", link("/institute/results/")) } else { String::new() },
-        portal = if c.s.portal { format!(r#"<a class="vi-btn vi-btn-ghost vi-btn-sm" href="{}">Portal</a>"#, link("/institute/portal/")) } else { String::new() },
-        apply = if c.s.admissions { format!(r#"<a class="vi-btn vi-btn-sm" href="{}">Apply</a>"#, link("/institute/admissions/")) } else { String::new() },
+        portal = if c.s.portal {
+            format!(r#"<a class="vi-btn vi-btn-ghost vi-btn-sm" href="{}">Portal</a>"#, link("/institute/portal/"))
+        } else {
+            String::new()
+        },
+        apply = if c.s.admissions {
+            format!(r#"<a class="vi-btn vi-btn-sm" href="{}">Apply</a>"#, link("/institute/admissions/"))
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -204,30 +246,81 @@ fn shell(c: &Ctx, active: &str, main: &str) -> String {
     format!(r#"{}<div class="vi">{}{}{main}</div>"#, assets(), nav(c, active), flash_html(c))
 }
 
-async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, image: Option<String>, html: String) -> Response {
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, image, false, &[], serde_json::Map::new(), &["ims"]).await;
+async fn page(
+    state: &AppState,
+    headers: &HeaderMap,
+    path: &str,
+    title: &str,
+    excerpt: &str,
+    image: Option<String>,
+    html: String,
+) -> Response {
+    let mut r = render_virtual_page_as(
+        state,
+        headers,
+        &public(path),
+        title,
+        excerpt,
+        html,
+        image,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["ims"],
+    )
+    .await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
 
 /// Renders a theme's `ims/*.hbs` with `data` plus `institute`.
 #[allow(clippy::too_many_arguments)]
-async fn theme_page(state: &AppState, headers: &HeaderMap, c: &Ctx, path: &str, title: &str, excerpt: &str, image: Option<String>, templates: &[String], mut data: serde_json::Map<String, serde_json::Value>) -> Response {
+async fn theme_page(
+    state: &AppState,
+    headers: &HeaderMap,
+    c: &Ctx,
+    path: &str,
+    title: &str,
+    excerpt: &str,
+    image: Option<String>,
+    templates: &[String],
+    mut data: serde_json::Map<String, serde_json::Value>,
+) -> Response {
     let mut inst = repo::institute_json(&c.s);
     if let Some(o) = inst.as_object_mut() {
         o.insert("style_url".into(), json!(link(&format!("/institute/assets/{}/ims.css", css_version()))));
         o.insert("counts".into(), json!(repo::headline_counts(&state.db).await));
     }
     data.insert("institute".into(), inst);
-    data.insert("flash".into(), c.flash.as_ref().map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(serde_json::Value::Null));
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, String::new(), image, false, templates, data, &["ims"]).await;
+    data.insert(
+        "flash".into(),
+        c.flash.as_ref().map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(serde_json::Value::Null),
+    );
+    let mut r = render_virtual_page_as(
+        state,
+        headers,
+        &public(path),
+        title,
+        excerpt,
+        String::new(),
+        image,
+        false,
+        templates,
+        data,
+        &["ims"],
+    )
+    .await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
 
 fn face(name: &str, photo: &str, class: &str) -> String {
     if photo.is_empty() {
-        format!(r#"<span class="{class}" style="--h:{}" aria-hidden="true">{}</span>"#, rules::hue(name), esc(&rules::initials(name)))
+        format!(
+            r#"<span class="{class}" style="--h:{}" aria-hidden="true">{}</span>"#,
+            rules::hue(name),
+            esc(&rules::initials(name))
+        )
     } else {
         format!(r#"<img class="{class}" src="{}" alt="" loading="lazy">"#, esc(photo))
     }
@@ -238,7 +331,11 @@ fn program_card(p: &repo::Program, dept: Option<&repo::Department>, s: &Settings
         r#"<a class="vi-card vi-program" href="{url}"><span class="vi-program-band" style="--h:{h}">{img}<span class="vi-code">{code}</span></span><span class="vi-card-body"><small class="vi-kicker">{level}{dept}</small><b>{name}</b><span class="vi-muted">{summary}</span><span class="vi-facts">{dur}{fee}{open}</span></span></a>"#,
         url = link(&format!("/institute/programs/{}/", p.slug)),
         h = rules::hue(&p.name),
-        img = if p.image.is_empty() { String::new() } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&p.image)) },
+        img = if p.image.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&p.image))
+        },
         code = esc(if p.code.is_empty() { &p.name } else { &p.code }),
         level = esc(&p.level),
         dept = dept.map(|d| format!(" · {}", esc(&d.name))).unwrap_or_default(),
@@ -246,7 +343,11 @@ fn program_card(p: &repo::Program, dept: Option<&repo::Department>, s: &Settings
         summary = esc(&p.summary),
         dur = if p.duration.is_empty() { String::new() } else { format!("<span>{}</span>", esc(&p.duration)) },
         fee = if p.fee_label.is_empty() { String::new() } else { format!("<span>{}</span>", esc(&p.fee_label)) },
-        open = if s.admissions && p.takes_applications() { r#"<span class="vi-open">Admissions open</span>"#.to_string() } else { String::new() },
+        open = if s.admissions && p.takes_applications() {
+            r#"<span class="vi-open">Admissions open</span>"#.to_string()
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -264,7 +365,10 @@ struct NoticeBoards {
 
 impl NoticeBoards {
     async fn load(state: &AppState) -> Self {
-        NoticeBoards { boards: notice_repo::boards(&state.db).await, categories: notice_repo::categories(&state.db, None).await }
+        NoticeBoards {
+            boards: notice_repo::boards(&state.db).await,
+            categories: notice_repo::categories(&state.db, None).await,
+        }
     }
     /// The first visible board: where "All notices" goes.
     fn main(&self) -> Option<&vuuut_core::notices::Board> {
@@ -288,7 +392,8 @@ impl NoticeBoards {
     fn row(&self, n: &notice_repo::Notice) -> String {
         let board = self.boards.iter().find(|b| b.id == n.board_id);
         let day = n.published_at.get(..10).unwrap_or("").to_string();
-        let month = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").map(|d| d.format("%b").to_string()).unwrap_or_default();
+        let month =
+            chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").map(|d| d.format("%b").to_string()).unwrap_or_default();
         let cat = self.categories.iter().find(|c| c.id == n.category_id).map(|c| c.name.as_str()).unwrap_or("");
         // a hidden board has no pages, so its notices are read right here
         let inner = format!(
@@ -301,15 +406,18 @@ impl NoticeBoards {
         );
         let pin = if n.pinned != 0 { " pinned" } else { "" };
         match board.filter(|b| b.visible) {
-            Some(b) => format!(r#"<a class="vi-notice{pin}" href="{}">{inner}</a>"#, esc(&b.link(&format!("{}/", n.slug)))),
+            Some(b) => {
+                format!(r#"<a class="vi-notice{pin}" href="{}">{inner}</a>"#, esc(&b.link(&format!("{}/", n.slug))))
+            }
             None => format!(r#"<div class="vi-notice{pin}">{inner}</div>"#),
         }
     }
 }
 
-
 fn entry_row(e: &repo::Entry) -> String {
-    let month = chrono::NaiveDate::parse_from_str(&e.starts_on, "%Y-%m-%d").map(|d| d.format("%b").to_string()).unwrap_or_default();
+    let month = chrono::NaiveDate::parse_from_str(&e.starts_on, "%Y-%m-%d")
+        .map(|d| d.format("%b").to_string())
+        .unwrap_or_default();
     format!(
         r#"<div class="vi-entry vi-{k}"><span class="vi-date"><b>{d}</b>{m}</span><span><small class="vi-kicker">{kl}</small><b>{t}</b><span class="vi-muted">{when}{sum}</span></span></div>"#,
         k = esc(&e.kind),
@@ -341,11 +449,36 @@ async fn home(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
     let templates = theme_templates(&state, &["ims/index"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
-        data.insert("programs".into(), json!(programs.iter().map(|p| repo::program_json(&c.s, p, p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d)), 0)).collect::<Vec<_>>()));
-        data.insert("departments".into(), json!(departments.iter().map(|d| repo::department_json(&c.s, d, None, 0, 0)).collect::<Vec<_>>()));
+        data.insert(
+            "programs".into(),
+            json!(programs
+                .iter()
+                .map(|p| repo::program_json(
+                    &c.s,
+                    p,
+                    p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d)),
+                    0
+                ))
+                .collect::<Vec<_>>()),
+        );
+        data.insert(
+            "departments".into(),
+            json!(departments.iter().map(|d| repo::department_json(&c.s, d, None, 0, 0)).collect::<Vec<_>>()),
+        );
         data.insert("notices".into(), json!(notice_repo::notices_json(&state.db, &boards.boards, &notices).await));
         data.insert("calendar".into(), json!(entries.iter().map(repo::entry_json).collect::<Vec<_>>()));
-        return theme_page(&state, &headers, &c, BASE, &c.s.name, &c.s.tagline, (!c.s.cover.is_empty()).then(|| c.s.cover.clone()), &templates, data).await;
+        return theme_page(
+            &state,
+            &headers,
+            &c,
+            BASE,
+            &c.s.name,
+            &c.s.tagline,
+            (!c.s.cover.is_empty()).then(|| c.s.cover.clone()),
+            &templates,
+            data,
+        )
+        .await;
     }
     let stat = |n: i64, l: &str| format!(r#"<div><b>{n}</b><span>{}</span></div>"#, esc(l));
     let main = format!(
@@ -359,12 +492,24 @@ async fn home(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
 <section class="vi-section"><div class="vi-section-head"><h2>Coming up</h2><a class="vi-link" href="{cal_url}">Calendar</a></div><div class="vi-list">{entries}</div></section></div>
 <section class="vi-ways">{w_apply}{w_results}{w_portal}</section>
 <footer class="vi-contact">{contact}</footer>"#,
-        cover = if c.s.cover.is_empty() { String::new() } else { format!(r#" style="--cover:url('{}')""#, esc(&c.s.cover)) },
+        cover = if c.s.cover.is_empty() {
+            String::new()
+        } else {
+            format!(r#" style="--cover:url('{}')""#, esc(&c.s.cover))
+        },
         kind = esc(c.s.kind.label()),
-        est = if c.s.established.is_empty() { String::new() } else { format!(" · Established {}", esc(&c.s.established)) },
+        est = if c.s.established.is_empty() {
+            String::new()
+        } else {
+            format!(" · Established {}", esc(&c.s.established))
+        },
         name = esc(&c.s.name),
         tagline = esc(&c.s.tagline),
-        apply = if c.s.admissions { format!(r#"<a class="vi-btn" href="{}">Apply for admission</a>"#, link("/institute/admissions/")) } else { String::new() },
+        apply = if c.s.admissions {
+            format!(r#"<a class="vi-btn" href="{}">Apply for admission</a>"#, link("/institute/admissions/"))
+        } else {
+            String::new()
+        },
         progs_url = link("/institute/programs/"),
         progs_l = esc(&t.programs.to_lowercase()),
         s1 = stat(counts.get("students").copied().unwrap_or(0), t.students),
@@ -372,11 +517,18 @@ async fn home(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
         s3 = stat(programs.len() as i64, t.programs),
         s4 = stat(counts.get("departments").copied().unwrap_or(0), t.departments),
         about = vuuut_core::directory::paragraphs(&c.s.about),
-        accr = if c.s.accreditation.is_empty() { String::new() } else { format!(r#"<p class="vi-muted vi-small">{}</p>"#, esc(&c.s.accreditation)) },
-        message = if c.s.head_message.is_empty() { String::new() } else {
+        accr = if c.s.accreditation.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p class="vi-muted vi-small">{}</p>"#, esc(&c.s.accreditation))
+        },
+        message = if c.s.head_message.is_empty() {
+            String::new()
+        } else {
             format!(
                 r#"<section class="vi-section vi-message"><h2>From the {title_l}</h2><blockquote>{msg}</blockquote><div class="vi-person">{face}<span><b>{hname}</b><small class="vi-muted">{htitle}</small></span></div></section>"#,
-                title_l = esc(&(if c.s.head_title.is_empty() { t.head } else { c.s.head_title.as_str() }).to_lowercase()),
+                title_l =
+                    esc(&(if c.s.head_title.is_empty() { t.head } else { c.s.head_title.as_str() }).to_lowercase()),
                 msg = vuuut_core::directory::paragraphs(&c.s.head_message),
                 face = face(&c.s.head_name, &c.s.head_photo, "vi-face"),
                 hname = esc(&c.s.head_name),
@@ -384,24 +536,78 @@ async fn home(State(state): State<AppState>, headers: HeaderMap, Query(q): Query
             )
         },
         progs = esc(t.programs),
-        cards = programs.iter().take(6).map(|p| program_card(p, p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d)), &c.s)).collect::<String>(),
+        cards = programs
+            .iter()
+            .take(6)
+            .map(|p| program_card(
+                p,
+                p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d)),
+                &c.s
+            ))
+            .collect::<String>(),
         notices_url = boards.main().map(|b| b.link("")).unwrap_or_else(|| link("/institute/notices/")),
-        notices = if notices.is_empty() { r#"<p class="vi-muted">No notices right now.</p>"#.to_string() } else { notices.iter().map(|n| boards.row(n)).collect() },
+        notices = if notices.is_empty() {
+            r#"<p class="vi-muted">No notices right now.</p>"#.to_string()
+        } else {
+            notices.iter().map(|n| boards.row(n)).collect()
+        },
         cal_url = link("/institute/calendar/"),
-        entries = if entries.is_empty() { r#"<p class="vi-muted">Nothing scheduled.</p>"#.to_string() } else { entries.iter().map(entry_row).collect() },
-        w_apply = if c.s.admissions { format!(r#"<a class="vi-way" href="{}"><b>Apply online</b><span>Fill in the form and get a reference to follow your application.</span></a>"#, link("/institute/admissions/")) } else { String::new() },
-        w_results = if c.s.results { format!(r#"<a class="vi-way" href="{}"><b>Check results</b><span>With an admission number and date of birth.</span></a>"#, link("/institute/results/")) } else { String::new() },
-        w_portal = if c.s.portal { format!(r#"<a class="vi-way" href="{}"><b>Student & guardian portal</b><span>Attendance, results, timetable and fees in one place.</span></a>"#, link("/institute/portal/")) } else { String::new() },
-        contact = [c.s.address.as_str(), c.s.phone.as_str(), c.s.email.as_str()].iter().filter(|x| !x.is_empty()).map(|x| format!("<span>{}</span>", esc(x))).collect::<String>(),
+        entries = if entries.is_empty() {
+            r#"<p class="vi-muted">Nothing scheduled.</p>"#.to_string()
+        } else {
+            entries.iter().map(entry_row).collect()
+        },
+        w_apply = if c.s.admissions {
+            format!(
+                r#"<a class="vi-way" href="{}"><b>Apply online</b><span>Fill in the form and get a reference to follow your application.</span></a>"#,
+                link("/institute/admissions/")
+            )
+        } else {
+            String::new()
+        },
+        w_results = if c.s.results {
+            format!(
+                r#"<a class="vi-way" href="{}"><b>Check results</b><span>With an admission number and date of birth.</span></a>"#,
+                link("/institute/results/")
+            )
+        } else {
+            String::new()
+        },
+        w_portal = if c.s.portal {
+            format!(
+                r#"<a class="vi-way" href="{}"><b>Student & guardian portal</b><span>Attendance, results, timetable and fees in one place.</span></a>"#,
+                link("/institute/portal/")
+            )
+        } else {
+            String::new()
+        },
+        contact = [c.s.address.as_str(), c.s.phone.as_str(), c.s.email.as_str()]
+            .iter()
+            .filter(|x| !x.is_empty())
+            .map(|x| format!("<span>{}</span>", esc(x)))
+            .collect::<String>(),
     );
-    page(&state, &headers, BASE, &c.s.name, &c.s.tagline, (!c.s.cover.is_empty()).then(|| c.s.cover.clone()), shell(&c, "home", &main)).await
+    page(
+        &state,
+        &headers,
+        BASE,
+        &c.s.name,
+        &c.s.tagline,
+        (!c.s.cover.is_empty()).then(|| c.s.cover.clone()),
+        shell(&c, "home", &main),
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
 // programs and departments
 // ---------------------------------------------------------------------------
 
-async fn programs_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn programs_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}programs/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -414,10 +620,18 @@ async fn programs_page(State(state): State<AppState>, headers: HeaderMap, Query(
     let templates = theme_templates(&state, &["ims/programs"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
-        data.insert("programs".into(), json!(programs.iter().map(|p| repo::program_json(&c.s, p, dept_of(p), 0)).collect::<Vec<_>>()));
+        data.insert(
+            "programs".into(),
+            json!(programs.iter().map(|p| repo::program_json(&c.s, p, dept_of(p), 0)).collect::<Vec<_>>()),
+        );
         // so a theme can group the programs by department (Satchel: classes by stage)
-        let count = |d: &repo::Department| programs.iter().filter(|p| p.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
-        data.insert("departments".into(), json!(departments.iter().map(|d| repo::department_json(&c.s, d, None, count(d), 0)).collect::<Vec<_>>()));
+        let count = |d: &repo::Department| {
+            programs.iter().filter(|p| p.department_id.as_deref() == Some(d.id.as_str())).count() as i64
+        };
+        data.insert(
+            "departments".into(),
+            json!(departments.iter().map(|d| repo::department_json(&c.s, d, None, count(d), 0)).collect::<Vec<_>>()),
+        );
         return theme_page(&state, &headers, &c, &path, t.programs, "", None, &templates, data).await;
     }
     let mut levels: Vec<String> = Vec::new();
@@ -429,17 +643,32 @@ async fn programs_page(State(state): State<AppState>, headers: HeaderMap, Query(
     let groups: String = levels
         .iter()
         .map(|l| {
-            let cards: String = programs.iter().filter(|p| &p.level == l).map(|p| program_card(p, dept_of(p), &c.s)).collect();
-            format!(r#"<section class="vi-section">{h}<div class="vi-cards">{cards}</div></section>"#, h = if l.is_empty() { String::new() } else { format!("<h2>{}</h2>", esc(l)) })
+            let cards: String =
+                programs.iter().filter(|p| &p.level == l).map(|p| program_card(p, dept_of(p), &c.s)).collect();
+            format!(
+                r#"<section class="vi-section">{h}<div class="vi-cards">{cards}</div></section>"#,
+                h = if l.is_empty() { String::new() } else { format!("<h2>{}</h2>", esc(l)) }
+            )
         })
         .collect();
-    let main = format!(r#"<header class="vi-head"><h1>{}</h1><p class="vi-lede">{} {} across {} {}.</p></header>{}"#,
-        esc(t.programs), programs.len(), esc(&t.programs.to_lowercase()), departments.len(), esc(&t.departments.to_lowercase()),
-        if groups.is_empty() { r#"<p class="vi-muted">Nothing here yet.</p>"#.to_string() } else { groups });
+    let main = format!(
+        r#"<header class="vi-head"><h1>{}</h1><p class="vi-lede">{} {} across {} {}.</p></header>{}"#,
+        esc(t.programs),
+        programs.len(),
+        esc(&t.programs.to_lowercase()),
+        departments.len(),
+        esc(&t.departments.to_lowercase()),
+        if groups.is_empty() { r#"<p class="vi-muted">Nothing here yet.</p>"#.to_string() } else { groups }
+    );
     page(&state, &headers, &path, t.programs, "", None, shell(&c, "programs", &main)).await
 }
 
-async fn program_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn program_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}programs/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -454,53 +683,138 @@ async fn program_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
         None => None,
     };
     let subjects = repo::subjects_for_program(&state.db, &p.id).await;
-    let courses = vuuut_db::repos::lms::courses_by_ids(&state.db, &subjects.iter().filter_map(|s| s.lms_course_id.clone()).collect::<Vec<_>>()).await;
+    let courses = vuuut_db::repos::lms::courses_by_ids(
+        &state.db,
+        &subjects.iter().filter_map(|s| s.lms_course_id.clone()).collect::<Vec<_>>(),
+    )
+    .await;
     let templates = theme_templates(&state, &["ims/program"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("program".into(), repo::program_json(&c.s, &p, dept.as_ref(), subjects.len() as i64));
         data.insert("subjects".into(), json!(subjects.iter().map(|s| json!({ "name": s.name, "code": s.code, "credits": s.credits, "kind": rules::label(rules::SUBJECT_KINDS, &s.kind) })).collect::<Vec<_>>()));
-        return theme_page(&state, &headers, &c, &path, &p.name, &p.summary, (!p.image.is_empty()).then(|| p.image.clone()), &templates, data).await;
+        return theme_page(
+            &state,
+            &headers,
+            &c,
+            &path,
+            &p.name,
+            &p.summary,
+            (!p.image.is_empty()).then(|| p.image.clone()),
+            &templates,
+            data,
+        )
+        .await;
     }
     let subject_rows: String = subjects
         .iter()
         .map(|s| {
-            let course = s.lms_course_id.as_deref().and_then(|id| courses.iter().find(|c| c.id == id && c.status == "published"));
+            let course = s
+                .lms_course_id
+                .as_deref()
+                .and_then(|id| courses.iter().find(|c| c.id == id && c.status == "published"));
             format!(
                 "<tr><td>{}</td><td>{}{}</td><td>{}</td>{}</tr>",
                 esc(&s.code),
                 esc(&s.name),
-                course.map(|c| format!(r#" <a class="vi-chip" href="{}">Online course</a>"#, esc(&vuuut_core::url::base(&format!("/courses/{}/", c.slug))))).unwrap_or_default(),
+                course
+                    .map(|c| format!(
+                        r#" <a class="vi-chip" href="{}">Online course</a>"#,
+                        esc(&vuuut_core::url::base(&format!("/courses/{}/", c.slug)))
+                    ))
+                    .unwrap_or_default(),
                 rules::label(rules::SUBJECT_KINDS, &s.kind),
-                if subjects.iter().any(|x| x.credits > 0) { format!(r#"<td class="vi-n">{}</td>"#, s.credits) } else { String::new() },
+                if subjects.iter().any(|x| x.credits > 0) {
+                    format!(r#"<td class="vi-n">{}</td>"#, s.credits)
+                } else {
+                    String::new()
+                },
             )
         })
         .collect();
-    let fact = |k: &str, v: &str| if v.is_empty() { String::new() } else { format!("<div><dt>{}</dt><dd>{}</dd></div>", esc(k), esc(v)) };
+    let fact = |k: &str, v: &str| {
+        if v.is_empty() {
+            String::new()
+        } else {
+            format!("<div><dt>{}</dt><dd>{}</dd></div>", esc(k), esc(v))
+        }
+    };
     let main = format!(
         r#"<header class="vi-head"><small class="vi-kicker">{level}{dept}</small><h1>{name}</h1><p class="vi-lede">{summary}</p>{apply}</header>
 <div class="vi-grid-side"><div><div class="vi-prose">{desc}</div>
 {subjects}
 {elig}</div><aside class="vi-aside"><dl class="vi-dl">{f1}{f2}{f3}{f4}{f5}</dl>{apply_side}</aside></div>"#,
         level = esc(&p.level),
-        dept = dept.as_ref().map(|d| format!(r#" · <a href="{}">{}</a>"#, link(&format!("/institute/departments/{}/", d.slug)), esc(&d.name))).unwrap_or_default(),
+        dept = dept
+            .as_ref()
+            .map(|d| format!(
+                r#" · <a href="{}">{}</a>"#,
+                link(&format!("/institute/departments/{}/", d.slug)),
+                esc(&d.name)
+            ))
+            .unwrap_or_default(),
         name = esc(&p.name),
         summary = esc(&p.summary),
-        apply = if c.s.admissions && p.takes_applications() { format!(r#"<div class="vi-actions"><a class="vi-btn" href="{}?program={}">Apply now</a></div>"#, link("/institute/admissions/"), esc(&p.slug)) } else { String::new() },
+        apply = if c.s.admissions && p.takes_applications() {
+            format!(
+                r#"<div class="vi-actions"><a class="vi-btn" href="{}?program={}">Apply now</a></div>"#,
+                link("/institute/admissions/"),
+                esc(&p.slug)
+            )
+        } else {
+            String::new()
+        },
         desc = vuuut_core::directory::paragraphs(&p.description),
-        subjects = if subject_rows.is_empty() { String::new() } else { format!(r#"<h2>{}</h2><table class="vi-table"><thead><tr><th>Code</th><th>{}</th><th>Kind</th>{}</tr></thead><tbody>{subject_rows}</tbody></table>"#, esc(t.subjects), esc(t.subject), if subjects.iter().any(|x| x.credits > 0) { r#"<th class="vi-n">Credits</th>"# } else { "" }) },
-        elig = if p.eligibility.is_empty() { String::new() } else { format!(r#"<h2>Who can apply</h2><div class="vi-prose">{}</div>"#, vuuut_core::directory::paragraphs(&p.eligibility)) },
+        subjects = if subject_rows.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<h2>{}</h2><table class="vi-table"><thead><tr><th>Code</th><th>{}</th><th>Kind</th>{}</tr></thead><tbody>{subject_rows}</tbody></table>"#,
+                esc(t.subjects),
+                esc(t.subject),
+                if subjects.iter().any(|x| x.credits > 0) { r#"<th class="vi-n">Credits</th>"# } else { "" }
+            )
+        },
+        elig = if p.eligibility.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<h2>Who can apply</h2><div class="vi-prose">{}</div>"#,
+                vuuut_core::directory::paragraphs(&p.eligibility)
+            )
+        },
         f1 = fact("Code", &p.code),
         f2 = fact("Duration", &p.duration),
         f3 = fact("Fees", &p.fee_label),
         f4 = fact("Seats", &if p.seats > 0 { p.seats.to_string() } else { String::new() }),
         f5 = fact("Credits", &if p.credits > 0 { p.credits.to_string() } else { String::new() }),
-        apply_side = if c.s.admissions && p.takes_applications() { format!(r#"<a class="vi-btn vi-block" href="{}?program={}">Apply now</a>"#, link("/institute/admissions/"), esc(&p.slug)) } else { r#"<p class="vi-muted vi-small">Admissions are closed for now.</p>"#.to_string() },
+        apply_side = if c.s.admissions && p.takes_applications() {
+            format!(
+                r#"<a class="vi-btn vi-block" href="{}?program={}">Apply now</a>"#,
+                link("/institute/admissions/"),
+                esc(&p.slug)
+            )
+        } else {
+            r#"<p class="vi-muted vi-small">Admissions are closed for now.</p>"#.to_string()
+        },
     );
-    page(&state, &headers, &path, &p.name, &p.summary, (!p.image.is_empty()).then(|| p.image.clone()), shell(&c, "programs", &main)).await
+    page(
+        &state,
+        &headers,
+        &path,
+        &p.name,
+        &p.summary,
+        (!p.image.is_empty()).then(|| p.image.clone()),
+        shell(&c, "programs", &main),
+    )
+    .await
 }
 
-async fn departments_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn departments_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}departments/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -510,13 +824,23 @@ async fn departments_page(State(state): State<AppState>, headers: HeaderMap, Que
     let departments = repo::departments(&state.db).await;
     let programs = repo::programs(&state.db).await;
     let staff = repo::staff(&state.db).await;
-    let count_p = |d: &repo::Department| programs.iter().filter(|p| p.is_public() && p.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
-    let count_s = |d: &repo::Department| staff.iter().filter(|p| p.listed() && p.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
+    let count_p = |d: &repo::Department| {
+        programs.iter().filter(|p| p.is_public() && p.department_id.as_deref() == Some(d.id.as_str())).count() as i64
+    };
+    let count_s = |d: &repo::Department| {
+        staff.iter().filter(|p| p.listed() && p.department_id.as_deref() == Some(d.id.as_str())).count() as i64
+    };
     let head_of = |d: &repo::Department| d.head_id.as_deref().and_then(|h| staff.iter().find(|s| s.id == h));
     let templates = theme_templates(&state, &["ims/departments"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
-        data.insert("departments".into(), json!(departments.iter().map(|d| repo::department_json(&c.s, d, head_of(d), count_p(d), count_s(d))).collect::<Vec<_>>()));
+        data.insert(
+            "departments".into(),
+            json!(departments
+                .iter()
+                .map(|d| repo::department_json(&c.s, d, head_of(d), count_p(d), count_s(d)))
+                .collect::<Vec<_>>()),
+        );
         return theme_page(&state, &headers, &c, &path, t.departments, "", None, &templates, data).await;
     }
     let cards: String = departments
@@ -527,7 +851,10 @@ async fn departments_page(State(state): State<AppState>, headers: HeaderMap, Que
             kind = rules::label(rules::DEPARTMENT_KINDS, &d.kind), name = esc(&d.name), sum = esc(&d.summary), p = count_p(d), pl = esc(&t.programs.to_lowercase()),
             s = if c.s.show_staff { format!("<span>{} {}</span>", count_s(d), esc(&t.staff_plural.to_lowercase())) } else { String::new() }))
         .collect();
-    let main = format!(r#"<header class="vi-head"><h1>{}</h1></header><div class="vi-cards">{cards}</div>"#, esc(t.departments));
+    let main = format!(
+        r#"<header class="vi-head"><h1>{}</h1></header><div class="vi-cards">{cards}</div>"#,
+        esc(t.departments)
+    );
     page(&state, &headers, &path, t.departments, "", None, shell(&c, "departments", &main)).await
 }
 
@@ -541,7 +868,12 @@ fn person_card(p: &repo::Staff) -> String {
     )
 }
 
-async fn department_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn department_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}departments/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -551,16 +883,48 @@ async fn department_page(State(state): State<AppState>, headers: HeaderMap, Path
         return not_found(&state, &headers, &path).await;
     };
     let t = c.s.terms();
-    let programs: Vec<repo::Program> = repo::programs(&state.db).await.into_iter().filter(|p| p.is_public() && p.department_id.as_deref() == Some(d.id.as_str())).collect();
-    let people: Vec<repo::Staff> = if c.s.show_staff { repo::staff(&state.db).await.into_iter().filter(|p| p.listed() && p.department_id.as_deref() == Some(d.id.as_str())).collect() } else { Vec::new() };
+    let programs: Vec<repo::Program> = repo::programs(&state.db)
+        .await
+        .into_iter()
+        .filter(|p| p.is_public() && p.department_id.as_deref() == Some(d.id.as_str()))
+        .collect();
+    let people: Vec<repo::Staff> = if c.s.show_staff {
+        repo::staff(&state.db)
+            .await
+            .into_iter()
+            .filter(|p| p.listed() && p.department_id.as_deref() == Some(d.id.as_str()))
+            .collect()
+    } else {
+        Vec::new()
+    };
     let head = d.head_id.as_deref().and_then(|h| people.iter().find(|s| s.id == h));
     let templates = theme_templates(&state, &["ims/department"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
-        data.insert("department".into(), repo::department_json(&c.s, &d, head, programs.len() as i64, people.len() as i64));
-        data.insert("programs".into(), json!(programs.iter().map(|p| repo::program_json(&c.s, p, Some(&d), 0)).collect::<Vec<_>>()));
-        data.insert("staff".into(), json!(people.iter().map(|p| repo::staff_json(&c.s, p, Some(&d))).collect::<Vec<_>>()));
-        return theme_page(&state, &headers, &c, &path, &d.name, &d.summary, (!d.image.is_empty()).then(|| d.image.clone()), &templates, data).await;
+        data.insert(
+            "department".into(),
+            repo::department_json(&c.s, &d, head, programs.len() as i64, people.len() as i64),
+        );
+        data.insert(
+            "programs".into(),
+            json!(programs.iter().map(|p| repo::program_json(&c.s, p, Some(&d), 0)).collect::<Vec<_>>()),
+        );
+        data.insert(
+            "staff".into(),
+            json!(people.iter().map(|p| repo::staff_json(&c.s, p, Some(&d))).collect::<Vec<_>>()),
+        );
+        return theme_page(
+            &state,
+            &headers,
+            &c,
+            &path,
+            &d.name,
+            &d.summary,
+            (!d.image.is_empty()).then(|| d.image.clone()),
+            &templates,
+            data,
+        )
+        .await;
     }
     let main = format!(
         r#"<header class="vi-head"><small class="vi-kicker">{kind}</small><h1>{name}</h1><p class="vi-lede">{sum}</p></header>
@@ -569,16 +933,60 @@ async fn department_page(State(state): State<AppState>, headers: HeaderMap, Path
         name = esc(&d.name),
         sum = esc(&d.summary),
         desc = vuuut_core::directory::paragraphs(&d.description),
-        progs = if programs.is_empty() { String::new() } else { format!(r#"<h2>{}</h2><div class="vi-cards">{}</div>"#, esc(t.programs), programs.iter().map(|p| program_card(p, Some(&d), &c.s)).collect::<String>()) },
-        staff = if people.is_empty() { String::new() } else { format!(r#"<h2>{}</h2><div class="vi-people">{}</div>"#, esc(t.staff_plural), people.iter().map(person_card).collect::<String>()) },
-        head = head.map(|h| format!(r#"<div class="vi-person">{}<span><small class="vi-kicker">{}</small><b>{}</b></span></div>"#, face(&h.name, &h.photo, "vi-face"), esc(rules::department_head_title(&d.kind)), esc(&h.name))).unwrap_or_default(),
-        email = if d.email.is_empty() { String::new() } else { format!(r#"<div><dt>Email</dt><dd><a href="mailto:{0}">{0}</a></dd></div>"#, esc(&d.email)) },
-        phone = if d.phone.is_empty() { String::new() } else { format!(r#"<div><dt>Phone</dt><dd>{}</dd></div>"#, esc(&d.phone)) },
+        progs = if programs.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<h2>{}</h2><div class="vi-cards">{}</div>"#,
+                esc(t.programs),
+                programs.iter().map(|p| program_card(p, Some(&d), &c.s)).collect::<String>()
+            )
+        },
+        staff = if people.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<h2>{}</h2><div class="vi-people">{}</div>"#,
+                esc(t.staff_plural),
+                people.iter().map(person_card).collect::<String>()
+            )
+        },
+        head = head
+            .map(|h| format!(
+                r#"<div class="vi-person">{}<span><small class="vi-kicker">{}</small><b>{}</b></span></div>"#,
+                face(&h.name, &h.photo, "vi-face"),
+                esc(rules::department_head_title(&d.kind)),
+                esc(&h.name)
+            ))
+            .unwrap_or_default(),
+        email = if d.email.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div><dt>Email</dt><dd><a href="mailto:{0}">{0}</a></dd></div>"#, esc(&d.email))
+        },
+        phone = if d.phone.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div><dt>Phone</dt><dd>{}</dd></div>"#, esc(&d.phone))
+        },
     );
-    page(&state, &headers, &path, &d.name, &d.summary, (!d.image.is_empty()).then(|| d.image.clone()), shell(&c, "departments", &main)).await
+    page(
+        &state,
+        &headers,
+        &path,
+        &d.name,
+        &d.summary,
+        (!d.image.is_empty()).then(|| d.image.clone()),
+        shell(&c, "departments", &main),
+    )
+    .await
 }
 
-async fn faculty_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn faculty_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}faculty/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -593,14 +1001,28 @@ async fn faculty_page(State(state): State<AppState>, headers: HeaderMap, Query(q
     let templates = theme_templates(&state, &["ims/faculty"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
-        data.insert("staff".into(), json!(people.iter().map(|p| repo::staff_json(&c.s, p, p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d)))).collect::<Vec<_>>()));
+        data.insert(
+            "staff".into(),
+            json!(people
+                .iter()
+                .map(|p| repo::staff_json(
+                    &c.s,
+                    p,
+                    p.department_id.as_deref().and_then(|d| departments.iter().find(|x| x.id == d))
+                ))
+                .collect::<Vec<_>>()),
+        );
         return theme_page(&state, &headers, &c, &path, t.staff_plural, "", None, &templates, data).await;
     }
     let mut groups = String::new();
     for d in &departments {
-        let here: String = people.iter().filter(|p| p.department_id.as_deref() == Some(d.id.as_str())).map(person_card).collect();
+        let here: String =
+            people.iter().filter(|p| p.department_id.as_deref() == Some(d.id.as_str())).map(person_card).collect();
         if !here.is_empty() {
-            groups.push_str(&format!(r#"<section class="vi-section"><h2>{}</h2><div class="vi-people">{here}</div></section>"#, esc(&d.name)));
+            groups.push_str(&format!(
+                r#"<section class="vi-section"><h2>{}</h2><div class="vi-people">{here}</div></section>"#,
+                esc(&d.name)
+            ));
         }
     }
     let rest: String = people.iter().filter(|p| p.department_id.is_none()).map(person_card).collect();
@@ -611,7 +1033,12 @@ async fn faculty_page(State(state): State<AppState>, headers: HeaderMap, Query(q
     page(&state, &headers, &path, t.staff_plural, "", None, shell(&c, "faculty", &main)).await
 }
 
-async fn person_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn person_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}faculty/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -628,22 +1055,66 @@ async fn person_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("person".into(), repo::staff_json(&c.s, &p, dept.as_ref()));
-        return theme_page(&state, &headers, &c, &path, &p.name, &p.designation, (!p.photo.is_empty()).then(|| p.photo.clone()), &templates, data).await;
+        return theme_page(
+            &state,
+            &headers,
+            &c,
+            &path,
+            &p.name,
+            &p.designation,
+            (!p.photo.is_empty()).then(|| p.photo.clone()),
+            &templates,
+            data,
+        )
+        .await;
     }
-    let teaches: Vec<String> = repo::subjects(&state.db).await.into_iter().filter(|s| s.teacher_id.as_deref() == Some(p.id.as_str())).map(|s| s.name).collect();
+    let teaches: Vec<String> = repo::subjects(&state.db)
+        .await
+        .into_iter()
+        .filter(|s| s.teacher_id.as_deref() == Some(p.id.as_str()))
+        .map(|s| s.name)
+        .collect();
     let main = format!(
         r#"<div class="vi-profile">{face}<div><small class="vi-kicker">{dept}</small><h1>{name}</h1><p class="vi-lede">{desig}</p>
 <dl class="vi-dl">{quals}{spec}{teach}</dl></div></div><div class="vi-prose vi-narrow">{bio}</div>"#,
         face = face(&p.name, &p.photo, "vi-face vi-face-xl"),
-        dept = dept.as_ref().map(|d| format!(r#"<a href="{}">{}</a>"#, link(&format!("/institute/departments/{}/", d.slug)), esc(&d.name))).unwrap_or_default(),
+        dept = dept
+            .as_ref()
+            .map(|d| format!(
+                r#"<a href="{}">{}</a>"#,
+                link(&format!("/institute/departments/{}/", d.slug)),
+                esc(&d.name)
+            ))
+            .unwrap_or_default(),
         name = esc(&p.name),
         desig = esc(&p.designation),
-        quals = if p.qualifications.is_empty() { String::new() } else { format!("<div><dt>Qualifications</dt><dd>{}</dd></div>", esc(&p.qualifications)) },
-        spec = if p.specialisation.is_empty() { String::new() } else { format!("<div><dt>Specialisation</dt><dd>{}</dd></div>", esc(&p.specialisation)) },
-        teach = if teaches.is_empty() { String::new() } else { format!("<div><dt>Teaches</dt><dd>{}</dd></div>", esc(&teaches.join(", "))) },
+        quals = if p.qualifications.is_empty() {
+            String::new()
+        } else {
+            format!("<div><dt>Qualifications</dt><dd>{}</dd></div>", esc(&p.qualifications))
+        },
+        spec = if p.specialisation.is_empty() {
+            String::new()
+        } else {
+            format!("<div><dt>Specialisation</dt><dd>{}</dd></div>", esc(&p.specialisation))
+        },
+        teach = if teaches.is_empty() {
+            String::new()
+        } else {
+            format!("<div><dt>Teaches</dt><dd>{}</dd></div>", esc(&teaches.join(", ")))
+        },
         bio = vuuut_core::directory::paragraphs(&p.bio),
     );
-    page(&state, &headers, &path, &p.name, &p.designation, (!p.photo.is_empty()).then(|| p.photo.clone()), shell(&c, "faculty", &main)).await
+    page(
+        &state,
+        &headers,
+        &path,
+        &p.name,
+        &p.designation,
+        (!p.photo.is_empty()).then(|| p.photo.clone()),
+        shell(&c, "faculty", &main),
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -662,14 +1133,20 @@ async fn old_notices(State(state): State<AppState>) -> Response {
 /// and public; else the board.
 async fn old_notice(State(state): State<AppState>, Path(slug): Path<String>) -> Response {
     let boards = NoticeBoards::load(&state).await;
-    let moved = notice_repo::by_slug(&state.db, &slug).await.and_then(|n| boards.boards.iter().find(|b| b.id == n.board_id && b.visible).map(|b| b.link(&format!("{}/", n.slug))));
+    let moved = notice_repo::by_slug(&state.db, &slug).await.and_then(|n| {
+        boards.boards.iter().find(|b| b.id == n.board_id && b.visible).map(|b| b.link(&format!("{}/", n.slug)))
+    });
     match moved.or_else(|| boards.main().map(|b| b.link(""))) {
         Some(to) => Redirect::permanent(&to).into_response(),
         None => Redirect::temporary(&link(BASE)).into_response(),
     }
 }
 
-async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn calendar_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}calendar/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -685,10 +1162,15 @@ async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Query(
     // Drawn by Tools → Calendars: month, list and coming-up views, and the
     // subscribe menu when the calendar is public.
     let drawn = match vuuut_db::repos::calendars::of_app(&state.db, "ims").await {
-        Some(cal) if !entries.is_empty() => format!("{}{}", crate::calendars::asset_tags(), crate::calendars::render(&state, &cal, &cal.default_view, None, "vi-calendar", false).await),
+        Some(cal) if !entries.is_empty() => format!(
+            "{}{}",
+            crate::calendars::asset_tags(),
+            crate::calendars::render(&state, &cal, &cal.default_view, None, "vi-calendar", false).await
+        ),
         _ => r#"<p class="vi-muted">Nothing on the calendar yet.</p>"#.to_string(),
     };
-    let main = format!(r#"<header class="vi-head"><h1>Academic calendar</h1></header><div class="vi-narrow">{drawn}</div>"#);
+    let main =
+        format!(r#"<header class="vi-head"><h1>Academic calendar</h1></header><div class="vi-narrow">{drawn}</div>"#);
     page(&state, &headers, &path, "Academic calendar", "", None, shell(&c, "calendar", &main)).await
 }
 
@@ -700,7 +1182,11 @@ fn field(name: &str, label: &str, extra: &str) -> String {
     format!(r#"<label class="vi-field"><span>{l}</span><input name="{name}"{extra}></label>"#, l = esc(label))
 }
 
-async fn admissions_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn admissions_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}admissions/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -710,13 +1196,25 @@ async fn admissions_page(State(state): State<AppState>, headers: HeaderMap, Quer
         return not_found(&state, &headers, &path).await;
     }
     let t = c.s.terms();
-    let open_programs: Vec<repo::Program> = repo::programs(&state.db).await.into_iter().filter(|p| p.takes_applications()).collect();
+    let open_programs: Vec<repo::Program> =
+        repo::programs(&state.db).await.into_iter().filter(|p| p.takes_applications()).collect();
     let chosen = q.get("program").cloned().unwrap_or_default();
     let school = c.s.kind == rules::Kind::School;
     let form = if open_programs.is_empty() {
-        r#"<p class="vi-muted">Admissions are closed for now. Please check the notices for the next intake.</p>"#.to_string()
+        r#"<p class="vi-muted">Admissions are closed for now. Please check the notices for the next intake.</p>"#
+            .to_string()
     } else {
-        let opts: String = open_programs.iter().map(|p| format!(r#"<option value="{}"{}>{}</option>"#, esc(&p.id), if p.slug == chosen || p.id == chosen { " selected" } else { "" }, esc(&p.name))).collect();
+        let opts: String = open_programs
+            .iter()
+            .map(|p| {
+                format!(
+                    r#"<option value="{}"{}>{}</option>"#,
+                    esc(&p.id),
+                    if p.slug == chosen || p.id == chosen { " selected" } else { "" },
+                    esc(&p.name)
+                )
+            })
+            .collect();
         format!(
             r#"<form class="vi-form" method="post" action="{action}">{guard}
 <fieldset><legend><i>1</i>{program}</legend><label class="vi-field"><span>Applying for</span><select name="program" required><option value="">Choose…</option>{opts}</select></label></fieldset>
@@ -734,10 +1232,22 @@ async fn admissions_page(State(state): State<AppState>, headers: HeaderMap, Quer
             email = field("email", "Email", r#" type="email" required maxlength="191" autocomplete="email""#),
             address = field("address", "Address", r#" maxlength="300" autocomplete="street-address""#),
             opt = if school { "" } else { " (optional)" },
-            gname = field("guardian_name", "Name", if school { r#" required maxlength="120""# } else { r#" maxlength="120""# }),
-            gphone = field("guardian_phone", "Phone", if school { r#" required maxlength="40""# } else { r#" maxlength="40""# }),
+            gname = field(
+                "guardian_name",
+                "Name",
+                if school { r#" required maxlength="120""# } else { r#" maxlength="120""# }
+            ),
+            gphone = field(
+                "guardian_phone",
+                "Phone",
+                if school { r#" required maxlength="40""# } else { r#" maxlength="40""# }
+            ),
             gemail = field("guardian_email", "Email", r#" type="email" maxlength="191""#),
-            prev = field("previous_school", if school { "Previous school" } else { "Previous institution" }, r#" maxlength="160""#),
+            prev = field(
+                "previous_school",
+                if school { "Previous school" } else { "Previous institution" },
+                r#" maxlength="160""#
+            ),
             result = field("previous_result", "Last result (GPA, grade, %)", r#" maxlength="80""#),
         )
     };
@@ -745,7 +1255,13 @@ async fn admissions_page(State(state): State<AppState>, headers: HeaderMap, Quer
     let ask = [c.s.phone.as_str(), c.s.email.as_str()]
         .iter()
         .filter(|x| !x.is_empty())
-        .map(|x| if x.contains('@') { format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(x)) } else { format!(r#"<a href="tel:{0}">{0}</a>"#, esc(x)) })
+        .map(|x| {
+            if x.contains('@') {
+                format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(x))
+            } else {
+                format!(r#"<a href="tel:{0}">{0}</a>"#, esc(x))
+            }
+        })
         .collect::<String>();
     let aside = format!(
         r#"<aside class="vi-apply-aside"><section><h2>How it works</h2><ol class="vi-steps"><li><b>Apply online</b><span>About fifteen minutes. You get a reference number straight away.</span></li><li><b>We review it</b><span>The admissions team reads every application and may invite you to {meet}.</span></li><li><b>Hear from us</b><span>Follow your application at any time with your reference.</span></li></ol></section>
@@ -768,7 +1284,11 @@ async fn admissions_page(State(state): State<AppState>, headers: HeaderMap, Quer
     page(&state, &headers, &path, "Admissions", "Apply online", None, shell(&c, "admissions", &main)).await
 }
 
-async fn admissions_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+async fn admissions_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let back = format!("{BASE}admissions/");
     let s = vuuut_api::ims::settings(&state);
     if !s.enabled || !s.admissions {
@@ -785,14 +1305,22 @@ async fn admissions_save(State(state): State<AppState>, headers: HeaderMap, Form
         Ok(i) => i,
         Err(m) => return back_to(&back, "error", m),
     };
-    let Some(program) = repo::find_program(&state.db, &input.program_id).await.filter(|p| p.takes_applications()) else {
+    let Some(program) = repo::find_program(&state.db, &input.program_id).await.filter(|p| p.takes_applications())
+    else {
         return back_to(&back, "error", "Please choose what you are applying for.");
     };
     let since = vuuut_core::dates::to_db_string(&(Utc::now() - chrono::Duration::days(1)));
     if repo::applications_since(&state.db, &input.email, &since).await >= 5 {
         return back_to(&back, "error", "You've sent several applications today. Please try again tomorrow.");
     }
-    if vuuut_api::brute::check(&state.db, &format!("ims:apply:{}", input.email.to_lowercase()), &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 }).await.is_err() {
+    if vuuut_api::brute::check(
+        &state.db,
+        &format!("ims:apply:{}", input.email.to_lowercase()),
+        &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 },
+    )
+    .await
+    .is_err()
+    {
         return back_to(&back, "error", "Please wait a little before sending another application.");
     }
     let session = repo::current_session(&state.db).await.map(|x| x.id);
@@ -805,7 +1333,9 @@ async fn admissions_save(State(state): State<AppState>, headers: HeaderMap, Form
     back_to(
         &format!("{BASE}admissions/status/?ref={reference}"),
         "ok",
-        &format!("Thank you — your application is in. Your reference is {reference}; keep it to check the status here."),
+        &format!(
+            "Thank you — your application is in. Your reference is {reference}; keep it to check the status here."
+        ),
     )
 }
 
@@ -818,7 +1348,11 @@ fn status_form(path: &str, reference: &str) -> String {
     )
 }
 
-async fn status_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn status_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}admissions/status/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -827,11 +1361,18 @@ async fn status_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     if !c.s.admissions {
         return not_found(&state, &headers, &path).await;
     }
-    let main = format!(r#"<header class="vi-head"><h1>Application status</h1><p class="vi-lede">Enter your reference and the email you applied with.</p></header><div class="vi-narrow">{}</div>"#, status_form(&path, q.get("ref").map(String::as_str).unwrap_or("")));
+    let main = format!(
+        r#"<header class="vi-head"><h1>Application status</h1><p class="vi-lede">Enter your reference and the email you applied with.</p></header><div class="vi-narrow">{}</div>"#,
+        status_form(&path, q.get("ref").map(String::as_str).unwrap_or(""))
+    );
     page(&state, &headers, &path, "Application status", "", None, shell(&c, "admissions", &main)).await
 }
 
-async fn status_lookup(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+async fn status_lookup(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}admissions/status/");
     let c = match open(&state, &headers, &HashMap::new(), &path).await {
         Ok(c) => c,
@@ -845,11 +1386,22 @@ async fn status_lookup(State(state): State<AppState>, headers: HeaderMap, Form(f
     }
     let reference = f.get("ref").map(|r| r.trim().to_uppercase()).unwrap_or_default();
     let email = f.get("email").map(|e| e.trim().to_lowercase()).unwrap_or_default();
-    if vuuut_api::brute::check(&state.db, &format!("ims:status:{reference}"), &vuuut_api::brute::Budget { free_retries: 8, min_wait: 30_000, max_wait: 3_600_000, lifetime: 3600 }).await.is_err() {
+    if vuuut_api::brute::check(
+        &state.db,
+        &format!("ims:status:{reference}"),
+        &vuuut_api::brute::Budget { free_retries: 8, min_wait: 30_000, max_wait: 3_600_000, lifetime: 3600 },
+    )
+    .await
+    .is_err()
+    {
         return back_to(&path, "error", "Too many tries. Please wait a little and try again.");
     }
     let Some(app) = repo::application_by_ref(&state.db, &reference, &email).await else {
-        return back_to(&format!("{path}?ref={}", vuuut_core::social_media::encode(&reference)), "error", "We couldn't find an application with that reference and email.");
+        return back_to(
+            &format!("{path}?ref={}", vuuut_core::social_media::encode(&reference)),
+            "error",
+            "We couldn't find an application with that reference and email.",
+        );
     };
     let program = match &app.program_id {
         Some(p) => repo::find_program(&state.db, p).await.map(|p| p.name).unwrap_or_default(),
@@ -857,8 +1409,13 @@ async fn status_lookup(State(state): State<AppState>, headers: HeaderMap, Form(f
     };
     let (headline, detail) = match app.status.as_str() {
         "new" => ("Received", "Your application is with the admissions office. We'll be in touch soon."),
-        "reviewing" => ("Under review", "The admissions office is looking at your application. You may be invited to an assessment or interview."),
-        "accepted" => ("Offered a place", "Congratulations! Please contact the admissions office to complete admission."),
+        "reviewing" => (
+            "Under review",
+            "The admissions office is looking at your application. You may be invited to an assessment or interview.",
+        ),
+        "accepted" => {
+            ("Offered a place", "Congratulations! Please contact the admissions office to complete admission.")
+        }
         "enrolled" => ("Enrolled", "Welcome! You are enrolled. Sign in to the portal to see the timetable and more."),
         "rejected" => ("Not successful", "We're sorry — we couldn't offer a place this time."),
         _ => ("Received", ""),
@@ -912,7 +1469,11 @@ fn results_form(path: &str) -> String {
     )
 }
 
-async fn results_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn results_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}results/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -921,11 +1482,19 @@ async fn results_page(State(state): State<AppState>, headers: HeaderMap, Query(q
     if !c.s.results {
         return not_found(&state, &headers, &path).await;
     }
-    let main = format!(r#"<header class="vi-head"><h1>Results</h1><p class="vi-lede">Published results, with the {}'s admission number and date of birth.</p></header><div class="vi-narrow">{}</div>"#, esc(&c.s.terms().student.to_lowercase()), results_form(&path));
+    let main = format!(
+        r#"<header class="vi-head"><h1>Results</h1><p class="vi-lede">Published results, with the {}'s admission number and date of birth.</p></header><div class="vi-narrow">{}</div>"#,
+        esc(&c.s.terms().student.to_lowercase()),
+        results_form(&path)
+    );
     page(&state, &headers, &path, "Results", "", None, shell(&c, "results", &main)).await
 }
 
-async fn results_lookup(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+async fn results_lookup(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}results/");
     let c = match open(&state, &headers, &HashMap::new(), &path).await {
         Ok(c) => c,
@@ -939,7 +1508,14 @@ async fn results_lookup(State(state): State<AppState>, headers: HeaderMap, Form(
     }
     let no = f.get("admission_no").map(|v| v.trim().to_string()).unwrap_or_default();
     let dob = rules::date_or_empty(f.get("dob").map(String::as_str).unwrap_or(""));
-    if vuuut_api::brute::check(&state.db, &format!("ims:results:{}", no.to_lowercase()), &vuuut_api::brute::Budget { free_retries: 6, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 }).await.is_err() {
+    if vuuut_api::brute::check(
+        &state.db,
+        &format!("ims:results:{}", no.to_lowercase()),
+        &vuuut_api::brute::Budget { free_retries: 6, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 },
+    )
+    .await
+    .is_err()
+    {
         return back_to(&path, "error", "Too many tries. Please wait a little and try again.");
     }
     let Some(st) = repo::student_by_admission(&state.db, &no).await.filter(|s| !dob.is_empty() && s.dob == dob) else {
@@ -951,7 +1527,11 @@ async fn results_lookup(State(state): State<AppState>, headers: HeaderMap, Form(
         r#"<header class="vi-head"><h1>Results</h1><p class="vi-lede">{name} · {no}</p></header><div class="vi-narrow">{body}<p style="margin-top:24px"><a class="vi-link" href="{again}">Look up another</a></p></div>"#,
         name = esc(&st.name),
         no = esc(&st.admission_no),
-        body = if reports.is_empty() { r#"<p class="vi-muted">No results have been published yet.</p>"#.to_string() } else { reports.iter().map(|r| report_html(r, &t)).collect() },
+        body = if reports.is_empty() {
+            r#"<p class="vi-muted">No results have been published yet.</p>"#.to_string()
+        } else {
+            reports.iter().map(|r| report_html(r, &t)).collect()
+        },
         again = link(&path),
     );
     page(&state, &headers, &path, "Results", "", None, shell(&c, "results", &main)).await
@@ -961,7 +1541,11 @@ async fn results_lookup(State(state): State<AppState>, headers: HeaderMap, Form(
 // the portal
 // ---------------------------------------------------------------------------
 
-async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn portal_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}portal/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -998,7 +1582,10 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     let sections = repo::sections(&state.db).await;
     let class = {
         let sec = chosen.section_id.as_deref().and_then(|id| sections.iter().find(|s| s.id == id));
-        let prog = sec.map(|s| s.program_id.as_str()).or(chosen.program_id.as_deref()).and_then(|id| programs.iter().find(|p| p.id == id));
+        let prog = sec
+            .map(|s| s.program_id.as_str())
+            .or(chosen.program_id.as_deref())
+            .and_then(|id| programs.iter().find(|p| p.id == id));
         match (prog, sec) {
             (Some(p), Some(s)) => format!("{} · {}", p.name, s.name),
             (Some(p), None) => p.name.clone(),
@@ -1006,10 +1593,25 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         }
     };
     // attendance
-    let since = repo::current_session(&state.db).await.map(|x| x.starts_on).filter(|d| !d.is_empty()).unwrap_or_else(|| (Utc::now() - chrono::Duration::days(365)).format("%Y-%m-%d").to_string());
+    let since = repo::current_session(&state.db)
+        .await
+        .map(|x| x.starts_on)
+        .filter(|d| !d.is_empty())
+        .unwrap_or_else(|| (Utc::now() - chrono::Duration::days(365)).format("%Y-%m-%d").to_string());
     let att = rules::attendance(&repo::attendance_counts(&state.db, &chosen.id, &since).await);
     let recent = repo::attendance_recent(&state.db, &chosen.id, 20).await;
-    let strip: String = recent.iter().rev().map(|m| format!(r#"<span class="vi-day vi-{s}" title="{d}: {l}"></span>"#, s = esc(&m.status), d = esc(&m.day), l = rules::label(rules::ATTENDANCE, &m.status))).collect();
+    let strip: String = recent
+        .iter()
+        .rev()
+        .map(|m| {
+            format!(
+                r#"<span class="vi-day vi-{s}" title="{d}: {l}"></span>"#,
+                s = esc(&m.status),
+                d = esc(&m.day),
+                l = rules::label(rules::ATTENDANCE, &m.status)
+            )
+        })
+        .collect();
     // timetable
     let subjects = repo::subjects(&state.db).await;
     let staff = repo::staff(&state.db).await;
@@ -1042,11 +1644,27 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     let mut fee_rows = String::new();
     for i in &invoices {
         let pay = if i.is_open() && shop.enabled {
-            let product = match i.plan_id.as_deref().and_then(|pid| plans.iter().find(|p| p.id == pid)).and_then(|p| p.product_id.clone()) {
-                Some(pid) => vuuut_db::repos::ecom::find_product(&state.db, &pid).await.ok().flatten().filter(|p| p.status == "active"),
+            let product = match i
+                .plan_id
+                .as_deref()
+                .and_then(|pid| plans.iter().find(|p| p.id == pid))
+                .and_then(|p| p.product_id.clone())
+            {
+                Some(pid) => vuuut_db::repos::ecom::find_product(&state.db, &pid)
+                    .await
+                    .ok()
+                    .flatten()
+                    .filter(|p| p.status == "active"),
                 None => None,
             };
-            product.map(|p| format!(r#"<a class="vi-btn vi-btn-sm" href="{}">Pay online</a>"#, esc(&vuuut_core::url::base(&shop_paths.public_path(&format!("/shop/products/{}/", p.handle)))))).unwrap_or_default()
+            product
+                .map(|p| {
+                    format!(
+                        r#"<a class="vi-btn vi-btn-sm" href="{}">Pay online</a>"#,
+                        esc(&vuuut_core::url::base(&shop_paths.public_path(&format!("/shop/products/{}/", p.handle))))
+                    )
+                })
+                .unwrap_or_default()
         } else {
             String::new()
         };
@@ -1065,12 +1683,32 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     let boards = NoticeBoards::load(&state).await;
     let notices = boards.for_students(&state, 6).await;
     // online courses
-    let course_ids: Vec<String> = subjects.iter().filter(|s| s.program_id.is_none() || s.program_id == chosen.program_id).filter_map(|s| s.lms_course_id.clone()).collect();
-    let courses: Vec<_> = vuuut_db::repos::lms::courses_by_ids(&state.db, &course_ids).await.into_iter().filter(|c| c.status == "published").collect();
+    let course_ids: Vec<String> = subjects
+        .iter()
+        .filter(|s| s.program_id.is_none() || s.program_id == chosen.program_id)
+        .filter_map(|s| s.lms_course_id.clone())
+        .collect();
+    let courses: Vec<_> = vuuut_db::repos::lms::courses_by_ids(&state.db, &course_ids)
+        .await
+        .into_iter()
+        .filter(|c| c.status == "published")
+        .collect();
     let forums_on = state.settings.get_str("forums_enabled").map(|v| v.trim_matches('"') == "true").unwrap_or(false);
 
     let switcher = if students.len() > 1 {
-        format!(r#"<div class="vi-chips">{}</div>"#, students.iter().map(|s| format!(r#"<a class="vi-chip{}" href="{}?student={}">{}</a>"#, if s.id == chosen.id { " on" } else { "" }, link(&path), esc(&s.id), esc(&s.name))).collect::<String>())
+        format!(
+            r#"<div class="vi-chips">{}</div>"#,
+            students
+                .iter()
+                .map(|s| format!(
+                    r#"<a class="vi-chip{}" href="{}?student={}">{}</a>"#,
+                    if s.id == chosen.id { " on" } else { "" },
+                    link(&path),
+                    esc(&s.id),
+                    esc(&s.name)
+                ))
+                .collect::<String>()
+        )
     } else {
         String::new()
     };
@@ -1092,16 +1730,41 @@ async fn portal_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         absent = att.absent,
         last = esc(reports.first().map(|r| r.summary.grade.as_str()).unwrap_or("—")),
         owed = esc(&money(&c.s, owed)),
-        strip = if strip.is_empty() { r#"<span class="vi-muted">No register marks yet.</span>"#.to_string() } else { strip },
+        strip = if strip.is_empty() {
+            r#"<span class="vi-muted">No register marks yet.</span>"#.to_string()
+        } else {
+            strip
+        },
         present = att.present,
         late = att.late,
         excused = att.excused,
         session = esc(&t.session.to_lowercase()),
-        notices = if notices.is_empty() { r#"<p class="vi-muted">No notices.</p>"#.to_string() } else { notices.iter().map(|n| boards.row(n)).collect() },
-        week = if week.is_empty() { r#"<p class="vi-muted">No timetable yet.</p>"#.to_string() } else { format!(r#"<div class="vi-week">{week}</div>"#) },
-        reports = if reports.is_empty() { r#"<p class="vi-muted">No published results yet.</p>"#.to_string() } else { reports.iter().map(|r| report_html(r, &t)).collect() },
-        fees = if fee_rows.is_empty() { r#"<p class="vi-muted">No invoices.</p>"#.to_string() } else { format!(r#"<table class="vi-table"><thead><tr><th>Invoice</th><th>Due</th><th class="vi-n">Amount</th><th class="vi-n">Balance</th><th></th></tr></thead><tbody>{fee_rows}</tbody></table><p class="vi-fine">Paying online? Put the admission number <b>{}</b> in the order note so the payment reaches the right account.</p>"#, esc(&chosen.admission_no)) },
-        learn = if courses.is_empty() && !forums_on { String::new() } else {
+        notices = if notices.is_empty() {
+            r#"<p class="vi-muted">No notices.</p>"#.to_string()
+        } else {
+            notices.iter().map(|n| boards.row(n)).collect()
+        },
+        week = if week.is_empty() {
+            r#"<p class="vi-muted">No timetable yet.</p>"#.to_string()
+        } else {
+            format!(r#"<div class="vi-week">{week}</div>"#)
+        },
+        reports = if reports.is_empty() {
+            r#"<p class="vi-muted">No published results yet.</p>"#.to_string()
+        } else {
+            reports.iter().map(|r| report_html(r, &t)).collect()
+        },
+        fees = if fee_rows.is_empty() {
+            r#"<p class="vi-muted">No invoices.</p>"#.to_string()
+        } else {
+            format!(
+                r#"<table class="vi-table"><thead><tr><th>Invoice</th><th>Due</th><th class="vi-n">Amount</th><th class="vi-n">Balance</th><th></th></tr></thead><tbody>{fee_rows}</tbody></table><p class="vi-fine">Paying online? Put the admission number <b>{}</b> in the order note so the payment reaches the right account.</p>"#,
+                esc(&chosen.admission_no)
+            )
+        },
+        learn = if courses.is_empty() && !forums_on {
+            String::new()
+        } else {
             format!(
                 r#"<section class="vi-section"><h2>Learn online</h2><div class="vi-cards">{}{}</div></section>"#,
                 courses.iter().map(|co| format!(r#"<a class="vi-card vi-pad" href="{}"><small class="vi-kicker">Online course</small><b>{}</b><span class="vi-muted">{}</span></a>"#, esc(&vuuut_core::url::base(&format!("/courses/{}/", co.slug))), esc(&co.title), esc(&co.subtitle))).collect::<String>(),

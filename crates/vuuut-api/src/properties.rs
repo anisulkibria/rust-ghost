@@ -39,7 +39,10 @@ fn send(state: &AppState, to: &str, subject: String, html: String, text: String)
 pub fn facts(s: &Settings, property: Option<&repo::Property>, e: &EnquiryInput) -> Vec<(&'static str, String)> {
     let mut rows = Vec::new();
     if let Some(p) = property {
-        rows.push(("Property", if p.reference.is_empty() { p.title.clone() } else { format!("{} (ref. {})", p.title, p.reference) }));
+        rows.push((
+            "Property",
+            if p.reference.is_empty() { p.title.clone() } else { format!("{} (ref. {})", p.title, p.reference) },
+        ));
         rows.push(("Price", p.price_label(&s.currency)));
     }
     rows.push(("From", e.name.clone()));
@@ -60,7 +63,13 @@ pub fn facts(s: &Settings, property: Option<&repo::Property>, e: &EnquiryInput) 
 }
 
 /// Tell the agent and the site's notification address.
-pub async fn notify_enquiry(state: &AppState, s: &Settings, property: Option<&repo::Property>, agent: Option<&repo::Agent>, e: &EnquiryInput) {
+pub async fn notify_enquiry(
+    state: &AppState,
+    s: &Settings,
+    property: Option<&repo::Property>,
+    agent: Option<&repo::Agent>,
+    e: &EnquiryInput,
+) {
     let kind = EnquiryKind::from_key(&e.kind);
     let rows = facts(s, property, e);
     let what = property.map(|p| p.title.clone()).unwrap_or_else(|| "a property".into());
@@ -76,7 +85,10 @@ pub async fn notify_enquiry(state: &AppState, s: &Settings, property: Option<&re
     let message = if e.message.is_empty() {
         String::new()
     } else {
-        format!(r#"<p style="margin:0 0 20px;white-space:pre-wrap;padding:14px 16px;background:#f7f5f1;border-radius:12px">{}</p>"#, esc(&e.message))
+        format!(
+            r#"<p style="margin:0 0 20px;white-space:pre-wrap;padding:14px 16px;background:#f7f5f1;border-radius:12px">{}</p>"#,
+            esc(&e.message)
+        )
     };
     let site = state.settings.get_str("title").unwrap_or_default();
     let html = format!(

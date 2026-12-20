@@ -52,12 +52,7 @@ pub fn to_plaintext(lexical: &str) -> String {
     let Some(children) = doc.pointer("/root/children").and_then(Value::as_array) else {
         return String::new();
     };
-    children
-        .iter()
-        .map(text_content)
-        .filter(|s| !s.trim().is_empty())
-        .collect::<Vec<_>>()
-        .join("\n\n")
+    children.iter().map(text_content).filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join("\n\n")
 }
 
 /// Wrap existing content in a one-card Lexical document, so a post written
@@ -101,7 +96,11 @@ fn top_level(node: &Value, ids: &mut HashMap<String, usize>) -> String {
         "heading" | "extended-heading" => {
             let tag = node.get("tag").and_then(Value::as_str).unwrap_or("h2");
             let tag = if matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6") { tag } else { "h2" };
-            format!(r#"<{tag} id="{id}">{inner}</{tag}>"#, id = heading_id(&text_content(node), ids), inner = children_html(node))
+            format!(
+                r#"<{tag} id="{id}">{inner}</{tag}>"#,
+                id = heading_id(&text_content(node), ids),
+                inner = children_html(node)
+            )
         }
         "quote" | "extended-quote" => format!("<blockquote>{}</blockquote>", children_html(node)),
         "aside" => format!(r#"<blockquote class="kg-blockquote-alt">{}</blockquote>"#, children_html(node)),
@@ -180,7 +179,8 @@ fn children_html(node: &Value) -> String {
                 let href = if href.is_empty() { String::new() } else { format!(r#" href="{}""#, attr(href)) };
                 out.push_str(&format!("<a{href}{rel}>{}</a>", children_html(child)));
             }
-            "paragraph" | "heading" | "extended-heading" | "quote" | "extended-quote" | "aside" | "list" | "listitem" => {
+            "paragraph" | "heading" | "extended-heading" | "quote" | "extended-quote" | "aside" | "list"
+            | "listitem" => {
                 let mut ids = HashMap::new();
                 out.push_str(&top_level(child, &mut ids));
             }
@@ -191,16 +191,8 @@ fn children_html(node: &Value) -> String {
 }
 
 /// Lexical's format bitmask, innermost-last so the tags nest in Ghost's order.
-const FORMATS: &[(i64, &str)] = &[
-    (1, "strong"),
-    (2, "em"),
-    (4, "s"),
-    (8, "u"),
-    (16, "code"),
-    (32, "sub"),
-    (64, "sup"),
-    (128, "mark"),
-];
+const FORMATS: &[(i64, &str)] =
+    &[(1, "strong"), (2, "em"), (4, "s"), (8, "u"), (16, "code"), (32, "sub"), (64, "sup"), (128, "mark")];
 
 fn text_html(node: &Value) -> String {
     let text = esc(node.get("text").and_then(Value::as_str).unwrap_or(""));
@@ -209,7 +201,8 @@ fn text_html(node: &Value) -> String {
         return text;
     }
     let open: String = FORMATS.iter().filter(|(bit, _)| format & bit != 0).map(|(_, t)| format!("<{t}>")).collect();
-    let close: String = FORMATS.iter().rev().filter(|(bit, _)| format & bit != 0).map(|(_, t)| format!("</{t}>")).collect();
+    let close: String =
+        FORMATS.iter().rev().filter(|(bit, _)| format & bit != 0).map(|(_, t)| format!("</{t}>")).collect();
     format!("{open}{text}{close}")
 }
 
@@ -304,20 +297,34 @@ fn card_html(node: &Value) -> String {
         // accepted, as in the editor.
         "vuuut-slider" => {
             let id = str_of(node, "sliderId");
-            if vuuut_core::ids::is_objectid(&id) { vuuut_core::sliders::placeholder(&id).unwrap_or_default() } else { String::new() }
+            if vuuut_core::ids::is_objectid(&id) {
+                vuuut_core::sliders::placeholder(&id).unwrap_or_default()
+            } else {
+                String::new()
+            }
         }
         // The Table card (Tools → Tables), on the same terms as the Slider card.
         "vuuut-table" => {
             let id = str_of(node, "tableId");
-            if vuuut_core::ids::is_objectid(&id) { vuuut_core::tables::placeholder(&id).unwrap_or_default() } else { String::new() }
+            if vuuut_core::ids::is_objectid(&id) {
+                vuuut_core::tables::placeholder(&id).unwrap_or_default()
+            } else {
+                String::new()
+            }
         }
         "vuuut-poll" => {
             let id = str_of(node, "pollId");
-            if vuuut_core::ids::is_objectid(&id) { vuuut_core::polls::placeholder(&id).unwrap_or_default() } else { String::new() }
+            if vuuut_core::ids::is_objectid(&id) {
+                vuuut_core::polls::placeholder(&id).unwrap_or_default()
+            } else {
+                String::new()
+            }
         }
         // Tools → Reviews: which reviews and how, all checked by `Embed::clean`.
         "vuuut-reviews" => {
-            let num = |k: &str, d: i64| node.get(k).and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))).unwrap_or(d);
+            let num = |k: &str, d: i64| {
+                node.get(k).and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))).unwrap_or(d)
+            };
             let flag = |k: &str, d: bool| node.get(k).and_then(Value::as_bool).unwrap_or(d);
             let of = str_of(node, "of");
             vuuut_core::reviews::placeholder(&vuuut_core::reviews::Embed {
@@ -331,11 +338,19 @@ fn card_html(node: &Value) -> String {
         }
         "vuuut-calendar" => {
             let id = str_of(node, "calendarId");
-            if vuuut_core::ids::is_objectid(&id) { vuuut_core::calendars::placeholder(&id, &str_of(node, "view")).unwrap_or_default() } else { String::new() }
+            if vuuut_core::ids::is_objectid(&id) {
+                vuuut_core::calendars::placeholder(&id, &str_of(node, "view")).unwrap_or_default()
+            } else {
+                String::new()
+            }
         }
         "vuuut-map" => {
             let id = str_of(node, "mapId");
-            if vuuut_core::ids::is_objectid(&id) { vuuut_core::maps::placeholder(&id).unwrap_or_default() } else { String::new() }
+            if vuuut_core::ids::is_objectid(&id) {
+                vuuut_core::maps::placeholder(&id).unwrap_or_default()
+            } else {
+                String::new()
+            }
         }
         // Unknown cards are omitted.
         _ => String::new(),
@@ -371,7 +386,8 @@ fn image_html(node: &Value) -> String {
         (Some(w), Some(h)) => format!(r#" width="{w}" height="{h}""#),
         _ => String::new(),
     };
-    let img = format!(r#"<img src="{src}" class="kg-image" alt="{alt}" loading="lazy"{title}{dims}>"#, src = attr(&src));
+    let img =
+        format!(r#"<img src="{src}" class="kg-image" alt="{alt}" loading="lazy"{title}{dims}>"#, src = attr(&src));
     // An image with a link wraps the <img>, matching Ghost's image card.
     let img = match str_of(node, "href") {
         h if h.is_empty() => img,
@@ -405,7 +421,10 @@ fn bookmark_html(node: &Value) -> String {
     };
     let thumbnail = match m("thumbnail") {
         t if t.is_empty() => String::new(),
-        t => format!(r#"<div class="kg-bookmark-thumbnail"><img src="{}" alt="" onerror="this.style.display = 'none'"></div>"#, attr(&t)),
+        t => format!(
+            r#"<div class="kg-bookmark-thumbnail"><img src="{}" alt="" onerror="this.style.display = 'none'"></div>"#,
+            attr(&t)
+        ),
     };
     let caption = str_of(node, "caption");
     let mut class = "kg-card kg-bookmark-card".to_string();
@@ -646,10 +665,7 @@ fn product_html(node: &Value) -> String {
     } else {
         let width = positive_int(node, "productImageWidth").map(|w| format!(r#" width="{w}""#)).unwrap_or_default();
         let height = positive_int(node, "productImageHeight").map(|h| format!(r#" height="{h}""#)).unwrap_or_default();
-        format!(
-            r#"<img src="{src}"{width}{height} class="kg-product-card-image" loading="lazy">"#,
-            src = attr(&image),
-        )
+        format!(r#"<img src="{src}"{width}{height} class="kg-product-card-image" loading="lazy">"#, src = attr(&image),)
     };
     let rating = if rating_enabled {
         let stars = node.get("productStarRating").and_then(Value::as_i64).unwrap_or(5);
@@ -957,9 +973,7 @@ fn cta_html(node: &Value) -> String {
     let text_value = str_of(node, "textValue");
     let image_url = str_of(node, "imageUrl");
     let (button_url, button_text) = (str_of(node, "buttonUrl"), str_or(node, "buttonText", "Learn more"));
-    let show_button = bool_or(node, "showButton", true)
-        && !button_url.is_empty()
-        && !button_text.is_empty();
+    let show_button = bool_or(node, "showButton", true) && !button_url.is_empty() && !button_text.is_empty();
     // Both colours are interpolated into a class name and a style, so a value
     // that is not a bare word or hex code falls back rather than escaping
     // into the attribute.
@@ -1031,11 +1045,7 @@ fn cta_html(node: &Value) -> String {
         r#"<div class="kg-card kg-cta-card kg-cta-bg-{background_color} kg-cta-{layout} {no_dividers} {has_image} {link_accent} {centered}" data-layout="{layout}">{sponsor_label}<div class="kg-cta-content">{image}{inner}</div></div>"#,
         background_color = attr(&background_color),
         layout = attr(&layout),
-        no_dividers = if bool_or(node, "showDividers", true) {
-            ""
-        } else {
-            "kg-cta-no-dividers"
-        },
+        no_dividers = if bool_or(node, "showDividers", true) { "" } else { "kg-cta-no-dividers" },
         has_image = if image_url.is_empty() { "" } else { "kg-cta-has-img" },
         link_accent = if str_or(node, "linkColor", "text") == "accent" { "kg-cta-link-accent" } else { "" },
         centered = if str_or(node, "alignment", "left") == "center" { "kg-cta-centered" } else { "" },
@@ -1093,8 +1103,12 @@ fn keep_inline_tags(html: &str) -> String {
             return out;
         };
         let tag = &after[..end];
-        let name: String =
-            tag.trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric()).collect::<String>().to_lowercase();
+        let name: String = tag
+            .trim_start_matches('/')
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect::<String>()
+            .to_lowercase();
         if ALLOWED.contains(&name.as_str()) {
             out.push('<');
             out.push_str(tag);
@@ -1211,7 +1225,8 @@ mod tests {
 
     #[test]
     fn a_form_card_renders_as_a_placeholder_and_only_for_a_real_id() {
-        let card = |id: &str| doc(&format!(r#"{{"type":"vuuut-form","version":1,"formId":{}}}"#, serde_json::json!(id)));
+        let card =
+            |id: &str| doc(&format!(r#"{{"type":"vuuut-form","version":1,"formId":{}}}"#, serde_json::json!(id)));
         assert_eq!(
             to_html(&card("0123456789abcdef01234567")),
             r#"<div class="kg-card kg-form-card" data-form-id="0123456789abcdef01234567"></div>"#
@@ -1224,7 +1239,9 @@ mod tests {
     }
 
     fn doc(children: &str) -> String {
-        format!(r#"{{"root":{{"children":[{children}],"direction":"ltr","format":"","indent":0,"type":"root","version":1}}}}"#)
+        format!(
+            r#"{{"root":{{"children":[{children}],"direction":"ltr","format":"","indent":0,"type":"root","version":1}}}}"#
+        )
     }
 
     #[test]
@@ -1266,7 +1283,12 @@ mod tests {
             r#"{"type":"image","version":1,"src":"/content/images/a.png","alt":"A","width":800,"height":600,"cardWidth":"wide","caption":"Hi"}"#,
         ));
         assert!(html.contains(r#"class="kg-card kg-image-card kg-width-wide kg-card-hascaption""#), "{html}");
-        assert!(html.contains(r#"<img src="/content/images/a.png" class="kg-image" alt="A" loading="lazy" width="800" height="600">"#), "{html}");
+        assert!(
+            html.contains(
+                r#"<img src="/content/images/a.png" class="kg-image" alt="A" loading="lazy" width="800" height="600">"#
+            ),
+            "{html}"
+        );
         assert!(html.contains("<figcaption>Hi</figcaption>"), "{html}");
     }
 
@@ -1278,7 +1300,8 @@ mod tests {
 
     #[test]
     fn trailing_empty_paragraph_is_dropped() {
-        let para = r#"{"type":"paragraph","version":1,"children":[{"text":"body","type":"text","format":0,"version":1}]}"#;
+        let para =
+            r#"{"type":"paragraph","version":1,"children":[{"text":"body","type":"text","format":0,"version":1}]}"#;
         let empty = r#"{"type":"paragraph","version":1,"children":[]}"#;
         assert_eq!(to_html(&doc(&format!("{para},{empty}"))), "<p>body</p>");
     }
@@ -1399,7 +1422,12 @@ mod tests {
         assert!(html.contains(r#"<div class="kg-cta-sponsor-label"> SPONSORED </div>"#), "{html}");
         // with a button, the image links to the same place
         assert!(html.contains(r#"<a href="https://sponsor.example"><img src="/i.png" alt="CTA Image" data-image-dimensions="600x400"></a>"#), "{html}");
-        assert!(html.contains(r#"class="kg-cta-button " style="background-color: #112233; color: #ffffff;"> Learn more </a>"#), "{html}");
+        assert!(
+            html.contains(
+                r#"class="kg-cta-button " style="background-color: #112233; color: #ffffff;"> Learn more </a>"#
+            ),
+            "{html}"
+        );
 
         // a colour that is neither a word nor a hex code cannot escape the
         // attribute it is interpolated into
@@ -1420,7 +1448,8 @@ mod tests {
 
     #[test]
     fn unknown_cards_are_skipped_not_guessed() {
-        let para = r#"{"type":"paragraph","version":1,"children":[{"text":"body","type":"text","format":0,"version":1}]}"#;
+        let para =
+            r#"{"type":"paragraph","version":1,"children":[{"text":"body","type":"text","format":0,"version":1}]}"#;
         let unknown = r#"{"type":"some-future-card","version":1}"#;
         assert_eq!(to_html(&doc(&format!("{unknown},{para}"))), "<p>body</p>");
     }
@@ -1457,8 +1486,10 @@ mod tests {
 
     #[test]
     fn plaintext_joins_blocks() {
-        let para = r#"{"type":"paragraph","version":1,"children":[{"text":"one","type":"text","format":0,"version":1}]}"#;
-        let other = r#"{"type":"paragraph","version":1,"children":[{"text":"two","type":"text","format":0,"version":1}]}"#;
+        let para =
+            r#"{"type":"paragraph","version":1,"children":[{"text":"one","type":"text","format":0,"version":1}]}"#;
+        let other =
+            r#"{"type":"paragraph","version":1,"children":[{"text":"two","type":"text","format":0,"version":1}]}"#;
         assert_eq!(to_plaintext(&doc(&format!("{para},{other}"))), "one\n\ntwo");
     }
 }
@@ -1475,25 +1506,34 @@ pub fn form_placeholder(form_id: &str) -> Option<String> {
     is_id.then(|| format!(r#"<div class="kg-card kg-form-card" data-form-id="{form_id}"></div>"#))
 }
 
-fn transistor_html(node:&Value)->String {
-    let url="https://partner.transistor.fm/ghost/embed/%7Buuid%7D";
-    let attrs=r#"width="100%" height="370" frameborder="no" scrolling="no" seamless="""#;
-    let inner=format!(r#"<iframe {attrs} title="Transistor podcasts" data-src="{url}" data-kg-transistor-embed=""></iframe><script>{}</script><noscript><iframe {attrs} src="{url}"></iframe></noscript>"#,include_str!("../assets/transistor.js"));
-    let web=node.pointer("/visibility/web");
-    let non_member=web.and_then(|v|v["nonMember"].as_bool()).unwrap_or(false);
-    let segment=web.and_then(|v|v["memberSegment"].as_str()).unwrap_or("status:free,status:-free");
-    if !non_member&&segment.is_empty(){return String::new()}
-    if non_member&&segment=="status:free,status:-free"{return inner}
-    let segment=segment.replace('"',"&quot;").replace("-->","--&gt;");
+fn transistor_html(node: &Value) -> String {
+    let url = "https://partner.transistor.fm/ghost/embed/%7Buuid%7D";
+    let attrs = r#"width="100%" height="370" frameborder="no" scrolling="no" seamless="""#;
+    let inner = format!(
+        r#"<iframe {attrs} title="Transistor podcasts" data-src="{url}" data-kg-transistor-embed=""></iframe><script>{}</script><noscript><iframe {attrs} src="{url}"></iframe></noscript>"#,
+        include_str!("../assets/transistor.js")
+    );
+    let web = node.pointer("/visibility/web");
+    let non_member = web.and_then(|v| v["nonMember"].as_bool()).unwrap_or(false);
+    let segment = web.and_then(|v| v["memberSegment"].as_str()).unwrap_or("status:free,status:-free");
+    if !non_member && segment.is_empty() {
+        return String::new();
+    }
+    if non_member && segment == "status:free,status:-free" {
+        return inner;
+    }
+    let segment = segment.replace('"', "&quot;").replace("-->", "--&gt;");
     format!("\n<!--kg-gated-block:begin nonMember:{non_member} memberSegment:\"{segment}\" -->{inner}<!--kg-gated-block:end-->\n")
 }
 /// Replace per-publication and per-member podcast placeholders at the output boundary.
-pub fn personalize_transistor(html:&str,uuid:Option<&str>,site_uuid:Option<&str>)->String {
-    let id=uuid.unwrap_or("");
-    let mut output=html.replace("/ghost/embed/%7Buuid%7D",&format!("/ghost/embed/{id}")).replace("/ghost/embed/{uuid}",&format!("/ghost/embed/{id}"));
-    if let Some(site)=site_uuid.filter(|s|!s.is_empty()){
-        let site=percent_encoding::utf8_percent_encode(site,percent_encoding::NON_ALPHANUMERIC);
-        output=output.replace(&format!("/ghost/embed/{id}\""),&format!("/ghost/embed/{id}?ctx={site}\""));
+pub fn personalize_transistor(html: &str, uuid: Option<&str>, site_uuid: Option<&str>) -> String {
+    let id = uuid.unwrap_or("");
+    let mut output = html
+        .replace("/ghost/embed/%7Buuid%7D", &format!("/ghost/embed/{id}"))
+        .replace("/ghost/embed/{uuid}", &format!("/ghost/embed/{id}"));
+    if let Some(site) = site_uuid.filter(|s| !s.is_empty()) {
+        let site = percent_encoding::utf8_percent_encode(site, percent_encoding::NON_ALPHANUMERIC);
+        output = output.replace(&format!("/ghost/embed/{id}\""), &format!("/ghost/embed/{id}?ctx={site}\""));
     }
     output
 }

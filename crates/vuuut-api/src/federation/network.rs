@@ -32,9 +32,7 @@ fn public_ip(ip: IpAddr) -> bool {
 }
 pub async fn client(raw: &str) -> vuuut_core::Result<(reqwest::Client, reqwest::Url)> {
     let url = reqwest::Url::parse(raw).map_err(|_| bad("Invalid federation URL"))?;
-    let host = url
-        .host_str()
-        .ok_or_else(|| bad("Missing federation host"))?;
+    let host = url.host_str().ok_or_else(|| bad("Missing federation host"))?;
     if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() {
         return Err(bad("Federation URLs must use HTTPS"));
     }
@@ -84,13 +82,11 @@ pub struct Signer {
 /// fetch still works against the servers that allow one, and a first-boot
 /// lookup should not be blocked on key generation.
 pub async fn signer(pool: &vuuut_db::Db, actor_id: &str) -> Option<Signer> {
-    let private_pem: String = sqlx::query_scalar(
-        "SELECT private_pem FROM signing_keys WHERE id='publication'",
-    )
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten()?;
+    let private_pem: String = sqlx::query_scalar("SELECT private_pem FROM signing_keys WHERE id='publication'")
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()?;
     Some(Signer { key_id: format!("{actor_id}#main-key"), private_pem })
 }
 
@@ -110,9 +106,7 @@ fn sign_get(signer: &Signer, url: &reqwest::Url, date: &str) -> Option<String> {
         Some(query) => format!("{}?{}", url.path(), query),
         None => url.path().to_string(),
     };
-    let canonical = format!(
-        "(request-target): get {path}\nhost: {host}\ndate: {date}"
-    );
+    let canonical = format!("(request-target): get {path}\nhost: {host}\ndate: {date}");
     let signature = super::crypto::sign(&signer.private_pem, &canonical).ok()?;
     Some(format!(
         "keyId=\"{}\",algorithm=\"rsa-sha256\",headers=\"(request-target) host date\",signature=\"{signature}\"",
@@ -141,9 +135,7 @@ pub async fn get_as(raw: &str, as_who: Option<&Signer>) -> vuuut_core::Result<Va
     let mut response = None;
     for _ in 0..=MAX_REDIRECTS {
         let (client, url) = client(&target).await?;
-        let mut request = client
-            .get(url.clone())
-            .header("accept", "application/activity+json, application/ld+json");
+        let mut request = client.get(url.clone()).header("accept", "application/activity+json, application/ld+json");
         // Signed per hop, not once: the signature covers the host and path,
         // so a redirect to another host needs its own.
         if let Some(as_who) = as_who {
@@ -152,10 +144,7 @@ pub async fn get_as(raw: &str, as_who: Option<&Signer>) -> vuuut_core::Result<Va
                 request = request.header("date", date).header("signature", signature);
             }
         }
-        let hop = request
-            .send()
-            .await
-            .map_err(|_| bad("Could not fetch remote actor"))?;
+        let hop = request.send().await.map_err(|_| bad("Could not fetch remote actor"))?;
         if hop.status().is_redirection() {
             let location = hop
                 .headers()
@@ -164,10 +153,7 @@ pub async fn get_as(raw: &str, as_who: Option<&Signer>) -> vuuut_core::Result<Va
                 .ok_or_else(|| bad("Remote redirect had no destination"))?;
             // Relative redirects are legal and common, so the destination is
             // resolved against the URL that produced it.
-            target = url
-                .join(location)
-                .map_err(|_| bad("Remote redirect was not a valid URL"))?
-                .to_string();
+            target = url.join(location).map_err(|_| bad("Remote redirect was not a valid URL"))?.to_string();
             continue;
         }
         response = Some(hop);
@@ -180,11 +166,7 @@ pub async fn get_as(raw: &str, as_who: Option<&Signer>) -> vuuut_core::Result<Va
         return Err(bad("Remote actor lookup failed"));
     }
     let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|_| bad("Could not read remote actor"))?
-    {
+    while let Some(chunk) = response.chunk().await.map_err(|_| bad("Could not read remote actor"))? {
         if bytes.len() + chunk.len() > 1024 * 1024 {
             return Err(bad("Remote document exceeds 1MB"));
         }
@@ -225,10 +207,7 @@ pub struct Profile {
 /// src>` in the admin: an `http://` one would be a mixed-content warning on
 /// every row, and a `javascript:` one would be worse.
 fn profile_of(data: &Value, id: &str) -> Profile {
-    let host = reqwest::Url::parse(id)
-        .ok()
-        .and_then(|url| url.host_str().map(str::to_string))
-        .unwrap_or_default();
+    let host = reqwest::Url::parse(id).ok().and_then(|url| url.host_str().map(str::to_string)).unwrap_or_default();
     let username = data["preferredUsername"].as_str().unwrap_or("").trim();
     let https = |value: Option<&str>| {
         value
@@ -236,17 +215,9 @@ fn profile_of(data: &Value, id: &str) -> Profile {
             .filter(|raw| reqwest::Url::parse(raw).is_ok_and(|url| url.scheme() == "https"))
             .map(str::to_string)
     };
-    let count = |key: &str| {
-        data.pointer(&format!("/{key}/totalItems"))
-            .and_then(Value::as_i64)
-            .filter(|n| *n >= 0)
-    };
+    let count = |key: &str| data.pointer(&format!("/{key}/totalItems")).and_then(Value::as_i64).filter(|n| *n >= 0);
     Profile {
-        handle: if username.is_empty() || host.is_empty() {
-            id.to_string()
-        } else {
-            format!("@{username}@{host}")
-        },
+        handle: if username.is_empty() || host.is_empty() { id.to_string() } else { format!("@{username}@{host}") },
         // Bounded: these are rendered into the admin, and a remote server can
         // put anything it likes in them.
         name: data["name"]
@@ -254,11 +225,7 @@ fn profile_of(data: &Value, id: &str) -> Profile {
             .map(str::trim)
             .filter(|name| !name.is_empty())
             .map(|name| name.chars().take(200).collect()),
-        avatar: https(
-            data.pointer("/icon/url")
-                .or_else(|| data.get("icon"))
-                .and_then(Value::as_str),
-        ),
+        avatar: https(data.pointer("/icon/url").or_else(|| data.get("icon")).and_then(Value::as_str)),
         summary: data["summary"]
             .as_str()
             .map(|s| vuuut_core::comments::to_plaintext(s))
@@ -290,13 +257,9 @@ pub async fn actor_as(raw: &str, as_who: Option<&Signer>) -> vuuut_core::Result<
     if key["owner"].as_str() != Some(raw) {
         return Err(bad("Remote public key owner mismatch"));
     }
-    let key_id = key["id"]
-        .as_str()
-        .ok_or_else(|| bad("Missing remote key id"))?;
-    let public_key = key["publicKeyPem"]
-        .as_str()
-        .filter(|key| key.len() < 16384)
-        .ok_or_else(|| bad("Missing remote public key"))?;
+    let key_id = key["id"].as_str().ok_or_else(|| bad("Missing remote key id"))?;
+    let public_key =
+        key["publicKeyPem"].as_str().filter(|key| key.len() < 16384).ok_or_else(|| bad("Missing remote public key"))?;
     let parsed = reqwest::Url::parse(inbox).map_err(|_| bad("Invalid remote inbox"))?;
     if parsed.scheme() != "https" {
         return Err(bad("Remote inbox must use HTTPS"));
@@ -327,8 +290,7 @@ fn sibling_host(host: &str) -> Option<String> {
 async fn webfinger(host: &str, handle: &str) -> vuuut_core::Result<Value> {
     let mut url = reqwest::Url::parse(&format!("https://{host}/.well-known/webfinger"))
         .map_err(|_| bad("Invalid account host"))?;
-    url.query_pairs_mut()
-        .append_pair("resource", &format!("acct:{handle}"));
+    url.query_pairs_mut().append_pair("resource", &format!("acct:{handle}"));
     get(url.as_str()).await
 }
 
@@ -342,9 +304,7 @@ pub async fn discover_as(handle: &str, as_who: Option<&Signer>) -> vuuut_core::R
         return actor_as(handle, as_who).await;
     }
     let handle = handle.trim_start_matches('@');
-    let (_, host) = handle
-        .split_once('@')
-        .ok_or_else(|| bad("Enter @name@server or an actor URL"))?;
+    let (_, host) = handle.split_once('@').ok_or_else(|| bad("Enter @name@server or an actor URL"))?;
 
     // The host in the handle is the authority, and is asked first. When it
     // has nothing to say, the apex/`www` sibling is asked too: a site that
@@ -373,9 +333,7 @@ pub async fn discover_as(handle: &str, as_who: Option<&Signer>) -> vuuut_core::R
     let actor_url = response["links"]
         .as_array()
         .and_then(|links| {
-            links
-                .iter()
-                .find(|link| link["rel"] == "self" && link["type"] == "application/activity+json")
+            links.iter().find(|link| link["rel"] == "self" && link["type"] == "application/activity+json")
         })
         .and_then(|link| link["href"].as_str())
         .ok_or_else(|| bad("No ActivityPub actor found"))?;

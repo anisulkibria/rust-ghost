@@ -13,11 +13,11 @@
 
 pub mod comments;
 pub mod newsletter;
-pub mod templates;
 mod relay;
+pub mod templates;
 pub use relay::RelaySender;
 
-use vuuut_core::{VuuutError, Result};
+use vuuut_core::{Result, VuuutError};
 use vuuut_db::SettingsCache;
 
 /// How to reach the SMTP server's TLS.
@@ -56,7 +56,12 @@ impl SmtpSecurity {
 #[derive(Debug, Clone)]
 pub enum Transport {
     /// Amazon SES over authenticated SMTP with mandatory STARTTLS.
-    Ses { region: String, endpoint: String, user: String, pass: String },
+    Ses {
+        region: String,
+        endpoint: String,
+        user: String,
+        pass: String,
+    },
     /// Ghost's default. Looks up the recipient domain's MX records and
     /// delivers straight to their mail server, with no relay and no
     /// credentials.
@@ -97,7 +102,12 @@ impl MailConfig {
         let s = |k: &str| settings.get_str(k).unwrap_or_default().trim().to_string();
         let host = s("mail_smtp_host");
         let transport = if s("mail_transport").eq_ignore_ascii_case("ses") {
-            Transport::Ses { region: s("ses_region"), endpoint: s("ses_smtp_endpoint"), user: s("ses_smtp_user"), pass: s("ses_smtp_pass") }
+            Transport::Ses {
+                region: s("ses_region"),
+                endpoint: s("ses_smtp_endpoint"),
+                user: s("ses_smtp_user"),
+                pass: s("ses_smtp_pass"),
+            }
         } else if s("mail_transport").eq_ignore_ascii_case("smtp") && !host.is_empty() {
             Transport::Smtp {
                 host,
@@ -138,7 +148,12 @@ impl MailConfig {
     pub fn for_ses_newsletter(settings: &SettingsCache, fallback: &Self) -> Self {
         let mut cfg = fallback.clone();
         let s = |key| settings.get_str(key).unwrap_or_default().trim().to_string();
-        cfg.transport = Transport::Ses { region: s("ses_region"), endpoint: s("ses_smtp_endpoint"), user: s("ses_smtp_user"), pass: s("ses_smtp_pass") };
+        cfg.transport = Transport::Ses {
+            region: s("ses_region"),
+            endpoint: s("ses_smtp_endpoint"),
+            user: s("ses_smtp_user"),
+            pass: s("ses_smtp_pass"),
+        };
         if let Some(from) = settings.get_str("bulk_email_from_address").filter(|s| !s.trim().is_empty()) {
             cfg.from_address = from.trim().to_string();
         }
@@ -152,7 +167,9 @@ impl MailConfig {
                 return Some("Set a valid Amazon SES region or SMTP endpoint in Settings → Emails".into());
             }
             if user.is_empty() || pass.is_empty() {
-                return Some("Amazon SES requires SMTP credentials for the selected endpoint in Settings → Emails".into());
+                return Some(
+                    "Amazon SES requires SMTP credentials for the selected endpoint in Settings → Emails".into(),
+                );
             }
         }
         None
@@ -218,16 +235,31 @@ pub async fn send_newsletter(cfg: &MailConfig, msg: &Message) -> Result<()> {
 }
 
 pub(crate) fn provider(cfg: &MailConfig) -> &'static str {
-    match cfg.transport { Transport::Ses {..} => "ses", Transport::Smtp {..} => "smtp", Transport::Direct => "direct" }
+    match cfg.transport {
+        Transport::Ses { .. } => "ses",
+        Transport::Smtp { .. } => "smtp",
+        Transport::Direct => "direct",
+    }
 }
 
-pub(crate) async fn metered<T>(meter: Option<&vuuut_db::mail_usage::Meter>, kind: &str, provider: &str, count: i64, future: impl std::future::Future<Output=Result<T>>) -> Result<T> {
-    let reservation = match meter { Some(meter) if count > 0 => Some(meter.reserve(kind, provider, count).await?), _ => None };
+pub(crate) async fn metered<T>(
+    meter: Option<&vuuut_db::mail_usage::Meter>,
+    kind: &str,
+    provider: &str,
+    count: i64,
+    future: impl std::future::Future<Output = Result<T>>,
+) -> Result<T> {
+    let reservation = match meter {
+        Some(meter) if count > 0 => Some(meter.reserve(kind, provider, count).await?),
+        _ => None,
+    };
     let result = future.await;
     if let Some(reservation) = reservation {
         // Acceptance must never become a retryable failure if accounting is unavailable.
         // A retained reservation still consumes quota, so failure is conservative.
-        if let Err(error) = reservation.finish(result.is_ok()).await { tracing::error!("email accounting could not finish: {error}"); }
+        if let Err(error) = reservation.finish(result.is_ok()).await {
+            tracing::error!("email accounting could not finish: {error}");
+        }
     }
     result
 }
@@ -307,10 +339,7 @@ async fn lookup_mx(domain: &str) -> Result<Vec<String>> {
             .answers()
             .iter()
             .filter_map(|record| match &record.data {
-                RData::MX(mx) => Some((
-                    mx.preference,
-                    mx.exchange.to_utf8().trim_end_matches('.').to_string(),
-                )),
+                RData::MX(mx) => Some((mx.preference, mx.exchange.to_utf8().trim_end_matches('.').to_string())),
                 _ => None,
             })
             .filter(|(_, h)| !h.is_empty())
@@ -322,9 +351,7 @@ async fn lookup_mx(domain: &str) -> Result<Vec<String>> {
     }
     match resolver.lookup_ip(domain).await {
         Ok(ips) if ips.iter().next().is_some() => Ok(vec![domain.to_string()]),
-        _ => Err(VuuutError::EmailError(format!(
-            "{domain} has no mail servers (no MX or A record)"
-        ))),
+        _ => Err(VuuutError::EmailError(format!("{domain} has no mail servers (no MX or A record)"))),
     }
 }
 
@@ -380,20 +407,10 @@ fn build_email_with(cfg: &MailConfig, msg: &Message, attachments: &[Attachment])
     }
     // Both parts, so text-only clients still get a usable link.
     let body = MultiPart::alternative()
-        .singlepart(
-            SinglePart::builder()
-                .header(header::ContentType::TEXT_PLAIN)
-                .body(msg.text.clone()),
-        )
-        .singlepart(
-            SinglePart::builder()
-                .header(header::ContentType::TEXT_HTML)
-                .body(msg.html.clone()),
-        );
+        .singlepart(SinglePart::builder().header(header::ContentType::TEXT_PLAIN).body(msg.text.clone()))
+        .singlepart(SinglePart::builder().header(header::ContentType::TEXT_HTML).body(msg.html.clone()));
     if attachments.is_empty() {
-        return builder
-            .multipart(body)
-            .map_err(|e| VuuutError::EmailError(format!("could not build message: {e}")));
+        return builder.multipart(body).map_err(|e| VuuutError::EmailError(format!("could not build message: {e}")));
     }
     // multipart/mixed: the readable message first, then each file.
     let mut mixed = MultiPart::mixed().multipart(body);
@@ -402,9 +419,7 @@ fn build_email_with(cfg: &MailConfig, msg: &Message, attachments: &[Attachment])
             .map_err(|e| VuuutError::EmailError(format!("bad attachment type {}: {e}", a.content_type)))?;
         mixed = mixed.singlepart(lettre::message::Attachment::new(a.filename.clone()).body(a.bytes.clone(), kind));
     }
-    builder
-        .multipart(mixed)
-        .map_err(|e| VuuutError::EmailError(format!("could not build message: {e}")))
+    builder.multipart(mixed).map_err(|e| VuuutError::EmailError(format!("could not build message: {e}")))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -435,12 +450,7 @@ async fn send_smtp(
         transport = transport.credentials(Credentials::new(user.to_string(), pass.to_string()));
     }
 
-    transport
-        .build()
-        .send(email)
-        .await
-        .map(|_| ())
-        .map_err(|e| VuuutError::EmailError(format!("{e}")))
+    transport.build().send(email).await.map(|_| ()).map_err(|e| VuuutError::EmailError(format!("{e}")))
 }
 
 // ---------------------------------------------------------------------------
@@ -636,20 +646,31 @@ async fn send_mailgun_batch_unmetered(
     Ok(BatchOutcome { provider_id, accepted: recipients.len() })
 }
 
-pub async fn send_mailgun_batch(cfg: &MailgunConfig, msg: &BatchMessage, recipients: &[BatchRecipient]) -> Result<BatchOutcome> {
-    metered(cfg.meter.as_ref(), "newsletter", "mailgun", recipients.len() as i64, send_mailgun_batch_unmetered(cfg,msg,recipients)).await
+pub async fn send_mailgun_batch(
+    cfg: &MailgunConfig,
+    msg: &BatchMessage,
+    recipients: &[BatchRecipient],
+) -> Result<BatchOutcome> {
+    metered(
+        cfg.meter.as_ref(),
+        "newsletter",
+        "mailgun",
+        recipients.len() as i64,
+        send_mailgun_batch_unmetered(cfg, msg, recipients),
+    )
+    .await
 }
 
 /// Send one message through Mailgun. Returns Mailgun's message id.
 pub async fn send_mailgun(cfg: &MailgunConfig, msg: &Message) -> Result<String> {
-    send_mailgun_with_reply(cfg,msg,None).await
+    send_mailgun_with_reply(cfg, msg, None).await
 }
 
-pub async fn send_mailgun_with_reply(cfg:&MailgunConfig,msg:&Message,reply_to:Option<&str>)->Result<String>{
-    metered(cfg.meter.as_ref(), "transactional", "mailgun", 1, send_mailgun_unmetered(cfg,msg,reply_to)).await
+pub async fn send_mailgun_with_reply(cfg: &MailgunConfig, msg: &Message, reply_to: Option<&str>) -> Result<String> {
+    metered(cfg.meter.as_ref(), "transactional", "mailgun", 1, send_mailgun_unmetered(cfg, msg, reply_to)).await
 }
 
-async fn send_mailgun_unmetered(cfg:&MailgunConfig,msg:&Message,reply_to:Option<&str>)->Result<String>{
+async fn send_mailgun_unmetered(cfg: &MailgunConfig, msg: &Message, reply_to: Option<&str>) -> Result<String> {
     let mut form = reqwest::multipart::Form::new()
         .text("from", format!("{} <{}>", cfg.from_name, cfg.from_address))
         .text("to", msg.to.clone())
@@ -657,7 +678,9 @@ async fn send_mailgun_unmetered(cfg:&MailgunConfig,msg:&Message,reply_to:Option<
         .text("text", msg.text.clone())
         .text("html", msg.html.clone());
 
-    if let Some(reply_to)=reply_to.filter(|s|!s.is_empty()){form=form.text("h:Reply-To",reply_to.to_owned());}
+    if let Some(reply_to) = reply_to.filter(|s| !s.is_empty()) {
+        form = form.text("h:Reply-To", reply_to.to_owned());
+    }
     let resp = reqwest::Client::new()
         .post(cfg.messages_url())
         // Mailgun authenticates with HTTP basic auth, user literally "api".
@@ -736,15 +759,27 @@ mod tests {
 
     #[test]
     fn an_attachment_travels_as_a_separate_mime_part() {
-        let msg = Message { to: "ada@example.com".into(), subject: "Order #1".into(), html: "<p>Hi</p>".into(), text: "Hi".into() };
-        let pdf = Attachment { filename: "invoice-INV-00001.pdf".into(), content_type: "application/pdf".into(), bytes: b"%PDF-1.7 test".to_vec() };
+        let msg = Message {
+            to: "ada@example.com".into(),
+            subject: "Order #1".into(),
+            html: "<p>Hi</p>".into(),
+            text: "Hi".into(),
+        };
+        let pdf = Attachment {
+            filename: "invoice-INV-00001.pdf".into(),
+            content_type: "application/pdf".into(),
+            bytes: b"%PDF-1.7 test".to_vec(),
+        };
         let built = build_email_with(&cfg(Transport::Direct), &msg, &[pdf]).expect("builds");
         let raw = String::from_utf8_lossy(&built.formatted()).into_owned();
         assert!(raw.contains("multipart/mixed"), "{raw}");
         assert!(raw.contains("application/pdf") && raw.contains("invoice-INV-00001.pdf"));
         assert!(raw.contains("text/html") && raw.contains("text/plain"), "the body is still both parts");
         let plain = build_email(&cfg(Transport::Direct), &msg).expect("builds");
-        assert!(!String::from_utf8_lossy(&plain.formatted()).contains("multipart/mixed"), "no attachment, no mixed wrapper");
+        assert!(
+            !String::from_utf8_lossy(&plain.formatted()).contains("multipart/mixed"),
+            "no attachment, no mixed wrapper"
+        );
     }
 
     #[test]
@@ -772,10 +807,7 @@ mod direct_tests {
     async fn resolves_real_mx_records_in_preference_order() {
         let hosts = lookup_mx("gmail.com").await.expect("gmail has MX records");
         assert!(!hosts.is_empty());
-        assert!(
-            hosts[0].contains("google"),
-            "lowest-preference host first, got {hosts:?}"
-        );
+        assert!(hosts[0].contains("google"), "lowest-preference host first, got {hosts:?}");
         assert!(hosts.iter().all(|h| !h.ends_with('.')), "trailing dot stripped: {hosts:?}");
     }
 
@@ -792,9 +824,15 @@ mod direct_tests {
             .with_mail_config(&serde_json::json!({"transport":"SMTP","options":{"host":"smtp.example.test","port":465,"auth":{"user":"support@example.test","pass":"file-secret"}}}));
         let cfg = MailConfig::from_settings(&settings, "Hello", "http://hello.localhost:8080");
         assert_eq!(cfg.from_address, "support@example.test");
-        assert!(matches!(cfg.transport, Transport::Smtp { ref host, port: 465, security: SmtpSecurity::Tls, ref pass, .. } if host == "smtp.example.test" && pass == "file-secret"));
-        let local = SettingsCache::default().with_mail_config(&serde_json::json!({"transport":"SMTP","options":{"host":"127.0.0.1","port":1025,"ignoreTLS":true}}));
-        assert!(matches!(MailConfig::from_settings(&local, "Hello", "http://hello.localhost").transport, Transport::Smtp { security: SmtpSecurity::None, ref user, ref pass, .. } if user.is_empty() && pass.is_empty()));
+        assert!(
+            matches!(cfg.transport, Transport::Smtp { ref host, port: 465, security: SmtpSecurity::Tls, ref pass, .. } if host == "smtp.example.test" && pass == "file-secret")
+        );
+        let local = SettingsCache::default().with_mail_config(
+            &serde_json::json!({"transport":"SMTP","options":{"host":"127.0.0.1","port":1025,"ignoreTLS":true}}),
+        );
+        assert!(
+            matches!(MailConfig::from_settings(&local, "Hello", "http://hello.localhost").transport, Transport::Smtp { security: SmtpSecurity::None, ref user, ref pass, .. } if user.is_empty() && pass.is_empty())
+        );
     }
 
     #[test]
@@ -812,7 +850,9 @@ mod direct_tests {
         assert!(bulk.configuration_error().is_none());
         assert!(matches!(bulk.transport, Transport::Ses { endpoint: ref e, .. } if e == endpoint));
         let invalid = settings.with_overrides([("ses_smtp_endpoint".into(), serde_json::json!("https://evil.test"))]);
-        assert!(MailConfig::from_settings(&invalid, "Publication", "https://example.test").configuration_error().is_some());
+        assert!(MailConfig::from_settings(&invalid, "Publication", "https://example.test")
+            .configuration_error()
+            .is_some());
     }
 
     #[tokio::test]
@@ -826,12 +866,17 @@ mod direct_tests {
         let cfg = MailConfig::from_settings(&settings, "Publication", "https://example.test");
         assert_eq!(cfg.transport_name(), "Amazon SES");
         assert!(cfg.uses_relay());
-        let error = send(&cfg, &Message { to: "reader@example.test".into(), subject: "Test".into(), html: "Hi".into(), text: "Hi".into() }).await.unwrap_err();
+        let error = send(
+            &cfg,
+            &Message { to: "reader@example.test".into(), subject: "Test".into(), html: "Hi".into(), text: "Hi".into() },
+        )
+        .await
+        .unwrap_err();
         assert!(error.message().contains("SMTP credentials"));
-        let settings = settings.with_overrides([("bulk_email_from_address".into(), serde_json::json!("bulk@example.test"))]);
+        let settings =
+            settings.with_overrides([("bulk_email_from_address".into(), serde_json::json!("bulk@example.test"))]);
         let bulk = MailConfig::for_ses_newsletter(&settings, &cfg);
         assert_eq!(bulk.from_address, "bulk@example.test");
         assert!(matches!(bulk.transport, Transport::Ses { .. }));
     }
-
 }

@@ -108,12 +108,20 @@ pub(crate) struct StripeConnectForm {
 /// shared with the Admin API's `GET /members/stripe_connect`. This handler is
 /// only the difference between the two: a form post that reports failure as a
 /// flash message on the Payments screen.
-pub(crate) async fn stripe_oauth_start(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
+pub(crate) async fn stripe_oauth_start(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
     if vuuut_api::stripe::connect::can_connect(&state.config.env, &state.site_url()).is_err() {
         return stripe_flash("error", "Stripe Connect requires HTTPS in production.");
     }
-    let Some(sid) = session_id_from(&headers) else { return stripe_flash("error", "Sign in again before connecting Stripe."); };
+    let Some(sid) = session_id_from(&headers) else {
+        return stripe_flash("error", "Sign in again before connecting Stripe.");
+    };
     let mode = vuuut_api::stripe::connect::mode_from(form.get("mode").map(String::as_str)).unwrap_or("live");
     match vuuut_api::stripe::connect::mint_state(&state.db, &sid, mode).await {
         Some(minted) => Redirect::to(&vuuut_api::stripe::connect::oauth_url(mode, &minted)).into_response(),
@@ -122,18 +130,34 @@ pub(crate) async fn stripe_oauth_start(State(state): State<AppState>, headers: H
 }
 
 #[derive(Deserialize)]
-pub(crate) struct StripeSecureKeyForm { secure_key: String }
+pub(crate) struct StripeSecureKeyForm {
+    secure_key: String,
+}
 
-pub(crate) async fn stripe_oauth_finish(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<StripeSecureKeyForm>) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
-    let Some(sid) = session_id_from(&headers) else { return stripe_flash("error", "Sign in again before connecting Stripe."); };
+pub(crate) async fn stripe_oauth_finish(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<StripeSecureKeyForm>,
+) -> Response {
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
+    let Some(sid) = session_id_from(&headers) else {
+        return stripe_flash("error", "Sign in again before connecting Stripe.");
+    };
     let Some(expected) = vuuut_api::stripe::connect::pending_state(&state.db, &sid).await else {
-        return stripe_flash("error", "Start Connect with Stripe before pasting its secure key, and within thirty minutes of doing so.");
+        return stripe_flash(
+            "error",
+            "Start Connect with Stripe before pasting its secure key, and within thirty minutes of doing so.",
+        );
     };
     let key = match vuuut_api::stripe::connect::decode_secure_key(&form.secure_key, &expected) {
         Ok(key) => key,
         Err(vuuut_api::stripe::connect::INCORRECT_STATE) => {
-            return stripe_flash("error", "The Stripe connection belongs to another session. Start the connection again.");
+            return stripe_flash(
+                "error",
+                "The Stripe connection belongs to another session. Start the connection again.",
+            );
         }
         Err(message) => return stripe_flash("error", message),
     };
@@ -142,7 +166,12 @@ pub(crate) async fn stripe_oauth_finish(State(state): State<AppState>, headers: 
     if !vuuut_api::stripe::connect::clear_state(&state.db, &sid).await {
         return stripe_flash("error", "Could not complete the Stripe connection. Sign in again and retry.");
     }
-    stripe_connect(State(state), headers, Form(StripeConnectForm {secret_key: key.secret_key, publishable_key: key.publishable_key})).await
+    stripe_connect(
+        State(state),
+        headers,
+        Form(StripeConnectForm { secret_key: key.secret_key, publishable_key: key.publishable_key }),
+    )
+    .await
 }
 
 /// Store Stripe keys after proving they work.
@@ -165,10 +194,7 @@ pub(crate) async fn stripe_connect(
         Ok(adopted) => {
             let mode = if adopted.livemode { "live" } else { "test" };
             let notes = adopted.notes.iter().map(|note| format!(" {note}")).collect::<String>();
-            stripe_flash(
-                "ok",
-                &format!("Connected to Stripe account “{}” in {mode} mode.{notes}", adopted.account),
-            )
+            stripe_flash("ok", &format!("Connected to Stripe account “{}” in {mode} mode.{notes}", adopted.account))
         }
         Err(message) => stripe_flash("error", &message),
     }
@@ -235,7 +261,9 @@ pub(crate) async fn stripe_set_webhook_secret(
         return stripe_flash("error", "A webhook signing secret starts with whsec_.");
     }
     match state.settings.set(&state.db, "members_stripe_webhook_secret", &serde_json::json!(secret.clone())).await {
-        Ok(()) if secret.is_empty() => stripe_flash("ok", "Webhook secret cleared. Webhooks will be refused until one is set."),
+        Ok(()) if secret.is_empty() => {
+            stripe_flash("ok", "Webhook secret cleared. Webhooks will be refused until one is set.")
+        }
         Ok(()) => stripe_flash("ok", "Webhook signing secret saved."),
         Err(e) => stripe_flash("error", &e.message()),
     }
@@ -266,7 +294,10 @@ pub(crate) async fn stripe_deactivate_webhook(State(state): State<AppState>, hea
     for k in ["members_stripe_webhook_id", "members_stripe_webhook_secret"] {
         let _ = state.settings.set(&state.db, k, &serde_json::json!("")).await;
     }
-    stripe_flash("ok", &format!("Webhook deactivated. Subscription changes will not be accepted until a new secret is set.{note}"))
+    stripe_flash(
+        "ok",
+        &format!("Webhook deactivated. Subscription changes will not be accepted until a new secret is set.{note}"),
+    )
 }
 
 /// Disconnect. The tiers and their Stripe ids are left alone: reconnecting
@@ -290,16 +321,19 @@ pub(crate) async fn stripe_disconnect(State(state): State<AppState>, headers: He
         }
     }
     for k in [
-        "stripe_secret_key", "stripe_publishable_key", "stripe_connect_account_id",
-        "stripe_connect_display_name", "stripe_connect_livemode",
-        "members_stripe_webhook_id", "members_stripe_webhook_secret",
+        "stripe_secret_key",
+        "stripe_publishable_key",
+        "stripe_connect_account_id",
+        "stripe_connect_display_name",
+        "stripe_connect_livemode",
+        "members_stripe_webhook_id",
+        "members_stripe_webhook_secret",
     ] {
         let _ = state.settings.set(&state.db, k, &serde_json::json!("")).await;
     }
     let _ = state.settings.set(&state.db, "paid_members_enabled", &serde_json::json!(false)).await;
     stripe_flash("ok", "Disconnected from Stripe. Existing subscriptions are untouched on Stripe's side.")
 }
-
 
 use vuuut_api::payments as providers;
 use vuuut_core::ecom::PaymentMethod;
@@ -318,19 +352,30 @@ pub(crate) async fn page(
     let methods = vuuut_api::ecom::settings(&state);
     let requested = query.get("product").map(String::as_str).unwrap_or("");
     let products = repo::digital_products(&state.db).await.unwrap_or_default();
-    let options: String = products.iter().map(|(id, title)| {
-        format!(r#"<option value="{}"{}>{}</option>"#,
-            esc(id), if id == requested { " selected" } else { "" }, esc(title))
-    }).collect();
+    let options: String = products
+        .iter()
+        .map(|(id, title)| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                esc(id),
+                if id == requested { " selected" } else { "" },
+                esc(title)
+            )
+        })
+        .collect();
     let mapping = if products.iter().any(|(id, _)| id == requested) {
         let mapping = repo::mapping(&state.db, requested).await.unwrap_or_default();
-        format!(r#"<form method="post" action="{BASE}products/">
+        format!(
+            r#"<form method="post" action="{BASE}products/">
 <input type="hidden" name="product" value="{product}">
 <div class="ec-grid2">
 <label class="field"><input name="polar_product" value="{polar}" placeholder=" " maxlength="36"><span>Polar product ID</span></label>
 <label class="field"><input name="gumroad_product" value="{gumroad}" placeholder=" " maxlength="128"><span>Gumroad product ID</span></label>
 </div><button class="btn" type="submit">Save product links</button></form>"#,
-            product = esc(requested), polar = esc(&mapping.polar_product), gumroad = esc(&mapping.gumroad_product))
+            product = esc(requested),
+            polar = esc(&mapping.polar_product),
+            gumroad = esc(&mapping.gumroad_product)
+        )
     } else {
         String::new()
     };
@@ -338,7 +383,8 @@ pub(crate) async fn page(
     let polar_status = provider_status(&state, PaymentMethod::Polar);
     let gumroad_status = provider_status(&state, PaymentMethod::Gumroad);
     let webhook = |name: &str| esc(&format!("{}/members/webhooks/{name}/", state.site_url()));
-    let body = format!(r#"{head}{banner}{currency_settings}{stripe}
+    let body = format!(
+        r#"{head}{banner}{currency_settings}{stripe}
 <div class="section" id="polar">Polar</div>
 <form class="card padded" method="post" action="{BASE}polar/">
 <p>{polar_status}</p>
@@ -371,16 +417,22 @@ pub(crate) async fn page(
 <button class="btn" type="submit">Save store payment methods</button>
 </form>
 {tips}{machine}"#,
-        head = group_head(SETTINGS_GROUPS.iter().find(|group| group.slug == "payments").expect("Payments settings group"), None),
+        head = group_head(
+            SETTINGS_GROUPS.iter().find(|group| group.slug == "payments").expect("Payments settings group"),
+            None
+        ),
         banner = flash_banner(&query),
         stripe = stripe_card(&state),
-        polar_webhook = webhook("polar"), gumroad_webhook = webhook("gumroad"),
+        polar_webhook = webhook("polar"),
+        gumroad_webhook = webhook("gumroad"),
         polar_key = secret_field(&state, providers::POLAR_KEY, "Organization access token"),
         polar_secret = secret_field(&state, providers::POLAR_SECRET, "Webhook signing secret"),
         gumroad_key = secret_field(&state, providers::GUMROAD_KEY, "Access token"),
         sandbox = checkbox("sandbox", "Use Polar sandbox", state.settings.get_bool(providers::POLAR_SANDBOX)),
-        polar_enabled = checkbox("enabled", "Offer Polar at checkout", state.settings.get_bool(providers::POLAR_ENABLED)),
-        gumroad_enabled = checkbox("enabled", "Offer Gumroad at checkout", state.settings.get_bool(providers::GUMROAD_ENABLED)),
+        polar_enabled =
+            checkbox("enabled", "Offer Polar at checkout", state.settings.get_bool(providers::POLAR_ENABLED)),
+        gumroad_enabled =
+            checkbox("enabled", "Offer Gumroad at checkout", state.settings.get_bool(providers::GUMROAD_ENABLED)),
         caret = SELECT_CARET,
         card = checkbox("stripe", "Card payments through Stripe", methods.pay_stripe),
         cod = checkbox("manual", "Cash on delivery", methods.pay_manual),
@@ -401,19 +453,26 @@ fn currency_card(state: &AppState) -> String {
     } else {
         ""
     };
-    format!(r#"<div class="section" id="currency">Currency</div>
+    format!(
+        r#"<div class="section" id="currency">Currency</div>
 <form class="card padded" method="post" action="{BASE}currency/">
 <p class="muted">Sets the currency for store prices and checkout, courses, listings, tips, and new membership tiers. Changing it keeps the numeric price and changes its denomination.</p>
 {legacy_note}
 <label class="field fixed"><select name="currency">{options}</select><span>Site currency</span>{SELECT_CARET}</label>
 <button class="btn" type="submit">Save currency</button>
-</form>"#, options = select_options(currency::OPTIONS, &selected))
+</form>"#,
+        options = select_options(currency::OPTIONS, &selected)
+    )
 }
 
 pub(crate) async fn save_currency(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
 ) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
     let back = format!("{BASE}#currency");
     let code = form.get("currency").map(String::as_str).unwrap_or_default();
     match state.settings.set_site_currency(&state.db, code).await {
@@ -428,10 +487,14 @@ pub(crate) async fn save_currency(
 
 fn tips_card(state: &AppState) -> String {
     let code = currency::donations(|key| state.settings.get_str(key)).unwrap_or_else(|| currency::DEFAULT.into());
-    let minor_amount = state.settings.get_str("donations_suggested_amount")
-        .and_then(|value| value.parse::<i64>().ok()).unwrap_or_default();
+    let minor_amount = state
+        .settings
+        .get_str("donations_suggested_amount")
+        .and_then(|value| value.parse::<i64>().ok())
+        .unwrap_or_default();
     let link = esc(&format!("{}/#/portal/support", state.site_url()));
-    format!(r#"<div class="section" id="tips">Tips &amp; donations</div>
+    format!(
+        r#"<div class="section" id="tips">Tips &amp; donations</div>
 <form class="card padded" method="post" action="{BASE}tips/">
 <p class="muted">Tips and donations use Stripe.</p>
 <div class="ec-grid2">
@@ -440,28 +503,45 @@ fn tips_card(state: &AppState) -> String {
 </div>
 <button class="btn" type="submit">Save tip settings</button>
 <a class="btn tonal" href="{link}" target="_blank" rel="noopener">Open tips page</a>
-</form>"#, code = esc(&code), amount = minor_amount / currency::minor_unit_scale(&code.to_ascii_uppercase()))
+</form>"#,
+        code = esc(&code),
+        amount = minor_amount / currency::minor_unit_scale(&code.to_ascii_uppercase())
+    )
 }
 
 pub(crate) async fn save_tips(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
 ) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
     let code = currency::donations(|key| state.settings.get_str(key)).unwrap_or_else(|| currency::DEFAULT.into());
     let amount = form.get("amount").map(|value| value.trim()).unwrap_or("0");
     let amount = if amount.is_empty() { Some(0) } else { amount.parse::<i64>().ok() };
     let Some(amount) = amount.filter(|value| (0..=10_000).contains(value)) else {
         return crate::ecom::flash_to("/vuuut/payments/#tips", "error", "Enter a suggested amount from 0 to 10,000.");
     };
-    write_settings(&state, "tips", &[
-        ("donations_suggested_amount", serde_json::json!(amount * currency::minor_unit_scale(&code.to_ascii_uppercase()))),
-    ]).await
+    write_settings(
+        &state,
+        "tips",
+        &[(
+            "donations_suggested_amount",
+            serde_json::json!(amount * currency::minor_unit_scale(&code.to_ascii_uppercase())),
+        )],
+    )
+    .await
 }
 
 fn provider_status(state: &AppState, method: PaymentMethod) -> &'static str {
-    if providers::enabled(state, method) { "Enabled for eligible store orders" }
-    else if providers::configured(state, method) { "Configured" }
-    else { "Setup required" }
+    if providers::enabled(state, method) {
+        "Enabled for eligible store orders"
+    } else if providers::configured(state, method) {
+        "Configured"
+    } else {
+        "Setup required"
+    }
 }
 
 /// Machine payments: readers and AI agents paying per article, by card or
@@ -493,7 +573,9 @@ fn secret_field(state: &AppState, key: &str, label: &str) -> String {
     } else {
         " "
     };
-    format!(r#"<label class="field fixed"><input name="{key}" type="password" placeholder="{hint}" maxlength="512" autocomplete="new-password"><span>{label}</span></label>"#)
+    format!(
+        r#"<label class="field fixed"><input name="{key}" type="password" placeholder="{hint}" maxlength="512" autocomplete="new-password"><span>{label}</span></label>"#
+    )
 }
 
 fn saved_secret(state: &AppState, form: &HashMap<String, String>, name: &str) -> Result<String, &'static str> {
@@ -514,54 +596,87 @@ async fn write_settings(state: &AppState, section: &str, writes: &[(&str, serde_
 }
 
 pub(crate) async fn save_polar(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
 ) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
     let error = |message| crate::ecom::flash_to("/vuuut/payments/#polar", "error", message);
-    let key = match saved_secret(&state, &form, providers::POLAR_KEY) { Ok(value) => value, Err(message) => return error(message) };
-    let secret = match saved_secret(&state, &form, providers::POLAR_SECRET) { Ok(value) => value, Err(message) => return error(message) };
+    let key = match saved_secret(&state, &form, providers::POLAR_KEY) {
+        Ok(value) => value,
+        Err(message) => return error(message),
+    };
+    let secret = match saved_secret(&state, &form, providers::POLAR_SECRET) {
+        Ok(value) => value,
+        Err(message) => return error(message),
+    };
     let enabled = form.contains_key("enabled");
     if enabled && (key.is_empty() || secret.is_empty()) {
         return error("Save an access token and a webhook signing secret before enabling Polar.");
     }
-    write_settings(&state, "polar", &[
-        (providers::POLAR_KEY, serde_json::json!(key)),
-        (providers::POLAR_SECRET, serde_json::json!(secret)),
-        (providers::POLAR_SANDBOX, serde_json::json!(form.contains_key("sandbox"))),
-        (providers::POLAR_ENABLED, serde_json::json!(enabled)),
-    ]).await
+    write_settings(
+        &state,
+        "polar",
+        &[
+            (providers::POLAR_KEY, serde_json::json!(key)),
+            (providers::POLAR_SECRET, serde_json::json!(secret)),
+            (providers::POLAR_SANDBOX, serde_json::json!(form.contains_key("sandbox"))),
+            (providers::POLAR_ENABLED, serde_json::json!(enabled)),
+        ],
+    )
+    .await
 }
 
 pub(crate) async fn save_gumroad(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
 ) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
     let error = |message| crate::ecom::flash_to("/vuuut/payments/#gumroad", "error", message);
-    let key = match saved_secret(&state, &form, providers::GUMROAD_KEY) { Ok(value) => value, Err(message) => return error(message) };
+    let key = match saved_secret(&state, &form, providers::GUMROAD_KEY) {
+        Ok(value) => value,
+        Err(message) => return error(message),
+    };
     let enabled = form.contains_key("enabled");
     if enabled && key.is_empty() {
         return error("Save an access token before enabling Gumroad.");
     }
-    write_settings(&state, "gumroad", &[
-        (providers::GUMROAD_KEY, serde_json::json!(key)),
-        (providers::GUMROAD_ENABLED, serde_json::json!(enabled)),
-    ]).await
+    write_settings(
+        &state,
+        "gumroad",
+        &[(providers::GUMROAD_KEY, serde_json::json!(key)), (providers::GUMROAD_ENABLED, serde_json::json!(enabled))],
+    )
+    .await
 }
 
 pub(crate) async fn save_store(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
 ) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
     let details = vuuut_core::ecom::clean_multiline(form.get("bank_details").map(String::as_str).unwrap_or(""), 600);
     if form.contains_key("bank") && details.is_empty() {
         return crate::ecom::flash_to("/vuuut/payments/#store", "error", "Enter the bank transfer instructions.");
     }
-    write_settings(&state, "store", &[
-        ("ecom_pay_stripe", serde_json::json!(form.contains_key("stripe"))),
-        ("ecom_pay_manual", serde_json::json!(form.contains_key("manual"))),
-        ("ecom_pay_bank", serde_json::json!(form.contains_key("bank"))),
-        ("ecom_bank_details", serde_json::json!(details)),
-    ]).await
+    write_settings(
+        &state,
+        "store",
+        &[
+            ("ecom_pay_stripe", serde_json::json!(form.contains_key("stripe"))),
+            ("ecom_pay_manual", serde_json::json!(form.contains_key("manual"))),
+            ("ecom_pay_bank", serde_json::json!(form.contains_key("bank"))),
+            ("ecom_bank_details", serde_json::json!(details)),
+        ],
+    )
+    .await
 }
 
 #[derive(Deserialize)]
@@ -572,11 +687,17 @@ pub(crate) struct ProductForm {
 }
 
 pub(crate) async fn save_product(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ProductForm>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ProductForm>,
 ) -> Response {
-    if let Err(response) = guard_write(&state, &headers).await { return response; }
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
     if !vuuut_core::ids::is_objectid(&form.product)
-        || !store::find_product(&state.db, &form.product).await.is_ok_and(|row| row.is_some_and(|product| product.requires_shipping == 0))
+        || !store::find_product(&state.db, &form.product)
+            .await
+            .is_ok_and(|row| row.is_some_and(|product| product.requires_shipping == 0))
     {
         return crate::ecom::flash_to("/vuuut/payments/#products", "error", "Choose a digital product.");
     }

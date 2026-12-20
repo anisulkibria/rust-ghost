@@ -55,8 +55,14 @@ pub fn is_style(key: &str) -> bool {
 
 /// Pin colours.
 pub const TINTS: &[(&str, &str, &str)] = &[
-    ("red", "Red", "#e5484d"), ("blue", "Blue", "#3e63dd"), ("green", "Green", "#30a46c"), ("amber", "Amber", "#f5a524"),
-    ("purple", "Purple", "#8e4ec6"), ("teal", "Teal", "#12a594"), ("pink", "Pink", "#d6409f"), ("slate", "Slate", "#3a3f46"),
+    ("red", "Red", "#e5484d"),
+    ("blue", "Blue", "#3e63dd"),
+    ("green", "Green", "#30a46c"),
+    ("amber", "Amber", "#f5a524"),
+    ("purple", "Purple", "#8e4ec6"),
+    ("teal", "Teal", "#12a594"),
+    ("pink", "Pink", "#d6409f"),
+    ("slate", "Slate", "#3a3f46"),
 ];
 
 pub fn tint_hex(key: &str) -> &'static str {
@@ -122,14 +128,23 @@ impl Settings {
 pub fn coords(lat: &str, lng: &str) -> Option<(f64, f64)> {
     let lat: f64 = lat.trim().parse().ok()?;
     let lng: f64 = lng.trim().parse().ok()?;
-    ((-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lng) && lat.is_finite() && lng.is_finite() && !(lat == 0.0 && lng == 0.0)).then_some((lat, lng))
+    ((-90.0..=90.0).contains(&lat)
+        && (-180.0..=180.0).contains(&lng)
+        && lat.is_finite()
+        && lng.is_finite()
+        && !(lat == 0.0 && lng == 0.0))
+        .then_some((lat, lng))
 }
 
 /// Six decimals is ten centimetres; more is noise.
 pub fn fmt_coord(v: f64) -> String {
     let s = format!("{v:.6}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
-    if s == "-0" { "0".into() } else { s.to_string() }
+    if s == "-0" {
+        "0".into()
+    } else {
+        s.to_string()
+    }
 }
 
 /// "Get directions" to a point, in whatever map app the visitor uses.
@@ -299,7 +314,18 @@ pub struct View {
 impl View {
     /// One pin on its own — a listing's, a property's, a venue's.
     pub fn point(s: &Settings, pin: Pin, zoom: i64, height: i64) -> View {
-        View { name: pin.title.clone(), style: s.style.clone(), height, zoom, center: None, pins: vec![pin], show_list: false, search: false, scroll_zoom: s.scroll_zoom, pin_tint: s.pin.clone() }
+        View {
+            name: pin.title.clone(),
+            style: s.style.clone(),
+            height,
+            zoom,
+            center: None,
+            pins: vec![pin],
+            show_list: false,
+            search: false,
+            scroll_zoom: s.scroll_zoom,
+            pin_tint: s.pin.clone(),
+        }
     }
 }
 
@@ -324,10 +350,21 @@ pub fn config_json(v: &View) -> Value {
 }
 
 fn place_row(i: usize, p: &Pin) -> String {
-    let addr = if p.address.is_empty() { String::new() } else { format!(r#"<span class="vmp-addr">{}</span>"#, esc(&p.address)) };
-    let text = if p.description.is_empty() { String::new() } else { format!(r#"<span class="vmp-text">{}</span>"#, esc(&p.description)) };
+    let addr = if p.address.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<span class="vmp-addr">{}</span>"#, esc(&p.address))
+    };
+    let text = if p.description.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<span class="vmp-text">{}</span>"#, esc(&p.description))
+    };
     let links = {
-        let mut l = vec![format!(r#"<a href="{}" target="_blank" rel="noopener">Directions</a>"#, esc(&directions_url(p.lat, p.lng)))];
+        let mut l = vec![format!(
+            r#"<a href="{}" target="_blank" rel="noopener">Directions</a>"#,
+            esc(&directions_url(p.lat, p.lng))
+        )];
         if !p.phone.is_empty() {
             l.push(format!(r#"<a href="tel:{}">{}</a>"#, esc(&p.phone.replace(' ', "")), esc(&p.phone)));
         }
@@ -357,10 +394,22 @@ pub fn render(v: &View, dom_id: &str) -> String {
         } else {
             ""
         };
-        format!(r#"<div class="vmp-side">{search}<ol class="vmp-places">{rows}</ol><p class="vmp-none" hidden>No place matches.</p></div>"#)
+        format!(
+            r#"<div class="vmp-side">{search}<ol class="vmp-places">{rows}</ol><p class="vmp-none" hidden>No place matches.</p></div>"#
+        )
     } else {
         // Still in the page for people without the script.
-        let first = v.pins.first().map(|p| format!(r#"<a href="{}" target="_blank" rel="noopener">{}</a>"#, esc(&directions_url(p.lat, p.lng)), esc(if v.pins.len() == 1 { "Get directions" } else { "Directions to the first place" }))).unwrap_or_default();
+        let first = v
+            .pins
+            .first()
+            .map(|p| {
+                format!(
+                    r#"<a href="{}" target="_blank" rel="noopener">{}</a>"#,
+                    esc(&directions_url(p.lat, p.lng)),
+                    esc(if v.pins.len() == 1 { "Get directions" } else { "Directions to the first place" })
+                )
+            })
+            .unwrap_or_default();
         format!(r#"<noscript><p class="vmp-noscript">{first}</p></noscript>"#)
     };
     format!(
@@ -403,7 +452,12 @@ pub const POINT_PATTERN: &str = r#"<div class="kg-card kg-map-card" data-point="
 
 /// Undo the escaping [`point_placeholder`] did.
 pub fn unescape(s: &str) -> String {
-    s.replace("&#124;", "|").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+    s.replace("&#124;", "|")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
 }
 
 #[cfg(test)]
@@ -428,11 +482,26 @@ mod tests {
 
     #[test]
     fn forms_are_cleaned() {
-        let m = MapInput::from_form(&form(&[("name", "Our shops"), ("height", "5000"), ("style", "neon"), ("source", "weird"), ("center_lat", ""), ("center_lng", "")])).unwrap();
+        let m = MapInput::from_form(&form(&[
+            ("name", "Our shops"),
+            ("height", "5000"),
+            ("style", "neon"),
+            ("source", "weird"),
+            ("center_lat", ""),
+            ("center_lng", ""),
+        ]))
+        .unwrap();
         assert_eq!((m.slug.as_str(), m.height, m.style.as_str(), m.source.as_str()), ("our-shops", 900, "", "places"));
         assert!(MapInput::from_form(&form(&[("name", "x"), ("center_lat", "200"), ("center_lng", "1")])).is_err());
         assert!(PlaceInput::from_form(&form(&[("title", "Office")])).is_err());
-        let p = PlaceInput::from_form(&form(&[("title", "Office"), ("latitude", "40.7128"), ("longitude", "-74.006"), ("url", "javascript:x"), ("phone", "+1 (212) 555-0100<script>")])).unwrap();
+        let p = PlaceInput::from_form(&form(&[
+            ("title", "Office"),
+            ("latitude", "40.7128"),
+            ("longitude", "-74.006"),
+            ("url", "javascript:x"),
+            ("phone", "+1 (212) 555-0100<script>"),
+        ]))
+        .unwrap();
         assert_eq!((p.url.as_str(), p.phone.as_str()), ("", "+1 (212) 555-0100"));
     }
 

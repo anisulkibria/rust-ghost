@@ -32,8 +32,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Builder test")),
@@ -45,8 +44,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -66,9 +64,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -103,8 +99,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -125,8 +120,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -135,18 +129,16 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
 
-
 async fn status_of(f: &Fixture, table: &str, id: &str) -> String {
-    sqlx::query_scalar::<_, String>(&format!("SELECT status FROM {table} WHERE id = ?")).bind(id).fetch_one(&f.state.db).await.unwrap()
+    sqlx::query_scalar::<_, String>(&format!("SELECT status FROM {table} WHERE id = ?"))
+        .bind(id)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]
@@ -157,7 +149,8 @@ async fn one_inbox_for_every_app() {
     assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
     assert!(empty.body.contains("Nothing new"));
 
-    let (pe, pf, pc, home) = (vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id());
+    let (pe, pf, pc, home) =
+        (vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id());
     sqlx::query("INSERT INTO property_enquiries (id, property_id, agent_id, kind, status, name, email, phone, message, preferred_date, preferred_time, note, created_at, updated_at) VALUES (?, ?, NULL, 'viewing', 'new', 'Rosa Buyer', 'rosa@example.test', '+1 555 0100', 'Can we see it on Saturday?', '2026-12-20', 'Morning', '', '2026-12-10 09:00:00', '2026-12-10 09:00:00')")
         .bind(&pe).bind(&home).execute(&f.state.db).await.unwrap();
     sqlx::query("INSERT INTO portfolio_enquiries (id, name, email, company, phone, budget, timeline, services, project, message, status, note, created_at, updated_at) VALUES (?, 'Ellen Brooks', 'ellen@example.test', 'Brooks & Co', '', '$10k+', 'Spring', 'Branding', 'A second shop', 'We are opening a second shop.', 'new', '', '2026-12-11 09:00:00', '2026-12-11 09:00:00')")
@@ -167,10 +160,22 @@ async fn one_inbox_for_every_app() {
 
     // All three, newest first, each with what it is about; markup is text.
     let inbox = get(&f.state, "/enquiries/", &cookie).await;
-    let (a, b, c) = (inbox.body.find("Gus Guest").unwrap(), inbox.body.find("Ellen Brooks").unwrap(), inbox.body.find("Rosa Buyer").unwrap());
+    let (a, b, c) = (
+        inbox.body.find("Gus Guest").unwrap(),
+        inbox.body.find("Ellen Brooks").unwrap(),
+        inbox.body.find("Rosa Buyer").unwrap(),
+    );
     assert!(a < b && b < c, "newest first");
-    assert!(inbox.body.contains("Viewing request") && inbox.body.contains("Project brief") && inbox.body.contains("Dams and rivers"));
-    assert!(inbox.body.contains("2026-12-20 · Morning") && inbox.body.contains("$10k+") && inbox.body.contains("https://gus.example"));
+    assert!(
+        inbox.body.contains("Viewing request")
+            && inbox.body.contains("Project brief")
+            && inbox.body.contains("Dams and rivers")
+    );
+    assert!(
+        inbox.body.contains("2026-12-20 · Morning")
+            && inbox.body.contains("$10k+")
+            && inbox.body.contains("https://gus.example")
+    );
     assert!(inbox.body.contains("&lt;b&gt;I build dams") && !inbox.body.contains("<b>I build dams"));
     assert!(inbox.body.contains("mailto:ellen@example.test?subject=Re%3A%20A%20second%20shop"));
     // One app at a time; search.
@@ -180,7 +185,13 @@ async fn one_inbox_for_every_app() {
     assert!(found.body.contains("Rosa Buyer") && !found.body.contains("Ellen Brooks"));
 
     // Each app's own statuses, saved through the inbox.
-    let saved = post(&f.state, &format!("/enquiries/portfolio/{pf}/"), &cookie, &[("status", "proposal"), ("note", "Sent Tuesday"), ("back", "/vuuut/enquiries/")]).await;
+    let saved = post(
+        &f.state,
+        &format!("/enquiries/portfolio/{pf}/"),
+        &cookie,
+        &[("status", "proposal"), ("note", "Sent Tuesday"), ("back", "/vuuut/enquiries/")],
+    )
+    .await;
     assert_eq!(saved.flash(), "Saved.", "{}", saved.location);
     assert!(saved.location.ends_with(&format!("#e-{pf}")), "{}", saved.location);
     assert_eq!(status_of(&f, "portfolio_enquiries", &pf).await, "proposal");
@@ -194,22 +205,49 @@ async fn one_inbox_for_every_app() {
     let new = get(&f.state, "/enquiries/", &cookie).await;
     assert!(!new.body.contains("Ellen Brooks") && !new.body.contains("Gus Guest"));
     let open = get(&f.state, "/enquiries/?stage=open", &cookie).await;
-    assert!(open.body.contains("Ellen Brooks") && open.body.contains("Rosa Buyer") && open.body.contains("Sent Tuesday") && open.body.contains("Proposal sent"));
+    assert!(
+        open.body.contains("Ellen Brooks")
+            && open.body.contains("Rosa Buyer")
+            && open.body.contains("Sent Tuesday")
+            && open.body.contains("Proposal sent")
+    );
     assert!(get(&f.state, "/enquiries/?stage=closed", &cookie).await.body.contains("Gus Guest"));
     // A `back` off the inbox is not followed.
-    let away = post(&f.state, &format!("/enquiries/podcast/{pc}/"), &cookie, &[("status", "answered"), ("back", "https://evil.test/")]).await;
+    let away = post(
+        &f.state,
+        &format!("/enquiries/podcast/{pc}/"),
+        &cookie,
+        &[("status", "answered"), ("back", "https://evil.test/")],
+    )
+    .await;
     assert!(away.location.starts_with("/vuuut/enquiries/"), "{}", away.location);
 
     // The apps' old inboxes point here, a property's filter kept.
     let old = get(&f.state, &format!("/properties/enquiries/?property={home}"), &cookie).await;
-    assert!(old.status.is_redirection() && old.location.contains("source=properties") && old.location.contains(&home), "{}", old.location);
+    assert!(
+        old.status.is_redirection() && old.location.contains("source=properties") && old.location.contains(&home),
+        "{}",
+        old.location
+    );
     let filtered = get(&f.state, &old.location.trim_start_matches("/vuuut").to_string(), &cookie).await;
     assert!(filtered.body.contains("Rosa Buyer") && !filtered.body.contains("Ellen Brooks"));
-    assert!(get(&f.state, "/portfolio/enquiries/", &cookie).await.location.ends_with("/vuuut/enquiries/?source=portfolio"));
+    assert!(get(&f.state, "/portfolio/enquiries/", &cookie)
+        .await
+        .location
+        .ends_with("/vuuut/enquiries/?source=portfolio"));
     assert!(get(&f.state, "/podcast/requests/", &cookie).await.location.ends_with("/vuuut/enquiries/?source=podcast"));
 
     // Delete.
-    let gone = post(&f.state, &format!("/enquiries/podcast/{pc}/delete/"), &cookie, &[("back", "/vuuut/enquiries/?stage=closed")]).await;
+    let gone = post(
+        &f.state,
+        &format!("/enquiries/podcast/{pc}/delete/"),
+        &cookie,
+        &[("back", "/vuuut/enquiries/?stage=closed")],
+    )
+    .await;
     assert_eq!(gone.flash(), "Deleted.");
-    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM podcast_requests").fetch_one(&f.state.db).await.unwrap(), 0);
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM podcast_requests").fetch_one(&f.state.db).await.unwrap(),
+        0
+    );
 }

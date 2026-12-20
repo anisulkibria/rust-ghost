@@ -184,10 +184,7 @@ pub(crate) fn check_package_fields(package: &serde_json::Value, report: &mut Rep
 /// Each of these is a setting that would otherwise reach the admin's theme
 /// settings screen malformed — an unknown type renders no control, a select
 /// whose default is not among its options opens with nothing chosen.
-pub(crate) fn check_custom_settings(
-    custom: &serde_json::Map<String, serde_json::Value>,
-    report: &mut Report,
-) {
+pub(crate) fn check_custom_settings(custom: &serde_json::Map<String, serde_json::Value>, report: &mut Report) {
     const TYPES: [&str; 5] = ["select", "boolean", "color", "image", "text"];
     const GROUPS: [&str; 2] = ["post", "homepage"];
 
@@ -204,9 +201,8 @@ pub(crate) fn check_custom_settings(
         pj(report, "GS010-PJ-CUST-THEME-SETTINGS-TYPE");
     }
     // `group` is optional, so only a stated one is checked.
-    if custom.values().any(|entry| {
-        entry.get("group").is_some_and(|g| !g.as_str().is_some_and(|g| GROUPS.contains(&g)))
-    }) {
+    if custom.values().any(|entry| entry.get("group").is_some_and(|g| !g.as_str().is_some_and(|g| GROUPS.contains(&g))))
+    {
         pj(report, "GS010-PJ-CUST-THEME-SETTINGS-GROUP");
     }
 
@@ -242,11 +238,7 @@ pub(crate) fn check_custom_settings(
             _ => {}
         }
 
-        if entry
-            .get("description")
-            .and_then(serde_json::Value::as_str)
-            .is_some_and(|d| d.chars().count() > 100)
-        {
+        if entry.get("description").and_then(serde_json::Value::as_str).is_some_and(|d| d.chars().count() > 100) {
             pj(report, "GS010-PJ-CUST-THEME-SETTINGS-DESCRIPTION-LENGTH");
         }
 
@@ -257,9 +249,7 @@ pub(crate) fn check_custom_settings(
             if vuuut_nql::parse(visibility).is_err() {
                 pj(report, "GS010-PJ-CUST-THEME-SETTINGS-VISIBILITY-SYNTAX");
             }
-            let unknown = referenced_keys(visibility)
-                .into_iter()
-                .any(|key| !custom.contains_key(&key));
+            let unknown = referenced_keys(visibility).into_iter().any(|key| !custom.contains_key(&key));
             if unknown {
                 pj(report, "GS010-PJ-CUST-THEME-SETTINGS-VISIBILITY-VALUE");
             }
@@ -271,24 +261,20 @@ pub(crate) fn check_custom_settings(
 pub(crate) fn referenced_keys(visibility: &str) -> Vec<String> {
     static KEY: Lazy<regex::Regex> =
         Lazy::new(|| regex::Regex::new(r"[a-zA-Z_][a-zA-Z0-9_.]+:").expect("valid pattern"));
-    KEY.find_iter(visibility)
-        .map(|found| found.as_str().trim_end_matches(':').to_string())
-        .collect()
+    KEY.find_iter(visibility).map(|found| found.as_str().trim_end_matches(':').to_string()).collect()
 }
 
 /// `major.minor.patch`, each numeric, with an optional pre-release suffix.
 pub(crate) fn is_semver(version: &str) -> bool {
     let core = version.split(['-', '+']).next().unwrap_or("");
     let parts: Vec<&str> = core.split('.').collect();
-    parts.len() == 3
-        && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+    parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// Upstream's `^([a-z0-9]+-)*[a-z0-9]+$`, case-insensitively — so the
 /// lowercase rule and the hyphenation rule stay separate findings.
 pub(crate) fn is_hyphenated(name: &str) -> bool {
-    !name.is_empty()
-        && name.split('-').all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric()))
+    !name.is_empty() && name.split('-').all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric()))
 }
 
 pub(crate) fn is_snake_case(key: &str) -> bool {
@@ -298,9 +284,7 @@ pub(crate) fn is_snake_case(key: &str) -> bool {
 }
 
 pub(crate) fn is_hex_colour(value: &str) -> bool {
-    value.len() == 7
-        && value.starts_with('#')
-        && value[1..].chars().all(|c| c.is_ascii_hexdigit())
+    value.len() == 7 && value.starts_with('#') && value[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// Enough of an address check to catch the mistakes this rule is for — a

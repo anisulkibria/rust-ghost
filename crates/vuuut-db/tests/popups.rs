@@ -126,9 +126,7 @@ async fn a_lead_counts_once_and_goes_with_its_popup() {
     popups::record_impression(&db, &id).await;
     assert!(!popups::lead_exists(&db, &id, "reader@example.com").await);
 
-    popups::record_lead(&db, &id, "reader@example.com", "Reader", "/about/", Some("member-1"))
-        .await
-        .unwrap();
+    popups::record_lead(&db, &id, "reader@example.com", "Reader", "/about/", Some("member-1")).await.unwrap();
     assert!(popups::lead_exists(&db, &id, "reader@example.com").await);
     // ...and not for a different popup, which is why the index is on the pair.
     let other = popups::insert(&db, &input("Other", "live")).await.unwrap();

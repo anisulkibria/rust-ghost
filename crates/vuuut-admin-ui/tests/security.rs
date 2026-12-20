@@ -32,12 +32,9 @@ async fn fixture_with(
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
-    let mut values: Vec<(String, serde_json::Value)> = vec![
-        ("site_url".into(), serde_json::json!(ORIGIN)),
-        ("title".into(), serde_json::json!("Security test")),
-    ];
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let mut values: Vec<(String, serde_json::Value)> =
+        vec![("site_url".into(), serde_json::json!(ORIGIN)), ("title".into(), serde_json::json!("Security test"))];
     values.extend(extra_settings);
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(values));
     let config = serde_json::from_value(serde_json::json!({
@@ -48,13 +45,10 @@ async fn fixture_with(
             .to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(
-        vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML,
-    )
-    .unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -72,9 +66,7 @@ async fn fixture_with(
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -105,11 +97,7 @@ async fn admin(
     origin: Option<&str>,
     form: Option<&str>,
 ) -> Reply {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(uri)
-        .header("host", HOST)
-        .header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -127,10 +115,8 @@ async fn admin(
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
     let headers = response.headers().clone();
-    let location =
-        headers.get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
-    let body =
-        String::from_utf8_lossy(&to_bytes(response.into_body(), 5_000_000).await.unwrap()).into_owned();
+    let location = headers.get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let body = String::from_utf8_lossy(&to_bytes(response.into_body(), 5_000_000).await.unwrap()).into_owned();
     Reply { status, location, body, headers }
 }
 
@@ -150,11 +136,8 @@ async fn staff(state: &vuuut_api::AppState, name: &str, email: &str, role: &str)
     .execute(&state.db)
     .await
     .unwrap();
-    let role_id: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = ?")
-        .bind(role)
-        .fetch_one(&state.db)
-        .await
-        .unwrap();
+    let role_id: String =
+        sqlx::query_scalar("SELECT id FROM roles WHERE name = ?").bind(role).fetch_one(&state.db).await.unwrap();
     sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
         .bind(vuuut_core::ids::new_id())
         .bind(&role_id)
@@ -172,9 +155,7 @@ async fn session_for(state: &vuuut_api::AppState, user: &str) -> String {
 /// Back-date a session's `created_at` and `updated_at`, to test the policy
 /// without sleeping for a week.
 async fn age_session(state: &vuuut_api::AppState, sid: &str, secs: i64) {
-    let then = vuuut_core::dates::to_db_string(
-        &(chrono::Utc::now() - chrono::Duration::seconds(secs)),
-    );
+    let then = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::seconds(secs)));
     sqlx::query("UPDATE sessions SET created_at = ?, updated_at = ? WHERE session_id = ?")
         .bind(&then)
         .bind(&then)
@@ -207,18 +188,9 @@ async fn the_module_is_closed_to_anyone_who_is_not_a_signed_in_administrator() {
     for uri in READ_SCREENS.iter().chain(WRITE_SCREENS) {
         let method = if WRITE_SCREENS.contains(uri) { "POST" } else { "GET" };
         for cookie in [None, Some("vuuut-admin-session=not-a-session")] {
-            let r = admin(
-                &state,
-                method,
-                uri,
-                cookie,
-                Some(ORIGIN),
-                (method == "POST").then_some(""),
-            )
-            .await;
+            let r = admin(&state, method, uri, cookie, Some(ORIGIN), (method == "POST").then_some("")).await;
             assert!(
-                r.status.is_redirection() && r.location.contains("signin")
-                    || r.status == StatusCode::UNAUTHORIZED,
+                r.status.is_redirection() && r.location.contains("signin") || r.status == StatusCode::UNAUTHORIZED,
                 "{method} {uri} answered {} to a stranger",
                 r.status
             );
@@ -266,15 +238,7 @@ async fn a_revoke_driven_from_another_site_is_refused_and_signs_nobody_out() {
         ("/security/sessions/revoke-all/", String::new()),
         ("/security/lockouts/clear-all/", String::new()),
     ] {
-        let forged = admin(
-            &state,
-            "POST",
-            uri,
-            Some(&cookie_for(&mine)),
-            Some("https://evil.test"),
-            Some(&body),
-        )
-        .await;
+        let forged = admin(&state, "POST", uri, Some(&cookie_for(&mine)), Some("https://evil.test"), Some(&body)).await;
         assert_eq!(forged.status, StatusCode::FORBIDDEN, "{uri} accepted a cross-site POST");
     }
     // Both sessions survived.
@@ -294,10 +258,7 @@ async fn security_is_in_settings_with_its_own_report() {
     let cookie = cookie_for(&session_for(&state, &owner).await);
 
     let modules = admin(&state, "GET", "/tools/", Some(&cookie), None, None).await;
-    assert!(
-        !modules.body.contains(r#"href="/vuuut/security/""#),
-        "Security is still on the Tools page"
-    );
+    assert!(!modules.body.contains(r#"href="/vuuut/security/""#), "Security is still on the Tools page");
     let settings = admin(&state, "GET", "/settings/", Some(&cookie), None, None).await;
     assert!(
         settings.body.contains(r#"href="/vuuut/security/settings/""#),
@@ -356,15 +317,13 @@ async fn a_lockout_key_holding_markup_is_escaped_on_the_page() {
     // budgets, an email address a stranger typed. Both reach this page.
     let (_db, state, owner) = fixture().await;
     let hostile = r#"<img src=x onerror=alert(1)>@example.comreset"#;
-    sqlx::query(
-        "INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, 3600, 9)",
-    )
-    .bind(hostile)
-    .bind(chrono::Utc::now().timestamp_millis())
-    .bind(chrono::Utc::now().timestamp_millis())
-    .execute(&state.db)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, 3600, 9)")
+        .bind(hostile)
+        .bind(chrono::Utc::now().timestamp_millis())
+        .bind(chrono::Utc::now().timestamp_millis())
+        .execute(&state.db)
+        .await
+        .unwrap();
 
     let cookie = cookie_for(&session_for(&state, &owner).await);
     let r = admin(&state, "GET", "/security/sessions/", Some(&cookie), None, None).await;
@@ -497,15 +456,8 @@ async fn signing_out_every_other_session_keeps_the_readers_own() {
     }
     assert_eq!(vuuut_db::repos::security::sessions(&state.db, 50).await.unwrap().len(), 4);
 
-    let r = admin(
-        &state,
-        "POST",
-        "/security/sessions/revoke-all/",
-        Some(&cookie_for(&mine)),
-        Some(ORIGIN),
-        Some(""),
-    )
-    .await;
+    let r =
+        admin(&state, "POST", "/security/sessions/revoke-all/", Some(&cookie_for(&mine)), Some(ORIGIN), Some("")).await;
     assert!(r.location.contains("ok="), "{}", r.location);
     let left = vuuut_db::repos::security::sessions(&state.db, 50).await.unwrap();
     assert_eq!(left.len(), 1);
@@ -551,8 +503,7 @@ async fn a_session_past_its_maximum_age_is_refused_and_the_row_is_gone() {
     // Before this module the session cookie carried a seven-day `Max-Age` and
     // the row behind it lived forever, so an id read out of the database was a
     // login with no expiry date.
-    let (_db, state, owner) =
-        fixture_with(vec![("security_session_days".into(), serde_json::json!("7"))]).await;
+    let (_db, state, owner) = fixture_with(vec![("security_session_days".into(), serde_json::json!("7"))]).await;
     let sid = session_for(&state, &owner).await;
 
     // Six days old: still good.
@@ -601,10 +552,8 @@ async fn an_ordinary_session_is_not_expired_by_an_idle_timeout_for_want_of_an_up
     // "last used at the dawn of time" would expire every ordinary session the
     // moment an idle timeout was switched on — which is the shape of bug that
     // locks every administrator out of their own site at once.
-    let (_db, state, owner) = fixture_with(vec![
-        ("security_session_idle_minutes".into(), serde_json::json!("15")),
-    ])
-    .await;
+    let (_db, state, owner) =
+        fixture_with(vec![("security_session_idle_minutes".into(), serde_json::json!("15"))]).await;
     let sid = session_for(&state, &owner).await;
     sqlx::query("UPDATE sessions SET updated_at = NULL WHERE session_id = ?")
         .bind(&sid)
@@ -629,15 +578,8 @@ async fn suspending_an_account_signs_it_out_of_the_browser_it_is_already_in() {
     let before = admin(&state, "GET", "/posts/", Some(&theirs), None, None).await;
     assert_eq!(before.status, StatusCode::OK);
 
-    let suspended = admin(
-        &state,
-        "POST",
-        "/staffs/ada/status/",
-        Some(&mine),
-        Some(ORIGIN),
-        Some("status=inactive"),
-    )
-    .await;
+    let suspended =
+        admin(&state, "POST", "/staffs/ada/status/", Some(&mine), Some(ORIGIN), Some("status=inactive")).await;
     assert!(suspended.status.is_redirection(), "{} {}", suspended.status, suspended.body);
 
     let after = admin(&state, "GET", "/posts/", Some(&theirs), None, None).await;
@@ -648,16 +590,12 @@ async fn suspending_an_account_signs_it_out_of_the_browser_it_is_already_in() {
     );
     // And the report has nothing to flag, because the row is gone rather than
     // merely refused.
-    assert_eq!(
-        vuuut_db::repos::security::suspended_with_sessions(&state.db).await.unwrap(),
-        0
-    );
+    assert_eq!(vuuut_db::repos::security::suspended_with_sessions(&state.db).await.unwrap(), 0);
 }
 
 #[tokio::test]
 async fn admin_responses_carry_the_security_headers_when_the_switch_is_on() {
-    let (_db, state, owner) =
-        fixture_with(vec![("security_headers".into(), serde_json::json!(true))]).await;
+    let (_db, state, owner) = fixture_with(vec![("security_headers".into(), serde_json::json!(true))]).await;
     let cookie = cookie_for(&session_for(&state, &owner).await);
     let r = admin(&state, "GET", "/security/", Some(&cookie), None, None).await;
     assert_eq!(r.header("x-frame-options"), Some("SAMEORIGIN"));
@@ -675,8 +613,7 @@ async fn the_sign_in_screen_carries_them_too() {
     // The signed-out screens are the ones worth framing: a sign-in form
     // inside an invisible iframe on another site is the attack, and a header
     // that is only on the pages behind the login does not stop it.
-    let (_db, state, _owner) =
-        fixture_with(vec![("security_headers".into(), serde_json::json!(true))]).await;
+    let (_db, state, _owner) = fixture_with(vec![("security_headers".into(), serde_json::json!(true))]).await;
     let r = admin(&state, "GET", "/signin/", None, None, None).await;
     assert_eq!(r.status, StatusCode::OK);
     assert_eq!(r.header("x-frame-options"), Some("SAMEORIGIN"));
@@ -690,29 +627,19 @@ async fn the_public_site_gets_nosniff_but_is_not_told_it_cannot_be_framed() {
     // product. `nosniff` is the one that belongs there, and it belongs most
     // on this router: /content/files/ serves files somebody uploaded, from
     // the site's own origin.
-    let (_db, state, _owner) =
-        fixture_with(vec![("security_headers".into(), serde_json::json!(true))]).await;
+    let (_db, state, _owner) = fixture_with(vec![("security_headers".into(), serde_json::json!(true))]).await;
     let app = vuuut_front::site_router(state.clone());
-    let request = Request::builder()
-        .method("GET")
-        .uri("/robots.txt")
-        .header("host", HOST)
-        .body(Body::empty())
-        .unwrap();
+    let request = Request::builder().method("GET").uri("/robots.txt").header("host", HOST).body(Body::empty()).unwrap();
     let response = app.oneshot(request).await.unwrap();
     let headers = response.headers().clone();
-    assert_eq!(
-        headers.get("x-content-type-options").and_then(|v| v.to_str().ok()),
-        Some("nosniff"),
-    );
+    assert_eq!(headers.get("x-content-type-options").and_then(|v| v.to_str().ok()), Some("nosniff"),);
     assert!(headers.get("x-frame-options").is_none(), "the public site was told it cannot be framed");
     assert!(headers.get("content-security-policy").is_none());
 }
 
 #[tokio::test]
 async fn turning_the_headers_off_actually_stops_sending_them() {
-    let (_db, state, owner) =
-        fixture_with(vec![("security_headers".into(), serde_json::json!(false))]).await;
+    let (_db, state, owner) = fixture_with(vec![("security_headers".into(), serde_json::json!(false))]).await;
     let cookie = cookie_for(&session_for(&state, &owner).await);
     let r = admin(&state, "GET", "/security/", Some(&cookie), None, None).await;
     assert_eq!(r.header("x-frame-options"), None);
@@ -721,10 +648,7 @@ async fn turning_the_headers_off_actually_stops_sending_them() {
 
 #[tokio::test]
 async fn hsts_is_sent_on_an_https_site_and_never_on_an_http_one() {
-    for (url, expected) in [
-        (ORIGIN, Some("max-age=63072000; includeSubDomains")),
-        ("http://example.test", None),
-    ] {
+    for (url, expected) in [(ORIGIN, Some("max-age=63072000; includeSubDomains")), ("http://example.test", None)] {
         let (_db, state, owner) = fixture_with(vec![
             ("site_url".into(), serde_json::json!(url)),
             ("security_hsts".into(), serde_json::json!(true)),
@@ -749,20 +673,12 @@ async fn a_forwarded_address_is_ignored_when_the_site_says_not_to_trust_one() {
     };
     let socket: Option<std::net::IpAddr> = Some("198.51.100.7".parse().unwrap());
 
-    let (_db, trusting, _) =
-        fixture_with(vec![("security_trust_proxy".into(), serde_json::json!(true))]).await;
-    let (_db2, strict, _) =
-        fixture_with(vec![("security_trust_proxy".into(), serde_json::json!(false))]).await;
+    let (_db, trusting, _) = fixture_with(vec![("security_trust_proxy".into(), serde_json::json!(true))]).await;
+    let (_db2, strict, _) = fixture_with(vec![("security_trust_proxy".into(), serde_json::json!(false))]).await;
 
     // Trusting: each forged header is its own key, which is the hole.
-    assert_eq!(
-        vuuut_api::brute::client_ip_for(&trusting, &headers("203.0.113.1"), socket),
-        "203.0.113.1"
-    );
-    assert_eq!(
-        vuuut_api::brute::client_ip_for(&trusting, &headers("203.0.113.2"), socket),
-        "203.0.113.2"
-    );
+    assert_eq!(vuuut_api::brute::client_ip_for(&trusting, &headers("203.0.113.1"), socket), "203.0.113.1");
+    assert_eq!(vuuut_api::brute::client_ip_for(&trusting, &headers("203.0.113.2"), socket), "203.0.113.2");
 
     // Strict: every forged header lands on the same key — the real socket.
     for forged in ["203.0.113.1", "203.0.113.2", "127.0.0.1", "not-an-address"] {
@@ -802,15 +718,7 @@ async fn a_forged_setting_does_not_survive_a_save() {
         .append_pair("security_admin_referrer_policy", "unsafe-url")
         .append_pair("security_headers", "1")
         .finish();
-    let r = admin(
-        &state,
-        "POST",
-        "/security/settings/",
-        Some(&cookie),
-        Some(ORIGIN),
-        Some(&posted),
-    )
-    .await;
+    let r = admin(&state, "POST", "/security/settings/", Some(&cookie), Some(ORIGIN), Some(&posted)).await;
     assert!(r.status.is_redirection(), "{} {}", r.status, r.body);
 
     // Read the rows back out of the database, not out of the cache.
@@ -827,11 +735,7 @@ async fn a_forged_setting_does_not_survive_a_save() {
     };
     assert_eq!(stored("security_session_days").await, "7", "a forged lifetime was stored");
     assert_eq!(stored("security_min_password_length").await, "10", "a forged password floor was stored");
-    assert_eq!(
-        stored("security_admin_referrer_policy").await,
-        "same-origin",
-        "a policy we never offered was stored"
-    );
+    assert_eq!(stored("security_admin_referrer_policy").await, "same-origin", "a policy we never offered was stored");
     // A value that *was* offered still saves.
     assert_eq!(stored("security_session_idle_minutes").await, "0");
 }
@@ -925,8 +829,7 @@ async fn admin_from(
     let status = response.status();
     let headers = response.headers().clone();
     let location = headers.get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
-    let body =
-        String::from_utf8_lossy(&to_bytes(response.into_body(), 5_000_000).await.unwrap()).into_owned();
+    let body = String::from_utf8_lossy(&to_bytes(response.into_body(), 5_000_000).await.unwrap()).into_owned();
     Reply { status, location, body, headers }
 }
 
@@ -975,8 +878,7 @@ async fn the_firewall_screen_is_closed_to_anyone_below_administrator() {
     ] {
         let r = admin(&state, "POST", uri, None, Some(ORIGIN), Some("")).await;
         assert!(
-            r.status.is_redirection() && r.location.contains("signin")
-                || r.status == StatusCode::UNAUTHORIZED,
+            r.status.is_redirection() && r.location.contains("signin") || r.status == StatusCode::UNAUTHORIZED,
             "{uri} answered {} to a stranger",
             r.status,
         );
@@ -1018,11 +920,7 @@ async fn an_admin_scoped_rule_leaves_the_publication_readable() {
         .body(Body::empty())
         .unwrap();
     let response = app.oneshot(request).await.unwrap();
-    assert_eq!(
-        response.status(),
-        StatusCode::OK,
-        "an admin-scoped rule took the publication away from a reader",
-    );
+    assert_eq!(response.status(), StatusCode::OK, "an admin-scoped rule took the publication away from a reader",);
 }
 
 #[tokio::test]
@@ -1032,10 +930,7 @@ async fn an_allow_rule_punches_a_hole_in_a_range_block() {
     arm(&state, "block", "site", "203.0.113.0/24").await;
     arm(&state, "allow", "site", "203.0.113.4").await;
 
-    assert_eq!(
-        admin_from(&state, "GET", "/posts/", "203.0.113.4", Some(&cookie), None).await.status,
-        StatusCode::OK,
-    );
+    assert_eq!(admin_from(&state, "GET", "/posts/", "203.0.113.4", Some(&cookie), None).await.status, StatusCode::OK,);
     assert_eq!(
         admin_from(&state, "GET", "/posts/", "203.0.113.5", Some(&cookie), None).await.status,
         StatusCode::FORBIDDEN,
@@ -1044,8 +939,7 @@ async fn an_allow_rule_punches_a_hole_in_a_range_block() {
 
 #[tokio::test]
 async fn the_switch_being_off_means_no_rule_is_enforced() {
-    let (_db, state, owner) =
-        fixture_with(vec![("firewall_enabled".into(), serde_json::json!(false))]).await;
+    let (_db, state, owner) = fixture_with(vec![("firewall_enabled".into(), serde_json::json!(false))]).await;
     let cookie = cookie_for(&session_for(&state, &owner).await);
     arm(&state, "block", "site", "203.0.113.0/24").await;
     assert_eq!(
@@ -1141,8 +1035,7 @@ async fn removing_the_allow_rule_that_covers_you_is_refused() {
 async fn adding_the_first_rule_turns_the_firewall_on() {
     // A stored rule that is quietly not enforced is worse than no rule,
     // because the screen says it is there.
-    let (_db, state, owner) =
-        fixture_with(vec![("firewall_enabled".into(), serde_json::json!(false))]).await;
+    let (_db, state, owner) = fixture_with(vec![("firewall_enabled".into(), serde_json::json!(false))]).await;
     let cookie = cookie_for(&session_for(&state, &owner).await);
     assert!(!state.settings.get_bool("firewall_enabled"));
 
@@ -1187,15 +1080,7 @@ async fn clearing_every_rule_is_always_allowed_because_it_is_the_undo() {
     // The author is locked out by allowlist mode right now — and clearing is
     // still allowed, because an undo that can refuse is not one. They reach
     // the handler from an address the rule does admit.
-    let r = admin_from(
-        &state,
-        "POST",
-        "/security/firewall/clear/",
-        "198.51.100.1",
-        Some(&cookie),
-        Some(""),
-    )
-    .await;
+    let r = admin_from(&state, "POST", "/security/firewall/clear/", "198.51.100.1", Some(&cookie), Some("")).await;
     assert!(r.location.contains("ok="), "{}", r.location);
     assert_eq!(vuuut_db::repos::firewall::count(&state.db).await.unwrap(), 0);
 }
@@ -1283,8 +1168,7 @@ async fn a_disposable_signup_address_is_refused_only_when_the_switch_is_on() {
             ("members_signup_access".into(), serde_json::json!("all")),
         ])
         .await;
-        let refused =
-            vuuut_api::firewall::signup_email_refused(&state, "someone@mailinator.com").is_none();
+        let refused = vuuut_api::firewall::signup_email_refused(&state, "someone@mailinator.com").is_none();
         assert_eq!(refused, expected, "with the switch {on}");
         // A real address is never caught either way.
         assert!(vuuut_api::firewall::signup_email_refused(&state, "a@example.com").is_none());

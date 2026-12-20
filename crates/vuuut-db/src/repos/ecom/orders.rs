@@ -26,7 +26,11 @@ pub struct Customer {
 impl Customer {
     pub fn name(&self) -> String {
         let n = format!("{} {}", self.first_name, self.last_name).trim().to_string();
-        if n.is_empty() { self.email.clone() } else { n }
+        if n.is_empty() {
+            self.email.clone()
+        } else {
+            n
+        }
     }
     pub fn address(&self) -> Address {
         Address::read(&self.address)
@@ -48,21 +52,41 @@ pub struct CustomerInput {
 }
 
 pub async fn find_customer(pool: &Db, id: &str) -> Option<Customer> {
-    sqlx::query_as::<_, Customer>(&format!("SELECT {CU_COLS} FROM ecom_customers WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Customer>(&format!("SELECT {CU_COLS} FROM ecom_customers WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn customer_by_email(pool: &Db, email: &str) -> Option<Customer> {
-    sqlx::query_as::<_, Customer>(&format!("SELECT {CU_COLS} FROM ecom_customers WHERE email = ?")).bind(email.to_lowercase()).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Customer>(&format!("SELECT {CU_COLS} FROM ecom_customers WHERE email = ?"))
+        .bind(email.to_lowercase())
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_customer(pool: &Db, id: Option<&str>, c: &CustomerInput) -> Result<String> {
     let now = dates::now_db();
     let email = c.email.to_lowercase();
-    let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_customers WHERE email = ? AND id <> ?").bind(&email).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+    let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_customers WHERE email = ? AND id <> ?")
+        .bind(&email)
+        .bind(id.unwrap_or(""))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     if taken > 0 {
         return Err(VuuutError::BadRequest("Another customer already has that email.".into()));
     }
-    let member: Option<String> = sqlx::query_scalar("SELECT id FROM members WHERE email = ?").bind(&email).fetch_optional(pool).await.ok().flatten();
+    let member: Option<String> = sqlx::query_scalar("SELECT id FROM members WHERE email = ?")
+        .bind(&email)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten();
     match id {
         Some(id) => {
             sqlx::query("UPDATE ecom_customers SET email = ?, first_name = ?, last_name = ?, phone = ?, accepts_marketing = ?, note = ?, tags = ?, address = ?, member_id = ?, updated_at = ? WHERE id = ?")
@@ -74,9 +98,21 @@ pub async fn save_customer(pool: &Db, id: Option<&str>, c: &CustomerInput) -> Re
         None => {
             let id = ids::new_id();
             sqlx::query(&format!("INSERT INTO ecom_customers ({CU_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"))
-                .bind(&id).bind(&email).bind(&c.first_name).bind(&c.last_name).bind(&c.phone).bind(flag(c.accepts_marketing)).bind(&c.note)
-                .bind(c.tags.join(", ")).bind(c.address.to_json()).bind(&member).bind(&now).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
+                .bind(&id)
+                .bind(&email)
+                .bind(&c.first_name)
+                .bind(&c.last_name)
+                .bind(&c.phone)
+                .bind(flag(c.accepts_marketing))
+                .bind(&c.note)
+                .bind(c.tags.join(", "))
+                .bind(c.address.to_json())
+                .bind(&member)
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             Ok(id)
         }
     }
@@ -84,12 +120,22 @@ pub async fn save_customer(pool: &Db, id: Option<&str>, c: &CustomerInput) -> Re
 
 /// Deletes the customer record; their orders stay, unlinked.
 pub async fn delete_customer(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("UPDATE ecom_orders SET customer_id = NULL WHERE customer_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_orders SET customer_id = NULL WHERE customer_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM ecom_customers WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
-pub async fn browse_customers(pool: &Db, terms: &[String], marketing: bool, limit: i64, offset: i64) -> (Vec<Customer>, i64) {
+pub async fn browse_customers(
+    pool: &Db,
+    terms: &[String],
+    marketing: bool,
+    limit: i64,
+    offset: i64,
+) -> (Vec<Customer>, i64) {
     let mut wh = vec!["1 = 1".to_string()];
     let mut binds: Vec<String> = Vec::new();
     for t in terms {
@@ -287,15 +333,31 @@ pub struct NewOrder {
 }
 
 pub async fn find_order(pool: &Db, id: &str) -> Option<Order> {
-    sqlx::query_as::<_, Order>(&format!("SELECT {O_COLS} FROM ecom_orders WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Order>(&format!("SELECT {O_COLS} FROM ecom_orders WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn order_by_token(pool: &Db, token: &str) -> Option<Order> {
-    sqlx::query_as::<_, Order>(&format!("SELECT {O_COLS} FROM ecom_orders WHERE token = ?")).bind(token).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Order>(&format!("SELECT {O_COLS} FROM ecom_orders WHERE token = ?"))
+        .bind(token)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn order_items(pool: &Db, order_id: &str) -> Vec<OrderItem> {
-    sqlx::query_as::<_, OrderItem>(&format!("SELECT {I_COLS} FROM ecom_order_items WHERE order_id = ? ORDER BY position")).bind(order_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, OrderItem>(&format!(
+        "SELECT {I_COLS} FROM ecom_order_items WHERE order_id = ? ORDER BY position"
+    ))
+    .bind(order_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn order_events(pool: &Db, order_id: &str) -> Vec<OrderEvent> {
@@ -307,10 +369,17 @@ pub async fn order_events(pool: &Db, order_id: &str) -> Vec<OrderEvent> {
 }
 
 pub async fn add_event(pool: &Db, order_id: &str, kind: &str, message: &str, actor: &str) {
-    let _ = sqlx::query("INSERT INTO ecom_order_events (id, order_id, kind, message, actor, created_at) VALUES (?,?,?,?,?,?)")
-        .bind(ids::new_id()).bind(order_id).bind(kind).bind(message.chars().take(1000).collect::<String>()).bind(actor).bind(dates::now_db())
-        .execute(pool)
-        .await;
+    let _ = sqlx::query(
+        "INSERT INTO ecom_order_events (id, order_id, kind, message, actor, created_at) VALUES (?,?,?,?,?,?)",
+    )
+    .bind(ids::new_id())
+    .bind(order_id)
+    .bind(kind)
+    .bind(message.chars().take(1000).collect::<String>())
+    .bind(actor)
+    .bind(dates::now_db())
+    .execute(pool)
+    .await;
 }
 
 /// Place an order: number it, copy its lines, take stock, count the
@@ -331,27 +400,30 @@ pub async fn place_order(pool: &Db, o: &NewOrder) -> Result<Order> {
                 .execute(pool).await;
             c.id
         }
-        None if !email.is_empty() => save_customer(
-            pool,
-            None,
-            &CustomerInput {
-                email: email.clone(),
-                first_name: o.first_name.clone(),
-                last_name: o.last_name.clone(),
-                phone: o.phone.clone(),
-                accepts_marketing: o.accepts_marketing,
-                address: o.address.clone(),
-                ..Default::default()
-            },
-        )
-        .await?,
+        None if !email.is_empty() => {
+            save_customer(
+                pool,
+                None,
+                &CustomerInput {
+                    email: email.clone(),
+                    first_name: o.first_name.clone(),
+                    last_name: o.last_name.clone(),
+                    phone: o.phone.clone(),
+                    accepts_marketing: o.accepts_marketing,
+                    address: o.address.clone(),
+                    ..Default::default()
+                },
+            )
+            .await?
+        }
         None => String::new(),
     };
     let customer = (!customer_id.is_empty()).then_some(customer_id);
 
     for attempt in 0..5 {
         let mut tx = pool.begin().await.map_err(dberr)?;
-        let max: Option<i64> = sqlx::query_scalar("SELECT MAX(number) FROM ecom_orders").fetch_one(&mut *tx).await.map_err(dberr)?;
+        let max: Option<i64> =
+            sqlx::query_scalar("SELECT MAX(number) FROM ecom_orders").fetch_one(&mut *tx).await.map_err(dberr)?;
         let number = max.unwrap_or(1000).max(1000) + 1 + attempt;
         let id = ids::new_id();
         let token = new_token();
@@ -371,42 +443,94 @@ pub async fn place_order(pool: &Db, o: &NewOrder) -> Result<Order> {
         }
         if let Some(product) = &o.provider_product {
             sqlx::query("UPDATE ecom_orders SET hosted_provider = ?, hosted_product_id = ? WHERE id = ?")
-                .bind(&o.payment_method).bind(product).bind(&id).execute(&mut *tx).await.map_err(dberr)?;
+                .bind(&o.payment_method)
+                .bind(product)
+                .bind(&id)
+                .execute(&mut *tx)
+                .await
+                .map_err(dberr)?;
         }
         for (pos, l) in o.lines.iter().enumerate() {
             if l.track {
                 let res = if l.backorder {
-                    sqlx::query("UPDATE ecom_variants SET inventory = inventory - ? WHERE id = ?").bind(l.quantity).bind(&l.variant_id).execute(&mut *tx).await.map_err(dberr)?
+                    sqlx::query("UPDATE ecom_variants SET inventory = inventory - ? WHERE id = ?")
+                        .bind(l.quantity)
+                        .bind(&l.variant_id)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(dberr)?
                 } else {
-                    sqlx::query("UPDATE ecom_variants SET inventory = inventory - ? WHERE id = ? AND inventory >= ?").bind(l.quantity).bind(&l.variant_id).bind(l.quantity).execute(&mut *tx).await.map_err(dberr)?
+                    sqlx::query("UPDATE ecom_variants SET inventory = inventory - ? WHERE id = ? AND inventory >= ?")
+                        .bind(l.quantity)
+                        .bind(&l.variant_id)
+                        .bind(l.quantity)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(dberr)?
                 };
                 if res.rows_affected() == 0 {
                     let _ = tx.rollback().await;
-                    let name = if l.variant_title == rules::DEFAULT_VARIANT { l.title.clone() } else { format!("{} ({})", l.title, l.variant_title) };
-                    return Err(VuuutError::BadRequest(format!("Sorry — there is not enough of “{name}” left in stock.")));
+                    let name = if l.variant_title == rules::DEFAULT_VARIANT {
+                        l.title.clone()
+                    } else {
+                        format!("{} ({})", l.title, l.variant_title)
+                    };
+                    return Err(VuuutError::BadRequest(format!(
+                        "Sorry — there is not enough of “{name}” left in stock."
+                    )));
                 }
             }
             sqlx::query(&format!("INSERT INTO ecom_order_items ({I_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"))
-                .bind(ids::new_id()).bind(&id).bind(&l.product_id).bind(&l.variant_id).bind(&l.title).bind(&l.variant_title).bind(&l.sku).bind(&l.image)
-                .bind(l.unit_cents).bind(l.quantity).bind(l.unit_cents * l.quantity).bind(flag(l.requires_shipping)).bind(pos as i64)
-                .execute(&mut *tx).await.map_err(dberr)?;
+                .bind(ids::new_id())
+                .bind(&id)
+                .bind(&l.product_id)
+                .bind(&l.variant_id)
+                .bind(&l.title)
+                .bind(&l.variant_title)
+                .bind(&l.sku)
+                .bind(&l.image)
+                .bind(l.unit_cents)
+                .bind(l.quantity)
+                .bind(l.unit_cents * l.quantity)
+                .bind(flag(l.requires_shipping))
+                .bind(pos as i64)
+                .execute(&mut *tx)
+                .await
+                .map_err(dberr)?;
         }
         if !o.discount_code.is_empty() {
-            sqlx::query("UPDATE ecom_discounts SET used_count = used_count + 1 WHERE code = ?").bind(&o.discount_code).execute(&mut *tx).await.map_err(dberr)?;
+            sqlx::query("UPDATE ecom_discounts SET used_count = used_count + 1 WHERE code = ?")
+                .bind(&o.discount_code)
+                .execute(&mut *tx)
+                .await
+                .map_err(dberr)?;
         }
         if let Some(cart) = &o.cart_id {
-            let claimed = sqlx::query("UPDATE ecom_carts SET order_id = ?, updated_at = ? WHERE id = ? AND order_id IS NULL")
-                .bind(&id).bind(&now).bind(cart).execute(&mut *tx).await.map_err(dberr)?;
+            let claimed =
+                sqlx::query("UPDATE ecom_carts SET order_id = ?, updated_at = ? WHERE id = ? AND order_id IS NULL")
+                    .bind(&id)
+                    .bind(&now)
+                    .bind(cart)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(dberr)?;
             if claimed.rows_affected() == 0 {
                 tx.rollback().await.map_err(dberr)?;
                 return Err(VuuutError::BadRequest("This cart has already been checked out.".into()));
             }
         }
-        sqlx::query("INSERT INTO ecom_order_events (id, order_id, kind, message, actor, created_at) VALUES (?,?,?,?,?,?)")
-            .bind(ids::new_id()).bind(&id).bind("placed")
-            .bind(if o.source == "admin" { "Order created by staff." } else { "Order placed on the online store." })
-            .bind(&o.actor).bind(&now)
-            .execute(&mut *tx).await.map_err(dberr)?;
+        sqlx::query(
+            "INSERT INTO ecom_order_events (id, order_id, kind, message, actor, created_at) VALUES (?,?,?,?,?,?)",
+        )
+        .bind(ids::new_id())
+        .bind(&id)
+        .bind("placed")
+        .bind(if o.source == "admin" { "Order created by staff." } else { "Order placed on the online store." })
+        .bind(&o.actor)
+        .bind(&now)
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
         tx.commit().await.map_err(dberr)?;
         crate::content::touch();
         return find_order(pool, &id).await.ok_or_else(|| VuuutError::BadRequest("The order vanished".into()));
@@ -471,8 +595,14 @@ pub async fn order_counts(pool: &Db) -> HashMap<&'static str, i64> {
     let mut m = HashMap::new();
     m.insert("all", one("SELECT COUNT(*) FROM ecom_orders").await);
     m.insert("open", one("SELECT COUNT(*) FROM ecom_orders WHERE status = 'open'").await);
-    m.insert("unfulfilled", one("SELECT COUNT(*) FROM ecom_orders WHERE status = 'open' AND fulfillment_status = 'unfulfilled'").await);
-    m.insert("unpaid", one("SELECT COUNT(*) FROM ecom_orders WHERE status = 'open' AND financial_status = 'pending'").await);
+    m.insert(
+        "unfulfilled",
+        one("SELECT COUNT(*) FROM ecom_orders WHERE status = 'open' AND fulfillment_status = 'unfulfilled'").await,
+    );
+    m.insert(
+        "unpaid",
+        one("SELECT COUNT(*) FROM ecom_orders WHERE status = 'open' AND financial_status = 'pending'").await,
+    );
     m.insert("archived", one("SELECT COUNT(*) FROM ecom_orders WHERE status = 'archived'").await);
     m.insert("cancelled", one("SELECT COUNT(*) FROM ecom_orders WHERE status = 'cancelled'").await);
     m
@@ -504,7 +634,13 @@ pub async fn fulfil(pool: &Db, id: &str, company: &str, number: &str, url: &str)
 }
 
 pub async fn unfulfil(pool: &Db, id: &str) -> Result<()> {
-    touch_order(pool, id, "UPDATE ecom_orders SET fulfillment_status = 'unfulfilled', fulfilled_at = NULL, updated_at = ? WHERE id = ?", &[]).await
+    touch_order(
+        pool,
+        id,
+        "UPDATE ecom_orders SET fulfillment_status = 'unfulfilled', fulfilled_at = NULL, updated_at = ? WHERE id = ?",
+        &[],
+    )
+    .await
 }
 
 /// Put an order's tracked lines back in stock, once.
@@ -516,10 +652,19 @@ pub async fn restock(pool: &Db, o: &Order) -> Result<()> {
     let mut tx = pool.begin().await.map_err(dberr)?;
     for i in items {
         if let Some(v) = &i.variant_id {
-            sqlx::query("UPDATE ecom_variants SET inventory = inventory + ? WHERE id = ? AND track_inventory = 1").bind(i.quantity).bind(v).execute(&mut *tx).await.map_err(dberr)?;
+            sqlx::query("UPDATE ecom_variants SET inventory = inventory + ? WHERE id = ? AND track_inventory = 1")
+                .bind(i.quantity)
+                .bind(v)
+                .execute(&mut *tx)
+                .await
+                .map_err(dberr)?;
         }
     }
-    sqlx::query("UPDATE ecom_orders SET restocked = 1 WHERE id = ?").bind(&o.id).execute(&mut *tx).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_orders SET restocked = 1 WHERE id = ?")
+        .bind(&o.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
     tx.commit().await.map_err(dberr)?;
     crate::content::touch();
     Ok(())
@@ -528,7 +673,13 @@ pub async fn restock(pool: &Db, o: &Order) -> Result<()> {
 pub async fn refund(pool: &Db, o: &Order, amount: i64) -> Result<()> {
     let refunded = (o.refunded_cents + amount).min(o.total_cents);
     let status = rules::refund_status(o.total_cents, refunded);
-    touch_order(pool, &o.id, "UPDATE ecom_orders SET refunded_cents = ?, financial_status = ?, updated_at = ? WHERE id = ?", &[refunded.to_string(), status.into()]).await
+    touch_order(
+        pool,
+        &o.id,
+        "UPDATE ecom_orders SET refunded_cents = ?, financial_status = ?, updated_at = ? WHERE id = ?",
+        &[refunded.to_string(), status.into()],
+    )
+    .await
 }
 
 pub async fn cancel(pool: &Db, o: &Order) -> Result<()> {
@@ -545,16 +696,27 @@ pub async fn set_staff_note(pool: &Db, id: &str, note: &str) -> Result<()> {
 }
 
 pub async fn set_order_contact(pool: &Db, id: &str, email: &str, phone: &str, address: &Address) -> Result<()> {
-    touch_order(pool, id, "UPDATE ecom_orders SET email = ?, phone = ?, shipping_address = ?, updated_at = ? WHERE id = ?", &[email.to_lowercase(), phone.into(), address.to_json()]).await
+    touch_order(
+        pool,
+        id,
+        "UPDATE ecom_orders SET email = ?, phone = ?, shipping_address = ?, updated_at = ? WHERE id = ?",
+        &[email.to_lowercase(), phone.into(), address.to_json()],
+    )
+    .await
 }
 
 pub async fn set_payment_ref(pool: &Db, id: &str, reference: &str) -> Result<()> {
-    touch_order(pool, id, "UPDATE ecom_orders SET payment_ref = ?, updated_at = ? WHERE id = ?", &[reference.into()]).await
+    touch_order(pool, id, "UPDATE ecom_orders SET payment_ref = ?, updated_at = ? WHERE id = ?", &[reference.into()])
+        .await
 }
 
 pub async fn delete_order(pool: &Db, id: &str) -> Result<()> {
     let mut tx = pool.begin().await.map_err(dberr)?;
-    for sql in ["DELETE FROM ecom_order_items WHERE order_id = ?", "DELETE FROM ecom_order_events WHERE order_id = ?", "DELETE FROM ecom_orders WHERE id = ?"] {
+    for sql in [
+        "DELETE FROM ecom_order_items WHERE order_id = ?",
+        "DELETE FROM ecom_order_events WHERE order_id = ?",
+        "DELETE FROM ecom_orders WHERE id = ?",
+    ] {
         sqlx::query(sql).bind(id).execute(&mut *tx).await.map_err(dberr)?;
     }
     tx.commit().await.map_err(dberr)?;
@@ -657,19 +819,37 @@ pub struct DiscountInput {
 }
 
 pub async fn discounts(pool: &Db) -> Vec<Discount> {
-    sqlx::query_as::<_, Discount>(&format!("SELECT {D_COLS} FROM ecom_discounts ORDER BY created_at DESC")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Discount>(&format!("SELECT {D_COLS} FROM ecom_discounts ORDER BY created_at DESC"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_discount(pool: &Db, id: &str) -> Option<Discount> {
-    sqlx::query_as::<_, Discount>(&format!("SELECT {D_COLS} FROM ecom_discounts WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Discount>(&format!("SELECT {D_COLS} FROM ecom_discounts WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn discount_by_code(pool: &Db, code: &str) -> Option<Discount> {
-    sqlx::query_as::<_, Discount>(&format!("SELECT {D_COLS} FROM ecom_discounts WHERE code = ?")).bind(code).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Discount>(&format!("SELECT {D_COLS} FROM ecom_discounts WHERE code = ?"))
+        .bind(code)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_discount(pool: &Db, id: Option<&str>, d: &DiscountInput) -> Result<String> {
-    let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_discounts WHERE code = ? AND id <> ?").bind(&d.code).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+    let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_discounts WHERE code = ? AND id <> ?")
+        .bind(&d.code)
+        .bind(id.unwrap_or(""))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     if taken > 0 {
         return Err(VuuutError::BadRequest("Another discount already uses that code.".into()));
     }
@@ -684,10 +864,24 @@ pub async fn save_discount(pool: &Db, id: Option<&str>, d: &DiscountInput) -> Re
         }
         None => {
             let id = ids::new_id();
-            sqlx::query(&format!("INSERT INTO ecom_discounts ({D_COLS}, updated_at) VALUES (?,?,?,?,?,?,?,0,?,?,?,?,?)"))
-                .bind(&id).bind(&d.code).bind(&d.kind).bind(d.value).bind(d.min_subtotal_cents).bind(d.usage_limit).bind(flag(d.once_per_customer))
-                .bind(flag(d.active)).bind(&d.starts_at).bind(&d.ends_at).bind(&now).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
+            sqlx::query(&format!(
+                "INSERT INTO ecom_discounts ({D_COLS}, updated_at) VALUES (?,?,?,?,?,?,?,0,?,?,?,?,?)"
+            ))
+            .bind(&id)
+            .bind(&d.code)
+            .bind(&d.kind)
+            .bind(d.value)
+            .bind(d.min_subtotal_cents)
+            .bind(d.usage_limit)
+            .bind(flag(d.once_per_customer))
+            .bind(flag(d.active))
+            .bind(&d.starts_at)
+            .bind(&d.ends_at)
+            .bind(&now)
+            .bind(&now)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
             Ok(id)
         }
     }
@@ -699,15 +893,16 @@ pub async fn delete_discount(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn code_used_by(pool: &Db, code: &str, email: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ecom_orders WHERE discount_code = ? AND email = ? AND status <> 'cancelled'")
-        .bind(code)
-        .bind(email.to_lowercase())
-        .fetch_one(pool)
-        .await
-        .unwrap_or(0)
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM ecom_orders WHERE discount_code = ? AND email = ? AND status <> 'cancelled'",
+    )
+    .bind(code)
+    .bind(email.to_lowercase())
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
         > 0
 }
-
 
 // ---------------------------------------------------------------------------
 // invoices (migration 0063)
@@ -751,7 +946,8 @@ pub async fn issue_invoice(
     // The highest number is read again on every try, so losing a race moves
     // on to the number after the winner's: no gaps.
     for _ in 0..8 {
-        let max: Option<i64> = sqlx::query_scalar("SELECT MAX(seq) FROM ecom_invoices").fetch_one(pool).await.map_err(dberr)?;
+        let max: Option<i64> =
+            sqlx::query_scalar("SELECT MAX(seq) FROM ecom_invoices").fetch_one(pool).await.map_err(dberr)?;
         let seq = max.map(|m| m + 1).unwrap_or(start).max(start);
         let now = dates::now_db();
         let number = spell(seq, &now);
@@ -779,6 +975,7 @@ pub async fn issue_invoice(
 /// How many invoices have been issued, and the highest number: for the
 /// settings screen ("the next invoice will be…").
 pub async fn invoice_counter(pool: &Db) -> (i64, Option<i64>) {
-    let row: Option<(i64, Option<i64>)> = sqlx::query_as("SELECT COUNT(*), MAX(seq) FROM ecom_invoices").fetch_optional(pool).await.ok().flatten();
+    let row: Option<(i64, Option<i64>)> =
+        sqlx::query_as("SELECT COUNT(*), MAX(seq) FROM ecom_invoices").fetch_optional(pool).await.ok().flatten();
     row.unwrap_or((0, None))
 }

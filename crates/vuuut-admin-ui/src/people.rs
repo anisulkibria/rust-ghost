@@ -26,11 +26,19 @@ fn screen(actor: &Actor, title: &str, body: String) -> Response {
 }
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn card(title: &str, icon: &str, tint: &str, body: &str, id: &str) -> String {
-    format!(r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#, ic = svg(icon), t = esc(title))
+    format!(
+        r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#,
+        ic = svg(icon),
+        t = esc(title)
+    )
 }
 
 /// The face: the photo, or the initials on a tint picked from the name.
@@ -69,7 +77,11 @@ fn short_app(app: &str) -> &'static str {
 // the list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn people_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -87,7 +99,12 @@ pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMa
             "hidden" => !p.is_active(),
             a => in_app(p, a),
         })
-        .filter(|p| needle.is_empty() || p.name.to_lowercase().contains(&needle) || p.title.to_lowercase().contains(&needle) || p.email.contains(&needle))
+        .filter(|p| {
+            needle.is_empty()
+                || p.name.to_lowercase().contains(&needle)
+                || p.title.to_lowercase().contains(&needle)
+                || p.email.contains(&needle)
+        })
         .collect();
     let seg = |key: &str, label: &str, n: usize| {
         let on = filter == key;
@@ -95,7 +112,11 @@ pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMa
         if !key.is_empty() {
             href.push_str(&format!("?app={key}"));
         }
-        format!(r#"<a class="seg{}" href="{}">{label} <span class="muted">{n}</span><span style="width:8px"></span></a>"#, if on { " on" } else { "" }, esc(&href))
+        format!(
+            r#"<a class="seg{}" href="{}">{label} <span class="muted">{n}</span><span style="width:8px"></span></a>"#,
+            if on { " on" } else { "" },
+            esc(&href)
+        )
     };
     let mut segs = seg("", "Everyone", all.len());
     for (key, ..) in APPS {
@@ -163,7 +184,11 @@ pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMa
 // the editor
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn person_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn person_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -171,7 +196,12 @@ pub(crate) async fn person_new(State(state): State<AppState>, headers: HeaderMap
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn person_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn person_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -185,29 +215,52 @@ pub(crate) async fn person_edit(State(state): State<AppState>, headers: HeaderMa
 /// A `back` address the editor returns to after a save: only one of the
 /// apps' own screens.
 fn safe_back(q: &HashMap<String, String>) -> Option<String> {
-    q.get("back").filter(|b| b.starts_with("/vuuut/") && !b.starts_with("//") && !b.contains(['"', '<', '>', ' '])).cloned()
+    q.get("back")
+        .filter(|b| b.starts_with("/vuuut/") && !b.starts_with("//") && !b.contains(['"', '<', '>', ' ']))
+        .cloned()
 }
 
 async fn editor(state: &AppState, actor: &Actor, p: Option<Person>, q: &HashMap<String, String>) -> Response {
     let get = |f: fn(&Person) -> &str| p.as_ref().map(f).unwrap_or("").to_string();
     let back = safe_back(q);
     let action = {
-        let base = match &p { Some(p) => format!("{BASE}{}/", p.id), None => format!("{BASE}new/") };
-        match &back { Some(b) => format!("{base}?back={}", form_urlencoded::byte_serialize(b.as_bytes()).collect::<String>()), None => base }
+        let base = match &p {
+            Some(p) => format!("{BASE}{}/", p.id),
+            None => format!("{BASE}new/"),
+        };
+        match &back {
+            Some(b) => format!("{base}?back={}", form_urlencoded::byte_serialize(b.as_bytes()).collect::<String>()),
+            None => base,
+        }
     };
     let photo = get(|p| &p.photo);
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard"><div class="ec-grid2">{name}{title}</div>{bio}</section>{photo_card}"#,
         name = field("name", "Name", &get(|p| &p.name), "text", r#" required maxlength="120" id="ec-title""#),
-        title = field("title", "Title — e.g. Dentist, Senior agent, Head of Science", &get(|p| &p.title), "text", r#" maxlength="120""#),
-        bio = format!(r#"<label class="field"><textarea name="bio" rows="7" placeholder=" " maxlength="5000">{}</textarea><span>About — a short bio; a blank line starts a new paragraph</span></label>"#, esc(&get(|p| &p.bio))),
-        photo_card = card("Photo", "image", "pink", &format!(
-            r#"<div class="ec-media lm-cover" id="ec-media">{items}<label class="ec-media-add" title="Upload a photo"><input type="file" accept="image/*" id="ec-upload">{plus}<span>Photo</span></label></div>
+        title = field(
+            "title",
+            "Title — e.g. Dentist, Senior agent, Head of Science",
+            &get(|p| &p.title),
+            "text",
+            r#" maxlength="120""#
+        ),
+        bio = format!(
+            r#"<label class="field"><textarea name="bio" rows="7" placeholder=" " maxlength="5000">{}</textarea><span>About — a short bio; a blank line starts a new paragraph</span></label>"#,
+            esc(&get(|p| &p.bio))
+        ),
+        photo_card = card(
+            "Photo",
+            "image",
+            "pink",
+            &format!(
+                r#"<div class="ec-media lm-cover" id="ec-media">{items}<label class="ec-media-add" title="Upload a photo"><input type="file" accept="image/*" id="ec-upload">{plus}<span>Photo</span></label></div>
 <details class="ec-more"><summary>Add from URL</summary><div class="ec-row"><input class="ec-in" id="ec-media-url" placeholder="https://… or /content/images/…" maxlength="500"><button class="btn tonal small" type="button" id="ec-media-url-add">Add</button></div></details>
 <div id="koenig-mount" hidden data-config="{{}}"></div>"#,
-            items = if photo.is_empty() { String::new() } else { crate::ecom::media_item(&photo) },
-            plus = svg("add"),
-        ), "pp-photo"),
+                items = if photo.is_empty() { String::new() } else { crate::ecom::media_item(&photo) },
+                plus = svg("add"),
+            ),
+            "pp-photo"
+        ),
     );
     // The apps: the ones they are in, each with a way to its own settings;
     // the rest, with a way to add them.
@@ -255,24 +308,64 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<Person>, q: &HashMap<
     }
     let side = format!(
         "{contact}{links}{apps}{display}{del}",
-        contact = card("Contact", "mail", "blue", &format!(
-            r#"{e}{ph}{w}<p class="muted ec-hint">Each app decides what it shows: Booking emails new bookings here; an agent's page shows the phone.</p>"#,
-            e = field("email", "Email", &get(|p| &p.email), "email", r#" maxlength="190""#),
-            ph = field("phone", "Phone", &get(|p| &p.phone), "tel", r#" maxlength="40""#),
-            w = field("website", "Website", &get(|p| &p.website), "url", r#" maxlength="500""#),
-        ), "pp-contact"),
-        links = card("Links", "link", "teal", &format!(
-            r#"<label class="field"><textarea name="links" rows="4" placeholder=" " maxlength="2000">{}</textarea><span>One https:// address a line</span></label><p class="muted ec-hint">LinkedIn, Instagram, GitHub… Themes show each with its site's name.</p>"#,
-            esc(&get(|p| &p.links)),
-        ), "pp-links"),
-        apps = if p.is_some() { card("In the apps", "layout", "purple", &format!(r#"<div class="pp-ins">{in_apps}</div>"#), "pp-apps") } else { String::new() },
-        display = card("Display", "tune", "amber", &format!(
-            "{status}{order}{slug}",
-            status = crate::reviews::select("status", "On the site", &crate::reviews::pairs(rules::STATUSES), p.as_ref().map(|p| p.status.as_str()).unwrap_or("active")),
-            order = field("sort_order", "Order (lower first)", &p.as_ref().map(|p| p.sort_order).unwrap_or(0).to_string(), "number", r#" min="-9999" max="9999""#),
-            slug = field("slug", "Address", &get(|p| &p.slug), "text", r#" maxlength="100""#),
-        ), "pp-display"),
-        del = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pp-delete">{} Delete person</button></div></section>"#, svg("delete")) } else { String::new() },
+        contact = card(
+            "Contact",
+            "mail",
+            "blue",
+            &format!(
+                r#"{e}{ph}{w}<p class="muted ec-hint">Each app decides what it shows: Booking emails new bookings here; an agent's page shows the phone.</p>"#,
+                e = field("email", "Email", &get(|p| &p.email), "email", r#" maxlength="190""#),
+                ph = field("phone", "Phone", &get(|p| &p.phone), "tel", r#" maxlength="40""#),
+                w = field("website", "Website", &get(|p| &p.website), "url", r#" maxlength="500""#),
+            ),
+            "pp-contact"
+        ),
+        links = card(
+            "Links",
+            "link",
+            "teal",
+            &format!(
+                r#"<label class="field"><textarea name="links" rows="4" placeholder=" " maxlength="2000">{}</textarea><span>One https:// address a line</span></label><p class="muted ec-hint">LinkedIn, Instagram, GitHub… Themes show each with its site's name.</p>"#,
+                esc(&get(|p| &p.links)),
+            ),
+            "pp-links"
+        ),
+        apps = if p.is_some() {
+            card("In the apps", "layout", "purple", &format!(r#"<div class="pp-ins">{in_apps}</div>"#), "pp-apps")
+        } else {
+            String::new()
+        },
+        display = card(
+            "Display",
+            "tune",
+            "amber",
+            &format!(
+                "{status}{order}{slug}",
+                status = crate::reviews::select(
+                    "status",
+                    "On the site",
+                    &crate::reviews::pairs(rules::STATUSES),
+                    p.as_ref().map(|p| p.status.as_str()).unwrap_or("active")
+                ),
+                order = field(
+                    "sort_order",
+                    "Order (lower first)",
+                    &p.as_ref().map(|p| p.sort_order).unwrap_or(0).to_string(),
+                    "number",
+                    r#" min="-9999" max="9999""#
+                ),
+                slug = field("slug", "Address", &get(|p| &p.slug), "text", r#" maxlength="100""#),
+            ),
+            "pp-display"
+        ),
+        del = if p.is_some() {
+            format!(
+                r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pp-delete">{} Delete person</button></div></section>"#,
+                svg("delete")
+            )
+        } else {
+            String::new()
+        },
     );
     let heading = p.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| "Add a person".into());
     let back_href = back.clone().unwrap_or_else(|| BASE.to_string());
@@ -293,7 +386,8 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<Person>, q: &HashMap<
         banner = flash_banner(q),
         del = p.as_ref().map(|p| format!(r#"<form method="post" action="{BASE}{}/delete/" id="pp-delete" data-confirm="Delete {}|Their profile is deleted. Someone still in an app can't be — take them out of it first, under “In the apps”."></form>{app_forms}"#, esc(&p.id), esc(&p.name))).unwrap_or_default(),
     );
-    page_for_role(actor.role, &heading, "people", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "people", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 /// The posted profile: the photo comes from the media box as `image`.
@@ -312,7 +406,11 @@ fn read(form: &[(String, String)]) -> Result<PersonInput, String> {
     PersonInput::from_form(&map)
 }
 
-pub(crate) async fn person_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn person_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -326,7 +424,13 @@ pub(crate) async fn person_create(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn person_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn person_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -347,7 +451,11 @@ pub(crate) async fn person_save(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn person_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn person_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -367,7 +475,13 @@ pub(crate) async fn person_delete(State(state): State<AppState>, headers: Header
 /// `app` is the app's key, `row` its own row (None when adding), `here` the
 /// app editor's address (the profile editor comes back to it), `preset` a
 /// person picked before arriving (`?person=`).
-pub(crate) async fn profile_card(state: &AppState, app: &str, row: Option<&str>, here: &str, preset: Option<&str>) -> String {
+pub(crate) async fn profile_card(
+    state: &AppState,
+    app: &str,
+    row: Option<&str>,
+    here: &str,
+    preset: Option<&str>,
+) -> String {
     let current = match row {
         Some(r) => repo::person_of(&state.db, app, r).await,
         None => match preset {
@@ -386,18 +500,35 @@ pub(crate) async fn profile_card(state: &AppState, app: &str, row: Option<&str>,
             face = face(p, "pp-face-lg"),
             name = esc(&p.name),
             title = if p.title.is_empty() { "No title yet".to_string() } else { esc(&p.title) },
-            contact = esc(&[p.email.as_str(), p.phone.as_str()].iter().filter(|v| !v.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
+            contact = esc(&[p.email.as_str(), p.phone.as_str()]
+                .iter()
+                .filter(|v| !v.is_empty())
+                .copied()
+                .collect::<Vec<_>>()
+                .join(" · ")),
             pron = "they're",
             edit = svg("edit"),
         ),
         (None, Some(_)) => String::new(),
         (None, None) => {
-            let taken: Vec<String> = repo::all_memberships(&state.db).await.into_iter().filter(|(_, apps)| apps.iter().any(|a| a == app)).map(|(p, _)| p).collect();
+            let taken: Vec<String> = repo::all_memberships(&state.db)
+                .await
+                .into_iter()
+                .filter(|(_, apps)| apps.iter().any(|a| a == app))
+                .map(|(p, _)| p)
+                .collect();
             let opts: String = repo::list(&state.db, true)
                 .await
                 .iter()
                 .filter(|p| !taken.contains(&p.id))
-                .map(|p| format!(r#"<option value="{}">{}{}</option>"#, esc(&p.id), esc(&p.name), if p.title.is_empty() { String::new() } else { format!(" — {}", esc(&p.title)) }))
+                .map(|p| {
+                    format!(
+                        r#"<option value="{}">{}{}</option>"#,
+                        esc(&p.id),
+                        esc(&p.name),
+                        if p.title.is_empty() { String::new() } else { format!(" — {}", esc(&p.title)) }
+                    )
+                })
                 .collect();
             // The same "pick one, or make a new one" field the other tools
             // give an app's editor (crate::pick), with no "none": an app's
@@ -431,7 +562,13 @@ pub(crate) struct Prepared {
 /// `names` maps the profile to the app's field names, in the order
 /// (name, title, email, phone, bio, photo, website, links, slug); a blank
 /// one is a field the app does not have.
-pub(crate) async fn prepare(state: &AppState, app: &str, row: Option<&str>, form: &[(String, String)], names: [&str; 9]) -> Result<Prepared, String> {
+pub(crate) async fn prepare(
+    state: &AppState,
+    app: &str,
+    row: Option<&str>,
+    form: &[(String, String)],
+    names: [&str; 9],
+) -> Result<Prepared, String> {
     if !form.iter().any(|(k, _)| k == "person_id") {
         return Ok(Prepared { form: form.to_vec(), person: None, created: false });
     }
@@ -454,7 +591,12 @@ pub(crate) async fn finish(state: &AppState, app: &str, prep: &Prepared, saved: 
     }
 }
 
-async fn resolve(state: &AppState, app: &str, row: Option<&str>, form: &[(String, String)]) -> Result<(Person, bool), String> {
+async fn resolve(
+    state: &AppState,
+    app: &str,
+    row: Option<&str>,
+    form: &[(String, String)],
+) -> Result<(Person, bool), String> {
     if let Some(r) = row {
         if let Some(p) = repo::person_of(&state.db, app, r).await {
             return Ok((p, false));
@@ -482,7 +624,13 @@ async fn resolve(state: &AppState, app: &str, row: Option<&str>, form: &[(String
 /// An app's form with the profile fields replaced by the person's.
 fn with_profile(form: &[(String, String)], p: &Person, names: [&str; 9]) -> Vec<(String, String)> {
     let vals = [&p.name, &p.title, &p.email, &p.phone, &p.bio, &p.photo, &p.website, &p.links, &p.slug];
-    let mut out: Vec<(String, String)> = form.iter().filter(|(k, _)| !names.contains(&k.as_str()) && k != "person_id" && k != "person_name" && k != "person_id__name").cloned().collect();
+    let mut out: Vec<(String, String)> = form
+        .iter()
+        .filter(|(k, _)| {
+            !names.contains(&k.as_str()) && k != "person_id" && k != "person_name" && k != "person_id__name"
+        })
+        .cloned()
+        .collect();
     out.extend(names.iter().zip(vals).filter(|(n, _)| !n.is_empty()).map(|(n, v)| (n.to_string(), v.clone())));
     out
 }

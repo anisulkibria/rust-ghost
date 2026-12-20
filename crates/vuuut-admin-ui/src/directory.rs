@@ -52,7 +52,11 @@ pub(crate) fn dir_settings(state: &AppState) -> Settings {
 
 fn tabs(active: &str, admin: bool) -> String {
     let tab = |key: &str, label: &str, href: &str| {
-        format!(r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#, on = if key == active { " on" } else { "" }, label = esc(label))
+        format!(
+            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
+            on = if key == active { " on" } else { "" },
+            label = esc(label)
+        )
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}{d}</div>"#,
@@ -97,7 +101,11 @@ fn public_href(settings: &rules::Settings, path: &str) -> String {
 fn row(l: &repo::Listing, cats: &HashMap<String, String>, now: &str, moderate: bool, s: &Settings) -> String {
     let (chip, label) = status_chip(l, now);
     let price = rules::format_price(l.price_cents, &s.currency, PriceType::from_key(&l.price_type));
-    let who = if l.submitter_email.is_empty() { "Staff".to_string() } else { format!("Sent by {}", if l.submitter_name.is_empty() { &l.submitter_email } else { &l.submitter_name }) };
+    let who = if l.submitter_email.is_empty() {
+        "Staff".to_string()
+    } else {
+        format!("Sent by {}", if l.submitter_name.is_empty() { &l.submitter_email } else { &l.submitter_name })
+    };
     let actions = if moderate && l.status == "pending" {
         format!(
             r#"<form method="post" action="{LISTINGS}{id}/status/"><input type="hidden" name="action" value="publish"><button class="btn tonal small" type="submit">{ok} Approve</button></form>
@@ -114,7 +122,11 @@ fn row(l: &repo::Listing, cats: &HashMap<String, String>, now: &str, moderate: b
 <span class="detail">{kind}{cat}{loc}{price} · {who} · {views} · {clicks}</span></div>
 <div class="trailing dr-actions">{actions}<a class="icon-btn" href="{LISTINGS}{id}/" title="Edit">{edit}</a></div></div>"#,
         thumb = if l.image.is_empty() {
-            format!(r#"<span class="ic tint-{}">{}</span>"#, if l.kind == "classified" { "amber" } else { "teal" }, svg(if l.kind == "classified" { "tags" } else { "library" }))
+            format!(
+                r#"<span class="ic tint-{}">{}</span>"#,
+                if l.kind == "classified" { "amber" } else { "teal" },
+                svg(if l.kind == "classified" { "tags" } else { "library" })
+            )
         } else {
             format!(r#"<img class="dr-thumb" src="{}" alt="" loading="lazy">"#, esc(&l.image))
         },
@@ -150,9 +162,15 @@ pub(crate) async fn directories_page(
     let week = vuuut_core::dates::to_db_string(&(chrono::Utc::now() + chrono::Duration::days(7)));
     let counts: HashMap<String, i64> = repo::counts(&state.db).await.into_iter().collect();
     let (expired, soon) = repo::expiry_counts(&state.db, &now, &week).await;
-    let cats: HashMap<String, String> = repo::categories(&state.db).await.unwrap_or_default().into_iter().map(|c| (c.id, c.name)).collect();
-    let (pending, _) = repo::browse(&state.db, &repo::Browse { status: Some("pending"), limit: 20, ..Default::default() }).await.unwrap_or_default();
-    let (recent, _) = repo::browse(&state.db, &repo::Browse { visible_at: Some(&now), limit: 8, ..Default::default() }).await.unwrap_or_default();
+    let cats: HashMap<String, String> =
+        repo::categories(&state.db).await.unwrap_or_default().into_iter().map(|c| (c.id, c.name)).collect();
+    let (pending, _) =
+        repo::browse(&state.db, &repo::Browse { status: Some("pending"), limit: 20, ..Default::default() })
+            .await
+            .unwrap_or_default();
+    let (recent, _) = repo::browse(&state.db, &repo::Browse { visible_at: Some(&now), limit: 8, ..Default::default() })
+        .await
+        .unwrap_or_default();
     let n = |k: &str| counts.get(k).copied().unwrap_or(0);
 
     let home = s.paths.public_path("/directory/");
@@ -163,25 +181,46 @@ pub(crate) async fn directories_page(
             ic = svg("globe"),
             href = public_href(&s, "/directory/"),
             site = esc(state.site_url().trim_end_matches('/')),
-            sub = if s.submissions { format!(r#" · visitors can <a href="{}" target="_blank" rel="noopener">add listings</a>"#, public_href(&s, "/directory/submit/")) } else { String::new() },
+            sub = if s.submissions {
+                format!(
+                    r#" · visitors can <a href="{}" target="_blank" rel="noopener">add listings</a>"#,
+                    public_href(&s, "/directory/submit/")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
         format!(
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>The directory is not public yet.</b>
 <p class="muted">Switch on the directory to publish it at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/directories/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/directories/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
     let queue = if pending.is_empty() {
-        r#"<div class="card padded"><p class="muted" style="margin:0">Nothing waiting for review.</p></div>"#.to_string()
+        r#"<div class="card padded"><p class="muted" style="margin:0">Nothing waiting for review.</p></div>"#
+            .to_string()
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, pending.iter().map(|l| row(l, &cats, &now, true, &s)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            pending.iter().map(|l| row(l, &cats, &now, true, &s)).collect::<String>()
+        )
     };
     let latest = if recent.is_empty() {
-        format!(r#"<div class="card padded" style="text-align:center"><p class="muted" style="margin:8px 0 14px">No live listings yet.</p><a class="btn" href="{LISTINGS}new/">{} Add a listing</a></div>"#, svg("add"))
+        format!(
+            r#"<div class="card padded" style="text-align:center"><p class="muted" style="margin:8px 0 14px">No live listings yet.</p><a class="btn" href="{LISTINGS}new/">{} Add a listing</a></div>"#,
+            svg("add")
+        )
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, recent.iter().map(|l| row(l, &cats, &now, false, &s)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            recent.iter().map(|l| row(l, &cats, &now, false, &s)).collect::<String>()
+        )
     };
 
     page_for_role(
@@ -226,29 +265,48 @@ pub(crate) async fn listings_page(
     };
     let s = dir_settings(&state);
     let now = vuuut_core::dates::now_db();
-    let status = q.get("status").map(|v| Status::from_key(v).key()).filter(|_| q.get("status").is_some_and(|v| matches!(v.as_str(), "pending" | "published" | "rejected" | "draft")));
+    let status = q.get("status").map(|v| Status::from_key(v).key()).filter(|_| {
+        q.get("status").is_some_and(|v| matches!(v.as_str(), "pending" | "published" | "rejected" | "draft"))
+    });
     let kind = q.get("kind").map(String::as_str).filter(|k| matches!(*k, "directory" | "classified"));
     let query = q.get("q").map(|v| v.chars().take(100).collect::<String>()).unwrap_or_default();
     let terms = rules::search_terms(&query);
     let categories = repo::categories(&state.db).await.unwrap_or_default();
     let category = q.get("category").filter(|c| categories.iter().any(|x| &x.id == *c)).cloned();
-    let (items, total) = repo::browse(&state.db, &repo::Browse {
-        terms: &terms,
-        status,
-        kind,
-        category_id: category.as_deref(),
-        limit: 200,
-        ..Default::default()
-    })
+    let (items, total) = repo::browse(
+        &state.db,
+        &repo::Browse {
+            terms: &terms,
+            status,
+            kind,
+            category_id: category.as_deref(),
+            limit: 200,
+            ..Default::default()
+        },
+    )
     .await
     .unwrap_or_default();
     let cats: HashMap<String, String> = categories.iter().map(|c| (c.id.clone(), c.name.clone())).collect();
     let rows: String = items.iter().map(|l| row(l, &cats, &now, true, &s)).collect();
     let opts = |list: &[(&str, &str)], current: Option<&str>| -> String {
-        list.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if current.unwrap_or("") == *v { " selected" } else { "" })).collect()
+        list.iter()
+            .map(|(v, l)| {
+                format!(
+                    r#"<option value="{v}"{s}>{l}</option>"#,
+                    s = if current.unwrap_or("") == *v { " selected" } else { "" }
+                )
+            })
+            .collect()
     };
     let cat_opts: String = std::iter::once(r#"<option value="">All categories</option>"#.to_string())
-        .chain(categories.iter().map(|c| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&c.id), s = if category.as_deref() == Some(c.id.as_str()) { " selected" } else { "" }, n = esc(&c.name))))
+        .chain(categories.iter().map(|c| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&c.id),
+                s = if category.as_deref() == Some(c.id.as_str()) { " selected" } else { "" },
+                n = esc(&c.name)
+            )
+        }))
         .collect();
     page_for_role(
         actor.role,
@@ -285,7 +343,11 @@ pub(crate) async fn listings_page(
 // the editor
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn listing_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listing_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -293,7 +355,12 @@ pub(crate) async fn listing_new(State(state): State<AppState>, headers: HeaderMa
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn listing_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listing_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -308,15 +375,28 @@ pub(crate) async fn listing_edit(State(state): State<AppState>, headers: HeaderM
 }
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn card(title: &str, icon: &str, tint: &str, body: &str, id: &str) -> String {
-    format!(r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#, ic = svg(icon), t = esc(title))
+    format!(
+        r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#,
+        ic = svg(icon),
+        t = esc(title)
+    )
 }
 
 fn check(name: &str, value: &str, label: &str, on: bool) -> String {
-    format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#, v = esc(value), c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#,
+        v = esc(value),
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 /// One day's row in the opening-hours card.
@@ -327,7 +407,13 @@ fn hours_row(key: &str, name: &str, day: &rules::Day) -> String {
         rules::Day::AllDay => ("24h", Vec::new()),
         rules::Day::Open(r) => ("open", r.clone()),
     };
-    let t = |m: Option<&(u16, u16)>, close: bool| m.map(|(a, b)| { let v = if close { *b } else { *a }; format!("{:02}:{:02}", (v / 60) % 24, v % 60) }).unwrap_or_default();
+    let t = |m: Option<&(u16, u16)>, close: bool| {
+        m.map(|(a, b)| {
+            let v = if close { *b } else { *a };
+            format!("{:02}:{:02}", (v / 60) % 24, v % 60)
+        })
+        .unwrap_or_default()
+    };
     let opts: String = [("", "Not set"), ("open", "Open"), ("closed", "Closed"), ("24h", "Open 24 hours")]
         .iter()
         .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if *v == state { " selected" } else { "" }))
@@ -356,11 +442,31 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
     let kind = Kind::from_key(&get(|l| &l.kind));
     let status = Status::from_key(l.as_ref().map(|l| l.status.as_str()).unwrap_or("draft"));
     let cat_opts: String = std::iter::once(r#"<option value="">No category</option>"#.to_string())
-        .chain(categories.iter().map(|c| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&c.id), s = if l.as_ref().and_then(|l| l.category_id.as_deref()) == Some(c.id.as_str()) { " selected" } else { "" }, n = esc(&c.name))))
+        .chain(categories.iter().map(|c| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&c.id),
+                s = if l.as_ref().and_then(|l| l.category_id.as_deref()) == Some(c.id.as_str()) {
+                    " selected"
+                } else {
+                    ""
+                },
+                n = esc(&c.name)
+            )
+        }))
         .collect();
     let pt = PriceType::from_key(&get(|l| &l.price_type));
-    let price_opts: String = PriceType::ALL.iter().map(|p| format!(r#"<option value="{}"{}>{}</option>"#, p.key(), if *p == pt { " selected" } else { "" }, p.label())).collect();
-    let price = l.as_ref().filter(|l| l.price_cents > 0).map(|l| format!("{}.{:02}", l.price_cents / 100, l.price_cents % 100)).unwrap_or_default();
+    let price_opts: String = PriceType::ALL
+        .iter()
+        .map(|p| {
+            format!(r#"<option value="{}"{}>{}</option>"#, p.key(), if *p == pt { " selected" } else { "" }, p.label())
+        })
+        .collect();
+    let price = l
+        .as_ref()
+        .filter(|l| l.price_cents > 0)
+        .map(|l| format!("{}.{:02}", l.price_cents / 100, l.price_cents % 100))
+        .unwrap_or_default();
     let action = match &l {
         Some(l) => format!("{LISTINGS}{}/", esc(&l.id)),
         None => format!("{LISTINGS}new/"),
@@ -370,7 +476,11 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
     // post; a listing that only has plain text is wrapped into the editor.
     let lexical = get(|l| &l.description_lexical);
     let legacy_html = l.as_ref().map(|l| l.description_markup()).unwrap_or_default();
-    let initial = if !lexical.trim().is_empty() { Some(lexical) } else { vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy_html)) };
+    let initial = if !lexical.trim().is_empty() {
+        Some(lexical)
+    } else {
+        vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy_html))
+    };
     let initial = initial.map(|x| vuuut_core::url::base_assets(&vuuut_core::url::unbase_assets(&x)));
     let config = serde_json::json!({
         "lexical": initial,
@@ -397,7 +507,11 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
         items = images.iter().map(|u| crate::ecom::media_item(u)).collect::<String>(),
         plus = svg("add"),
         logo = esc(&get(|l| &l.logo)),
-        logo_img = if get(|l| &l.logo).is_empty() { String::new() } else { format!(r#"<img src="{}" alt="">"#, esc(&get(|l| &l.logo))) },
+        logo_img = if get(|l| &l.logo).is_empty() {
+            String::new()
+        } else {
+            format!(r#"<img src="{}" alt="">"#, esc(&get(|l| &l.logo)))
+        },
         up = svg("upload"),
     );
 
@@ -407,7 +521,10 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
         let (a, b) = (lat.parse::<f64>().unwrap_or(0.0), lng.parse::<f64>().unwrap_or(0.0));
         format!(
             r#"<iframe class="dr-map" title="Map" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox={},{},{},{}&amp;layer=mapnik&amp;marker={a},{b}"></iframe>"#,
-            b - 0.006, a - 0.004, b + 0.006, a + 0.004
+            b - 0.006,
+            a - 0.004,
+            b + 0.006,
+            a + 0.004
         )
     } else {
         String::new()
@@ -420,13 +537,34 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
 <div class="ec-grid2">{lat}{lng}</div>
 <p class="muted ec-hint">Coordinates put a map and an exact pin on the listing. <a href="#" id="dr-find-coords" target="_blank" rel="noopener">Find them on OpenStreetMap</a> — right-click the spot, choose “Show address”, and copy the two numbers.</p>
 {map}{on_map}"##,
-        on_map = crate::pick::map_field(state, "map_id", &match &l { Some(l) => vuuut_db::repos::maps::item_map(&state.db, "listings", &l.id).await, None => String::new() }).await,
-        address = field("address", "Street address", &get(|l| &l.address), "text", r#" maxlength="120" id="dr-address" autocomplete="off""#),
-        town = field("location", "Town or city", &get(|l| &l.location), "text", r#" maxlength="80" id="dr-town" list="dr-towns""#),
+        on_map = crate::pick::map_field(
+            state,
+            "map_id",
+            &match &l {
+                Some(l) => vuuut_db::repos::maps::item_map(&state.db, "listings", &l.id).await,
+                None => String::new(),
+            }
+        )
+        .await,
+        address = field(
+            "address",
+            "Street address",
+            &get(|l| &l.address),
+            "text",
+            r#" maxlength="120" id="dr-address" autocomplete="off""#
+        ),
+        town = field(
+            "location",
+            "Town or city",
+            &get(|l| &l.location),
+            "text",
+            r#" maxlength="80" id="dr-town" list="dr-towns""#
+        ),
         region = field("region", "State, province or region", &get(|l| &l.region), "text", r#" maxlength="80""#),
         postal = field("postal_code", "Postal code", &get(|l| &l.postal_code), "text", r#" maxlength="20""#),
         country = field("country", "Country", &get(|l| &l.country), "text", r#" maxlength="80" id="dr-country""#),
-        lat = field("latitude", "Latitude", &lat, "text", r#" inputmode="decimal" maxlength="24" placeholder="40.7128""#),
+        lat =
+            field("latitude", "Latitude", &lat, "text", r#" inputmode="decimal" maxlength="24" placeholder="40.7128""#),
         lng = field("longitude", "Longitude", &lng, "text", r#" inputmode="decimal" maxlength="24""#),
     );
     let contact = format!(
@@ -435,17 +573,43 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
 <p class="muted ec-hint">{shown}</p>"#,
         phone = field("phone", "Phone", &get(|l| &l.phone), "tel", r#" maxlength="40""#),
         email = field("email", "Email", &get(|l| &l.email), "email", r#" maxlength="191""#),
-        website = field("website", "Website", &get(|l| &l.website), "url", r#" maxlength="500" inputmode="url" placeholder="https://""#),
-        booking = field("booking_url", "Booking or reservation link", &get(|l| &l.booking_url), "url", r#" maxlength="500" inputmode="url""#),
-        shown = if s.show_contact { "Phone and email are shown on the listing. Clicks on each are counted." } else { "Directory settings hide phone and email on the site; only the website is shown." },
+        website = field(
+            "website",
+            "Website",
+            &get(|l| &l.website),
+            "url",
+            r#" maxlength="500" inputmode="url" placeholder="https://""#
+        ),
+        booking = field(
+            "booking_url",
+            "Booking or reservation link",
+            &get(|l| &l.booking_url),
+            "url",
+            r#" maxlength="500" inputmode="url""#
+        ),
+        shown = if s.show_contact {
+            "Phone and email are shown on the listing. Clicks on each are counted."
+        } else {
+            "Directory settings hide phone and email on the site; only the website is shown."
+        },
     );
     let hours = l.as_ref().map(|l| l.hours()).unwrap_or_default();
     let hours_card = format!(
         r#"<div class="dr-week">{rows}</div>
 <div class="dr-week-tools"><button class="btn text small" type="button" id="dr-copy-weekdays">Copy Monday to Tuesday–Friday</button><button class="btn text small" type="button" id="dr-copy-all">Copy Monday to every day</button></div>
 {note}<p class="muted ec-hint">Themes use these for “Open now” and “Closes at 9 pm”, in the site's time zone. A closing time after midnight works (5 pm – 1 am).</p>"#,
-        rows = rules::DAYS_OF_WEEK.iter().enumerate().map(|(i, (k, n, _))| hours_row(k, n, &hours.0[i])).collect::<String>(),
-        note = field("hours_note", "Note about hours (holidays, kitchen times…)", &get(|l| &l.hours_note), "text", r#" maxlength="160""#),
+        rows = rules::DAYS_OF_WEEK
+            .iter()
+            .enumerate()
+            .map(|(i, (k, n, _))| hours_row(k, n, &hours.0[i]))
+            .collect::<String>(),
+        note = field(
+            "hours_note",
+            "Note about hours (holidays, kitchen times…)",
+            &get(|l| &l.hours_note),
+            "text",
+            r#" maxlength="160""#
+        ),
     );
     let level = l.as_ref().map(|l| l.price_level).unwrap_or(0);
     let amen = rules::split_keys(&get(|l| &l.amenities));
@@ -470,7 +634,13 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
         r#"<div class="ec-grid2">{}</div>"#,
         rules::SOCIALS
             .iter()
-            .map(|(k, label, _)| field(&format!("social_{k}"), label, socials_now.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or(""), "url", r#" maxlength="500" placeholder="https://""#))
+            .map(|(k, label, _)| field(
+                &format!("social_{k}"),
+                label,
+                socials_now.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or(""),
+                "url",
+                r#" maxlength="500" placeholder="https://""#
+            ))
             .collect::<String>()
     );
     let classified = format!(
@@ -488,30 +658,79 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
         site = esc(state.site_url().trim_end_matches('/')),
         prefix = esc(listing_path.trim_end_matches("x/")),
         slug = esc(&get(|l| &l.slug)),
-        st = esc(&{ let t = get(|l| &l.seo_title); if t.is_empty() { get(|l| &l.title) } else { t } }),
-        sd = esc(&{ let d = get(|l| &l.seo_description); if d.is_empty() { get(|l| &l.summary) } else { d } }),
+        st = esc(&{
+            let t = get(|l| &l.seo_title);
+            if t.is_empty() {
+                get(|l| &l.title)
+            } else {
+                t
+            }
+        }),
+        sd = esc(&{
+            let d = get(|l| &l.seo_description);
+            if d.is_empty() {
+                get(|l| &l.summary)
+            } else {
+                d
+            }
+        }),
         t = field("seo_title", "Page title", &get(|l| &l.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = format!(r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#, esc(&get(|l| &l.seo_description))),
-        h = field("slug", "Address on the site", &get(|l| &l.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#),
+        d = format!(
+            r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#,
+            esc(&get(|l| &l.seo_description))
+        ),
+        h = field(
+            "slug",
+            "Address on the site",
+            &get(|l| &l.slug),
+            "text",
+            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+        ),
     );
 
-    let status_opts: String = Status::ALL.iter().map(|x| format!(r#"<option value="{}"{}>{}</option>"#, x.key(), if *x == status { " selected" } else { "" }, x.label())).collect();
+    let status_opts: String = Status::ALL
+        .iter()
+        .map(|x| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                x.key(),
+                if *x == status { " selected" } else { "" },
+                x.label()
+            )
+        })
+        .collect();
     let numbers = match &l {
-        Some(l) => card("Numbers", "chart", "green", &format!(
-            r#"<div class="ec-kpis"><div><b>{v}</b><span class="muted">views</span></div><div><b>{c}</b><span class="muted">contact clicks</span></div></div><p class="muted ec-hint">Created {created}{published}.</p>"#,
-            v = l.views,
-            c = l.contact_clicks,
-            created = esc(l.created_at.get(..10).unwrap_or("")),
-            published = l.published_at.as_deref().map(|p| format!(", published {}", esc(p.get(..10).unwrap_or(p)))).unwrap_or_default(),
-        ), "dr-numbers"),
+        Some(l) => card(
+            "Numbers",
+            "chart",
+            "green",
+            &format!(
+                r#"<div class="ec-kpis"><div><b>{v}</b><span class="muted">views</span></div><div><b>{c}</b><span class="muted">contact clicks</span></div></div><p class="muted ec-hint">Created {created}{published}.</p>"#,
+                v = l.views,
+                c = l.contact_clicks,
+                created = esc(l.created_at.get(..10).unwrap_or("")),
+                published = l
+                    .published_at
+                    .as_deref()
+                    .map(|p| format!(", published {}", esc(p.get(..10).unwrap_or(p))))
+                    .unwrap_or_default(),
+            ),
+            "dr-numbers",
+        ),
         None => String::new(),
     };
     let sent_by = match &l {
-        Some(l) if !l.submitter_email.is_empty() => card("Sent by", "person", "amber", &format!(
-            r#"<p style="margin:0"><b>{n}</b><br><a href="mailto:{e}">{e}</a></p><p class="muted ec-hint">From the public form. Not shown on the site.</p>"#,
-            n = esc(if l.submitter_name.is_empty() { "Someone" } else { &l.submitter_name }),
-            e = esc(&l.submitter_email),
-        ), "dr-sent"),
+        Some(l) if !l.submitter_email.is_empty() => card(
+            "Sent by",
+            "person",
+            "amber",
+            &format!(
+                r#"<p style="margin:0"><b>{n}</b><br><a href="mailto:{e}">{e}</a></p><p class="muted ec-hint">From the public form. Not shown on the site.</p>"#,
+                n = esc(if l.submitter_name.is_empty() { "Someone" } else { &l.submitter_name }),
+                e = esc(&l.submitter_email),
+            ),
+            "dr-sent",
+        ),
         _ => String::new(),
     };
     let status_extra = match &l {
@@ -528,7 +747,15 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
     let actions = match &l {
         Some(x) => format!(
             r#"<section class="card padded ec-card"><div class="ec-side-actions">{view}<button class="btn text danger" type="submit" form="dr-delete">{del} Delete listing</button></div></section>"#,
-            view = if rules::visible(&x.status, x.expires_at.as_deref(), &now) && s.enabled { format!(r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#, public_href(&s, &format!("/directory/{}/", x.slug)), svg("open")) } else { String::new() },
+            view = if rules::visible(&x.status, x.expires_at.as_deref(), &now) && s.enabled {
+                format!(
+                    r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#,
+                    public_href(&s, &format!("/directory/{}/", x.slug)),
+                    svg("open")
+                )
+            } else {
+                String::new()
+            },
             del = svg("delete"),
         ),
         None => String::new(),
@@ -536,23 +763,47 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
     let towns = repo::locations(&state.db, "9999").await;
     let side = format!(
         r#"{status}{org}{reviews}{numbers}{sent_by}{actions}"#,
-        reviews = crate::reviews::about_card(state, "listing", l.as_ref().map(|x| x.id.as_str()), &l.as_ref().map(|x| format!("/vuuut/directories/listings/{}/", x.id)).unwrap_or_default()).await,
-        status = card("Status", "eye", "green", &format!(
-            r#"{status_extra}<label class="field fixed"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
+        reviews = crate::reviews::about_card(
+            state,
+            "listing",
+            l.as_ref().map(|x| x.id.as_str()),
+            &l.as_ref().map(|x| format!("/vuuut/directories/listings/{}/", x.id)).unwrap_or_default()
+        )
+        .await,
+        status = card(
+            "Status",
+            "eye",
+            "green",
+            &format!(
+                r#"{status_extra}<label class="field fixed"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
 <p class="muted ec-hint">Only published listings are on the site{off}.</p>{feat}"#,
-            off = if s.enabled { "" } else { " — and the directory itself is switched off in Settings" },
-            feat = check("featured", "1", "Featured — shown first and marked", l.as_ref().is_some_and(|l| l.is_featured())),
-        ), "dr-status"),
-        org = card("Organization", "folder", "blue", &format!(
-            r#"<div class="dr-kinds"><label class="dr-kind"><input type="radio" name="kind" value="directory"{kd}><b>Directory entry</b><span>A business, place or service</span></label>
+                off = if s.enabled { "" } else { " — and the directory itself is switched off in Settings" },
+                feat = check(
+                    "featured",
+                    "1",
+                    "Featured — shown first and marked",
+                    l.as_ref().is_some_and(|l| l.is_featured())
+                ),
+            ),
+            "dr-status"
+        ),
+        org = card(
+            "Organization",
+            "folder",
+            "blue",
+            &format!(
+                r#"<div class="dr-kinds"><label class="dr-kind"><input type="radio" name="kind" value="directory"{kd}><b>Directory entry</b><span>A business, place or service</span></label>
 <label class="dr-kind"><input type="radio" name="kind" value="classified"{kc}><b>Classified</b><span>For sale, wanted, a job</span></label></div>
 <label class="field fixed"><select name="category_id">{cat_opts}</select><span>Category</span>{SELECT_CARET}</label>
 {keywords}<datalist id="dr-towns">{towns}</datalist>"#,
-            kd = if kind == Kind::Directory { " checked" } else { "" },
-            kc = if kind == Kind::Classified { " checked" } else { "" },
-            keywords = field("keywords", "Keywords for search", &get(|l| &l.keywords), "text", r#" maxlength="200""#),
-            towns = towns.iter().map(|t| format!(r#"<option value="{}">"#, esc(t))).collect::<String>(),
-        ), "dr-org"),
+                kd = if kind == Kind::Directory { " checked" } else { "" },
+                kc = if kind == Kind::Classified { " checked" } else { "" },
+                keywords =
+                    field("keywords", "Keywords for search", &get(|l| &l.keywords), "text", r#" maxlength="200""#),
+                towns = towns.iter().map(|t| format!(r#"<option value="{}">"#, esc(t))).collect::<String>(),
+            ),
+            "dr-org"
+        ),
     );
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}{summary}
@@ -563,7 +814,8 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
 </section>
 {media}{location}{contact}{hours}{details}{classified}{socials}{seo}"#,
         title = field("title", "Name", &get(|l| &l.title), "text", r#" required maxlength="120" id="ec-title""#),
-        summary = field("summary", "Tagline — one line shown on cards", &get(|l| &l.summary), "text", r#" maxlength="240""#),
+        summary =
+            field("summary", "Tagline — one line shown on cards", &get(|l| &l.summary), "text", r#" maxlength="240""#),
         config = esc(&config.to_string()),
         md = rules::MAX_DESCRIPTION,
         plain = esc(&get(|l| &l.description)),
@@ -572,7 +824,10 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
         contact = card("Contact", "mail", "blue", &contact, "dr-contact"),
         hours = card("Opening hours", "history", "purple", &hours_card, "dr-hours"),
         details = card("Details", "tune", "amber", &details, "dr-details"),
-        classified = format!(r#"<div class="dr-only-classified">{}</div>"#, card("Classified price", "sell", "green", &classified, "dr-price")),
+        classified = format!(
+            r#"<div class="dr-only-classified">{}</div>"#,
+            card("Classified price", "sell", "green", &classified, "dr-price")
+        ),
         socials = card("Social profiles", "link", "blue", &socials, "dr-socials"),
         seo = card("Search engine listing", "search", "slate", &seo, "dr-seo"),
     );
@@ -612,7 +867,8 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
         banner = flash_banner(q),
         classified_on = if kind == Kind::Classified { " is-classified" } else { "" },
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 /// The editor's form, rebuilt: the basics through the same rules a public
@@ -620,7 +876,12 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
 async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules::ListingInput, String> {
     let form: HashMap<String, String> = pairs.iter().filter(|(k, _)| k != "image").cloned().collect();
     let categories = repo::categories(&state.db).await.unwrap_or_default();
-    let images: Vec<String> = pairs.iter().filter(|(k, _)| k == "image").filter_map(|(_, v)| rules::safe_image(v)).filter(|v| !v.is_empty()).collect();
+    let images: Vec<String> = pairs
+        .iter()
+        .filter(|(k, _)| k == "image")
+        .filter_map(|(_, v)| rules::safe_image(v))
+        .filter(|v| !v.is_empty())
+        .collect();
     let mut form_main = form.clone();
     form_main.insert("image".into(), images.first().cloned().unwrap_or_default());
     let mut input = rules::ListingInput::from_form(&form_main, true, |id| categories.iter().any(|c| c.id == id))?;
@@ -640,7 +901,11 @@ async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules
             return Err("The description is too long.".into());
         }
         input.description = rules::clean_text(&plain, rules::MAX_DESCRIPTION);
-        input.description_html = if plain.trim().is_empty() && !html.contains("<img") && !html.contains("<iframe") { String::new() } else { html };
+        input.description_html = if plain.trim().is_empty() && !html.contains("<img") && !html.contains("<iframe") {
+            String::new()
+        } else {
+            html
+        };
         input.description_lexical = if input.description_html.is_empty() { String::new() } else { lexical };
     }
     Ok(input)
@@ -652,14 +917,27 @@ fn expiry(s: &Settings) -> String {
 
 /// The status chosen in the editor's form, applied with the same rules as
 /// the Publish / Reject buttons.
-async fn apply_status(state: &AppState, id: &str, before: Option<&repo::Listing>, wanted: &str, kind: &str) -> vuuut_core::Result<()> {
+async fn apply_status(
+    state: &AppState,
+    id: &str,
+    before: Option<&repo::Listing>,
+    wanted: &str,
+    kind: &str,
+) -> vuuut_core::Result<()> {
     let s = dir_settings(state);
     let wanted = Status::from_key(wanted).key();
-    if before.is_some_and(|b| b.status == wanted) && !(wanted == "published" && kind == "classified" && before.is_some_and(|b| b.expires_at.is_none())) {
+    if before.is_some_and(|b| b.status == wanted)
+        && !(wanted == "published" && kind == "classified" && before.is_some_and(|b| b.expires_at.is_none()))
+    {
         return Ok(());
     }
     let expires = match wanted {
-        "published" if kind == "classified" => Some(before.and_then(|b| b.expires_at.clone()).filter(|e| *e > vuuut_core::dates::now_db()).unwrap_or_else(|| expiry(&s))),
+        "published" if kind == "classified" => Some(
+            before
+                .and_then(|b| b.expires_at.clone())
+                .filter(|e| *e > vuuut_core::dates::now_db())
+                .unwrap_or_else(|| expiry(&s)),
+        ),
         _ => before.and_then(|b| b.expires_at.clone()),
     };
     let reason = before.filter(|_| wanted == "rejected").map(|b| b.reject_reason.clone()).unwrap_or_default();
@@ -672,7 +950,11 @@ fn wanted_status(pairs: &[(String, String)]) -> Option<String> {
     pairs.iter().find(|(k, _)| k == "status").map(|(_, v)| v.clone())
 }
 
-pub(crate) async fn listing_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn listing_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -686,12 +968,18 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
     };
     match repo::insert(&state.db, &input, "draft", None, None).await {
         Ok(id) => {
-            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "listings", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "listings", &id, &map, &input.title).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             let wanted = wanted_status(&form).unwrap_or_else(|| "draft".into());
             if let Err(e) = apply_status(&state, &id, None, &wanted, &input.kind).await {
                 tracing::error!("directory: publishing {id} failed: {}", e.message());
             }
-            let msg = if wanted == "published" { "Created and published." } else { "Saved as a draft. Set the status to Published when it is ready." };
+            let msg = if wanted == "published" {
+                "Created and published."
+            } else {
+                "Saved as a draft. Set the status to Published when it is ready."
+            };
             flash_to(&format!("{LISTINGS}{id}/"), "ok", msg)
         }
         Err(e) => {
@@ -701,7 +989,12 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn listing_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -720,7 +1013,9 @@ pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderM
         Ok(m) => m,
         Err(m) => return flash_to(&back, "error", &m),
     };
-    if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "listings", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+    if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "listings", &id, &map, &input.title).await {
+        tracing::warn!("filing in a tool failed: {}", e.message());
+    }
     let saved = match repo::update(&state.db, &id, &input).await {
         Ok(()) => match wanted_status(&form) {
             Some(wanted) => apply_status(&state, &id, Some(&before), &wanted, &input.kind).await,
@@ -744,11 +1039,21 @@ pub(crate) struct StatusForm {
     reason: String,
 }
 
-pub(crate) async fn listing_status(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<StatusForm>) -> Response {
+pub(crate) async fn listing_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<StatusForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let back = headers.get(header::REFERER).and_then(|v| v.to_str().ok()).and_then(|r| r.find("/vuuut/").map(|i| r[i..].to_string())).filter(|p| !p.contains("//")).unwrap_or_else(|| LISTINGS.to_string());
+    let back = headers
+        .get(header::REFERER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|r| r.find("/vuuut/").map(|i| r[i..].to_string()))
+        .filter(|p| !p.contains("//"))
+        .unwrap_or_else(|| LISTINGS.to_string());
     let back = back.split('?').next().unwrap_or(LISTINGS).to_string();
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(&back, "error", "That listing could not be found.");
@@ -760,8 +1065,12 @@ pub(crate) async fn listing_status(State(state): State<AppState>, headers: Heade
     let classified = l.kind == "classified";
     let (status, reason, expires, message) = match form.action.as_str() {
         "publish" => ("published", String::new(), classified.then(|| expiry(&s)), "Published.".to_string()),
-        "renew" if classified => ("published", String::new(), Some(expiry(&s)), format!("Renewed for {} days.", s.classified_days)),
-        "reject" => ("rejected", rules::clean(&form.reason, 300), None, "Rejected. It is not shown on the site.".to_string()),
+        "renew" if classified => {
+            ("published", String::new(), Some(expiry(&s)), format!("Renewed for {} days.", s.classified_days))
+        }
+        "reject" => {
+            ("rejected", rules::clean(&form.reason, 300), None, "Rejected. It is not shown on the site.".to_string())
+        }
         "draft" => ("draft", String::new(), l.expires_at.clone(), "Unpublished.".to_string()),
         _ => return flash_to(&back, "error", "That is not something a listing can do."),
     };
@@ -774,7 +1083,11 @@ pub(crate) async fn listing_status(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn listing_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn listing_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -783,7 +1096,9 @@ pub(crate) async fn listing_delete(State(state): State<AppState>, headers: Heade
     }
     match repo::delete(&state.db, &id).await {
         Ok(()) => {
-            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "listings", &id).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "listings", &id).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(LISTINGS, "ok", "Listing deleted.")
         }
         Err(_) => flash_to(LISTINGS, "error", "That could not be deleted."),
@@ -795,24 +1110,41 @@ pub(crate) async fn export_csv(State(state): State<AppState>, headers: HeaderMap
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
-    let (items, _) = repo::browse(&state.db, &repo::Browse { limit: 500, ..Default::default() }).await.unwrap_or_default();
-    let cats: HashMap<String, String> = repo::categories(&state.db).await.unwrap_or_default().into_iter().map(|c| (c.id, c.name)).collect();
+    let (items, _) =
+        repo::browse(&state.db, &repo::Browse { limit: 500, ..Default::default() }).await.unwrap_or_default();
+    let cats: HashMap<String, String> =
+        repo::categories(&state.db).await.unwrap_or_default().into_iter().map(|c| (c.id, c.name)).collect();
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
     let mut out = String::from("title,kind,status,category,location,price,website,email,phone,submitted_by,views,contact_clicks,created,expires\n");
     for l in &items {
-        out.push_str(&[
-            cell(&l.title), cell(&l.kind), cell(&l.status),
-            cell(l.category_id.as_ref().and_then(|c| cats.get(c)).map(String::as_str).unwrap_or("")),
-            cell(&l.location), cell(&format!("{}.{:02}", l.price_cents / 100, l.price_cents % 100)),
-            cell(&l.website), cell(&l.email), cell(&l.phone), cell(&l.submitter_email),
-            cell(&l.views.to_string()), cell(&l.contact_clicks.to_string()), cell(&l.created_at), cell(l.expires_at.as_deref().unwrap_or("")),
-        ].join(","));
+        out.push_str(
+            &[
+                cell(&l.title),
+                cell(&l.kind),
+                cell(&l.status),
+                cell(l.category_id.as_ref().and_then(|c| cats.get(c)).map(String::as_str).unwrap_or("")),
+                cell(&l.location),
+                cell(&format!("{}.{:02}", l.price_cents / 100, l.price_cents % 100)),
+                cell(&l.website),
+                cell(&l.email),
+                cell(&l.phone),
+                cell(&l.submitter_email),
+                cell(&l.views.to_string()),
+                cell(&l.contact_clicks.to_string()),
+                cell(&l.created_at),
+                cell(l.expires_at.as_deref().unwrap_or("")),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     (
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"directory-{}.csv\"", crate::export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"directory-{}.csv\"", crate::export_date_stamp()),
+            ),
         ],
         out,
     )

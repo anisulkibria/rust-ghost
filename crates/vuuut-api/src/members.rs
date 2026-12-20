@@ -22,20 +22,20 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{delete, get, post, put};
 use axum::Router;
-use vuuut_core::ids;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use vuuut_core::ids;
 
 use crate::AppState;
-pub mod events;
-pub mod password_reset;
-mod subscriptions;
 mod auth;
 mod checkout;
+pub mod events;
 mod gifts;
+pub mod password_reset;
 mod portal;
 mod profile;
+mod subscriptions;
 pub use auth::*;
 pub use checkout::*;
 pub use gifts::*;
@@ -81,14 +81,8 @@ pub fn members_router() -> Router<AppState> {
         .route("/members/api/offers/{id}/", get(read_offer))
         // Gift redemption, keyed by the token in `/#/portal/gift/redeem/{t}`.
         // Both halves are mounted at the same path, like Ghost's members app.
-        .route(
-            "/members/api/gifts/{token}/redeem",
-            get(gift_get_redeemable).post(gift_redeem),
-        )
-        .route(
-            "/members/api/gifts/{token}/redeem/",
-            get(gift_get_redeemable).post(gift_redeem),
-        )
+        .route("/members/api/gifts/{token}/redeem", get(gift_get_redeemable).post(gift_redeem))
+        .route("/members/api/gifts/{token}/redeem/", get(gift_get_redeemable).post(gift_redeem))
         .route("/members/api/member/metafields", get(get_metafields).put(put_metafields))
         .route("/members/api/member/metafields/", get(get_metafields).put(put_metafields))
         .route("/members/api/verify-otc", post(verify_otc))
@@ -156,16 +150,12 @@ fn private_text(status: StatusCode, body: String) -> Response {
 /// Ghost's JSON error envelope. Portal parses `errors[0].message` and shows it
 /// verbatim in the modal, so these strings are visitor-facing.
 fn api_error(status: StatusCode, message: &str, error_type: &str) -> Response {
-    private_json(
-        status,
-        json!({ "errors": [{ "message": message, "type": error_type, "errorType": error_type }] }),
-    )
+    private_json(status, json!({ "errors": [{ "message": message, "type": error_type, "errorType": error_type }] }))
 }
 
 fn no_content() -> Response {
     (StatusCode::NO_CONTENT, [(header::CACHE_CONTROL, "private, no-cache, no-store")]).into_response()
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -240,18 +230,12 @@ mod tests {
     fn query_params_go_before_the_hash_fragment() {
         // Portal's success URLs are hash routes; params appended after the
         // hash would never reach the success screen.
-        assert_eq!(
-            add_query_params("https://x.test/#/portal/", &[("a", "1".into())]),
-            "https://x.test/?a=1#/portal/"
-        );
+        assert_eq!(add_query_params("https://x.test/#/portal/", &[("a", "1".into())]), "https://x.test/?a=1#/portal/");
         assert_eq!(
             add_query_params("https://x.test/?b=2#/portal/gift", &[("a", "1 b".into())]),
             "https://x.test/?b=2&a=1%20b#/portal/gift"
         );
-        assert_eq!(
-            add_query_params("https://x.test/gift", &[("a", "1".into())]),
-            "https://x.test/gift?a=1"
-        );
+        assert_eq!(add_query_params("https://x.test/gift", &[("a", "1".into())]), "https://x.test/gift?a=1");
     }
 
     #[test]
@@ -300,21 +284,18 @@ mod tests {
 
         // a paid member cannot take a gift — Ghost keeps gifts for free
         // members and new signups
-        let fresh = Gift {
-            status: "paid".into(),
-            purchased_at: Some(now_rfc3339()),
-            ..Default::default()
-        };
+        let fresh = Gift { status: "paid".into(), purchased_at: Some(now_rfc3339()), ..Default::default() };
         let (code, message, _) = check_redeemable(&fresh, Some("paid")).unwrap_err();
         assert_eq!(code, StatusCode::BAD_REQUEST);
         assert_eq!(message, "You already have an active subscription.");
         // the same gift is fine for a signed-out visitor
         assert!(check_redeemable(&fresh, None).is_ok());
     }
-
 }
 
-pub(crate) async fn subscriptions_for(state:&AppState,id:&str)->Vec<Value>{subscriptions::list(state,id).await}
+pub(crate) async fn subscriptions_for(state: &AppState, id: &str) -> Vec<Value> {
+    subscriptions::list(state, id).await
+}
 
 // ---------------------------------------------------------------------------
 // Tools → E-commerce: buyers of digital products become members
@@ -337,7 +318,9 @@ pub async fn ensure_member_for_purchase(state: &AppState, email: &str, name: Opt
         referrer_medium: Some("shop".into()),
         ..Default::default()
     };
-    create_member(state, &email, name.filter(|n| !n.trim().is_empty()), &Value::Null, &attribution).await.map(|m| (m.id, true))
+    create_member(state, &email, name.filter(|n| !n.trim().is_empty()), &Value::Null, &attribution)
+        .await
+        .map(|m| (m.id, true))
 }
 
 /// A single-use, 24-hour magic link for `email` that signs in (or signs up)

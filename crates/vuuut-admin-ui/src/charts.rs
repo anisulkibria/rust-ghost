@@ -47,12 +47,7 @@ pub(crate) fn views_chart(days: &[DayViews]) -> String {
     let bar_w = slot.min(24.0) * 0.75; // ≤24px thick, air in the band
     let axis = clean_max(days.iter().map(|d| d.views).max().unwrap_or(1));
     let y = |v: i64| pad_t as f64 + plot_h as f64 * (1.0 - v as f64 / axis as f64);
-    let max_i = days
-        .iter()
-        .enumerate()
-        .max_by_key(|(_, d)| d.views)
-        .map(|(i, _)| i)
-        .unwrap_or(0);
+    let max_i = days.iter().enumerate().max_by_key(|(_, d)| d.views).map(|(i, _)| i).unwrap_or(0);
 
     let mut grid = String::new();
     for frac in [0.0, 0.5, 1.0] {

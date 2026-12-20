@@ -10,30 +10,42 @@ use vuuut_core::booking as b;
 const SETTINGS: &str = "/vuuut/booking/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
     format!(
         r#"<div class="row" style="align-items:center"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div><div class="trailing dr-control">{control}</div></div>"#,
-        ic = svg(icon), title = esc(title), detail = esc(detail),
+        ic = svg(icon),
+        title = esc(title),
+        detail = esc(detail),
     )
 }
 
-pub(crate) async fn booking_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn booking_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = booking_settings(&state);
     let site_tz = state.settings.get_str("timezone").unwrap_or_default();
-    let zones: Vec<(String, String)> = std::iter::once((String::new(), format!("The site's time zone ({})", site_tz.trim_matches('"'))))
-        .chain(chrono_tz::TZ_VARIANTS.iter().map(|z| (z.name().to_string(), z.name().replace('_', " "))))
-        .collect();
-    let cur: Vec<(String, String)> = vuuut_core::directory::CURRENCIES.iter().map(|c| (c.to_string(), c.to_string())).collect();
+    let zones: Vec<(String, String)> =
+        std::iter::once((String::new(), format!("The site's time zone ({})", site_tz.trim_matches('"'))))
+            .chain(chrono_tz::TZ_VARIANTS.iter().map(|z| (z.name().to_string(), z.name().replace('_', " "))))
+            .collect();
+    let cur: Vec<(String, String)> =
+        vuuut_core::directory::CURRENCIES.iter().map(|c| (c.to_string(), c.to_string())).collect();
     let cats = repo::categories(&state.db).await;
     let services = repo::services(&state.db, false).await;
-    let tints: Vec<(String, String)> = b::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
+    let tints: Vec<(String, String)> =
+        b::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
     let cat_rows: String = cats
         .iter()
         .map(|c| {
@@ -125,13 +137,22 @@ pub(crate) async fn booking_settings_page(State(state): State<AppState>, headers
     .into_response()
 }
 
-pub(crate) async fn booking_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn booking_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let current = booking_settings(&state);
-    let Some(paths) = b::Paths::new(form.get(b::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base)) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) = b::Paths::new(form.get(b::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base))
+    else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
@@ -153,7 +174,14 @@ pub(crate) async fn booking_settings_save(State(state): State<AppState>, headers
         (b::SETTING_INTRO, serde_json::json!(vuuut_core::directory::clean(get(b::SETTING_INTRO), 400))),
         (b::SETTING_BASE_PATH, serde_json::json!(paths.base)),
         (b::SETTING_TIMEZONE, serde_json::json!(tz)),
-        (b::SETTING_CURRENCY, serde_json::json!(if vuuut_core::directory::CURRENCIES.contains(&currency.as_str()) { currency } else { "USD".into() })),
+        (
+            b::SETTING_CURRENCY,
+            serde_json::json!(if vuuut_core::directory::CURRENCIES.contains(&currency.as_str()) {
+                currency
+            } else {
+                "USD".into()
+            }),
+        ),
         (b::SETTING_ADDRESS, serde_json::json!(vuuut_core::directory::clean(get(b::SETTING_ADDRESS), 300))),
         (b::SETTING_HOURS, serde_json::json!(hours.to_json())),
         (b::SETTING_CANCEL_HOURS, serde_json::json!(num(b::SETTING_CANCEL_HOURS, 720))),
@@ -188,27 +216,50 @@ async fn save_category(state: &AppState, id: Option<&str>, f: &CategoryForm) -> 
     }
     let tint = if b::TINTS.contains(&f.tint.as_str()) { f.tint.as_str() } else { "blue" };
     let order = repo::categories(&state.db).await.len() as i64;
-    match repo::save_category(&state.db, id, &name, &slug, &vuuut_core::directory::clean(&f.description, 300), tint, order).await {
+    match repo::save_category(
+        &state.db,
+        id,
+        &name,
+        &slug,
+        &vuuut_core::directory::clean(&f.description, 300),
+        tint,
+        order,
+    )
+    .await
+    {
         Ok(_) => flash_to(SETTINGS, "ok", &format!("{name} saved.")),
         Err(_) => flash_to(SETTINGS, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn category_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<CategoryForm>) -> Response {
+pub(crate) async fn category_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<CategoryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     save_category(&state, None, &f).await
 }
 
-pub(crate) async fn category_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<CategoryForm>) -> Response {
+pub(crate) async fn category_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<CategoryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     save_category(&state, Some(&id), &f).await
 }
 
-pub(crate) async fn category_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn category_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }

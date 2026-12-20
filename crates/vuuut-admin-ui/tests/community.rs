@@ -30,8 +30,17 @@ impl Fixture {
         let id = vuuut_core::ids::new_id();
         sqlx::query("INSERT INTO users (id, name, slug, password, email, status, created_at) VALUES (?, 'An author', ?, 'unused', ?, 'active', '2026-11-01 00:00:00')")
             .bind(&id).bind(format!("an-author-{id}")).bind(format!("author-{id}@example.test")).execute(&self.state.db).await.unwrap();
-        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1").fetch_one(&self.state.db).await.unwrap();
-        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)").bind(vuuut_core::ids::new_id()).bind(&role).bind(&id).execute(&self.state.db).await.unwrap();
+        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1")
+            .fetch_one(&self.state.db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&role)
+            .bind(&id)
+            .execute(&self.state.db)
+            .await
+            .unwrap();
         let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
@@ -53,7 +62,8 @@ async fn fixture() -> Fixture {
         "paths": {"contentPath": std::env::temp_dir().join(format!("vuuut-communities-{}", std::process::id())).to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -92,11 +102,22 @@ struct Reply {
 impl Reply {
     fn flash(&self) -> String {
         let Some(query) = self.location.split_once('?').map(|(_, q)| q) else { return String::new() };
-        form_urlencoded::parse(query.as_bytes()).filter(|(k, _)| k == "ok" || k == "error").map(|(_, v)| v.into_owned()).collect::<Vec<_>>().join(" ")
+        form_urlencoded::parse(query.as_bytes())
+            .filter(|(k, _)| k == "ok" || k == "error")
+            .map(|(_, v)| v.into_owned())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
-async fn admin(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, form: Option<&[(&str, &str)]>) -> Reply {
+async fn admin(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(c) = cookie {
         request = request.header("cookie", c);
@@ -132,7 +153,13 @@ async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&s
     admin(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
 
-async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(&str, &str)], form: Option<&[(&str, &str)]>) -> Reply {
+async fn site(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    headers: &[(&str, &str)],
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     for (k, v) in headers {
         req = req.header(*k, *v);
@@ -155,7 +182,6 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, headers, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
-
 
 const SITE: &[(&str, &str)] = &[("origin", ORIGIN)];
 
@@ -183,7 +209,14 @@ fn multipart(fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> (Str
     (format!("multipart/form-data; boundary={boundary}"), out)
 }
 
-async fn send(f: &Fixture, method: &str, uri: &str, cookie: Option<&str>, body: Option<(String, Vec<u8>)>, extra: &[(&str, &str)]) -> Reply {
+async fn send(
+    f: &Fixture,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    body: Option<(String, Vec<u8>)>,
+    extra: &[(&str, &str)],
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST);
     if !extra.iter().any(|(k, _)| *k == "accept") {
         req = req.header("accept", "text/html");
@@ -218,16 +251,31 @@ async fn form(f: &Fixture, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> R
     for (k, v) in pairs {
         s.append_pair(k, v);
     }
-    send(f, "POST", uri, Some(cookie), Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())), SITE).await
+    send(
+        f,
+        "POST",
+        uri,
+        Some(cookie),
+        Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())),
+        SITE,
+    )
+    .await
 }
 
-async fn multi(f: &Fixture, uri: &str, cookie: &str, fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> Reply {
+async fn multi(
+    f: &Fixture,
+    uri: &str,
+    cookie: &str,
+    fields: &[(&str, &str)],
+    file: Option<(&str, &str, &[u8])>,
+) -> Reply {
     send(f, "POST", uri, Some(cookie), Some(multipart(fields, file)), SITE).await
 }
 
 async fn open_community(f: &Fixture, extra: &[(&str, &str)]) {
     let cookie = f.session().await;
-    let mut pairs = vec![("community_enabled", "1"), ("community_base_path", "community"), ("community_messaging", "1")];
+    let mut pairs =
+        vec![("community_enabled", "1"), ("community_base_path", "community"), ("community_messaging", "1")];
     pairs.extend_from_slice(extra);
     let r = post(&f.state, "/networks/settings/", &cookie, &pairs).await;
     assert!(r.flash().contains("saved"), "{}", r.location);
@@ -237,23 +285,55 @@ async fn open_community(f: &Fixture, extra: &[(&str, &str)]) {
 async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_the_community_starts_closed() {
     let f = fixture().await;
     let author = f.author_session().await;
-    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/moderation/", "/networks/settings/"] {
+    for uri in [
+        "/networks/",
+        "/networks/activity/",
+        "/networks/members/",
+        "/networks/groups/",
+        "/networks/groups/new/",
+        "/moderation/",
+        "/networks/settings/",
+    ] {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
         assert_ne!(get(&f.state, uri, &author).await.status, StatusCode::OK, "{uri} opened for an Author");
     }
     let cookie = f.session().await;
-    let forged = admin(&f.state, "POST", "/networks/groups/new/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("name", "Nope")])).await;
+    let forged = admin(
+        &f.state,
+        "POST",
+        "/networks/groups/new/",
+        Some(&cookie),
+        Some("https://elsewhere.example"),
+        Some(&[("name", "Nope")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
-    assert_eq!(page(&f, "/network/", None).await.status, StatusCode::NOT_FOUND, "off by default, at the default /network/ address");
+    assert_eq!(
+        page(&f, "/network/", None).await.status,
+        StatusCode::NOT_FOUND,
+        "off by default, at the default /network/ address"
+    );
     let old = page(&f, "/community/", None).await;
-    assert!(old.status.is_redirection() && old.location.ends_with("/network/"), "the old address points at the new one: {}", old.location);
+    assert!(
+        old.status.is_redirection() && old.location.ends_with("/network/"),
+        "the old address points at the new one: {}",
+        old.location
+    );
     // Members-only: a visitor gets the gate, not the feed.
     open_community(&f, &[("community_visibility", "members")]).await;
     let gate = page(&f, "/community/", None).await;
     assert!(gate.body.contains("This community is for members") && !gate.body.contains("vc-feed"));
     // Every admin screen renders.
-    for uri in ["/networks/", "/networks/activity/", "/networks/members/", "/networks/groups/", "/networks/groups/new/", "/moderation/", "/networks/settings/"] {
+    for uri in [
+        "/networks/",
+        "/networks/activity/",
+        "/networks/members/",
+        "/networks/groups/",
+        "/networks/groups/new/",
+        "/moderation/",
+        "/networks/settings/",
+    ] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
 }
@@ -271,34 +351,82 @@ async fn members_join_post_mention_like_follow_message_and_block() {
     assert!(join.body.contains("adalovelace"), "a suggested handle");
     let bad = multi(&f, "/community/join/", &ada, &[("handle", "admin"), ("display_name", "Ada")], None).await;
     assert!(bad.location.contains("error="), "{}", bad.location);
-    assert!(multi(&f, "/community/join/", &ada, &[("handle", "ada"), ("display_name", "Ada Lovelace"), ("messages", "everyone")], None).await.location.contains("ok="));
+    assert!(multi(
+        &f,
+        "/community/join/",
+        &ada,
+        &[("handle", "ada"), ("display_name", "Ada Lovelace"), ("messages", "everyone")],
+        None
+    )
+    .await
+    .location
+    .contains("ok="));
     let taken = multi(&f, "/community/join/", &ben, &[("handle", "Ada"), ("display_name", "Ben")], None).await;
     assert!(taken.location.contains("taken"), "{}", taken.location);
     // An SVG avatar is refused; a PNG is stored.
-    let svg = multi(&f, "/community/join/", &ben, &[("handle", "ben"), ("display_name", "Ben Brook")], Some(("avatar_file", "x.svg", b"<svg onload=alert(1)>"))).await;
+    let svg = multi(
+        &f,
+        "/community/join/",
+        &ben,
+        &[("handle", "ben"), ("display_name", "Ben Brook")],
+        Some(("avatar_file", "x.svg", b"<svg onload=alert(1)>")),
+    )
+    .await;
     assert!(svg.location.contains("JPEG"), "{}", svg.location);
     let png: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
-    assert!(multi(&f, "/community/join/", &ben, &[("handle", "ben"), ("display_name", "Ben Brook")], Some(("avatar_file", "me.png", png))).await.location.contains("ok="));
+    assert!(multi(
+        &f,
+        "/community/join/",
+        &ben,
+        &[("handle", "ben"), ("display_name", "Ben Brook")],
+        Some(("avatar_file", "me.png", png))
+    )
+    .await
+    .location
+    .contains("ok="));
     let a = repo::profile_by_handle(&f.state.db, "ada").await.unwrap();
     let b = repo::profile_by_handle(&f.state.db, "ben").await.unwrap();
     assert!(b.avatar.contains("/content/images/") && b.avatar.ends_with(".png"));
 
     // Ada posts: escaped, @ben linked, #tag linked; Ben is notified.
-    let posted = multi(&f, "/community/", &ada, &[("body", "Hello @ben <script>alert(1)</script> #intros")], None).await;
+    let posted =
+        multi(&f, "/community/", &ada, &[("body", "Hello @ben <script>alert(1)</script> #intros")], None).await;
     assert!(posted.location.contains("#p-"), "{}", posted.location);
     let feed = page(&f, "/community/", None).await;
     assert!(feed.body.contains("&lt;script&gt;") && !feed.body.contains("<script>alert(1)"));
-    assert!(feed.body.contains(r#"class="vc-mention" href="/community/members/ben/""#) && feed.body.contains("?tag=intros"));
-    let post_id = repo::feed(&f.state.db, &repo::Feed { author: Some(&a.member_id), limit: 5, ..Default::default() }).await.into_iter().find(|p| p.kind == "status").unwrap().id;
+    assert!(
+        feed.body.contains(r#"class="vc-mention" href="/community/members/ben/""#) && feed.body.contains("?tag=intros")
+    );
+    let post_id = repo::feed(&f.state.db, &repo::Feed { author: Some(&a.member_id), limit: 5, ..Default::default() })
+        .await
+        .into_iter()
+        .find(|p| p.kind == "status")
+        .unwrap()
+        .id;
     assert!(page(&f, "/community/notifications/", Some(&ben)).await.body.contains("mentioned you"));
     // Comment, like (JSON), follow.
-    assert!(form(&f, &format!("/community/p/{post_id}/comment/"), &ben, &[("body", "Hi Ada!")]).await.status.is_redirection());
-    let liked = send(&f, "POST", &format!("/community/p/{post_id}/like/"), Some(&ben), None, &[("origin", ORIGIN), ("accept", "application/json")]).await;
+    assert!(form(&f, &format!("/community/p/{post_id}/comment/"), &ben, &[("body", "Hi Ada!")])
+        .await
+        .status
+        .is_redirection());
+    let liked = send(
+        &f,
+        "POST",
+        &format!("/community/p/{post_id}/like/"),
+        Some(&ben),
+        None,
+        &[("origin", ORIGIN), ("accept", "application/json")],
+    )
+    .await;
     assert!(liked.body.contains(r#""liked":true"#) && liked.body.contains(r#""count":1"#), "{}", liked.body);
     form(&f, "/community/members/ada/follow/", &ben, &[]).await;
     assert!(repo::is_following(&f.state.db, &b.member_id, &a.member_id).await);
     let notes = page(&f, "/community/notifications/", Some(&ada)).await.body;
-    assert!(notes.contains("commented on your post") && notes.contains("liked your post") && notes.contains("started following you"));
+    assert!(
+        notes.contains("commented on your post")
+            && notes.contains("liked your post")
+            && notes.contains("started following you")
+    );
     // Ben's Following tab shows Ada's post.
     assert!(page(&f, "/community/?tab=following", Some(&ben)).await.body.contains("Hello"));
 
@@ -309,7 +437,10 @@ async fn members_join_post_mention_like_follow_message_and_block() {
     assert_eq!(repo::unread_threads(&f.state.db, &a.member_id).await, 1);
     assert!(page(&f, &format!("/community/messages/{thread}/"), Some(&ada)).await.body.contains("Coffee next week?"));
     assert_eq!(repo::unread_threads(&f.state.db, &a.member_id).await, 0, "reading marks it read");
-    assert!(form(&f, &format!("/community/messages/{thread}/"), &ada, &[("body", "Yes!")]).await.status.is_redirection());
+    assert!(form(&f, &format!("/community/messages/{thread}/"), &ada, &[("body", "Yes!")])
+        .await
+        .status
+        .is_redirection());
     // A stranger cannot read the conversation.
     let cat = member(&f, "cat@example.org", "Cat").await;
     multi(&f, "/community/join/", &cat, &[("handle", "cat"), ("display_name", "Cat")], None).await;
@@ -318,13 +449,28 @@ async fn members_join_post_mention_like_follow_message_and_block() {
     // Ada blocks Ben: no messages, no follow, his posts gone from her feed.
     form(&f, "/community/members/ben/block/", &ada, &[]).await;
     assert!(!repo::is_following(&f.state.db, &b.member_id, &a.member_id).await, "blocking ends the follow");
-    assert!(form(&f, "/community/messages/new/", &ben, &[("to", "ada"), ("body", "Hello?")]).await.location.contains("error="));
+    assert!(form(&f, "/community/messages/new/", &ben, &[("to", "ada"), ("body", "Hello?")])
+        .await
+        .location
+        .contains("error="));
     multi(&f, "/community/", &ben, &[("body", "A post by Ben")], None).await;
     assert!(!page(&f, "/community/", Some(&ada)).await.body.contains("A post by Ben"));
     assert!(page(&f, "/community/", Some(&cat)).await.body.contains("A post by Ben"));
-    assert_eq!(page(&f, "/community/members/ada/", Some(&ben)).await.status, StatusCode::NOT_FOUND, "the blocked do not see the blocker");
+    assert_eq!(
+        page(&f, "/community/members/ada/", Some(&ben)).await.status,
+        StatusCode::NOT_FOUND,
+        "the blocked do not see the blocker"
+    );
     // Writes need the site's origin.
-    let forged = send(&f, "POST", "/community/", Some(&cat), Some(multipart(&[("body", "x")], None)), &[("origin", "https://evil.example")]).await;
+    let forged = send(
+        &f,
+        "POST",
+        "/community/",
+        Some(&cat),
+        Some(multipart(&[("body", "x")], None)),
+        &[("origin", "https://evil.example")],
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
 }
 
@@ -340,29 +486,70 @@ async fn private_groups_moderation_reports_and_suspension() {
     let b = repo::profile_by_handle(&f.state.db, "ben").await.unwrap();
 
     // Ada starts a private group; Ben asks to join; Ada approves.
-    let made = multi(&f, "/community/groups/new/", &ada, &[("name", "Secret <b>Club</b>"), ("privacy", "private"), ("tint", "pink")], None).await;
+    let made = multi(
+        &f,
+        "/community/groups/new/",
+        &ada,
+        &[("name", "Secret <b>Club</b>"), ("privacy", "private"), ("tint", "pink")],
+        None,
+    )
+    .await;
     assert!(made.location.contains("/community/groups/secret-b-club-b/"), "{}", made.location);
     let g = repo::group_by_slug(&f.state.db, "secret-b-club-b").await.unwrap();
     multi(&f, "/community/", &ada, &[("body", "Members only news"), ("group", &g.id)], None).await;
     let outside = page(&f, "/community/groups/secret-b-club-b/", Some(&ben)).await;
     assert!(outside.body.contains("This group is private") && !outside.body.contains("Members only news"));
-    assert!(!page(&f, "/community/", None).await.body.contains("Members only news"), "private posts stay out of the main feed");
+    assert!(
+        !page(&f, "/community/", None).await.body.contains("Members only news"),
+        "private posts stay out of the main feed"
+    );
     form(&f, "/community/groups/secret-b-club-b/join/", &ben, &[]).await;
     assert_eq!(repo::membership(&f.state.db, &g.id, &b.member_id).await.unwrap().status, "pending");
     // Ben cannot approve himself; Ada can.
-    assert!(form(&f, &format!("/community/groups/secret-b-club-b/members/{}/", b.member_id), &ben, &[("action", "approve")]).await.location.contains("error="));
-    form(&f, &format!("/community/groups/secret-b-club-b/members/{}/", b.member_id), &ada, &[("action", "approve")]).await;
+    assert!(form(
+        &f,
+        &format!("/community/groups/secret-b-club-b/members/{}/", b.member_id),
+        &ben,
+        &[("action", "approve")]
+    )
+    .await
+    .location
+    .contains("error="));
+    form(&f, &format!("/community/groups/secret-b-club-b/members/{}/", b.member_id), &ada, &[("action", "approve")])
+        .await;
     assert!(page(&f, "/community/groups/secret-b-club-b/", Some(&ben)).await.body.contains("Members only news"));
-    let gp = repo::feed(&f.state.db, &repo::Feed { group_id: Some(&g.id), limit: 1, ..Default::default() }).await.remove(0);
-    assert_eq!(page(&f, &format!("/community/p/{}/", gp.id), None).await.status, StatusCode::NOT_FOUND, "a private group's post has no public address");
+    let gp =
+        repo::feed(&f.state.db, &repo::Feed { group_id: Some(&g.id), limit: 1, ..Default::default() }).await.remove(0);
+    assert_eq!(
+        page(&f, &format!("/community/p/{}/", gp.id), None).await.status,
+        StatusCode::NOT_FOUND,
+        "a private group's post has no public address"
+    );
 
     // Moderation: every post held; staff approve it.
     let cookie = f.session().await;
-    post(&f.state, "/networks/settings/", &cookie, &[("community_enabled", "1"), ("community_base_path", "community"), ("community_moderation", "all"), ("community_blocked_words", "darn")]).await;
-    assert!(multi(&f, "/community/", &ben, &[("body", "oh darn")], None).await.location.contains("error="), "a blocked word is refused");
+    post(
+        &f.state,
+        "/networks/settings/",
+        &cookie,
+        &[
+            ("community_enabled", "1"),
+            ("community_base_path", "community"),
+            ("community_moderation", "all"),
+            ("community_blocked_words", "darn"),
+        ],
+    )
+    .await;
+    assert!(
+        multi(&f, "/community/", &ben, &[("body", "oh darn")], None).await.location.contains("error="),
+        "a blocked word is refused"
+    );
     assert!(multi(&f, "/community/", &ben, &[("body", "Please approve me")], None).await.location.contains("approves"));
     assert!(!page(&f, "/community/", None).await.body.contains("Please approve me"));
-    assert!(page(&f, "/community/", Some(&ben)).await.body.contains("Awaiting approval"), "the author sees their own held post");
+    assert!(
+        page(&f, "/community/", Some(&ben)).await.body.contains("Awaiting approval"),
+        "the author sees their own held post"
+    );
     let held = repo::admin_posts(&f.state.db, Some("pending"), None, 10, 0).await.0.remove(0);
     assert!(get(&f.state, "/networks/activity/?status=pending", &cookie).await.body.contains("Please approve me"));
     post(&f.state, &format!("/networks/activity/{}/", held.id), &cookie, &[("action", "approve")]).await;

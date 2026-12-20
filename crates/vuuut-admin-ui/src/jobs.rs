@@ -145,13 +145,21 @@ fn date(d: &str) -> String {
 /// A company's logo or initials, small.
 fn company_mark(c: Option<&repo::Company>) -> String {
     match c {
-        Some(c) if !c.logo.is_empty() => format!(r#"<img class="jb-logo" src="{}" alt="" loading="lazy">"#, esc(&c.logo)),
+        Some(c) if !c.logo.is_empty() => {
+            format!(r#"<img class="jb-logo" src="{}" alt="" loading="lazy">"#, esc(&c.logo))
+        }
         Some(c) => format!(r#"<span class="jb-logo jb-logo-text">{}</span>"#, esc(&c.initials())),
         None => format!(r#"<span class="ic tint-blue">{}</span>"#, svg("work")),
     }
 }
 
-fn job_row(s: &Settings, j: &repo::Job, companies: &[repo::Company], categories: &[repo::Category], today: &str) -> String {
+fn job_row(
+    s: &Settings,
+    j: &repo::Job,
+    companies: &[repo::Company],
+    categories: &[repo::Category],
+    today: &str,
+) -> String {
     let (chip, label) = status_chip(j, today);
     let company = j.company_id.as_deref().and_then(|id| companies.iter().find(|c| c.id == id));
     let cat = j.category_id.as_deref().and_then(|id| categories.iter().find(|c| c.id == id)).map(|c| c.name.clone());
@@ -161,7 +169,8 @@ fn job_row(s: &Settings, j: &repo::Job, companies: &[repo::Company], categories:
         Some(j.type_labels().join(", ")).filter(|l| !l.is_empty()),
         Some(j.salary_short(&s.currency)).filter(|x| !x.is_empty()),
         cat,
-        (!j.expires_at.is_empty()).then(|| format!("{} {}", if j.is_expired(today) { "expired" } else { "until" }, j.expires_at)),
+        (!j.expires_at.is_empty())
+            .then(|| format!("{} {}", if j.is_expired(today) { "expired" } else { "until" }, j.expires_at)),
     ]
     .into_iter()
     .flatten()
@@ -190,7 +199,11 @@ fn job_row(s: &Settings, j: &repo::Job, companies: &[repo::Company], categories:
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn jobs_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -229,7 +242,11 @@ pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap,
 <p class="muted">Switch it on in Settings to publish your jobs at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
             home = esc(&s.paths.public_path("/jobs/")),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/jobs/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/jobs/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
 
@@ -248,17 +265,29 @@ pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap,
     let chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{month}</b><span class="muted">applications in the last 30 days</span></div>
 <div class="lm-chart" role="img" aria-label="Applications per day">{bars}</div></div>"#,
-        bars = days.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#, h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>(),
+        bars = days
+            .iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#,
+                h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>(),
     );
 
-    let (recent, _) = repo::browse_applications(&state.db, &repo::ApplicationQuery { limit: 6, ..Default::default() }).await;
+    let (recent, _) =
+        repo::browse_applications(&state.db, &repo::ApplicationQuery { limit: 6, ..Default::default() }).await;
     let recent_list = if recent.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">No applications yet. Candidates who apply on a job page arrive here, with their CV.</p></div>"#.to_string()
     } else {
         format!(r#"<div class="card rows">{}</div>"#, recent.iter().map(application_row).collect::<String>())
     };
 
-    let (pending, _) = repo::browse(&state.db, &repo::Browse { status: Some("pending"), sort: "newest", limit: 6, ..Default::default() }).await.unwrap_or_default();
+    let (pending, _) = repo::browse(
+        &state.db,
+        &repo::Browse { status: Some("pending"), sort: "newest", limit: 6, ..Default::default() },
+    )
+    .await
+    .unwrap_or_default();
     let review = if pending.is_empty() {
         String::new()
     } else {
@@ -271,9 +300,15 @@ pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap,
     let expiring_list = if expiring.is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="section">Expiring this week</div><div class="card rows">{}</div>"#, expiring.iter().map(|j| job_row(&s, j, &companies, &categories, &today)).collect::<String>())
+        format!(
+            r#"<div class="section">Expiring this week</div><div class="card rows">{}</div>"#,
+            expiring.iter().map(|j| job_row(&s, j, &companies, &categories, &today)).collect::<String>()
+        )
     };
-    let (top, total_jobs) = repo::browse(&state.db, &repo::Browse { sort: "applications", limit: 6, ..Default::default() }).await.unwrap_or_default();
+    let (top, total_jobs) =
+        repo::browse(&state.db, &repo::Browse { sort: "applications", limit: 6, ..Default::default() })
+            .await
+            .unwrap_or_default();
     let top_list = if total_jobs == 0 {
         format!(
             r#"<div class="card padded lm-empty"><span class="ic tint-blue">{ic}</span><h3>Post your first job</h3>
@@ -281,10 +316,20 @@ pub(crate) async fn jobs_page(State(state): State<AppState>, headers: HeaderMap,
 <div class="lm-empty-actions"><a class="btn" href="{LISTINGS}new/">{add} New job</a>{sample}</div></div>"#,
             ic = svg("work"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/jobs/sample/"><button class="btn tonal" type="submit">{} Load sample jobs</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/jobs/sample/"><button class="btn tonal" type="submit">{} Load sample jobs</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, top.iter().map(|j| job_row(&s, j, &companies, &categories, &today)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            top.iter().map(|j| job_row(&s, j, &companies, &categories, &today)).collect::<String>()
+        )
     };
 
     page_for_role(
@@ -325,7 +370,11 @@ fn review_row(j: &repo::Job, companies: &[repo::Company]) -> String {
         mark = company_mark(company),
         id = esc(&j.id),
         t = esc(&j.title),
-        who = esc(&[company.map(|c| c.name.clone()).unwrap_or_default(), j.submitter_email.clone()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")),
+        who = esc(&[company.map(|c| c.name.clone()).unwrap_or_default(), j.submitter_email.clone()]
+            .into_iter()
+            .filter(|x| !x.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ")),
         when = date(&j.created_at),
         ok = svg("check"),
     )
@@ -342,7 +391,15 @@ pub(crate) fn application_row(a: &repo::Application) -> String {
         who = esc(&a.name),
         chip = stage.2,
         label = stage.1,
-        stars = if a.rating > 0 { format!(r#" <span class="jb-stars" title="{r} of 5">{}</span>"#, "★".repeat(a.rating as usize), r = a.rating) } else { String::new() },
+        stars = if a.rating > 0 {
+            format!(
+                r#" <span class="jb-stars" title="{r} of 5">{}</span>"#,
+                "★".repeat(a.rating as usize),
+                r = a.rating
+            )
+        } else {
+            String::new()
+        },
         cv = if a.has_resume() { r#" <span class="chip tonal">CV</span>"# } else { "" },
         what = esc(if a.job_title.is_empty() { "A job since deleted" } else { &a.job_title }),
         when = date(&a.created_at),
@@ -363,7 +420,11 @@ struct ListFilters {
     category_id: Option<String>,
 }
 
-fn list_filters(q: &HashMap<String, String>, companies: &[repo::Company], categories: &[repo::Category]) -> ListFilters {
+fn list_filters(
+    q: &HashMap<String, String>,
+    companies: &[repo::Company],
+    categories: &[repo::Category],
+) -> ListFilters {
     let raw = q.get("status").map(String::as_str);
     ListFilters {
         query: q.get("q").map(|v| v.chars().take(100).collect::<String>()).unwrap_or_default(),
@@ -374,7 +435,11 @@ fn list_filters(q: &HashMap<String, String>, companies: &[repo::Company], catego
     }
 }
 
-pub(crate) async fn listings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -401,19 +466,48 @@ pub(crate) async fn listings_page(State(state): State<AppState>, headers: Header
     .await
     .unwrap_or_default();
     let status_now = if f.expired { "expired" } else { f.status.unwrap_or("") };
-    let st: String = [("", "Any status"), ("published", "Live"), ("pending", "To review"), ("draft", "Draft"), ("closed", "Closed"), ("expired", "Expired")]
-        .iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if status_now == *v { " selected" } else { "" }))
-        .collect();
+    let st: String = [
+        ("", "Any status"),
+        ("published", "Live"),
+        ("pending", "To review"),
+        ("draft", "Draft"),
+        ("closed", "Closed"),
+        ("expired", "Expired"),
+    ]
+    .iter()
+    .map(|(v, l)| {
+        format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if status_now == *v { " selected" } else { "" })
+    })
+    .collect();
     let company_opts: String = std::iter::once(r#"<option value="">All companies</option>"#.to_string())
-        .chain(companies.iter().map(|t| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&t.id), s = if f.company_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" }, n = esc(&t.name))))
+        .chain(companies.iter().map(|t| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&t.id),
+                s = if f.company_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" },
+                n = esc(&t.name)
+            )
+        }))
         .collect();
     let cat_opts: String = std::iter::once(r#"<option value="">All categories</option>"#.to_string())
-        .chain(categories.iter().map(|t| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&t.id), s = if f.category_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" }, n = esc(&t.name))))
+        .chain(categories.iter().map(|t| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&t.id),
+                s = if f.category_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" },
+                n = esc(&t.name)
+            )
+        }))
         .collect();
     let rows: String = items
         .iter()
-        .map(|j| if j.status == "pending" { review_row(j, &companies) } else { job_row(&s, j, &companies, &categories, &today) })
+        .map(|j| {
+            if j.status == "pending" {
+                review_row(j, &companies)
+            } else {
+                job_row(&s, j, &companies, &categories, &today)
+            }
+        })
         .collect();
     page_for_role(
         actor.role,
@@ -457,7 +551,12 @@ pub(crate) struct StateForm {
 
 /// One-click changes from the lists: approve, reject, close, reopen,
 /// mark filled, renew.
-pub(crate) async fn job_state(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<StateForm>) -> Response {
+pub(crate) async fn job_state(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<StateForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -468,12 +567,19 @@ pub(crate) async fn job_state(State(state): State<AppState>, headers: HeaderMap,
     let days = if s.duration_days > 0 { s.duration_days } else { rules::DEFAULT_DURATION };
     let back = if f.back == "edit" { format!("{LISTINGS}{id}/") } else { LISTINGS.to_string() };
     let (result, msg) = match f.action.as_str() {
-        "approve" => (repo::set_state(&state.db, &id, Some("published"), None, None).await, "Approved — the job is live."),
-        "reject" | "close" => (repo::set_state(&state.db, &id, Some("closed"), None, None).await, "The job is closed and off the board."),
+        "approve" => {
+            (repo::set_state(&state.db, &id, Some("published"), None, None).await, "Approved — the job is live.")
+        }
+        "reject" | "close" => {
+            (repo::set_state(&state.db, &id, Some("closed"), None, None).await, "The job is closed and off the board.")
+        }
         "publish" => (repo::set_state(&state.db, &id, Some("published"), None, None).await, "Published."),
         "filled" => (repo::set_state(&state.db, &id, None, Some(true), None).await, "Marked as filled."),
         "unfilled" => (repo::set_state(&state.db, &id, None, Some(false), None).await, "Open again."),
-        "renew" => (repo::set_state(&state.db, &id, Some("published"), None, Some(days)).await, "Renewed — it's on the board again."),
+        "renew" => (
+            repo::set_state(&state.db, &id, Some("published"), None, Some(days)).await,
+            "Renewed — it's on the board again.",
+        ),
         _ => return flash_to(&back, "error", "Unknown action."),
     };
     match result {
@@ -490,19 +596,49 @@ pub(crate) async fn export_csv(State(state): State<AppState>, headers: HeaderMap
     let s = job_settings(&state);
     let companies = repo::companies(&state.db, false).await;
     let categories = repo::categories(&state.db).await;
-    let (rows, _) = repo::browse(&state.db, &repo::Browse { sort: "title", limit: 1000, ..Default::default() }).await.unwrap_or_default();
+    let (rows, _) = repo::browse(&state.db, &repo::Browse { sort: "title", limit: 1000, ..Default::default() })
+        .await
+        .unwrap_or_default();
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
     let money = |c: i64| if c > 0 { format!("{}.{:02}", c / 100, c % 100) } else { String::new() };
     let mut out = String::from("title,status,company,category,job_types,workplace,city,region,country,salary_min,salary_max,salary_period,currency,experience,apply_method,deadline,expires_at,featured,filled,views,applications,published_at,url\n");
     for j in &rows {
-        let c = j.company_id.as_deref().and_then(|id| companies.iter().find(|x| x.id == id)).map(|x| x.name.clone()).unwrap_or_default();
-        let k = j.category_id.as_deref().and_then(|id| categories.iter().find(|x| x.id == id)).map(|x| x.name.clone()).unwrap_or_default();
+        let c = j
+            .company_id
+            .as_deref()
+            .and_then(|id| companies.iter().find(|x| x.id == id))
+            .map(|x| x.name.clone())
+            .unwrap_or_default();
+        let k = j
+            .category_id
+            .as_deref()
+            .and_then(|id| categories.iter().find(|x| x.id == id))
+            .map(|x| x.name.clone())
+            .unwrap_or_default();
         out.push_str(
             &[
-                cell(&j.title), cell(&j.status), cell(&c), cell(&k), cell(&j.job_types), cell(&j.workplace), cell(&j.city), cell(&j.region), cell(&j.country),
-                cell(&money(j.salary_min_cents)), cell(&money(j.salary_max_cents)), cell(&j.salary_period), cell(&s.currency), cell(&j.experience),
-                cell(&j.apply_method), cell(&j.deadline), cell(&j.expires_at), cell(&j.featured.to_string()), cell(&j.filled.to_string()),
-                cell(&j.views.to_string()), cell(&j.applications.to_string()), cell(j.published_at.as_deref().unwrap_or("")),
+                cell(&j.title),
+                cell(&j.status),
+                cell(&c),
+                cell(&k),
+                cell(&j.job_types),
+                cell(&j.workplace),
+                cell(&j.city),
+                cell(&j.region),
+                cell(&j.country),
+                cell(&money(j.salary_min_cents)),
+                cell(&money(j.salary_max_cents)),
+                cell(&j.salary_period),
+                cell(&s.currency),
+                cell(&j.experience),
+                cell(&j.apply_method),
+                cell(&j.deadline),
+                cell(&j.expires_at),
+                cell(&j.featured.to_string()),
+                cell(&j.filled.to_string()),
+                cell(&j.views.to_string()),
+                cell(&j.applications.to_string()),
+                cell(j.published_at.as_deref().unwrap_or("")),
                 cell(&vuuut_core::url::absolute(&state.site_url(), &public_href(&s, &format!("/jobs/{}/", j.slug)))),
             ]
             .join(","),
@@ -525,10 +661,14 @@ mod tests {
 
     #[test]
     fn a_forged_list_filter_collapses_to_the_default() {
-        let q: HashMap<String, String> = [("status", "<script>"), ("company", "nope"), ("category", "x")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let q: HashMap<String, String> = [("status", "<script>"), ("company", "nope"), ("category", "x")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         let f = list_filters(&q, &[], &[]);
         assert_eq!((f.status, f.expired, f.company_id, f.category_id), (None, false, None, None));
-        let q: HashMap<String, String> = [("status", "expired")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let q: HashMap<String, String> =
+            [("status", "expired")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         assert!(list_filters(&q, &[], &[]).expired);
     }
 
@@ -542,10 +682,21 @@ mod tests {
 
     #[test]
     fn a_hostile_title_and_candidate_are_escaped_in_the_lists() {
-        let j = repo::Job { id: "x".into(), title: "<img src=x onerror=alert(1)>".into(), status: "published".into(), ..Default::default() };
+        let j = repo::Job {
+            id: "x".into(),
+            title: "<img src=x onerror=alert(1)>".into(),
+            status: "published".into(),
+            ..Default::default()
+        };
         let html = job_row(&Settings::default(), &j, &[], &[], "2026-11-30");
         assert!(!html.contains("<img src=x") && html.contains("&lt;img src=x"));
-        let a = repo::Application { id: "a".into(), name: "<script>x</script>".into(), job_title: "<b>".into(), status: "new".into(), ..Default::default() };
+        let a = repo::Application {
+            id: "a".into(),
+            name: "<script>x</script>".into(),
+            job_title: "<b>".into(),
+            status: "new".into(),
+            ..Default::default()
+        };
         let html = application_row(&a);
         assert!(!html.contains("<script>") && !html.contains("<b>"));
     }

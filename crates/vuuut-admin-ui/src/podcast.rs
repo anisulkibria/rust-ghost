@@ -71,7 +71,13 @@ fn public_href(s: &Settings, path: &str) -> String {
 
 /// The site's time zone, for showing and reading publish times.
 fn zone(state: &AppState) -> chrono_tz::Tz {
-    state.settings.get_str("timezone").unwrap_or_default().trim_matches('"').parse::<chrono_tz::Tz>().unwrap_or(chrono_tz::UTC)
+    state
+        .settings
+        .get_str("timezone")
+        .unwrap_or_default()
+        .trim_matches('"')
+        .parse::<chrono_tz::Tz>()
+        .unwrap_or(chrono_tz::UTC)
 }
 
 fn tabs(active: &str, admin: bool, new_requests: i64) -> String {
@@ -107,7 +113,10 @@ async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
-        ic = svg(icon), value = esc(value), label = esc(label), detail = esc(detail),
+        ic = svg(icon),
+        value = esc(value),
+        label = esc(label),
+        detail = esc(detail),
     );
     match href {
         Some(h) => format!(r#"<a class="card padded dr-tile" href="{h}">{body}</a>"#),
@@ -131,13 +140,26 @@ fn day(n: i64) -> String {
 /// Bars for `days` days ending today.
 fn bars(per: &[(String, i64)], days: i64, what: &str) -> String {
     let map: HashMap<&str, i64> = per.iter().map(|(d, n)| (d.as_str(), *n)).collect();
-    let series: Vec<(String, i64)> = (0..days).rev().map(|i| { let d = day(i); let v = map.get(d.as_str()).copied().unwrap_or(0); (d, v) }).collect();
+    let series: Vec<(String, i64)> = (0..days)
+        .rev()
+        .map(|i| {
+            let d = day(i);
+            let v = map.get(d.as_str()).copied().unwrap_or(0);
+            (d, v)
+        })
+        .collect();
     let peak = series.iter().map(|(_, v)| *v).max().unwrap_or(0).max(1);
     let total: i64 = series.iter().map(|(_, v)| v).sum();
     format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{}</b><span class="muted">{what} in the last {days} days</span></div><div class="lm-chart">{}</div></div>"#,
         compact(total),
-        series.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{}%"></span>"#, (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>()
+        series
+            .iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{}%"></span>"#,
+                (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>()
     )
 }
 
@@ -149,13 +171,24 @@ fn breakdown(rows: &[(String, i64)], empty: &str) -> String {
     let top = rows.iter().map(|(_, n)| *n).max().unwrap_or(1).max(1);
     format!(
         r#"<div class="card padded pc-breakdown">{}</div>"#,
-        rows.iter().map(|(l, n)| format!(r#"<div class="pc-bd-row"><span>{}</span><b>{}</b><i style="--w:{}%"></i></div>"#, esc(if l.is_empty() { "Unknown" } else { l }), compact(*n), n * 100 / top)).collect::<String>()
+        rows.iter()
+            .map(|(l, n)| format!(
+                r#"<div class="pc-bd-row"><span>{}</span><b>{}</b><i style="--w:{}%"></i></div>"#,
+                esc(if l.is_empty() { "Unknown" } else { l }),
+                compact(*n),
+                n * 100 / top
+            ))
+            .collect::<String>()
     )
 }
 
 /// What `rules::check` judges, for one show.
 pub(crate) async fn facts(state: &AppState, show: &repo::Show) -> rules::ShowFacts {
-    let (eps, _) = repo::episodes(&state.db, &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 5000, ..Default::default() }).await;
+    let (eps, _) = repo::episodes(
+        &state.db,
+        &repo::EpisodeQuery { show_id: Some(&show.id), live: true, limit: 5000, ..Default::default() },
+    )
+    .await;
     let hosts = repo::credits(&state.db, "show", &show.id).await;
     rules::ShowFacts {
         title: show.title.clone(),
@@ -174,29 +207,59 @@ pub(crate) async fn facts(state: &AppState, show: &repo::Show) -> rules::ShowFac
 
 fn check_html(findings: &[(rules::Level, String)]) -> String {
     if findings.is_empty() {
-        return format!(r#"<p class="pc-ok">{} Ready for Apple Podcasts, Spotify and every other app.</p>"#, svg("check"));
+        return format!(
+            r#"<p class="pc-ok">{} Ready for Apple Podcasts, Spotify and every other app.</p>"#,
+            svg("check")
+        );
     }
     format!(
         r#"<ul class="pc-check">{}</ul>"#,
-        findings.iter().map(|(l, m)| {
-            let (cls, label) = match l { rules::Level::Blocking => ("error", "Blocks listing"), rules::Level::Warning => ("scheduled", "Warning"), rules::Level::Tip => ("tonal", "Tip") };
-            format!(r#"<li><span class="chip {cls}">{label}</span> {}</li>"#, esc(m))
-        }).collect::<String>()
+        findings
+            .iter()
+            .map(|(l, m)| {
+                let (cls, label) = match l {
+                    rules::Level::Blocking => ("error", "Blocks listing"),
+                    rules::Level::Warning => ("scheduled", "Warning"),
+                    rules::Level::Tip => ("tonal", "Tip"),
+                };
+                format!(r#"<li><span class="chip {cls}">{label}</span> {}</li>"#, esc(m))
+            })
+            .collect::<String>()
     )
 }
 
 fn episode_line(e: &repo::Episode, shows: &[repo::Show], tz: chrono_tz::Tz) -> String {
     let show = shows.iter().find(|s| s.id == e.show_id);
-    let (chip, label) = if e.status == "draft" { ("draft", "Draft") } else if e.is_scheduled() { ("scheduled", "Scheduled") } else { ("published", "Published") };
-    let when = e.published_at.as_deref().and_then(vuuut_core::dates::from_db_string).map(|d| d.with_timezone(&tz).format("%-d %b %Y, %H:%M").to_string()).unwrap_or_default();
-    let art = if !e.artwork.is_empty() { e.artwork.clone() } else { show.map(|s| s.artwork.clone()).unwrap_or_default() };
+    let (chip, label) = if e.status == "draft" {
+        ("draft", "Draft")
+    } else if e.is_scheduled() {
+        ("scheduled", "Scheduled")
+    } else {
+        ("published", "Published")
+    };
+    let when = e
+        .published_at
+        .as_deref()
+        .and_then(vuuut_core::dates::from_db_string)
+        .map(|d| d.with_timezone(&tz).format("%-d %b %Y, %H:%M").to_string())
+        .unwrap_or_default();
+    let art =
+        if !e.artwork.is_empty() { e.artwork.clone() } else { show.map(|s| s.artwork.clone()).unwrap_or_default() };
     format!(
         r#"<div class="row dr-listing">{thumb}<div class="body"><span class="title"><a href="{EPISODES}{id}/">{t}</a> <span class="chip {chip}">{label}</span>{lock}</span>
 <span class="detail">{show}{lbl}{when}{dur} · {dl} downloads</span></div><div class="trailing"><a class="icon-btn" href="{EPISODES}{id}/" title="Edit">{edit}</a></div></div>"#,
-        thumb = if art.is_empty() { format!(r#"<span class="ic tint-purple">{}</span>"#, svg("mic")) } else { format!(r#"<img class="dr-thumb" src="{}" alt="" loading="lazy">"#, esc(&art)) },
+        thumb = if art.is_empty() {
+            format!(r#"<span class="ic tint-purple">{}</span>"#, svg("mic"))
+        } else {
+            format!(r#"<img class="dr-thumb" src="{}" alt="" loading="lazy">"#, esc(&art))
+        },
         id = esc(&e.id),
         t = esc(&e.title),
-        lock = if e.access != "public" { format!(r#" <span class="chip tonal">{}</span>"#, if e.access == "paid" { "Paid" } else { "Members" }) } else { String::new() },
+        lock = if e.access != "public" {
+            format!(r#" <span class="chip tonal">{}</span>"#, if e.access == "paid" { "Paid" } else { "Members" })
+        } else {
+            String::new()
+        },
         show = esc(show.map(|s| s.title.as_str()).unwrap_or("No show")),
         lbl = if e.label().is_empty() { String::new() } else { format!(" · {}", esc(&e.label())) },
         when = if when.is_empty() { String::new() } else { format!(" · {}", esc(&when)) },
@@ -210,7 +273,11 @@ fn episode_line(e: &repo::Episode, shows: &[repo::Show], tz: chrono_tz::Tz) -> S
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn podcast_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -226,7 +293,11 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
     let downloads_7 = repo::downloads_since(&state.db, None, &day(6)).await;
     let per = repo::downloads_per_day(&state.db, None, &d30).await;
     let (recent, _) = repo::episodes(&state.db, &repo::EpisodeQuery { limit: 6, ..Default::default() }).await;
-    let (upcoming, _) = repo::episodes(&state.db, &repo::EpisodeQuery { status: Some("scheduled"), order: "oldest", limit: 6, ..Default::default() }).await;
+    let (upcoming, _) = repo::episodes(
+        &state.db,
+        &repo::EpisodeQuery { status: Some("scheduled"), order: "oldest", limit: 6, ..Default::default() },
+    )
+    .await;
     let requests = repo::requests(&state.db, Some("new"), None, 5).await;
     let top = repo::top_episodes(&state.db, None, &d30, 5).await;
     let mut top_rows = Vec::new();
@@ -244,14 +315,26 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
             href = public_href(&s, "/podcast/"),
             site = esc(state.site_url().trim_end_matches('/')),
             path = esc(&s.paths.public_path("/podcast/")),
-            feeds = if shows.is_empty() { String::new() } else { format!(" · {} RSS feed{}", shows.iter().filter(|x| x.public()).count(), if shows.iter().filter(|x| x.public()).count() == 1 { "" } else { "s" }) },
+            feeds = if shows.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    " · {} RSS feed{}",
+                    shows.iter().filter(|x| x.public()).count(),
+                    if shows.iter().filter(|x| x.public()).count() == 1 { "" } else { "s" }
+                )
+            },
         )
     } else {
         format!(
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>The podcast pages and feeds are not public yet.</b>
 <p class="muted">Set up a show and its first episode, then switch the podcast on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/podcast/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/podcast/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
     let empty_state = if shows.is_empty() {
@@ -262,7 +345,14 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
             ic = svg("mic"),
             add = svg("add"),
             imp = svg("import"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/podcast/sample/"><button class="btn tonal" type="submit">{} Load a sample show</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/podcast/sample/"><button class="btn tonal" type="submit">{} Load a sample show</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -324,22 +414,46 @@ pub(crate) async fn podcast_page(State(state): State<AppState>, headers: HeaderM
 // Analytics
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn analytics_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn analytics_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let shows = repo::shows(&state.db, false).await;
     let show = q.get("show").filter(|v| shows.iter().any(|s| &s.id == *v)).cloned();
-    let days: i64 = match q.get("days").map(String::as_str) { Some("7") => 7, Some("90") => 90, Some("365") => 365, _ => 30 };
+    let days: i64 = match q.get("days").map(String::as_str) {
+        Some("7") => 7,
+        Some("90") => 90,
+        Some("365") => 365,
+        _ => 30,
+    };
     let since = day(days - 1);
     let sid = show.as_deref();
     let per = repo::downloads_per_day(&state.db, sid, &since).await;
     let apps = repo::downloads_by(&state.db, "app", sid, &since, 12).await;
-    let countries: Vec<(String, i64)> = repo::downloads_by(&state.db, "country", sid, &since, 12).await.into_iter()
-        .map(|(c, n)| (vuuut_core::countries::country_name(&c).map(str::to_string).unwrap_or(c), n)).collect();
-    let sources: Vec<(String, i64)> = repo::downloads_by(&state.db, "source", sid, &since, 5).await.into_iter()
-        .map(|(c, n)| (match c.as_str() { "web" => "This site's player".to_string(), "private" => "Members' private feeds".to_string(), _ => "Podcast apps".to_string() }, n)).collect();
+    let countries: Vec<(String, i64)> = repo::downloads_by(&state.db, "country", sid, &since, 12)
+        .await
+        .into_iter()
+        .map(|(c, n)| (vuuut_core::countries::country_name(&c).map(str::to_string).unwrap_or(c), n))
+        .collect();
+    let sources: Vec<(String, i64)> = repo::downloads_by(&state.db, "source", sid, &since, 5)
+        .await
+        .into_iter()
+        .map(|(c, n)| {
+            (
+                match c.as_str() {
+                    "web" => "This site's player".to_string(),
+                    "private" => "Members' private feeds".to_string(),
+                    _ => "Podcast apps".to_string(),
+                },
+                n,
+            )
+        })
+        .collect();
     let top = repo::top_episodes(&state.db, sid, &since, 15).await;
     let mut top_rows = String::new();
     for (id, n) in &top {
@@ -351,10 +465,21 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
             ));
         }
     }
-    let show_opts: String = std::iter::once((String::new(), "All shows".to_string())).chain(shows.iter().map(|s| (s.id.clone(), s.title.clone())))
-        .map(|(v, l)| format!(r#"<option value="{}"{}>{}</option>"#, esc(&v), if show.as_deref().unwrap_or("") == v { " selected" } else { "" }, esc(&l))).collect();
-    let day_opts: String = [(7, "7 days"), (30, "30 days"), (90, "90 days"), (365, "12 months")].iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{}>{l}</option>"#, if *v == days { " selected" } else { "" })).collect();
+    let show_opts: String = std::iter::once((String::new(), "All shows".to_string()))
+        .chain(shows.iter().map(|s| (s.id.clone(), s.title.clone())))
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                esc(&v),
+                if show.as_deref().unwrap_or("") == v { " selected" } else { "" },
+                esc(&l)
+            )
+        })
+        .collect();
+    let day_opts: String = [(7, "7 days"), (30, "30 days"), (90, "90 days"), (365, "12 months")]
+        .iter()
+        .map(|(v, l)| format!(r#"<option value="{v}"{}>{l}</option>"#, if *v == days { " selected" } else { "" }))
+        .collect();
     page_for_role(
         actor.role,
         "Podcast analytics",

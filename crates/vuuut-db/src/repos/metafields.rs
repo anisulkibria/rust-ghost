@@ -3,11 +3,11 @@
 //! Ghost 6.72's `members-metafields` service. The vocabulary — types, parts,
 //! access levels, validation — lives in [`vuuut_core::metafields`]; this module
 //! is only storage.
-use vuuut_core::metafields as mf;
-use vuuut_core::{dates, ids, VuuutError, Result};
-use serde_json::json;
 use crate::Db;
+use serde_json::json;
 use std::collections::HashMap;
+use vuuut_core::metafields as mf;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 use super::dberr;
 
@@ -76,24 +76,20 @@ pub async fn readable_definitions(pool: &Db, is_member: bool) -> Result<Vec<Meta
 }
 
 pub async fn find_definition(pool: &Db, id: &str) -> Result<Option<Metafield>> {
-    let row = sqlx::query_as::<_, Metafield>(&format!(
-        "SELECT {COLS} FROM members_metafields WHERE id = ? LIMIT 1"
-    ))
-    .bind(id)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?;
+    let row = sqlx::query_as::<_, Metafield>(&format!("SELECT {COLS} FROM members_metafields WHERE id = ? LIMIT 1"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?;
     Ok(row)
 }
 
 pub async fn find_definition_by_key(pool: &Db, key: &str) -> Result<Option<Metafield>> {
-    let row = sqlx::query_as::<_, Metafield>(&format!(
-        "SELECT {COLS} FROM members_metafields WHERE `key` = ? LIMIT 1"
-    ))
-    .bind(key)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?;
+    let row = sqlx::query_as::<_, Metafield>(&format!("SELECT {COLS} FROM members_metafields WHERE `key` = ? LIMIT 1"))
+        .bind(key)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?;
     Ok(row)
 }
 
@@ -115,13 +111,12 @@ pub async fn definition_conflict(
     if n > 0 {
         return Ok(Some("key"));
     }
-    let n: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM members_metafields WHERE name = ? AND id != ?")
-            .bind(name)
-            .bind(id)
-            .fetch_one(pool)
-            .await
-            .map_err(dberr)?;
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members_metafields WHERE name = ? AND id != ?")
+        .bind(name)
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
     if n > 0 {
         return Ok(Some("name"));
     }
@@ -172,27 +167,21 @@ pub async fn update_definition(
     member_access: &str,
     status: &str,
 ) -> Result<Metafield> {
-    sqlx::query(
-        "UPDATE members_metafields SET name = ?, member_access = ?, status = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(name)
-    .bind(member_access)
-    .bind(status)
-    .bind(dates::now_db())
-    .bind(id)
-    .execute(pool)
-    .await
-    .map_err(dberr)?;
+    sqlx::query("UPDATE members_metafields SET name = ?, member_access = ?, status = ?, updated_at = ? WHERE id = ?")
+        .bind(name)
+        .bind(member_access)
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     find_definition(pool, id).await?.ok_or_else(|| VuuutError::Internal("metafield vanished".into()))
 }
 
 /// Delete a definition and, by cascade, every value held against it.
 pub async fn delete_definition(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM members_metafields WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM members_metafields WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
@@ -232,30 +221,24 @@ pub async fn reorder_definition(pool: &Db, id: &str, up: bool) -> Result<()> {
 
 /// How many members hold any value for a field.
 pub async fn value_count(pool: &Db, key: &str) -> i64 {
-    sqlx::query_scalar(
-        "SELECT COUNT(DISTINCT member_id) FROM members_metafield_values WHERE metafield_key = ?",
-    )
-    .bind(key)
-    .fetch_one(pool)
-    .await
-    .unwrap_or(0)
+    sqlx::query_scalar("SELECT COUNT(DISTINCT member_id) FROM members_metafield_values WHERE metafield_key = ?")
+        .bind(key)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 /// One member's values, as `key` → (`path` → value).
 ///
 /// A scalar lands under the empty path; a record lands one entry per part the
 /// member has filled in.
-pub async fn values_for_member(
-    pool: &Db,
-    member_id: &str,
-) -> Result<HashMap<String, HashMap<String, String>>> {
-    let rows: Vec<(String, String, Option<String>)> = sqlx::query_as(
-        "SELECT metafield_key, path, value_text FROM members_metafield_values WHERE member_id = ?",
-    )
-    .bind(member_id)
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
+pub async fn values_for_member(pool: &Db, member_id: &str) -> Result<HashMap<String, HashMap<String, String>>> {
+    let rows: Vec<(String, String, Option<String>)> =
+        sqlx::query_as("SELECT metafield_key, path, value_text FROM members_metafield_values WHERE member_id = ?")
+            .bind(member_id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     let mut out: HashMap<String, HashMap<String, String>> = HashMap::new();
     for (key, path, value) in rows {
         out.entry(key).or_default().insert(path, value.unwrap_or_default());
@@ -275,20 +258,12 @@ pub struct Writer {
 impl Writer {
     /// A staff member editing from the admin.
     pub fn staff(user_id: &str) -> Self {
-        Writer {
-            writer_type: "user".into(),
-            writer_id: Some(user_id.to_string()),
-            source: "admin".into(),
-        }
+        Writer { writer_type: "user".into(), writer_id: Some(user_id.to_string()), source: "admin".into() }
     }
 
     /// The member themselves, through the portal.
     pub fn member(member_id: &str) -> Self {
-        Writer {
-            writer_type: "member".into(),
-            writer_id: Some(member_id.to_string()),
-            source: "portal".into(),
-        }
+        Writer { writer_type: "member".into(), writer_id: Some(member_id.to_string()), source: "portal".into() }
     }
 }
 
@@ -297,14 +272,7 @@ impl Writer {
 /// An empty value deletes the row rather than storing a blank: a part a member
 /// has not filled in has no row at all, which is what makes "is set" a
 /// question storage can answer.
-async fn write_leaf(
-    pool: &Db,
-    member_id: &str,
-    key: &str,
-    path: &str,
-    value: &str,
-    writer: &Writer,
-) -> Result<bool> {
+async fn write_leaf(pool: &Db, member_id: &str, key: &str, path: &str, value: &str, writer: &Writer) -> Result<bool> {
     let existing: Option<Option<String>> = sqlx::query_scalar(
         "SELECT value_text FROM members_metafield_values WHERE member_id = ? AND metafield_key = ? AND path = ?",
     )
@@ -320,15 +288,13 @@ async fn write_leaf(
         if current.is_none() {
             return Ok(false);
         }
-        sqlx::query(
-            "DELETE FROM members_metafield_values WHERE member_id = ? AND metafield_key = ? AND path = ?",
-        )
-        .bind(member_id)
-        .bind(key)
-        .bind(path)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+        sqlx::query("DELETE FROM members_metafield_values WHERE member_id = ? AND metafield_key = ? AND path = ?")
+            .bind(member_id)
+            .bind(key)
+            .bind(path)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
         return Ok(true);
     }
 
@@ -402,10 +368,7 @@ pub async fn write_values(
             Some(parts) => {
                 for (path, raw) in leaves {
                     let Some((_, _, part_type)) = parts.iter().find(|(p, _, _)| p == path) else {
-                        return Err(VuuutError::BadRequest(format!(
-                            "No such part of {}: {path}",
-                            def.name
-                        )));
+                        return Err(VuuutError::BadRequest(format!("No such part of {}: {path}", def.name)));
                     };
                     let value = mf::validate_part(part_type, raw.trim())
                         .map_err(|e| VuuutError::BadRequest(format!("{}: {e}", def.name)))?;
@@ -438,12 +401,7 @@ pub async fn write_values(
 ///
 /// Each field's name is copied into the entry rather than joined, so the entry
 /// still reads after the field is renamed or deleted.
-async fn record_change(
-    pool: &Db,
-    member_id: &str,
-    changed: &[Metafield],
-    writer: &Writer,
-) -> Result<()> {
+async fn record_change(pool: &Db, member_id: &str, changed: &[Metafield], writer: &Writer) -> Result<()> {
     let payload = serde_json::to_string(
         &changed
             .iter()
@@ -501,9 +459,7 @@ mod tests {
     fn write_of(pairs: &[(&str, &str, &str)]) -> HashMap<String, FieldWrite> {
         let mut out: HashMap<String, FieldWrite> = HashMap::new();
         for (key, path, value) in pairs {
-            out.entry(key.to_string())
-                .or_default()
-                .insert(path.to_string(), value.to_string());
+            out.entry(key.to_string()).or_default().insert(path.to_string(), value.to_string());
         }
         out
     }
@@ -514,14 +470,8 @@ mod tests {
         create_definition(&pool, "company", "Company", "short_text", "none").await.unwrap();
         let member = a_member(&pool).await;
 
-        let changed = write_values(
-            &pool,
-            &member,
-            &write_of(&[("company", "", "Ghost")]),
-            &Writer::staff("u1"),
-        )
-        .await
-        .unwrap();
+        let changed =
+            write_values(&pool, &member, &write_of(&[("company", "", "Ghost")]), &Writer::staff("u1")).await.unwrap();
         assert_eq!(changed.len(), 1);
 
         let values = values_for_member(&pool, &member).await.unwrap();
@@ -537,11 +487,7 @@ mod tests {
         write_values(
             &pool,
             &member,
-            &write_of(&[
-                ("ship", "line1", "1 Test Street"),
-                ("ship", "city", "Dhaka"),
-                ("ship", "country", "bd"),
-            ]),
+            &write_of(&[("ship", "line1", "1 Test Street"), ("ship", "city", "Dhaka"), ("ship", "country", "bd")]),
             &Writer::staff("u1"),
         )
         .await
@@ -583,8 +529,7 @@ mod tests {
         let w = Writer::staff("u1");
 
         write_values(&pool, &member, &write_of(&[("company", "", "Ghost")]), &w).await.unwrap();
-        let again =
-            write_values(&pool, &member, &write_of(&[("company", "", "Ghost")]), &w).await.unwrap();
+        let again = write_values(&pool, &member, &write_of(&[("company", "", "Ghost")]), &w).await.unwrap();
         assert!(again.is_empty());
 
         let events: i64 =
@@ -604,9 +549,7 @@ mod tests {
         let w = Writer::staff("u1");
 
         assert!(write_values(&pool, &member, &write_of(&[("nope", "", "x")]), &w).await.is_err());
-        assert!(write_values(&pool, &member, &write_of(&[("ship", "planet", "x")]), &w)
-            .await
-            .is_err());
+        assert!(write_values(&pool, &member, &write_of(&[("ship", "planet", "x")]), &w).await.is_err());
     }
 
     #[tokio::test]
@@ -615,14 +558,9 @@ mod tests {
         create_definition(&pool, "ship", "Shipping", "address", "none").await.unwrap();
         let member = a_member(&pool).await;
 
-        let err = write_values(
-            &pool,
-            &member,
-            &write_of(&[("ship", "country", "Bangladesh")]),
-            &Writer::staff("u1"),
-        )
-        .await
-        .unwrap_err();
+        let err = write_values(&pool, &member, &write_of(&[("ship", "country", "Bangladesh")]), &Writer::staff("u1"))
+            .await
+            .unwrap_err();
         assert!(err.message().contains("2-letter country code"), "got: {}", err.message());
     }
 
@@ -632,16 +570,13 @@ mod tests {
         create_definition(&pool, "internal", "Internal", "short_text", "none").await.unwrap();
         create_definition(&pool, "shown", "Shown", "short_text", "read").await.unwrap();
         create_definition(&pool, "editable", "Editable", "short_text", "write").await.unwrap();
-        let archived =
-            create_definition(&pool, "old", "Old", "short_text", "write").await.unwrap();
+        let archived = create_definition(&pool, "old", "Old", "short_text", "write").await.unwrap();
         update_definition(&pool, &archived.id, "Old", "write", "archived").await.unwrap();
 
-        let staff: Vec<String> =
-            readable_definitions(&pool, false).await.unwrap().into_iter().map(|f| f.key).collect();
+        let staff: Vec<String> = readable_definitions(&pool, false).await.unwrap().into_iter().map(|f| f.key).collect();
         assert_eq!(staff, ["internal", "shown", "editable", "old"]);
 
-        let member: Vec<String> =
-            readable_definitions(&pool, true).await.unwrap().into_iter().map(|f| f.key).collect();
+        let member: Vec<String> = readable_definitions(&pool, true).await.unwrap().into_iter().map(|f| f.key).collect();
         // `none` is hidden and an archived field is never shown, even at write
         assert_eq!(member, ["shown", "editable"]);
     }
@@ -654,15 +589,13 @@ mod tests {
         create_definition(&pool, "c", "C", "short_text", "none").await.unwrap();
 
         reorder_definition(&pool, &a.id, false).await.unwrap();
-        let keys: Vec<String> =
-            list_definitions(&pool).await.unwrap().into_iter().map(|f| f.key).collect();
+        let keys: Vec<String> = list_definitions(&pool).await.unwrap().into_iter().map(|f| f.key).collect();
         assert_eq!(keys, ["b", "a", "c"]);
 
         // moving the first up is a no-op rather than an error
         let first = list_definitions(&pool).await.unwrap()[0].id.clone();
         reorder_definition(&pool, &first, true).await.unwrap();
-        let keys: Vec<String> =
-            list_definitions(&pool).await.unwrap().into_iter().map(|f| f.key).collect();
+        let keys: Vec<String> = list_definitions(&pool).await.unwrap().into_iter().map(|f| f.key).collect();
         assert_eq!(keys, ["b", "a", "c"]);
     }
 
@@ -671,16 +604,12 @@ mod tests {
         let (pool, _d) = test_pool().await;
         let def = create_definition(&pool, "company", "Company", "short_text", "none").await.unwrap();
         let member = a_member(&pool).await;
-        write_values(&pool, &member, &write_of(&[("company", "", "Ghost")]), &Writer::staff("u1"))
-            .await
-            .unwrap();
+        write_values(&pool, &member, &write_of(&[("company", "", "Ghost")]), &Writer::staff("u1")).await.unwrap();
         assert_eq!(value_count(&pool, "company").await, 1);
 
         delete_definition(&pool, &def.id).await.unwrap();
-        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members_metafield_values")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
+        let left: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM members_metafield_values").fetch_one(&pool).await.unwrap();
         assert_eq!(left, 0);
     }
 

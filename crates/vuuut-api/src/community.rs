@@ -48,7 +48,14 @@ pub async fn visible_groups(state: &AppState, viewer: Option<&str>) -> Vec<Strin
 
 /// Publish a post (`parent` None) or a comment. Returns the post and
 /// whether it is held for moderation.
-pub async fn publish(state: &AppState, author: &repo::Profile, group: Option<&repo::Group>, parent: Option<&repo::Post>, body: &str, image: &str) -> Result<(repo::Post, bool), String> {
+pub async fn publish(
+    state: &AppState,
+    author: &repo::Profile,
+    group: Option<&repo::Group>,
+    parent: Option<&repo::Post>,
+    body: &str,
+    image: &str,
+) -> Result<(repo::Post, bool), String> {
     let s = settings(state);
     if !author.active() {
         return Err("Your account can't post right now. Please contact the site owner.".into());
@@ -77,15 +84,18 @@ pub async fn publish(state: &AppState, author: &repo::Profile, group: Option<&re
         Moderation::All => true,
         Moderation::NewMembers => repo::published_count(&state.db, &author.member_id).await < rules::NEW_MEMBER_POSTS,
     };
-    let post = repo::create_post(&state.db, &repo::NewPost {
-        member_id: &author.member_id,
-        group_id: group.map(|g| g.id.as_str()).or(parent.and_then(|p| p.group_id.as_deref())),
-        parent_id: parent.map(|p| p.id.as_str()),
-        kind: "status",
-        body: &text,
-        image: if parent.is_some() { "" } else { &image },
-        status: if held { "pending" } else { "published" },
-    })
+    let post = repo::create_post(
+        &state.db,
+        &repo::NewPost {
+            member_id: &author.member_id,
+            group_id: group.map(|g| g.id.as_str()).or(parent.and_then(|p| p.group_id.as_deref())),
+            parent_id: parent.map(|p| p.id.as_str()),
+            kind: "status",
+            body: &text,
+            image: if parent.is_some() { "" } else { &image },
+            status: if held { "pending" } else { "published" },
+        },
+    )
     .await
     .map_err(|e| {
         tracing::error!("community: saving a post failed: {}", e.message());
@@ -106,19 +116,38 @@ pub async fn announce(state: &AppState, post: &repo::Post, parent: Option<&repo:
     for h in handles.iter().take(20) {
         if let Some(p) = repo::profile_by_handle(&state.db, h).await {
             if !told.contains(&p.member_id) {
-                repo::notify(&state.db, &p.member_id, Some(&post.member_id), "mention", Some(target), post.group_id.as_deref(), None).await;
+                repo::notify(
+                    &state.db,
+                    &p.member_id,
+                    Some(&post.member_id),
+                    "mention",
+                    Some(target),
+                    post.group_id.as_deref(),
+                    None,
+                )
+                .await;
                 told.push(p.member_id);
             }
         }
     }
     if let Some(p) = parent {
         if !told.contains(&p.member_id) {
-            repo::notify(&state.db, &p.member_id, Some(&post.member_id), "comment", Some(&p.id), p.group_id.as_deref(), None).await;
+            repo::notify(
+                &state.db,
+                &p.member_id,
+                Some(&post.member_id),
+                "comment",
+                Some(&p.id),
+                p.group_id.as_deref(),
+                None,
+            )
+            .await;
             told.push(p.member_id.clone());
         }
         for c in repo::commenter_ids(&state.db, &p.id).await.into_iter().take(50) {
             if !told.contains(&c) {
-                repo::notify(&state.db, &c, Some(&post.member_id), "reply", Some(&p.id), p.group_id.as_deref(), None).await;
+                repo::notify(&state.db, &c, Some(&post.member_id), "reply", Some(&p.id), p.group_id.as_deref(), None)
+                    .await;
                 told.push(c);
             }
         }
@@ -128,7 +157,10 @@ pub async fn announce(state: &AppState, post: &repo::Post, parent: Option<&repo:
 /// Approve a held post: publish it and send its notifications.
 pub async fn approve(state: &AppState, post: &repo::Post) -> Result<(), String> {
     repo::set_post_status(&state.db, &post.id, "published").await.map_err(|_| "That did not work.".to_string())?;
-    let parent = match &post.parent_id { Some(p) => repo::find_post(&state.db, p).await, None => None };
+    let parent = match &post.parent_id {
+        Some(p) => repo::find_post(&state.db, p).await,
+        None => None,
+    };
     announce(state, post, parent.as_ref()).await;
     Ok(())
 }
@@ -163,16 +195,25 @@ pub async fn can_message(state: &AppState, from: &repo::Profile, to: &repo::Prof
 
 /// Write to someone: their existing conversation with `from`, or a new one.
 /// Returns the thread id.
-pub async fn send_message(state: &AppState, from: &repo::Profile, to: &repo::Profile, body: &str) -> Result<String, String> {
+pub async fn send_message(
+    state: &AppState,
+    from: &repo::Profile,
+    to: &repo::Profile,
+    body: &str,
+) -> Result<String, String> {
     can_message(state, from, to).await?;
     let s = settings(state);
     let text = rules::clean_post(body, rules::MAX_MESSAGE, &s.blocked_words)?;
     let thread = match repo::direct_thread(&state.db, &from.member_id, &to.member_id).await {
         Some(t) => {
-            repo::add_message(&state.db, &t, &from.member_id, &text).await.map_err(|_| "Your message could not be sent.".to_string())?;
+            repo::add_message(&state.db, &t, &from.member_id, &text)
+                .await
+                .map_err(|_| "Your message could not be sent.".to_string())?;
             t
         }
-        None => repo::start_thread(&state.db, &from.member_id, std::slice::from_ref(&to.member_id), "", &text).await.map_err(|_| "Your message could not be sent.".to_string())?,
+        None => repo::start_thread(&state.db, &from.member_id, std::slice::from_ref(&to.member_id), "", &text)
+            .await
+            .map_err(|_| "Your message could not be sent.".to_string())?,
     };
     repo::notify(&state.db, &to.member_id, Some(&from.member_id), "message", None, None, Some(&thread)).await;
     Ok(thread)
@@ -190,14 +231,17 @@ pub async fn reply(state: &AppState, from: &repo::Profile, thread: &str, body: &
     if !repo::is_participant(&state.db, thread, &from.member_id).await {
         return Err("That conversation could not be found.".into());
     }
-    let others: Vec<String> = repo::thread_member_ids(&state.db, thread).await.into_iter().filter(|m| m != &from.member_id).collect();
+    let others: Vec<String> =
+        repo::thread_member_ids(&state.db, thread).await.into_iter().filter(|m| m != &from.member_id).collect();
     for o in &others {
         if repo::blocked_between(&state.db, &from.member_id, o).await {
             return Err("You can't write in this conversation any more.".into());
         }
     }
     let text = rules::clean_post(body, rules::MAX_MESSAGE, &s.blocked_words)?;
-    repo::add_message(&state.db, thread, &from.member_id, &text).await.map_err(|_| "Your message could not be sent.".to_string())?;
+    repo::add_message(&state.db, thread, &from.member_id, &text)
+        .await
+        .map_err(|_| "Your message could not be sent.".to_string())?;
     for o in others {
         repo::notify(&state.db, &o, Some(&from.member_id), "message", None, None, Some(thread)).await;
     }
@@ -222,7 +266,8 @@ pub fn email_report(state: &AppState, reporter: &repo::Profile, what: &str, reas
         reason = if reason.is_empty() { String::new() } else { format!("<blockquote>{}</blockquote>", esc(reason)) },
     );
     let text = format!("{} (@{}) reported {what}.\n\n{reason}\n\n{admin}", reporter.display_name, reporter.handle);
-    let msg = vuuut_mail::Message { to: s.notify_email.clone(), subject: format!("Community report: {what}"), html, text };
+    let msg =
+        vuuut_mail::Message { to: s.notify_email.clone(), subject: format!("Community report: {what}"), html, text };
     tokio::spawn(async move {
         if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
             tracing::warn!("community: report email failed: {}", e.message());

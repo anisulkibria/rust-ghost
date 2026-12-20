@@ -24,11 +24,7 @@ pub enum VuuutError {
     /// its ceiling and the current total, which is what lets a client say
     /// "47 of 50 staff users" rather than just refusing.
     #[error("{message}")]
-    HostLimitError {
-        message: String,
-        details: serde_json::Value,
-        help: Option<String>,
-    },
+    HostLimitError { message: String, details: serde_json::Value, help: Option<String> },
     #[error("Incorrect data passed to {name}")]
     IncorrectUsage { name: String, message: String },
     #[error("Theme error: {0}")]
@@ -53,9 +49,7 @@ impl VuuutError {
     /// HTTP status code matching Ghost's error semantics.
     pub fn status_code(&self) -> u16 {
         match self {
-            VuuutError::ValidationError { .. }
-            | VuuutError::IncorrectUsage { .. }
-            | VuuutError::BadRequest(_) => 422,
+            VuuutError::ValidationError { .. } | VuuutError::IncorrectUsage { .. } | VuuutError::BadRequest(_) => 422,
             VuuutError::NotFoundError { .. } => 404,
             VuuutError::UnauthorizedError { .. } => 401,
             VuuutError::NoPermissionError { .. } | VuuutError::HostLimitError { .. } => 403,

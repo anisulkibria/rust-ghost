@@ -5,7 +5,11 @@ use super::*;
 
 const STAFF: &str = "/vuuut/ims/staff/";
 
-pub(crate) async fn ims_staff_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn ims_staff_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -66,30 +70,76 @@ fn staff_form(s: &Settings, p: &repo::Staff, departments: &[repo::Department], a
 <div class="ims-switch-row"><span><b>Show on the website</b><small class="muted">In the {staff_l} directory, with photo, role, qualifications and bio. Email and phone stay private.</small></span>{public}</div></div></div></form>"#,
         quals = input("qualifications", "Qualifications (MSc Physics, PhD…)", &p.qualifications, r#" maxlength="300""#),
         spec = input("specialisation", "Specialisation / research interests", &p.specialisation, r#" maxlength="300""#),
-        dept = select("department", t.department, &departments.iter().map(|d| (d.id.clone(), d.name.clone())).collect::<Vec<_>>(), p.department_id.as_deref().unwrap_or(""), Some("—"), false),
-        kind = select("kind", "Kind", &list_options(rules::STAFF_KINDS), if p.kind.is_empty() { "teaching" } else { &p.kind }, None, true),
+        dept = select(
+            "department",
+            t.department,
+            &departments.iter().map(|d| (d.id.clone(), d.name.clone())).collect::<Vec<_>>(),
+            p.department_id.as_deref().unwrap_or(""),
+            Some("—"),
+            false
+        ),
+        kind = select(
+            "kind",
+            "Kind",
+            &list_options(rules::STAFF_KINDS),
+            if p.kind.is_empty() { "teaching" } else { &p.kind },
+            None,
+            true
+        ),
         joined = input("joined_on", "Joined on", &p.joined_on, r#" type="date""#),
-        status = select("status", "Status", &[("active".into(), "Active".into()), ("left".into(), "Left".into())], if p.status.is_empty() { "active" } else { &p.status }, None, true),
-        sort = input("sort_order", "Order in the directory", &p.sort_order.to_string(), r#" type="number" min="0" max="9999""#),
+        status = select(
+            "status",
+            "Status",
+            &[("active".into(), "Active".into()), ("left".into(), "Left".into())],
+            if p.status.is_empty() { "active" } else { &p.status },
+            None,
+            true
+        ),
+        sort = input(
+            "sort_order",
+            "Order in the directory",
+            &p.sort_order.to_string(),
+            r#" type="number" min="0" max="9999""#
+        ),
         staff_l = esc(&t.staff_plural.to_lowercase()),
         public = switch("public", p.public != 0),
     )
 }
 
-pub(crate) async fn staff_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn staff_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = ims_settings(&state);
-    let p = repo::Staff { kind: "teaching".into(), status: "active".into(), public: 1, joined_on: today(), ..Default::default() };
+    let p = repo::Staff {
+        kind: "teaching".into(),
+        status: "active".into(),
+        public: 1,
+        joined_on: today(),
+        ..Default::default()
+    };
     let here = format!("{STAFF}new/");
     let profile = crate::people::profile_card(&state, "ims", None, &here, q.get("person").map(String::as_str)).await;
-    let body = format!("{}{}{}", crate::tools::tool_head_back("ims", STAFF, Some("ims-staff"), ""), flash_banner(&q), staff_form(&s, &p, &repo::departments(&state.db).await, &here, &profile));
+    let body = format!(
+        "{}{}{}",
+        crate::tools::tool_head_back("ims", STAFF, Some("ims-staff"), ""),
+        flash_banner(&q),
+        staff_form(&s, &p, &repo::departments(&state.db).await, &here, &profile)
+    );
     screen(&actor, &format!("Add {}", s.terms().staff.to_lowercase()), body)
 }
 
-pub(crate) async fn staff_page_one(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn staff_page_one(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -105,18 +155,30 @@ pub(crate) async fn staff_page_one(State(state): State<AppState>, headers: Heade
     let sections = repo::sections(&state.db).await;
     let load: String = periods
         .iter()
-        .map(|x| format!(
-            "<tr><td>{}</td><td>{}–{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
-            rules::day_name(x.day),
-            esc(&x.starts),
-            esc(&x.ends),
-            esc(&x.subject_id.as_deref().and_then(|i| subjects.iter().find(|s| s.id == i)).map(|s| s.name.clone()).unwrap_or_default()),
-            esc(&section_label(&programs, &sections, Some(&x.section_id), None)),
-            esc(&x.room),
-        ))
+        .map(|x| {
+            format!(
+                "<tr><td>{}</td><td>{}–{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                rules::day_name(x.day),
+                esc(&x.starts),
+                esc(&x.ends),
+                esc(&x
+                    .subject_id
+                    .as_deref()
+                    .and_then(|i| subjects.iter().find(|s| s.id == i))
+                    .map(|s| s.name.clone())
+                    .unwrap_or_default()),
+                esc(&section_label(&programs, &sections, Some(&x.section_id), None)),
+                esc(&x.room),
+            )
+        })
         .collect();
-    let teaches: Vec<String> = subjects.iter().filter(|x| x.teacher_id.as_deref() == Some(p.id.as_str())).map(|x| x.name.clone()).collect();
-    let advises: Vec<String> = sections.iter().filter(|x| x.teacher_id.as_deref() == Some(p.id.as_str())).map(|x| section_label(&programs, &sections, Some(&x.id), None)).collect();
+    let teaches: Vec<String> =
+        subjects.iter().filter(|x| x.teacher_id.as_deref() == Some(p.id.as_str())).map(|x| x.name.clone()).collect();
+    let advises: Vec<String> = sections
+        .iter()
+        .filter(|x| x.teacher_id.as_deref() == Some(p.id.as_str()))
+        .map(|x| section_label(&programs, &sections, Some(&x.id), None))
+        .collect();
     let side = format!(
         r#"<div class="section">Teaching</div><div class="card padded"><p style="margin:0 0 6px"><b>{subj_l}:</b> {subj}</p><p style="margin:0"><b>{adv_l}:</b> {adv}</p></div>
 <div class="section">Weekly timetable · {n} periods</div><div class="card ec-table-card">{load}</div>
@@ -126,7 +188,11 @@ pub(crate) async fn staff_page_one(State(state): State<AppState>, headers: Heade
         adv_l = if s.kind == rules::Kind::School { "Class teacher of" } else { "Adviser of" },
         adv = esc(&if advises.is_empty() { "—".to_string() } else { advises.join(", ") }),
         n = periods.len(),
-        load = if load.is_empty() { r#"<p class="muted" style="padding:14px;margin:0">No periods.</p>"#.to_string() } else { format!(r#"<table class="ec-table"><tbody>{load}</tbody></table>"#) },
+        load = if load.is_empty() {
+            r#"<p class="muted" style="padding:14px;margin:0">No periods.</p>"#.to_string()
+        } else {
+            format!(r#"<table class="ec-table"><tbody>{load}</tbody></table>"#)
+        },
         id = esc(&p.id),
         name = esc(&p.name),
         del = svg("delete"),
@@ -172,7 +238,11 @@ fn read_staff(f: &HashMap<String, String>) -> Result<repo::Staff, &'static str> 
     })
 }
 
-pub(crate) async fn staff_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn staff_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -202,7 +272,12 @@ pub(crate) async fn staff_create(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn staff_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn staff_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -220,14 +295,22 @@ pub(crate) async fn staff_save(State(state): State<AppState>, headers: HeaderMap
         Ok(p) => p,
         Err(m) => return flash_to(&back, "error", m),
     };
-    p.slug = if existing.slug.is_empty() { repo::unique_slug(&state.db, "ims_staff", &p.name, Some(&id)).await } else { existing.slug };
+    p.slug = if existing.slug.is_empty() {
+        repo::unique_slug(&state.db, "ims_staff", &p.name, Some(&id)).await
+    } else {
+        existing.slug
+    };
     match repo::save_staff(&state.db, Some(&id), &p).await {
         Ok(_) => flash_to(&back, "ok", "Saved."),
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn ims_staff_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn ims_staff_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -245,10 +328,27 @@ pub(crate) async fn staff_csv(State(state): State<AppState>, headers: HeaderMap)
         return r;
     }
     let departments = repo::departments(&state.db).await;
-    let mut out = String::from("Name,Designation,Department,Kind,Email,Phone,Qualifications,Joined,Status,On website\n");
+    let mut out =
+        String::from("Name,Designation,Department,Kind,Email,Phone,Qualifications,Joined,Status,On website\n");
     for p in repo::staff(&state.db).await {
-        let d = p.department_id.as_deref().and_then(|id| departments.iter().find(|d| d.id == id)).map(|d| d.name.clone()).unwrap_or_default();
-        let cells = [p.name.as_str(), &p.designation, &d, &p.kind, &p.email, &p.phone, &p.qualifications, &p.joined_on, &p.status, if p.public != 0 { "yes" } else { "no" }];
+        let d = p
+            .department_id
+            .as_deref()
+            .and_then(|id| departments.iter().find(|d| d.id == id))
+            .map(|d| d.name.clone())
+            .unwrap_or_default();
+        let cells = [
+            p.name.as_str(),
+            &p.designation,
+            &d,
+            &p.kind,
+            &p.email,
+            &p.phone,
+            &p.qualifications,
+            &p.joined_on,
+            &p.status,
+            if p.public != 0 { "yes" } else { "no" },
+        ];
         out.push_str(&cells.iter().map(|c| csv(c)).collect::<Vec<_>>().join(","));
         out.push('\n');
     }

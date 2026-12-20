@@ -60,16 +60,14 @@ async fn post(
 }
 
 async fn view(db: &vuuut_db::Db, path: &str, viewer: &str, at: &str) {
-    sqlx::query(
-        "INSERT INTO page_views (id, path, viewer, created_at, audience) VALUES (?, ?, ?, ?, 'public')",
-    )
-    .bind(vuuut_core::ids::new_id())
-    .bind(path)
-    .bind(viewer)
-    .bind(at)
-    .execute(db)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO page_views (id, path, viewer, created_at, audience) VALUES (?, ?, ?, ?, 'public')")
+        .bind(vuuut_core::ids::new_id())
+        .bind(path)
+        .bind(viewer)
+        .bind(at)
+        .execute(db)
+        .await
+        .unwrap();
 }
 
 /// Scheduled entries lead, soonest first; drafts follow, most recently edited
@@ -115,9 +113,7 @@ async fn narrowing_to_an_author_returns_only_their_entries() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "x")
-        .await
-        .unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "x").await.unwrap();
     // The seed ships a published welcome post attributed to the owner, which
     // would land in `recent_published` and make these counts about the seed
     // rather than about the narrowing.
@@ -210,18 +206,12 @@ async fn a_hidden_paid_tier_is_not_counted_as_being_for_sale() {
     let seeded = repo::snapshot(&db, EPOCH, EPOCH).await.unwrap();
     assert_eq!(seeded.paid_tiers, 0, "the seeded hidden tier was counted as for sale");
 
-    sqlx::query("UPDATE products SET visibility = 'public' WHERE type = 'paid'")
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE products SET visibility = 'public' WHERE type = 'paid'").execute(&db).await.unwrap();
     let offered = repo::snapshot(&db, EPOCH, EPOCH).await.unwrap();
     assert_eq!(offered.paid_tiers, 1);
 
     // Deactivated is not for sale either, however visible it is.
-    sqlx::query("UPDATE products SET active = 0 WHERE type = 'paid'")
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE products SET active = 0 WHERE type = 'paid'").execute(&db).await.unwrap();
     assert_eq!(repo::snapshot(&db, EPOCH, EPOCH).await.unwrap().paid_tiers, 0);
 }
 

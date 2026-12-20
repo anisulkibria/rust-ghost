@@ -85,14 +85,8 @@ pub struct Actor {
 
 /// Resolve the signed-in user and their role, or redirect to signin.
 pub(crate) async fn require_actor(state: &AppState, headers: &HeaderMap) -> Result<Actor, Response> {
-    let user = current_user(state, headers)
-        .await
-        .ok_or_else(|| unauthenticated(headers))?;
-    let name = repos::users::role_name(&state.db, &user.id)
-        .await
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+    let user = current_user(state, headers).await.ok_or_else(|| unauthenticated(headers))?;
+    let name = repos::users::role_name(&state.db, &user.id).await.ok().flatten().unwrap_or_default();
     Ok(Actor { role: Role::from_name(&name), user })
 }
 
@@ -110,7 +104,9 @@ pub(crate) fn unauthenticated(headers: &HeaderMap) -> Response {
     }
     (
         StatusCode::UNAUTHORIZED,
-        axum::Json(serde_json::json!({"errors":[{"message":"Authentication required","errorType":"NoPermissionError"}]})),
+        axum::Json(
+            serde_json::json!({"errors":[{"message":"Authentication required","errorType":"NoPermissionError"}]}),
+        ),
     )
         .into_response()
 }
@@ -192,7 +188,10 @@ pub(crate) async fn may_edit_post(state: &AppState, actor: &Actor, post_id: &str
         > 0
 }
 
-pub(crate) async fn require_session(state: &AppState, headers: &HeaderMap) -> Result<vuuut_core::models::User, Redirect> {
+pub(crate) async fn require_session(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<vuuut_core::models::User, Redirect> {
     match current_user(state, headers).await {
         Some(u) => Ok(u),
         None => Err(Redirect::to("/vuuut/signin/")),
@@ -226,8 +225,5 @@ pub(crate) async fn current_user(state: &AppState, headers: &HeaderMap) -> Optio
     // working admin session behind. The Admin API's own `current_user` has
     // always filtered on this; the admin UI did not, which made the UI the
     // more permissive of the two doors.
-    repos::users::find_by_id(&state.db, &user_id)
-        .await
-        .ok()?
-        .filter(|user| user.status.as_deref() == Some("active"))
+    repos::users::find_by_id(&state.db, &user_id).await.ok()?.filter(|user| user.status.as_deref() == Some("active"))
 }

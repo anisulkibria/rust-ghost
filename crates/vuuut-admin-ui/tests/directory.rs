@@ -107,8 +107,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Directory test")),
@@ -120,8 +119,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -141,9 +139,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -178,8 +174,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -200,8 +195,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -210,18 +204,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
-
-
 
 struct Site {
     status: StatusCode,
@@ -250,23 +235,46 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option
 }
 
 fn old_t() -> String {
-    (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64 - 10_000).to_string()
+    (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64 - 10_000)
+        .to_string()
 }
 
 async fn listing_id(f: &Fixture, title: &str) -> String {
-    sqlx::query_scalar("SELECT id FROM directory_listings WHERE title = ?").bind(title).fetch_one(&f.state.db).await.unwrap()
+    sqlx::query_scalar("SELECT id FROM directory_listings WHERE title = ?")
+        .bind(title)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]
 async fn the_tool_is_closed_to_strangers_and_settings_to_editors() {
     let f = fixture().await;
-    for uri in ["/directories/", "/directories/listings/", "/directories/categories/", "/directories/settings/", "/directories/export.csv"] {
+    for uri in [
+        "/directories/",
+        "/directories/listings/",
+        "/directories/categories/",
+        "/directories/settings/",
+        "/directories/export.csv",
+    ] {
         let anon = send(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
-        assert_ne!(get(&f.state, uri, &f.author_session().await).await.status, StatusCode::OK, "{uri} opened for an Author");
+        assert_ne!(
+            get(&f.state, uri, &f.author_session().await).await.status,
+            StatusCode::OK,
+            "{uri} opened for an Author"
+        );
     }
     let cookie = f.session().await;
-    let forged = send(&f.state, "POST", "/directories/listings/new/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("title", "x")])).await;
+    let forged = send(
+        &f.state,
+        "POST",
+        "/directories/listings/new/",
+        Some(&cookie),
+        Some("https://elsewhere.example"),
+        Some(&[("title", "x")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
 }
 
@@ -279,23 +287,62 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
     assert_eq!(site(&f.state, "GET", "/directory/", None).await.status, StatusCode::NOT_FOUND);
 
     // A category, then a listing — a draft until published.
-    post(&f.state, "/directories/categories/", &cookie, &[("name", "Food & drink"), ("tint", "amber"), ("description", "Places to eat")]).await;
-    let cat: String = sqlx::query_scalar("SELECT id FROM categories WHERE app = 'directory' AND slug = 'food-drink'").fetch_one(&f.state.db).await.unwrap();
-    let r = post(&f.state, "/directories/listings/new/", &cookie, &[
-        ("kind", "directory"), ("title", "Corner <Café>"), ("category_id", &cat), ("summary", "Good coffee"),
-        ("description", "We roast our own beans.\n\nOpen every day."), ("website", "https://corner.example/"),
-        ("email", "hi@corner.example"), ("phone", "+1 555 010 2030"), ("location", "Springfield"), ("address", "1 Main St"),
-    ]).await;
+    post(
+        &f.state,
+        "/directories/categories/",
+        &cookie,
+        &[("name", "Food & drink"), ("tint", "amber"), ("description", "Places to eat")],
+    )
+    .await;
+    let cat: String = sqlx::query_scalar("SELECT id FROM categories WHERE app = 'directory' AND slug = 'food-drink'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    let r = post(
+        &f.state,
+        "/directories/listings/new/",
+        &cookie,
+        &[
+            ("kind", "directory"),
+            ("title", "Corner <Café>"),
+            ("category_id", &cat),
+            ("summary", "Good coffee"),
+            ("description", "We roast our own beans.\n\nOpen every day."),
+            ("website", "https://corner.example/"),
+            ("email", "hi@corner.example"),
+            ("phone", "+1 555 010 2030"),
+            ("location", "Springfield"),
+            ("address", "1 Main St"),
+        ],
+    )
+    .await;
     assert!(!r.location.contains("error="), "{}", r.location);
     let cafe = listing_id(&f, "Corner <Café>").await;
-    let bad = post(&f.state, "/directories/listings/new/", &cookie, &[("title", "Bad link"), ("website", "javascript:alert(1)")]).await;
+    let bad = post(
+        &f.state,
+        "/directories/listings/new/",
+        &cookie,
+        &[("title", "Bad link"), ("website", "javascript:alert(1)")],
+    )
+    .await;
     assert!(bad.location.contains("error="), "{}", bad.location);
 
-    post(&f.state, "/directories/settings/", &cookie, &[
-        ("directory_enabled", "1"), ("directory_title", "Town guide"), ("directory_submissions", "1"),
-        ("directory_moderate", "1"), ("directory_show_contact", "1"), ("directory_classified_days", "30"),
-        ("directory_per_page", "24"), ("directory_currency", "USD"),
-    ]).await;
+    post(
+        &f.state,
+        "/directories/settings/",
+        &cookie,
+        &[
+            ("directory_enabled", "1"),
+            ("directory_title", "Town guide"),
+            ("directory_submissions", "1"),
+            ("directory_moderate", "1"),
+            ("directory_show_contact", "1"),
+            ("directory_classified_days", "30"),
+            ("directory_per_page", "24"),
+            ("directory_currency", "USD"),
+        ],
+    )
+    .await;
     let index = site(&f.state, "GET", "/directory/", None).await;
     assert_eq!(index.status, StatusCode::OK);
     assert!(!index.body.contains("Corner &lt;Café&gt;"), "a draft is not public");
@@ -312,14 +359,22 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
     assert_eq!(one.status, StatusCode::OK, "{}", one.body);
     assert!(one.body.contains("<p>We roast our own beans.</p><p>Open every day.</p>"), "{}", one.body);
     assert!(one.body.contains(r#""@type":"LocalBusiness""#));
-    let slug: String = sqlx::query_scalar("SELECT slug FROM directory_listings WHERE id = ?").bind(&cafe).fetch_one(&f.state.db).await.unwrap();
+    let slug: String = sqlx::query_scalar("SELECT slug FROM directory_listings WHERE id = ?")
+        .bind(&cafe)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     // The contact link goes to the stored website, and is counted.
     let go = site(&f.state, "GET", &format!("/directory/{}/go/website/", urlencode(&slug)), None).await;
     assert_eq!(go.status, StatusCode::FOUND);
     assert_eq!(go.headers.get("location").unwrap(), "https://corner.example/");
     let go = site(&f.state, "GET", &format!("/directory/{}/go/elsewhere/", urlencode(&slug)), None).await;
     assert_eq!(go.status, StatusCode::NOT_FOUND);
-    let clicks: i64 = sqlx::query_scalar("SELECT contact_clicks FROM directory_listings WHERE id = ?").bind(&cafe).fetch_one(&f.state.db).await.unwrap();
+    let clicks: i64 = sqlx::query_scalar("SELECT contact_clicks FROM directory_listings WHERE id = ?")
+        .bind(&cafe)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(clicks, 1);
 
     // A full listing from the editor: the description written in Koenig,
@@ -329,35 +384,93 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
         vuuut_core::demos::paragraph("Roasted on site every morning."),
         vuuut_core::demos::list(&["Flat white", "Cardamom bun"]),
     ]);
-    let r = post(&f.state, &format!("/directories/listings/{cafe}/"), &cookie, &[
-        ("kind", "directory"), ("title", "Corner <Café>"), ("slug", &slug), ("category_id", &cat), ("summary", "Good coffee"),
-        ("description_lexical", &lexical), ("website", "https://corner.example/"), ("email", "hi@corner.example"),
-        ("phone", "+1 555 010 2030"), ("location", "Springfield"), ("address", "1 Main St"), ("region", "IL"),
-        ("postal_code", "62701"), ("country", "United States"), ("latitude", "39.7817"), ("longitude", "-89.6501"),
-        ("hours_mon", "open"), ("hours_mon_open", "07:00"), ("hours_mon_close", "18:00"), ("hours_sun", "closed"),
-        ("price_level", "2"), ("amenity", "wifi"), ("amenity", "made-up"), ("payment", "cash"),
-        ("image", "https://img.example/front.jpg"), ("image", "https://img.example/inside.jpg"),
-        ("social_instagram", "https://instagram.com/corner"), ("booking_url", "https://book.example/corner"),
-        ("status", "published"),
-    ]).await;
+    let r = post(
+        &f.state,
+        &format!("/directories/listings/{cafe}/"),
+        &cookie,
+        &[
+            ("kind", "directory"),
+            ("title", "Corner <Café>"),
+            ("slug", &slug),
+            ("category_id", &cat),
+            ("summary", "Good coffee"),
+            ("description_lexical", &lexical),
+            ("website", "https://corner.example/"),
+            ("email", "hi@corner.example"),
+            ("phone", "+1 555 010 2030"),
+            ("location", "Springfield"),
+            ("address", "1 Main St"),
+            ("region", "IL"),
+            ("postal_code", "62701"),
+            ("country", "United States"),
+            ("latitude", "39.7817"),
+            ("longitude", "-89.6501"),
+            ("hours_mon", "open"),
+            ("hours_mon_open", "07:00"),
+            ("hours_mon_close", "18:00"),
+            ("hours_sun", "closed"),
+            ("price_level", "2"),
+            ("amenity", "wifi"),
+            ("amenity", "made-up"),
+            ("payment", "cash"),
+            ("image", "https://img.example/front.jpg"),
+            ("image", "https://img.example/inside.jpg"),
+            ("social_instagram", "https://instagram.com/corner"),
+            ("booking_url", "https://book.example/corner"),
+            ("status", "published"),
+        ],
+    )
+    .await;
     assert!(!r.location.contains("error="), "{}", r.location);
     let stored = vuuut_db::repos::directory::find(&f.state.db, &cafe).await.unwrap().unwrap();
     assert_eq!(stored.status, "published");
-    assert_eq!((stored.image.as_str(), stored.gallery.as_str()), ("https://img.example/front.jpg", "https://img.example/inside.jpg"));
+    assert_eq!(
+        (stored.image.as_str(), stored.gallery.as_str()),
+        ("https://img.example/front.jpg", "https://img.example/inside.jpg")
+    );
     assert_eq!(stored.amenities, "wifi", "only choices on the list are kept");
     assert!(stored.description.contains("Roasted on site"), "plain text kept for search and cards");
     let one = site(&f.state, "GET", &format!("/directory/{}/", urlencode(&slug)), None).await;
-    for needle in ["Roasted on site every morning.", "Cardamom bun", "7 am – 6 pm", "Closed", "Free Wi-Fi", "Cash", "$$",
-        "https://img.example/inside.jpg", "https://instagram.com/corner", "https://book.example/corner",
-        "1 Main St, Springfield, IL 62701, United States", "openingHoursSpecification", r#""priceRange":"$$""#, "GeoCoordinates"] {
+    for needle in [
+        "Roasted on site every morning.",
+        "Cardamom bun",
+        "7 am – 6 pm",
+        "Closed",
+        "Free Wi-Fi",
+        "Cash",
+        "$$",
+        "https://img.example/inside.jpg",
+        "https://instagram.com/corner",
+        "https://book.example/corner",
+        "1 Main St, Springfield, IL 62701, United States",
+        "openingHoursSpecification",
+        r#""priceRange":"$$""#,
+        "GeoCoordinates",
+    ] {
         assert!(one.body.contains(needle), "{needle} missing: {}", one.body);
     }
     assert!(site(&f.state, "GET", "/directory/?q=roasted", None).await.body.contains("Corner &lt;Café&gt;"));
     assert!(site(&f.state, "GET", "/directory/?price=2", None).await.body.contains("Corner &lt;Café&gt;"));
     assert!(!site(&f.state, "GET", "/directory/?price=4", None).await.body.contains("Corner &lt;Café&gt;"));
-    assert!(site(&f.state, "GET", "/directory/?what=food-drink&where=springfield", None).await.body.contains("Corner &lt;Café&gt;"));
+    assert!(site(&f.state, "GET", "/directory/?what=food-drink&where=springfield", None)
+        .await
+        .body
+        .contains("Corner &lt;Café&gt;"));
     // Saving without a status field leaves it live.
-    post(&f.state, &format!("/directories/listings/{cafe}/"), &cookie, &[("kind", "directory"), ("title", "Corner <Café>"), ("slug", &slug), ("category_id", &cat), ("summary", "Good coffee"), ("website", "https://corner.example/")]).await;
+    post(
+        &f.state,
+        &format!("/directories/listings/{cafe}/"),
+        &cookie,
+        &[
+            ("kind", "directory"),
+            ("title", "Corner <Café>"),
+            ("slug", &slug),
+            ("category_id", &cat),
+            ("summary", "Good coffee"),
+            ("website", "https://corner.example/"),
+        ],
+    )
+    .await;
     assert_eq!(vuuut_db::repos::directory::find(&f.state.db, &cafe).await.unwrap().unwrap().status, "published");
     // The editor opens it in Koenig with every field filled in.
     let editor = get(&f.state, &format!("/directories/listings/{cafe}/"), &cookie).await.body;
@@ -370,18 +483,27 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
 
     // A visitor's classified: the defences first.
     let form = [
-        ("kind", "classified"), ("title", "Red bicycle"), ("category_id", cat.as_str()), ("price_type", "fixed"), ("price", "120"),
-        ("description", "A red bicycle, barely ridden, with a basket."), ("submitter_email", "rider@example.test"),
+        ("kind", "classified"),
+        ("title", "Red bicycle"),
+        ("category_id", cat.as_str()),
+        ("price_type", "fixed"),
+        ("price", "120"),
+        ("description", "A red bicycle, barely ridden, with a basket."),
+        ("submitter_email", "rider@example.test"),
     ];
     let mut honeypot = form.to_vec();
     honeypot.extend([("website_url", "http://spam"), ("t", "1")]);
     site(&f.state, "POST", "/directory/submit/", Some(&honeypot)).await;
     let t = old_t();
     let mut fast = form.to_vec();
-    let now_t = (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64).to_string();
+    let now_t =
+        (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64).to_string();
     fast.push(("t", &now_t));
     site(&f.state, "POST", "/directory/submit/", Some(&fast)).await;
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM directory_listings WHERE title = 'Red bicycle'").fetch_one(&f.state.db).await.unwrap();
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM directory_listings WHERE title = 'Red bicycle'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(count, 0, "a bot and a too-fast form store nothing");
 
     let mut real = form.to_vec();
@@ -397,11 +519,19 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
     post(&f.state, &format!("/directories/listings/{bike}/status/"), &cookie, &[("action", "publish")]).await;
     let index = site(&f.state, "GET", "/directory/", None).await;
     assert!(index.body.contains("Red bicycle") && index.body.contains("$120"), "{}", index.body);
-    let expires: Option<String> = sqlx::query_scalar("SELECT expires_at FROM directory_listings WHERE id = ?").bind(&bike).fetch_one(&f.state.db).await.unwrap();
+    let expires: Option<String> = sqlx::query_scalar("SELECT expires_at FROM directory_listings WHERE id = ?")
+        .bind(&bike)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert!(expires.is_some(), "a published classified has an end date");
 
     // Expired, it leaves the site; renewed, it comes back.
-    sqlx::query("UPDATE directory_listings SET expires_at = '2000-01-01 00:00:00' WHERE id = ?").bind(&bike).execute(&f.state.db).await.unwrap();
+    sqlx::query("UPDATE directory_listings SET expires_at = '2000-01-01 00:00:00' WHERE id = ?")
+        .bind(&bike)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
     vuuut_db::content::touch();
     assert!(!site(&f.state, "GET", "/directory/", None).await.body.contains("Red bicycle"));
     post(&f.state, &format!("/directories/listings/{bike}/status/"), &cookie, &[("action", "renew")]).await;
@@ -420,12 +550,18 @@ fn urlencode(s: &str) -> String {
 async fn directory_addresses_move_public_routes_and_keep_default_links() {
     let f = fixture().await;
     let cookie = f.session().await;
-    let saved = post(&f.state, "/directories/settings/", &cookie, &[
-        ("directory_enabled", "1"),
-        ("directory_submissions", "1"),
-        ("directory_base_path", "/Town Guide/"),
-        ("directory_listing_path", "places"),
-    ]).await;
+    let saved = post(
+        &f.state,
+        "/directories/settings/",
+        &cookie,
+        &[
+            ("directory_enabled", "1"),
+            ("directory_submissions", "1"),
+            ("directory_base_path", "/Town Guide/"),
+            ("directory_listing_path", "places"),
+        ],
+    )
+    .await;
     assert!(saved.location.contains("ok="), "{}", saved.location);
 
     post(&f.state, "/directories/categories/", &cookie, &[("name", "Food")]).await;
@@ -433,11 +569,13 @@ async fn directory_addresses_move_public_routes_and_keep_default_links() {
         .fetch_one(&f.state.db)
         .await
         .unwrap();
-    let saved = post(&f.state, "/directories/listings/new/", &cookie, &[
-        ("title", "Corner Cafe"),
-        ("category_id", &food),
-        ("website", "https://corner.example/"),
-    ]).await;
+    let saved = post(
+        &f.state,
+        "/directories/listings/new/",
+        &cookie,
+        &[("title", "Corner Cafe"), ("category_id", &food), ("website", "https://corner.example/")],
+    )
+    .await;
     assert!(saved.location.contains("ok="), "{}", saved.location);
     let cafe = listing_id(&f, "Corner Cafe").await;
     post(&f.state, &format!("/directories/listings/{cafe}/status/"), &cookie, &[("action", "publish")]).await;
@@ -477,26 +615,30 @@ async fn directory_addresses_move_public_routes_and_keep_default_links() {
         assert_eq!(redirect.headers["location"], new);
     }
 
-    let invalid = post(&f.state, "/directories/settings/", &cookie, &[
-        ("directory_base_path", "town-guide"),
-        ("directory_listing_path", "town-guide/category"),
-    ]).await;
+    let invalid = post(
+        &f.state,
+        "/directories/settings/",
+        &cookie,
+        &[("directory_base_path", "town-guide"), ("directory_listing_path", "town-guide/category")],
+    )
+    .await;
     assert!(invalid.location.contains("error="));
-    let conflict = post(&f.state, "/ecom/settings/", &cookie, &[
-        ("ecom_base_path", "places"),
-        ("ecom_product_style", "under"),
-    ]).await;
+    let conflict =
+        post(&f.state, "/ecom/settings/", &cookie, &[("ecom_base_path", "places"), ("ecom_product_style", "under")])
+            .await;
     assert!(conflict.location.contains("error="));
     assert_eq!(f.state.settings.get_str("directory_listing_path").as_deref(), Some("places"));
 
-    for (prefix, listing_url) in [
-        ("town-guide/listings", "/town-guide/listings/corner-cafe/"),
-        ("", "/town-guide/corner-cafe/"),
-    ] {
-        let saved = post(&f.state, "/directories/settings/", &cookie, &[
-            ("directory_enabled", "1"),
-            ("directory_listing_path", prefix),
-        ]).await;
+    for (prefix, listing_url) in
+        [("town-guide/listings", "/town-guide/listings/corner-cafe/"), ("", "/town-guide/corner-cafe/")]
+    {
+        let saved = post(
+            &f.state,
+            "/directories/settings/",
+            &cookie,
+            &[("directory_enabled", "1"), ("directory_listing_path", prefix)],
+        )
+        .await;
         assert!(saved.location.contains("ok="), "{}", saved.location);
         let index = site(&f.state, "GET", "/town-guide/", None).await;
         assert!(index.body.contains(&format!(r#"href="{listing_url}""#)));

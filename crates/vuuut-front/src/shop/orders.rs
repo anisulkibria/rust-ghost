@@ -16,7 +16,11 @@ pub(crate) async fn continue_hosted_payment(state: &AppState, order: &repo::Orde
     }
 }
 
-pub(crate) async fn order_pay(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>) -> Response {
+pub(crate) async fn order_pay(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+) -> Response {
     if !same_origin(&state, &headers) {
         return StatusCode::FORBIDDEN.into_response();
     }
@@ -32,7 +36,12 @@ pub(crate) async fn order_pay(State(state): State<AppState>, headers: HeaderMap,
     continue_hosted_payment(&state, &order).await
 }
 
-pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn order_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("/shop/orders/{token}/");
     if !rules::is_order_token(&token) {
@@ -44,7 +53,11 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
     let items = repo::order_items(&state.db, &o.id).await;
     let m = |c: i64| esc(&rules::format_money(c, &o.currency));
     let step = |on: bool, label: &str, when: Option<&str>| {
-        format!(r#"<li class="{c}"><b>{label}</b>{w}</li>"#, c = if on { "on" } else { "" }, w = when.map(|w| format!("<small>{}</small>", esc(w.get(..10).unwrap_or(w)))).unwrap_or_default())
+        format!(
+            r#"<li class="{c}"><b>{label}</b>{w}</li>"#,
+            c = if on { "on" } else { "" },
+            w = when.map(|w| format!("<small>{}</small>", esc(w.get(..10).unwrap_or(w)))).unwrap_or_default()
+        )
     };
     let status = if o.is_cancelled() {
         r#"<p class="vs-notice vs-notice-err">This order was cancelled.</p>"#.to_string()
@@ -76,12 +89,21 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
             _ => String::new(),
         }
     };
-    let tracking = if o.fulfillment_status == "fulfilled" && (!o.tracking_number.is_empty() || !o.tracking_url.is_empty()) {
+    let tracking = if o.fulfillment_status == "fulfilled"
+        && (!o.tracking_number.is_empty() || !o.tracking_url.is_empty())
+    {
         format!(
             r#"<div class="vs-notice"><p><b>On its way</b> — {c} {n}</p>{l}</div>"#,
             c = esc(&o.tracking_company),
             n = esc(&o.tracking_number),
-            l = if o.tracking_url.is_empty() { String::new() } else { format!(r#"<p><a class="vs-btn" href="{}" rel="noopener nofollow" target="_blank">Track package</a></p>"#, esc(&o.tracking_url)) }
+            l = if o.tracking_url.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<p><a class="vs-btn" href="{}" rel="noopener nofollow" target="_blank">Track package</a></p>"#,
+                    esc(&o.tracking_url)
+                )
+            }
         )
     } else {
         String::new()
@@ -102,8 +124,13 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         .collect();
     let addr = o.address();
     let downloads = order_downloads(&state, &headers, &o, q.get("sent").is_some()).await;
-    let invoice = if vuuut_api::ecom_pdf::doc_settings(&state).customer && vuuut_core::ecom_docs::buyer_may_download(&o.status, &o.financial_status) {
-        format!(r#"<p class="vs-note"><a href="{}" target="_blank" rel="noopener">Download invoice (PDF)</a></p>"#, link(&format!("/shop/orders/{token}/invoice.pdf")))
+    let invoice = if vuuut_api::ecom_pdf::doc_settings(&state).customer
+        && vuuut_core::ecom_docs::buyer_may_download(&o.status, &o.financial_status)
+    {
+        format!(
+            r#"<p class="vs-note"><a href="{}" target="_blank" rel="noopener">Download invoice (PDF)</a></p>"#,
+            link(&format!("/shop/orders/{token}/invoice.pdf"))
+        )
     } else {
         String::new()
     };
@@ -119,12 +146,31 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         headline = if q.contains_key("placed") { "Thank you!" } else { "Your order" },
         sub = esc(&format!("A confirmation goes to {}.", o.email)),
         subt = m(o.subtotal_cents),
-        disc = if o.discount_cents > 0 { format!("<dt>Discount {}</dt><dd>−{}</dd>", esc(&o.discount_code), m(o.discount_cents)) } else { String::new() },
+        disc = if o.discount_cents > 0 {
+            format!("<dt>Discount {}</dt><dd>−{}</dd>", esc(&o.discount_code), m(o.discount_cents))
+        } else {
+            String::new()
+        },
         ship = if o.shipping_cents == 0 { "Free".to_string() } else { m(o.shipping_cents) },
-        tax = if o.tax_cents > 0 { format!("<dt>{}</dt><dd>{}</dd>", if o.tax_included != 0 { "Includes tax" } else { "Tax" }, m(o.tax_cents)) } else { String::new() },
-        refund = if o.refunded_cents > 0 { format!("<dt>Refunded</dt><dd>−{}</dd>", m(o.refunded_cents)) } else { String::new() },
+        tax = if o.tax_cents > 0 {
+            format!("<dt>{}</dt><dd>{}</dd>", if o.tax_included != 0 { "Includes tax" } else { "Tax" }, m(o.tax_cents))
+        } else {
+            String::new()
+        },
+        refund = if o.refunded_cents > 0 {
+            format!("<dt>Refunded</dt><dd>−{}</dd>", m(o.refunded_cents))
+        } else {
+            String::new()
+        },
         total = m(o.total_cents),
-        addr_html = if addr.is_empty() { String::new() } else { format!(r#"<h3>Shipping to</h3><p class="vs-addr">{}</p>"#, addr.lines().iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br>")) },
+        addr_html = if addr.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<h3>Shipping to</h3><p class="vs-addr">{}</p>"#,
+                addr.lines().iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br>")
+            )
+        },
         pay = esc(rules::payment_label(&o.payment_method)),
         home = link(BASE),
     );
@@ -135,7 +181,11 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
 
 /// The buyer's invoice as a PDF: reachable with the order's secret token,
 /// when the store lets buyers download invoices and the order is paid.
-pub(crate) async fn order_invoice(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>) -> Response {
+pub(crate) async fn order_invoice(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+) -> Response {
     let path = format!("/shop/orders/{token}/invoice.pdf");
     if !rules::is_order_token(&token) {
         return not_found(&state, &path, headers).await;
@@ -166,7 +216,11 @@ pub(crate) async fn policy(State(state): State<AppState>, headers: HeaderMap, Pa
     if !s.enabled || text.is_empty() {
         return not_found(&state, &path, headers).await;
     }
-    let body = format!(r#"<header class="vs-hero"><div><h1>{}</h1></div></header><div class="vs-desc">{}</div>"#, esc(title), rules::paragraphs(&text));
+    let body = format!(
+        r#"<header class="vs-hero"><div><h1>{}</h1></div></header><div class="vs-desc">{}</div>"#,
+        esc(title),
+        rules::paragraphs(&text)
+    );
     page(&state, &headers, &path, title, "", body, None).await
 }
 
@@ -175,12 +229,18 @@ pub(crate) async fn policy(State(state): State<AppState>, headers: HeaderMap, Pa
 // ---------------------------------------------------------------------------
 
 /// Sign-in links one address can be sent per hour, and per connection.
-pub(crate) const LINK_PER_EMAIL: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 4, min_wait: 600_000, max_wait: 3_600_000, lifetime: 3600 };
-pub(crate) const LINK_PER_IP: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 10, min_wait: 600_000, max_wait: 3_600_000, lifetime: 3600 };
+pub(crate) const LINK_PER_EMAIL: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 4, min_wait: 600_000, max_wait: 3_600_000, lifetime: 3600 };
+pub(crate) const LINK_PER_IP: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 10, min_wait: 600_000, max_wait: 3_600_000, lifetime: 3600 };
 
 /// One grant's files as rows: a Download button each, or why not.
 pub(crate) fn grant_rows(g: &repo::Grant, files: &[repo::EcomFile], unlocked: bool, now: &str) -> String {
-    let allowed = if unlocked { rules::download_allowed(g.download_count, g.download_limit, g.expires_at.as_deref(), g.revoked != 0, now) } else { Err("Waiting for payment.") };
+    let allowed = if unlocked {
+        rules::download_allowed(g.download_count, g.download_limit, g.expires_at.as_deref(), g.revoked != 0, now)
+    } else {
+        Err("Waiting for payment.")
+    };
     let meta = {
         let mut m = Vec::new();
         if g.download_limit > 0 {
@@ -209,7 +269,11 @@ pub(crate) fn grant_rows(g: &repo::Grant, files: &[repo::EcomFile], unlocked: bo
         r#"<section class="vs-dl"><header><h3>{t}</h3>{meta}</header>{rows}</section>"#,
         t = esc(&g.title),
         meta = if meta.is_empty() { String::new() } else { format!(r#"<p class="vs-note">{}</p>"#, esc(&meta)) },
-        rows = if files.is_empty() { r#"<p class="vs-note">The files for this product are being updated. Check back soon.</p>"#.to_string() } else { rows },
+        rows = if files.is_empty() {
+            r#"<p class="vs-note">The files for this product are being updated. Check back soon.</p>"#.to_string()
+        } else {
+            rows
+        },
     )
 }
 
@@ -233,7 +297,10 @@ pub(crate) async fn order_downloads(state: &AppState, headers: &HeaderMap, o: &r
         let now = vuuut_core::dates::now_db();
         return format!(
             r#"<div class="vs-downloads"><h2>Your downloads</h2>{}<p class="vs-note">Always available in <a href="{}">My products</a>.</p></div>"#,
-            grants.iter().map(|g| grant_rows(g, files.get(&g.product_id).map(Vec::as_slice).unwrap_or(&[]), true, &now)).collect::<String>(),
+            grants
+                .iter()
+                .map(|g| grant_rows(g, files.get(&g.product_id).map(Vec::as_slice).unwrap_or(&[]), true, &now))
+                .collect::<String>(),
             link("/shop/dashboard/#downloads"),
         );
     }
@@ -297,13 +364,20 @@ pub(crate) fn dashboard_error(code: &str) -> &'static str {
 /// this member has bought — a summary, a Downloads section with the files
 /// (each link served only to them, see [`download_file`]) and every order,
 /// shipped or digital, with its state and a link to its page.
-pub(crate) async fn dashboard(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn dashboard(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = "/shop/dashboard/";
     if !s.enabled {
         return not_found(&state, path, headers).await;
     }
-    let error = q.get("error").map(|e| format!(r#"<div class="vs-notice vs-notice-err"><p>{}</p></div>"#, esc(dashboard_error(e)))).unwrap_or_default();
+    let error = q
+        .get("error")
+        .map(|e| format!(r#"<div class="vs-notice vs-notice-err"><p>{}</p></div>"#, esc(dashboard_error(e))))
+        .unwrap_or_default();
     let body = match vuuut_api::members::current_member(&state, &headers).await {
         None => format!(
             r##"<div class="vs-signin-wrap"><div class="vs-signin">
@@ -323,9 +397,14 @@ pub(crate) async fn dashboard(State(state): State<AppState>, headers: HeaderMap,
             action = link("/shop/downloads/signin/"),
         ),
         Some(m) => {
-            let (orders, _) = repo::browse_orders(&state.db, &repo::OrderBrowse { email: Some(&m.email), view: "all", limit: 200, ..Default::default() }).await;
+            let (orders, _) = repo::browse_orders(
+                &state.db,
+                &repo::OrderBrowse { email: Some(&m.email), view: "all", limit: 200, ..Default::default() },
+            )
+            .await;
             let grants = repo::grants_for_email(&state.db, &m.email).await;
-            let files = repo::files_for(&state.db, &grants.iter().map(|g| g.product_id.clone()).collect::<Vec<_>>()).await;
+            let files =
+                repo::files_for(&state.db, &grants.iter().map(|g| g.product_id.clone()).collect::<Vec<_>>()).await;
             let by_id: HashMap<&str, &repo::Order> = orders.iter().map(|o| (o.id.as_str(), o)).collect();
             let now = vuuut_core::dates::now_db();
             let live: Vec<&repo::Order> = orders.iter().filter(|o| !o.is_cancelled()).collect();
@@ -336,10 +415,18 @@ pub(crate) async fn dashboard(State(state): State<AppState>, headers: HeaderMap,
             let spent = if spending.is_empty() {
                 rules::format_money(0, &s.currency)
             } else {
-                spending.iter().map(|(currency, amount)| {
-                    let formatted = rules::format_money(*amount, currency);
-                    if spending.len() == 1 || rules::symbol(currency).is_empty() { formatted } else { format!("{formatted} {currency}") }
-                }).collect::<Vec<_>>().join(" · ")
+                spending
+                    .iter()
+                    .map(|(currency, amount)| {
+                        let formatted = rules::format_money(*amount, currency);
+                        if spending.len() == 1 || rules::symbol(currency).is_empty() {
+                            formatted
+                        } else {
+                            format!("{formatted} {currency}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" · ")
             };
             let file_count: usize = grants
                 .iter()
@@ -354,7 +441,12 @@ pub(crate) async fn dashboard(State(state): State<AppState>, headers: HeaderMap,
                 .map(|(g, o)| {
                     format!(
                         r#"{}<p class="vs-note vs-dl-order">From <a href="{}">order #{}</a> · {}</p>"#,
-                        grant_rows(g, files.get(&g.product_id).map(Vec::as_slice).unwrap_or(&[]), rules::order_unlocks_downloads(&o.status, &o.financial_status), &now),
+                        grant_rows(
+                            g,
+                            files.get(&g.product_id).map(Vec::as_slice).unwrap_or(&[]),
+                            rules::order_unlocks_downloads(&o.status, &o.financial_status),
+                            &now
+                        ),
                         link(&format!("/shop/orders/{}/", o.token)),
                         o.number,
                         esc(o.created_at.get(..10).unwrap_or(&o.created_at)),
@@ -375,7 +467,11 @@ pub(crate) async fn dashboard(State(state): State<AppState>, headers: HeaderMap,
                         pl = rules::financial_label(&o.financial_status),
                         f = if o.fulfillment_status == "fulfilled" { " vs-chip-ok" } else { "" },
                         fl = if items.iter().all(|i| i.requires_shipping == 0) {
-                            if rules::order_unlocks_downloads(&o.status, &o.financial_status) { "Delivered" } else { "Awaiting payment" }
+                            if rules::order_unlocks_downloads(&o.status, &o.financial_status) {
+                                "Delivered"
+                            } else {
+                                "Awaiting payment"
+                            }
                         } else if o.fulfillment_status == "fulfilled" {
                             "Shipped"
                         } else {
@@ -397,7 +493,10 @@ pub(crate) async fn dashboard(State(state): State<AppState>, headers: HeaderMap,
                     })
                     .collect();
                 let track = if !o.tracking_url.is_empty() {
-                    format!(r#"<a href="{}" rel="noopener nofollow" target="_blank">Track package</a>"#, esc(&o.tracking_url))
+                    format!(
+                        r#"<a href="{}" rel="noopener nofollow" target="_blank">Track package</a>"#,
+                        esc(&o.tracking_url)
+                    )
                 } else {
                     String::new()
                 };
@@ -433,7 +532,10 @@ pub(crate) async fn dashboard(State(state): State<AppState>, headers: HeaderMap,
                     format!(r#"<div class="vs-downloads">{downloads}</div>"#)
                 },
                 orders_html = if order_cards.is_empty() {
-                    format!(r#"<div class="vs-empty-cart"><p>No orders yet.</p><a class="vs-btn" href="{}">Browse the store</a></div>"#, link(BASE))
+                    format!(
+                        r#"<div class="vs-empty-cart"><p>No orders yet.</p><a class="vs-btn" href="{}">Browse the store</a></div>"#,
+                        link(BASE)
+                    )
                 } else {
                     format!(r#"<div class="vs-ocards">{order_cards}</div>"#)
                 },
@@ -480,9 +582,16 @@ pub(crate) async fn downloads_signin(
         return done;
     }
     let has_grants = !repo::grants_for_email(&state.db, &email).await.is_empty();
-    let is_member: bool = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM members WHERE lower(email) = ?").bind(&email).fetch_one(&state.db).await.unwrap_or(0) > 0;
+    let is_member: bool = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM members WHERE lower(email) = ?")
+        .bind(&email)
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0)
+        > 0;
     if has_grants || is_member {
-        if let Some(link) = vuuut_api::members::magic_link_for(&state, &email, "signin", &public("/shop/dashboard/")).await {
+        if let Some(link) =
+            vuuut_api::members::magic_link_for(&state, &email, "signin", &public("/shop/dashboard/")).await
+        {
             let (bg, to) = (state.clone(), email.clone());
             tokio::spawn(async move {
                 if let Err(e) = vuuut_api::members::send_signin_email(&bg, &to, &link).await {
@@ -514,15 +623,28 @@ pub(crate) async fn download_file(
         // Not signed in: to the page that offers a sign-in link.
         return Redirect::to(&link("/shop/dashboard/")).into_response();
     };
-    let Some(g) = repo::find_grant(&state.db, &grant_id).await.filter(|g| g.email.eq_ignore_ascii_case(&member.email)) else {
+    let Some(g) = repo::find_grant(&state.db, &grant_id).await.filter(|g| g.email.eq_ignore_ascii_case(&member.email))
+    else {
         return fail("missing");
     };
     let Some(o) = repo::find_order(&state.db, &g.order_id).await else { return fail("missing") };
     if !rules::order_unlocks_downloads(&o.status, &o.financial_status) {
         return fail("unpaid");
     }
-    if let Err(why) = rules::download_allowed(g.download_count, g.download_limit, g.expires_at.as_deref(), g.revoked != 0, &vuuut_core::dates::now_db()) {
-        return fail(if why.contains("expired") { "expired" } else if why.contains("used all") { "limit" } else { "revoked" });
+    if let Err(why) = rules::download_allowed(
+        g.download_count,
+        g.download_limit,
+        g.expires_at.as_deref(),
+        g.revoked != 0,
+        &vuuut_core::dates::now_db(),
+    ) {
+        return fail(if why.contains("expired") {
+            "expired"
+        } else if why.contains("used all") {
+            "limit"
+        } else {
+            "revoked"
+        });
     }
     let Some(f) = repo::find_file(&state.db, &file_id).await.filter(|f| f.product_id == g.product_id) else {
         return fail("missing");

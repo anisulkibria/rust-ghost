@@ -267,10 +267,7 @@ impl Health {
     /// that cannot take money are all the site not doing what it was told. A
     /// lockout and a middling score are not.
     pub fn is_fault(self) -> bool {
-        matches!(
-            self,
-            Health::SecurityCritical { .. } | Health::Newsletters(_) | Health::Memberships(_)
-        )
+        matches!(self, Health::SecurityCritical { .. } | Health::Newsletters(_) | Health::Memberships(_))
     }
 }
 
@@ -387,12 +384,8 @@ mod tests {
     /// against it.
     #[test]
     fn a_broken_scheduler_outranks_a_hundred_unread_responses() {
-        let order = pending(&Queues {
-            new_responses: 100,
-            reported_comments: 50,
-            failed_emails: 1,
-            overdue_scheduled: 1,
-        });
+        let order =
+            pending(&Queues { new_responses: 100, reported_comments: 50, failed_emails: 1, overdue_scheduled: 1 });
         assert_eq!(
             order,
             vec![
@@ -461,8 +454,7 @@ mod tests {
         let selling = Site { sells_memberships: true, ..Site::default() };
         assert!(setup(&selling).contains(&Setup::ConnectStripe));
 
-        let selling_and_connected =
-            Site { sells_memberships: true, stripe_connected: true, ..Site::default() };
+        let selling_and_connected = Site { sells_memberships: true, stripe_connected: true, ..Site::default() };
         assert!(!setup(&selling_and_connected).contains(&Setup::ConnectStripe));
     }
 
@@ -472,13 +464,7 @@ mod tests {
         let steps = setup(&Site { sells_memberships: true, ..Site::default() });
         assert_eq!(
             steps,
-            vec![
-                Setup::FirstPost,
-                Setup::Describe,
-                Setup::Icon,
-                Setup::ConnectStripe,
-                Setup::TurnOnAnalytics,
-            ]
+            vec![Setup::FirstPost, Setup::Describe, Setup::Icon, Setup::ConnectStripe, Setup::TurnOnAnalytics,]
         );
     }
 
@@ -535,22 +521,15 @@ mod tests {
             membership_blocking: 1,
             newsletter_blocking: 0,
         });
-        assert_eq!(
-            order,
-            vec![Health::Memberships(1), Health::SecurityPosture { score: 80, warnings: 2 }]
-        );
+        assert_eq!(order, vec![Health::Memberships(1), Health::SecurityPosture { score: 80, warnings: 2 }]);
     }
 
     /// "Good enough" is the security report's own band, so the two screens
     /// cannot disagree about whether a score is worth mentioning.
     #[test]
     fn the_posture_row_appears_exactly_below_the_strong_band() {
-        let at = |score| {
-            health(&Audits {
-                security: Some(Security { score, ..Security::default() }),
-                ..Audits::default()
-            })
-        };
+        let at =
+            |score| health(&Audits { security: Some(Security { score, ..Security::default() }), ..Audits::default() });
         assert!(at(90).is_empty());
         assert!(at(100).is_empty());
         assert_eq!(at(89), vec![Health::SecurityPosture { score: 89, warnings: 0 }]);
@@ -596,9 +575,8 @@ mod tests {
     /// The greeting follows the site's clock, not the server's.
     #[test]
     fn the_hour_is_read_in_the_sites_own_zone() {
-        let noon_utc = chrono::DateTime::parse_from_rfc3339("2026-11-15T12:00:00Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let noon_utc =
+            chrono::DateTime::parse_from_rfc3339("2026-11-15T12:00:00Z").unwrap().with_timezone(&chrono::Utc);
         assert_eq!(hour_in_zone(noon_utc, "Etc/UTC"), 12);
         // Dhaka is UTC+6, so the same instant is early evening there.
         assert_eq!(hour_in_zone(noon_utc, "Asia/Dhaka"), 18);
@@ -611,9 +589,7 @@ mod tests {
     /// year — and the zone can carry it over into the next day.
     #[test]
     fn today_is_the_sites_day_not_the_servers() {
-        let late = chrono::DateTime::parse_from_rfc3339("2026-11-15T20:00:00Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let late = chrono::DateTime::parse_from_rfc3339("2026-11-15T20:00:00Z").unwrap().with_timezone(&chrono::Utc);
         assert_eq!(today_in_zone(late, "Etc/UTC"), "Sunday 15 November");
         // 20:00 UTC is already 02:00 the next day in Dhaka.
         assert_eq!(today_in_zone(late, "Asia/Dhaka"), "Monday 16 November");

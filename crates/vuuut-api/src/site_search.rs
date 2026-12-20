@@ -31,12 +31,12 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::site_search::{self as rules, Doc, Engine, Kind, Settings};
-use vuuut_db::repos;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, RwLock};
 use std::time::{Duration, Instant};
+use vuuut_core::site_search::{self as rules, Doc, Engine, Kind, Settings};
+use vuuut_db::repos;
 
 pub static JS: &str = include_str!("../assets/search.js");
 pub static CSS: &str = include_str!("../assets/search.css");
@@ -61,8 +61,16 @@ pub fn public_router() -> Router<AppState> {
     Router::new()
         .route("/search/api/", get(search))
         .route("/search/api", get(search))
-        .route("/search/api/assets/{version}/search.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/search.js"), "text/javascript; charset=utf-8") }))
-        .route("/search/api/assets/{version}/search.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/search.css"), "text/css; charset=utf-8") }))
+        .route(
+            "/search/api/assets/{version}/search.js",
+            get(|| async {
+                asset(vuuut_core::dev_asset!(JS, "../assets/search.js"), "text/javascript; charset=utf-8")
+            }),
+        )
+        .route(
+            "/search/api/assets/{version}/search.css",
+            get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/search.css"), "text/css; charset=utf-8") }),
+        )
 }
 
 fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
@@ -223,7 +231,11 @@ pub async fn answer(state: &AppState, s: &Settings, query: &str, kind: Option<Ki
     let groups = rules::expand(&rules::terms(query), &s.synonyms);
     // Facets come from the matches before the tag filter, so picking a tag
     // does not make the other chips vanish.
-    let facets = if tag.is_some() { rules::facets(&rules::rank(&docs, query, s, kind, None), 8) } else { rules::facets(&ranked, 8) };
+    let facets = if tag.is_some() {
+        rules::facets(&rules::rank(&docs, query, s, kind, None), 8)
+    } else {
+        rules::facets(&ranked, 8)
+    };
     let results: Vec<Value> = ranked
         .iter()
         .take(s.limit as usize)
@@ -316,12 +328,7 @@ async fn names(state: &AppState, s: &Settings, words: &[String]) -> (Vec<Value>,
 }
 
 fn no_store(body: Value) -> Response {
-    (
-        StatusCode::OK,
-        [(header::CACHE_CONTROL, "private, no-store")],
-        Json(body),
-    )
-        .into_response()
+    (StatusCode::OK, [(header::CACHE_CONTROL, "private, no-store")], Json(body)).into_response()
 }
 
 // ---------------------------------------------------------------------------

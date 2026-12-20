@@ -53,16 +53,14 @@ fn avatar(profile: &Profile, large: bool) -> String {
         None => format!(
             r#"<span class="{class}">{initial}</span>"#,
             class = class,
-            initial = esc(
-                &profile
-                    .display()
-                    .trim_start_matches('@')
-                    .chars()
-                    .next()
-                    .unwrap_or('?')
-                    .to_uppercase()
-                    .to_string()
-            ),
+            initial = esc(&profile
+                .display()
+                .trim_start_matches('@')
+                .chars()
+                .next()
+                .unwrap_or('?')
+                .to_uppercase()
+                .to_string()),
         ),
     }
 }
@@ -120,10 +118,7 @@ pub fn note_card(
 ) -> String {
     let liked = own.get(&(note.id.clone(), "Like".to_string()));
     let boosted = own.get(&(note.id.clone(), "Announce".to_string()));
-    let back = format!(
-        r#"<input type="hidden" name="return" value="{}">"#,
-        esc(return_to)
-    );
+    let back = format!(r#"<input type="hidden" name="return" value="{}">"#, esc(return_to));
 
     // A note of ours is ours to withdraw; a note of theirs is one to react to.
     let actions = if note.local {
@@ -258,11 +253,7 @@ pub fn composer(reply_to: Option<&ops::Note>) -> String {
             ),
             format!("Reply to {}", note.author.display()),
         ),
-        None => (
-            "Publish note",
-            String::new(),
-            "Share something with the fediverse".to_string(),
-        ),
+        None => ("Publish note", String::new(), "Share something with the fediverse".to_string()),
     };
     format!(
         r#"<form method="post" action="/vuuut/sharing/notes/" class="card padded sw-composer rise">
@@ -343,10 +334,7 @@ pub fn notification_row(item: &ops::Notification) -> String {
     let body = if item.text.is_empty() {
         String::new()
     } else {
-        format!(
-            r#"<span class="detail sw-quote">{}</span>"#,
-            esc(&item.text.chars().take(280).collect::<String>())
-        )
+        format!(r#"<span class="detail sw-quote">{}</span>"#, esc(&item.text.chars().take(280).collect::<String>()))
     };
     let link = match &item.object {
         Some(object) => format!(
@@ -364,10 +352,7 @@ pub fn notification_row(item: &ops::Notification) -> String {
         icon = icon,
         name = esc(item.actor.display()),
         said = esc(said),
-        handle = format!(
-            r#"<span class="detail">{}</span>"#,
-            esc(&item.actor.handle)
-        ),
+        handle = format!(r#"<span class="detail">{}</span>"#, esc(&item.actor.handle)),
         body = body,
         when = esc(&when(&item.created_at)),
         link = link,
@@ -377,10 +362,7 @@ pub fn notification_row(item: &ops::Notification) -> String {
 /// The search box that finds an account before you follow it.
 pub fn search_box(query: &str, found: Option<&Profile>, error: Option<&str>) -> String {
     let result = match (found, error) {
-        (_, Some(message)) => format!(
-            r#"<p class="sw-search-miss">{}</p>"#,
-            esc(message)
-        ),
+        (_, Some(message)) => format!(r#"<p class="sw-search-miss">{}</p>"#, esc(message)),
         (Some(profile), _) => format!(
             r#"<div class="sw-found">{identity}
 <div class="sw-found-end">{counts}
@@ -392,8 +374,7 @@ pub fn search_box(query: &str, found: Option<&Profile>, error: Option<&str>) -> 
             icon = svg("add"),
             counts = profile_counts(profile),
             summary = match profile.summary.as_deref() {
-                Some(text) if !text.is_empty() =>
-                    format!(r#"<p class="sw-bio">{}</p>"#, esc(text)),
+                Some(text) if !text.is_empty() => format!(r#"<p class="sw-bio">{}</p>"#, esc(text)),
                 _ => String::new(),
             },
         ),
@@ -414,11 +395,7 @@ pub fn search_box(query: &str, found: Option<&Profile>, error: Option<&str>) -> 
 /// Followers / following / posts, when the other server reported them.
 fn profile_counts(profile: &Profile) -> String {
     let part = |n: Option<i64>, one: &str, many: &str| match n {
-        Some(n) => format!(
-            r#"<span><b>{}</b> {}</span>"#,
-            crate::compact(n),
-            if n == 1 { one } else { many }
-        ),
+        Some(n) => format!(r#"<span><b>{}</b> {}</span>"#, crate::compact(n), if n == 1 { one } else { many }),
         None => String::new(),
     };
     let body = format!(
@@ -464,15 +441,7 @@ pub fn publication_header(
 <div class="sw-profile-end">{toggle}
 <a class="btn text small" href="{actor}" target="_blank" rel="noopener noreferrer">{icon} Actor</a></div>
 </div>"#,
-        initial = esc(
-            &handle
-                .trim_start_matches('@')
-                .chars()
-                .next()
-                .unwrap_or('?')
-                .to_uppercase()
-                .to_string()
-        ),
+        initial = esc(&handle.trim_start_matches('@').chars().next().unwrap_or('?').to_uppercase().to_string()),
         handle = esc(handle),
         posts = crate::compact(posts),
         posts_word = if posts == 1 { "note" } else { "notes" },
@@ -516,11 +485,7 @@ pub fn account_card(profile: &Profile, following: bool, blocked: bool) -> String
             },
             actor = esc(&profile.actor),
             q = esc(&url_value(&profile.actor)),
-            unfollow = if following {
-                r#"<input type="hidden" name="unfollow" value="1">"#
-            } else {
-                ""
-            },
+            unfollow = if following { r#"<input type="hidden" name="unfollow" value="1">"# } else { "" },
             style = if following { " tonal" } else { "" },
             label = if following { "Unfollow" } else { "Follow" },
             handle = esc(&profile.handle),
@@ -561,10 +526,8 @@ pub fn suggestion_card(item: &ops::Suggestion) -> String {
         identity = identity(&item.profile),
         reason = esc(&item.reason),
         bio = match item.profile.summary.as_deref() {
-            Some(text) if !text.is_empty() => format!(
-                r#"<p class="sw-bio">{}</p>"#,
-                esc(&text.chars().take(200).collect::<String>())
-            ),
+            Some(text) if !text.is_empty() =>
+                format!(r#"<p class="sw-bio">{}</p>"#, esc(&text.chars().take(200).collect::<String>())),
             _ => String::new(),
         },
         actor = esc(&item.profile.actor),
@@ -620,8 +583,8 @@ pub fn empty(title: &str, detail: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vuuut_api::federation::ops::Note;
     use std::collections::HashMap;
+    use vuuut_api::federation::ops::Note;
 
     fn profile(actor: &str, name: Option<&str>) -> Profile {
         Profile {
@@ -655,10 +618,7 @@ mod tests {
     fn an_already_liked_note_offers_to_undo_rather_than_like_again() {
         let note = note(false);
         let mut own = HashMap::new();
-        own.insert(
-            (note.id.clone(), "Like".to_string()),
-            "https://local.test/activities/abc".to_string(),
-        );
+        own.insert((note.id.clone(), "Like".to_string()), "https://local.test/activities/abc".to_string());
         let html = note_card(&note, &own, "/vuuut/sharing/");
         assert!(html.contains(r#"value="Undo""#), "{html}");
         assert!(html.contains("https://local.test/activities/abc"), "{html}");
@@ -718,11 +678,8 @@ mod tests {
     #[test]
     fn times_are_relative_while_that_is_still_useful() {
         let now = chrono::Utc::now();
-        let ago = |minutes: i64| {
-            when(&(now - chrono::Duration::minutes(minutes))
-                .format("%Y-%m-%d %H:%M:%S")
-                .to_string())
-        };
+        let ago =
+            |minutes: i64| when(&(now - chrono::Duration::minutes(minutes)).format("%Y-%m-%d %H:%M:%S").to_string());
         assert_eq!(ago(0), "just now");
         assert_eq!(ago(5), "5m ago");
         assert_eq!(ago(120), "2h ago");
@@ -740,13 +697,10 @@ mod tests {
 // social web — Ghost's Fediverse/ActivityPub admin
 // ---------------------------------------------------------------------------
 
-
 /// Back to a social web section, carrying a one-shot banner.
 pub(crate) fn social_flash(tab: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair("tab", tab)
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String =
+        form_urlencoded::Serializer::new(String::new()).append_pair("tab", tab).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/sharing/?{encoded}")).into_response()
 }
 
@@ -756,9 +710,7 @@ pub(crate) fn social_flash(tab: &str, kind: &str, message: &str) -> Response {
 /// top of the feed — losing your place is the quickest way to make a feed
 /// unusable.
 pub(crate) fn social_return(form: &HashMap<String, String>, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     match form.get("return").map(String::as_str).filter(|r| r.starts_with("/vuuut/sharing/")) {
         Some(back) => {
             let join = if back.contains('?') { '&' } else { '?' };
@@ -778,10 +730,7 @@ pub(crate) async fn social_identity(state: &AppState) -> (String, String) {
             None => url.host_str().map(str::to_string),
         })
         .unwrap_or_default();
-    (
-        format!("@publication@{host}"),
-        format!("{}/.ghost/activitypub/actor", state.site_url()),
-    )
+    (format!("@publication@{host}"), format!("{}/.ghost/activitypub/actor", state.site_url()))
 }
 
 /// The shell every social screen shares: the identity card and the tab bar.
@@ -853,11 +802,7 @@ pub(crate) async fn social_page(
         Err(response) => return response,
     };
     let tab = q.get("tab").map(String::as_str).unwrap_or("feed");
-    let tab = social::TABS
-        .iter()
-        .find(|(slug, _)| *slug == tab)
-        .map(|(slug, _)| *slug)
-        .unwrap_or("feed");
+    let tab = social::TABS.iter().find(|(slug, _)| *slug == tab).map(|(slug, _)| *slug).unwrap_or("feed");
     let page = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10000);
     const PER_PAGE: i64 = 20;
 
@@ -872,18 +817,12 @@ pub(crate) async fn social_page(
             // Names for whoever we have not met yet, after this page is
             // built: a feed must not wait on a remote fetch per author.
             social_warm_profiles(&state, notes.iter().map(|n| n.author.actor.clone()).collect());
-            let cards: String = notes
-                .iter()
-                .map(|note| social::note_card(note, &own, &feed_return))
-                .collect();
+            let cards: String = notes.iter().map(|note| social::note_card(note, &own, &feed_return)).collect();
             let list = if notes.is_empty() {
                 if tab == "notes" {
                     social::empty("No notes yet", "Anything you publish here goes to every follower.")
                 } else {
-                    social::empty(
-                        "Nothing in your feed yet",
-                        "Follow some accounts and their notes will appear here.",
-                    )
+                    social::empty("Nothing in your feed yet", "Follow some accounts and their notes will appear here.")
                 }
             } else {
                 cards
@@ -924,9 +863,7 @@ pub(crate) async fn social_page(
                         "Accounts that follow you, or whose notes reach your feed, are suggested here.",
                     )
                 } else {
-                    format!(
-                        r#"<div class="section">Suggested for you</div><div class="sw-grid">{cards}</div>"#
-                    )
+                    format!(r#"<div class="section">Suggested for you</div><div class="sw-grid">{cards}</div>"#)
                 },
                 recommended = social::recommended_publications(&hosts),
             )
@@ -981,14 +918,8 @@ pub(crate) async fn social_page(
                 _ => ops::Relation::Following,
             };
             let accounts = ops::accounts(&state.db, relation, page, PER_PAGE).await;
-            social_warm_profiles(
-                &state,
-                accounts.iter().map(|a| a.profile.actor.clone()).collect(),
-            );
-            let rows: String = accounts
-                .iter()
-                .map(|account| social::account_row(account, relation))
-                .collect();
+            social_warm_profiles(&state, accounts.iter().map(|a| a.profile.actor.clone()).collect());
+            let rows: String = accounts.iter().map(|account| social::account_row(account, relation)).collect();
             // Account search belongs with Following: it is the screen you are
             // on when you want another one.
             let search = if tab == "following" {
@@ -1095,19 +1026,15 @@ pub(crate) async fn social_thread_page(
     // middle still has its top.
     let parent = match note.in_reply_to.as_deref() {
         Some(parent) => match ops::note(&state.db, parent).await {
-            Some(parent) => format!(
-                r#"<div class="section">In reply to</div>{}"#,
-                social::note_card(&parent, &own, &thread_return)
-            ),
+            Some(parent) => {
+                format!(r#"<div class="section">In reply to</div>{}"#, social::note_card(&parent, &own, &thread_return))
+            }
             None => String::new(),
         },
         None => String::new(),
     };
 
-    let reply_cards: String = replies
-        .iter()
-        .map(|reply| social::note_card(reply, &own, &thread_return))
-        .collect();
+    let reply_cards: String = replies.iter().map(|reply| social::note_card(reply, &own, &thread_return)).collect();
 
     let body = format!(
         r#"<p class="sw-back"><a href="/vuuut/sharing/">{icon} Back to the feed</a></p>
@@ -1160,21 +1087,24 @@ pub(crate) async fn social_account_page(
     // One deliberate fetch, because this page *is* the profile — unlike a
     // list, where it would be fifty.
     let signer = vuuut_api::federation::signer_for(&state).await;
-    let profile =
-        vuuut_api::federation::profiles::refresh(&state.db, target, signer.as_ref()).await;
+    let profile = vuuut_api::federation::profiles::refresh(&state.db, target, signer.as_ref()).await;
 
-    let following: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='following' AND actor=?)")
-            .bind(target)
-            .fetch_one(&state.db)
-            .await
-            .unwrap_or(0) != 0;
-    let blocked: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)")
-            .bind(target)
-            .fetch_one(&state.db)
-            .await
-            .unwrap_or(0) != 0;
+    let following: bool = sqlx::query_scalar::<_, i64>(
+        "SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='following' AND actor=?)",
+    )
+    .bind(target)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(0)
+        != 0;
+    let blocked: bool = sqlx::query_scalar::<_, i64>(
+        "SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)",
+    )
+    .bind(target)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(0)
+        != 0;
 
     let notes = sqlx::query_as::<_, (String,)>(
         "SELECT id FROM federation_objects WHERE actor=? AND deleted=0 \
@@ -1208,10 +1138,7 @@ pub(crate) async fn social_account_page(
             icon = svg("chevron"),
             card = social::account_card(&profile, following, blocked),
             notes = if cards.is_empty() {
-                social::empty(
-                    "Nothing from this account yet",
-                    "Notes appear here once they reach this server.",
-                )
+                social::empty("Nothing from this account yet", "Notes appear here once they reach this server.")
             } else {
                 cards
             },
@@ -1293,11 +1220,7 @@ pub(crate) async fn social_follow(
         };
     }
     match ops::follow(&state, target).await {
-        Ok(profile) => social_flash(
-            "following",
-            "ok",
-            &format!("Follow request sent to {}.", profile.handle),
-        ),
+        Ok(profile) => social_flash("following", "ok", &format!("Follow request sent to {}.", profile.handle)),
         Err(e) => social_flash("following", "error", &e.message()),
     }
 }
@@ -1341,18 +1264,8 @@ pub(crate) async fn social_block(
         return r;
     }
     let unblock = form.get("unblock").is_some();
-    match ops::set_block(
-        &state,
-        form.get("actor").map(String::as_str).unwrap_or(""),
-        !unblock,
-    )
-    .await
-    {
-        Ok(()) => social_return(
-            &form,
-            "ok",
-            if unblock { "Account unblocked." } else { "Account blocked." },
-        ),
+    match ops::set_block(&state, form.get("actor").map(String::as_str).unwrap_or(""), !unblock).await {
+        Ok(()) => social_return(&form, "ok", if unblock { "Account unblocked." } else { "Account blocked." }),
         Err(e) => social_return(&form, "error", &e.message()),
     }
 }
@@ -1367,24 +1280,12 @@ pub(crate) async fn social_set_enabled(
     }
     let enable = form.get("enabled").map(String::as_str) == Some("1");
     if enable && state.settings.get_bool("is_private") {
-        return social_flash(
-            "feed",
-            "error",
-            "A private publication cannot federate. Turn off private mode first.",
-        );
+        return social_flash("feed", "error", "A private publication cannot federate. Turn off private mode first.");
     }
-    if let Err(e) = state
-        .settings
-        .set(&state.db, "social_web_enabled", &serde_json::json!(enable))
-        .await
-    {
+    if let Err(e) = state.settings.set(&state.db, "social_web_enabled", &serde_json::json!(enable)).await {
         return social_flash("feed", "error", &e.message());
     }
-    social_flash(
-        "feed",
-        "ok",
-        if enable { "The fediverse is on." } else { "The fediverse is off." },
-    )
+    social_flash("feed", "ok", if enable { "The fediverse is on." } else { "The fediverse is off." })
 }
 
 pub(crate) async fn social_mark_read(State(state): State<AppState>, headers: HeaderMap) -> Response {

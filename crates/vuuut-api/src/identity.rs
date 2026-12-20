@@ -28,13 +28,13 @@ use axum::{
     Json, Router,
 };
 use base64::Engine;
-use vuuut_core::{dates, VuuutError, Result};
 use rsa::{
     pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding},
     traits::PublicKeyParts,
     PrivateKey, PublicKey,
 };
 use serde_json::json;
+use vuuut_core::{dates, Result, VuuutError};
 
 const B64URL: base64::engine::general_purpose::GeneralPurpose = base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
@@ -158,14 +158,24 @@ async fn identities(State(state): State<AppState>, headers: HeaderMap) -> Respon
 
 /// Dedicated Click assertion: stable internal staff subject, explicit role,
 /// website and audience. It is exchanged only by the CMS backend.
-pub async fn click_assertion(state: &AppState, staff_id: &str, role: &str, website: &str, audience: &str) -> Result<String> {
-    let (private, public)=keys(state).await?;
-    let now=chrono::Utc::now().timestamp();
-    sign(&private,&key_id(&public),&json!({
-        "sub":staff_id,"iss":format!("{}/vuuut/api/admin/",state.site_url()),
-        "aud":audience,"iat":now,"exp":now+60,"jti":vuuut_core::ids::new_id(),
-        "website_id":website,"role":role
-    }))
+pub async fn click_assertion(
+    state: &AppState,
+    staff_id: &str,
+    role: &str,
+    website: &str,
+    audience: &str,
+) -> Result<String> {
+    let (private, public) = keys(state).await?;
+    let now = chrono::Utc::now().timestamp();
+    sign(
+        &private,
+        &key_id(&public),
+        &json!({
+            "sub":staff_id,"iss":format!("{}/vuuut/api/admin/",state.site_url()),
+            "aud":audience,"iat":now,"exp":now+60,"jti":vuuut_core::ids::new_id(),
+            "website_id":website,"role":role
+        }),
+    )
 }
 
 /// `GET /members/api/entitlements` — what the signed-in reader is entitled to.
@@ -188,10 +198,10 @@ async fn entitlements(State(state): State<AppState>, headers: HeaderMap) -> Resp
             return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         }
     };
-    let tiers: Vec<String> = sqlx::query_scalar(
-        vuuut_db::dialect::sql("SELECT p.slug FROM members_products mp JOIN products p ON p.id = mp.product_id \
-         WHERE mp.member_id = ? AND (mp.expiry_at IS NULL OR datetime(mp.expiry_at) > datetime('now'))"),
-    )
+    let tiers: Vec<String> = sqlx::query_scalar(vuuut_db::dialect::sql(
+        "SELECT p.slug FROM members_products mp JOIN products p ON p.id = mp.product_id \
+         WHERE mp.member_id = ? AND (mp.expiry_at IS NULL OR datetime(mp.expiry_at) > datetime('now'))",
+    ))
     .bind(&member.id)
     .fetch_all(&state.db)
     .await
@@ -294,7 +304,8 @@ mod tests {
         assert!(verify(&other, &token, "https://example.test").is_none());
 
         // An expired token is refused.
-        let stale = sign(&private, &kid, &json!({"sub":"x","aud":"https://example.test","iat":now-600,"exp":now-300})).unwrap();
+        let stale =
+            sign(&private, &kid, &json!({"sub":"x","aud":"https://example.test","iat":now-600,"exp":now-300})).unwrap();
         assert!(verify(&public, &stale, "https://example.test").is_none());
     }
 

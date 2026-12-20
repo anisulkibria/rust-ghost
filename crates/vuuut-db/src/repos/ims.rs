@@ -32,7 +32,11 @@ fn link(s: &rules::Settings, internal: &str) -> String {
 }
 
 fn opt(v: &str) -> serde_json::Value {
-    if v.is_empty() { serde_json::Value::Null } else { serde_json::json!(v) }
+    if v.is_empty() {
+        serde_json::Value::Null
+    } else {
+        serde_json::json!(v)
+    }
 }
 
 /// Tables with a `slug` column, for [`unique_slug`].
@@ -44,7 +48,11 @@ pub async fn unique_slug(pool: &Db, table: &str, wanted: &str, except: Option<&s
     let table = SLUGGED.iter().find(|t| **t == table).copied().unwrap_or("ims_staff");
     let base = {
         let s = vuuut_core::directory::slugify(wanted);
-        if s.is_empty() { "item".to_string() } else { s.chars().take(150).collect() }
+        if s.is_empty() {
+            "item".to_string()
+        } else {
+            s.chars().take(150).collect()
+        }
     };
     let mut slug = base.clone();
     let mut n = 1;
@@ -52,16 +60,13 @@ pub async fn unique_slug(pool: &Db, table: &str, wanted: &str, except: Option<&s
         // Staff addresses are the people's (`people.slug`); `except` is the
         // staff row, so its own person is not counted.
         let sql = if table == "ims_staff" {
-            "SELECT COUNT(*) FROM people WHERE slug = ? AND id NOT IN (SELECT person_id FROM people_roles WHERE id = ?)".to_string()
+            "SELECT COUNT(*) FROM people WHERE slug = ? AND id NOT IN (SELECT person_id FROM people_roles WHERE id = ?)"
+                .to_string()
         } else {
             format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?")
         };
-        let taken: i64 = sqlx::query_scalar(&sql)
-            .bind(&slug)
-            .bind(except.unwrap_or(""))
-            .fetch_one(pool)
-            .await
-            .unwrap_or(0);
+        let taken: i64 =
+            sqlx::query_scalar(&sql).bind(&slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
         if taken == 0 || n > 200 {
             return slug;
         }
@@ -90,10 +95,12 @@ impl Session {
 }
 
 pub async fn sessions(pool: &Db) -> Vec<Session> {
-    sqlx::query_as::<_, Session>("SELECT id, name, starts_on, ends_on, is_current FROM ims_sessions ORDER BY starts_on DESC, name DESC")
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Session>(
+        "SELECT id, name, starts_on, ends_on, is_current FROM ims_sessions ORDER BY starts_on DESC, name DESC",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// The current session, or the newest when none is marked.
@@ -102,7 +109,14 @@ pub async fn current_session(pool: &Db) -> Option<Session> {
     all.iter().find(|s| s.current()).cloned().or_else(|| all.into_iter().next())
 }
 
-pub async fn save_session(pool: &Db, id: Option<&str>, name: &str, starts_on: &str, ends_on: &str, current: bool) -> Result<String> {
+pub async fn save_session(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    starts_on: &str,
+    ends_on: &str,
+    current: bool,
+) -> Result<String> {
     touch();
     let now = now();
     if current {
@@ -128,7 +142,11 @@ pub async fn save_session(pool: &Db, id: Option<&str>, name: &str, starts_on: &s
 pub async fn delete_session(pool: &Db, id: &str) -> Result<()> {
     touch();
     for t in ["ims_sections", "ims_students", "ims_exams", "ims_applications"] {
-        sqlx::query(&format!("UPDATE {t} SET session_id = NULL WHERE session_id = ?")).bind(id).execute(pool).await.map_err(dberr)?;
+        sqlx::query(&format!("UPDATE {t} SET session_id = NULL WHERE session_id = ?"))
+            .bind(id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     sqlx::query("DELETE FROM ims_sessions WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
@@ -173,15 +191,28 @@ pub struct DepartmentInput {
 }
 
 pub async fn departments(pool: &Db) -> Vec<Department> {
-    sqlx::query_as::<_, Department>(&format!("SELECT {DEPARTMENT_COLS} FROM ims_departments ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Department>(&format!("SELECT {DEPARTMENT_COLS} FROM ims_departments ORDER BY sort_order, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_department(pool: &Db, id: &str) -> Option<Department> {
-    sqlx::query_as::<_, Department>(&format!("SELECT {DEPARTMENT_COLS} FROM ims_departments WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Department>(&format!("SELECT {DEPARTMENT_COLS} FROM ims_departments WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn department_by_slug(pool: &Db, slug: &str) -> Option<Department> {
-    sqlx::query_as::<_, Department>(&format!("SELECT {DEPARTMENT_COLS} FROM ims_departments WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Department>(&format!("SELECT {DEPARTMENT_COLS} FROM ims_departments WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_department(pool: &Db, id: Option<&str>, d: &DepartmentInput) -> Result<String> {
@@ -207,7 +238,9 @@ pub async fn save_department(pool: &Db, id: Option<&str>, d: &DepartmentInput) -
 
 pub async fn delete_department(pool: &Db, id: &str) -> Result<()> {
     touch();
-    for (t, c) in [("ims_departments", "parent_id"), ("ims_programs", "department_id"), ("people_roles", "department_id")] {
+    for (t, c) in
+        [("ims_departments", "parent_id"), ("ims_programs", "department_id"), ("people_roles", "department_id")]
+    {
         sqlx::query(&format!("UPDATE {t} SET {c} = NULL WHERE {c} = ?")).bind(id).execute(pool).await.map_err(dberr)?;
     }
     sqlx::query("DELETE FROM ims_departments WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
@@ -254,15 +287,28 @@ const PROGRAM_COLS: &str = "id, name, slug, code, department_id, level, duration
 COALESCE(description, '') AS description, COALESCE(eligibility, '') AS eligibility, image, admissions_open, public, sort_order";
 
 pub async fn programs(pool: &Db) -> Vec<Program> {
-    sqlx::query_as::<_, Program>(&format!("SELECT {PROGRAM_COLS} FROM ims_programs ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Program>(&format!("SELECT {PROGRAM_COLS} FROM ims_programs ORDER BY sort_order, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_program(pool: &Db, id: &str) -> Option<Program> {
-    sqlx::query_as::<_, Program>(&format!("SELECT {PROGRAM_COLS} FROM ims_programs WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Program>(&format!("SELECT {PROGRAM_COLS} FROM ims_programs WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn program_by_slug(pool: &Db, slug: &str) -> Option<Program> {
-    sqlx::query_as::<_, Program>(&format!("SELECT {PROGRAM_COLS} FROM ims_programs WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Program>(&format!("SELECT {PROGRAM_COLS} FROM ims_programs WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_program(pool: &Db, id: Option<&str>, p: &Program) -> Result<String> {
@@ -289,12 +335,20 @@ pub async fn save_program(pool: &Db, id: Option<&str>, p: &Program) -> Result<St
 /// fee plans, exams and applications stay, unattached.
 pub async fn delete_program(pool: &Db, id: &str) -> Result<()> {
     touch();
-    let sections: Vec<String> = sqlx::query_scalar("SELECT id FROM ims_sections WHERE program_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default();
+    let sections: Vec<String> = sqlx::query_scalar("SELECT id FROM ims_sections WHERE program_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     for s in &sections {
         delete_section(pool, s).await?;
     }
     for t in ["ims_students", "ims_subjects", "ims_fee_plans", "ims_exams", "ims_applications"] {
-        sqlx::query(&format!("UPDATE {t} SET program_id = NULL WHERE program_id = ?")).bind(id).execute(pool).await.map_err(dberr)?;
+        sqlx::query(&format!("UPDATE {t} SET program_id = NULL WHERE program_id = ?"))
+            .bind(id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     sqlx::query("DELETE FROM ims_programs WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
@@ -318,11 +372,19 @@ pub struct Section {
 const SECTION_COLS: &str = "id, program_id, session_id, name, room, teacher_id, capacity";
 
 pub async fn sections(pool: &Db) -> Vec<Section> {
-    sqlx::query_as::<_, Section>(&format!("SELECT {SECTION_COLS} FROM ims_sections ORDER BY program_id, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Section>(&format!("SELECT {SECTION_COLS} FROM ims_sections ORDER BY program_id, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_section(pool: &Db, id: &str) -> Option<Section> {
-    sqlx::query_as::<_, Section>(&format!("SELECT {SECTION_COLS} FROM ims_sections WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Section>(&format!("SELECT {SECTION_COLS} FROM ims_sections WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_section(pool: &Db, id: Option<&str>, s: &Section) -> Result<String> {
@@ -348,8 +410,16 @@ pub async fn save_section(pool: &Db, id: Option<&str>, s: &Section) -> Result<St
 /// without a section, and their attendance stays with them.
 pub async fn delete_section(pool: &Db, id: &str) -> Result<()> {
     sqlx::query("DELETE FROM ims_timetable WHERE section_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE ims_students SET section_id = NULL WHERE section_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE ims_attendance SET section_id = NULL WHERE section_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_students SET section_id = NULL WHERE section_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE ims_attendance SET section_id = NULL WHERE section_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM ims_sections WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -385,19 +455,29 @@ pub struct Subject {
 const SUBJECT_COLS: &str = "id, code, name, program_id, credits, kind, teacher_id, lms_course_id, summary, sort_order";
 
 pub async fn subjects(pool: &Db) -> Vec<Subject> {
-    sqlx::query_as::<_, Subject>(&format!("SELECT {SUBJECT_COLS} FROM ims_subjects ORDER BY sort_order, code, name")).fetch_all(pool).await.unwrap_or_default()
-}
-
-pub async fn subjects_for_program(pool: &Db, program_id: &str) -> Vec<Subject> {
-    sqlx::query_as::<_, Subject>(&format!("SELECT {SUBJECT_COLS} FROM ims_subjects WHERE program_id = ? ORDER BY sort_order, code, name"))
-        .bind(program_id)
+    sqlx::query_as::<_, Subject>(&format!("SELECT {SUBJECT_COLS} FROM ims_subjects ORDER BY sort_order, code, name"))
         .fetch_all(pool)
         .await
         .unwrap_or_default()
 }
 
+pub async fn subjects_for_program(pool: &Db, program_id: &str) -> Vec<Subject> {
+    sqlx::query_as::<_, Subject>(&format!(
+        "SELECT {SUBJECT_COLS} FROM ims_subjects WHERE program_id = ? ORDER BY sort_order, code, name"
+    ))
+    .bind(program_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+}
+
 pub async fn find_subject(pool: &Db, id: &str) -> Option<Subject> {
-    sqlx::query_as::<_, Subject>(&format!("SELECT {SUBJECT_COLS} FROM ims_subjects WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Subject>(&format!("SELECT {SUBJECT_COLS} FROM ims_subjects WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_subject(pool: &Db, id: Option<&str>, s: &Subject) -> Result<String> {
@@ -475,7 +555,14 @@ pub async fn staff(pool: &Db) -> Vec<Staff> {
 }
 
 pub async fn find_staff(pool: &Db, id: &str) -> Option<Staff> {
-    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!("SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND r.id = ?"))).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Staff>(&crate::dialect::sql_owned(&format!(
+        "SELECT {STAFF_COLS} FROM people_roles r JOIN people p ON p.id = r.person_id WHERE r.app = 'ims' AND r.id = ?"
+    )))
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn staff_by_slug(pool: &Db, slug: &str) -> Option<Staff> {
@@ -484,16 +571,36 @@ pub async fn staff_by_slug(pool: &Db, slug: &str) -> Option<Staff> {
 
 pub async fn save_staff(pool: &Db, id: Option<&str>, s: &Staff) -> Result<String> {
     touch();
-    let profile = super::people::RoleProfile { name: &s.name, slug: &s.slug, title: &s.designation, bio: &s.bio, photo: &s.photo, email: Some(&s.email), phone: Some(&s.phone), ..Default::default() };
+    let profile = super::people::RoleProfile {
+        name: &s.name,
+        slug: &s.slug,
+        title: &s.designation,
+        bio: &s.bio,
+        photo: &s.photo,
+        email: Some(&s.email),
+        phone: Some(&s.phone),
+        ..Default::default()
+    };
     let data = serde_json::json!({"qualifications": s.qualifications, "specialisation": s.specialisation, "joined_on": s.joined_on, "public": s.public}).to_string();
-    let role = super::people::RoleFields { status: &s.status, sort_order: s.sort_order, department_id: s.department_id.as_deref().filter(|d| !d.is_empty()), kind: &s.kind, data };
+    let role = super::people::RoleFields {
+        status: &s.status,
+        sort_order: s.sort_order,
+        department_id: s.department_id.as_deref().filter(|d| !d.is_empty()),
+        kind: &s.kind,
+        data,
+    };
     super::people::save_role(pool, "ims", id, &profile, &role).await
 }
 
 /// The person goes; what they taught, headed or advised stays, unassigned.
 pub async fn delete_staff(pool: &Db, id: &str) -> Result<()> {
     touch();
-    for (t, c) in [("ims_sections", "teacher_id"), ("ims_subjects", "teacher_id"), ("ims_timetable", "teacher_id"), ("ims_departments", "head_id")] {
+    for (t, c) in [
+        ("ims_sections", "teacher_id"),
+        ("ims_subjects", "teacher_id"),
+        ("ims_timetable", "teacher_id"),
+        ("ims_departments", "head_id"),
+    ] {
         sqlx::query(&format!("UPDATE {t} SET {c} = NULL WHERE {c} = ?")).bind(id).execute(pool).await.map_err(dberr)?;
     }
     super::people::delete_role(pool, "ims", id).await?;
@@ -532,7 +639,8 @@ pub struct Student {
     pub created_at: String,
 }
 
-const STUDENT_COLS: &str = "id, admission_no, roll_no, name, email, phone, dob, gender, blood_group, photo, address, guardian_name, \
+const STUDENT_COLS: &str =
+    "id, admission_no, roll_no, name, email, phone, dob, gender, blood_group, photo, address, guardian_name, \
 guardian_relation, guardian_phone, guardian_email, program_id, section_id, session_id, status, admitted_on, member_id, \
 COALESCE(notes, '') AS notes, created_at";
 
@@ -583,7 +691,12 @@ pub async fn browse_students(pool: &Db, b: &StudentQuery<'_>) -> (Vec<Student>, 
 }
 
 pub async fn find_student(pool: &Db, id: &str) -> Option<Student> {
-    sqlx::query_as::<_, Student>(&format!("SELECT {STUDENT_COLS} FROM ims_students WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Student>(&format!("SELECT {STUDENT_COLS} FROM ims_students WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn student_by_admission(pool: &Db, no: &str) -> Option<Student> {
@@ -596,11 +709,13 @@ pub async fn student_by_admission(pool: &Db, no: &str) -> Option<Student> {
 }
 
 pub async fn students_in_section(pool: &Db, section_id: &str) -> Vec<Student> {
-    sqlx::query_as::<_, Student>(&format!("SELECT {STUDENT_COLS} FROM ims_students WHERE section_id = ? AND status = 'active' ORDER BY roll_no, name"))
-        .bind(section_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Student>(&format!(
+        "SELECT {STUDENT_COLS} FROM ims_students WHERE section_id = ? AND status = 'active' ORDER BY roll_no, name"
+    ))
+    .bind(section_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Every student a signed-in member may see: their own record, or the ones
@@ -634,7 +749,11 @@ pub async fn admission_taken(pool: &Db, no: &str, except: Option<&str>) -> bool 
 
 /// The next free `YYYY-NNNN` admission number.
 pub async fn next_admission_number(pool: &Db, year: i32) -> String {
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ims_students WHERE admission_no LIKE ?").bind(format!("{year}-%")).fetch_one(pool).await.unwrap_or(0);
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ims_students WHERE admission_no LIKE ?")
+        .bind(format!("{year}-%"))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     let mut k = n + 1;
     loop {
         let candidate = rules::admission_number(year, k);
@@ -665,12 +784,25 @@ pub async fn save_student(pool: &Db, id: Option<&str>, s: &Student) -> Result<St
 }
 
 pub async fn set_student_member(pool: &Db, id: &str, member_id: Option<&str>) -> Result<()> {
-    sqlx::query("UPDATE ims_students SET member_id = ?, updated_at = ? WHERE id = ?").bind(member_id).bind(now()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_students SET member_id = ?, updated_at = ? WHERE id = ?")
+        .bind(member_id)
+        .bind(now())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// Moves students to another section (promotion), or changes their status.
-pub async fn move_students(pool: &Db, ids_: &[String], program_id: Option<&str>, section_id: Option<&str>, session_id: Option<&str>, status: Option<&str>) -> Result<u64> {
+pub async fn move_students(
+    pool: &Db,
+    ids_: &[String],
+    program_id: Option<&str>,
+    section_id: Option<&str>,
+    session_id: Option<&str>,
+    status: Option<&str>,
+) -> Result<u64> {
     let now = now();
     let mut n = 0;
     for id in ids_ {
@@ -697,13 +829,22 @@ pub async fn delete_student(pool: &Db, id: &str) -> Result<()> {
     for t in ["ims_attendance", "ims_marks", "ims_payments", "ims_invoices"] {
         sqlx::query(&format!("DELETE FROM {t} WHERE student_id = ?")).bind(id).execute(pool).await.map_err(dberr)?;
     }
-    sqlx::query("UPDATE ims_applications SET student_id = NULL WHERE student_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_applications SET student_id = NULL WHERE student_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM ims_students WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn student_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ims_students GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ims_students GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// Active students per program.
@@ -750,7 +891,14 @@ pub struct Application {
 const APPLICATION_COLS: &str = "id, ref, program_id, session_id, name, email, phone, dob, gender, address, guardian_name, guardian_phone, \
 guardian_email, previous_school, previous_result, COALESCE(message, '') AS message, status, student_id, COALESCE(note, '') AS note, created_at";
 
-pub async fn browse_applications(pool: &Db, status: Option<&str>, program_id: Option<&str>, q: &str, limit: i64, offset: i64) -> (Vec<Application>, i64) {
+pub async fn browse_applications(
+    pool: &Db,
+    status: Option<&str>,
+    program_id: Option<&str>,
+    q: &str,
+    limit: i64,
+    offset: i64,
+) -> (Vec<Application>, i64) {
     let mut sql = String::from(" WHERE 1 = 1");
     let mut binds: Vec<String> = Vec::new();
     if let Some(s) = status {
@@ -773,7 +921,8 @@ pub async fn browse_applications(pool: &Db, status: Option<&str>, program_id: Op
         count = count.bind(v.clone());
     }
     let total = count.fetch_one(pool).await.unwrap_or(0);
-    let list_sql = format!("SELECT {APPLICATION_COLS} FROM ims_applications{sql} ORDER BY created_at DESC LIMIT ? OFFSET ?");
+    let list_sql =
+        format!("SELECT {APPLICATION_COLS} FROM ims_applications{sql} ORDER BY created_at DESC LIMIT ? OFFSET ?");
     let mut list = sqlx::query_as::<_, Application>(&list_sql);
     for v in &binds {
         list = list.bind(v.clone());
@@ -782,24 +931,40 @@ pub async fn browse_applications(pool: &Db, status: Option<&str>, program_id: Op
 }
 
 pub async fn find_application(pool: &Db, id: &str) -> Option<Application> {
-    sqlx::query_as::<_, Application>(&format!("SELECT {APPLICATION_COLS} FROM ims_applications WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
-}
-
-/// The application with this number sent from this address — what the
-/// public status page asks for, so a number alone reveals nothing.
-pub async fn application_by_ref(pool: &Db, reference: &str, email: &str) -> Option<Application> {
-    sqlx::query_as::<_, Application>(&format!("SELECT {APPLICATION_COLS} FROM ims_applications WHERE UPPER(ref) = ? AND LOWER(email) = ?"))
-        .bind(reference.trim().to_uppercase())
-        .bind(email.trim().to_lowercase())
+    sqlx::query_as::<_, Application>(&format!("SELECT {APPLICATION_COLS} FROM ims_applications WHERE id = ?"))
+        .bind(id)
         .fetch_optional(pool)
         .await
         .ok()
         .flatten()
 }
 
+/// The application with this number sent from this address — what the
+/// public status page asks for, so a number alone reveals nothing.
+pub async fn application_by_ref(pool: &Db, reference: &str, email: &str) -> Option<Application> {
+    sqlx::query_as::<_, Application>(&format!(
+        "SELECT {APPLICATION_COLS} FROM ims_applications WHERE UPPER(ref) = ? AND LOWER(email) = ?"
+    ))
+    .bind(reference.trim().to_uppercase())
+    .bind(email.trim().to_lowercase())
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
+}
+
 /// Stores an application and returns `(id, ref)`.
-pub async fn insert_application(pool: &Db, a: &rules::ApplicationInput, session_id: Option<&str>, year: i32) -> Result<(String, String)> {
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ims_applications WHERE ref LIKE ?").bind(format!("APP-{year}-%")).fetch_one(pool).await.unwrap_or(0);
+pub async fn insert_application(
+    pool: &Db,
+    a: &rules::ApplicationInput,
+    session_id: Option<&str>,
+    year: i32,
+) -> Result<(String, String)> {
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ims_applications WHERE ref LIKE ?")
+        .bind(format!("APP-{year}-%"))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     let now = now();
     let id = ids::new_id();
     let mut k = n + 1;
@@ -812,19 +977,37 @@ pub async fn insert_application(pool: &Db, a: &rules::ApplicationInput, session_
         match res {
             Ok(_) => return Ok((id, reference)),
             // Two applications in the same instant took the same number.
-            Err(e) if k < n + 20 && (e.to_string().to_lowercase().contains("unique") || e.to_string().contains("Duplicate")) => k += 1,
+            Err(e)
+                if k < n + 20
+                    && (e.to_string().to_lowercase().contains("unique") || e.to_string().contains("Duplicate")) =>
+            {
+                k += 1
+            }
             Err(e) => return Err(dberr(e)),
         }
     }
 }
 
 pub async fn save_application(pool: &Db, id: &str, status: &str, note: &str) -> Result<()> {
-    sqlx::query("UPDATE ims_applications SET status = ?, note = ?, updated_at = ? WHERE id = ?").bind(status).bind(note).bind(now()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_applications SET status = ?, note = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(note)
+        .bind(now())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn link_application(pool: &Db, id: &str, student_id: &str) -> Result<()> {
-    sqlx::query("UPDATE ims_applications SET status = 'enrolled', student_id = ?, updated_at = ? WHERE id = ?").bind(student_id).bind(now()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_applications SET status = 'enrolled', student_id = ?, updated_at = ? WHERE id = ?")
+        .bind(student_id)
+        .bind(now())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -834,7 +1017,12 @@ pub async fn delete_application(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn application_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ims_applications GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ims_applications GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// How many applications an address sent since `since` — the public form's cap.
@@ -866,19 +1054,23 @@ pub struct Period {
 const PERIOD_COLS: &str = "id, section_id, day, starts, ends, subject_id, teacher_id, room";
 
 pub async fn timetable(pool: &Db, section_id: &str) -> Vec<Period> {
-    sqlx::query_as::<_, Period>(&format!("SELECT {PERIOD_COLS} FROM ims_timetable WHERE section_id = ? ORDER BY day, starts"))
-        .bind(section_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Period>(&format!(
+        "SELECT {PERIOD_COLS} FROM ims_timetable WHERE section_id = ? ORDER BY day, starts"
+    ))
+    .bind(section_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn timetable_for_teacher(pool: &Db, staff_id: &str) -> Vec<Period> {
-    sqlx::query_as::<_, Period>(&format!("SELECT {PERIOD_COLS} FROM ims_timetable WHERE teacher_id = ? ORDER BY day, starts"))
-        .bind(staff_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Period>(&format!(
+        "SELECT {PERIOD_COLS} FROM ims_timetable WHERE teacher_id = ? ORDER BY day, starts"
+    ))
+    .bind(staff_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Periods that overlap `p` for the same section, or the same teacher or
@@ -935,7 +1127,9 @@ pub async fn register(pool: &Db, student_ids: &[String], day: &str) -> HashMap<S
     }
     for chunk in student_ids.chunks(200) {
         let marks = vec!["?"; chunk.len()].join(",");
-        let sql = format!("SELECT student_id, day, status, note FROM ims_attendance WHERE day = ? AND student_id IN ({marks})");
+        let sql = format!(
+            "SELECT student_id, day, status, note FROM ims_attendance WHERE day = ? AND student_id IN ({marks})"
+        );
         let mut q = sqlx::query_as::<_, Mark>(&sql).bind(day);
         for id in chunk {
             q = q.bind(id);
@@ -948,11 +1142,21 @@ pub async fn register(pool: &Db, student_ids: &[String], day: &str) -> HashMap<S
 }
 
 /// Takes the register: one row per student for `day`, replacing any.
-pub async fn save_register(pool: &Db, section_id: Option<&str>, day: &str, marks: &[(String, String, String)]) -> Result<usize> {
+pub async fn save_register(
+    pool: &Db,
+    section_id: Option<&str>,
+    day: &str,
+    marks: &[(String, String, String)],
+) -> Result<usize> {
     let now = now();
     let mut n = 0;
     for (student, status, note) in marks {
-        sqlx::query("DELETE FROM ims_attendance WHERE student_id = ? AND day = ?").bind(student).bind(day).execute(pool).await.map_err(dberr)?;
+        sqlx::query("DELETE FROM ims_attendance WHERE student_id = ? AND day = ?")
+            .bind(student)
+            .bind(day)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
         sqlx::query("INSERT INTO ims_attendance (id, section_id, student_id, day, status, note, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
             .bind(ids::new_id()).bind(section_id).bind(student).bind(day).bind(status).bind(note).bind(&now).bind(&now)
             .execute(pool).await.map_err(dberr)?;
@@ -963,41 +1167,55 @@ pub async fn save_register(pool: &Db, section_id: Option<&str>, day: &str, marks
 
 /// A student's days by status since `since` (inclusive).
 pub async fn attendance_counts(pool: &Db, student_id: &str, since: &str) -> Vec<(String, i64)> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ims_attendance WHERE student_id = ? AND day >= ? GROUP BY status")
-        .bind(student_id)
-        .bind(since)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, (String, i64)>(
+        "SELECT status, COUNT(*) FROM ims_attendance WHERE student_id = ? AND day >= ? GROUP BY status",
+    )
+    .bind(student_id)
+    .bind(since)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// A student's latest marked days.
 pub async fn attendance_recent(pool: &Db, student_id: &str, limit: i64) -> Vec<Mark> {
-    sqlx::query_as::<_, Mark>("SELECT student_id, day, status, note FROM ims_attendance WHERE student_id = ? ORDER BY day DESC LIMIT ?")
-        .bind(student_id)
-        .bind(limit)
+    sqlx::query_as::<_, Mark>(
+        "SELECT student_id, day, status, note FROM ims_attendance WHERE student_id = ? ORDER BY day DESC LIMIT ?",
+    )
+    .bind(student_id)
+    .bind(limit)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+}
+
+/// Everyone's marks on `day`, by status.
+pub async fn day_totals(pool: &Db, day: &str) -> Vec<(String, i64)> {
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ims_attendance WHERE day = ? GROUP BY status")
+        .bind(day)
         .fetch_all(pool)
         .await
         .unwrap_or_default()
 }
 
-/// Everyone's marks on `day`, by status.
-pub async fn day_totals(pool: &Db, day: &str) -> Vec<(String, i64)> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ims_attendance WHERE day = ? GROUP BY status").bind(day).fetch_all(pool).await.unwrap_or_default()
-}
-
 /// Sections whose register was taken on `day`.
 pub async fn registers_taken(pool: &Db, day: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT DISTINCT section_id FROM ims_attendance WHERE day = ? AND section_id IS NOT NULL").bind(day).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT DISTINCT section_id FROM ims_attendance WHERE day = ? AND section_id IS NOT NULL")
+        .bind(day)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// Attendance by day across the institute since `since`: (day, attended, counted).
 pub async fn attendance_by_day(pool: &Db, since: &str) -> Vec<(String, i64, i64)> {
-    let rows: Vec<(String, String, i64)> = sqlx::query_as("SELECT day, status, COUNT(*) FROM ims_attendance WHERE day >= ? GROUP BY day, status ORDER BY day")
-        .bind(since)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default();
+    let rows: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT day, status, COUNT(*) FROM ims_attendance WHERE day >= ? GROUP BY day, status ORDER BY day",
+    )
+    .bind(since)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     let mut map: std::collections::BTreeMap<String, (i64, i64)> = Default::default();
     for (day, status, n) in rows {
         let e = map.entry(day).or_default();
@@ -1040,11 +1258,19 @@ impl Exam {
 const EXAM_COLS: &str = "id, name, session_id, program_id, term, starts_on, ends_on, max_marks, weight, published";
 
 pub async fn exams(pool: &Db) -> Vec<Exam> {
-    sqlx::query_as::<_, Exam>(&format!("SELECT {EXAM_COLS} FROM ims_exams ORDER BY starts_on DESC, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Exam>(&format!("SELECT {EXAM_COLS} FROM ims_exams ORDER BY starts_on DESC, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_exam(pool: &Db, id: &str) -> Option<Exam> {
-    sqlx::query_as::<_, Exam>(&format!("SELECT {EXAM_COLS} FROM ims_exams WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Exam>(&format!("SELECT {EXAM_COLS} FROM ims_exams WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_exam(pool: &Db, id: Option<&str>, e: &Exam) -> Result<String> {
@@ -1069,7 +1295,13 @@ pub async fn save_exam(pool: &Db, id: Option<&str>, e: &Exam) -> Result<String> 
 
 pub async fn set_exam_published(pool: &Db, id: &str, published: bool) -> Result<()> {
     touch();
-    sqlx::query("UPDATE ims_exams SET published = ?, updated_at = ? WHERE id = ?").bind(published as i64).bind(now()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_exams SET published = ?, updated_at = ? WHERE id = ?")
+        .bind(published as i64)
+        .bind(now())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -1094,21 +1326,40 @@ const SCORE_COLS: &str = "exam_id, student_id, subject_id, score, absent, remark
 
 /// The scores of one exam, for every subject and student.
 pub async fn scores_for_exam(pool: &Db, exam_id: &str) -> Vec<Score> {
-    sqlx::query_as::<_, Score>(&format!("SELECT {SCORE_COLS} FROM ims_marks WHERE exam_id = ?")).bind(exam_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Score>(&format!("SELECT {SCORE_COLS} FROM ims_marks WHERE exam_id = ?"))
+        .bind(exam_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn scores_for_student(pool: &Db, student_id: &str) -> Vec<Score> {
-    sqlx::query_as::<_, Score>(&format!("SELECT {SCORE_COLS} FROM ims_marks WHERE student_id = ?")).bind(student_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Score>(&format!("SELECT {SCORE_COLS} FROM ims_marks WHERE student_id = ?"))
+        .bind(student_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// Records one subject's scores for an exam: `(student, score, absent,
 /// remark)`. A student whose box was left empty has their score removed.
-pub async fn save_scores(pool: &Db, exam_id: &str, subject_id: &str, rows: &[(String, Option<f64>, bool, String)]) -> Result<usize> {
+pub async fn save_scores(
+    pool: &Db,
+    exam_id: &str,
+    subject_id: &str,
+    rows: &[(String, Option<f64>, bool, String)],
+) -> Result<usize> {
     touch();
     let now = now();
     let mut n = 0;
     for (student, score, absent, remark) in rows {
-        sqlx::query("DELETE FROM ims_marks WHERE exam_id = ? AND student_id = ? AND subject_id = ?").bind(exam_id).bind(student).bind(subject_id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("DELETE FROM ims_marks WHERE exam_id = ? AND student_id = ? AND subject_id = ?")
+            .bind(exam_id)
+            .bind(student)
+            .bind(subject_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
         if score.is_none() && !absent {
             continue;
         }
@@ -1153,7 +1404,11 @@ pub async fn stored_scale(pool: &Db) -> Vec<Grade> {
 /// The scale in force.
 pub async fn scale(pool: &Db, kind: rules::Kind) -> Vec<Grade> {
     let s = stored_scale(pool).await;
-    if s.is_empty() { rules::default_scale(kind) } else { s }
+    if s.is_empty() {
+        rules::default_scale(kind)
+    } else {
+        s
+    }
 }
 
 /// Store a custom scale; an empty one means "the default".
@@ -1185,11 +1440,19 @@ pub struct FeePlan {
 const PLAN_COLS: &str = "id, name, program_id, amount_cents, frequency, product_id, summary, active";
 
 pub async fn fee_plans(pool: &Db) -> Vec<FeePlan> {
-    sqlx::query_as::<_, FeePlan>(&format!("SELECT {PLAN_COLS} FROM ims_fee_plans ORDER BY name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, FeePlan>(&format!("SELECT {PLAN_COLS} FROM ims_fee_plans ORDER BY name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_fee_plan(pool: &Db, id: &str) -> Option<FeePlan> {
-    sqlx::query_as::<_, FeePlan>(&format!("SELECT {PLAN_COLS} FROM ims_fee_plans WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, FeePlan>(&format!("SELECT {PLAN_COLS} FROM ims_fee_plans WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn plans_for_products(pool: &Db, product_ids: &[String]) -> Vec<FeePlan> {
@@ -1228,7 +1491,11 @@ pub async fn save_fee_plan(pool: &Db, id: Option<&str>, p: &FeePlan) -> Result<S
 /// The plan goes; invoices raised from it stay.
 pub async fn delete_fee_plan(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE ims_invoices SET plan_id = NULL WHERE plan_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_invoices SET plan_id = NULL WHERE plan_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM ims_fee_plans WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -1251,14 +1518,19 @@ pub struct Invoice {
 
 impl Invoice {
     pub fn balance(&self) -> i64 {
-        if self.status == "void" { 0 } else { (self.amount_cents - self.paid_cents).max(0) }
+        if self.status == "void" {
+            0
+        } else {
+            (self.amount_cents - self.paid_cents).max(0)
+        }
     }
     pub fn is_open(&self) -> bool {
         matches!(self.status.as_str(), "unpaid" | "partial")
     }
 }
 
-const INVOICE_COLS: &str = "id, number, student_id, plan_id, title, amount_cents, paid_cents, issued_on, due_on, status, note";
+const INVOICE_COLS: &str =
+    "id, number, student_id, plan_id, title, amount_cents, paid_cents, issued_on, due_on, status, note";
 
 #[derive(Debug, Clone, Default)]
 pub struct InvoiceQuery<'a> {
@@ -1308,21 +1580,41 @@ pub async fn browse_invoices(pool: &Db, b: &InvoiceQuery<'_>) -> (Vec<Invoice>, 
 }
 
 pub async fn invoices_for_student(pool: &Db, student_id: &str) -> Vec<Invoice> {
-    sqlx::query_as::<_, Invoice>(&format!("SELECT {INVOICE_COLS} FROM ims_invoices WHERE student_id = ? ORDER BY issued_on DESC, number DESC"))
-        .bind(student_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Invoice>(&format!(
+        "SELECT {INVOICE_COLS} FROM ims_invoices WHERE student_id = ? ORDER BY issued_on DESC, number DESC"
+    ))
+    .bind(student_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn find_invoice(pool: &Db, id: &str) -> Option<Invoice> {
-    sqlx::query_as::<_, Invoice>(&format!("SELECT {INVOICE_COLS} FROM ims_invoices WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Invoice>(&format!("SELECT {INVOICE_COLS} FROM ims_invoices WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Raises an invoice and returns its id.
-pub async fn insert_invoice(pool: &Db, student_id: &str, plan_id: Option<&str>, title: &str, amount_cents: i64, issued_on: &str, due_on: &str, note: &str) -> Result<String> {
+pub async fn insert_invoice(
+    pool: &Db,
+    student_id: &str,
+    plan_id: Option<&str>,
+    title: &str,
+    amount_cents: i64,
+    issued_on: &str,
+    due_on: &str,
+    note: &str,
+) -> Result<String> {
     let year: i32 = issued_on.get(..4).and_then(|y| y.parse().ok()).unwrap_or(2026);
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ims_invoices WHERE number LIKE ?").bind(format!("INV-{year}-%")).fetch_one(pool).await.unwrap_or(0);
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ims_invoices WHERE number LIKE ?")
+        .bind(format!("INV-{year}-%"))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     let now = now();
     let id = ids::new_id();
     let mut k = n + 1;
@@ -1335,14 +1627,24 @@ pub async fn insert_invoice(pool: &Db, student_id: &str, plan_id: Option<&str>, 
             .await;
         match res {
             Ok(_) => return Ok(id),
-            Err(e) if k < n + 50 && (e.to_string().to_lowercase().contains("unique") || e.to_string().contains("Duplicate")) => k += 1,
+            Err(e)
+                if k < n + 50
+                    && (e.to_string().to_lowercase().contains("unique") || e.to_string().contains("Duplicate")) =>
+            {
+                k += 1
+            }
             Err(e) => return Err(dberr(e)),
         }
     }
 }
 
 pub async fn void_invoice(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("UPDATE ims_invoices SET status = 'void', updated_at = ? WHERE id = ?").bind(now()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_invoices SET status = 'void', updated_at = ? WHERE id = ?")
+        .bind(now())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -1370,7 +1672,16 @@ const PAYMENT_COLS: &str = "id, invoice_id, student_id, amount_cents, method, re
 
 /// Records a payment against an invoice and recomputes what is paid from
 /// the payments themselves (summed in Rust: `SUM()` is DECIMAL on MySQL).
-pub async fn record_payment(pool: &Db, invoice: &Invoice, amount_cents: i64, method: &str, reference: &str, paid_on: &str, note: &str, order_id: Option<&str>) -> Result<String> {
+pub async fn record_payment(
+    pool: &Db,
+    invoice: &Invoice,
+    amount_cents: i64,
+    method: &str,
+    reference: &str,
+    paid_on: &str,
+    note: &str,
+    order_id: Option<&str>,
+) -> Result<String> {
     let id = ids::new_id();
     sqlx::query("INSERT INTO ims_payments (id, invoice_id, student_id, amount_cents, method, reference, paid_on, order_id, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
         .bind(&id).bind(&invoice.id).bind(&invoice.student_id).bind(amount_cents).bind(method).bind(reference).bind(paid_on).bind(order_id).bind(note).bind(now())
@@ -1380,7 +1691,11 @@ pub async fn record_payment(pool: &Db, invoice: &Invoice, amount_cents: i64, met
 }
 
 pub async fn delete_payment(pool: &Db, id: &str) -> Result<Option<String>> {
-    let invoice: Option<String> = sqlx::query_scalar("SELECT invoice_id FROM ims_payments WHERE id = ?").bind(id).fetch_optional(pool).await.map_err(dberr)?;
+    let invoice: Option<String> = sqlx::query_scalar("SELECT invoice_id FROM ims_payments WHERE id = ?")
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM ims_payments WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     if let Some(inv) = &invoice {
         refresh_invoice(pool, inv).await?;
@@ -1392,29 +1707,54 @@ async fn refresh_invoice(pool: &Db, invoice_id: &str) -> Result<()> {
     let Some(inv) = find_invoice(pool, invoice_id).await else { return Ok(()) };
     let paid: i64 = payments_for_invoice(pool, invoice_id).await.iter().map(|p| p.amount_cents).sum();
     let status = rules::invoice_status(&inv.status, inv.amount_cents, paid);
-    sqlx::query("UPDATE ims_invoices SET paid_cents = ?, status = ?, updated_at = ? WHERE id = ?").bind(paid).bind(status).bind(now()).bind(invoice_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ims_invoices SET paid_cents = ?, status = ?, updated_at = ? WHERE id = ?")
+        .bind(paid)
+        .bind(status)
+        .bind(now())
+        .bind(invoice_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn payments_for_invoice(pool: &Db, invoice_id: &str) -> Vec<Payment> {
-    sqlx::query_as::<_, Payment>(&format!("SELECT {PAYMENT_COLS} FROM ims_payments WHERE invoice_id = ? ORDER BY paid_on, created_at"))
-        .bind(invoice_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Payment>(&format!(
+        "SELECT {PAYMENT_COLS} FROM ims_payments WHERE invoice_id = ? ORDER BY paid_on, created_at"
+    ))
+    .bind(invoice_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn find_payment(pool: &Db, id: &str) -> Option<Payment> {
-    sqlx::query_as::<_, Payment>(&format!("SELECT {PAYMENT_COLS} FROM ims_payments WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Payment>(&format!("SELECT {PAYMENT_COLS} FROM ims_payments WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn recent_payments(pool: &Db, limit: i64) -> Vec<Payment> {
-    sqlx::query_as::<_, Payment>(&format!("SELECT {PAYMENT_COLS} FROM ims_payments ORDER BY paid_on DESC, created_at DESC LIMIT ?")).bind(limit).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Payment>(&format!(
+        "SELECT {PAYMENT_COLS} FROM ims_payments ORDER BY paid_on DESC, created_at DESC LIMIT ?"
+    ))
+    .bind(limit)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Has this store order already paid something here.
 pub async fn order_recorded(pool: &Db, order_id: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ims_payments WHERE order_id = ?").bind(order_id).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ims_payments WHERE order_id = ?")
+        .bind(order_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0
 }
 
 /// Fee totals, in cents: billed, collected, outstanding and overdue — the
@@ -1430,7 +1770,11 @@ pub struct FeeTotals {
 }
 
 pub async fn fee_totals(pool: &Db, today: &str) -> FeeTotals {
-    let rows: Vec<(i64, i64, String, String)> = sqlx::query_as("SELECT amount_cents, paid_cents, status, due_on FROM ims_invoices WHERE status <> 'void'").fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(i64, i64, String, String)> =
+        sqlx::query_as("SELECT amount_cents, paid_cents, status, due_on FROM ims_invoices WHERE status <> 'void'")
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
     let mut t = FeeTotals::default();
     for (amount, paid, status, due) in rows {
         t.billed += amount;
@@ -1450,7 +1794,11 @@ pub async fn fee_totals(pool: &Db, today: &str) -> FeeTotals {
 
 /// Payments received per day since `since`: (day, cents).
 pub async fn collections_by_day(pool: &Db, since: &str) -> Vec<(String, i64)> {
-    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT paid_on, amount_cents FROM ims_payments WHERE paid_on >= ?").bind(since).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT paid_on, amount_cents FROM ims_payments WHERE paid_on >= ?")
+        .bind(since)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     let mut map: std::collections::BTreeMap<String, i64> = Default::default();
     for (d, c) in rows {
         *map.entry(d).or_default() += c;
@@ -1475,7 +1823,14 @@ pub struct Entry {
 /// The calendar the institute reads — Tools → Calendars, `app = 'ims'`
 /// since migration 0079 — made the first time something is written.
 pub async fn academic_calendar(pool: &Db) -> Result<crate::repos::calendars::Calendar> {
-    crate::repos::calendars::for_app(pool, "ims", "Academic calendar", "Terms, exams, holidays, events and admissions.", "purple").await
+    crate::repos::calendars::for_app(
+        pool,
+        "ims",
+        "Academic calendar",
+        "Terms, exams, holidays, events and admissions.",
+        "purple",
+    )
+    .await
 }
 
 /// Entries that end on or after `from` (all of them when empty), soonest first.
@@ -1484,9 +1839,18 @@ pub async fn calendar(pool: &Db, from: &str, limit: i64) -> Vec<Entry> {
     crate::repos::calendars::entries(pool, &cal.id)
         .await
         .into_iter()
-        .filter(|r| from.is_empty() || r.starts_on.as_str() >= from || (!r.ends_on.is_empty() && r.ends_on.as_str() >= from))
+        .filter(|r| {
+            from.is_empty() || r.starts_on.as_str() >= from || (!r.ends_on.is_empty() && r.ends_on.as_str() >= from)
+        })
         .take(limit.max(0) as usize)
-        .map(|r| Entry { id: r.id, title: r.title, kind: r.kind, starts_on: r.starts_on, ends_on: r.ends_on, summary: r.summary })
+        .map(|r| Entry {
+            id: r.id,
+            title: r.title,
+            kind: r.kind,
+            starts_on: r.starts_on,
+            ends_on: r.ends_on,
+            summary: r.summary,
+        })
         .collect()
 }
 
@@ -1537,7 +1901,13 @@ pub fn institute_json(s: &rules::Settings) -> serde_json::Value {
     })
 }
 
-pub fn department_json(s: &rules::Settings, d: &Department, head: Option<&Staff>, programs: i64, staff: i64) -> serde_json::Value {
+pub fn department_json(
+    s: &rules::Settings,
+    d: &Department,
+    head: Option<&Staff>,
+    programs: i64,
+    staff: i64,
+) -> serde_json::Value {
     serde_json::json!({
         "id": d.id, "name": d.name, "slug": d.slug, "kind": d.kind, "number": d.sort_order + 1, "kind_label": rules::label(rules::DEPARTMENT_KINDS, &d.kind),
         "summary": d.summary, "description_html": vuuut_core::directory::paragraphs(&d.description),
@@ -1550,7 +1920,12 @@ pub fn department_json(s: &rules::Settings, d: &Department, head: Option<&Staff>
     })
 }
 
-pub fn program_json(s: &rules::Settings, p: &Program, department: Option<&Department>, subjects: i64) -> serde_json::Value {
+pub fn program_json(
+    s: &rules::Settings,
+    p: &Program,
+    department: Option<&Department>,
+    subjects: i64,
+) -> serde_json::Value {
     serde_json::json!({
         "id": p.id, "name": p.name, "slug": p.slug, "code": p.code, "level": p.level, "duration": p.duration, "credits": p.credits,
         "seats": p.seats, "fee": p.fee_label, "summary": p.summary,
@@ -1589,7 +1964,10 @@ pub async fn headline_counts(pool: &Db) -> HashMap<&'static str, i64> {
     let mut m = HashMap::new();
     m.insert("students", one("SELECT COUNT(*) FROM ims_students WHERE status = 'active'").await);
     m.insert("staff", one("SELECT COUNT(*) FROM people_roles WHERE app = 'ims' AND status = 'active'").await);
-    m.insert("teaching", one("SELECT COUNT(*) FROM people_roles WHERE app = 'ims' AND status = 'active' AND kind = 'teaching'").await);
+    m.insert(
+        "teaching",
+        one("SELECT COUNT(*) FROM people_roles WHERE app = 'ims' AND status = 'active' AND kind = 'teaching'").await,
+    );
     m.insert("programs", one("SELECT COUNT(*) FROM ims_programs").await);
     m.insert("departments", one("SELECT COUNT(*) FROM ims_departments").await);
     m.insert("graduates", one("SELECT COUNT(*) FROM ims_students WHERE status = 'graduated'").await);

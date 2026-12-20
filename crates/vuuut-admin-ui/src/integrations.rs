@@ -28,9 +28,7 @@ pub(crate) const BUILTIN_APPS: &[(&str, &str, &str, &str, &str)] = &[
 ];
 
 pub(crate) fn integrations_flash(sub: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/integrations/{sub}?{encoded}")).into_response()
 }
 
@@ -356,7 +354,7 @@ pub(crate) fn fire_post_webhooks_from(
     previous_status: &str,
     before: Option<&vuuut_core::models::Post>,
 ) {
-    vuuut_api::federation::post_changed(state,&post.id,change=="deleted");
+    vuuut_api::federation::post_changed(state, &post.id, change == "deleted");
     let is_page = post_type == "page";
     let now_published = post.status == "published";
     let body = |p: &vuuut_core::models::Post| {
@@ -396,9 +394,7 @@ pub(crate) fn fire_post_webhooks_from(
             (true, true) if change == "edited" => {
                 events.push(if is_page { "page.published.edited" } else { "post.published.edited" })
             }
-            (true, false) => {
-                events.push(if is_page { "page.unpublished" } else { "post.unpublished" })
-            }
+            (true, false) => events.push(if is_page { "page.unpublished" } else { "post.unpublished" }),
             _ => {}
         }
         // Scheduling, as Ghost splits it. The old code raised a bare
@@ -412,12 +408,8 @@ pub(crate) fn fire_post_webhooks_from(
             (false, true) if change != "added" => {
                 events.push(if is_page { "page.scheduled" } else { "post.scheduled" })
             }
-            (true, true) => {
-                events.push(if is_page { "page.rescheduled" } else { "post.rescheduled" })
-            }
-            (true, false) => {
-                events.push(if is_page { "page.unscheduled" } else { "post.unscheduled" })
-            }
+            (true, true) => events.push(if is_page { "page.rescheduled" } else { "post.rescheduled" }),
+            (true, false) => events.push(if is_page { "page.unscheduled" } else { "post.unscheduled" }),
             _ => {}
         }
     }
@@ -544,10 +536,8 @@ pub(crate) struct WebhookForm {
 }
 
 pub(crate) fn integration_flash(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String =
-        form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
-    Redirect::to(&format!("/vuuut/integrations/custom/{id}/?{encoded}"))
-        .into_response()
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
+    Redirect::to(&format!("/vuuut/integrations/custom/{id}/?{encoded}")).into_response()
 }
 
 pub(crate) async fn webhook_new(
@@ -568,16 +558,7 @@ pub(crate) async fn webhook_new(
     if !(url.starts_with("http://") || url.starts_with("https://")) {
         return integration_flash(&id, "error", "The target URL must start with http:// or https://.");
     }
-    match repos::webhooks::create(
-        &state.db,
-        &id,
-        form.event.trim(),
-        url,
-        form.name.trim(),
-        form.secret.trim(),
-    )
-    .await
-    {
+    match repos::webhooks::create(&state.db, &id, form.event.trim(), url, form.name.trim(), form.secret.trim()).await {
         Ok(_) => integration_flash(&id, "ok", "Webhook added."),
         Err(e) => integration_flash(&id, "error", &e.message()),
     }

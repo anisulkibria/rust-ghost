@@ -135,13 +135,37 @@ pub async fn seed_agency_studio(db: &vuuut_db::Db, settings: &vuuut_db::Settings
     }
     let mut clients = Vec::new();
     for (i, (n, ind)) in CLIENTS.iter().enumerate() {
-        clients.push(repo::save_client(db, None, &rules::ClientInput { name: n.to_string(), industry: ind.to_string(), featured: true, sort_order: i as i64, ..Default::default() }).await?);
+        clients.push(
+            repo::save_client(
+                db,
+                None,
+                &rules::ClientInput {
+                    name: n.to_string(),
+                    industry: ind.to_string(),
+                    featured: true,
+                    sort_order: i as i64,
+                    ..Default::default()
+                },
+            )
+            .await?,
+        );
     }
     for (i, (n, role, photo, bio, links)) in TEAM.iter().enumerate() {
-        repo::save_member(db, None, &rules::MemberInput {
-            name: n.to_string(), role: role.to_string(), bio: bio.to_string(), photo: face(photo),
-            links: links.iter().map(|l| l.to_string()).collect(), status: "active".into(), sort_order: i as i64, ..Default::default()
-        }).await?;
+        repo::save_member(
+            db,
+            None,
+            &rules::MemberInput {
+                name: n.to_string(),
+                role: role.to_string(),
+                bio: bio.to_string(),
+                photo: face(photo),
+                links: links.iter().map(|l| l.to_string()).collect(),
+                status: "active".into(),
+                sort_order: i as i64,
+                ..Default::default()
+            },
+        )
+        .await?;
     }
     let mut ids = Vec::new();
     for (i, c) in CASES.iter().enumerate() {
@@ -162,8 +186,17 @@ pub async fn seed_agency_studio(db: &vuuut_db::Db, settings: &vuuut_db::Settings
             industry: CLIENTS.get(c.client).map(|x| x.1.to_string()).unwrap_or_default(),
             location: "London".into(),
             tools: rules::list(c.tools, 30, 40),
-            metrics: c.metrics.iter().map(|(v, l)| rules::Metric { value: v.to_string(), label: l.to_string() }).collect(),
-            credits: c.team.iter().filter_map(|t| TEAM.get(*t)).map(|(n, r, ..)| rules::Credit { name: n.to_string(), role: r.to_string(), url: String::new() }).collect(),
+            metrics: c
+                .metrics
+                .iter()
+                .map(|(v, l)| rules::Metric { value: v.to_string(), label: l.to_string() })
+                .collect(),
+            credits: c
+                .team
+                .iter()
+                .filter_map(|t| TEAM.get(*t))
+                .map(|(n, r, ..)| rules::Credit { name: n.to_string(), role: r.to_string(), url: String::new() })
+                .collect(),
             category_ids: c.cats.iter().filter_map(|x| cats.get(*x).cloned()).collect(),
             service_ids: c.services.iter().filter_map(|x| services.get(*x).cloned()).collect(),
             live_url: c.live.into(),
@@ -175,7 +208,11 @@ pub async fn seed_agency_studio(db: &vuuut_db::Db, settings: &vuuut_db::Settings
             ..Default::default()
         };
         let id = repo::save_project(db, None, &input).await?;
-        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?").bind(((CASES.len() - i) * 151 + 60) as i64).bind(&id).execute(db).await;
+        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?")
+            .bind(((CASES.len() - i) * 151 + 60) as i64)
+            .bind(&id)
+            .execute(db)
+            .await;
         ids.push(id);
     }
     for (i, (q, a, r, co, photo, proj)) in [
@@ -198,13 +235,52 @@ pub async fn seed_agency_studio(db: &vuuut_db::Db, settings: &vuuut_db::Settings
         ("press", "“Ten agencies to watch”", "Creative Review", "2024"),
         ("talk", "Show the work in week one", "UX London", "2026-06"),
     ] {
-        repo::save_entry(db, None, &rules::EntryInput { kind: kind.into(), title: title.into(), organisation: org.into(), start: from.into(), ..Default::default() }).await?;
+        repo::save_entry(
+            db,
+            None,
+            &rules::EntryInput {
+                kind: kind.into(),
+                title: title.into(),
+                organisation: org.into(),
+                start: from.into(),
+                ..Default::default()
+            },
+        )
+        .await?;
     }
     for (n, e, co, budget, msg, svc, status) in [
-        ("Maya Collins", "maya.collins@example.com", "Greenline Energy", "$15k – $50k", "We're relaunching our website in spring and want it to feel less like a utility. Could we talk next week?", 0usize, "new"),
-        ("Daniel Ortiz", "daniel.ortiz@example.com", "Copperleaf", "$50k+", "Looking for help researching why trial users don't convert. We'd like to start in February.", 1, "replied"),
+        (
+            "Maya Collins",
+            "maya.collins@example.com",
+            "Greenline Energy",
+            "$15k – $50k",
+            "We're relaunching our website in spring and want it to feel less like a utility. Could we talk next week?",
+            0usize,
+            "new",
+        ),
+        (
+            "Daniel Ortiz",
+            "daniel.ortiz@example.com",
+            "Copperleaf",
+            "$50k+",
+            "Looking for help researching why trial users don't convert. We'd like to start in February.",
+            1,
+            "replied",
+        ),
     ] {
-        let id = repo::insert_enquiry(db, &rules::EnquiryInput { name: n.into(), email: e.into(), company: co.into(), budget: budget.into(), message: msg.into(), services: vec![SERVICES[svc].0.to_string()], ..Default::default() }).await?;
+        let id = repo::insert_enquiry(
+            db,
+            &rules::EnquiryInput {
+                name: n.into(),
+                email: e.into(),
+                company: co.into(),
+                budget: budget.into(),
+                message: msg.into(),
+                services: vec![SERVICES[svc].0.to_string()],
+                ..Default::default()
+            },
+        )
+        .await?;
         repo::update_enquiry(db, &id, status, "").await?;
     }
     settings.set_many(db, &[

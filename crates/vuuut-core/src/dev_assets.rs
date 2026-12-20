@@ -14,9 +14,7 @@ use std::sync::OnceLock;
 pub fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        std::env::var("VUUUT_DEV_ASSETS")
-            .map(|v| !matches!(v.trim(), "" | "0" | "false"))
-            .unwrap_or(false)
+        std::env::var("VUUUT_DEV_ASSETS").map(|v| !matches!(v.trim(), "" | "0" | "false")).unwrap_or(false)
     })
 }
 

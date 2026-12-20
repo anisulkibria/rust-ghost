@@ -75,7 +75,13 @@ fn layout(site: &str, lead: &str, rows: &[(&str, String)], button: Option<(&str,
 <p style="margin:0 0 6px;font-weight:700;font-size:17px">{}</p><p style="margin:0 0 18px;color:#4b5058">{}</p>{}{button}</div></body></html>"#,
         esc(site),
         esc(lead),
-        if table.is_empty() { String::new() } else { format!(r#"<table style="width:100%;border-collapse:collapse;margin:0 0 18px;font-size:15px">{table}</table>"#) },
+        if table.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<table style="width:100%;border-collapse:collapse;margin:0 0 18px;font-size:15px">{table}</table>"#
+            )
+        },
     )
 }
 
@@ -102,7 +108,18 @@ pub enum Visit {
 
 /// Record a visit through an affiliate's link.
 #[allow(clippy::too_many_arguments)]
-pub async fn record_visit(state: &AppState, s: &Settings, code: &str, url: &str, referrer: &str, campaign: &str, ip: &str, user_agent: &str, existing: Option<&Tracking>, member_id: Option<&str>) -> Visit {
+pub async fn record_visit(
+    state: &AppState,
+    s: &Settings,
+    code: &str,
+    url: &str,
+    referrer: &str,
+    campaign: &str,
+    ip: &str,
+    user_agent: &str,
+    existing: Option<&Tracking>,
+    member_id: Option<&str>,
+) -> Visit {
     if !s.enabled || rules::is_bot(user_agent) {
         return Visit::Ignore;
     }
@@ -116,14 +133,25 @@ pub async fn record_visit(state: &AppState, s: &Settings, code: &str, url: &str,
             return Visit::Track(t.clone());
         }
         // First-click credit: whoever sent them first keeps them.
-        if s.credit == rules::Credit::First && repo::find(&state.db, &t.affiliate_id).await.is_some_and(|x| x.is_active()) {
+        if s.credit == rules::Credit::First
+            && repo::find(&state.db, &t.affiliate_id).await.is_some_and(|x| x.is_active())
+        {
             return Visit::Ignore;
         }
     }
     let hash = rules::ip_hash(ip, &salt(state));
     let visit_id = match repo::recent_visit(&state.db, &a.id, &hash, 30).await {
         Some(v) => v,
-        None => match repo::insert_visit(&state.db, &a.id, &vuuut_core::directory::clean(url, 500), &vuuut_core::directory::clean(referrer, 500), &vuuut_core::directory::clean(campaign, 100), &hash).await {
+        None => match repo::insert_visit(
+            &state.db,
+            &a.id,
+            &vuuut_core::directory::clean(url, 500),
+            &vuuut_core::directory::clean(referrer, 500),
+            &vuuut_core::directory::clean(campaign, 100),
+            &hash,
+        )
+        .await
+        {
             Ok(v) => v,
             Err(_) => return Visit::Ignore,
         },
@@ -149,7 +177,11 @@ pub async fn current(state: &AppState, headers: &axum::http::HeaderMap) -> Optio
 // ---------------------------------------------------------------------------
 
 fn initial_status(s: &Settings) -> &'static str {
-    if s.auto_approve_referrals { "unpaid" } else { "pending" }
+    if s.auto_approve_referrals {
+        "unpaid"
+    } else {
+        "pending"
+    }
 }
 
 /// The store has placed an order: remember who referred it.
@@ -182,17 +214,20 @@ pub async fn on_order_paid(state: &AppState, order: &vuuut_db::repos::ecom::Orde
     let base = (order.subtotal_cents - order.discount_cents).max(0);
     let commission = rules::commission(base, a.rate(&s));
     let description = format!("Order #{} — {}", order.number, rules::amount(base, &order.currency));
-    let r = repo::insert_referral(&state.db, &repo::NewReferral {
-        affiliate_id: &a.id,
-        visit_id: visit.as_deref(),
-        kind: "sale",
-        reference: &order.id,
-        description: &description,
-        amount_cents: base,
-        commission_cents: commission,
-        currency: &order.currency,
-        status: initial_status(&s),
-    })
+    let r = repo::insert_referral(
+        &state.db,
+        &repo::NewReferral {
+            affiliate_id: &a.id,
+            visit_id: visit.as_deref(),
+            kind: "sale",
+            reference: &order.id,
+            description: &description,
+            amount_cents: base,
+            commission_cents: commission,
+            currency: &order.currency,
+            status: initial_status(&s),
+        },
+    )
     .await;
     if let Ok(Some(_)) = r {
         notify_referral(state, &s, &a, "sale", &description, commission, &order.currency).await;
@@ -216,18 +251,21 @@ pub async fn on_new_member(state: &AppState, member_id: &str, member_email: &str
     }
     let description = "New member signup".to_string();
     let currency = s.currency.clone();
-    let r = repo::insert_referral(&state.db, &repo::NewReferral {
-        affiliate_id: &a.id,
-        visit_id: Some(&t.visit_id),
-        kind: "signup",
-        reference: member_id,
-        description: &description,
-        amount_cents: 0,
-        commission_cents: s.signup_cents,
-        currency: &currency,
-        // A signup that pays nothing is a record, not a debt.
-        status: if s.signup_cents == 0 { "unpaid" } else { initial_status(&s) },
-    })
+    let r = repo::insert_referral(
+        &state.db,
+        &repo::NewReferral {
+            affiliate_id: &a.id,
+            visit_id: Some(&t.visit_id),
+            kind: "signup",
+            reference: member_id,
+            description: &description,
+            amount_cents: 0,
+            commission_cents: s.signup_cents,
+            currency: &currency,
+            // A signup that pays nothing is a record, not a debt.
+            status: if s.signup_cents == 0 { "unpaid" } else { initial_status(&s) },
+        },
+    )
     .await;
     if let (Ok(Some(_)), true) = (r, s.signup_cents > 0) {
         notify_referral(state, &s, &a, "signup", &description, s.signup_cents, &currency).await;
@@ -236,7 +274,13 @@ pub async fn on_new_member(state: &AppState, member_id: &str, member_email: &str
 
 /// A member paid (a subscription, usually). With recurring commission on,
 /// the affiliate who referred them earns their rate on it.
-pub async fn on_member_payment(state: &AppState, member_id: &str, amount_cents: i64, currency: Option<&str>, provider_id: &str) {
+pub async fn on_member_payment(
+    state: &AppState,
+    member_id: &str,
+    amount_cents: i64,
+    currency: Option<&str>,
+    provider_id: &str,
+) {
     let s = settings(state);
     if !s.enabled || !s.recurring || amount_cents <= 0 || provider_id.is_empty() {
         return;
@@ -246,33 +290,69 @@ pub async fn on_member_payment(state: &AppState, member_id: &str, amount_cents: 
     let currency = currency.map(|c| c.to_uppercase()).unwrap_or_else(|| s.currency.clone());
     let commission = rules::commission(amount_cents, a.rate(&s));
     let description = format!("Member payment — {}", rules::amount(amount_cents, &currency));
-    if let Ok(Some(_)) = repo::insert_referral(&state.db, &repo::NewReferral {
-        affiliate_id: &a.id,
-        visit_id: visit.as_deref(),
-        kind: "subscription",
-        reference: provider_id,
-        description: &description,
-        amount_cents,
-        commission_cents: commission,
-        currency: &currency,
-        status: initial_status(&s),
-    })
+    if let Ok(Some(_)) = repo::insert_referral(
+        &state.db,
+        &repo::NewReferral {
+            affiliate_id: &a.id,
+            visit_id: visit.as_deref(),
+            kind: "subscription",
+            reference: provider_id,
+            description: &description,
+            amount_cents,
+            commission_cents: commission,
+            currency: &currency,
+            status: initial_status(&s),
+        },
+    )
     .await
     {
         notify_referral(state, &s, &a, "subscription", &description, commission, &currency).await;
     }
 }
 
-async fn notify_referral(state: &AppState, s: &Settings, a: &repo::Affiliate, kind: &str, what: &str, commission: i64, currency: &str) {
+async fn notify_referral(
+    state: &AppState,
+    s: &Settings,
+    a: &repo::Affiliate,
+    kind: &str,
+    what: &str,
+    commission: i64,
+    currency: &str,
+) {
     let site = state.settings.get_str("title").unwrap_or_default();
     let portal = portal_url(state, s, "/affiliates/");
-    let rows = vec![("For", what.to_string()), ("Commission", rules::amount(commission, currency)), ("Status", if s.auto_approve_referrals { "Approved".into() } else { "Waiting for approval".into() })];
-    let lead = format!("Nice work, {} — you've earned a new {} referral.", a.name.split_whitespace().next().unwrap_or(&a.name), rules::kind_label(kind).to_lowercase());
-    send(state, &a.email, format!("New referral: {}", rules::amount(commission, currency)), layout(&site, &lead, &rows, Some(("Open your dashboard", &portal))), format!("{lead}\n\n{what}\nCommission: {}\n\n{portal}\n", rules::amount(commission, currency)));
+    let rows = vec![
+        ("For", what.to_string()),
+        ("Commission", rules::amount(commission, currency)),
+        ("Status", if s.auto_approve_referrals { "Approved".into() } else { "Waiting for approval".into() }),
+    ];
+    let lead = format!(
+        "Nice work, {} — you've earned a new {} referral.",
+        a.name.split_whitespace().next().unwrap_or(&a.name),
+        rules::kind_label(kind).to_lowercase()
+    );
+    send(
+        state,
+        &a.email,
+        format!("New referral: {}", rules::amount(commission, currency)),
+        layout(&site, &lead, &rows, Some(("Open your dashboard", &portal))),
+        format!("{lead}\n\n{what}\nCommission: {}\n\n{portal}\n", rules::amount(commission, currency)),
+    );
     let staff = staff_address(state, s);
     if !staff.is_empty() && !s.auto_approve_referrals {
         let admin = format!("{}/vuuut/affiliates/referrals/?status=pending", site_url(state));
-        send(state, &staff, format!("Referral to review: {} for {}", rules::amount(commission, currency), a.name), layout(&site, &format!("{} earned a referral that needs approval.", a.name), &rows, Some(("Review referrals", &admin))), format!("{}\n{what}\n{admin}\n", a.name));
+        send(
+            state,
+            &staff,
+            format!("Referral to review: {} for {}", rules::amount(commission, currency), a.name),
+            layout(
+                &site,
+                &format!("{} earned a referral that needs approval.", a.name),
+                &rows,
+                Some(("Review referrals", &admin)),
+            ),
+            format!("{}\n{what}\n{admin}\n", a.name),
+        );
     }
 }
 
@@ -281,8 +361,17 @@ async fn notify_referral(state: &AppState, s: &Settings, a: &repo::Affiliate, ki
 // ---------------------------------------------------------------------------
 
 /// A member applies to join. Returns the new affiliate's status.
-pub async fn apply(state: &AppState, s: &Settings, member: &crate::members::Member, input: &rules::ApplicationInput) -> vuuut_core::Result<String> {
-    let name = member.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| member.email.split('@').next().unwrap_or("Partner").to_string());
+pub async fn apply(
+    state: &AppState,
+    s: &Settings,
+    member: &crate::members::Member,
+    input: &rules::ApplicationInput,
+) -> vuuut_core::Result<String> {
+    let name = member
+        .name
+        .clone()
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| member.email.split('@').next().unwrap_or("Partner").to_string());
     let status = if s.auto_approve { "active" } else { "pending" };
     let wanted = input.code.clone().unwrap_or_else(|| rules::code(&name).unwrap_or_else(|| "partner".into()));
     let a = rules::AffiliateInput {
@@ -300,8 +389,28 @@ pub async fn apply(state: &AppState, s: &Settings, member: &crate::members::Memb
     let site = state.settings.get_str("title").unwrap_or_default();
     let staff = staff_address(state, s);
     let admin = format!("{}/vuuut/affiliates/list/{id}/", site_url(state));
-    let rows = vec![("Name", a.name.clone()), ("Email", a.email.clone()), ("Website", a.website.clone()), ("How they'll promote", a.promotion.clone())];
-    send(state, &staff, format!("New affiliate {}: {}", if status == "active" { "joined" } else { "application" }, a.name), layout(&site, if status == "active" { "Somebody joined your affiliate programme." } else { "Somebody applied to your affiliate programme." }, &rows, Some(("Open in the admin", &admin))), format!("{}\n{admin}\n", a.name));
+    let rows = vec![
+        ("Name", a.name.clone()),
+        ("Email", a.email.clone()),
+        ("Website", a.website.clone()),
+        ("How they'll promote", a.promotion.clone()),
+    ];
+    send(
+        state,
+        &staff,
+        format!("New affiliate {}: {}", if status == "active" { "joined" } else { "application" }, a.name),
+        layout(
+            &site,
+            if status == "active" {
+                "Somebody joined your affiliate programme."
+            } else {
+                "Somebody applied to your affiliate programme."
+            },
+            &rows,
+            Some(("Open in the admin", &admin)),
+        ),
+        format!("{}\n{admin}\n", a.name),
+    );
     if status == "active" {
         welcome(state, s, &id).await;
     }
@@ -314,7 +423,11 @@ pub async fn welcome(state: &AppState, s: &Settings, affiliate_id: &str) {
     let site = state.settings.get_str("title").unwrap_or_default();
     let link = format!("{}/?{}={}", site_url(state), s.param, a.code);
     let portal = portal_url(state, s, "/affiliates/");
-    let rows = vec![("Your link", link.clone()), ("Commission", a.rate(s).label(&s.currency)), ("Cookie", format!("{} days", s.cookie_days))];
+    let rows = vec![
+        ("Your link", link.clone()),
+        ("Commission", a.rate(s).label(&s.currency)),
+        ("Cookie", format!("{} days", s.cookie_days)),
+    ];
     send(
         state,
         &a.email,

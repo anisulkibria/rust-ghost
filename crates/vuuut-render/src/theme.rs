@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use crate::helpers::{self, HelperDeps};
 use crate::preprocess;
-use vuuut_core::{VuuutError, Result};
+use vuuut_core::{Result, VuuutError};
 
 /// package.json of a Ghost theme.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -206,11 +206,9 @@ impl ThemeState {
     pub fn custom_settings_defaults(decls: &serde_json::Map<String, Value>) -> Value {
         let mut out = serde_json::Map::new();
         for (key, def) in decls {
-            let value = def.get("default").cloned().unwrap_or_else(|| {
-                match def.get("type").and_then(|t| t.as_str()) {
-                    Some("boolean") => Value::Bool(false),
-                    _ => Value::Null,
-                }
+            let value = def.get("default").cloned().unwrap_or_else(|| match def.get("type").and_then(|t| t.as_str()) {
+                Some("boolean") => Value::Bool(false),
+                _ => Value::Null,
             });
             out.insert(key.clone(), value);
         }
@@ -246,23 +244,16 @@ impl ThemeState {
         hb.register_helper("block", Box::new(helpers::BlockHelper { blocks: blocks.clone() }));
         hb.register_helper("contentFor", Box::new(helpers::ContentFor { blocks: blocks.clone() }));
 
-        let inner = hb
-            .render(template, data)
-            .map_err(|e| VuuutError::Render(format!("template {template}: {e}")))?;
+        let inner = hb.render(template, data).map_err(|e| VuuutError::Render(format!("template {template}: {e}")))?;
 
-        let layout = self
-            .layouts
-            .get(template)
-            .cloned()
-            .unwrap_or_else(|| "default".to_string());
+        let layout = self.layouts.get(template).cloned().unwrap_or_else(|| "default".to_string());
 
         if !hb.has_template(&layout) {
             return Ok(inner);
         }
 
         hb.register_helper("body", Box::new(BodyHelper { body: inner }));
-        hb.render(&layout, data)
-            .map_err(|e| VuuutError::Render(format!("layout {layout}: {e}")))
+        hb.render(&layout, data).map_err(|e| VuuutError::Render(format!("layout {layout}: {e}")))
     }
 }
 
@@ -293,10 +284,7 @@ impl handlebars::HelperDef for BodyHelper {
 /// `{{ghost_foot}}` — still runs, and refusing it would be stricter than
 /// Ghost.
 pub fn validate(theme_dir: &Path) -> Result<()> {
-    let name = theme_dir
-        .file_name()
-        .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| "theme".into());
+    let name = theme_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "theme".into());
     let report = crate::vscan::scan_cached(theme_dir);
     match report.fatal_message() {
         Some(message) => Err(VuuutError::ThemeError(format!("theme {name} — {message}"))),
@@ -319,16 +307,12 @@ pub fn load_and_activate(
     deps: &HelperDeps,
     translations: HashMap<String, HashMap<String, String>>,
 ) -> Result<ThemeState> {
-    let name = theme_dir
-        .file_name()
-        .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| "theme".into());
+    let name = theme_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "theme".into());
 
     let pkg_path = theme_dir.join("package.json");
     let pkg: ThemePkg = if pkg_path.exists() {
         let raw = std::fs::read_to_string(&pkg_path)?;
-        serde_json::from_str(&raw)
-            .map_err(|e| VuuutError::ThemeError(format!("{} package.json: {e}", name)))?
+        serde_json::from_str(&raw).map_err(|e| VuuutError::ThemeError(format!("{} package.json: {e}", name)))?
     } else {
         ThemePkg {
             name: name.clone(),
@@ -410,27 +394,41 @@ pub fn load_and_activate(
     // The directory does the same with `directory/*.hbs` (see
     // `vuuut_front::directory`), and the LMS with `lms/*.hbs`
     // (`vuuut_front::lms`); events, jobs and the notice board likewise.
-    for app in ["shop", "directory", "lms", "booking", "podcast", "portfolio", "events", "jobs", "ims", "properties", "community", "builder", "notices"] {
-    let shop_dir = theme_dir.join(app);
-    if shop_dir.is_dir() {
-        for entry in walkdir::WalkDir::new(&shop_dir).max_depth(1) {
-            let entry = entry.map_err(|e| VuuutError::Io(std::io::Error::other(e.to_string())))?;
-            let path = entry.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("hbs") {
-                continue;
+    for app in [
+        "shop",
+        "directory",
+        "lms",
+        "booking",
+        "podcast",
+        "portfolio",
+        "events",
+        "jobs",
+        "ims",
+        "properties",
+        "community",
+        "builder",
+        "notices",
+    ] {
+        let shop_dir = theme_dir.join(app);
+        if shop_dir.is_dir() {
+            for entry in walkdir::WalkDir::new(&shop_dir).max_depth(1) {
+                let entry = entry.map_err(|e| VuuutError::Io(std::io::Error::other(e.to_string())))?;
+                let path = entry.path();
+                if path.extension().and_then(|e| e.to_str()) != Some("hbs") {
+                    continue;
+                }
+                let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                let tname = format!("{app}/{stem}");
+                let src = std::fs::read_to_string(path)?;
+                let (layout, body) = preprocess::extract_layout(&src);
+                if let Some(l) = layout {
+                    layouts.insert(tname.clone(), l);
+                }
+                hb.register_template_string(&tname, preprocess::prepare(&body))
+                    .map_err(|e| VuuutError::ThemeError(format!("template {tname}: {e}")))?;
+                templates.push(tname);
             }
-            let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-            let tname = format!("{app}/{stem}");
-            let src = std::fs::read_to_string(path)?;
-            let (layout, body) = preprocess::extract_layout(&src);
-            if let Some(l) = layout {
-                layouts.insert(tname.clone(), l);
-            }
-            hb.register_template_string(&tname, preprocess::prepare(&body))
-                .map_err(|e| VuuutError::ThemeError(format!("template {tname}: {e}")))?;
-            templates.push(tname);
         }
-    }
     }
 
     // a bare layout template renders itself through its own body → no layout
@@ -440,15 +438,7 @@ pub fn load_and_activate(
         }
     }
 
-    Ok(ThemeState {
-        name,
-        dir: theme_dir.to_path_buf(),
-        pkg,
-        hb,
-        layouts,
-        asset_hashes,
-        templates,
-    })
+    Ok(ThemeState { name, dir: theme_dir.to_path_buf(), pkg, hb, layouts, asset_hashes, templates })
 }
 
 fn hash_assets(dir: &Path, prefix: &str, out: &mut HashMap<String, String>) -> Result<()> {

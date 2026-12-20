@@ -16,11 +16,11 @@
 //! database has and the backup lacks gets its default. A table the backup
 //! does not mention is left alone.
 use crate::Db;
-use vuuut_core::database::Engine;
-use vuuut_core::{VuuutError, Result};
 use serde_json::{json, Map, Value};
 use sqlx::any::AnyTypeInfoKind;
 use sqlx::{Column, Row, ValueRef};
+use vuuut_core::database::Engine;
+use vuuut_core::{Result, VuuutError};
 
 /// Tables a snapshot never carries: the migration ledger belongs to the
 /// binary, not to the data.
@@ -113,10 +113,7 @@ pub async fn dump(pool: &Db) -> Result<(Value, Counts)> {
     let mut out = Map::new();
     let mut counts = Counts::default();
     for table in &names {
-        let rows = sqlx::query(&format!("SELECT * FROM {}", quoted(table)))
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(db)?;
+        let rows = sqlx::query(&format!("SELECT * FROM {}", quoted(table))).fetch_all(&mut *tx).await.map_err(db)?;
         let cols: Vec<String> = match rows.first() {
             Some(r) => r.columns().iter().map(|c| c.name().to_string()).collect(),
             None => columns(&mut tx, table).await?,
@@ -146,7 +143,10 @@ pub async fn dump(pool: &Db) -> Result<(Value, Counts)> {
     Ok((json!({"engine": engine, "schema_version": schema_version, "tables": out}), counts))
 }
 
-fn bind<'q>(q: sqlx::query::Query<'q, sqlx::Any, sqlx::any::AnyArguments<'q>>, v: &Value) -> sqlx::query::Query<'q, sqlx::Any, sqlx::any::AnyArguments<'q>> {
+fn bind<'q>(
+    q: sqlx::query::Query<'q, sqlx::Any, sqlx::any::AnyArguments<'q>>,
+    v: &Value,
+) -> sqlx::query::Query<'q, sqlx::Any, sqlx::any::AnyArguments<'q>> {
     match v {
         Value::Null => q.bind(None::<String>),
         Value::Bool(b) => q.bind(*b as i64),
@@ -204,7 +204,8 @@ async fn restore_on(conn: &mut sqlx::AnyConnection, source: &Map<String, Value>,
             sqlx::query(&format!("DELETE FROM {}", quoted(table))).execute(&mut *tx).await.map_err(db)?;
         }
         let spec = &source[table];
-        let cols: Vec<&str> = spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+        let cols: Vec<&str> =
+            spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
         let live = columns(&mut tx, table).await?;
         // positions in the backup row of the columns the table still has
         let keep_cols: Vec<(usize, &str)> =
@@ -257,22 +258,59 @@ pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
     ("events", "Events", "Events, venues, calendars, tickets and registrations", &["events", "event_"]),
     ("jobs", "Jobs", "Jobs, companies, categories, applications and alerts", &["jobs", "job_"]),
     ("ims", "Institute", "Students, staff, academics, attendance, exams, fees, admissions and notices", &["ims_"]),
-    ("notices", "Notice board", "Notices, their categories and their downloads (the files stay in content/files)", &["notices", "notice_"]),
+    (
+        "notices",
+        "Notice board",
+        "Notices, their categories and their downloads (the files stay in content/files)",
+        &["notices", "notice_"],
+    ),
     ("directory", "Directory", "Listings and categories", &["directory_"]),
     ("properties", "Properties", "Listings, agents, types, enquiries and saved searches", &["properties", "property_"]),
     ("podcast", "Podcast", "Shows, episodes, people and sponsors", &["podcast_"]),
     ("portfolio", "Portfolio", "Projects, services, clients and team", &["portfolio_"]),
-    ("moderation", "Moderation decisions", "What staff decided about reported comments (forum and network reports travel with their apps)", &["moderation_marks"]),
-    ("people", "Team & People", "Every profile the apps share — staff, agents, hosts and guests, the team, teachers", &["people"]),
-    ("reviews", "Reviews, calendars & maps", "Every review and testimonial, calendars and their dates, maps and their places", &["reviews", "calendars", "calendar_entries", "maps", "map_places"]),
+    (
+        "moderation",
+        "Moderation decisions",
+        "What staff decided about reported comments (forum and network reports travel with their apps)",
+        &["moderation_marks"],
+    ),
+    (
+        "people",
+        "Team & People",
+        "Every profile the apps share — staff, agents, hosts and guests, the team, teachers",
+        &["people"],
+    ),
+    (
+        "reviews",
+        "Reviews, calendars & maps",
+        "Every review and testimonial, calendars and their dates, maps and their places",
+        &["reviews", "calendars", "calendar_entries", "maps", "map_places"],
+    ),
     ("crm", "CRM", "Contacts, companies, deals, activities, segments and journeys", &["crm_"]),
     ("support", "Live chat & support", "Conversations, help articles and canned replies", &["support_"]),
     ("affiliates", "Affiliates", "Affiliates, links, referrals, orders and payouts", &["affiliates", "affiliate_"]),
     ("ads", "Advertising", "Advertisers, ads and daily reports", &["ads", "ad_"]),
-    ("forms", "Forms, popups & polls", "Forms, responses, popups and their leads, polls and their votes", &["forms", "form_submissions", "popups", "popup_leads", "polls", "poll_"]),
-    ("design", "Site design", "Page builder layouts, sliders, mega menus, tables, custom fields, workflows and announcements", &[
-        "builder_", "sliders", "mega_menus", "data_tables", "custom_field_groups", "workflow_", "cookie_declarations", "announcements",
-    ]),
+    (
+        "forms",
+        "Forms, popups & polls",
+        "Forms, responses, popups and their leads, polls and their votes",
+        &["forms", "form_submissions", "popups", "popup_leads", "polls", "poll_"],
+    ),
+    (
+        "design",
+        "Site design",
+        "Page builder layouts, sliders, mega menus, tables, custom fields, workflows and announcements",
+        &[
+            "builder_",
+            "sliders",
+            "mega_menus",
+            "data_tables",
+            "custom_field_groups",
+            "workflow_",
+            "cookie_declarations",
+            "announcements",
+        ],
+    ),
 ];
 
 /// Each tool's settings: the `site_settings` groups an export of that tool
@@ -401,11 +439,19 @@ pub async fn tool_counts(pool: &Db) -> Vec<(&'static str, i64)> {
     for (key, ..) in TOOL_GROUPS {
         let mut n = 0;
         for t in tool_tables(&present, &[key]) {
-            n += sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {}", quoted(&t))).fetch_one(&mut *conn).await.unwrap_or(0);
+            n += sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {}", quoted(&t)))
+                .fetch_one(&mut *conn)
+                .await
+                .unwrap_or(0);
         }
         for (table, col, values) in shared_slices(&[key]) {
             if present.iter().any(|t| t == table) {
-                let sql = format!("SELECT COUNT(*) FROM {} WHERE {} IN ({})", quoted(table), quoted(col), vec!["?"; values.len()].join(", "));
+                let sql = format!(
+                    "SELECT COUNT(*) FROM {} WHERE {} IN ({})",
+                    quoted(table),
+                    quoted(col),
+                    vec!["?"; values.len()].join(", ")
+                );
                 let mut q = sqlx::query_scalar::<_, i64>(&sql);
                 for v in &values {
                     q = q.bind(*v);
@@ -440,7 +486,11 @@ pub async fn dump_tools(pool: &Db, keys: &[&str]) -> Result<(Value, Counts)> {
     let settings: Vec<(String, String, Vec<String>)> = if groups.is_empty() {
         Vec::new()
     } else {
-        vec![(crate::settings_store::SITE.to_string(), "group".to_string(), groups.iter().map(|g| g.to_string()).collect())]
+        vec![(
+            crate::settings_store::SITE.to_string(),
+            "group".to_string(),
+            groups.iter().map(|g| g.to_string()).collect(),
+        )]
     };
     let mut out = Map::new();
     let mut counts = Counts::default();
@@ -488,7 +538,8 @@ pub async fn dump_tools(pool: &Db, keys: &[&str]) -> Result<(Value, Counts)> {
 /// settings groups count, never a Ghost key, a secret or a credential-looking
 /// key, whatever the file says. Returns how many settings were written.
 async fn merge_settings(conn: &mut sqlx::AnyConnection, spec: &Value, groups: &[&str]) -> Result<usize> {
-    let cols: Vec<&str> = spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+    let cols: Vec<&str> =
+        spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     let at = |name: &str| cols.iter().position(|c| *c == name);
     let (Some(gi), Some(ki), Some(vi)) = (at("group"), at("key"), at("value")) else { return Ok(0) };
     let (ti, fi) = (at("type"), at("flags"));
@@ -499,7 +550,12 @@ async fn merge_settings(conn: &mut sqlx::AnyConnection, spec: &Value, groups: &[
         let text = |i: usize| cells.get(i).and_then(Value::as_str).unwrap_or("");
         let (group, key) = (text(gi), text(ki));
         let secret = fi.is_some_and(|i| text(i) == crate::settings_store::SECRET);
-        if key.is_empty() || !groups.contains(&group) || secret || secret_column(key) || crate::settings_store::is_ghost(key) {
+        if key.is_empty()
+            || !groups.contains(&group)
+            || secret
+            || secret_column(key)
+            || crate::settings_store::is_ghost(key)
+        {
             continue;
         }
         let value = cells.get(vi).and_then(Value::as_str).map(str::to_string);
@@ -565,9 +621,11 @@ pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
         }
         for table in allowed.iter().filter(|t| source.contains_key(t.as_str())) {
             let spec = &source[table.as_str()];
-            let cols: Vec<&str> = spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+            let cols: Vec<&str> =
+                spec["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
             let live = columns(&mut tx, table).await?;
-            let keep: Vec<(usize, &str)> = cols.iter().enumerate().filter(|(_, c)| live.iter().any(|l| l == *c)).map(|(i, c)| (i, *c)).collect();
+            let keep: Vec<(usize, &str)> =
+                cols.iter().enumerate().filter(|(_, c)| live.iter().any(|l| l == *c)).map(|(i, c)| (i, *c)).collect();
             if !keep.iter().any(|(_, c)| *c == "id") {
                 continue;
             }
@@ -591,7 +649,9 @@ pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
             for row in spec["rows"].as_array().into_iter().flatten() {
                 let cells = row.as_array().map(|a| a.as_slice()).unwrap_or(&[]);
                 if is_shared
-                    && !owner.iter().any(|(i, values)| cells.get(*i).and_then(Value::as_str).is_some_and(|v| values.contains(&v)))
+                    && !owner
+                        .iter()
+                        .any(|(i, values)| cells.get(*i).and_then(Value::as_str).is_some_and(|v| values.contains(&v)))
                 {
                     continue;
                 }
@@ -601,13 +661,21 @@ pub async fn merge_tools(pool: &Db, file: &Value) -> Result<Counts> {
                     .copied()
                     .filter(|(i, c)| !(secret_column(c) && cells.get(*i).is_some_and(|v| v.as_str() == Some(""))))
                     .collect();
-                let updates: Vec<String> = used.iter().filter(|(_, c)| *c != "id").map(|(_, c)| format!("{0}=excluded.{0}", quoted(c))).collect();
+                let updates: Vec<String> = used
+                    .iter()
+                    .filter(|(_, c)| *c != "id")
+                    .map(|(_, c)| format!("{0}=excluded.{0}", quoted(c)))
+                    .collect();
                 let sql = format!(
                     "INSERT INTO {} ({}) VALUES ({}) ON CONFLICT(id) DO {}",
                     quoted(table),
                     used.iter().map(|(_, c)| quoted(c)).collect::<Vec<_>>().join(", "),
                     vec!["?"; used.len()].join(", "),
-                    if updates.is_empty() { "NOTHING".to_string() } else { format!("UPDATE SET {}", updates.join(", ")) }
+                    if updates.is_empty() {
+                        "NOTHING".to_string()
+                    } else {
+                        format!("UPDATE SET {}", updates.join(", "))
+                    }
                 );
                 let sql = crate::dialect::sql_owned(&sql);
                 let mut q = sqlx::query(&sql);
@@ -641,7 +709,8 @@ mod tests {
             .execute(&pool)
             .await
             .unwrap();
-        let tags_then: Vec<String> = sqlx::query_scalar("SELECT name FROM tags ORDER BY name").fetch_all(&pool).await.unwrap();
+        let tags_then: Vec<String> =
+            sqlx::query_scalar("SELECT name FROM tags ORDER BY name").fetch_all(&pool).await.unwrap();
         assert!(tags_then.contains(&"Before".to_string()));
         let (snap, counts) = dump(&pool).await.unwrap();
         assert!(counts.tables > 10 && counts.rows > 0);
@@ -657,7 +726,8 @@ mod tests {
         let snap: Value = serde_json::from_str(&snap.to_string()).unwrap();
         restore(&pool, &snap, &["sessions"]).await.unwrap();
 
-        let names: Vec<String> = sqlx::query_scalar("SELECT name FROM tags ORDER BY name").fetch_all(&pool).await.unwrap();
+        let names: Vec<String> =
+            sqlx::query_scalar("SELECT name FROM tags ORDER BY name").fetch_all(&pool).await.unwrap();
         assert_eq!(names, tags_then);
         let settings_after: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM settings").fetch_one(&pool).await.unwrap();
         assert_eq!(settings_before, settings_after);
@@ -665,10 +735,20 @@ mod tests {
 
     #[test]
     fn tool_groups_pick_their_own_tables() {
-        let present: Vec<String> = ["ecom_orders", "ecom_products", "events", "event_tickets", "eventsx", "posts", "ads", "ad_daily", "adverts"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
+        let present: Vec<String> = [
+            "ecom_orders",
+            "ecom_products",
+            "events",
+            "event_tickets",
+            "eventsx",
+            "posts",
+            "ads",
+            "ad_daily",
+            "adverts",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
         assert_eq!(tool_tables(&present, &["shop"]), vec!["ecom_orders", "ecom_products"]);
         assert_eq!(tool_tables(&present, &["events", "ads"]), vec!["events", "event_tickets", "ads", "ad_daily"]);
         assert!(tool_tables(&present, &["nope"]).is_empty());

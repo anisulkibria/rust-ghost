@@ -7,42 +7,42 @@ pub mod builder_site;
 // for the admin's canvas and preview.
 pub mod maintenance;
 // The public directory (Tools → Directory & Classified Listings).
-mod directory;
-mod lms;
+mod affiliates;
 mod booking;
-mod events;
 mod community;
+mod directory;
+mod events;
 mod forums;
 mod ims;
 mod jobs;
-mod affiliates;
-mod properties;
+mod lms;
 mod podcast;
 mod portfolio;
+mod properties;
 // The online store (Tools → E-commerce & Online Stores).
 mod shop;
 // Tools → Slider & Carousel: the runtime, and placeholders → sliders.
-pub mod sliders;
 pub mod notices;
 pub mod polls;
+pub mod sliders;
 // Tools → Reviews, Calendars and Maps: placeholders → blocks, and their APIs.
-pub mod reviews;
 pub mod calendars;
 pub mod maps;
 pub mod menus;
+pub mod reviews;
 // Tools → Tables: the runtime, the visitor CSV, and placeholders → tables.
-pub mod tables;
-mod images;
 pub mod cards;
 pub mod comment_counts;
+mod images;
 mod llms;
 mod pretty_urls;
 mod private;
 mod render;
 pub mod robots;
 mod routes;
-mod sitemap;
 mod rss;
+mod sitemap;
+pub mod tables;
 
 use axum::routing::get;
 use axum::Router;
@@ -57,7 +57,14 @@ pub async fn preview_snapshot(
     post: &vuuut_core::models::Post,
     value: serde_json::Value,
 ) -> vuuut_core::Result<String> {
-    routes::render_preview_snapshot(state,post,value,serde_json::json!({"status":"paid","tiers":post.tier_ids}),"/p/preview/").await
+    routes::render_preview_snapshot(
+        state,
+        post,
+        value,
+        serde_json::json!({"status":"paid","tiers":post.tier_ids}),
+        "/p/preview/",
+    )
+    .await
 }
 
 pub fn site_router(state: AppState) -> Router {
@@ -142,20 +149,30 @@ fn site_routes(state: AppState) -> Router {
         // Tools → Page Builder: the layout stylesheet, linked with `?v=` a
         // hash of its content, so it can be cached for good.
         // With VUUUT_DEV_ASSETS set, both come off disk (no rebuild needed).
-        .route("/public/vuuut-builder.css", get(||async {(
-            [
-                (axum::http::header::CONTENT_TYPE,"text/css; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
-            ],
-            vuuut_core::dev_asset!(vuuut_core::builder::CSS, "../../vuuut-core/src/builder/builder.css"),
-        )}))
-        .route("/public/vuuut-builder.js", get(||async {(
-            [
-                (axum::http::header::CONTENT_TYPE,"text/javascript; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
-            ],
-            vuuut_core::dev_asset!(vuuut_core::builder::RUNTIME, "../../vuuut-core/src/builder/builder.js"),
-        )}))
+        .route(
+            "/public/vuuut-builder.css",
+            get(|| async {
+                (
+                    [
+                        (axum::http::header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (axum::http::header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(vuuut_core::builder::CSS, "../../vuuut-core/src/builder/builder.css"),
+                )
+            }),
+        )
+        .route(
+            "/public/vuuut-builder.js",
+            get(|| async {
+                (
+                    [
+                        (axum::http::header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (axum::http::header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(vuuut_core::builder::RUNTIME, "../../vuuut-core/src/builder/builder.js"),
+                )
+            }),
+        )
         .route("/public/cards.min.js", get(cards::cards_js))
         // Newsletter feedback-button icons, linked from every email.
         .route("/public/email/{name}", get(email_icon))
@@ -163,45 +180,79 @@ fn site_routes(state: AppState) -> Router {
         // and Leaflet: vendored copies, served from the site itself rather
         // than a CDN. Each name carries its version, so they cache for good.
         .route("/public/apps/{*file}", get(public_app))
-        .route("/public/staff-toolbar.js", get(|axum::extract::State(state): axum::extract::State<AppState>| async move {
-            use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
-            let script = vuuut_core::dev_asset!(include_str!("../assets/staff_toolbar.js"), "../assets/staff_toolbar.js").replace("base+'vuuut/", &format!("base+'{}/", state.admin_slug()));
-            ([(CONTENT_TYPE, "text/javascript; charset=utf-8"), (CACHE_CONTROL, "no-store")], script)
-        }))
+        .route(
+            "/public/staff-toolbar.js",
+            get(|axum::extract::State(state): axum::extract::State<AppState>| async move {
+                use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+                let script =
+                    vuuut_core::dev_asset!(include_str!("../assets/staff_toolbar.js"), "../assets/staff_toolbar.js")
+                        .replace("base+'vuuut/", &format!("base+'{}/", state.admin_slug()));
+                ([(CONTENT_TYPE, "text/javascript; charset=utf-8"), (CACHE_CONTROL, "no-store")], script)
+            }),
+        )
         .route("/public/comment-counts.min.js", get(comment_counts::comment_counts_js))
         // The language switcher dropdown `{{ghost_head}}` injects. Versioned
         // by content hash in its URL, so it can be cached for good.
-        .route("/public/language-switcher.js", get(||async {(
-            [
-                (axum::http::header::CONTENT_TYPE,"text/javascript; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
-            ],
-            vuuut_core::dev_asset!(vuuut_render::language_switcher::SCRIPT, "../../vuuut-render/assets/language-switcher.js"),
-        )}))
+        .route(
+            "/public/language-switcher.js",
+            get(|| async {
+                (
+                    [
+                        (axum::http::header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (axum::http::header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(
+                        vuuut_render::language_switcher::SCRIPT,
+                        "../../vuuut-render/assets/language-switcher.js"
+                    ),
+                )
+            }),
+        )
         // Portal and Search in the admin's design, and the script that puts
         // the stylesheets into their iframes. Versioned by content hash in
         // their URLs, so they can be cached for good.
-        .route("/public/vuuut-system.js", get(||async {(
-            [
-                (axum::http::header::CONTENT_TYPE,"text/javascript; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
-            ],
-            vuuut_core::dev_asset!(vuuut_render::system_skin::SCRIPT, "../../vuuut-render/assets/system.js"),
-        )}))
-        .route("/public/vuuut-portal.css", get(||async {(
-            [
-                (axum::http::header::CONTENT_TYPE,"text/css; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
-            ],
-            vuuut_core::dev_asset!(vuuut_render::system_skin::PORTAL_CSS, "../../vuuut-render/assets/portal.css"),
-        )}))
-        .route("/public/vuuut-search.css", get(||async {(
-            [
-                (axum::http::header::CONTENT_TYPE,"text/css; charset=utf-8"),
-                (axum::http::header::CACHE_CONTROL,vuuut_core::dev_assets::cache_control()),
-            ],
-            vuuut_core::dev_asset!(vuuut_render::system_skin::SEARCH_CSS, "../../vuuut-render/assets/search.css"),
-        )}))
+        .route(
+            "/public/vuuut-system.js",
+            get(|| async {
+                (
+                    [
+                        (axum::http::header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (axum::http::header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(vuuut_render::system_skin::SCRIPT, "../../vuuut-render/assets/system.js"),
+                )
+            }),
+        )
+        .route(
+            "/public/vuuut-portal.css",
+            get(|| async {
+                (
+                    [
+                        (axum::http::header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (axum::http::header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(
+                        vuuut_render::system_skin::PORTAL_CSS,
+                        "../../vuuut-render/assets/portal.css"
+                    ),
+                )
+            }),
+        )
+        .route(
+            "/public/vuuut-search.css",
+            get(|| async {
+                (
+                    [
+                        (axum::http::header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (axum::http::header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(
+                        vuuut_render::system_skin::SEARCH_CSS,
+                        "../../vuuut-render/assets/search.css"
+                    ),
+                )
+            }),
+        )
         .route("/public/{*path}", get(routes::public_file))
         .route("/favicon.ico", get(routes::favicon))
         .route("/sitemap.xml", get(sitemap::sitemap_index))
@@ -222,66 +273,41 @@ fn site_routes(state: AppState) -> Router {
         // served from it.
         // Tools → Page Builder: the Theme Builder's header, footer and
         // popups. Inside the page cache, so a cached page carries them.
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            builder_site::site_parts,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            vuuut_api::caching::page_cache,
-        ))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), builder_site::site_parts))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::caching::page_cache))
         // Tools → Navigations & Menus: a signed "preview this mega menu"
         // link. Outside the page cache, so a preview is never served from it.
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            menus::preview_layer,
-        ))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), menus::preview_layer))
         // Tools → Maintenance & Coming soon: outside the cache, so a cached
         // page is never served while the site is closed.
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            maintenance::gate,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            analytics::track_views,
-        ))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), maintenance::gate))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), analytics::track_views))
         // One address per page, before a view is counted — so `/a-post` and
         // `/a-post/` are not two rows in the analytics either.
         .layer(axum::middleware::from_fn(pretty_urls::canonicalize))
         // Outermost, so a private site answers before anything is rendered or
         // a view is counted.
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            private::guard,
-        ))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), private::guard))
         // Outside even that, so the headers are on a private site's redirect
         // and on its access-code screen as well as on a page.
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            security_headers,
-        ))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), security_headers))
         // Outermost of all: an address the firewall refuses is refused before
         // the private gate, before a view is counted, before a page is
         // rendered and before a theme is read. The whole point of a firewall
         // is that the work does not happen.
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            vuuut_api::firewall::public_guard,
-        ))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::firewall::public_guard))
         // gzip, switched from Tools → Caching without a
         // restart: the predicate reads the flag the page-cache middleware
         // refreshes from settings on every request.
-        .layer(
-            tower_http::compression::CompressionLayer::new().gzip(true).compress_when(
-                tower_http::compression::Predicate::and(tower_http::compression::DefaultPredicate::new(),
-                    |_: axum::http::StatusCode,
-                     _: axum::http::Version,
-                     _: &axum::http::HeaderMap,
-                     _: &axum::http::Extensions| vuuut_api::caching::gzip_enabled(),
-                ),
+        .layer(tower_http::compression::CompressionLayer::new().gzip(true).compress_when(
+            tower_http::compression::Predicate::and(
+                tower_http::compression::DefaultPredicate::new(),
+                |_: axum::http::StatusCode,
+                 _: axum::http::Version,
+                 _: &axum::http::HeaderMap,
+                 _: &axum::http::Extensions| vuuut_api::caching::gzip_enabled(),
             ),
-        )
+        ))
         .with_state(state)
 }
 
@@ -309,10 +335,7 @@ async fn security_headers(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
-    let headers = vuuut_api::security_settings::response_headers(
-        &state,
-        vuuut_core::security::Surface::Public,
-    );
+    let headers = vuuut_api::security_settings::response_headers(&state, vuuut_core::security::Surface::Public);
     let mut resp = next.run(req).await;
     for (name, value) in headers {
         let Ok(name) = axum::http::HeaderName::from_bytes(name.as_bytes()) else { continue };
@@ -347,10 +370,18 @@ async fn public_app(axum::extract::Path(file): axum::extract::Path<String>) -> a
         "leaflet-1.9.4/leaflet.js" => (JS, include_bytes!("../assets/apps/leaflet-1.9.4/leaflet.js")),
         "leaflet-1.9.4/leaflet.css" => (CSS, include_bytes!("../assets/apps/leaflet-1.9.4/leaflet.css")),
         "leaflet-1.9.4/images/layers.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/layers.png")),
-        "leaflet-1.9.4/images/layers-2x.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/layers-2x.png")),
-        "leaflet-1.9.4/images/marker-icon.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon.png")),
-        "leaflet-1.9.4/images/marker-icon-2x.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon-2x.png")),
-        "leaflet-1.9.4/images/marker-shadow.png" => (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-shadow.png")),
+        "leaflet-1.9.4/images/layers-2x.png" => {
+            (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/layers-2x.png"))
+        }
+        "leaflet-1.9.4/images/marker-icon.png" => {
+            (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon.png"))
+        }
+        "leaflet-1.9.4/images/marker-icon-2x.png" => {
+            (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-icon-2x.png"))
+        }
+        "leaflet-1.9.4/images/marker-shadow.png" => {
+            (PNG, include_bytes!("../assets/apps/leaflet-1.9.4/images/marker-shadow.png"))
+        }
         "fonts/admin.css" => (CSS, include_bytes!("../assets/apps/fonts/admin.css")),
         "fonts/certificate.css" => (CSS, include_bytes!("../assets/apps/fonts/certificate.css")),
         "fonts/fraunces.woff2" => (WOFF2, include_bytes!("../assets/apps/fonts/fraunces.woff2")),

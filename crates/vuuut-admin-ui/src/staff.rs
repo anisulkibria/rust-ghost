@@ -10,9 +10,7 @@ use super::*;
 // --- Settings → Staff: the team list, role changes and invitations ---
 
 pub(crate) fn staff_flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/staffs/?{encoded}")).into_response()
 }
 
@@ -37,7 +35,11 @@ pub(crate) fn assignable_by(actor: Role) -> Vec<&'static (&'static str, &'static
         .iter()
         .filter(|(name, _)| {
             let r = Role::from_name(name);
-            if actor.is_admin() { r <= Role::Administrator } else { r < Role::Editor }
+            if actor.is_admin() {
+                r <= Role::Administrator
+            } else {
+                r < Role::Editor
+            }
         })
         .collect()
 }
@@ -81,7 +83,11 @@ fn role_tint(role: &str) -> &'static str {
     }
 }
 
-pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn staff_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let user = match require_session(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r.into_response(),
@@ -94,7 +100,10 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
     // Custom roles are shown to those who manage staff, so a "Shop manager"
     // reads as one and not as a plain Editor.
     let (custom, assigned) = if manage {
-        (vuuut_db::repos::staff_roles::roles(&state.db).await, vuuut_db::repos::staff_roles::assignments(&state.db).await)
+        (
+            vuuut_db::repos::staff_roles::roles(&state.db).await,
+            vuuut_db::repos::staff_roles::assignments(&state.db).await,
+        )
     } else {
         (vec![], HashMap::new())
     };
@@ -198,7 +207,9 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
             invite_list = if invites.is_empty() {
                 String::new()
             } else {
-                format!(r#"<div class="section">Pending invitations</div><div class="card rows rise" style="--i:5">{invite_rows}</div>"#)
+                format!(
+                    r#"<div class="section">Pending invitations</div><div class="card rows rise" style="--i:5">{invite_rows}</div>"#
+                )
             },
         )
     } else {
@@ -231,21 +242,60 @@ pub(crate) async fn staff_page(State(state): State<AppState>, headers: HeaderMap
     let admins = staff.iter().filter(|m| m.role == "Owner" || m.role == "Administrator").count();
     let tiles = format!(
         r#"<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>"#,
-        a = crate::crm::tile("Team", &(staff.len() - suspended).to_string(), &if suspended > 0 { format!("active · {suspended} suspended") } else { "active".to_string() }, None, "group", "teal"),
+        a = crate::crm::tile(
+            "Team",
+            &(staff.len() - suspended).to_string(),
+            &if suspended > 0 { format!("active · {suspended} suspended") } else { "active".to_string() },
+            None,
+            "group",
+            "teal"
+        ),
         b = crate::crm::tile("Administrators", &admins.to_string(), "the owner included", None, "lock", "purple"),
         c = if manage {
-            crate::crm::tile("Invitations", &invites.len().to_string(), "waiting to be accepted", Some("#invite"), "mail", "blue")
+            crate::crm::tile(
+                "Invitations",
+                &invites.len().to_string(),
+                "waiting to be accepted",
+                Some("#invite"),
+                "mail",
+                "blue",
+            )
         } else {
-            crate::crm::tile("Writers", &staff.iter().filter(|m| m.role == "Author" || m.role == "Contributor").count().to_string(), "authors and contributors", None, "edit", "blue")
+            crate::crm::tile(
+                "Writers",
+                &staff.iter().filter(|m| m.role == "Author" || m.role == "Contributor").count().to_string(),
+                "authors and contributors",
+                None,
+                "edit",
+                "blue",
+            )
         },
         d = if owner {
-            crate::crm::tile("Custom roles", &vuuut_db::repos::staff_roles::roles(&state.db).await.len().to_string(), "set in Roles", Some("/vuuut/permissions/"), "tune", "amber")
+            crate::crm::tile(
+                "Custom roles",
+                &vuuut_db::repos::staff_roles::roles(&state.db).await.len().to_string(),
+                "set in Roles",
+                Some("/vuuut/permissions/"),
+                "tune",
+                "amber",
+            )
         } else {
-            crate::crm::tile("Email 2FA", if mfa { "On" } else { "Off" }, "for every staff sign-in", None, "lock", if mfa { "green" } else { "amber" })
+            crate::crm::tile(
+                "Email 2FA",
+                if mfa { "On" } else { "Off" },
+                "for every staff sign-in",
+                None,
+                "lock",
+                if mfa { "green" } else { "amber" },
+            )
         },
     );
 
-    let head = crate::settings_head("staff", None, if manage { r##"<a class="btn" href="#invite">Invite people</a>"## } else { "" });
+    let head = crate::settings_head(
+        "staff",
+        None,
+        if manage { r##"<a class="btn" href="#invite">Invite people</a>"## } else { "" },
+    );
     page_for(
         "Staffs",
         "settings",
@@ -308,16 +358,16 @@ pub(crate) async fn send_invite_email(
 ///
 /// Administrators only, like the rest of the staff page's controls — this
 /// decides how every other person on the site signs in.
-pub(crate) async fn staff_security_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn staff_security_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
     let on = form.get("require_email_mfa").map(|v| v == "1").unwrap_or(false);
-    let saved = state
-        .settings
-        .set(&state.db, "require_email_mfa", &serde_json::Value::Bool(on))
-        .await
-        .is_ok();
+    let saved = state.settings.set(&state.db, "require_email_mfa", &serde_json::Value::Bool(on)).await.is_ok();
     let message = match (saved, on) {
         (false, _) => "Saving failed — check the logs.",
         (true, true) => "Staff logins now require an emailed 2FA code.",
@@ -328,7 +378,11 @@ pub(crate) async fn staff_security_save(State(state): State<AppState>, headers: 
     Redirect::to(&format!("/vuuut/staffs/?{encoded}")).into_response()
 }
 
-pub(crate) async fn staff_invite(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<InviteForm>) -> Response {
+pub(crate) async fn staff_invite(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<InviteForm>,
+) -> Response {
     let user = match require_session(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r.into_response(),
@@ -340,7 +394,10 @@ pub(crate) async fn staff_invite(State(state): State<AppState>, headers: HeaderM
     // An Editor must not be able to invite a peer or an administrator —
     // that would be a route to the settings they cannot reach themselves.
     if !assignable_by(actor_role).iter().any(|(n, _)| *n == form.role) {
-        return staff_flash("error", &format!("As {}, you cannot invite someone as {}.", actor_role.label(), form.role));
+        return staff_flash(
+            "error",
+            &format!("As {}, you cannot invite someone as {}.", actor_role.label(), form.role),
+        );
     }
     let email = form.email.trim().to_lowercase();
     if !email.contains('@') {
@@ -349,10 +406,8 @@ pub(crate) async fn staff_invite(State(state): State<AppState>, headers: HeaderM
     // The host's staff ceiling, which counts pending invites as well as
     // users. Contributors are exempt, as in Ghost.
     if form.role != "Contributor" {
-        if let Err(e) = state
-            .limits
-            .error_if_would_go_over(&state.db, "staff", vuuut_db::limits::Check::default())
-            .await
+        if let Err(e) =
+            state.limits.error_if_would_go_over(&state.db, "staff", vuuut_db::limits::Check::default()).await
         {
             return staff_flash("error", &e.message());
         }
@@ -369,13 +424,19 @@ pub(crate) async fn staff_invite(State(state): State<AppState>, headers: HeaderM
             tracing::warn!("staff: invite email to {email} failed: {err}");
             staff_flash(
                 "error",
-                &format!("Invitation created, but the email could not be sent ({err}). Share this link instead: {link}"),
+                &format!(
+                    "Invitation created, but the email could not be sent ({err}). Share this link instead: {link}"
+                ),
             )
         }
     }
 }
 
-pub(crate) async fn staff_invite_resend(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn staff_invite_resend(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let user = match require_session(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r.into_response(),
@@ -383,7 +444,8 @@ pub(crate) async fn staff_invite_resend(State(state): State<AppState>, headers: 
     if !can_manage_staff(&state, &user).await {
         return staff_flash("error", "Only the owner and administrators can manage invitations.");
     }
-    let Some(old) = repos::staff::list_invites(&state.db).await.unwrap_or_default().into_iter().find(|i| i.id == id) else {
+    let Some(old) = repos::staff::list_invites(&state.db).await.unwrap_or_default().into_iter().find(|i| i.id == id)
+    else {
         return staff_flash("error", "That invitation no longer exists.");
     };
     // Reissue rather than resend: a fresh token means an old forwarded email
@@ -394,14 +456,17 @@ pub(crate) async fn staff_invite_resend(State(state): State<AppState>, headers: 
     };
     match send_invite_email(&state, &invite, &user).await {
         (_, None) => staff_flash("ok", &format!("Invitation resent to {}.", invite.email)),
-        (link, Some(err)) => staff_flash(
-            "error",
-            &format!("Could not send the email ({err}). Share this link instead: {link}"),
-        ),
+        (link, Some(err)) => {
+            staff_flash("error", &format!("Could not send the email ({err}). Share this link instead: {link}"))
+        }
     }
 }
 
-pub(crate) async fn staff_invite_revoke(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn staff_invite_revoke(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let user = match require_session(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r.into_response(),
@@ -509,10 +574,7 @@ pub(crate) async fn staff_set_status(
                             &slug,
                             "ok",
                             &if n > 0 {
-                                format!(
-                                    "Account suspended — {} signed out.",
-                                    crate::countable(n as i64, "session"),
-                                )
+                                format!("Account suspended — {} signed out.", crate::countable(n as i64, "session"),)
                             } else {
                                 "Account suspended.".to_string()
                             },
@@ -538,7 +600,11 @@ pub(crate) async fn staff_set_status(
     }
 }
 
-pub(crate) async fn staff_delete(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {
+pub(crate) async fn staff_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+) -> Response {
     let user = match require_session(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r.into_response(),
@@ -588,11 +654,8 @@ pub(crate) async fn invite_accept_page(State(state): State<AppState>, Path(token
             role = esc(&i.role),
             token = esc(&token),
             email = esc(&i.email),
-            password = auth::password_field(
-                &format!("Password · min {min_len} characters"),
-                "new-password",
-                Some(min_len),
-            ),
+            password =
+                auth::password_field(&format!("Password · min {min_len} characters"), "new-password", Some(min_len),),
             assets = ASSETS,
             auth_hash = auth::auth_script_hash(),
         ),
@@ -708,19 +771,12 @@ pub(crate) struct PasswordForm {
 /// The staff user page's tabs, keyed by the `?tab=` the seg-bar carries.
 /// Ghost's own user screen splits Profile / Social Links / Email Notifications
 /// the same way.
-pub(crate) const PROFILE_TABS: &[(&str, &str)] = &[
-    ("profile", "Profile"),
-    ("social-links", "Social Links"),
-    ("email-notifications", "Email Notifications"),
-];
+pub(crate) const PROFILE_TABS: &[(&str, &str)] =
+    &[("profile", "Profile"), ("social-links", "Social Links"), ("email-notifications", "Email Notifications")];
 
 pub(crate) fn profile_tab(q: &HashMap<String, String>) -> &'static str {
     let tab = q.get("tab").map(String::as_str).unwrap_or("profile");
-    PROFILE_TABS
-        .iter()
-        .find(|(key, _)| *key == tab)
-        .map(|(key, _)| *key)
-        .unwrap_or("profile")
+    PROFILE_TABS.iter().find(|(key, _)| *key == tab).map(|(key, _)| *key).unwrap_or("profile")
 }
 
 pub(crate) fn profile_flash(slug: &str, kind: &str, message: &str) -> Response {
@@ -728,9 +784,7 @@ pub(crate) fn profile_flash(slug: &str, kind: &str, message: &str) -> Response {
 }
 
 pub(crate) fn profile_flash_tab(slug: &str, tab: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/staffs/{slug}/?tab={tab}&{encoded}")).into_response()
 }
 
@@ -831,11 +885,8 @@ pub(crate) async fn profile_page(
                     flag = svg("flag"),
                     slug = esc(&slug),
                     title = if suspended { "Reactivate account" } else { "Suspend account" },
-                    detail = if suspended {
-                        "They can sign in again."
-                    } else {
-                        "Blocks sign in without deleting anything."
-                    },
+                    detail =
+                        if suspended { "They can sign in again." } else { "Blocks sign in without deleting anything." },
                     next = if suspended { "active" } else { "inactive" },
                     label = if suspended { "Reactivate" } else { "Suspend" },
                 )
@@ -1006,14 +1057,46 @@ pub(crate) async fn profile_page(
             link = svg("link"),
             website = v(target.website.as_deref()),
             twitter = social("twitter", "X", "https://x.com/username", target.twitter.as_deref().unwrap_or("")),
-            facebook = social("facebook", "Facebook", "https://www.facebook.com/username", target.facebook.as_deref().unwrap_or("")),
-            linkedin = social("linkedin", "LinkedIn", "https://www.linkedin.com/in/username", target.linkedin.as_deref().unwrap_or("")),
-            bluesky = social("bluesky", "Bluesky", "https://bsky.app/profile/username", target.bluesky.as_deref().unwrap_or("")),
-            threads = social("threads", "Threads", "https://threads.net/@username", target.threads.as_deref().unwrap_or("")),
-            mastodon = social("mastodon", "Mastodon", "https://mastodon.social/@username", target.mastodon.as_deref().unwrap_or("")),
-            tiktok = social("tiktok", "TikTok", "https://www.tiktok.com/@username", target.tiktok.as_deref().unwrap_or("")),
-            youtube = social("youtube", "YouTube", "https://www.youtube.com/@channel", target.youtube.as_deref().unwrap_or("")),
-            instagram = social("instagram", "Instagram", "https://www.instagram.com/username", target.instagram.as_deref().unwrap_or("")),
+            facebook = social(
+                "facebook",
+                "Facebook",
+                "https://www.facebook.com/username",
+                target.facebook.as_deref().unwrap_or("")
+            ),
+            linkedin = social(
+                "linkedin",
+                "LinkedIn",
+                "https://www.linkedin.com/in/username",
+                target.linkedin.as_deref().unwrap_or("")
+            ),
+            bluesky = social(
+                "bluesky",
+                "Bluesky",
+                "https://bsky.app/profile/username",
+                target.bluesky.as_deref().unwrap_or("")
+            ),
+            threads =
+                social("threads", "Threads", "https://threads.net/@username", target.threads.as_deref().unwrap_or("")),
+            mastodon = social(
+                "mastodon",
+                "Mastodon",
+                "https://mastodon.social/@username",
+                target.mastodon.as_deref().unwrap_or("")
+            ),
+            tiktok =
+                social("tiktok", "TikTok", "https://www.tiktok.com/@username", target.tiktok.as_deref().unwrap_or("")),
+            youtube = social(
+                "youtube",
+                "YouTube",
+                "https://www.youtube.com/@channel",
+                target.youtube.as_deref().unwrap_or("")
+            ),
+            instagram = social(
+                "instagram",
+                "Instagram",
+                "https://www.instagram.com/username",
+                target.instagram.as_deref().unwrap_or("")
+            ),
         )
     } else {
         String::new()
@@ -1209,12 +1292,7 @@ pub(crate) async fn profile_save(
         // Editing the slug moves the user, so redirect to wherever they now
         // live rather than to a URL that no longer resolves. A rename alone
         // leaves the slug (and this URL) as it was.
-        Ok(updated) => profile_flash_tab(
-            updated.slug.as_deref().unwrap_or(&slug),
-            "profile",
-            "ok",
-            "Profile saved.",
-        ),
+        Ok(updated) => profile_flash_tab(updated.slug.as_deref().unwrap_or(&slug), "profile", "ok", "Profile saved."),
         Err(e) => profile_flash(&slug, "error", &e.message()),
     }
 }
@@ -1270,8 +1348,7 @@ pub(crate) async fn profile_notifications(
     if profile_target(&state, &user, &slug).await.is_none() {
         return not_found_page(&user, "That staff member could not be found.");
     }
-    let shown: Vec<&str> =
-        form.iter().filter(|(k, _)| k == "shown").map(|(_, v)| v.as_str()).collect();
+    let shown: Vec<&str> = form.iter().filter(|(k, _)| k == "shown").map(|(_, v)| v.as_str()).collect();
     let on = |key: &str| form.iter().any(|(k, v)| k == key && v == "1");
     let flag = |key: &str| shown.contains(&key).then(|| on(key));
     let changes = repos::users::UserChanges {
@@ -1317,11 +1394,7 @@ pub(crate) async fn profile_password(
     // The site's own minimum, so the Security screen's setting reaches every
     // password path rather than only the ones that remembered a number.
     if form.new_password.chars().count() < vuuut_api::security_settings::min_password_length(&state) {
-        return profile_flash(
-            &slug,
-            "error",
-            &vuuut_api::security_settings::password_too_short(&state),
-        );
+        return profile_flash(&slug, "error", &vuuut_api::security_settings::password_too_short(&state));
     }
     if is_self {
         let email = user.email.clone().unwrap_or_default();

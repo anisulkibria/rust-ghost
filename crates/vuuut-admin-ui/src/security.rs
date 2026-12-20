@@ -64,17 +64,15 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::security as rules;
 use vuuut_core::security::{Finding, Posture, Severity, Surface};
+use vuuut_db::repos;
 use vuuut_db::repos::firewall as fw_repo;
 use vuuut_db::repos::security as repo;
-use vuuut_db::repos;
-use std::collections::HashMap;
 
-use crate::{
-    esc, flash_banner, page_for_role, require_role, select_options, svg, Actor, Role, SELECT_CARET,
-};
+use crate::{esc, flash_banner, page_for_role, require_role, select_options, svg, Actor, Role, SELECT_CARET};
 
 /// The role check, plus — for anything that changes state — the origin check.
 ///
@@ -105,8 +103,7 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
     // Through `form_urlencoded`, as Forms does, rather than by interpolating
     // the message into a query string: these messages hold apostrophes and em
     // dashes, and one that was not encoded would truncate the redirect.
-    let encoded: String =
-        form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     let joiner = if path.contains('?') { '&' } else { '?' };
     Redirect::to(&format!("{path}{joiner}{encoded}")).into_response()
 }
@@ -491,18 +488,20 @@ pub async fn sessions_page(
 <div class="body"><span class="title">{name}{chips}</span>
 <span class="detail">{role} · {email} · last active {active} · signed in {created} · <code>{short}</code></span></div>
 <div class="trailing">{action}</div></div>"#,
-                tint = if suspended { "red" } else if is_me { "teal" } else { "slate" },
+                tint = if suspended {
+                    "red"
+                } else if is_me {
+                    "teal"
+                } else {
+                    "slate"
+                },
                 icon = svg(if suspended { "warning" } else { "person" }),
                 name = esc(if s.user_name.is_empty() { &s.user_email } else { &s.user_name }),
                 chips = format!(
                     "{me}{sus}{unver}",
                     me = if is_me { r#" <span class="chip tonal">this browser</span>"# } else { "" },
                     sus = if suspended { r#" <span class="chip error">suspended</span>"# } else { "" },
-                    unver = if s.verified {
-                        ""
-                    } else {
-                        r#" <span class="chip draft">awaiting code</span>"#
-                    },
+                    unver = if s.verified { "" } else { r#" <span class="chip draft">awaiting code</span>"# },
                 ),
                 role = esc(if s.role.is_empty() { "No role" } else { &s.role }),
                 email = esc(&s.user_email),
@@ -721,11 +720,7 @@ pub(crate) async fn sessions_revoke_all(State(state): State<AppState>, headers: 
     let keep = vuuut_api::admin::session_id_from(&headers);
     match repo::revoke_all_sessions(&state.db, keep.as_deref()).await {
         Ok(0) => flash_to(SESSIONS_PATH, "ok", "There was nothing else signed in."),
-        Ok(n) => flash_to(
-            SESSIONS_PATH,
-            "ok",
-            &format!("{} signed out.", crate::countable(n as i64, "session")),
-        ),
+        Ok(n) => flash_to(SESSIONS_PATH, "ok", &format!("{} signed out.", crate::countable(n as i64, "session"))),
         Err(e) => {
             tracing::error!("security: revoking every session failed: {}", e.message());
             flash_to(SESSIONS_PATH, "error", "The sessions could not be revoked.")
@@ -775,11 +770,7 @@ pub(crate) async fn lockouts_clear_all(State(state): State<AppState>, headers: H
         return r;
     }
     match repo::clear_all_lockouts(&state.db).await {
-        Ok(n) => flash_to(
-            SESSIONS_PATH,
-            "ok",
-            &format!("{} cleared.", crate::countable(n as i64, "lockout")),
-        ),
+        Ok(n) => flash_to(SESSIONS_PATH, "ok", &format!("{} cleared.", crate::countable(n as i64, "lockout"))),
         Err(e) => {
             tracing::error!("security: clearing every lockout failed: {}", e.message());
             flash_to(SESSIONS_PATH, "error", "The lockouts could not be cleared.")
@@ -831,9 +822,9 @@ mod tests {
         for hostile in [
             "' OR 1=1 --",
             "%",
-            "0123456789abcdef0123456789abcde",     // one short
-            "0123456789abcdef0123456789abcdefa",   // one long
-            "0123456789abcdef0123456789abcdeg",    // not hex
+            "0123456789abcdef0123456789abcde",   // one short
+            "0123456789abcdef0123456789abcdefa", // one long
+            "0123456789abcdef0123456789abcdeg",  // not hex
             "",
         ] {
             assert!(!shaped(hostile), "{hostile}");

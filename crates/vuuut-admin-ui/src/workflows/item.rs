@@ -90,12 +90,26 @@ pub(crate) async fn wf_item_page(
     let priority = Priority::from_key(e.priority.as_deref().unwrap_or(""));
     let prio_opts: String = Priority::ALL
         .iter()
-        .map(|p| format!(r#"<option value="{}"{}>{}</option>"#, p.key(), if *p == priority { " selected" } else { "" }, p.label()))
+        .map(|p| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                p.key(),
+                if *p == priority { " selected" } else { "" },
+                p.label()
+            )
+        })
         .collect();
     let stage_opts: String = s
         .stages
         .iter()
-        .map(|st| format!(r#"<option value="{k}"{sel}>{l}</option>"#, k = esc(&st.key), sel = if st.key == current { " selected" } else { "" }, l = esc(&st.label)))
+        .map(|st| {
+            format!(
+                r#"<option value="{k}"{sel}>{l}</option>"#,
+                k = esc(&st.key),
+                sel = if st.key == current { " selected" } else { "" },
+                l = esc(&st.label)
+            )
+        })
         .collect();
     let disabled = if rules::may_assign(w) { "" } else { " disabled" };
     let due_state = e.due_on.as_deref().and_then(|d| rules::due(d, today));
@@ -113,7 +127,10 @@ pub(crate) async fn wf_item_page(
 </form>"#,
         id = esc(&e.post_id),
         stage = if draft && w.editor {
-            format!(r#"<label class="field fixed"><select name="stage">{stage_opts}</select><span>Stage</span>{caret}</label>"#, caret = SELECT_CARET)
+            format!(
+                r#"<label class="field fixed"><select name="stage">{stage_opts}</select><span>Stage</span>{caret}</label>"#,
+                caret = SELECT_CARET
+            )
         } else {
             String::new()
         },
@@ -122,13 +139,25 @@ pub(crate) async fn wf_item_page(
         due = esc(e.due_on.as_deref().unwrap_or("")),
         caret = SELECT_CARET,
         due_note = match due_state {
-            Some(d @ (Due::Overdue | Due::Today | Due::Soon)) if draft => format!(r#"<p class="wf-due-note wf-due-{c}">{l}</p>"#, c = match d { Due::Overdue => "over", Due::Today => "today", _ => "soon" }, l = esc(d.label())),
+            Some(d @ (Due::Overdue | Due::Today | Due::Soon)) if draft => format!(
+                r#"<p class="wf-due-note wf-due-{c}">{l}</p>"#,
+                c = match d {
+                    Due::Overdue => "over",
+                    Due::Today => "today",
+                    _ => "soon",
+                },
+                l = esc(d.label())
+            ),
             _ => String::new(),
         },
         save = if rules::may_assign(w) {
-            format!(r#"<div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{} Save</button></div>"#, svg("check"))
+            format!(
+                r#"<div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{} Save</button></div>"#,
+                svg("check")
+            )
         } else {
-            r#"<p class="muted" style="margin:0;font-size:12.5px">An editor assigns work and sets due dates.</p>"#.to_string()
+            r#"<p class="muted" style="margin:0;font-size:12.5px">An editor assigns work and sets due dates.</p>"#
+                .to_string()
         },
     );
 
@@ -168,7 +197,9 @@ pub(crate) async fn wf_item_page(
     // ---- notes ----
     let notes = repo::notes(&state.db, &e.post_id).await;
     let tz = state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into());
-    let when = |d: &str| format!("{} {}", vuuut_core::dates::short_date_in_zone(d, &tz), vuuut_core::dates::clock_in_zone(d, &tz));
+    let when = |d: &str| {
+        format!("{} {}", vuuut_core::dates::short_date_in_zone(d, &tz), vuuut_core::dates::clock_in_zone(d, &tz))
+    };
     let note_rows: String = notes
         .iter()
         .map(|n| {
@@ -349,16 +380,31 @@ pub(crate) async fn wf_item_save(
         return flash_to(&back, "error", "That could not be saved.");
     }
     // One history line per thing that changed, in words.
-    let name = |p: &Option<String>| p.as_ref().and_then(|i| people.by_id.get(i)).cloned().unwrap_or_else(|| "nobody".into());
+    let name =
+        |p: &Option<String>| p.as_ref().and_then(|i| people.by_id.get(i)).cloned().unwrap_or_else(|| "nobody".into());
     let label = |k: &str| s.stage(k).map(|st| st.label.clone()).unwrap_or_else(|| k.to_string());
     if stage != from {
         repo::record(&state.db, &id, &actor.user.id, "moved", &format!("{} → {}", label(&from), label(&stage))).await;
     }
     if input.assignee_id != e.assignee_id {
-        repo::record(&state.db, &id, &actor.user.id, "assigned", &format!("assigned it to {}", name(&input.assignee_id))).await;
+        repo::record(
+            &state.db,
+            &id,
+            &actor.user.id,
+            "assigned",
+            &format!("assigned it to {}", name(&input.assignee_id)),
+        )
+        .await;
     }
     if input.reviewer_id != e.reviewer_id {
-        repo::record(&state.db, &id, &actor.user.id, "assigned", &format!("asked {} to review", name(&input.reviewer_id))).await;
+        repo::record(
+            &state.db,
+            &id,
+            &actor.user.id,
+            "assigned",
+            &format!("asked {} to review", name(&input.reviewer_id)),
+        )
+        .await;
     }
     if input.due_on != e.due_on {
         let what = match &input.due_on {
@@ -368,7 +414,14 @@ pub(crate) async fn wf_item_save(
         repo::record(&state.db, &id, &actor.user.id, "due", &what).await;
     }
     if Some(input.priority.as_str()) != e.priority.as_deref() && !(e.priority.is_none() && input.priority == "normal") {
-        repo::record(&state.db, &id, &actor.user.id, "priority", &format!("made it {} priority", Priority::from_key(&input.priority).label().to_lowercase())).await;
+        repo::record(
+            &state.db,
+            &id,
+            &actor.user.id,
+            "priority",
+            &format!("made it {} priority", Priority::from_key(&input.priority).label().to_lowercase()),
+        )
+        .await;
     }
     flash_to(&back, "ok", "Saved.")
 }
@@ -404,7 +457,14 @@ pub(crate) async fn wf_item_check(
         tracing::error!("workflows: ticking {id} failed: {}", e.message());
         return flash_to(&back, "error", "That could not be saved.");
     }
-    repo::record(&state.db, &id, &actor.user.id, "checked", &format!("{} “{label}”", if done { "ticked" } else { "unticked" })).await;
+    repo::record(
+        &state.db,
+        &id,
+        &actor.user.id,
+        "checked",
+        &format!("{} “{label}”", if done { "ticked" } else { "unticked" }),
+    )
+    .await;
     Redirect::to(&back).into_response()
 }
 

@@ -29,7 +29,10 @@ pub fn router() -> Router<AppState> {
             // --- database -------------------------------------------------
             // Ghost's three spellings of the export, and the import and the
             // wipe on the same path.
-            .route(&format!("/db{suffix}"), get(crate::migration_export_content).post(crate::migration_import).delete(delete_all_content))
+            .route(
+                &format!("/db{suffix}"),
+                get(crate::migration_export_content).post(crate::migration_import).delete(delete_all_content),
+            )
             // Ghost's self-service site export: a selected-component ZIP
             // synchronously, or a queued build for anything with media in it.
             .route(&format!("/exports{suffix}"), post(request_export).get(browse_exports))
@@ -314,21 +317,13 @@ async fn verify_signin_code(
     // `userVerification` budget is what keeps that out of reach.
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     let key = format!("user_verification:{ip}");
-    if let Err(blocked) =
-        vuuut_api::brute::check(&state.db, &key, &vuuut_api::brute::USER_VERIFICATION).await
-    {
+    if let Err(blocked) = vuuut_api::brute::check(&state.db, &key, &vuuut_api::brute::USER_VERIFICATION).await {
         return throttled(&blocked);
     }
     let Some(session) = vuuut_api::admin::session_id_from(&headers) else {
         return error(StatusCode::UNAUTHORIZED, "Start signing in first.");
     };
-    let code = body
-        .get("token")
-        .or_else(|| body.get("code"))
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .trim()
-        .to_string();
+    let code = body.get("token").or_else(|| body.get("code")).and_then(Value::as_str).unwrap_or("").trim().to_string();
     if code.is_empty() {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "A verification code is required.");
     }
@@ -348,14 +343,38 @@ async fn verify_signin_code(
     }
 }
 
-async fn download_theme(State(state):State<AppState>,headers:HeaderMap,Path(name):Path<String>)->Response{
-    if let Err(r)=require_role(&state,&headers,Role::Administrator).await{return r}
-    if name.is_empty()||name.starts_with('.')||!name.bytes().all(|c|c.is_ascii_alphanumeric()||c==b'-'||c==b'_'){return error(StatusCode::UNPROCESSABLE_ENTITY,"Invalid theme name")}
-    let root=match std::fs::canonicalize(state.config.themes_dir()){Ok(p)=>p,Err(_)=>return StatusCode::NOT_FOUND.into_response()};
-    let path=match std::fs::canonicalize(root.join(&name)){Ok(p)if p.starts_with(&root)&&p.is_dir()=>p,_=>return StatusCode::NOT_FOUND.into_response()};
-    let filename=format!("{name}.zip");
-    let body=tokio::task::spawn_blocking(move||->Option<Vec<u8>>{let mut zip=zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));let options=zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);crate::zip_add_dir(&mut zip,&path,&name,options).ok()?;Some(zip.finish().ok()?.into_inner())}).await.ok().flatten();
-    match body{Some(body)=>crate::zip_download(&filename,body),None=>error(StatusCode::INTERNAL_SERVER_ERROR,"Could not archive theme")}
+async fn download_theme(State(state): State<AppState>, headers: HeaderMap, Path(name): Path<String>) -> Response {
+    if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
+        return r;
+    }
+    if name.is_empty()
+        || name.starts_with('.')
+        || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+    {
+        return error(StatusCode::UNPROCESSABLE_ENTITY, "Invalid theme name");
+    }
+    let root = match std::fs::canonicalize(state.config.themes_dir()) {
+        Ok(p) => p,
+        Err(_) => return StatusCode::NOT_FOUND.into_response(),
+    };
+    let path = match std::fs::canonicalize(root.join(&name)) {
+        Ok(p) if p.starts_with(&root) && p.is_dir() => p,
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    let filename = format!("{name}.zip");
+    let body = tokio::task::spawn_blocking(move || -> Option<Vec<u8>> {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        crate::zip_add_dir(&mut zip, &path, &name, options).ok()?;
+        Some(zip.finish().ok()?.into_inner())
+    })
+    .await
+    .ok()
+    .flatten();
+    match body {
+        Some(body) => crate::zip_download(&filename, body),
+        None => error(StatusCode::INTERNAL_SERVER_ERROR, "Could not archive theme"),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -371,8 +390,7 @@ async fn download_theme(State(state):State<AppState>,headers:HeaderMap,Path(name
 const SYNC_EXPORT_COMPONENTS: &[&str] = &["members", "analytics", "content", "themes", "routes"];
 
 /// What `POST /exports` can put in an archive — the above, plus media.
-const ASYNC_EXPORT_COMPONENTS: &[&str] =
-    &["members", "analytics", "content", "themes", "routes", "media"];
+const ASYNC_EXPORT_COMPONENTS: &[&str] = &["members", "analytics", "content", "themes", "routes", "media"];
 
 /// Ghost's export filename: `<site-slug>.ghost.<type>.<date>.<ext>`.
 ///
@@ -409,27 +427,17 @@ async fn download_export(
     if selected.is_empty() {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "No export components selected");
     }
-    let unknown: Vec<&str> = selected
-        .iter()
-        .map(String::as_str)
-        .filter(|c| !SYNC_EXPORT_COMPONENTS.contains(c))
-        .collect();
+    let unknown: Vec<&str> =
+        selected.iter().map(String::as_str).filter(|c| !SYNC_EXPORT_COMPONENTS.contains(c)).collect();
     if !unknown.is_empty() {
-        return error(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            &format!("Unknown export components: {}", unknown.join(", ")),
-        );
+        return error(StatusCode::UNPROCESSABLE_ENTITY, &format!("Unknown export components: {}", unknown.join(", ")));
     }
 
     let want = move |key: &str| selected.iter().any(|c| c == key);
     // Written through a temporary file and streamed back: a themes-and-content
     // archive is modest, but "every installed theme" is unbounded in
     // principle and this costs nothing when it is not.
-    let path = state
-        .config
-        .content_path()
-        .join("exports")
-        .join(format!("tmp-{}.zip", vuuut_core::ids::new_id()));
+    let path = state.config.content_path().join("exports").join(format!("tmp-{}.zip", vuuut_core::ids::new_id()));
     match crate::build_export_archive_to_file(&state, &want, &path).await {
         Some(size) => {
             let filename = export_filename(&state, "export", "zip");
@@ -447,11 +455,7 @@ async fn download_export(
 /// A temporary archive must not outlive its one download, and the response
 /// must not require the whole file in memory — which is the entire reason the
 /// archive was written to disk.
-async fn stream_zip_then_delete(
-    path: &std::path::Path,
-    filename: &str,
-    size: u64,
-) -> Response {
+async fn stream_zip_then_delete(path: &std::path::Path, filename: &str, size: u64) -> Response {
     let Ok(file) = tokio::fs::File::open(path).await else {
         return error(StatusCode::INTERNAL_SERVER_ERROR, "The export archive could not be read.");
     };
@@ -476,10 +480,7 @@ async fn stream_zip_then_delete(
         [
             (axum::http::header::CONTENT_TYPE, "application/zip".to_string()),
             (axum::http::header::CONTENT_LENGTH, size.to_string()),
-            (
-                axum::http::header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{filename}\""),
-            ),
+            (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename=\"{filename}\"")),
         ],
         axum::body::Body::from_stream(stream),
     )
@@ -493,11 +494,7 @@ async fn stream_zip_then_delete(
 /// service, so the archive is built here in the background and the requester
 /// is mailed a link to collect it from. Either way the contract is the same:
 /// the response means "accepted", not "exported".
-async fn request_export(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn request_export(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     let actor = match require_role(&state, &headers, crate::Role::Administrator).await {
         Ok(a) => a.user,
         Err(r) => return r,
@@ -507,16 +504,10 @@ async fn request_export(
     let Some(components) = body.get("components").and_then(Value::as_object) else {
         return error(StatusCode::BAD_REQUEST, "components must be an object");
     };
-    let unknown: Vec<&str> = components
-        .keys()
-        .map(String::as_str)
-        .filter(|key| !ASYNC_EXPORT_COMPONENTS.contains(key))
-        .collect();
+    let unknown: Vec<&str> =
+        components.keys().map(String::as_str).filter(|key| !ASYNC_EXPORT_COMPONENTS.contains(key)).collect();
     if !unknown.is_empty() {
-        return error(
-            StatusCode::BAD_REQUEST,
-            &format!("Unknown export components: {}", unknown.join(", ")),
-        );
+        return error(StatusCode::BAD_REQUEST, &format!("Unknown export components: {}", unknown.join(", ")));
     }
     if components.values().any(|v| !v.is_boolean()) {
         return error(StatusCode::BAD_REQUEST, "Export component values must be booleans");
@@ -624,10 +615,7 @@ async fn download_export_request(
     let Some(filename) = filename.filter(|_| status == "finished") else {
         // 409 rather than 404: the export exists, it is just not ready. A
         // client polling this needs to tell those two apart.
-        return error(
-            StatusCode::CONFLICT,
-            &format!("That export is {status}; it is not ready to download yet."),
-        );
+        return error(StatusCode::CONFLICT, &format!("That export is {status}; it is not ready to download yet."));
     };
     let path = state.config.content_path().join("exports").join(&filename);
     let size = match size {
@@ -658,10 +646,7 @@ async fn download_export_request(
         [
             (axum::http::header::CONTENT_TYPE, "application/zip".to_string()),
             (axum::http::header::CONTENT_LENGTH, size.to_string()),
-            (
-                axum::http::header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{filename}\""),
-            ),
+            (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename=\"{filename}\"")),
         ],
         axum::body::Body::from_stream(stream),
     )

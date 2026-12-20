@@ -26,7 +26,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use crate::error::{VuuutError, Result};
+use crate::error::{Result, VuuutError};
 
 /// The database engines a site can run on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,14 +96,7 @@ impl Target {
     /// `#` would otherwise be parsed as part of the host or the path and the
     /// site would fail to connect for reasons nothing explains.
     pub fn mysql(host: &str, port: u16, user: &str, password: &str, database: &str) -> Self {
-        let url = format!(
-            "mysql://{}:{}@{}:{}/{}",
-            encode(user),
-            encode(password),
-            host,
-            port,
-            database
-        );
+        let url = format!("mysql://{}:{}@{}:{}/{}", encode(user), encode(password), host, port, database);
         Target { engine: Engine::MySql, url }
     }
 
@@ -131,8 +124,7 @@ impl Target {
         if self.engine != Engine::Sqlite {
             return None;
         }
-        let rest =
-            self.url.strip_prefix("sqlite://").or_else(|| self.url.strip_prefix("sqlite:"))?;
+        let rest = self.url.strip_prefix("sqlite://").or_else(|| self.url.strip_prefix("sqlite:"))?;
         let path = rest.split('?').next().unwrap_or(rest);
         (!path.is_empty() && path != ":memory:").then(|| PathBuf::from(path))
     }
@@ -143,9 +135,7 @@ fn encode(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for b in value.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
-                out.push(b as char)
-            }
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => out.push(b as char),
             other => out.push_str(&format!("%{other:02X}")),
         }
     }
@@ -215,10 +205,7 @@ mod tests {
     fn the_url_still_names_its_file_once_parsed() {
         use sqlx::ConnectOptions;
 
-        for path in [
-            "/Users/me/My Site/content/data/ghost.db",
-            "C:\\Users\\me\\My Site\\content\\data\\ghost.db",
-        ] {
+        for path in ["/Users/me/My Site/content/data/ghost.db", "C:\\Users\\me\\My Site\\content\\data\\ghost.db"] {
             let t = Target::sqlite_file(Path::new(path));
             let parsed = url::Url::parse(t.url()).unwrap();
             let opened = sqlx::sqlite::SqliteConnectOptions::from_url(&parsed).unwrap();
@@ -260,10 +247,7 @@ mod tests {
     #[test]
     fn a_url_with_no_credential_is_left_alone() {
         assert_eq!(redact("mysql://db.internal/g"), "mysql://db.internal/g");
-        assert_eq!(
-            redact("sqlite:content/data/ghost.db?mode=rwc"),
-            "sqlite:content/data/ghost.db?mode=rwc"
-        );
+        assert_eq!(redact("sqlite:content/data/ghost.db?mode=rwc"), "sqlite:content/data/ghost.db?mode=rwc");
     }
 }
 

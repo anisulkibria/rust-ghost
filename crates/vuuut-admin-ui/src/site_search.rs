@@ -79,7 +79,14 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
 fn picker(name: &str, label: &str, options: &[(String, String)], current: &str) -> String {
     let opts: String = options
         .iter()
-        .map(|(v, t)| format!(r#"<option value="{v}"{sel}>{t}</option>"#, v = esc(v), sel = if v == current { " selected" } else { "" }, t = esc(t)))
+        .map(|(v, t)| {
+            format!(
+                r#"<option value="{v}"{sel}>{t}</option>"#,
+                v = esc(v),
+                sel = if v == current { " selected" } else { "" },
+                t = esc(t)
+            )
+        })
         .collect();
     format!(
         r#"<label class="field fixed" style="margin:0"><select name="{name}">{opts}</select><span>{label}</span>{caret}</label>"#,
@@ -136,20 +143,35 @@ pub(crate) async fn search_page(
     };
     let engines = format!(
         r#"<div class="ss-engines rise" style="--i:2">{a}{b}{c}</div>"#,
-        a = engine_card(Engine::Vuuut, "search", "pink", "Built in. Ranked on this server.", &[
-            "Searches whole posts, not just titles",
-            "Synonyms, field weights and filters",
-            "Counts what readers search for",
-        ]),
-        b = engine_card(Engine::Sodo, "ghost", "blue", "Ghost's Sodo overlay, loaded from a CDN.", &[
-            "What every Ghost theme expects",
-            "Titles and excerpts, in the browser",
-            "Follows the “What can be found” rules",
-        ]),
-        c = engine_card(Engine::Off, "hide", "slate", "Neither script is added to pages.", &[
-            "The theme's search button does nothing",
-            "Use when the theme has its own search",
-        ]),
+        a = engine_card(
+            Engine::Vuuut,
+            "search",
+            "pink",
+            "Built in. Ranked on this server.",
+            &[
+                "Searches whole posts, not just titles",
+                "Synonyms, field weights and filters",
+                "Counts what readers search for",
+            ]
+        ),
+        b = engine_card(
+            Engine::Sodo,
+            "ghost",
+            "blue",
+            "Ghost's Sodo overlay, loaded from a CDN.",
+            &[
+                "What every Ghost theme expects",
+                "Titles and excerpts, in the browser",
+                "Follows the “What can be found” rules",
+            ]
+        ),
+        c = engine_card(
+            Engine::Off,
+            "hide",
+            "slate",
+            "Neither script is added to pages.",
+            &["The theme's search button does nothing", "Use when the theme has its own search",]
+        ),
     );
 
     let tag_boxes: String = if tags.is_empty() {
@@ -167,7 +189,10 @@ pub(crate) async fn search_page(
             .collect()
     };
 
-    let orders = vec![("relevance".to_string(), "Best match first".to_string()), ("newest".to_string(), "Newest first".to_string())];
+    let orders = vec![
+        ("relevance".to_string(), "Best match first".to_string()),
+        ("newest".to_string(), "Newest first".to_string()),
+    ];
     let limits: Vec<(String, String)> = rules::LIMITS.iter().map(|n| (n.to_string(), format!("{n} results"))).collect();
     let posts = docs.iter().filter(|d| d.kind == Kind::Post).count();
     let pages = docs.len() - posts;
@@ -256,11 +281,7 @@ pub(crate) async fn search_page(
     .into_response()
 }
 
-pub(crate) async fn search_save(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    body: String,
-) -> Response {
+pub(crate) async fn search_save(State(state): State<AppState>, headers: HeaderMap, body: String) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -280,14 +301,18 @@ pub(crate) async fn search_save(
     // an unknown engine is Sodo, weights are clamped, a limit not offered is
     // the default.
     let s = Settings::read(|key| match key {
-        rules::SETTING_INCLUDE_PAGES | rules::SETTING_INCLUDE_MEMBERS | rules::SETTING_FULL_TEXT
-        | rules::SETTING_SHOW_AUTHORS | rules::SETTING_SHOW_TAGS | rules::SETTING_SHORTCUT | rules::SETTING_LOG => {
-            Some(flag(key).to_string())
-        }
+        rules::SETTING_INCLUDE_PAGES
+        | rules::SETTING_INCLUDE_MEMBERS
+        | rules::SETTING_FULL_TEXT
+        | rules::SETTING_SHOW_AUTHORS
+        | rules::SETTING_SHOW_TAGS
+        | rules::SETTING_SHORTCUT
+        | rules::SETTING_LOG => Some(flag(key).to_string()),
         rules::SETTING_EXCLUDE_TAGS => Some(excluded.join(",")),
         _ => form.get(key).cloned(),
     });
-    let placeholder = rules::clean(form.get(rules::SETTING_PLACEHOLDER).map(String::as_str).unwrap_or(""), rules::MAX_PLACEHOLDER);
+    let placeholder =
+        rules::clean(form.get(rules::SETTING_PLACEHOLDER).map(String::as_str).unwrap_or(""), rules::MAX_PLACEHOLDER);
     let writes = [
         (rules::SETTING_ENGINE, serde_json::json!(s.engine.key())),
         (rules::SETTING_INCLUDE_PAGES, serde_json::json!(s.include_pages)),
@@ -376,8 +401,16 @@ pub(crate) async fn try_page(
         format!(
             r#"<p class="muted ss-lead">{n}{shown}{syn}</p><div class="card rows rise" style="--i:3">{rows}</div>"#,
             n = esc(&countable(ranked.len() as i64, "result")),
-            shown = if ranked.len() as i64 > s.limit { format!(", the first {} shown as readers see them", s.limit) } else { String::new() },
-            syn = if expanded.is_empty() { String::new() } else { format!(" · synonyms used: {}", esc(&expanded.join("; "))) },
+            shown = if ranked.len() as i64 > s.limit {
+                format!(", the first {} shown as readers see them", s.limit)
+            } else {
+                String::new()
+            },
+            syn = if expanded.is_empty() {
+                String::new()
+            } else {
+                format!(" · synonyms used: {}", esc(&expanded.join("; ")))
+            },
         )
     };
 
@@ -448,7 +481,11 @@ pub(crate) async fn insights_page(
                     query = esc(query),
                     w = (*n as f64) * 100.0 / max as f64,
                     chip = if *results == 0 { "error" } else { "tonal" },
-                    res = if zero_list || *results == 0 { "no results".to_string() } else { countable(*results, "result") },
+                    res = if zero_list || *results == 0 {
+                        "no results".to_string()
+                    } else {
+                        countable(*results, "result")
+                    },
                 )
             })
             .collect();
@@ -511,7 +548,11 @@ pub(crate) async fn insights_clear(State(state): State<AppState>, headers: Heade
         return r;
     }
     match repo::clear(&state.db).await {
-        Ok(n) => crate::tools::tool_flash("/vuuut/search/insights/", "ok", &format!("{} deleted.", countable(n as i64, "search"))),
+        Ok(n) => crate::tools::tool_flash(
+            "/vuuut/search/insights/",
+            "ok",
+            &format!("{} deleted.", countable(n as i64, "search")),
+        ),
         Err(e) => {
             tracing::error!("search: clearing insights failed: {}", e.message());
             crate::tools::tool_flash("/vuuut/search/insights/", "error", "That could not be done — check the logs.")

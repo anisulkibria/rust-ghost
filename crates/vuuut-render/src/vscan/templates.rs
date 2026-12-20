@@ -73,8 +73,7 @@ pub(crate) fn plain_paths(templates: &[&Template]) -> Vec<DataPath> {
                 if head.starts_with('@') || head.starts_with('!') {
                     continue;
                 }
-                let parts: Vec<String> =
-                    head.split('.').filter(|s| !s.is_empty()).map(str::to_string).collect();
+                let parts: Vec<String> = head.split('.').filter(|s| !s.is_empty()).map(str::to_string).collect();
                 if !parts.is_empty() {
                     found.push(DataPath { parts, file: template.name.clone(), line: index + 1 });
                 }
@@ -98,8 +97,7 @@ pub(crate) fn check_references(
 ) {
     // Only what Ghost can actually render: an orphan partial is not part of
     // the theme as far as these four checks are concerned.
-    let visited: Vec<&Template> =
-        templates.iter().filter(|t| reachable.contains(&t.name)).collect();
+    let visited: Vec<&Template> = templates.iter().filter(|t| reachable.contains(&t.name)).collect();
     let data = data_paths(&visited);
     let plain = plain_paths(&visited);
     let at = |path: &DataPath| format!("{}:{}", path.file, path.line);
@@ -149,9 +147,7 @@ pub(crate) fn check_references(
     let unknown: Vec<String> = data
         .iter()
         .filter(|path| path.parts[0] == "custom")
-        .filter(|path| {
-            path.parts.get(1).is_some_and(|name| !declared.contains(name))
-        })
+        .filter(|path| path.parts.get(1).is_some_and(|name| !declared.contains(name)))
         .map(|path| format!("{}: @custom.{}", at(path), path.parts.get(1).cloned().unwrap_or_default()))
         .collect();
     add_rule(report, "GS090-NO-UNKNOWN-CUSTOM-THEME-SETTINGS", unknown);
@@ -191,10 +187,7 @@ pub(crate) fn check_references(
         .filter(|path| path.parts[0] == "page")
         .filter(|path| {
             path.parts.len() > 2
-                || path
-                    .parts
-                    .get(1)
-                    .is_some_and(|name| !vscan_rules::PAGE_BUILDER_PROPERTIES.contains(&name.as_str()))
+                || path.parts.get(1).is_some_and(|name| !vscan_rules::PAGE_BUILDER_PROPERTIES.contains(&name.as_str()))
         })
         .map(|path| format!("{}: @{}", at(path), path.parts.join(".")))
         .collect();
@@ -217,9 +210,7 @@ pub(crate) fn page_template_ref(templates: &[Template]) -> String {
     }
     templates
         .iter()
-        .find(|t| {
-            t.name.starts_with("page-") && t.name.ends_with(".hbs") && !t.name.contains('/')
-        })
+        .find(|t| t.name.starts_with("page-") && t.name.ends_with(".hbs") && !t.name.contains('/'))
         .map(|t| t.name.clone())
         .unwrap_or_else(|| "page.hbs".into())
 }
@@ -268,8 +259,6 @@ pub(crate) fn check_layout_recursion(templates: &[Template], report: &mut Report
     add_rule(report, "GS130-NO-RECURSIVE-LAYOUT", failures);
 }
 
-
-
 // ---------------------------------------------------------------------------
 // templates
 // ---------------------------------------------------------------------------
@@ -314,8 +303,7 @@ pub(crate) fn reachable_templates(templates: &[Template]) -> HashSet<String> {
     });
 
     let mut reached: HashSet<String> = HashSet::new();
-    let mut queue: Vec<&Template> =
-        templates.iter().filter(|t| !t.name.starts_with("partials/")).collect();
+    let mut queue: Vec<&Template> = templates.iter().filter(|t| !t.name.starts_with("partials/")).collect();
     for entry in &queue {
         reached.insert(entry.name.clone());
     }
@@ -399,8 +387,7 @@ pub(crate) fn check_templates(templates: &[Template], reachable: &HashSet<String
                     }
                 }
                 // GS080-NO-EMPTY-TRANSLATIONS: `{{t}}` with nothing in it.
-                let is_t = trimmed == "t"
-                    || (trimmed.starts_with("t ") && argument_count(trimmed[2..].trim()) == 0);
+                let is_t = trimmed == "t" || (trimmed.starts_with("t ") && argument_count(trimmed[2..].trim()) == 0);
                 if is_t {
                     empty_translations.push(at());
                 }
@@ -488,10 +475,7 @@ pub(crate) fn strip_block<'a>(body: &'a str, helper: &str) -> Option<&'a str> {
 
 /// Positional arguments in a helper call, ignoring `key=value` hash pairs.
 pub(crate) fn argument_count(args: &str) -> usize {
-    split_args(args)
-        .iter()
-        .filter(|a| a.starts_with('(') || !a.contains('='))
-        .count()
+    split_args(args).iter().filter(|a| a.starts_with('(') || !a.contains('=')).count()
 }
 
 /// Split on whitespace, keeping quoted strings and `(subexpressions)` whole.

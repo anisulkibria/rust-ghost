@@ -46,8 +46,8 @@
 //! screen must not be able to lock themselves out with one.
 
 use super::*;
-use vuuut_core::permissions::{self as rules, Access, Content, Grants, Rules, Tags};
 use std::collections::BTreeMap;
+use vuuut_core::permissions::{self as rules, Access, Content, Grants, Rules, Tags};
 
 mod manage;
 pub(crate) use manage::*;
@@ -89,7 +89,27 @@ const EXTRA_TOOL_PATHS: &[(&str, &[&str])] = &[
 /// How the Tools grants are grouped on the Roles screen. A tool missing here
 /// lands in "Other tools", so a new tool is never left off the screen.
 pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
-    ("content", "Content & publishing", &["builder", "fields", "media", "sliders", "tables", "polls", "notices", "reviews", "calendars", "maps", "people", "podcast", "portfolio", "workflows", "dummies"]),
+    (
+        "content",
+        "Content & publishing",
+        &[
+            "builder",
+            "fields",
+            "media",
+            "sliders",
+            "tables",
+            "polls",
+            "notices",
+            "reviews",
+            "calendars",
+            "maps",
+            "people",
+            "podcast",
+            "portfolio",
+            "workflows",
+            "dummies",
+        ],
+    ),
     ("marketing", "Marketing & growth", &["crm", "enquiries", "popups", "forms", "announcement", "ads", "affiliates"]),
     ("commerce", "Selling & bookings", &["ecom", "booking", "events", "lms"]),
     ("education", "Education", &["ims"]),
@@ -135,7 +155,8 @@ pub(crate) fn entries(family: Family) -> Vec<Entry> {
                 // /settings/ on 2026-12-10; tools' settings before that).
                 paths.push(format!("/settings/{}/", g.slug));
                 paths.extend(
-                    crate::settings::LEGACY_SETTINGS_ALIASES.iter()
+                    crate::settings::LEGACY_SETTINGS_ALIASES
+                        .iter()
                         .filter(|(_, group, _)| *group == g.slug)
                         .map(|(path, _, _)| path.to_string()),
                 );
@@ -243,9 +264,14 @@ pub(crate) fn role_grants(state: &AppState, role: Role) -> Grants {
 
 /// One person's effective grants and where they come from — what the
 /// middleware enforces and what the Users screen explains.
-pub(crate) async fn effective_for(state: &AppState, user_id: &str, role: Role) -> (Grants, rules::RoleSource, rules::Overrides) {
+pub(crate) async fn effective_for(
+    state: &AppState,
+    user_id: &str,
+    role: Role,
+) -> (Grants, rules::RoleSource, rules::Overrides) {
     let (custom, overrides) = vuuut_db::repos::staff_roles::access_for(&state.db, user_id).await;
-    let (g, src) = rules::effective(state.settings.get(rules::SETTING_KEY).as_ref(), role.label(), custom.as_ref(), &overrides);
+    let (g, src) =
+        rules::effective(state.settings.get(rules::SETTING_KEY).as_ref(), role.label(), custom.as_ref(), &overrides);
     (g, src, overrides)
 }
 
@@ -278,12 +304,7 @@ pub(crate) fn access_to(grants: &Grants, resource: &Resource) -> Access {
             .unwrap_or(Access::None),
         Resource::Hub(family) => {
             let rules = family_rules(grants, *family);
-            entries(*family)
-                .iter()
-                .map(|e| rules.access(&e.key))
-                .max()
-                .unwrap_or(rules.default)
-                .max(rules.default)
+            entries(*family).iter().map(|e| rules.access(&e.key)).max().unwrap_or(rules.default).max(rules.default)
         }
     }
 }
@@ -334,11 +355,7 @@ pub(crate) fn viewer_grants() -> Option<Grants> {
 }
 
 pub(crate) fn current_grants(role: Role) -> Grants {
-    DECISION
-        .try_with(|d| d.grants.clone())
-        .ok()
-        .flatten()
-        .unwrap_or_else(|| rules::defaults(role.label()))
+    DECISION.try_with(|d| d.grants.clone()).ok().flatten().unwrap_or_else(|| rules::defaults(role.label()))
 }
 
 /// Whether a role may open at least one thing in a family — the test for
@@ -465,11 +482,9 @@ pub(crate) async fn enforce(
 /// the same split `require_role` makes, for the same reason.
 fn refused(actor: &Actor, headers: &HeaderMap, resource: &Resource, access: Access) -> Response {
     let what = match resource {
-        Resource::One(family, key) => entries(*family)
-            .into_iter()
-            .find(|e| &e.key == key)
-            .map(|e| e.title)
-            .unwrap_or_else(|| key.clone()),
+        Resource::One(family, key) => {
+            entries(*family).into_iter().find(|e| &e.key == key).map(|e| e.title).unwrap_or_else(|| key.clone())
+        }
         Resource::Hub(Family::Tool) => "Tools".to_string(),
         Resource::Hub(Family::Settings) => "Settings".to_string(),
     };
@@ -737,7 +752,11 @@ pub(crate) async fn permissions_page(
             label = esc(label),
         )
     };
-    let tabs: String = rules::EDITABLE_ROLES.iter().map(|r| tab(r, r, None)).chain(custom.iter().map(|c| tab(&c.slug, &c.name, Some(&c.color)))).collect();
+    let tabs: String = rules::EDITABLE_ROLES
+        .iter()
+        .map(|r| tab(r, r, None))
+        .chain(custom.iter().map(|c| tab(&c.slug, &c.name, Some(&c.color))))
+        .collect();
 
     let content = format!(
         r#"<div class="section">Content</div>
@@ -760,9 +779,20 @@ pub(crate) async fn permissions_page(
         holders
             .iter()
             .take(12)
-            .map(|m| format!(r#"<a class="chip" href="/vuuut/permissions/users/{id}/">{n}</a>"#, id = esc(&m.id), n = esc(m.name.as_deref().unwrap_or("Unnamed"))))
+            .map(|m| {
+                format!(
+                    r#"<a class="chip" href="/vuuut/permissions/users/{id}/">{n}</a>"#,
+                    id = esc(&m.id),
+                    n = esc(m.name.as_deref().unwrap_or("Unnamed"))
+                )
+            })
             .collect::<String>()
-            + if holders.len() > 12 { format!(r#"<span class="muted"> and {} more</span>"#, holders.len() - 12) } else { String::new() }.as_str()
+            + if holders.len() > 12 {
+                format!(r#"<span class="muted"> and {} more</span>"#, holders.len() - 12)
+            } else {
+                String::new()
+            }
+            .as_str()
     };
     let about = match &selected {
         Selected::BuiltIn(r) => format!(
@@ -770,8 +800,18 @@ pub(crate) async fn permissions_page(
             r = esc(r),
         ),
         Selected::Custom(c) => {
-            let bases: String = rules::EDITABLE_ROLES.iter().map(|b| format!(r#"<option value="{b}"{s}>{b}</option>"#, s = if *b == c.base { " selected" } else { "" })).collect();
-            let colors: String = rules::ROLE_COLORS.iter().map(|t| format!(r#"<option value="{t}"{s}>{t}</option>"#, s = if *t == c.color { " selected" } else { "" })).collect();
+            let bases: String = rules::EDITABLE_ROLES
+                .iter()
+                .map(|b| {
+                    format!(r#"<option value="{b}"{s}>{b}</option>"#, s = if *b == c.base { " selected" } else { "" })
+                })
+                .collect();
+            let colors: String = rules::ROLE_COLORS
+                .iter()
+                .map(|t| {
+                    format!(r#"<option value="{t}"{s}>{t}</option>"#, s = if *t == c.color { " selected" } else { "" })
+                })
+                .collect();
             format!(
                 r#"<details class="card padded pm-about rise" style="--i:1"><summary><div><b>{name}</b> <span class="chip tonal">Custom · based on {base}</span><p class="muted">{desc}</p></div><div class="pr-chips">{people}</div><span class="btn text small">{edit} Details</span></summary>
 <form method="post" action="/vuuut/permissions/roles/{slug}/" class="pm-details">
@@ -867,7 +907,10 @@ pub(crate) fn nav(active: &str) -> String {
 fn grants_from_form(form: &HashMap<String, String>, mut grants: Grants) -> Grants {
     for (family, prefix) in [(Family::Tool, "tools"), (Family::Settings, "settings")] {
         let mut rebuilt = Rules {
-            default: form.get(&format!("{prefix}:{}", rules::DEFAULT_KEY)).map(|v| Access::from_name(v)).unwrap_or(Access::None),
+            default: form
+                .get(&format!("{prefix}:{}", rules::DEFAULT_KEY))
+                .map(|v| Access::from_name(v))
+                .unwrap_or(Access::None),
             by_key: BTreeMap::new(),
         };
         for entry in entries(family) {
@@ -923,9 +966,25 @@ pub(crate) async fn permissions_save(
         let n = changes_between(&c.grants, &next);
         return match vuuut_db::repos::staff_roles::set_grants(&state.db, &c.slug, &next).await {
             Ok(()) => {
-                vuuut_db::repos::staff_roles::log(&state.db, &actor.user.id, &who, if reset { "role.reset" } else { "role.grants" }, &c.name, &format!("{n} answers changed")).await;
+                vuuut_db::repos::staff_roles::log(
+                    &state.db,
+                    &actor.user.id,
+                    &who,
+                    if reset { "role.reset" } else { "role.grants" },
+                    &c.name,
+                    &format!("{n} answers changed"),
+                )
+                .await;
                 fire_site_changed(&state);
-                flash_for(&c.slug, "ok", &if reset { format!("Put {} back to {}'s defaults.", c.name, c.base) } else { format!("Saved {} — {}.", c.name, countable(n as i64, "change")) })
+                flash_for(
+                    &c.slug,
+                    "ok",
+                    &if reset {
+                        format!("Put {} back to {}'s defaults.", c.name, c.base)
+                    } else {
+                        format!("Saved {} — {}.", c.name, countable(n as i64, "change"))
+                    },
+                )
             }
             Err(_) => flash_for(&c.slug, "error", "That could not be saved."),
         };
@@ -941,9 +1000,25 @@ pub(crate) async fn permissions_save(
     all.insert(role.clone(), next);
     match state.settings.set(&state.db, rules::SETTING_KEY, &rules::write(&all)).await {
         Ok(()) => {
-            vuuut_db::repos::staff_roles::log(&state.db, &actor.user.id, &who, if reset { "role.reset" } else { "role.grants" }, &role, &format!("{n} answers changed")).await;
+            vuuut_db::repos::staff_roles::log(
+                &state.db,
+                &actor.user.id,
+                &who,
+                if reset { "role.reset" } else { "role.grants" },
+                &role,
+                &format!("{n} answers changed"),
+            )
+            .await;
             fire_site_changed(&state);
-            flash_for(&role, "ok", &if reset { format!("Put {role} back to the default access.") } else { format!("Saved what {role}s may reach.") })
+            flash_for(
+                &role,
+                "ok",
+                &if reset {
+                    format!("Put {role} back to the default access.")
+                } else {
+                    format!("Saved what {role}s may reach.")
+                },
+            )
         }
         Err(e) => {
             tracing::error!("permissions save failed: {e}");
@@ -957,10 +1032,8 @@ fn flash(kind: &str, message: &str) -> Response {
 }
 
 pub(crate) fn flash_for(role: &str, kind: &str, message: &str) -> Response {
-    let query = form_urlencoded::Serializer::new(String::new())
-        .append_pair("role", role)
-        .append_pair(kind, message)
-        .finish();
+    let query =
+        form_urlencoded::Serializer::new(String::new()).append_pair("role", role).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/permissions/?{query}")).into_response()
 }
 
@@ -998,15 +1071,14 @@ mod tests {
             resource_for_path("/vuuut/security/sessions/"),
             Some(Resource::One(Family::Settings, "security".into()))
         );
-        assert_eq!(
-            resource_for_path("/vuuut/languages/"),
-            Some(Resource::One(Family::Settings, "languages".into()))
-        );
+        assert_eq!(resource_for_path("/vuuut/languages/"), Some(Resource::One(Family::Settings, "languages".into())));
         // One settings grant withdrawn covers the settings page and the
         // screens it reaches.
         let mut grants = rules::defaults("Administrator");
         grants.settings.set("security", Access::None);
-        for path in ["/vuuut/security/settings/", "/vuuut/security/", "/vuuut/security/sessions/", "/vuuut/security/firewall/"] {
+        for path in
+            ["/vuuut/security/settings/", "/vuuut/security/", "/vuuut/security/sessions/", "/vuuut/security/firewall/"]
+        {
             let resource = resource_for_path(path).unwrap();
             assert_eq!(resource, Resource::One(Family::Settings, "security".into()), "{path}");
             assert_eq!(access_to(&grants, &resource), Access::None, "{path}");
@@ -1016,30 +1088,25 @@ mod tests {
     #[test]
     fn the_hubs_are_their_own_resource() {
         assert_eq!(resource_for_path("/vuuut/settings/"), Some(Resource::Hub(Family::Settings)));
-        assert_eq!(resource_for_path("/vuuut/modules/"), Some(Resource::Hub(Family::Tool)), "the old hub address is the Tools hub");
+        assert_eq!(
+            resource_for_path("/vuuut/modules/"),
+            Some(Resource::Hub(Family::Tool)),
+            "the old hub address is the Tools hub"
+        );
         assert_eq!(resource_for_path("/vuuut/tools/"), Some(Resource::Hub(Family::Tool)));
     }
 
     #[test]
     fn the_nested_path_is_accepted_with_or_without_the_prefix() {
-        assert_eq!(
-            resource_for_path("/settings/general/"),
-            Some(Resource::One(Family::Settings, "general".into()))
-        );
-        assert_eq!(
-            resource_for_path("/vuuut/general/"),
-            Some(Resource::One(Family::Settings, "general".into()))
-        );
+        assert_eq!(resource_for_path("/settings/general/"), Some(Resource::One(Family::Settings, "general".into())));
+        assert_eq!(resource_for_path("/vuuut/general/"), Some(Resource::One(Family::Settings, "general".into())));
     }
 
     #[test]
     fn an_adopted_screen_belongs_to_the_module_that_adopted_it() {
         // Memberships owns /vuuut/members/ without having moved it.
         // Both are settings groups since 2026-12-10.
-        assert_eq!(
-            resource_for_path("/vuuut/members/"),
-            Some(Resource::One(Family::Settings, "memberships".into()))
-        );
+        assert_eq!(resource_for_path("/vuuut/members/"), Some(Resource::One(Family::Settings, "memberships".into())));
         assert_eq!(
             resource_for_path("/vuuut/analytics/click/"),
             Some(Resource::One(Family::Settings, "analytics".into()))
@@ -1049,8 +1116,15 @@ mod tests {
     #[test]
     fn content_and_sign_in_paths_are_left_alone() {
         // Everything the catalogue does not name keeps the checks it had.
-        for path in ["/vuuut/posts/", "/vuuut/pages/", "/vuuut/tags/", "/vuuut/dashboard/",
-                     "/vuuut/signin/", "/vuuut/assets/1.8.35/admin.css", "/vuuut/permissions/"] {
+        for path in [
+            "/vuuut/posts/",
+            "/vuuut/pages/",
+            "/vuuut/tags/",
+            "/vuuut/dashboard/",
+            "/vuuut/signin/",
+            "/vuuut/assets/1.8.35/admin.css",
+            "/vuuut/permissions/",
+        ] {
             assert_eq!(resource_for_path(path), None, "{path} should not be catalogued");
         }
     }
@@ -1081,7 +1155,9 @@ mod tests {
 
     #[test]
     fn merged_tools_keep_their_old_addresses_under_the_new_grant() {
-        for (path, key) in [("/automations/new/", "crm"), ("/migrations/import/", "backups"), ("/crm/automations/", "crm")] {
+        for (path, key) in
+            [("/automations/new/", "crm"), ("/migrations/import/", "backups"), ("/crm/automations/", "crm")]
+        {
             assert_eq!(resource_for_path(path), Some(Resource::One(Family::Tool, key.into())), "{path}");
         }
         // Growth joined Social, which is a settings group since 2026-12-10.
@@ -1126,7 +1202,8 @@ mod tests {
             }
             assert!(
                 matches!(resource_for_path(path), Some(Resource::One(Family::Tool, _))),
-                "tool path {} is not catalogued", t.href
+                "tool path {} is not catalogued",
+                t.href
             );
         }
         for g in crate::settings::SETTINGS_GROUPS {

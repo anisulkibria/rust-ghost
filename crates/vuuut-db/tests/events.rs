@@ -27,20 +27,30 @@ fn line(qty: i64) -> repo::Line {
     repo::Line { quantity: qty, ..Default::default() }
 }
 
-async fn sign_up(db: &vuuut_db::Db, event: &str, at: chrono::DateTime<Utc>, email: &str, qty: i64, status: &str) -> repo::Registration {
-    repo::insert_registration(db, &repo::NewRegistration {
-        event_id: event,
-        occurrence: at,
-        lines: &[line(qty)],
-        name: "Ada Lovelace",
-        email,
-        phone: "",
-        answers: &[("Diet".into(), "Vegan".into())],
-        status,
-        payment_status: "none",
-        member_id: None,
-        source: "site",
-    })
+async fn sign_up(
+    db: &vuuut_db::Db,
+    event: &str,
+    at: chrono::DateTime<Utc>,
+    email: &str,
+    qty: i64,
+    status: &str,
+) -> repo::Registration {
+    repo::insert_registration(
+        db,
+        &repo::NewRegistration {
+            event_id: event,
+            occurrence: at,
+            lines: &[line(qty)],
+            name: "Ada Lovelace",
+            email,
+            phone: "",
+            answers: &[("Diet".into(), "Vegan".into())],
+            status,
+            payment_status: "none",
+            member_id: None,
+            source: "site",
+        },
+    )
     .await
     .unwrap()
 }
@@ -50,7 +60,20 @@ async fn events_calendars_and_venues_round_trip_with_unique_slugs() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
     let cal = repo::save_calendar(&db, None, "Workshops", "workshops", "Hands on", "amber", true, 0).await.unwrap();
-    let venue = repo::save_venue(&db, None, &repo::VenueInput { name: "The Hall".into(), slug: "the-hall".into(), address: "1 Main St".into(), city: "Bath".into(), notes: "Step-free".into(), ..Default::default() }).await.unwrap();
+    let venue = repo::save_venue(
+        &db,
+        None,
+        &repo::VenueInput {
+            name: "The Hall".into(),
+            slug: "the-hall".into(),
+            address: "1 Main St".into(),
+            city: "Bath".into(),
+            notes: "Step-free".into(),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
     let start = Utc.with_ymd_and_hms(2030, 3, 1, 18, 0, 0).unwrap();
     let mut i = input("Pottery night", start);
     i.calendar_id = Some(cal.clone());
@@ -66,7 +89,11 @@ async fn events_calendars_and_venues_round_trip_with_unique_slugs() {
     let mut reserved = input("Feed", start);
     reserved.slug = "feed".into();
     let r = repo::save_event(&db, None, &reserved).await.unwrap();
-    assert_ne!(repo::find_event(&db, &r).await.unwrap().slug, "feed", "the events pages' own addresses are never an event's");
+    assert_ne!(
+        repo::find_event(&db, &r).await.unwrap().slug,
+        "feed",
+        "the events pages' own addresses are never an event's"
+    );
     assert_eq!(repo::find_venue(&db, &venue).await.unwrap().full_address(), "1 Main St, Bath");
     // Deleting a calendar or venue keeps its events.
     repo::delete_calendar(&db, &cal).await.unwrap();
@@ -81,12 +108,18 @@ async fn ticket_types_are_updated_in_place_added_and_removed() {
     let db = test.pool();
     let mut i = input("Gala", Utc.with_ymd_and_hms(2030, 5, 1, 19, 0, 0).unwrap());
     i.registration = "tickets".into();
-    i.tickets = vec![TicketRow { name: "Early".into(), price_cents: 1000, quantity: 5, ..Default::default() }, TicketRow { name: "Standard".into(), price_cents: 2000, ..Default::default() }];
+    i.tickets = vec![
+        TicketRow { name: "Early".into(), price_cents: 1000, quantity: 5, ..Default::default() },
+        TicketRow { name: "Standard".into(), price_cents: 2000, ..Default::default() },
+    ];
     let id = repo::save_event(&db, None, &i).await.unwrap();
     let t = repo::tickets(&db, &id).await;
     assert_eq!(t.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Early", "Standard"]);
     // Keep Standard (renamed), drop Early, add VIP.
-    i.tickets = vec![TicketRow { id: t[1].id.clone(), name: "General".into(), price_cents: 2500, ..Default::default() }, TicketRow { name: "VIP".into(), price_cents: 9000, quantity: 2, ..Default::default() }];
+    i.tickets = vec![
+        TicketRow { id: t[1].id.clone(), name: "General".into(), price_cents: 2500, ..Default::default() },
+        TicketRow { name: "VIP".into(), price_cents: 9000, quantity: 2, ..Default::default() },
+    ];
     repo::save_event(&db, Some(&id), &i).await.unwrap();
     let after = repo::tickets(&db, &id).await;
     assert_eq!(after.len(), 2);
@@ -124,15 +157,21 @@ async fn places_are_counted_per_session_and_by_status() {
     sign_up(&db, &id, one, "d@x.io", 4, "cancelled").await;
     sign_up(&db, &id, two, "e@x.io", 1, "confirmed").await;
     let t = repo::taken(&db, &id, one).await;
-    assert_eq!((t.total, t.waitlisted), (3, 3), "confirmed + pending hold places; the waitlist and the cancelled do not");
+    assert_eq!(
+        (t.total, t.waitlisted),
+        (3, 3),
+        "confirmed + pending hold places; the waitlist and the cancelled do not"
+    );
     assert_eq!(repo::taken(&db, &id, two).await.total, 1, "each session counts its own");
     let all = repo::taken_all(&db).await;
     assert_eq!(all.get(&(id.clone(), repo::db_time(one))), Some(&3));
     // Searching by reference, name or email.
     let r = repo::for_event(&db, &id, Some(one)).await.into_iter().find(|r| r.email == "a@x.io").unwrap();
-    let (by_ref, _) = repo::browse(&db, &repo::Query { search: Some(&r.r#ref.to_lowercase()), ..Default::default() }).await;
+    let (by_ref, _) =
+        repo::browse(&db, &repo::Query { search: Some(&r.r#ref.to_lowercase()), ..Default::default() }).await;
     assert_eq!(by_ref.len(), 1);
-    let (going, n) = repo::browse(&db, &repo::Query { event_id: Some(&id), status: Some("active"), ..Default::default() }).await;
+    let (going, n) =
+        repo::browse(&db, &repo::Query { event_id: Some(&id), status: Some("active"), ..Default::default() }).await;
     assert_eq!((going.len(), n), (3, 3));
     assert_eq!(r.answers(), vec![("Diet".to_string(), "Vegan".to_string())]);
     // The waitlist, oldest first.
@@ -155,7 +194,12 @@ async fn holds_expire_reminders_come_due_and_registrations_follow_a_moved_event(
     let fresh = sign_up(&db, &id, soon, "fresh@x.io", 1, "awaiting_payment").await;
     let going = sign_up(&db, &id, soon, "go@x.io", 1, "confirmed").await;
     // Age the first hold past the payment window.
-    sqlx::query("UPDATE event_registrations SET created_at = ? WHERE id = ?").bind(repo::db_time(Utc::now() - Duration::minutes(45))).bind(&held.id).execute(&db).await.unwrap();
+    sqlx::query("UPDATE event_registrations SET created_at = ? WHERE id = ?")
+        .bind(repo::db_time(Utc::now() - Duration::minutes(45)))
+        .bind(&held.id)
+        .execute(&db)
+        .await
+        .unwrap();
     let released = repo::expire_holds(&db).await;
     let soon_stored = repo::parse_time(&repo::db_time(soon)).unwrap();
     assert_eq!(released, vec![(id.clone(), soon_stored)], "the session that got a place back");
@@ -180,10 +224,24 @@ async fn stats_add_up_in_rust_not_in_sql() {
     let db = test.pool();
     let start = Utc::now() + Duration::days(3);
     let id = repo::save_event(&db, None, &input("Talk", start)).await.unwrap();
-    let r = repo::insert_registration(&db, &repo::NewRegistration {
-        event_id: &id, occurrence: start, lines: &[repo::Line { ticket_id: "t1".into(), name: "Standard".into(), quantity: 2, price_cents: 1500 }],
-        name: "Bo", email: "bo@x.io", phone: "", answers: &[], status: "confirmed", payment_status: "paid", member_id: None, source: "site",
-    }).await.unwrap();
+    let r = repo::insert_registration(
+        &db,
+        &repo::NewRegistration {
+            event_id: &id,
+            occurrence: start,
+            lines: &[repo::Line { ticket_id: "t1".into(), name: "Standard".into(), quantity: 2, price_cents: 1500 }],
+            name: "Bo",
+            email: "bo@x.io",
+            phone: "",
+            answers: &[],
+            status: "confirmed",
+            payment_status: "paid",
+            member_id: None,
+            source: "site",
+        },
+    )
+    .await
+    .unwrap();
     assert_eq!((r.quantity, r.price_cents, r.what().as_str()), (2, 3000, "2 × Standard"));
     sign_up(&db, &id, start, "c@x.io", 1, "pending").await;
     let s = repo::stats(&db).await;

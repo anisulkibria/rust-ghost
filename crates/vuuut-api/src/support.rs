@@ -70,12 +70,30 @@ pub fn public_router() -> Router<AppState> {
         .route("/support/api/articles/", get(articles))
         .route("/support/api/articles/{id}/", get(article))
         .route("/support/api/articles/{id}/vote/", post(vote).layer(DefaultBodyLimit::max(1024)))
-        .route("/support/api/assets/{version}/widget.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/support-widget.js"), "text/javascript; charset=utf-8") }))
-        .route("/support/api/assets/{version}/widget.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/support-widget.css"), "text/css; charset=utf-8") }))
+        .route(
+            "/support/api/assets/{version}/widget.js",
+            get(|| async {
+                asset(vuuut_core::dev_asset!(JS, "../assets/support-widget.js"), "text/javascript; charset=utf-8")
+            }),
+        )
+        .route(
+            "/support/api/assets/{version}/widget.css",
+            get(|| async {
+                asset(vuuut_core::dev_asset!(CSS, "../assets/support-widget.css"), "text/css; charset=utf-8")
+            }),
+        )
 }
 
 fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
-    ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], body).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        ],
+        body,
+    )
+        .into_response()
 }
 
 /// Add the widget to a rendered page while the tool is on.
@@ -127,7 +145,10 @@ fn cookie(state: &AppState, token: &str) -> String {
 /// Writes must be JSON from this site: a cross-site form cannot send
 /// `application/json` without a preflight this server never answers.
 fn write_allowed(state: &AppState, headers: &HeaderMap) -> bool {
-    let json = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("application/json"));
+    let json = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.starts_with("application/json"));
     json && crate::forms::same_origin(headers, &state.site_url())
 }
 
@@ -151,7 +172,9 @@ pub async fn is_online(state: &AppState, s: &Settings) -> bool {
 }
 
 fn iso(db: &str) -> String {
-    vuuut_core::dates::from_db_string(db).map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)).unwrap_or_default()
+    vuuut_core::dates::from_db_string(db)
+        .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
+        .unwrap_or_default()
 }
 
 fn first_name(name: &str) -> String {
@@ -189,7 +212,11 @@ fn conversation_json(c: &repo::Conversation, messages: &[repo::Message]) -> Valu
 // the widget
 // ---------------------------------------------------------------------------
 
-async fn widget(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn widget(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = q.get("path").map(String::as_str).unwrap_or("/");
     if !s.enabled || !s.shown_on(path) {
@@ -290,7 +317,12 @@ struct SendBody {
     referrer: String,
 }
 
-async fn send_message(State(state): State<AppState>, headers: HeaderMap, addr: crate::brute::ClientAddr, body: axum::body::Bytes) -> Response {
+async fn send_message(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    addr: crate::brute::ClientAddr,
+    body: axum::body::Bytes,
+) -> Response {
     let s = settings(&state);
     if !s.enabled {
         return refuse(StatusCode::NOT_FOUND, "Chat is switched off.");
@@ -364,7 +396,14 @@ async fn send_message(State(state): State<AppState>, headers: HeaderMap, addr: c
             }
             let t = rules::new_token();
             let hash = rules::token_hash(&t);
-            let nv = repo::NewVisitor { token_hash: &hash, input: &who, member_id: member.as_ref().map(|m| m.id.as_str()), ip_hash: &ip_hash, user_agent: ua, page: &page };
+            let nv = repo::NewVisitor {
+                token_hash: &hash,
+                input: &who,
+                member_id: member.as_ref().map(|m| m.id.as_str()),
+                ip_hash: &ip_hash,
+                user_agent: ua,
+                page: &page,
+            };
             match repo::create_visitor(&state.db, &nv).await {
                 Ok(v) => {
                     set_cookie = Some(cookie(&state, &t));
@@ -452,17 +491,27 @@ async fn rate(State(state): State<AppState>, headers: HeaderMap, body: axum::bod
     if !write_allowed(&state, &headers) {
         return refuse(StatusCode::FORBIDDEN, "This request did not come from this site.");
     }
-    let Ok(input) = serde_json::from_slice::<RateBody>(&body) else { return refuse(StatusCode::BAD_REQUEST, "Bad rating.") };
+    let Ok(input) = serde_json::from_slice::<RateBody>(&body) else {
+        return refuse(StatusCode::BAD_REQUEST, "Bad rating.");
+    };
     if !settings(&state).rating || input.rating == 0 {
         return refuse(StatusCode::BAD_REQUEST, "Bad rating.");
     }
-    let Some(v) = current_visitor(&state, &headers).await else { return refuse(StatusCode::NOT_FOUND, "No conversation.") };
-    let Some(c) = repo::latest_for_visitor(&state.db, &v.id).await else { return refuse(StatusCode::NOT_FOUND, "No conversation.") };
+    let Some(v) = current_visitor(&state, &headers).await else {
+        return refuse(StatusCode::NOT_FOUND, "No conversation.");
+    };
+    let Some(c) = repo::latest_for_visitor(&state.db, &v.id).await else {
+        return refuse(StatusCode::NOT_FOUND, "No conversation.");
+    };
     let comment = vuuut_core::directory::clean(&input.comment, 500);
     if repo::rate(&state.db, &c.id, input.rating, &comment).await.is_err() {
         return refuse(StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong.");
     }
-    let line = format!("Rated the conversation {}{}", if input.rating > 0 { "👍 good" } else { "👎 bad" }, if comment.is_empty() { String::new() } else { format!(": “{comment}”") });
+    let line = format!(
+        "Rated the conversation {}{}",
+        if input.rating > 0 { "👍 good" } else { "👎 bad" },
+        if comment.is_empty() { String::new() } else { format!(": “{comment}”") }
+    );
     let _ = repo::add_message(&state.db, &c.id, repo::Author::System, &line).await;
     no_store(StatusCode::OK, json!({ "ok": true }))
 }
@@ -473,7 +522,11 @@ async fn rate(State(state): State<AppState>, headers: HeaderMap, body: axum::bod
 
 fn excerpt(body: &str) -> String {
     let one: String = body.split_whitespace().collect::<Vec<_>>().join(" ");
-    if one.chars().count() <= 140 { one } else { format!("{}…", one.chars().take(139).collect::<String>().trim_end()) }
+    if one.chars().count() <= 140 {
+        one
+    } else {
+        format!("{}…", one.chars().take(139).collect::<String>().trim_end())
+    }
 }
 
 async fn articles(State(state): State<AppState>, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -483,7 +536,10 @@ async fn articles(State(state): State<AppState>, Query(q): Query<HashMap<String,
     }
     let q = q.get("q").map(|q| q.chars().take(100).collect::<String>()).unwrap_or_default();
     let list = repo::search_articles(&state.db, &q, 8).await;
-    no_store(StatusCode::OK, json!({ "articles": list.iter().map(|a| json!({ "id": a.id, "title": a.title, "category": a.category, "excerpt": excerpt(&a.body) })).collect::<Vec<_>>() }))
+    no_store(
+        StatusCode::OK,
+        json!({ "articles": list.iter().map(|a| json!({ "id": a.id, "title": a.title, "category": a.category, "excerpt": excerpt(&a.body) })).collect::<Vec<_>>() }),
+    )
 }
 
 async fn article(State(state): State<AppState>, Path(id): Path<String>) -> Response {
@@ -495,7 +551,12 @@ async fn article(State(state): State<AppState>, Path(id): Path<String>) -> Respo
         return refuse(StatusCode::NOT_FOUND, "Not found.");
     };
     repo::article_viewed(&state.db, &a.id).await;
-    let html: String = a.body.split("\n\n").filter(|p| !p.trim().is_empty()).map(|p| format!("<p>{}</p>", rules::render_text(p.trim()))).collect();
+    let html: String = a
+        .body
+        .split("\n\n")
+        .filter(|p| !p.trim().is_empty())
+        .map(|p| format!("<p>{}</p>", rules::render_text(p.trim())))
+        .collect();
     no_store(StatusCode::OK, json!({ "id": a.id, "title": a.title, "category": a.category, "html": html }))
 }
 
@@ -505,7 +566,12 @@ struct VoteBody {
     helpful: bool,
 }
 
-async fn vote(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+async fn vote(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: axum::body::Bytes,
+) -> Response {
     if !write_allowed(&state, &headers) {
         return StatusCode::FORBIDDEN.into_response();
     }
@@ -567,7 +633,16 @@ fn notify_new(state: &AppState, s: &Settings, c: &repo::Conversation, text: &str
     let link = format!("{}/{}/support/inbox/{}/", state.site_url().trim_end_matches('/'), state.admin_slug(), c.id);
     let who = c.display_name();
     let subject = format!("New message from {who} (#{})", c.number);
-    let html = layout(&site_title(state), &format!("{who} wrote while nobody was in the inbox{}:", if c.email.is_empty() { String::new() } else { format!(" ({})", c.email) }), &[(who.clone(), rules::render_text(text))], Some(("Reply in the inbox", &link)), &s.color);
+    let html = layout(
+        &site_title(state),
+        &format!(
+            "{who} wrote while nobody was in the inbox{}:",
+            if c.email.is_empty() { String::new() } else { format!(" ({})", c.email) }
+        ),
+        &[(who.clone(), rules::render_text(text))],
+        Some(("Reply in the inbox", &link)),
+        &s.color,
+    );
     let plain = format!("{who} wrote:\n\n{text}\n\nReply: {link}\n");
     send(state, &s.notify_email, subject, html, plain);
 }
@@ -583,23 +658,46 @@ pub async fn run_followups(state: &AppState) -> (usize, u64) {
     if s.email_replies {
         for c in repo::missed_replies(&state.db, &ago(EMAIL_AFTER_SECONDS)).await {
             let seen = if c.visitor_seen_at.is_empty() { "0000".to_string() } else { c.visitor_seen_at.clone() };
-            let msgs: Vec<repo::Message> = repo::messages(&state.db, &c.id, 0, false).await.into_iter().filter(|m| m.author == "agent" && m.created_at > seen).collect();
+            let msgs: Vec<repo::Message> = repo::messages(&state.db, &c.id, 0, false)
+                .await
+                .into_iter()
+                .filter(|m| m.author == "agent" && m.created_at > seen)
+                .collect();
             repo::mark_emailed(&state.db, &c.id).await;
             if msgs.is_empty() {
                 continue;
             }
-            let quotes: Vec<(String, String)> = msgs.iter().rev().take(5).rev().map(|m| (first_name(&m.author_name), rules::render_text(&m.body))).collect();
+            let quotes: Vec<(String, String)> = msgs
+                .iter()
+                .rev()
+                .take(5)
+                .rev()
+                .map(|m| (first_name(&m.author_name), rules::render_text(&m.body)))
+                .collect();
             let page = if c.page_url.starts_with('/') { c.page_url.clone() } else { "/".into() };
             let link = format!("{}{}#chat", state.site_url().trim_end_matches('/'), vuuut_core::url::base(&page));
             let site = site_title(state);
             let subject = format!("New reply from {site}");
-            let html = layout(&site, "You have a reply to your conversation:", &quotes, Some(("Continue the conversation", &link)), &s.color);
-            let plain = format!("{}\n\nContinue the conversation: {link}\n", msgs.iter().map(|m| format!("{}: {}", first_name(&m.author_name), m.body)).collect::<Vec<_>>().join("\n\n"));
+            let html = layout(
+                &site,
+                "You have a reply to your conversation:",
+                &quotes,
+                Some(("Continue the conversation", &link)),
+                &s.color,
+            );
+            let plain = format!(
+                "{}\n\nContinue the conversation: {link}\n",
+                msgs.iter()
+                    .map(|m| format!("{}: {}", first_name(&m.author_name), m.body))
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            );
             send(state, &c.email, subject, html, plain);
             sent += 1;
         }
     }
-    let closed = if s.auto_close_hours > 0 { repo::auto_close(&state.db, &ago(s.auto_close_hours * 3600)).await } else { 0 };
+    let closed =
+        if s.auto_close_hours > 0 { repo::auto_close(&state.db, &ago(s.auto_close_hours * 3600)).await } else { 0 };
     (sent, closed)
 }
 
@@ -636,7 +734,13 @@ mod tests {
 
     #[test]
     fn visitor_messages_are_html_only_through_the_renderer() {
-        let m = repo::Message { seq: 1, author: "visitor".into(), body: "<img src=x onerror=alert(1)>".into(), created_at: "2026-12-01 10:00:00".into(), ..Default::default() };
+        let m = repo::Message {
+            seq: 1,
+            author: "visitor".into(),
+            body: "<img src=x onerror=alert(1)>".into(),
+            created_at: "2026-12-01 10:00:00".into(),
+            ..Default::default()
+        };
         let v = message_json(&m);
         assert!(!v["html"].as_str().unwrap().contains("<img"));
         assert_eq!(v["name"], "");

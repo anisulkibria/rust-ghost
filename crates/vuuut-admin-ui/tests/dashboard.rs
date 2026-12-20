@@ -156,9 +156,7 @@ async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> Fixtu
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner = vuuut_db::repos::users::setup_owner(&db, "Olive Owner", "owner@example.test", "unused")
-        .await
-        .unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Olive Owner", "owner@example.test", "unused").await.unwrap();
     let mut values: Vec<(String, serde_json::Value)> = vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Dashboard test")),
@@ -172,8 +170,7 @@ async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> Fixtu
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
@@ -193,9 +190,7 @@ async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> Fixtu
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -211,22 +206,15 @@ struct Reply {
     body: String,
 }
 
-async fn send(
-    state: &vuuut_api::AppState,
-    method: &str,
-    uri: &str,
-    cookie: Option<&str>,
-) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+async fn send(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>) -> Reply {
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(Body::empty()).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -287,11 +275,7 @@ async fn a_contributor_gets_the_page_but_none_of_the_administrators_sections() {
         "/vuuut/analytics/settings/",
         "MRR",
     ] {
-        assert!(
-            !reply.body.contains(forbidden),
-            "a Contributor was shown {forbidden:?}:\n{}",
-            reply.body
-        );
+        assert!(!reply.body.contains(forbidden), "a Contributor was shown {forbidden:?}:\n{}", reply.body);
     }
 }
 
@@ -331,11 +315,7 @@ async fn a_writer_sees_their_own_drafts_and_not_everybody_elses() {
     let theirs = get(&f.state, "/dashboard/", &f.session_for(&author).await).await;
     assert_eq!(theirs.status, StatusCode::OK);
     assert!(theirs.body.contains("Mine in progress"), "{}", theirs.body);
-    assert!(
-        !theirs.body.contains("The owners secret"),
-        "an Author was shown somebody else's draft:\n{}",
-        theirs.body
-    );
+    assert!(!theirs.body.contains("The owners secret"), "an Author was shown somebody else's draft:\n{}", theirs.body);
 
     // The owner, who may edit anything, sees both.
     let owners = get(&f.state, "/dashboard/", &f.session().await).await;
@@ -398,10 +378,7 @@ async fn the_setup_checklist_appears_only_while_something_is_undone() {
     assert!(!reply.body.contains("Finish setting up"), "{}", reply.body);
 
     // Put the paid tier on offer and Stripe becomes the one thing left to do.
-    sqlx::query("UPDATE products SET visibility = 'public' WHERE type = 'paid'")
-        .execute(&done.state.db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE products SET visibility = 'public' WHERE type = 'paid'").execute(&done.state.db).await.unwrap();
     let reply = get(&done.state, "/dashboard/", &done.session().await).await;
     // ...and the Memberships module answers it, not this checklist. That
     // module measures the whole funnel — no Stripe, no plan in the portal —
@@ -494,23 +471,18 @@ async fn the_rail_leads_home_once() {
 async fn recently_published_carries_its_reader_count() {
     let f = fixture().await;
     let id = f.post(&f.owner.clone(), "published", "A popular post", "2026-11-01 00:00:00").await;
-    let slug: String = sqlx::query_scalar("SELECT slug FROM posts WHERE id = ?")
-        .bind(&id)
-        .fetch_one(&f.state.db)
-        .await
-        .unwrap();
+    let slug: String =
+        sqlx::query_scalar("SELECT slug FROM posts WHERE id = ?").bind(&id).fetch_one(&f.state.db).await.unwrap();
     let now = chrono::Utc::now().format("%Y-%m-%d %H:%M:%S").to_string();
     for viewer in ["one", "two", "two"] {
-        sqlx::query(
-            "INSERT INTO page_views (id, path, viewer, created_at, audience) VALUES (?, ?, ?, ?, 'public')",
-        )
-        .bind(vuuut_core::ids::new_id())
-        .bind(format!("/{slug}/"))
-        .bind(viewer)
-        .bind(&now)
-        .execute(&f.state.db)
-        .await
-        .unwrap();
+        sqlx::query("INSERT INTO page_views (id, path, viewer, created_at, audience) VALUES (?, ?, ?, ?, 'public')")
+            .bind(vuuut_core::ids::new_id())
+            .bind(format!("/{slug}/"))
+            .bind(viewer)
+            .bind(&now)
+            .execute(&f.state.db)
+            .await
+            .unwrap();
     }
 
     let reply = get(&f.state, "/dashboard/", &f.session().await).await;

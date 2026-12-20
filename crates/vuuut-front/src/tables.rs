@@ -31,8 +31,9 @@ use vuuut_db::repos;
 static CSS: &str = include_str!("../assets/tables.css");
 static JS: &str = include_str!("../assets/tables.js");
 
-static PLACEHOLDER: LazyLock<regex::Regex> =
-    LazyLock::new(|| regex::Regex::new(r#"<div class="kg-card kg-table-card" data-table="([a-z0-9-]{1,80})"></div>"#).expect("pattern"));
+static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| {
+    regex::Regex::new(r#"<div class="kg-card kg-table-card" data-table="([a-z0-9-]{1,80})"></div>"#).expect("pattern")
+});
 
 fn version() -> &'static str {
     static V: LazyLock<String> = LazyLock::new(|| {
@@ -50,11 +51,29 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/tables/assets/{v}/tables.css",
-            get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/tables.css")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/tables.css"),
+                )
+                    .into_response()
+            }),
         )
         .route(
             "/tables/assets/{v}/tables.js",
-            get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/tables.js")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/tables.js"),
+                )
+                    .into_response()
+            }),
         )
         .route("/tables/{file}", get(download))
 }
@@ -118,7 +137,11 @@ fn csv_cell(v: &str) -> String {
     // A plain number (-5, +3.2) is data, not a formula.
     let number = v.trim().parse::<f64>().is_ok();
     let v = if !number && v.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{v}") } else { v.to_string() };
-    if v.contains([',', '"', '\n', '\r']) { format!("\"{}\"", v.replace('"', "\"\"")) } else { v }
+    if v.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", v.replace('"', "\"\""))
+    } else {
+        v
+    }
 }
 
 pub fn csv(t: &Table) -> String {

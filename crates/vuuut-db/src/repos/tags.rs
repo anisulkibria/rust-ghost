@@ -1,8 +1,8 @@
 //! Tags repository.
-use vuuut_core::{dates, ids, models::Tag, slug, VuuutError, Result};
-use vuuut_nql::Expr;
 use crate::Db;
 use std::collections::BTreeSet;
+use vuuut_core::{dates, ids, models::Tag, slug, Result, VuuutError};
+use vuuut_nql::Expr;
 
 use super::{dberr, TagRow, TAG_COLS};
 
@@ -65,7 +65,11 @@ pub async fn browse(
     if let Some(desc) = by_count {
         tags.sort_by(|a, b| {
             let (x, y) = (a.count_posts.unwrap_or(0), b.count_posts.unwrap_or(0));
-            if desc { y.cmp(&x) } else { x.cmp(&y) }
+            if desc {
+                y.cmp(&x)
+            } else {
+                x.cmp(&y)
+            }
         });
         if !include_count {
             for t in tags.iter_mut() {
@@ -82,10 +86,10 @@ pub async fn browse(
     let total = tags.len() as i64;
     let limit = if limit > 0 { limit } else { 15 };
     let start = ((page.max(1) - 1) * limit) as usize;
-    let page_tags: Vec<Tag> = if limit < 0 { tags } else { tags.into_iter().skip(start).take(limit as usize).collect() };
+    let page_tags: Vec<Tag> =
+        if limit < 0 { tags } else { tags.into_iter().skip(start).take(limit as usize).collect() };
     Ok((page_tags, total))
 }
-
 
 /// `Some(true)` for `count.posts desc`, `Some(false)` for ascending, when
 /// the post count is the first sort key.
@@ -114,7 +118,11 @@ fn order_clause(order: Option<&str>) -> String {
         let dir = if dir.eq_ignore_ascii_case("desc") { "DESC" } else { "ASC" };
         parts.push(format!("tags.{col} {dir}"));
     }
-    if parts.is_empty() { default } else { parts.join(", ") }
+    if parts.is_empty() {
+        default
+    } else {
+        parts.join(", ")
+    }
 }
 
 pub async fn find_by_slug(pool: &Db, slug_: &str) -> Result<Option<Tag>> {
@@ -154,15 +162,14 @@ pub struct NewTag {
 
 pub async fn slug_exists(pool: &Db, slug_: &str, self_id: Option<&str>) -> Result<bool> {
     let count: i64 = match self_id {
-        Some(id) => sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE slug = ? AND id != ?")
-            .bind(slug_)
-            .bind(id)
-            .fetch_one(pool)
-            .await,
-        None => sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE slug = ?")
-            .bind(slug_)
-            .fetch_one(pool)
-            .await,
+        Some(id) => {
+            sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE slug = ? AND id != ?")
+                .bind(slug_)
+                .bind(id)
+                .fetch_one(pool)
+                .await
+        }
+        None => sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE slug = ?").bind(slug_).fetch_one(pool).await,
     }
     .map_err(dberr)?;
     Ok(count > 0)
@@ -255,7 +262,9 @@ pub struct TagChanges {
 
 pub async fn update(pool: &Db, id: &str, changes: &TagChanges) -> Result<Tag> {
     crate::content::touch();
-    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
+    let existing = find_by_id(pool, id)
+        .await?
+        .ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
     let now = dates::now_db();
 
     // A leading '#' is how Ghost marks a tag internal, so renaming into or
@@ -291,42 +300,50 @@ pub async fn update(pool: &Db, id: &str, changes: &TagChanges) -> Result<Tag> {
          twitter_image = ?, twitter_title = ?, twitter_description = ?, \
          codeinjection_head = ?, codeinjection_foot = ?, locale = ?, updated_at = ? WHERE id = ?",
     )
-        .bind(&name)
-        .bind(&slug_)
-        .bind(changes.description.clone().or(existing.description.clone()))
-        .bind(changes.feature_image.clone().or(existing.feature_image.clone()))
-        .bind(&visibility)
-        .bind(changes.accent_color.clone().or(existing.accent_color.clone()))
-        .bind(changes.meta_title.clone().or(existing.meta_title.clone()))
-        .bind(changes.meta_description.clone().or(existing.meta_description.clone()))
-        .bind(changes.canonical_url.clone().or(existing.canonical_url.clone()))
-        .bind(changes.og_image.clone().or(existing.og_image.clone()))
-        .bind(changes.og_title.clone().or(existing.og_title.clone()))
-        .bind(changes.og_description.clone().or(existing.og_description.clone()))
-        .bind(changes.twitter_image.clone().or(existing.twitter_image.clone()))
-        .bind(changes.twitter_title.clone().or(existing.twitter_title.clone()))
-        .bind(changes.twitter_description.clone().or(existing.twitter_description.clone()))
-        .bind(changes.codeinjection_head.clone().or(existing.codeinjection_head.clone()))
-        .bind(changes.codeinjection_foot.clone().or(existing.codeinjection_foot.clone()))
-        // An empty string is an erasure here, not "unchanged": it is the
-        // blank "every language" option in the picker.
-        .bind(match changes.locale.as_deref() {
-            Some("") => None,
-            Some(code) => Some(code.to_string()),
-            None => existing.locale.clone(),
-        })
-        .bind(&now)
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    .bind(&name)
+    .bind(&slug_)
+    .bind(changes.description.clone().or(existing.description.clone()))
+    .bind(changes.feature_image.clone().or(existing.feature_image.clone()))
+    .bind(&visibility)
+    .bind(changes.accent_color.clone().or(existing.accent_color.clone()))
+    .bind(changes.meta_title.clone().or(existing.meta_title.clone()))
+    .bind(changes.meta_description.clone().or(existing.meta_description.clone()))
+    .bind(changes.canonical_url.clone().or(existing.canonical_url.clone()))
+    .bind(changes.og_image.clone().or(existing.og_image.clone()))
+    .bind(changes.og_title.clone().or(existing.og_title.clone()))
+    .bind(changes.og_description.clone().or(existing.og_description.clone()))
+    .bind(changes.twitter_image.clone().or(existing.twitter_image.clone()))
+    .bind(changes.twitter_title.clone().or(existing.twitter_title.clone()))
+    .bind(changes.twitter_description.clone().or(existing.twitter_description.clone()))
+    .bind(changes.codeinjection_head.clone().or(existing.codeinjection_head.clone()))
+    .bind(changes.codeinjection_foot.clone().or(existing.codeinjection_foot.clone()))
+    // An empty string is an erasure here, not "unchanged": it is the
+    // blank "every language" option in the picker.
+    .bind(match changes.locale.as_deref() {
+        Some("") => None,
+        Some(code) => Some(code.to_string()),
+        None => existing.locale.clone(),
+    })
+    .bind(&now)
+    .bind(id)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     find_by_id(pool, id).await?.ok_or_else(|| VuuutError::Internal("tag vanished".into()))
 }
 
 pub async fn destroy(pool: &Db, id: &str) -> Result<()> {
     crate::content::touch();
-    sqlx::query("DELETE FROM posts_tags WHERE tag_id = ?").bind(id).execute(pool).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
-    let res = sqlx::query("DELETE FROM tags WHERE id = ?").bind(id).execute(pool).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    sqlx::query("DELETE FROM posts_tags WHERE tag_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    let res = sqlx::query("DELETE FROM tags WHERE id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if res.rows_affected() == 0 {
         return Err(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None });
     }
@@ -334,12 +351,11 @@ pub async fn destroy(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn all_public(pool: &Db) -> Result<Vec<Tag>> {
-    let rows = sqlx::query_as::<_, TagRow>(&format!(
-        "SELECT {TAG_COLS} FROM tags WHERE visibility = 'public' ORDER BY name"
-    ))
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
+    let rows =
+        sqlx::query_as::<_, TagRow>(&format!("SELECT {TAG_COLS} FROM tags WHERE visibility = 'public' ORDER BY name"))
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
@@ -348,7 +364,9 @@ pub async fn all(pool: &Db) -> Result<Vec<Tag>> {
     let rows = sqlx::query_as::<_, TagRow>(&crate::dialect::sql_owned(&format!(
         "SELECT {TAG_COLS} FROM tags ORDER BY name COLLATE NOCASE"
     )))
-        .fetch_all(pool).await.map_err(dberr)?;
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)?;
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
@@ -380,11 +398,20 @@ mod tests {
                 "INSERT INTO posts (id, uuid, title, slug, status, type, visibility, created_at) \
                  VALUES (?, ?, ?, ?, 'published', 'post', 'public', '2026-01-01 00:00:00')",
             )
-            .bind(&post).bind(&post).bind(&post).bind(&post)
-            .execute(&pool).await.unwrap();
+            .bind(&post)
+            .bind(&post)
+            .bind(&post)
+            .bind(&post)
+            .execute(&pool)
+            .await
+            .unwrap();
             sqlx::query("INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, 0)")
-                .bind(format!("pt{n}")).bind(&post).bind(tag)
-                .execute(&pool).await.unwrap();
+                .bind(format!("pt{n}"))
+                .bind(&post)
+                .bind(tag)
+                .execute(&pool)
+                .await
+                .unwrap();
         }
         let (tags, _) = browse(&pool, None, Some("count.posts desc"), 15, 1, true, false).await.unwrap();
         let names: Vec<_> = tags.iter().map(|t| t.name.clone().unwrap_or_default()).collect();

@@ -25,7 +25,11 @@ pub fn settings(state: &AppState) -> Settings {
 
 /// How the access rules see a visitor.
 pub fn viewer(member_status: Option<&str>, profile: Option<&repo::Profile>) -> Viewer {
-    Viewer::new(member_status, profile.is_some_and(|p| p.moderator() && p.active()), profile.is_some_and(|p| !p.active()))
+    Viewer::new(
+        member_status,
+        profile.is_some_and(|p| p.moderator() && p.active()),
+        profile.is_some_and(|p| !p.active()),
+    )
 }
 
 /// May `v` read `forum` (and every forum above it)?
@@ -96,19 +100,28 @@ fn saving_failed(e: vuuut_core::VuuutError) -> String {
 }
 
 /// Start a topic. Returns it and whether it is held for moderation.
-pub async fn start_topic(state: &AppState, author: &repo::Profile, v: &Viewer, forum: &repo::Forum, input: &rules::TopicInput) -> Result<(repo::Topic, bool), String> {
+pub async fn start_topic(
+    state: &AppState,
+    author: &repo::Profile,
+    v: &Viewer,
+    forum: &repo::Forum,
+    input: &rules::TopicInput,
+) -> Result<(repo::Topic, bool), String> {
     let s = settings(state);
     let tree = repo::all_forums(&state.db).await;
     can_post(&s, &tree, forum, v)?;
     let held = held(state, &s, forum, author, v).await;
-    let (topic, post) = repo::create_topic(&state.db, &repo::NewTopic {
-        forum_id: &forum.id,
-        member_id: &author.member_id,
-        title: &input.title,
-        tags: &input.tags,
-        body: &input.body,
-        status: if held { "pending" } else { "published" },
-    })
+    let (topic, post) = repo::create_topic(
+        &state.db,
+        &repo::NewTopic {
+            forum_id: &forum.id,
+            member_id: &author.member_id,
+            title: &input.title,
+            tags: &input.tags,
+            body: &input.body,
+            status: if held { "pending" } else { "published" },
+        },
+    )
     .await
     .map_err(saving_failed)?;
     let _ = repo::watch(&state.db, &author.member_id, "topic", &topic.id).await;
@@ -120,7 +133,15 @@ pub async fn start_topic(state: &AppState, author: &repo::Profile, v: &Viewer, f
 }
 
 /// Reply in a topic. Returns the post and whether it is held.
-pub async fn reply(state: &AppState, author: &repo::Profile, v: &Viewer, topic: &repo::Topic, forum: &repo::Forum, body: &str, reply_to: Option<&repo::Post>) -> Result<(repo::Post, bool), String> {
+pub async fn reply(
+    state: &AppState,
+    author: &repo::Profile,
+    v: &Viewer,
+    topic: &repo::Topic,
+    forum: &repo::Forum,
+    body: &str,
+    reply_to: Option<&repo::Post>,
+) -> Result<(repo::Post, bool), String> {
     let s = settings(state);
     let tree = repo::all_forums(&state.db).await;
     can_post(&s, &tree, forum, v)?;
@@ -133,13 +154,16 @@ pub async fn reply(state: &AppState, author: &repo::Profile, v: &Viewer, topic: 
     let text = rules::clean_body(body, &s.blocked_words)?;
     let reply_to = reply_to.filter(|p| p.topic_id == topic.id && p.status == "published");
     let held = held(state, &s, forum, author, v).await;
-    let post = repo::create_post(&state.db, &repo::NewPost {
-        topic_id: &topic.id,
-        member_id: &author.member_id,
-        body: &text,
-        reply_to: reply_to.map(|p| p.id.as_str()),
-        status: if held { "pending" } else { "published" },
-    })
+    let post = repo::create_post(
+        &state.db,
+        &repo::NewPost {
+            topic_id: &topic.id,
+            member_id: &author.member_id,
+            body: &text,
+            reply_to: reply_to.map(|p| p.id.as_str()),
+            status: if held { "pending" } else { "published" },
+        },
+    )
     .await
     .map_err(saving_failed)?;
     let _ = repo::watch(&state.db, &author.member_id, "topic", &topic.id).await;
@@ -164,7 +188,10 @@ pub async fn announce(state: &AppState, topic: &repo::Topic, post: &repo::Post) 
         }
     }
     if post.number > 1 {
-        if let Some(r) = match &post.reply_to_id { Some(id) => repo::find_post(&state.db, id).await, None => None } {
+        if let Some(r) = match &post.reply_to_id {
+            Some(id) => repo::find_post(&state.db, id).await,
+            None => None,
+        } {
             if !told.contains(&r.member_id) {
                 repo::notify(&state.db, &r.member_id, Some(actor), "reply", Some(&topic.id), Some(&post.id)).await;
                 email_to.push(r.member_id.clone());
@@ -202,15 +229,20 @@ async fn email_replies(state: &AppState, topic: &repo::Topic, post: &repo::Post,
         return;
     }
     let people = repo::profiles_by_ids(&state.db, to).await;
-    let wanted: Vec<String> = to.iter().filter(|m| people.get(*m).is_some_and(|p| p.email_replies != 0 && p.active())).cloned().collect();
+    let wanted: Vec<String> =
+        to.iter().filter(|m| people.get(*m).is_some_and(|p| p.email_replies != 0 && p.active())).cloned().collect();
     let contacts = repo::member_contacts(&state.db, &wanted).await;
     if contacts.is_empty() {
         return;
     }
-    let author = repo::profile(&state.db, &post.member_id).await.map(|p| p.display_name).unwrap_or_else(|| "Someone".into());
+    let author =
+        repo::profile(&state.db, &post.member_id).await.map(|p| p.display_name).unwrap_or_else(|| "Someone".into());
     let site_title = state.settings.get_str("title").unwrap_or_default();
     let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &site_title, &state.site_url());
-    let link = vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&s.paths.public_path(&format!("/forums/p/{}/", post.id))));
+    let link = vuuut_core::url::absolute(
+        &state.site_url(),
+        &vuuut_core::url::base(&s.paths.public_path(&format!("/forums/p/{}/", post.id))),
+    );
     let esc = |x: &str| x.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let excerpt = rules::excerpt(&post.body, 600);
     let what = if post.number == 1 { "started a new topic" } else { "replied to" };
@@ -220,7 +252,11 @@ async fn email_replies(state: &AppState, topic: &repo::Topic, post: &repo::Post,
         }
         let html = format!(
             r#"<p><b>{who}</b> {what} <b>{title}</b>:</p><blockquote>{body}</blockquote><p><a href="{link}">Read and reply</a></p><p style="color:#888;font-size:13px">You're getting this because you're watching this topic on {site}. Change this in your forum preferences.</p>"#,
-            who = esc(&author), title = esc(&topic.title), body = esc(&excerpt), link = esc(&link), site = esc(&site_title),
+            who = esc(&author),
+            title = esc(&topic.title),
+            body = esc(&excerpt),
+            link = esc(&link),
+            site = esc(&site_title),
         );
         let text = format!("{author} {what} \"{}\":\n\n{excerpt}\n\n{link}", topic.title);
         let msg = vuuut_mail::Message { to: email, subject: format!("[{}] {}", s.title, topic.title), html, text };
@@ -259,8 +295,12 @@ pub fn email_report(state: &AppState, reporter: &repo::Profile, topic_title: &st
         t = esc(topic_title),
         reason = if reason.is_empty() { String::new() } else { format!("<blockquote>{}</blockquote>", esc(reason)) },
     );
-    let text = format!("{} (@{}) reported a post in \"{topic_title}\".\n\n{reason}\n\n{admin}", reporter.display_name, reporter.username);
-    let msg = vuuut_mail::Message { to: s.notify_email.clone(), subject: format!("Forum report: {topic_title}"), html, text };
+    let text = format!(
+        "{} (@{}) reported a post in \"{topic_title}\".\n\n{reason}\n\n{admin}",
+        reporter.display_name, reporter.username
+    );
+    let msg =
+        vuuut_mail::Message { to: s.notify_email.clone(), subject: format!("Forum report: {topic_title}"), html, text };
     tokio::spawn(async move {
         if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
             tracing::warn!("forums: report email failed: {}", e.message());

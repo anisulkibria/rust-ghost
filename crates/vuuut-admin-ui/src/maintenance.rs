@@ -48,7 +48,12 @@ fn valid_id(id: &str) -> bool {
 }
 
 async fn designs(state: &AppState) -> Vec<brepo::Template> {
-    brepo::templates(&state.db).await.unwrap_or_default().into_iter().filter(|t| t.kind == rules::TEMPLATE_KIND).collect()
+    brepo::templates(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|t| t.kind == rules::TEMPLATE_KIND)
+        .collect()
 }
 
 /// The preview secret, made the first time anything needs it.
@@ -85,14 +90,20 @@ fn mode_chip(mode: Mode) -> &'static str {
 }
 
 fn when(ends: &str) -> String {
-    chrono::NaiveDateTime::parse_from_str(ends, "%Y-%m-%dT%H:%M").map(|d| d.format("%-d %B %Y, %H:%M UTC").to_string()).unwrap_or_default()
+    chrono::NaiveDateTime::parse_from_str(ends, "%Y-%m-%dT%H:%M")
+        .map(|d| d.format("%-d %B %Y, %H:%M UTC").to_string())
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
 // the page
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn maintenance_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn maintenance_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -128,13 +139,20 @@ pub(crate) async fn maintenance_page(State(state): State<AppState>, headers: Hea
             r#"<p class="mx-ends">{clock} Ends {w}{auto}</p>"#,
             clock = svg("calendar"),
             w = esc(&when(&s.ends_at)),
-            auto = if s.auto_off { " — the site reopens by itself" } else { " — countdowns only; the site stays closed until you turn it off" },
+            auto = if s.auto_off {
+                " — the site reopens by itself"
+            } else {
+                " — countdowns only; the site stays closed until you turn it off"
+            },
         )
     };
     let design_name = current.map(|t| t.name.clone());
     let hero_preview = match current {
         Some(t) => shot(&format!("{BASE}designs/{}/preview/", t.id), &t.name),
-        None => shot(&format!("{BASE}premade/{}/preview/", if s.mode == Mode::Maintenance { "greenhouse" } else { "aurora" }), "Default design"),
+        None => shot(
+            &format!("{BASE}premade/{}/preview/", if s.mode == Mode::Maintenance { "greenhouse" } else { "aurora" }),
+            "Default design",
+        ),
     };
     let hero_actions = match current {
         Some(t) => format!(
@@ -172,12 +190,19 @@ pub(crate) async fn maintenance_page(State(state): State<AppState>, headers: Hea
 <div class="mx-hero-shot"><div class="mx-browser"><span></span><span></span><span></span><em>{site}</em></div>{hero_preview}</div>
 </section>"#,
         mk = mode.key(),
-        state_title = match mode { Mode::Off => "The site is open", Mode::ComingSoon => "Coming soon is on", Mode::Maintenance => "Maintenance is on" },
+        state_title = match mode {
+            Mode::Off => "The site is open",
+            Mode::ComingSoon => "Coming soon is on",
+            Mode::Maintenance => "Maintenance is on",
+        },
         chip = mode_chip(mode),
         off = seg(Mode::Off, "globe", "Site is public"),
         soon = seg(Mode::ComingSoon, "flag", "Launch page · 200"),
         maint = seg(Mode::Maintenance, "lock", "Back soon · 503"),
-        dname = esc(&design_name.unwrap_or_else(|| format!("None chosen — visitors get “{}”", if s.mode == Mode::Maintenance { "Greenhouse" } else { "Aurora" }))),
+        dname = esc(&design_name.unwrap_or_else(|| format!(
+            "None chosen — visitors get “{}”",
+            if s.mode == Mode::Maintenance { "Greenhouse" } else { "Aurora" }
+        ))),
         site = esc(state.site_url().trim_start_matches("https://").trim_start_matches("http://")),
     );
 
@@ -242,8 +267,15 @@ pub(crate) async fn maintenance_page(State(state): State<AppState>, headers: Hea
 
     // --- settings
     let my_ip = vuuut_api::brute::client_ip_for(&state, &headers, None);
-    let frame_opt = |f: Frame, l: &str| format!(r#"<option value="{}"{}>{l}</option>"#, f.key(), if s.frame == f { " selected" } else { "" });
-    let switch = |name: &str, on: bool| format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" });
+    let frame_opt = |f: Frame, l: &str| {
+        format!(r#"<option value="{}"{}>{l}</option>"#, f.key(), if s.frame == f { " selected" } else { "" })
+    };
+    let switch = |name: &str, on: bool| {
+        format!(
+            r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+            c = if on { " checked" } else { "" }
+        )
+    };
     let form = format!(
         r#"<form id="mx-settings" method="post" action="{BASE}" class="mx-settings">
 <div class="section" id="schedule">Schedule</div>
@@ -279,7 +311,11 @@ pub(crate) async fn maintenance_page(State(state): State<AppState>, headers: Hea
 <div class="mx-save"><button class="btn" type="submit">{check} Save settings</button></div>
 </form>"#,
         ends = esc(&s.ends_at),
-        utc_hint = if s.ends_at.is_empty() { "Countdowns in your design count to this time.".to_string() } else { format!("Stored as {}. Countdowns in your design count to it.", esc(&when(&s.ends_at))) },
+        utc_hint = if s.ends_at.is_empty() {
+            "Countdowns in your design count to this time.".to_string()
+        } else {
+            format!("Stored as {}. Countdowns in your design count to it.", esc(&when(&s.ends_at)))
+        },
         power = svg("bolt"),
         auto = switch("auto_off", s.auto_off),
         paths = esc(&s.allow_paths.join("\n")),
@@ -305,7 +341,15 @@ pub(crate) async fn maintenance_page(State(state): State<AppState>, headers: Hea
         banner = flash_banner(&q),
         js = crate::asset_hash(include_str!("../assets/maintenance.js")),
     );
-    page_for_role(actor.role, "Maintenance & Coming soon", "maintenance", Some(&actor.user), &format!(r#"<div class="mx">{body}</div>"#), true).into_response()
+    page_for_role(
+        actor.role,
+        "Maintenance & Coming soon",
+        "maintenance",
+        Some(&actor.user),
+        &format!(r#"<div class="mx">{body}</div>"#),
+        true,
+    )
+    .into_response()
 }
 
 // ---------------------------------------------------------------------------
@@ -318,7 +362,11 @@ pub(crate) struct ModeForm {
     mode: String,
 }
 
-pub(crate) async fn maintenance_mode(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<ModeForm>) -> Response {
+pub(crate) async fn maintenance_mode(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<ModeForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -333,7 +381,11 @@ pub(crate) async fn maintenance_mode(State(state): State<AppState>, headers: Hea
     if mode != Mode::Off && s.auto_off && s.ends().is_some_and(|e| e <= chrono::Utc::now()) {
         writes.push((rules::KEY_ENDS_AT.to_string(), serde_json::json!("")));
     }
-    if let Err(e) = state.settings.set_many(&state.db, &writes.iter().map(|(k, v)| (k.as_str(), v.clone())).collect::<Vec<_>>()).await {
+    if let Err(e) = state
+        .settings
+        .set_many(&state.db, &writes.iter().map(|(k, v)| (k.as_str(), v.clone())).collect::<Vec<_>>())
+        .await
+    {
         tracing::error!("maintenance: saving the mode failed: {}", e.message());
         return flash_to(BASE, "error", "Saving failed — check the logs.");
     }
@@ -372,18 +424,32 @@ fn to_utc(local: &str, offset: &str) -> Result<String, ()> {
     Ok((d + chrono::Duration::minutes(mins)).format("%Y-%m-%dT%H:%M").to_string())
 }
 
-pub(crate) async fn maintenance_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<SettingsForm>) -> Response {
+pub(crate) async fn maintenance_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<SettingsForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
     let Ok(ends_at) = to_utc(&f.ends_at_local, &f.tz_offset) else {
         return flash_to(&format!("{BASE}#schedule"), "error", "That end time is not a date and time.");
     };
-    let bad_paths: Vec<&str> = f.allow_paths.lines().map(str::trim).filter(|l| !l.is_empty() && rules::clean_path(l).is_none()).collect();
+    let bad_paths: Vec<&str> =
+        f.allow_paths.lines().map(str::trim).filter(|l| !l.is_empty() && rules::clean_path(l).is_none()).collect();
     if let Some(bad) = bad_paths.first() {
-        return flash_to(&format!("{BASE}#access"), "error", &format!("“{bad}” is not an address on this site. Start each with / — for example /contact/ or /legal/*."));
+        return flash_to(
+            &format!("{BASE}#access"),
+            "error",
+            &format!("“{bad}” is not an address on this site. Start each with / — for example /contact/ or /legal/*."),
+        );
     }
-    let bad_ips: Vec<&str> = f.allow_ips.split(['\n', ',']).map(str::trim).filter(|l| !l.is_empty() && rules::clean_ip(l).is_none()).collect();
+    let bad_ips: Vec<&str> = f
+        .allow_ips
+        .split(['\n', ','])
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && rules::clean_ip(l).is_none())
+        .collect();
     if let Some(bad) = bad_ips.first() {
         return flash_to(&format!("{BASE}#access"), "error", &format!("“{bad}” is not an IP address."));
     }
@@ -416,7 +482,11 @@ pub(crate) async fn maintenance_save(State(state): State<AppState>, headers: Hea
     }
     let s = settings(&state);
     if s.expired(chrono::Utc::now()) {
-        return flash_to(BASE, "ok", "Saved. The end time has passed, so the site is open — set a later time to close it again.");
+        return flash_to(
+            BASE,
+            "ok",
+            "Saved. The end time has passed, so the site is open — set a later time to close it again.",
+        );
     }
     crate::tools::tool_saved(&state, BASE, "Settings saved.")
 }
@@ -431,7 +501,9 @@ async fn sync_countdowns(state: &AppState, ends_at: &str) {
             continue;
         }
         let html = crate::builder::draw(state, &layout, &t.id, &templates);
-        if let Err(e) = brepo::update_template(&state.db, &t.id, &t.name, &layout.to_string(), &t.options, &html, t.active).await {
+        if let Err(e) =
+            brepo::update_template(&state.db, &t.id, &t.name, &layout.to_string(), &t.options, &html, t.active).await
+        {
             tracing::error!("maintenance: countdown update failed: {}", e.message());
         }
     }
@@ -446,12 +518,25 @@ pub(crate) async fn maintenance_key(State(state): State<AppState>, headers: Head
         tracing::error!("maintenance: saving the preview key failed: {}", e.message());
         return flash_to(BASE, "error", "Saving failed — check the logs.");
     }
-    flash_to(BASE, "ok", if had { "New preview link made. The old one no longer works." } else { "Preview link made. Anyone who opens it sees the site for a week." })
+    flash_to(
+        BASE,
+        "ok",
+        if had {
+            "New preview link made. The old one no longer works."
+        } else {
+            "Preview link made. Anyone who opens it sees the site for a week."
+        },
+    )
 }
 
 /// A new template from a premade design. With `edit`, straight into the
 /// editor.
-pub(crate) async fn premade_use(State(state): State<AppState>, headers: HeaderMap, Path(key): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn premade_use(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(key): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -476,7 +561,18 @@ pub(crate) async fn premade_use(State(state): State<AppState>, headers: HeaderMa
         name = format!("{} {n}", p.name);
         n += 1;
     }
-    let id = match brepo::create_template_full(&state.db, &name, rules::TEMPLATE_KIND, &layout.to_string(), "{}", "", false, &actor.user.id).await {
+    let id = match brepo::create_template_full(
+        &state.db,
+        &name,
+        rules::TEMPLATE_KIND,
+        &layout.to_string(),
+        "{}",
+        "",
+        false,
+        &actor.user.id,
+    )
+    .await
+    {
         Ok(id) => id,
         Err(e) => {
             tracing::error!("maintenance: creating a design failed: {}", e.message());
@@ -510,7 +606,11 @@ async fn design_or_back(state: &AppState, id: &str) -> Result<brepo::Template, R
     }
 }
 
-pub(crate) async fn design_choose(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn design_choose(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -526,7 +626,11 @@ pub(crate) async fn design_choose(State(state): State<AppState>, headers: Header
     flash_to(BASE, "ok", &format!("“{}” is the design now.", t.name))
 }
 
-pub(crate) async fn design_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn design_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -536,10 +640,22 @@ pub(crate) async fn design_duplicate(State(state): State<AppState>, headers: Hea
         Err(r) => return r,
     };
     let name: String = format!("{} copy", t.name).chars().take(120).collect();
-    match brepo::create_template_full(&state.db, &name, rules::TEMPLATE_KIND, &t.data, &t.options, "", false, &actor.user.id).await {
+    match brepo::create_template_full(
+        &state.db,
+        &name,
+        rules::TEMPLATE_KIND,
+        &t.data,
+        &t.options,
+        "",
+        false,
+        &actor.user.id,
+    )
+    .await
+    {
         Ok(new_id) => {
             let templates = brepo::templates_map(&state.db).await;
-            let layout: serde_json::Value = serde_json::from_str(&t.data).unwrap_or_else(|_| vuuut_core::builder::blank());
+            let layout: serde_json::Value =
+                serde_json::from_str(&t.data).unwrap_or_else(|_| vuuut_core::builder::blank());
             let html = crate::builder::draw(&state, &layout, &new_id, &templates);
             let _ = brepo::set_template_html(&state.db, &new_id, &html).await;
             flash_to(BASE, "ok", &format!("Made “{name}”."))
@@ -551,7 +667,11 @@ pub(crate) async fn design_duplicate(State(state): State<AppState>, headers: Hea
     }
 }
 
-pub(crate) async fn design_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn design_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -592,7 +712,11 @@ fn no_store(mut r: Response) -> Response {
     r
 }
 
-pub(crate) async fn design_preview(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn design_preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, false).await {
         return r;
     }
@@ -606,7 +730,11 @@ pub(crate) async fn design_preview(State(state): State<AppState>, headers: Heade
     no_store(vuuut_front::maintenance::respond(&state, &s, body, "/", &headers).await)
 }
 
-pub(crate) async fn premade_preview(State(state): State<AppState>, headers: HeaderMap, Path(key): Path<String>) -> Response {
+pub(crate) async fn premade_preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(key): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, false).await {
         return r;
     }
@@ -616,16 +744,32 @@ pub(crate) async fn premade_preview(State(state): State<AppState>, headers: Head
     let mut layout: serde_json::Value = serde_json::from_str(p.json).unwrap_or(serde_json::Value::Null);
     let s = settings(&state);
     // A countdown that is running: the end time set here, else three days.
-    let until = if s.ends().is_some_and(|e| e > chrono::Utc::now()) { s.ends_at.clone() } else { (chrono::Utc::now() + chrono::Duration::days(3) + chrono::Duration::hours(7)).format("%Y-%m-%dT%H:%M").to_string() };
+    let until = if s.ends().is_some_and(|e| e > chrono::Utc::now()) {
+        s.ends_at.clone()
+    } else {
+        (chrono::Utc::now() + chrono::Duration::days(3) + chrono::Duration::hours(7))
+            .format("%Y-%m-%dT%H:%M")
+            .to_string()
+    };
     rules::set_countdowns(&mut layout, &until);
-    let body = format!("{}{}", vuuut_front::builder_site::asset_tags(), vuuut_front::maintenance::draw(&state, &layout, &format!("pm{}", p.key)));
+    let body = format!(
+        "{}{}",
+        vuuut_front::builder_site::asset_tags(),
+        vuuut_front::maintenance::draw(&state, &layout, &format!("pm{}", p.key))
+    );
     let body = vuuut_front::builder_site::expand(&state, &body, None, None, &serde_json::Value::Null, "/").await;
-    no_store(vuuut_front::maintenance::document(&state, &Settings { frame: Frame::Full, ..s }, &body).await.into_response())
+    no_store(
+        vuuut_front::maintenance::document(&state, &Settings { frame: Frame::Full, ..s }, &body).await.into_response(),
+    )
 }
 
 /// The editor's canvas: the bare page, with an empty root the editor draws
 /// into.
-pub(crate) async fn design_canvas(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn design_canvas(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, false).await {
         return r;
     }

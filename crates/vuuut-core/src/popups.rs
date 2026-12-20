@@ -331,8 +331,7 @@ impl Targeting {
             Targeting::Except => "Every page except these",
         }
     }
-    pub const ALL: &'static [Targeting] =
-        &[Targeting::Everywhere, Targeting::Only, Targeting::Except];
+    pub const ALL: &'static [Targeting] = &[Targeting::Everywhere, Targeting::Only, Targeting::Except];
 }
 
 /// The module's site-wide settings, from Settings → Popups.
@@ -463,13 +462,7 @@ pub fn in_window(now: &str, starts_at: Option<&str>, ends_at: Option<&str>) -> b
 /// Cut a string to a limit without splitting a character, and strip the
 /// control characters that would otherwise travel into the page.
 pub fn clean(raw: &str, max: usize) -> String {
-    raw.trim()
-        .chars()
-        .filter(|c| !c.is_control() || *c == '\n')
-        .take(max)
-        .collect::<String>()
-        .trim()
-        .to_string()
+    raw.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(max).collect::<String>().trim().to_string()
 }
 
 /// A plausible email address. Deliberately loose — the authority on whether
@@ -612,9 +605,17 @@ mod tests {
     fn emails_that_are_never_addresses_are_refused() {
         assert!(is_email("reader@example.com"));
         assert!(is_email("a+b@sub.example.co.uk"));
-        for bad in ["", "reader", "@example.com", "reader@", "reader@com",
-                    "reader@.com", "reader@example..com", "a b@example.com",
-                    "two@@example.com"] {
+        for bad in [
+            "",
+            "reader",
+            "@example.com",
+            "reader@",
+            "reader@com",
+            "reader@.com",
+            "reader@example..com",
+            "a b@example.com",
+            "two@@example.com",
+        ] {
             assert!(!is_email(bad), "{bad} should not be an address");
         }
         assert!(!is_email(&format!("{}@example.com", "a".repeat(MAX_EMAIL))));

@@ -38,8 +38,19 @@ static SUBDIR: OnceLock<String> = OnceLock::new();
 /// First path segments the app serves itself. A base path may not collide with
 /// one, or the mount would shadow the app's own routes.
 const RESERVED: &[&str] = &[
-    "vuuut", "ghost", "content", "assets", "public", "members", "rss", "feed", "p", "unsubscribe",
-    "sitemap.xml", "favicon.ico", "robots.txt",
+    "vuuut",
+    "ghost",
+    "content",
+    "assets",
+    "public",
+    "members",
+    "rss",
+    "feed",
+    "p",
+    "unsubscribe",
+    "sitemap.xml",
+    "favicon.ico",
+    "robots.txt",
 ];
 
 /// Normalize a raw base path into the stored form: `""`, or `/segment` with no
@@ -63,10 +74,7 @@ pub fn normalize(raw: &str) -> Result<String, String> {
         }
     }
     if RESERVED.contains(&segments[0].to_ascii_lowercase().as_str()) {
-        return Err(format!(
-            "'/{}' is reserved by Ghost itself and cannot be used as a base path",
-            segments[0]
-        ));
+        return Err(format!("'/{}' is reserved by Ghost itself and cannot be used as a base path", segments[0]));
     }
     Ok(format!("/{}", segments.join("/")))
 }
@@ -343,10 +351,7 @@ pub fn base_assets_with(subdir: &str, text: &str) -> String {
 fn map_asset_urls(text: &str, from: &str, to: &str) -> String {
     /// Characters a URL can legally follow in HTML, markdown or JSON.
     fn can_precede_url(c: Option<char>) -> bool {
-        matches!(
-            c,
-            None | Some('"' | '\'' | '(' | '=' | ' ' | '\t' | '\n' | '\r' | ',' | '[' | '<')
-        )
+        matches!(c, None | Some('"' | '\'' | '(' | '=' | ' ' | '\t' | '\n' | '\r' | ',' | '[' | '<'))
     }
 
     let mut out = String::with_capacity(text.len());
@@ -512,10 +517,7 @@ mod tests {
         assert_eq!(base_asset_with("/blog", "/content/images/a.png"), "/blog/content/images/a.png");
         assert_eq!(base_asset_with("/blog", "/assets/css/x.css"), "/blog/assets/css/x.css");
         // already prefixed is left alone rather than doubled
-        assert_eq!(
-            base_asset_with("/blog", "/blog/content/images/a.png"),
-            "/blog/content/images/a.png"
-        );
+        assert_eq!(base_asset_with("/blog", "/blog/content/images/a.png"), "/blog/content/images/a.png");
         assert_eq!(base_asset_with("/blog", "/blog/public/cards.min.js"), "/blog/public/cards.min.js");
         // a non-asset path is not an asset path, so it is prefixed plainly —
         // including the slug that collides with the base path
@@ -529,27 +531,15 @@ mod tests {
     /// onto a site url that also carries the prefix gives `/blog/blog/…`.
     #[test]
     fn absolute_carries_the_base_path_exactly_once() {
-        assert_eq!(
-            absolute_with("/blog", "https://h.com/blog", "/blog/post/"),
-            "https://h.com/blog/post/"
-        );
+        assert_eq!(absolute_with("/blog", "https://h.com/blog", "/blog/post/"), "https://h.com/blog/post/");
         // site url given without the base path works the same
-        assert_eq!(
-            absolute_with("/blog", "https://h.com", "/blog/post/"),
-            "https://h.com/blog/post/"
-        );
+        assert_eq!(absolute_with("/blog", "https://h.com", "/blog/post/"), "https://h.com/blog/post/");
         // trailing slash on the site url
-        assert_eq!(
-            absolute_with("/blog", "https://h.com/blog/", "/blog/post/"),
-            "https://h.com/blog/post/"
-        );
+        assert_eq!(absolute_with("/blog", "https://h.com/blog/", "/blog/post/"), "https://h.com/blog/post/");
         // at the domain root
         assert_eq!(absolute_with("", "https://h.com", "/post/"), "https://h.com/post/");
         // already absolute
-        assert_eq!(
-            absolute_with("/blog", "https://h.com/blog", "https://other/x"),
-            "https://other/x"
-        );
+        assert_eq!(absolute_with("/blog", "https://h.com/blog", "https://other/x"), "https://other/x");
     }
 
     #[test]
@@ -597,19 +587,13 @@ mod tests {
             unbase_assets_with("/blog", r#"{"type":"image","src":"/blog/content/images/a.png"}"#),
             r#"{"type":"image","src":"/content/images/a.png"}"#
         );
-        assert_eq!(
-            unbase_assets_with("/blog", "![alt](/blog/content/images/a.png)"),
-            "![alt](/content/images/a.png)"
-        );
+        assert_eq!(unbase_assets_with("/blog", "![alt](/blog/content/images/a.png)"), "![alt](/content/images/a.png)");
         assert_eq!(
             unbase_assets_with("/blog", r#"<img src="/blog/content/images/a.png">"#),
             r#"<img src="/content/images/a.png">"#
         );
         // already stored form is left alone
-        assert_eq!(
-            unbase_assets_with("/blog", "/content/images/a.png"),
-            "/content/images/a.png"
-        );
+        assert_eq!(unbase_assets_with("/blog", "/content/images/a.png"), "/content/images/a.png");
         // another site that merely shares the path layout is not ours to rewrite
         assert_eq!(
             unbase_assets_with("/blog", r#"<img src="https://x.com/blog/content/images/b.png">"#),
@@ -628,10 +612,7 @@ mod tests {
     fn base_assets_is_the_inverse_of_unbase_assets() {
         let stored = r#"{"src":"/content/images/a.png","href":"/about/"} ![x](/content/images/b.png)"#;
         let public = base_assets_with("/blog", stored);
-        assert_eq!(
-            public,
-            r#"{"src":"/blog/content/images/a.png","href":"/about/"} ![x](/blog/content/images/b.png)"#
-        );
+        assert_eq!(public, r#"{"src":"/blog/content/images/a.png","href":"/about/"} ![x](/blog/content/images/b.png)"#);
         assert_eq!(unbase_assets_with("/blog", &public), stored);
         // other origins are left alone in this direction too
         let ext = r#"<img src="https://x.com/content/images/b.png">"#;
@@ -661,10 +642,7 @@ mod tests {
     #[test]
     fn survives_irregular_markup() {
         let html = r#"<a href='/a/' data-x=1 title="a = b">t</a>"#;
-        assert_eq!(
-            rewrite_html_with("/blog", html),
-            r#"<a href='/blog/a/' data-x=1 title="a = b">t</a>"#
-        );
+        assert_eq!(rewrite_html_with("/blog", html), r#"<a href='/blog/a/' data-x=1 title="a = b">t</a>"#);
     }
 
     #[test]

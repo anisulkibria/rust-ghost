@@ -16,8 +16,7 @@ use regex::Regex;
 
 static LAYOUT_DECL: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?s)^\s*\{\{!\s*<\s*([A-Za-z0-9_-]+)\s*\}\}").unwrap());
 
-static QUOTED_PARTIAL: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r#"(\{\{~?[#>]?>\s*)["']([^"'}]+)["']"#).unwrap());
+static QUOTED_PARTIAL: Lazy<Regex> = Lazy::new(|| Regex::new(r#"(\{\{~?[#>]?>\s*)["']([^"'}]+)["']"#).unwrap());
 
 /// Apply every source rewrite a theme template needs before compiling.
 pub fn prepare(src: &str) -> String {
@@ -126,10 +125,8 @@ pub fn rewrite_partial_names(src: &str) -> String {
 }
 
 /// At-vars set by our own foreach/each (must NOT be rewritten).
-const LOOP_VARS: &[&str] = &[
-    "index", "first", "last", "key", "number", "even", "odd", "rowStart", "rowEnd", "root", "root.",
-    "log", "data",
-];
+const LOOP_VARS: &[&str] =
+    &["index", "first", "last", "key", "number", "even", "odd", "rowStart", "rowEnd", "root", "root.", "log", "data"];
 
 /// Names that get rewritten to @root.<name>.
 const ROOT_VARS: &[&str] = &["site", "blog", "config", "member", "labs", "custom", "page", "context", "site.url"];
@@ -182,10 +179,7 @@ fn inverted_open(inner: &str) -> Option<usize> {
     if inner[..caret].chars().any(|c| c != '~' && !c.is_whitespace()) {
         return None;
     }
-    let named = inner[caret + 1..]
-        .chars()
-        .next()
-        .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '-');
+    let named = inner[caret + 1..].chars().next().is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '-');
     named.then_some(caret)
 }
 
@@ -341,9 +335,7 @@ fn path_block_open(inner: &str) -> Option<(char, &str)> {
         return None;
     }
     // a bare identifier parses fine as a block name; a path does not
-    let is_identifier = path
-        .chars()
-        .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+    let is_identifier = path.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')
         && path.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_');
     (!is_identifier).then_some((sigil, path))
 }
@@ -510,11 +502,8 @@ fn rewrite_segment(seg: &str) -> String {
             let rest = &out[i + 1..];
             if let Some(name) = re_candidates.iter().find(|n| rest.starts_with(**n)) {
                 let after = &rest[name.len()..];
-                let boundary = after
-                    .chars()
-                    .next()
-                    .map(|c| !c.is_alphanumeric() && c != '_' && c != '-')
-                    .unwrap_or(true);
+                let boundary =
+                    after.chars().next().map(|c| !c.is_alphanumeric() && c != '_' && c != '-').unwrap_or(true);
                 if boundary && !LOOP_VARS.contains(name) {
                     result.push_str("@root.");
                     result.push_str(name);
@@ -570,10 +559,7 @@ mod tests {
     fn closes_dynamic_partial_blocks_namelessly() {
         // the shape Casper and Source use for per-platform icons
         let src = r#"{{#> (concat "icons/" type)}}<span>{{name}}</span>{{/undefined}}"#;
-        assert_eq!(
-            rewrite_dynamic_partial_blocks(src),
-            r#"{{#> (concat "icons/" type)}}<span>{{name}}</span>{{/}}"#
-        );
+        assert_eq!(rewrite_dynamic_partial_blocks(src), r#"{{#> (concat "icons/" type)}}<span>{{name}}</span>{{/}}"#);
     }
 
     #[test]
@@ -616,10 +602,7 @@ mod tests {
 
     #[test]
     fn inverted_section_without_else_becomes_the_else_branch() {
-        assert_eq!(
-            rewrite_inverted_sections(r#"{{^is "paged"}}A{{/is}}"#),
-            r#"{{#is "paged"}}{{else}}A{{/is}}"#
-        );
+        assert_eq!(rewrite_inverted_sections(r#"{{^is "paged"}}A{{/is}}"#), r#"{{#is "paged"}}{{else}}A{{/is}}"#);
     }
 
     #[test]
@@ -641,10 +624,7 @@ mod tests {
     #[test]
     fn rewrites_nested_and_sequential_inverted_sections() {
         let out = rewrite_inverted_sections("{{^is \"a\"}}{{^is \"b\"}}X{{/is}}{{/is}}{{^if y}}Z{{/if}}");
-        assert_eq!(
-            out,
-            "{{#is \"a\"}}{{else}}{{#is \"b\"}}{{else}}X{{/is}}{{/is}}{{#if y}}{{else}}Z{{/if}}"
-        );
+        assert_eq!(out, "{{#is \"a\"}}{{else}}{{#is \"b\"}}{{else}}X{{/is}}{{/is}}{{#if y}}{{else}}Z{{/if}}");
     }
 
     #[test]
@@ -691,10 +671,7 @@ mod tests {
     #[test]
     fn rewrites_length_paths_to_helper_calls() {
         // the exact shapes Headline, Taste and Journal open their pages with
-        assert_eq!(
-            rewrite_length_paths(r#"{{#match posts.length ">" 1}}"#),
-            r#"{{#match (length posts) ">" 1}}"#
-        );
+        assert_eq!(rewrite_length_paths(r#"{{#match posts.length ">" 1}}"#), r#"{{#match (length posts) ">" 1}}"#);
         assert_eq!(rewrite_length_paths("{{posts.length}}"), "{{length posts}}");
         assert_eq!(rewrite_length_paths("{{#if tags.length}}"), "{{#if (length tags)}}");
         assert_eq!(rewrite_length_paths("{{plural n empty=posts.length}}"), "{{plural n empty=(length posts)}}");

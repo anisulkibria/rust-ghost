@@ -161,10 +161,7 @@ pub async fn canonicalize(request: Request, next: Next) -> Response {
         Some(query) if !query.is_empty() => format!("{path}?{query}"),
         _ => path,
     };
-    (
-        StatusCode::MOVED_PERMANENTLY,
-        [(header::LOCATION, target), (header::CACHE_CONTROL, CACHE.to_string())],
-    )
+    (StatusCode::MOVED_PERMANENTLY, [(header::LOCATION, target), (header::CACHE_CONTROL, CACHE.to_string())])
         .into_response()
 }
 

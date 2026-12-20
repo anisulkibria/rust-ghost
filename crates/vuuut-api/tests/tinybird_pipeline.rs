@@ -32,12 +32,15 @@ async fn receiver(received: Arc<Mutex<Vec<String>>>) -> (String, tokio::task::Jo
 async fn seed_automations(pool: &vuuut_db::Db) {
     let now = chrono::Utc::now().format("%Y-%m-%d %H:%M:%S").to_string();
     for id in ["a1", "a2"] {
-        sqlx::query(
-            "INSERT INTO automations (id, status, name, description, created_at) VALUES (?,?,?,?,?)",
-        )
-        .bind(id).bind("paused").bind(id).bind("")
-        .bind(&now)
-        .execute(pool).await.unwrap();
+        sqlx::query("INSERT INTO automations (id, status, name, description, created_at) VALUES (?,?,?,?,?)")
+            .bind(id)
+            .bind("paused")
+            .bind(id)
+            .bind("")
+            .bind(&now)
+            .execute(pool)
+            .await
+            .unwrap();
     }
 }
 
@@ -50,30 +53,37 @@ async fn the_sync_is_incremental_resumable_and_lagged() {
     let pool = test_db.pool();
     seed_automations(&pool).await;
 
-    let config = vuuut_api::tinybird_sync::Config {
-        endpoint,
-        token: "writer".into(),
-        site_uuid: "site-1".into(),
-    };
+    let config = vuuut_api::tinybird_sync::Config { endpoint, token: "writer".into(), site_uuid: "site-1".into() };
     let target = &vuuut_api::tinybird_sync::TARGETS[0];
 
     // Three rows old enough to be past the safety lag, and one too fresh.
-    let old = |mins: i64| {
-        (chrono::Utc::now() - chrono::Duration::minutes(mins))
-            .format("%Y-%m-%d %H:%M:%S")
-            .to_string()
-    };
+    let old =
+        |mins: i64| (chrono::Utc::now() - chrono::Duration::minutes(mins)).format("%Y-%m-%d %H:%M:%S").to_string();
     for (id, when) in [("r1", old(30)), ("r2", old(20)), ("r3", old(10))] {
         sqlx::query(
             "INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)",
         )
-        .bind(id).bind("a1").bind("m@b.test").bind(&when).bind(&when)
-        .execute(&pool).await.unwrap();
+        .bind(id)
+        .bind("a1")
+        .bind("m@b.test")
+        .bind(&when)
+        .bind(&when)
+        .execute(&pool)
+        .await
+        .unwrap();
     }
     let fresh = chrono::Utc::now().format("%Y-%m-%d %H:%M:%S").to_string();
-    sqlx::query("INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)")
-        .bind("r4-too-fresh").bind("a1").bind("m@b.test").bind(&fresh).bind(&fresh)
-        .execute(&pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)",
+    )
+    .bind("r4-too-fresh")
+    .bind("a1")
+    .bind("m@b.test")
+    .bind(&fresh)
+    .bind(&fresh)
+    .execute(&pool)
+    .await
+    .unwrap();
 
     // --- first run -------------------------------------------------------
     let sent = vuuut_api::tinybird_sync::sync_table(&pool, &config, target).await.unwrap();
@@ -94,7 +104,9 @@ async fn the_sync_is_incremental_resumable_and_lagged() {
     let mark: (String, String) = sqlx::query_as(
         "SELECT last_synced_id, last_synced_updated_at FROM tinybird_syncs WHERE table_name='automation_runs'",
     )
-    .fetch_one(&pool).await.unwrap();
+    .fetch_one(&pool)
+    .await
+    .unwrap();
     assert_eq!(mark.0, "r3");
 
     // --- second run ships nothing ----------------------------------------
@@ -105,9 +117,17 @@ async fn the_sync_is_incremental_resumable_and_lagged() {
 
     // --- a new old-enough row is picked up -------------------------------
     let when = old(5);
-    sqlx::query("INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)")
-        .bind("r5").bind("a2").bind("m@b.test").bind(&when).bind(&when)
-        .execute(&pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)",
+    )
+    .bind("r5")
+    .bind("a2")
+    .bind("m@b.test")
+    .bind(&when)
+    .bind(&when)
+    .execute(&pool)
+    .await
+    .unwrap();
     let sent = vuuut_api::tinybird_sync::sync_table(&pool, &config, target).await.unwrap();
     assert_eq!(sent, 1);
     let lines = received.lock().unwrap().clone();
@@ -127,17 +147,21 @@ async fn two_rows_sharing_a_timestamp_are_both_shipped_exactly_once() {
     let pool = test_db.pool();
     seed_automations(&pool).await;
 
-    let when = (chrono::Utc::now() - chrono::Duration::minutes(10))
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let when = (chrono::Utc::now() - chrono::Duration::minutes(10)).format("%Y-%m-%d %H:%M:%S").to_string();
     for id in ["same-a", "same-b", "same-c"] {
-        sqlx::query("INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)")
-            .bind(id).bind("a1").bind("m@b.test").bind(&when).bind(&when)
-            .execute(&pool).await.unwrap();
+        sqlx::query(
+            "INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)",
+        )
+        .bind(id)
+        .bind("a1")
+        .bind("m@b.test")
+        .bind(&when)
+        .bind(&when)
+        .execute(&pool)
+        .await
+        .unwrap();
     }
-    let config = vuuut_api::tinybird_sync::Config {
-        endpoint, token: "writer".into(), site_uuid: "s".into(),
-    };
+    let config = vuuut_api::tinybird_sync::Config { endpoint, token: "writer".into(), site_uuid: "s".into() };
     let target = &vuuut_api::tinybird_sync::TARGETS[0];
 
     assert_eq!(vuuut_api::tinybird_sync::sync_table(&pool, &config, target).await.unwrap(), 3);
@@ -154,33 +178,37 @@ async fn a_refused_batch_does_not_advance_the_watermark() {
     // At-least-once: the next run has to resend what was not accepted.
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
-    let app = axum::Router::new().route(
-        "/events",
-        axum::routing::post(|| async { axum::http::StatusCode::INTERNAL_SERVER_ERROR }),
-    );
-    let server = tokio::spawn(async move { let _ = axum::serve(listener, app).await; });
+    let app = axum::Router::new()
+        .route("/events", axum::routing::post(|| async { axum::http::StatusCode::INTERNAL_SERVER_ERROR }));
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
 
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let pool = test_db.pool();
     seed_automations(&pool).await;
-    let when = (chrono::Utc::now() - chrono::Duration::minutes(10))
-        .format("%Y-%m-%d %H:%M:%S").to_string();
-    sqlx::query("INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)")
-        .bind("r1").bind("a1").bind("m@b.test").bind(&when).bind(&when)
-        .execute(&pool).await.unwrap();
+    let when = (chrono::Utc::now() - chrono::Duration::minutes(10)).format("%Y-%m-%d %H:%M:%S").to_string();
+    sqlx::query(
+        "INSERT INTO automation_runs (id, automation_id, member_email, created_at, updated_at) VALUES (?,?,?,?,?)",
+    )
+    .bind("r1")
+    .bind("a1")
+    .bind("m@b.test")
+    .bind(&when)
+    .bind(&when)
+    .execute(&pool)
+    .await
+    .unwrap();
 
     let config = vuuut_api::tinybird_sync::Config {
         endpoint: format!("http://127.0.0.1:{port}/events"),
         token: "writer".into(),
         site_uuid: "s".into(),
     };
-    let result = vuuut_api::tinybird_sync::sync_table(
-        &pool, &config, &vuuut_api::tinybird_sync::TARGETS[0],
-    ).await;
+    let result = vuuut_api::tinybird_sync::sync_table(&pool, &config, &vuuut_api::tinybird_sync::TARGETS[0]).await;
     assert!(result.is_err(), "a refused POST is an error, not a silent success");
 
-    let marks: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tinybird_syncs")
-        .fetch_one(&pool).await.unwrap();
+    let marks: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tinybird_syncs").fetch_one(&pool).await.unwrap();
     assert_eq!(marks, 0, "nothing was confirmed delivered, so nothing was marked");
 
     server.abort();

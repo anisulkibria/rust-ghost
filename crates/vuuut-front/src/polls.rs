@@ -44,8 +44,9 @@ const COOKIE: &str = "vuuut-poll";
 /// Thirty ballots an hour from one address before it has to wait.
 const VOTE_PER_IP: Budget = Budget { free_retries: 30, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 
-static PLACEHOLDER: LazyLock<regex::Regex> =
-    LazyLock::new(|| regex::Regex::new(r#"<div class="kg-card kg-poll-card" data-poll="([a-z0-9-]{1,80})"></div>"#).expect("pattern"));
+static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| {
+    regex::Regex::new(r#"<div class="kg-card kg-poll-card" data-poll="([a-z0-9-]{1,80})"></div>"#).expect("pattern")
+});
 
 fn version() -> &'static str {
     static V: LazyLock<String> = LazyLock::new(|| {
@@ -61,11 +62,29 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/polls/assets/{v}/polls.css",
-            get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/polls.css")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/polls.css"),
+                )
+                    .into_response()
+            }),
         )
         .route(
             "/polls/assets/{v}/polls.js",
-            get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/polls.js")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/polls.js"),
+                )
+                    .into_response()
+            }),
         )
         .route("/polls/api/{id}/", get(poll_state))
         .route("/polls/api/{id}/vote/", post(vote))
@@ -161,13 +180,31 @@ struct Visitor {
 
 async fn visitor(state: &AppState, headers: &HeaderMap, secret: &str, minting: bool) -> Visitor {
     if let Some(m) = vuuut_api::members::current_member(state, headers).await {
-        return Visitor { voter: Some(format!("m{}", keyed(secret, &["member", &m.id]))), paid: matches!(m.status.as_str(), "paid" | "comped"), member_id: m.id, signed_in: true, new_cookie: None };
+        return Visitor {
+            voter: Some(format!("m{}", keyed(secret, &["member", &m.id]))),
+            paid: matches!(m.status.as_str(), "paid" | "comped"),
+            member_id: m.id,
+            signed_in: true,
+            new_cookie: None,
+        };
     }
     match cookie(headers) {
-        Some(c) => Visitor { voter: Some(format!("c{}", keyed(secret, &["cookie", &c]))), member_id: String::new(), paid: false, signed_in: false, new_cookie: None },
+        Some(c) => Visitor {
+            voter: Some(format!("c{}", keyed(secret, &["cookie", &c]))),
+            member_id: String::new(),
+            paid: false,
+            signed_in: false,
+            new_cookie: None,
+        },
         None if minting => {
             let c = vuuut_core::ids::random_hex(16);
-            Visitor { voter: Some(format!("c{}", keyed(secret, &["cookie", &c]))), member_id: String::new(), paid: false, signed_in: false, new_cookie: Some(c) }
+            Visitor {
+                voter: Some(format!("c{}", keyed(secret, &["cookie", &c]))),
+                member_id: String::new(),
+                paid: false,
+                signed_in: false,
+                new_cookie: Some(c),
+            }
         }
         None => Visitor { voter: None, member_id: String::new(), paid: false, signed_in: false, new_cookie: None },
     }
@@ -291,7 +328,11 @@ fn page_path(headers: &HeaderMap, site_url: &str) -> String {
     let base = site_url.trim_end_matches('/');
     let Some(rest) = referer.strip_prefix(base) else { return String::new() };
     let path = rest.split(['?', '#']).next().unwrap_or("/");
-    if path.starts_with('/') && path.len() <= 190 && !path.chars().any(|c| c.is_control() || c.is_whitespace()) { path.to_string() } else { String::new() }
+    if path.starts_with('/') && path.len() <= 190 && !path.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        path.to_string()
+    } else {
+        String::new()
+    }
 }
 
 /// A short page for a browser that voted without the script.
@@ -319,7 +360,13 @@ fn refuse(state: &AppState, headers: &HeaderMap, status: StatusCode, message: &s
 }
 
 /// `POST /polls/api/{id}/vote/`
-async fn vote(State(state): State<AppState>, Path(id): Path<String>, ClientAddr(peer): ClientAddr, headers: HeaderMap, body: Bytes) -> Response {
+async fn vote(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    ClientAddr(peer): ClientAddr,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
     let site_url = state.site_url();
     if !vuuut_api::forms::same_origin(&headers, &site_url) {
         return refuse(&state, &headers, StatusCode::FORBIDDEN, "Votes can only be sent from this site.");
@@ -329,11 +376,21 @@ async fn vote(State(state): State<AppState>, Path(id): Path<String>, ClientAddr(
         .and_then(|v| v.to_str().ok())
         .is_some_and(|ct| ct.trim().to_ascii_lowercase().starts_with("application/x-www-form-urlencoded"));
     if !is_form || body.len() > 16 * 1024 {
-        return refuse(&state, &headers, StatusCode::UNSUPPORTED_MEDIA_TYPE, "The vote was sent in a format this site does not accept.");
+        return refuse(
+            &state,
+            &headers,
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "The vote was sent in a format this site does not accept.",
+        );
     }
     let ip = brute::client_ip_for(&state, &headers, peer);
     if let Err(blocked) = brute::check(&state.db, &format!("poll_vote:{ip}"), &VOTE_PER_IP).await {
-        let mut r = refuse(&state, &headers, StatusCode::TOO_MANY_REQUESTS, "Too many votes from here. Please wait a little and try again.");
+        let mut r = refuse(
+            &state,
+            &headers,
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too many votes from here. Please wait a little and try again.",
+        );
         if let Ok(v) = blocked.retry_after_secs().to_string().parse() {
             r.headers_mut().insert(header::RETRY_AFTER, v);
         }
@@ -351,13 +408,19 @@ async fn vote(State(state): State<AppState>, Path(id): Path<String>, ClientAddr(
         return refuse(&state, &headers, StatusCode::CONFLICT, msg);
     }
     let Ok(secret) = vuuut_db::repos::forms::signing_secret(&state.db).await else {
-        return refuse(&state, &headers, StatusCode::INTERNAL_SERVER_ERROR, "The vote could not be counted. Please try again.");
+        return refuse(
+            &state,
+            &headers,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The vote could not be counted. Please try again.",
+        );
     };
     let v = visitor(&state, &headers, &secret, true).await;
     if let Some(reason) = refused_for(&row.data, &v) {
         return refuse(&state, &headers, StatusCode::FORBIDDEN, &refusal_text(&row.data, reason));
     }
-    let pairs: Vec<(String, String)> = form_urlencoded::parse(&body).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    let pairs: Vec<(String, String)> =
+        form_urlencoded::parse(&body).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
     let ballot = match rules::ballot(&row.data, &pairs) {
         Ok(b) => b,
         Err(e) => return refuse(&state, &headers, StatusCode::UNPROCESSABLE_ENTITY, e),
@@ -365,22 +428,44 @@ async fn vote(State(state): State<AppState>, Path(id): Path<String>, ClientAddr(
     let voter = v.voter.clone().unwrap_or_default();
     let (voted, again, previous) = voting_record(&state, &row, Some(&voter)).await;
     if voted && !again {
-        return refuse(&state, &headers, StatusCode::CONFLICT, if row.data.voting.repeat == "daily" { "You have already voted today." } else { "You have already voted in this poll." });
+        return refuse(
+            &state,
+            &headers,
+            StatusCode::CONFLICT,
+            if row.data.voting.repeat == "daily" {
+                "You have already voted today."
+            } else {
+                "You have already voted in this poll."
+            },
+        );
     }
     let net = if row.data.voting.per_network { keyed(&secret, &["net", &row.id, &ip]) } else { String::new() };
     if row.data.voting.per_network && repo::network_voted(&state.db, &row.id, &net, &voter).await.unwrap_or(false) {
         return refuse(&state, &headers, StatusCode::CONFLICT, "A vote from your network has already been counted.");
     }
     let page = page_path(&headers, &site_url);
-    let new = repo::NewVote { poll_id: &row.id, voter: &voter, member_id: &v.member_id, net: &net, page: &page, ballot: &ballot };
+    let new = repo::NewVote {
+        poll_id: &row.id,
+        voter: &voter,
+        member_id: &v.member_id,
+        net: &net,
+        page: &page,
+        ballot: &ballot,
+    };
     let replace = if voted && row.data.voting.allow_change { previous.as_deref() } else { None };
     if let Err(e) = repo::record(&state.db, &new, replace).await {
         tracing::error!("polls: recording a vote on {} failed: {}", row.id, e.message());
-        return refuse(&state, &headers, StatusCode::INTERNAL_SERVER_ERROR, "The vote could not be counted. Please try again.");
+        return refuse(
+            &state,
+            &headers,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The vote could not be counted. Please try again.",
+        );
     }
     // Read back, so the phase reflects a vote limit just reached.
     let row = repo::find(&state.db, &row.id).await.ok().flatten().unwrap_or(row);
-    let thanks = if replace.is_some() { "Your vote was changed.".to_string() } else { row.data.thanks_text().to_string() };
+    let thanks =
+        if replace.is_some() { "Your vote was changed.".to_string() } else { row.data.thanks_text().to_string() };
     let minted = v.new_cookie.clone();
     let mut response = if wants_json(&headers) {
         let mut body = state_json(&state, &row, &v, &thanks).await;
@@ -417,6 +502,10 @@ mod tests {
         let a = keyed("secret", &["cookie", "abc"]);
         assert_eq!(a.len(), 40);
         assert_ne!(a, keyed("other", &["cookie", "abc"]));
-        assert_ne!(keyed("s", &["net", "poll1", "1.2.3.4"]), keyed("s", &["net", "poll2", "1.2.3.4"]), "a network hash does not follow a visitor between polls");
+        assert_ne!(
+            keyed("s", &["net", "poll1", "1.2.3.4"]),
+            keyed("s", &["net", "poll2", "1.2.3.4"]),
+            "a network hash does not follow a visitor between polls"
+        );
     }
 }

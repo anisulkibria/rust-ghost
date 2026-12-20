@@ -2,7 +2,11 @@
 
 use super::*;
 
-pub(crate) async fn companies_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn companies_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -13,7 +17,11 @@ pub(crate) async fn companies_page(State(state): State<AppState>, headers: Heade
     let list = repo::companies(db, &search).await;
     let staff = repo::staff(db).await;
     let rows = if list.is_empty() {
-        empty(if search.is_empty() { "No companies yet. Add one, or group contacts by their work email domain." } else { "No companies match." })
+        empty(if search.is_empty() {
+            "No companies yet. Add one, or group contacts by their work email domain."
+        } else {
+            "No companies match."
+        })
     } else {
         format!(r#"<div class="card rows">{}</div>"#, list.iter().map(|c| format!(
             r#"<a class="row crm-row" href="{COMPANIES}{id}/"><span class="crm-avatar sq tint-{t}" aria-hidden="true">{i}</span><div class="body"><span class="title">{name}</span><span class="detail">{meta}</span></div>
@@ -28,12 +36,20 @@ pub(crate) async fn companies_page(State(state): State<AppState>, headers: Heade
     let body = format!(
         r#"<form class="dr-filter rise" style="--i:2" method="get" action="{COMPANIES}"><label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Company name or domain</span></label><button class="btn tonal" type="submit">{s} Search</button></form>
 <p class="muted dr-lead">{count}</p><div class="rise" style="--i:3">{rows}</div>"#,
-        qv = esc(&search), s = svg("search"), count = esc(&countable(list.len() as i64, "company").replace("companys", "companies")),
+        qv = esc(&search),
+        s = svg("search"),
+        count = esc(&countable(list.len() as i64, "company").replace("companys", "companies")),
     );
-    let head = crate::tools::tool_head_back("crm", BASE, None, &format!(
-        r#"<form method="post" action="{COMPANIES}from-domains/"><button class="btn text" type="submit" title="Contacts with a work email are grouped into a company named after the domain">{w} Group by email domain</button></form><a class="btn" href="{COMPANIES}new/">{add} New company</a>"#,
-        w = svg("work"), add = svg("add"),
-    ));
+    let head = crate::tools::tool_head_back(
+        "crm",
+        BASE,
+        None,
+        &format!(
+            r#"<form method="post" action="{COMPANIES}from-domains/"><button class="btn text" type="submit" title="Contacts with a work email are grouped into a company named after the domain">{w} Group by email domain</button></form><a class="btn" href="{COMPANIES}new/">{add} New company</a>"#,
+            w = svg("work"),
+            add = svg("add"),
+        ),
+    );
     crm_page(&actor, "Companies", head, tabs_for(&state, "companies", &actor).await, flash_banner(&q), body)
 }
 
@@ -50,29 +66,66 @@ fn company_form(c: &repo::Company, staff: &[(String, String)], action: &str, sub
 <label class="field fixed"><select name="owner_id">{owners}</select><span>Owner</span>{SELECT_CARET}</label>
 <label class="field"><textarea name="notes" rows="3" placeholder=" " maxlength="20000">{notes}</textarea><span>Notes</span></label>
 <button class="btn" type="submit">{check} {submit}</button></form>"#,
-        name = esc(&c.name), domain = esc(&c.domain), industry = esc(&c.industry), phone = esc(&c.phone), city = esc(&c.city), country = esc(&c.country), notes = esc(&c.notes),
-        sizes = ["", "1–10", "11–50", "51–200", "201–1,000", "1,000+"].iter().map(|s| opt(s, if s.is_empty() { "Unknown" } else { s }, &c.size)).collect::<String>(),
+        name = esc(&c.name),
+        domain = esc(&c.domain),
+        industry = esc(&c.industry),
+        phone = esc(&c.phone),
+        city = esc(&c.city),
+        country = esc(&c.country),
+        notes = esc(&c.notes),
+        sizes = ["", "1–10", "11–50", "51–200", "201–1,000", "1,000+"]
+            .iter()
+            .map(|s| opt(s, if s.is_empty() { "Unknown" } else { s }, &c.size))
+            .collect::<String>(),
         owners = staff_options(staff, c.owner_id.as_deref().unwrap_or(""), "Nobody"),
         check = svg("check"),
     )
 }
 
 fn read_company(f: &F) -> repo::CompanyInput {
-    repo::CompanyInput { name: f.get("name"), domain: f.get("domain"), industry: f.get("industry"), size: f.get("size"), phone: f.get("phone"), city: f.get("city"), country: f.get("country"), owner_id: f.id("owner_id"), notes: f.get("notes") }
+    repo::CompanyInput {
+        name: f.get("name"),
+        domain: f.get("domain"),
+        industry: f.get("industry"),
+        size: f.get("size"),
+        phone: f.get("phone"),
+        city: f.get("city"),
+        country: f.get("country"),
+        owner_id: f.id("owner_id"),
+        notes: f.get("notes"),
+    }
 }
 
-pub(crate) async fn company_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn company_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let staff = repo::staff(&state.db).await;
     let blank = repo::Company { owner_id: Some(actor.user.id.clone()), ..Default::default() };
-    let body = format!(r#"<div class="crm-narrow rise" style="--i:2">{}</div>"#, company_form(&blank, &staff, &format!("{COMPANIES}new/"), "Create company"));
-    crm_page(&actor, "New company", crate::tools::tool_head_back("crm", COMPANIES, None, ""), tabs_for(&state, "companies", &actor).await, flash_banner(&q), body)
+    let body = format!(
+        r#"<div class="crm-narrow rise" style="--i:2">{}</div>"#,
+        company_form(&blank, &staff, &format!("{COMPANIES}new/"), "Create company")
+    );
+    crm_page(
+        &actor,
+        "New company",
+        crate::tools::tool_head_back("crm", COMPANIES, None, ""),
+        tabs_for(&state, "companies", &actor).await,
+        flash_banner(&q),
+        body,
+    )
 }
 
-pub(crate) async fn company_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn company_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -82,33 +135,52 @@ pub(crate) async fn company_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn company_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn company_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(id) = valid_id(&id) else { return not_found_page_for(actor.role, &actor.user, "That company could not be found.") };
+    let Some(id) = valid_id(&id) else {
+        return not_found_page_for(actor.role, &actor.user, "That company could not be found.");
+    };
     let db = &state.db;
-    let Some(c) = repo::find_company(db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That company could not be found.") };
+    let Some(c) = repo::find_company(db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That company could not be found.");
+    };
     let cfg = repo::config(db).await;
     let staff = repo::staff(db).await;
-    let (people, _) = repo::browse_contacts(db, &repo::ContactQuery { company_id: id.clone(), limit: 200, page: 1, sort: "name".into(), ..Default::default() }).await;
+    let (people, _) = repo::browse_contacts(
+        db,
+        &repo::ContactQuery { company_id: id.clone(), limit: 200, page: 1, sort: "name".into(), ..Default::default() },
+    )
+    .await;
     let deals = repo::deals_for_company(db, &id).await;
     let acts = repo::activities_for(db, "company", &id).await;
     let base = format!("{COMPANIES}{id}/");
-    let people_html = if people.is_empty() { empty("Nobody linked yet.") } else {
+    let people_html = if people.is_empty() {
+        empty("Nobody linked yet.")
+    } else {
         format!(r#"<div class="card rows">{}</div>"#, people.iter().map(|p| format!(
             r#"<a class="row crm-row" href="{CONTACTS}{pid}/">{av}<div class="body"><span class="title">{n}</span><span class="detail">{d}</span></div><div class="trailing">{chip}<span class="crm-score">{s}</span></div></a>"#,
             pid = esc(&p.id), av = avatar(&p.name, &p.email, ""), n = esc(p.display_name()), d = esc(if p.job_title.is_empty() { &p.email } else { &p.job_title }), chip = stage_chip(&p.stage), s = p.score,
         )).collect::<String>())
     };
-    let deals_html = if deals.is_empty() { empty("No deals.") } else {
+    let deals_html = if deals.is_empty() {
+        empty("No deals.")
+    } else {
         format!(r#"<div class="card rows">{}</div>"#, deals.iter().map(|d| format!(
             r#"<a class="row crm-row" href="{DEALS}{did}/"><div class="body"><span class="title">{t}</span><span class="detail">{v} · {s}</span></div><div class="trailing">{chip}</div></a>"#,
             did = esc(&d.id), t = esc(&d.title), v = esc(&rules::money(d.value_cents, &d.currency)), s = esc(&cfg.stage(&d.stage).map(|s| s.label.clone()).unwrap_or_default()), chip = deals::status_chip(&d.status),
         )).collect::<String>())
     };
-    let acts_html = if acts.is_empty() { String::new() } else {
+    let acts_html = if acts.is_empty() {
+        String::new()
+    } else {
         format!(r#"<div class="section">Activity</div><div class="card padded crm-timeline">{}</div>"#, acts.iter().take(30).map(|a| format!(
             r#"<div class="crm-tl-item crm-tl-staff"><span class="crm-tl-ic tint-blue">{ic}</span><div class="crm-tl-body"><div class="crm-tl-head"><b>{l}{s}</b><small class="muted">{w} · {who}</small></div>{b}</div></div>"#,
             ic = svg(rules::activity_icon(&a.kind)), l = esc(rules::activity_label(&a.kind)), s = if a.subject.is_empty() { String::new() } else { format!(" · {}", esc(&a.subject)) },
@@ -122,20 +194,48 @@ pub(crate) async fn company_page(State(state): State<AppState>, headers: HeaderM
 <div class="crm-contact-grid"><div><div class="crm-side-head"><span class="section" style="margin:0">People · {np}</span><a class="btn text small" href="{CONTACTS}new/?company={id}">{add} Add</a></div>{people_html}
 <div class="crm-side-head"><span class="section" style="margin:0">Deals</span><a class="btn text small" href="{DEALS}new/?company={id}">{add} Add</a></div>{deals_html}{acts_html}</div>
 <aside>{form}<form method="post" action="{base}delete/" data-confirm="Delete {name}?|Its contacts and deals stay; they just lose the company." class="crm-danger"><button class="btn text small danger" type="submit">{del} Delete company</button></form></aside></div></div>"#,
-        t = rules::tint_for(&c.name), i = esc(&rules::initials(&c.name, &c.name)), name = esc(&c.name),
-        meta = esc(&[c.industry.as_str(), c.size.as_str(), c.city.as_str(), c.country.as_str()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" · ")),
-        site = if c.domain.is_empty() { String::new() } else { format!(r#"<a href="https://{d}" target="_blank" rel="noopener noreferrer">{g} {d}</a>"#, d = esc(&c.domain), g = svg("globe")) },
-        phone = if c.phone.is_empty() { String::new() } else { format!(r#"<a href="tel:{p}">{p}</a>"#, p = esc(&c.phone)) },
+        t = rules::tint_for(&c.name),
+        i = esc(&rules::initials(&c.name, &c.name)),
+        name = esc(&c.name),
+        meta = esc(&[c.industry.as_str(), c.size.as_str(), c.city.as_str(), c.country.as_str()]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" · ")),
+        site = if c.domain.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<a href="https://{d}" target="_blank" rel="noopener noreferrer">{g} {d}</a>"#,
+                d = esc(&c.domain),
+                g = svg("globe")
+            )
+        },
+        phone =
+            if c.phone.is_empty() { String::new() } else { format!(r#"<a href="tel:{p}">{p}</a>"#, p = esc(&c.phone)) },
         open = esc(&rules::money(c.open_value, &cfg.currency)),
         np = people.len(),
         add = svg("add"),
         form = company_form(&c, &staff, &base, "Save"),
         del = svg("delete"),
     );
-    crm_page(&actor, &c.name, crate::tools::tool_head_back("crm", COMPANIES, None, ""), tabs_for(&state, "companies", &actor).await, flash_banner(&q), body)
+    crm_page(
+        &actor,
+        &c.name,
+        crate::tools::tool_head_back("crm", COMPANIES, None, ""),
+        tabs_for(&state, "companies", &actor).await,
+        flash_banner(&q),
+        body,
+    )
 }
 
-pub(crate) async fn company_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn company_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -146,7 +246,11 @@ pub(crate) async fn company_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn company_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn company_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -163,7 +267,11 @@ pub(crate) async fn companies_from_domains(State(state): State<AppState>, header
     }
     match repo::companies_from_domains(&state.db).await {
         Ok(0) => flash_to(COMPANIES, "ok", "No contacts with a work email are left without a company."),
-        Ok(n) => flash_to(COMPANIES, "ok", &format!("Linked {n} contact{} to companies by email domain.", if n == 1 { "" } else { "s" })),
+        Ok(n) => flash_to(
+            COMPANIES,
+            "ok",
+            &format!("Linked {n} contact{} to companies by email domain.", if n == 1 { "" } else { "s" }),
+        ),
         Err(e) => flash_to(COMPANIES, "error", &e.message()),
     }
 }

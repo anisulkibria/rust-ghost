@@ -124,9 +124,8 @@ pub(crate) fn first_matching_line(pattern: &regex::Regex, content: &str) -> Opti
 /// busting: `{{asset}}` appends the theme's hash, and a hand-written path is
 /// served stale after an update.
 pub(crate) fn check_assets(files: &[ThemeFile], theme_dir: &Path, report: &mut Report) {
-    static ASSET_PATH: Lazy<regex::Regex> = Lazy::new(|| {
-        regex::Regex::new(r#"(?:src|href)=['"]([^'"]*?/assets/[^'"]*?)['"]"#).expect("valid pattern")
-    });
+    static ASSET_PATH: Lazy<regex::Regex> =
+        Lazy::new(|| regex::Regex::new(r#"(?:src|href)=['"]([^'"]*?/assets/[^'"]*?)['"]"#).expect("valid pattern"));
     let mut unhelped = Vec::new();
     for file in files.iter().filter(|f| f.extension == ".hbs") {
         for found in ASSET_PATH.captures_iter(&file.content) {
@@ -166,11 +165,8 @@ pub(crate) fn symlinked_dirs(theme_dir: &Path) -> Vec<String> {
             }
             let is_link = entry.file_type().is_ok_and(|kind| kind.is_symlink());
             if is_link && path.is_dir() {
-                found.push(
-                    path.strip_prefix(theme_dir)
-                        .map(|p| p.to_string_lossy().replace('\\', "/"))
-                        .unwrap_or(name),
-                );
+                found
+                    .push(path.strip_prefix(theme_dir).map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or(name));
             } else if path.is_dir() && !is_link {
                 stack.push(path);
             }
@@ -211,14 +207,11 @@ pub(crate) fn check_custom_fonts(files: &[ThemeFile], report: &mut Report) {
     let supports = files
         .iter()
         .filter(|file| matches!(file.extension.as_str(), ".css" | ".hbs"))
-        .any(|file| {
-            file.content.contains("--gh-font-heading") && file.content.contains("--gh-font-body")
-        });
+        .any(|file| file.content.contains("--gh-font-heading") && file.content.contains("--gh-font-body"));
     if !supports {
         add_rule(report, "GS051-CUSTOM-FONTS", vec!["styles".into()]);
     }
 }
-
 
 // ---------------------------------------------------------------------------
 // GS020 — required templates
@@ -235,7 +228,6 @@ pub(crate) fn check_structure(theme_dir: &Path, report: &mut Report) {
         add_rule(report, "GS020-DEF-REC", vec!["default.hbs".into()]);
     }
 }
-
 
 // ---------------------------------------------------------------------------
 // GS050 — Koenig card styles

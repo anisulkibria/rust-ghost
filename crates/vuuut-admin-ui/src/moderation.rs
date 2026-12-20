@@ -40,7 +40,11 @@ fn comments_allowed(state: &AppState, actor: &Actor, write: bool) -> bool {
         return true;
     }
     let a = access_to(&grants_for(state, actor.role), &Resource::One(Family::Tool, "comments".to_string()));
-    if write { a >= Access::Edit } else { a >= Access::View }
+    if write {
+        a >= Access::Edit
+    } else {
+        a >= Access::View
+    }
 }
 
 fn qs(source: &str, status: &str) -> String {
@@ -51,17 +55,29 @@ fn qs(source: &str, status: &str) -> String {
     if status != "open" {
         parts.push(format!("status={status}"));
     }
-    if parts.is_empty() { BASE.to_string() } else { format!("{BASE}?{}", parts.join("&")) }
+    if parts.is_empty() {
+        BASE.to_string()
+    } else {
+        format!("{BASE}?{}", parts.join("&"))
+    }
 }
 
-pub(crate) async fn moderation_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn moderation_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let admin = comments_allowed(&state, &actor, false);
     let status = q.get("status").map(String::as_str).filter(|s| STATUSES.iter().any(|(k, _)| k == s)).unwrap_or("open");
-    let source = q.get("source").map(String::as_str).filter(|s| SOURCES.iter().any(|(k, _)| k == s) && (admin || *s != "comments")).unwrap_or("");
+    let source = q
+        .get("source")
+        .map(String::as_str)
+        .filter(|s| SOURCES.iter().any(|(k, _)| k == s) && (admin || *s != "comments"))
+        .unwrap_or("");
     let list = repo::queue(&state.db, status, if source.is_empty() { None } else { Some(source) }, admin).await;
     let (n_forums, n_nets, n_comments) = repo::open_counts(&state.db).await;
     let n_comments = if admin { n_comments } else { 0 };
@@ -108,7 +124,12 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
     for i in &list {
         let (who, what, acts) = match i.source {
             "forums" => {
-                let who = i.reporters.first().and_then(|r| f_profiles.get(r)).map(|p| p.display_name.clone()).unwrap_or_else(|| "a former member".into());
+                let who = i
+                    .reporters
+                    .first()
+                    .and_then(|r| f_profiles.get(r))
+                    .map(|p| p.display_name.clone())
+                    .unwrap_or_else(|| "a former member".into());
                 match f_posts.get(&i.target_id) {
                     Some(p) => {
                         let author = f_profiles.get(&p.member_id);
@@ -118,15 +139,28 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
                         )).unwrap_or_default();
                         (who, crate::forums::post_row(&fs, p, author, topics.get(&p.topic_id), &here), suspend)
                     }
-                    None => (who, r#"<p class="muted">The post has since been deleted.</p>"#.to_string(), String::new()),
+                    None => {
+                        (who, r#"<p class="muted">The post has since been deleted.</p>"#.to_string(), String::new())
+                    }
                 }
             }
             "networks" => {
-                let who = i.reporters.first().and_then(|r| n_profiles.get(r)).map(|p| p.display_name.clone()).unwrap_or_else(|| "a former member".into());
+                let who = i
+                    .reporters
+                    .first()
+                    .and_then(|r| n_profiles.get(r))
+                    .map(|p| p.display_name.clone())
+                    .unwrap_or_else(|| "a former member".into());
                 if i.target_kind == "post" {
                     match n_posts.get(&i.target_id) {
-                        Some(p) => (who, crate::community::post_row(&ns, p, n_profiles.get(&p.member_id), None, &here), String::new()),
-                        None => (who, r#"<p class="muted">The post has since been deleted.</p>"#.to_string(), String::new()),
+                        Some(p) => (
+                            who,
+                            crate::community::post_row(&ns, p, n_profiles.get(&p.member_id), None, &here),
+                            String::new(),
+                        ),
+                        None => {
+                            (who, r#"<p class="muted">The post has since been deleted.</p>"#.to_string(), String::new())
+                        }
                     }
                 } else {
                     match n_profiles.get(&i.target_id) {
@@ -139,12 +173,21 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
                                 h = esc(&p.handle),
                             ),
                             if p.status == "active" {
-                                format!(r#"<form method="post" action="/vuuut/networks/members/{}/" data-confirm="Suspend @{}?"><input type="hidden" name="action" value="suspend"><input type="hidden" name="back" value="{}"><button class="btn tonal small" type="submit">Suspend</button></form>"#, esc(&p.member_id), esc(&p.handle), esc(&here))
+                                format!(
+                                    r#"<form method="post" action="/vuuut/networks/members/{}/" data-confirm="Suspend @{}?"><input type="hidden" name="action" value="suspend"><input type="hidden" name="back" value="{}"><button class="btn tonal small" type="submit">Suspend</button></form>"#,
+                                    esc(&p.member_id),
+                                    esc(&p.handle),
+                                    esc(&here)
+                                )
                             } else {
                                 String::new()
                             },
                         ),
-                        None => (who, r#"<p class="muted">That person has left the network.</p>"#.to_string(), String::new()),
+                        None => (
+                            who,
+                            r#"<p class="muted">That person has left the network.</p>"#.to_string(),
+                            String::new(),
+                        ),
                     }
                 }
             }
@@ -182,17 +225,21 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
                             ),
                         )
                     }
-                    None => (who, r#"<p class="muted">The comment has since been deleted.</p>"#.to_string(), String::new()),
+                    None => {
+                        (who, r#"<p class="muted">The comment has since been deleted.</p>"#.to_string(), String::new())
+                    }
                 }
             }
         };
         let close = if i.status == "open" {
-            let form = |action: &str, label: &str| format!(
-                r#"<form method="post" action="{BASE}{src}/{id}/"><input type="hidden" name="status" value="{action}"><input type="hidden" name="back" value="{b}"><button class="btn text small" type="submit">{label}</button></form>"#,
-                src = i.source,
-                id = esc(&i.id),
-                b = esc(&here),
-            );
+            let form = |action: &str, label: &str| {
+                format!(
+                    r#"<form method="post" action="{BASE}{src}/{id}/"><input type="hidden" name="status" value="{action}"><input type="hidden" name="back" value="{b}"><button class="btn text small" type="submit">{label}</button></form>"#,
+                    src = i.source,
+                    id = esc(&i.id),
+                    b = esc(&here),
+                )
+            };
             format!("{}{}", form("dismissed", "Dismiss"), form("resolved", "Mark handled"))
         } else {
             format!(
@@ -221,10 +268,19 @@ pub(crate) async fn moderation_page(State(state): State<AppState>, headers: Head
     }
 
     let seg = |label: &str, n: i64, href: String, on: bool| {
-        format!(r#"<a class="seg{}" href="{}">{label}{}<span style="width:8px"></span></a>"#, if on { " on" } else { "" }, esc(&href), if n > 0 { format!(r#" <span class="lm-badge">{n}</span>"#) } else { String::new() })
+        format!(
+            r#"<a class="seg{}" href="{}">{label}{}<span style="width:8px"></span></a>"#,
+            if on { " on" } else { "" },
+            esc(&href),
+            if n > 0 { format!(r#" <span class="lm-badge">{n}</span>"#) } else { String::new() }
+        )
     };
     let mut sources = seg("Everything", n_forums + n_nets + n_comments, qs("", status), source.is_empty());
-    for (key, label, n) in [("forums", "Forums", n_forums), ("networks", "Social Networking", n_nets), ("comments", "Comments", n_comments)] {
+    for (key, label, n) in [
+        ("forums", "Forums", n_forums),
+        ("networks", "Social Networking", n_nets),
+        ("comments", "Comments", n_comments),
+    ] {
         if key == "comments" && !admin {
             continue;
         }
@@ -265,10 +321,19 @@ pub(crate) struct MarkForm {
 }
 
 fn back_to(b: &str) -> String {
-    if b.starts_with(BASE) && !b.contains("//") && !b.contains(['"', '<', '>', '\\']) { b.to_string() } else { BASE.to_string() }
+    if b.starts_with(BASE) && !b.contains("//") && !b.contains(['"', '<', '>', '\\']) {
+        b.to_string()
+    } else {
+        BASE.to_string()
+    }
 }
 
-pub(crate) async fn mark(State(state): State<AppState>, headers: HeaderMap, Path((source, id)): Path<(String, String)>, Form(f): Form<MarkForm>) -> Response {
+pub(crate) async fn mark(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((source, id)): Path<(String, String)>,
+    Form(f): Form<MarkForm>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -281,14 +346,27 @@ pub(crate) async fn mark(State(state): State<AppState>, headers: HeaderMap, Path
         return flash_to(&back, "error", "That report could not be found.");
     }
     match repo::set(&state.db, &source, &id, &f.status, "").await {
-        Ok(()) => flash_to(&back, "ok", match f.status.as_str() { "dismissed" => "Dismissed.", "resolved" => "Marked as handled.", _ => "Open again." }),
+        Ok(()) => flash_to(
+            &back,
+            "ok",
+            match f.status.as_str() {
+                "dismissed" => "Dismissed.",
+                "resolved" => "Marked as handled.",
+                _ => "Open again.",
+            },
+        ),
         Err(e) => flash_to(&back, "error", &e.message()),
     }
 }
 
 /// Hide or show a reported comment from the queue (Comments' own action,
 /// returning here).
-pub(crate) async fn comment_visibility(State(state): State<AppState>, headers: HeaderMap, Path((id, verb)): Path<(String, String)>, Form(f): Form<MarkForm>) -> Response {
+pub(crate) async fn comment_visibility(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, verb)): Path<(String, String)>,
+    Form(f): Form<MarkForm>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -297,9 +375,15 @@ pub(crate) async fn comment_visibility(State(state): State<AppState>, headers: H
     if !comments_allowed(&state, &actor, true) {
         return flash_to(&back, "error", "Comments are moderated by administrators.");
     }
-    let status = match verb.as_str() { "hide" => "hidden", "show" => "published", _ => return flash_to(&back, "error", "Unknown action.") };
+    let status = match verb.as_str() {
+        "hide" => "hidden",
+        "show" => "published",
+        _ => return flash_to(&back, "error", "Unknown action."),
+    };
     match vuuut_db::repos::comments::find_raw(&state.db, &id).await {
-        Ok(Some(c)) if c.status == "deleted" => return flash_to(&back, "error", "That comment was deleted by its author."),
+        Ok(Some(c)) if c.status == "deleted" => {
+            return flash_to(&back, "error", "That comment was deleted by its author.")
+        }
         Ok(Some(_)) => {}
         _ => return flash_to(&back, "error", "That comment no longer exists."),
     }
@@ -309,7 +393,11 @@ pub(crate) async fn comment_visibility(State(state): State<AppState>, headers: H
                 // Shown again on purpose: the reports about it are settled.
                 let _ = repo::set(&state.db, "comments", &id, "resolved", "Shown again").await;
             }
-            flash_to(&back, "ok", if status == "hidden" { "Comment hidden from readers." } else { "Comment is visible again." })
+            flash_to(
+                &back,
+                "ok",
+                if status == "hidden" { "Comment hidden from readers." } else { "Comment is visible again." },
+            )
         }
         Err(e) => flash_to(&back, "error", &e.message()),
     }

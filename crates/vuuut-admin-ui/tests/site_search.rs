@@ -108,8 +108,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Search test")),
@@ -121,8 +120,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -142,9 +140,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -179,8 +175,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -201,8 +196,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -211,16 +205,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
 
 async fn public(state: &vuuut_api::AppState, uri: &str) -> serde_json::Value {
     let request = Request::builder().method("GET").uri(uri).header("host", HOST).body(Body::empty()).unwrap();
@@ -255,7 +242,15 @@ async fn the_tool_is_closed_to_anyone_who_is_not_a_signed_in_administrator() {
     }
     let cookie = f.session().await;
     for uri in ["/search/", "/search/insights/clear/"] {
-        let forged = send(&f.state, "POST", uri, Some(&cookie), Some("https://elsewhere.example"), Some(&[("search_engine", "off")])).await;
+        let forged = send(
+            &f.state,
+            "POST",
+            uri,
+            Some(&cookie),
+            Some("https://elsewhere.example"),
+            Some(&[("search_engine", "off")]),
+        )
+        .await;
         assert_eq!(forged.status, StatusCode::FORBIDDEN, "{uri}");
     }
     // The staff palette moved out of the tool's way and still answers.
@@ -384,13 +379,18 @@ async fn sodo_indexes_by_the_same_rules() {
         .await
         .unwrap();
     let cookie = f.session().await;
-    post(&f.state, "/search/", &cookie, &[
-        ("search_engine", "sodo"),
-        ("search_include_pages", "1"),
-        ("search_include_members", "1"),
-        ("search_full_text", "1"),
-        ("exclude_tag", "internal-notes"),
-    ])
+    post(
+        &f.state,
+        "/search/",
+        &cookie,
+        &[
+            ("search_engine", "sodo"),
+            ("search_include_pages", "1"),
+            ("search_include_members", "1"),
+            ("search_full_text", "1"),
+            ("exclude_tag", "internal-notes"),
+        ],
+    )
     .await;
     let request = Request::builder()
         .uri(format!("/search-index/posts/?key={key}"))
@@ -406,7 +406,6 @@ async fn sodo_indexes_by_the_same_rules() {
     assert!(body.contains("body words here"), "full text rides in the excerpt: {body}");
 }
 
-
 #[tokio::test]
 async fn the_migrated_search_defaults_load_a_working_homepage_engine() {
     let mut f = fixture().await;
@@ -417,7 +416,8 @@ async fn the_migrated_search_defaults_load_a_working_homepage_engine() {
     assert_eq!(f.state.settings.get_str("search_exclude_tags").as_deref(), Some(""));
 
     let app = vuuut_front::site_router(f.state.clone());
-    let response = app.oneshot(Request::builder().uri("/").header("host", HOST).body(Body::empty()).unwrap()).await.unwrap();
+    let response =
+        app.oneshot(Request::builder().uri("/").header("host", HOST).body(Body::empty()).unwrap()).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let body = to_bytes(response.into_body(), 5_000_000).await.unwrap();
     let html = std::str::from_utf8(&body).unwrap();

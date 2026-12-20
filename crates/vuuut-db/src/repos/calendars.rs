@@ -95,11 +95,18 @@ const CAL_COLS: &str = "id, name, slug, description, tint, public, default_view,
 const ENTRY_COLS: &str = "id, calendar_id, title, kind, starts_on, ends_on, start_time, end_time, location, url, summary, recur, recur_until, recurrence, exdates, timezone, created_at, updated_at";
 
 pub async fn list(pool: &Db) -> Result<Vec<Calendar>> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars ORDER BY sort_order, name")).fetch_all(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars ORDER BY sort_order, name"))
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)
 }
 
 pub async fn find(pool: &Db, id: &str) -> Result<Option<Calendar>> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE id = ?")).bind(id).fetch_optional(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)
 }
 
 /// By id or slug — what a card, a helper or a widget names.
@@ -114,7 +121,14 @@ pub async fn find_by_handle(pool: &Db, handle: &str) -> Result<Option<Calendar>>
 
 /// The calendar an app reads (`ims`), made the first time it is asked for.
 pub async fn for_app(pool: &Db, app: &str, name: &str, description: &str, tint: &str) -> Result<Calendar> {
-    if let Some(c) = sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE app = ? ORDER BY created_at LIMIT 1")).bind(app).fetch_optional(pool).await.map_err(dberr)? {
+    if let Some(c) = sqlx::query_as::<_, Calendar>(&format!(
+        "SELECT {CAL_COLS} FROM calendars WHERE app = ? ORDER BY created_at LIMIT 1"
+    ))
+    .bind(app)
+    .fetch_optional(pool)
+    .await
+    .map_err(dberr)?
+    {
         return Ok(c);
     }
     let input = CalendarInput {
@@ -134,14 +148,25 @@ pub async fn for_app(pool: &Db, app: &str, name: &str, description: &str, tint: 
 
 /// The calendar an app reads, if it has one yet.
 pub async fn of_app(pool: &Db, app: &str) -> Option<Calendar> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE app = ? ORDER BY created_at LIMIT 1")).bind(app).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Calendar>(&format!(
+        "SELECT {CAL_COLS} FROM calendars WHERE app = ? ORDER BY created_at LIMIT 1"
+    ))
+    .bind(app)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 async fn free_slug(pool: &Db, base: &str, except: Option<&str>) -> Result<String> {
     let base = if base.is_empty() { "calendar" } else { base };
     for n in 1..200 {
         let candidate = if n == 1 { base.to_string() } else { format!("{base}-{n}") };
-        let taken: Option<(String,)> = sqlx::query_as("SELECT id FROM calendars WHERE slug = ?").bind(&candidate).fetch_optional(pool).await.map_err(dberr)?;
+        let taken: Option<(String,)> = sqlx::query_as("SELECT id FROM calendars WHERE slug = ?")
+            .bind(&candidate)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
         match taken {
             None => return Ok(candidate),
             Some((id,)) if Some(id.as_str()) == except => return Ok(candidate),
@@ -156,8 +181,17 @@ pub async fn create(pool: &Db, i: &CalendarInput) -> Result<String> {
     let now = dates::now_db();
     let slug = free_slug(pool, &i.slug, None).await?;
     sqlx::query(&format!("INSERT INTO calendars ({CAL_COLS}) VALUES (?,?,?,?,?,?,?,?,?,'',0,?,?)"))
-        .bind(&id).bind(&i.name).bind(&slug).bind(&i.description).bind(&i.tint).bind(i.public as i64).bind(&i.default_view).bind(i.week_start).bind(i.events as i64)
-        .bind(&now).bind(&now)
+        .bind(&id)
+        .bind(&i.name)
+        .bind(&slug)
+        .bind(&i.description)
+        .bind(&i.tint)
+        .bind(i.public as i64)
+        .bind(&i.default_view)
+        .bind(i.week_start)
+        .bind(i.events as i64)
+        .bind(&now)
+        .bind(&now)
         .execute(pool)
         .await
         .map_err(dberr)?;
@@ -184,9 +218,21 @@ pub async fn delete(pool: &Db, id: &str) -> Result<bool> {
         return Ok(false);
     }
     // What the apps filed in it is kept, just no longer filed anywhere.
-    sqlx::query("UPDATE events SET calendar_id = NULL WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE booking_bookings SET calendar_id = '' WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE booking_services SET calendar_id = '' WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE events SET calendar_id = NULL WHERE calendar_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE booking_bookings SET calendar_id = '' WHERE calendar_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE booking_services SET calendar_id = '' WHERE calendar_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM calendar_entries WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM calendars WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
@@ -209,14 +255,18 @@ impl Uses {
 
 pub async fn uses(pool: &Db) -> std::collections::HashMap<String, Uses> {
     let mut out: std::collections::HashMap<String, Uses> = std::collections::HashMap::new();
-    let count = |sql: &'static str| async move { sqlx::query_as::<_, (String, i64)>(sql).fetch_all(pool).await.unwrap_or_default() };
+    let count = |sql: &'static str| async move {
+        sqlx::query_as::<_, (String, i64)>(sql).fetch_all(pool).await.unwrap_or_default()
+    };
     for (id, n) in count("SELECT calendar_id, COUNT(*) FROM events WHERE calendar_id IS NOT NULL AND calendar_id <> '' GROUP BY calendar_id").await {
         out.entry(id).or_default().events = n;
     }
     for (id, n) in count("SELECT calendar_id, COUNT(*) FROM booking_bookings WHERE calendar_id <> '' AND status <> 'cancelled' GROUP BY calendar_id").await {
         out.entry(id).or_default().bookings = n;
     }
-    for (id, n) in count("SELECT calendar_id, COUNT(*) FROM booking_services WHERE calendar_id <> '' GROUP BY calendar_id").await {
+    for (id, n) in
+        count("SELECT calendar_id, COUNT(*) FROM booking_services WHERE calendar_id <> '' GROUP BY calendar_id").await
+    {
         out.entry(id).or_default().services = n;
     }
     out
@@ -249,27 +299,54 @@ pub async fn booked_slots(pool: &Db, calendar_id: &str, from: &str, to: &str) ->
 
 /// `booking id → calendar id`, for the bookings filed in one.
 pub async fn booking_calendars(pool: &Db) -> std::collections::HashMap<String, String> {
-    sqlx::query_as::<_, (String, String)>("SELECT id, calendar_id FROM booking_bookings WHERE calendar_id <> ''").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, String)>("SELECT id, calendar_id FROM booking_bookings WHERE calendar_id <> ''")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// The calendar a booking is filed in ('' for none).
 pub async fn booking_calendar(pool: &Db, booking_id: &str) -> String {
-    sqlx::query_scalar::<_, String>("SELECT calendar_id FROM booking_bookings WHERE id = ?").bind(booking_id).fetch_optional(pool).await.ok().flatten().unwrap_or_default()
+    sqlx::query_scalar::<_, String>("SELECT calendar_id FROM booking_bookings WHERE id = ?")
+        .bind(booking_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default()
 }
 
 pub async fn set_booking_calendar(pool: &Db, booking_id: &str, calendar_id: &str) -> Result<()> {
-    sqlx::query("UPDATE booking_bookings SET calendar_id = ? WHERE id = ?").bind(calendar_id).bind(booking_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_bookings SET calendar_id = ? WHERE id = ?")
+        .bind(calendar_id)
+        .bind(booking_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
 
 /// The calendar a service's bookings go in by default ('' for none).
 pub async fn service_calendar(pool: &Db, service_id: &str) -> String {
-    sqlx::query_scalar::<_, String>("SELECT calendar_id FROM booking_services WHERE id = ?").bind(service_id).fetch_optional(pool).await.ok().flatten().unwrap_or_default()
+    sqlx::query_scalar::<_, String>("SELECT calendar_id FROM booking_services WHERE id = ?")
+        .bind(service_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default()
 }
 
 pub async fn set_service_calendar(pool: &Db, service_id: &str, calendar_id: &str) -> Result<()> {
-    sqlx::query("UPDATE booking_services SET calendar_id = ? WHERE id = ?").bind(calendar_id).bind(service_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_services SET calendar_id = ? WHERE id = ?")
+        .bind(calendar_id)
+        .bind(service_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -286,19 +363,31 @@ pub async fn create_named(pool: &Db, name: &str) -> Result<String> {
 
 /// `calendar id → number of entries`.
 pub async fn entry_counts(pool: &Db) -> std::collections::HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT calendar_id, COUNT(*) FROM calendar_entries GROUP BY calendar_id").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
-}
-
-pub async fn entries(pool: &Db, calendar_id: &str) -> Vec<EntryRow> {
-    sqlx::query_as::<_, EntryRow>(&format!("SELECT {ENTRY_COLS} FROM calendar_entries WHERE calendar_id = ? ORDER BY starts_on, start_time"))
-        .bind(calendar_id)
+    sqlx::query_as::<_, (String, i64)>("SELECT calendar_id, COUNT(*) FROM calendar_entries GROUP BY calendar_id")
         .fetch_all(pool)
         .await
         .unwrap_or_default()
+        .into_iter()
+        .collect()
+}
+
+pub async fn entries(pool: &Db, calendar_id: &str) -> Vec<EntryRow> {
+    sqlx::query_as::<_, EntryRow>(&format!(
+        "SELECT {ENTRY_COLS} FROM calendar_entries WHERE calendar_id = ? ORDER BY starts_on, start_time"
+    ))
+    .bind(calendar_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn entry(pool: &Db, id: &str) -> Option<EntryRow> {
-    sqlx::query_as::<_, EntryRow>(&format!("SELECT {ENTRY_COLS} FROM calendar_entries WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, EntryRow>(&format!("SELECT {ENTRY_COLS} FROM calendar_entries WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_entry(pool: &Db, id: Option<&str>, calendar_id: &str, i: &EntryInput) -> Result<String> {
@@ -315,12 +404,30 @@ pub async fn save_entry(pool: &Db, id: Option<&str>, calendar_id: &str, i: &Entr
         }
         None => {
             let id = ids::new_id();
-            sqlx::query(&format!("INSERT INTO calendar_entries ({ENTRY_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
-                .bind(&id).bind(calendar_id).bind(&i.title).bind(&i.kind).bind(&i.starts_on).bind(&i.ends_on).bind(&i.start_time).bind(&i.end_time).bind(&i.location)
-                .bind(&i.url).bind(&i.summary).bind(&i.recur).bind(&i.recur_until).bind(&i.recurrence).bind(&i.exdates).bind(&i.timezone).bind(&now).bind(&now)
-                .execute(pool)
-                .await
-                .map_err(dberr)?;
+            sqlx::query(&format!(
+                "INSERT INTO calendar_entries ({ENTRY_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            ))
+            .bind(&id)
+            .bind(calendar_id)
+            .bind(&i.title)
+            .bind(&i.kind)
+            .bind(&i.starts_on)
+            .bind(&i.ends_on)
+            .bind(&i.start_time)
+            .bind(&i.end_time)
+            .bind(&i.location)
+            .bind(&i.url)
+            .bind(&i.summary)
+            .bind(&i.recur)
+            .bind(&i.recur_until)
+            .bind(&i.recurrence)
+            .bind(&i.exdates)
+            .bind(&i.timezone)
+            .bind(&now)
+            .bind(&now)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
             id
         }
     };
@@ -352,6 +459,8 @@ pub async fn items(pool: &Db, cal: &Calendar, from: NaiveDate, to: NaiveDate, si
             out.push(i);
         }
     }
-    out.sort_by(|a, b| (a.start, a.time.is_empty() == false, &a.time).cmp(&(b.start, b.time.is_empty() == false, &b.time)));
+    out.sort_by(|a, b| {
+        (a.start, a.time.is_empty() == false, &a.time).cmp(&(b.start, b.time.is_empty() == false, &b.time))
+    });
     out
 }

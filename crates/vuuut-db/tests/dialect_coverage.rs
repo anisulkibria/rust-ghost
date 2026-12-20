@@ -31,8 +31,11 @@ const TRANSLATABLE: &[(&str, &str)] = &[
 
 /// Constructs with no MySQL equivalent at all.
 const UNTRANSLATABLE: &[(&str, &str)] = &[
-    ("RETURNING", "MySQL has no RETURNING: split into a mutation and a read, \
-                   and let the mutation's row count arbitrate the race"),
+    (
+        "RETURNING",
+        "MySQL has no RETURNING: split into a mutation and a read, \
+                   and let the mutation's row count arbitrate the race",
+    ),
     ("julianday", "MySQL has no julianday: do the arithmetic in Rust"),
 ];
 
@@ -145,15 +148,11 @@ fn is_wrapped(src: &str, at: usize) -> bool {
 ///   template as well would translate twice.
 fn is_exempt(file: &Path) -> bool {
     let p = file.to_string_lossy();
-    file.ends_with("dialect.rs")
-        || file.ends_with("dialect_coverage.rs")
-        || p.contains("vuuut-nql")
+    file.ends_with("dialect.rs") || file.ends_with("dialect_coverage.rs") || p.contains("vuuut-nql")
 }
 
 fn looks_like_sql(lit: &str) -> bool {
-    const KEYWORDS: &[&str] = &[
-        "SELECT ", "INSERT ", "UPDATE ", "DELETE ", " FROM ", " WHERE ", " VALUES",
-    ];
+    const KEYWORDS: &[&str] = &["SELECT ", "INSERT ", "UPDATE ", "DELETE ", " FROM ", " WHERE ", " VALUES"];
     let upper = lit.to_ascii_uppercase();
     KEYWORDS.iter().any(|k| upper.contains(k))
 }
@@ -218,10 +217,7 @@ fn no_query_uses_a_construct_mysql_cannot_express() {
             for (needle, why) in UNTRANSLATABLE {
                 if lit.to_ascii_lowercase().contains(&needle.to_ascii_lowercase()) {
                     let line = src[..at].matches('\n').count() + 1;
-                    problems.push(format!(
-                        "{}:{line}\n      `{needle}` — {why}",
-                        file.display()
-                    ));
+                    problems.push(format!("{}:{line}\n      `{needle}` — {why}", file.display()));
                 }
             }
             // A bound date modifier: SQLite takes the modifier as a parameter,

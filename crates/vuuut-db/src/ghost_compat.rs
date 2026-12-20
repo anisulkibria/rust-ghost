@@ -26,7 +26,9 @@ use std::sync::OnceLock;
 /// Ghost's rules for the tables the content export carries.
 fn spec() -> &'static Value {
     static SPEC: OnceLock<Value> = OnceLock::new();
-    SPEC.get_or_init(|| serde_json::from_str(include_str!("../assets/ghost_schema.json")).expect("ghost_schema.json is valid JSON"))
+    SPEC.get_or_init(|| {
+        serde_json::from_str(include_str!("../assets/ghost_schema.json")).expect("ghost_schema.json is valid JSON")
+    })
 }
 
 /// The Ghost version the embedded rules were generated from.

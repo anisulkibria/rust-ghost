@@ -50,18 +50,42 @@ pub struct Category {
 const CATEGORY_COLS: &str = "id, name, slug, description, tint, sort_order";
 
 pub async fn categories(pool: &Db) -> Vec<Category> {
-    sqlx::query_as::<_, Category>(&format!("SELECT {CATEGORY_COLS} FROM categories WHERE app = 'jobs' ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Category>(&format!(
+        "SELECT {CATEGORY_COLS} FROM categories WHERE app = 'jobs' ORDER BY sort_order, name"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>(&format!("SELECT {CATEGORY_COLS} FROM categories WHERE app = 'jobs' AND slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Category>(&format!("SELECT {CATEGORY_COLS} FROM categories WHERE app = 'jobs' AND slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn category_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'jobs' AND slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'jobs' AND slug = ? AND id <> ?")
+        .bind(slug)
+        .bind(except.unwrap_or(""))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0
 }
 
-pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64) -> Result<String> {
+pub async fn save_category(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    sort: i64,
+) -> Result<String> {
     touch();
     let now = dates::now_db();
     match id {
@@ -83,8 +107,16 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 /// widen to every category.
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE jobs SET category_id = NULL WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE job_alerts SET category_id = NULL WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE jobs SET category_id = NULL WHERE category_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE job_alerts SET category_id = NULL WHERE category_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM categories WHERE app = 'jobs' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -97,7 +129,11 @@ pub async fn category_counts(pool: &Db, public: bool) -> HashMap<String, i64> {
             .fetch_all(pool)
             .await
     } else {
-        sqlx::query_as::<_, (String, i64)>("SELECT category_id, COUNT(*) FROM jobs WHERE category_id IS NOT NULL GROUP BY category_id").fetch_all(pool).await
+        sqlx::query_as::<_, (String, i64)>(
+            "SELECT category_id, COUNT(*) FROM jobs WHERE category_id IS NOT NULL GROUP BY category_id",
+        )
+        .fetch_all(pool)
+        .await
     };
     rows.unwrap_or_default().into_iter().collect()
 }
@@ -132,7 +168,12 @@ impl Company {
         self.status == "active"
     }
     pub fn initials(&self) -> String {
-        self.name.split_whitespace().filter_map(|w| w.chars().find(|c| c.is_alphanumeric())).take(2).collect::<String>().to_uppercase()
+        self.name
+            .split_whitespace()
+            .filter_map(|w| w.chars().find(|c| c.is_alphanumeric()))
+            .take(2)
+            .collect::<String>()
+            .to_uppercase()
     }
 }
 
@@ -141,22 +182,42 @@ const COMPANY_COLS: &str = "id, name, slug, tagline, COALESCE(description, '') A
 /// Every company, or only those shown on the site.
 pub async fn companies(pool: &Db, active_only: bool) -> Vec<Company> {
     let filter = if active_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Company>(&format!("SELECT {COMPANY_COLS} FROM job_companies{filter} ORDER BY featured DESC, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Company>(&format!(
+        "SELECT {COMPANY_COLS} FROM job_companies{filter} ORDER BY featured DESC, name"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn find_company(pool: &Db, id: &str) -> Option<Company> {
-    sqlx::query_as::<_, Company>(&format!("SELECT {COMPANY_COLS} FROM job_companies WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Company>(&format!("SELECT {COMPANY_COLS} FROM job_companies WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn company_by_slug(pool: &Db, slug: &str) -> Option<Company> {
-    sqlx::query_as::<_, Company>(&format!("SELECT {COMPANY_COLS} FROM job_companies WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Company>(&format!("SELECT {COMPANY_COLS} FROM job_companies WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 async fn unique_company_slug(pool: &Db, wanted: &str, except: Option<&str>) -> String {
     let base = if wanted.is_empty() { "company".to_string() } else { wanted.to_string() };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM job_companies WHERE slug = ? AND id <> ?").bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM job_companies WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -188,15 +249,29 @@ pub async fn save_company(pool: &Db, id: Option<&str>, c: &CompanyInput) -> Resu
 
 pub async fn set_company_status(pool: &Db, id: &str, status: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE job_companies SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE job_companies SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// The company goes; its jobs and applications stay, with no company.
 pub async fn delete_company(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE jobs SET company_id = NULL WHERE company_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE job_applications SET company_id = NULL WHERE company_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE jobs SET company_id = NULL WHERE company_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE job_applications SET company_id = NULL WHERE company_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM job_companies WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -209,7 +284,11 @@ pub async fn company_counts(pool: &Db, public: bool) -> HashMap<String, i64> {
             .fetch_all(pool)
             .await
     } else {
-        sqlx::query_as::<_, (String, i64)>("SELECT company_id, COUNT(*) FROM jobs WHERE company_id IS NOT NULL GROUP BY company_id").fetch_all(pool).await
+        sqlx::query_as::<_, (String, i64)>(
+            "SELECT company_id, COUNT(*) FROM jobs WHERE company_id IS NOT NULL GROUP BY company_id",
+        )
+        .fetch_all(pool)
+        .await
     };
     rows.unwrap_or_default().into_iter().collect()
 }
@@ -326,16 +405,37 @@ impl Job {
     }
     /// "Berlin, Germany", "Remote (Europe)", "Hybrid · London".
     pub fn location_label(&self) -> String {
-        let place = [&self.city, &self.region, &self.country].iter().filter(|p| !p.is_empty()).map(|s| s.as_str()).collect::<Vec<_>>().join(", ");
+        let place = [&self.city, &self.region, &self.country]
+            .iter()
+            .filter(|p| !p.is_empty())
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
         match self.workplace() {
-            rules::Workplace::Remote if self.remote_region.is_empty() => if place.is_empty() { "Remote".into() } else { format!("Remote · {place}") },
+            rules::Workplace::Remote if self.remote_region.is_empty() => {
+                if place.is_empty() {
+                    "Remote".into()
+                } else {
+                    format!("Remote · {place}")
+                }
+            }
             rules::Workplace::Remote => format!("Remote ({})", self.remote_region),
-            rules::Workplace::Hybrid => if place.is_empty() { "Hybrid".into() } else { format!("Hybrid · {place}") },
+            rules::Workplace::Hybrid => {
+                if place.is_empty() {
+                    "Hybrid".into()
+                } else {
+                    format!("Hybrid · {place}")
+                }
+            }
             rules::Workplace::Onsite => place,
         }
     }
     pub fn description_markup(&self) -> String {
-        if self.description_html.trim().is_empty() { vuuut_core::directory::paragraphs(&self.description) } else { self.description_html.clone() }
+        if self.description_html.trim().is_empty() {
+            vuuut_core::directory::paragraphs(&self.description)
+        } else {
+            self.description_html.clone()
+        }
     }
 }
 
@@ -346,11 +446,21 @@ COALESCE(benefits, '') AS benefits, COALESCE(questions, '') AS questions, apply_
 featured, filled, views, applications, submitter_name, submitter_email, keywords, seo_title, seo_description, published_at, created_at, updated_at";
 
 pub async fn find(pool: &Db, id: &str) -> Option<Job> {
-    sqlx::query_as::<_, Job>(&format!("SELECT {COLS} FROM jobs WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Job>(&format!("SELECT {COLS} FROM jobs WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn by_slug(pool: &Db, slug: &str) -> Option<Job> {
-    sqlx::query_as::<_, Job>(&format!("SELECT {COLS} FROM jobs WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Job>(&format!("SELECT {COLS} FROM jobs WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// A slug no other job has: `designer`, then `designer-2`…
@@ -362,7 +472,12 @@ pub async fn unique_slug(pool: &Db, wanted: &str, except: Option<&str>) -> Strin
     };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM jobs WHERE slug = ? AND id <> ?").bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM jobs WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -485,7 +600,13 @@ pub async fn duplicate(pool: &Db, id: &str, duration_days: i64) -> Result<Option
 /// One-field changes from the list and the review queue: publish, close,
 /// mark filled, renew. Approving a job sent in from the site also shows
 /// its (new) company.
-pub async fn set_state(pool: &Db, id: &str, status: Option<&str>, filled: Option<bool>, renew_days: Option<i64>) -> Result<()> {
+pub async fn set_state(
+    pool: &Db,
+    id: &str,
+    status: Option<&str>,
+    filled: Option<bool>,
+    renew_days: Option<i64>,
+) -> Result<()> {
     let Some(j) = find(pool, id).await else { return Ok(()) };
     let mut i = input_of(&j);
     if let Some(s) = status {
@@ -500,7 +621,11 @@ pub async fn set_state(pool: &Db, id: &str, status: Option<&str>, filled: Option
     update(pool, id, &i).await?;
     if i.status == "published" {
         if let Some(c) = &j.company_id {
-            sqlx::query("UPDATE job_companies SET status = 'active' WHERE id = ? AND status = 'pending'").bind(c).execute(pool).await.map_err(dberr)?;
+            sqlx::query("UPDATE job_companies SET status = 'active' WHERE id = ? AND status = 'pending'")
+                .bind(c)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
         }
     }
     Ok(())
@@ -510,14 +635,23 @@ pub async fn set_state(pool: &Db, id: &str, status: Option<&str>, filled: Option
 /// with no job.
 pub async fn delete(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE job_applications SET job_id = NULL WHERE job_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE job_applications SET job_id = NULL WHERE job_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM jobs WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 /// Jobs sent in from the site by one address since `since` — the daily cap.
 pub async fn submissions_since(pool: &Db, email: &str, since: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM jobs WHERE LOWER(submitter_email) = ? AND created_at >= ?").bind(email.to_lowercase()).bind(since).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM jobs WHERE LOWER(submitter_email) = ? AND created_at >= ?")
+        .bind(email.to_lowercase())
+        .bind(since)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 pub async fn add_view(pool: &Db, id: &str) {
@@ -581,7 +715,12 @@ fn where_clause(b: &Browse) -> (String, Vec<Bind>) {
         sql.push_str(" AND expires_at <> '' AND expires_at < ?");
         binds.push(Bind::S(today));
     }
-    for (col, v) in [("company_id", b.company_id), ("category_id", b.category_id), ("workplace", b.workplace), ("experience", b.experience)] {
+    for (col, v) in [
+        ("company_id", b.company_id),
+        ("category_id", b.category_id),
+        ("workplace", b.workplace),
+        ("experience", b.experience),
+    ] {
         if let Some(v) = v {
             sql.push_str(&format!(" AND {col} = ?"));
             binds.push(Bind::S(v.into()));
@@ -596,7 +735,9 @@ fn where_clause(b: &Browse) -> (String, Vec<Bind>) {
     }
     if let Some(l) = b.location.map(str::trim).filter(|l| !l.is_empty()) {
         let like = format!("%{}%", l.to_lowercase().replace(['%', '_'], ""));
-        sql.push_str(" AND (LOWER(city) LIKE ? OR LOWER(region) LIKE ? OR LOWER(country) LIKE ? OR LOWER(remote_region) LIKE ?");
+        sql.push_str(
+            " AND (LOWER(city) LIKE ? OR LOWER(region) LIKE ? OR LOWER(country) LIKE ? OR LOWER(remote_region) LIKE ?",
+        );
         for _ in 0..4 {
             binds.push(Bind::S(like.clone()));
         }
@@ -671,7 +812,11 @@ pub async fn locations(pool: &Db) -> Vec<(String, i64)> {
 /// `status:…`, `live`, `expired`, `filled`, `featured` → how many.
 pub async fn counts(pool: &Db) -> HashMap<String, i64> {
     let mut out = HashMap::new();
-    for (k, n) in sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM jobs GROUP BY status").fetch_all(pool).await.unwrap_or_default() {
+    for (k, n) in sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM jobs GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+    {
         out.insert(format!("status:{k}"), n);
     }
     let t = today();
@@ -679,10 +824,19 @@ pub async fn counts(pool: &Db) -> HashMap<String, i64> {
         let t = t.clone();
         async move { sqlx::query_scalar::<_, i64>(sql).bind(t).fetch_one(pool).await.unwrap_or(0) }
     };
-    out.insert("live".into(), one("SELECT COUNT(*) FROM jobs WHERE status = 'published' AND (expires_at = '' OR expires_at >= ?)").await);
+    out.insert(
+        "live".into(),
+        one("SELECT COUNT(*) FROM jobs WHERE status = 'published' AND (expires_at = '' OR expires_at >= ?)").await,
+    );
     out.insert("open".into(), one("SELECT COUNT(*) FROM jobs WHERE status = 'published' AND filled = 0 AND (expires_at = '' OR expires_at >= ?)").await);
-    out.insert("expired".into(), one("SELECT COUNT(*) FROM jobs WHERE status = 'published' AND expires_at <> '' AND expires_at < ?").await);
-    out.insert("filled".into(), sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM jobs WHERE filled = 1").fetch_one(pool).await.unwrap_or(0));
+    out.insert(
+        "expired".into(),
+        one("SELECT COUNT(*) FROM jobs WHERE status = 'published' AND expires_at <> '' AND expires_at < ?").await,
+    );
+    out.insert(
+        "filled".into(),
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM jobs WHERE filled = 1").fetch_one(pool).await.unwrap_or(0),
+    );
     out
 }
 
@@ -776,7 +930,12 @@ pub async fn insert_application(pool: &Db, job: &Job, a: &ApplicationInput, resu
 }
 
 async fn recount(pool: &Db, job_id: &str) -> Result<()> {
-    sqlx::query("UPDATE jobs SET applications = (SELECT COUNT(*) FROM job_applications WHERE job_id = ?) WHERE id = ?").bind(job_id).bind(job_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE jobs SET applications = (SELECT COUNT(*) FROM job_applications WHERE job_id = ?) WHERE id = ?")
+        .bind(job_id)
+        .bind(job_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -839,23 +998,37 @@ pub async fn browse_applications(pool: &Db, q: &ApplicationQuery<'_>) -> (Vec<Ap
 }
 
 pub async fn find_application(pool: &Db, id: &str) -> Option<Application> {
-    sqlx::query_as::<_, Application>(&format!("SELECT {APPLICATION_COLS} FROM job_applications a LEFT JOIN jobs j ON j.id = a.job_id WHERE a.id = ?"))
-        .bind(id)
-        .fetch_optional(pool)
-        .await
-        .ok()
-        .flatten()
+    sqlx::query_as::<_, Application>(&format!(
+        "SELECT {APPLICATION_COLS} FROM job_applications a LEFT JOIN jobs j ON j.id = a.job_id WHERE a.id = ?"
+    ))
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn save_application(pool: &Db, id: &str, status: &str, rating: i64, note: &str) -> Result<()> {
     sqlx::query("UPDATE job_applications SET status = ?, rating = ?, note = ?, updated_at = ? WHERE id = ?")
-        .bind(rules::stage(status)).bind(rating.clamp(0, 5)).bind(note).bind(dates::now_db()).bind(id)
-        .execute(pool).await.map_err(dberr)?;
+        .bind(rules::stage(status))
+        .bind(rating.clamp(0, 5))
+        .bind(note)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_stage(pool: &Db, id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE job_applications SET status = ?, updated_at = ? WHERE id = ?").bind(rules::stage(status)).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE job_applications SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(rules::stage(status))
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -873,8 +1046,19 @@ pub async fn delete_application(pool: &Db, id: &str) -> Result<Option<String>> {
 /// `status` → how many.
 pub async fn application_counts(pool: &Db, job_id: Option<&str>) -> HashMap<String, i64> {
     let rows = match job_id {
-        Some(j) => sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM job_applications WHERE job_id = ? GROUP BY status").bind(j).fetch_all(pool).await,
-        None => sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM job_applications GROUP BY status").fetch_all(pool).await,
+        Some(j) => {
+            sqlx::query_as::<_, (String, i64)>(
+                "SELECT status, COUNT(*) FROM job_applications WHERE job_id = ? GROUP BY status",
+            )
+            .bind(j)
+            .fetch_all(pool)
+            .await
+        }
+        None => {
+            sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM job_applications GROUP BY status")
+                .fetch_all(pool)
+                .await
+        }
     };
     rows.unwrap_or_default().into_iter().collect()
 }
@@ -911,7 +1095,10 @@ pub async fn applications_per_day(pool: &Db, since: &str) -> Vec<(String, i64)> 
 
 /// Every stored CV path — for the sample remover and tests.
 pub async fn resume_paths(pool: &Db) -> Vec<String> {
-    sqlx::query_scalar::<_, String>("SELECT resume_path FROM job_applications WHERE resume_path <> ''").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar::<_, String>("SELECT resume_path FROM job_applications WHERE resume_path <> ''")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -969,7 +1156,13 @@ pub async fn upsert_alert(pool: &Db, a: &AlertInput) -> Result<Alert> {
     .map_err(dberr)?;
     let now = dates::now_db();
     if let Some(mut e) = existing {
-        sqlx::query("UPDATE job_alerts SET frequency = ?, updated_at = ? WHERE id = ?").bind(&a.frequency).bind(&now).bind(&e.id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE job_alerts SET frequency = ?, updated_at = ? WHERE id = ?")
+            .bind(&a.frequency)
+            .bind(&now)
+            .bind(&e.id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
         e.frequency = a.frequency.clone();
         return Ok(e);
     }
@@ -978,14 +1171,23 @@ pub async fn upsert_alert(pool: &Db, a: &AlertInput) -> Result<Alert> {
     sqlx::query("INSERT INTO job_alerts (id, email, keywords, category_id, job_type, workplace, location, frequency, status, token, last_sent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,'pending',?,NULL,?,?)")
         .bind(&id).bind(a.email.to_lowercase()).bind(&a.keywords).bind(a.category_id.clone()).bind(&a.job_type).bind(&a.workplace).bind(&a.location).bind(&a.frequency).bind(&token).bind(&now).bind(&now)
         .execute(pool).await.map_err(dberr)?;
-    sqlx::query_as::<_, Alert>(&format!("SELECT {ALERT_COLS} FROM job_alerts WHERE id = ?")).bind(&id).fetch_one(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Alert>(&format!("SELECT {ALERT_COLS} FROM job_alerts WHERE id = ?"))
+        .bind(&id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)
 }
 
 pub async fn alert_by_token(pool: &Db, token: &str) -> Option<Alert> {
     if token.len() != 48 || !token.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }
-    sqlx::query_as::<_, Alert>(&format!("SELECT {ALERT_COLS} FROM job_alerts WHERE token = ?")).bind(token).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Alert>(&format!("SELECT {ALERT_COLS} FROM job_alerts WHERE token = ?"))
+        .bind(token)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Confirm an alert. Its first email covers jobs posted from now on, not
@@ -1002,26 +1204,52 @@ pub async fn delete_alert(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn alerts(pool: &Db, limit: i64) -> Vec<Alert> {
-    sqlx::query_as::<_, Alert>(&format!("SELECT {ALERT_COLS} FROM job_alerts ORDER BY created_at DESC, id DESC LIMIT ?")).bind(limit).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Alert>(&format!(
+        "SELECT {ALERT_COLS} FROM job_alerts ORDER BY created_at DESC, id DESC LIMIT ?"
+    ))
+    .bind(limit)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn active_alerts(pool: &Db) -> Vec<Alert> {
-    sqlx::query_as::<_, Alert>(&format!("SELECT {ALERT_COLS} FROM job_alerts WHERE status = 'active' ORDER BY last_sent_at, id")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Alert>(&format!(
+        "SELECT {ALERT_COLS} FROM job_alerts WHERE status = 'active' ORDER BY last_sent_at, id"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// `pending` / `active` → how many.
 pub async fn alert_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM job_alerts GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM job_alerts GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 pub async fn mark_alert_sent(pool: &Db, id: &str, at: &str) -> Result<()> {
-    sqlx::query("UPDATE job_alerts SET last_sent_at = ? WHERE id = ?").bind(at).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE job_alerts SET last_sent_at = ? WHERE id = ?")
+        .bind(at)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// Unconfirmed alerts from one address since `since` — the sign-up cap.
 pub async fn alerts_since(pool: &Db, email: &str, since: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM job_alerts WHERE LOWER(email) = ? AND created_at >= ?").bind(email.to_lowercase()).bind(since).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM job_alerts WHERE LOWER(email) = ? AND created_at >= ?")
+        .bind(email.to_lowercase())
+        .bind(since)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -1062,9 +1290,19 @@ pub fn company_json(s: &rules::Settings, c: &Company, open: i64) -> serde_json::
 
 /// A job as themes see it. Only a company that isn't pending is named, and
 /// the salary only when Settings show salaries and the job doesn't hide it.
-pub fn job_json(s: &rules::Settings, j: &Job, company: Option<&Company>, category: Option<&Category>, today: &str) -> serde_json::Value {
+pub fn job_json(
+    s: &rules::Settings,
+    j: &Job,
+    company: Option<&Company>,
+    category: Option<&Category>,
+    today: &str,
+) -> serde_json::Value {
     let company = company.filter(|c| c.status != "pending");
-    let fresh = j.published_at.as_deref().and_then(dates::from_db_string).is_some_and(|t| chrono::Utc::now() - t < chrono::Duration::days(3));
+    let fresh = j
+        .published_at
+        .as_deref()
+        .and_then(dates::from_db_string)
+        .is_some_and(|t| chrono::Utc::now() - t < chrono::Duration::days(3));
     let w = j.workplace();
     let salary = if s.show_salary { j.salary_label(&s.currency) } else { String::new() };
     let salary_short = if s.show_salary { j.salary_short(&s.currency) } else { String::new() };

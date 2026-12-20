@@ -66,11 +66,25 @@ const PROFILE_COLS: &str = "member_id, handle, display_name, headline, COALESCE(
 status, messages, post_count, follower_count, following_count, last_active_at, created_at";
 
 pub async fn profile(pool: &Db, member_id: &str) -> Option<Profile> {
-    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND member_id = ?")).bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Profile>(&format!(
+        "SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND member_id = ?"
+    ))
+    .bind(member_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn profile_by_handle(pool: &Db, handle: &str) -> Option<Profile> {
-    sqlx::query_as::<_, Profile>(&format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND handle = ?")).bind(handle).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Profile>(&format!(
+        "SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND handle = ?"
+    ))
+    .bind(handle)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn profiles_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Profile> {
@@ -79,7 +93,10 @@ pub async fn profiles_by_ids(pool: &Db, ids: &[String]) -> HashMap<String, Profi
     }
     let mut out = HashMap::new();
     for chunk in ids.chunks(200) {
-        let sql = format!("SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND member_id IN ({})", marks(chunk.len()));
+        let sql = format!(
+            "SELECT {PROFILE_COLS} FROM network_profiles WHERE app = 'community' AND member_id IN ({})",
+            marks(chunk.len())
+        );
         let mut q = sqlx::query_as::<_, Profile>(&sql);
         for id in chunk {
             q = q.bind(id);
@@ -96,7 +113,8 @@ pub async fn existing_handles(pool: &Db, handles: &[String]) -> HashSet<String> 
     if handles.is_empty() {
         return HashSet::new();
     }
-    let sql = format!("SELECT handle FROM network_profiles WHERE app = 'community' AND handle IN ({})", marks(handles.len()));
+    let sql =
+        format!("SELECT handle FROM network_profiles WHERE app = 'community' AND handle IN ({})", marks(handles.len()));
     let mut q = sqlx::query_scalar::<_, String>(&sql);
     for h in handles {
         q = q.bind(h);
@@ -105,7 +123,15 @@ pub async fn existing_handles(pool: &Db, handles: &[String]) -> HashSet<String> 
 }
 
 pub async fn handle_taken(pool: &Db, handle: &str, except_member: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND handle = ? AND member_id <> ?").bind(handle).bind(except_member).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND handle = ? AND member_id <> ?",
+    )
+    .bind(handle)
+    .bind(except_member)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0
 }
 
 /// Create or update a member's profile.
@@ -126,18 +152,32 @@ pub async fn save_profile(pool: &Db, member_id: &str, p: &ProfileInput) -> Resul
 }
 
 pub async fn set_profile_status(pool: &Db, member_id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE network_profiles SET status = ?, updated_at = ? WHERE app = 'community' AND member_id = ?").bind(status).bind(dates::now_db()).bind(member_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE network_profiles SET status = ?, updated_at = ? WHERE app = 'community' AND member_id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(member_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn touch_active(pool: &Db, member_id: &str) {
-    let _ = sqlx::query("UPDATE network_profiles SET last_active_at = ? WHERE app = 'community' AND member_id = ?").bind(dates::now_db()).bind(member_id).execute(pool).await;
+    let _ = sqlx::query("UPDATE network_profiles SET last_active_at = ? WHERE app = 'community' AND member_id = ?")
+        .bind(dates::now_db())
+        .bind(member_id)
+        .execute(pool)
+        .await;
 }
 
 /// Remove someone from the community: their profile, posts, likes, follows,
 /// memberships, messages they sent and notifications about them.
 pub async fn delete_profile(pool: &Db, member_id: &str) -> Result<()> {
-    let posts: Vec<String> = sqlx::query_scalar("SELECT id FROM community_posts WHERE member_id = ?").bind(member_id).fetch_all(pool).await.map_err(dberr)?;
+    let posts: Vec<String> = sqlx::query_scalar("SELECT id FROM community_posts WHERE member_id = ?")
+        .bind(member_id)
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     for p in &posts {
         delete_post(pool, p).await?;
     }
@@ -204,7 +244,8 @@ pub async fn profiles(pool: &Db, b: &Browse<'_>) -> (Vec<Profile>, i64) {
     for v in &binds {
         q = q.bind(v.clone());
     }
-    let rows = q.bind(if b.limit > 0 { b.limit } else { 24 }).bind(b.offset.max(0)).fetch_all(pool).await.unwrap_or_default();
+    let rows =
+        q.bind(if b.limit > 0 { b.limit } else { 24 }).bind(b.offset.max(0)).fetch_all(pool).await.unwrap_or_default();
     (rows, total)
 }
 
@@ -259,29 +300,58 @@ pub async fn follow(pool: &Db, follower: &str, followed: &str) -> Result<bool> {
     if follower == followed || is_following(pool, follower, followed).await {
         return Ok(false);
     }
-    sqlx::query("INSERT INTO community_relations (kind, from_id, to_id, created_at) VALUES ('follow',?,?,?)").bind(follower).bind(followed).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+    sqlx::query("INSERT INTO community_relations (kind, from_id, to_id, created_at) VALUES ('follow',?,?,?)")
+        .bind(follower)
+        .bind(followed)
+        .bind(dates::now_db())
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recount_member(pool, follower).await;
     recount_member(pool, followed).await;
     Ok(true)
 }
 
 pub async fn unfollow(pool: &Db, follower: &str, followed: &str) -> Result<()> {
-    sqlx::query("DELETE FROM community_relations WHERE kind = 'follow' AND from_id = ? AND to_id = ?").bind(follower).bind(followed).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_relations WHERE kind = 'follow' AND from_id = ? AND to_id = ?")
+        .bind(follower)
+        .bind(followed)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recount_member(pool, follower).await;
     recount_member(pool, followed).await;
     Ok(())
 }
 
 pub async fn is_following(pool: &Db, follower: &str, followed: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_relations WHERE kind = 'follow' AND from_id = ? AND to_id = ?").bind(follower).bind(followed).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM community_relations WHERE kind = 'follow' AND from_id = ? AND to_id = ?",
+    )
+    .bind(follower)
+    .bind(followed)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0
 }
 
 pub async fn following_ids(pool: &Db, member: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT to_id FROM community_relations WHERE kind = 'follow' AND from_id = ?").bind(member).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT to_id FROM community_relations WHERE kind = 'follow' AND from_id = ?")
+        .bind(member)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn follower_ids(pool: &Db, member: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT from_id FROM community_relations WHERE kind = 'follow' AND to_id = ? ORDER BY created_at DESC").bind(member).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar(
+        "SELECT from_id FROM community_relations WHERE kind = 'follow' AND to_id = ? ORDER BY created_at DESC",
+    )
+    .bind(member)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Blocking also ends any follow, both ways.
@@ -289,20 +359,44 @@ pub async fn block(pool: &Db, blocker: &str, blocked: &str) -> Result<()> {
     if blocker == blocked {
         return Ok(());
     }
-    sqlx::query("DELETE FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?").bind(blocker).bind(blocked).execute(pool).await.map_err(dberr)?;
-    sqlx::query("INSERT INTO community_relations (kind, from_id, to_id, created_at) VALUES ('block',?,?,?)").bind(blocker).bind(blocked).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?")
+        .bind(blocker)
+        .bind(blocked)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("INSERT INTO community_relations (kind, from_id, to_id, created_at) VALUES ('block',?,?,?)")
+        .bind(blocker)
+        .bind(blocked)
+        .bind(dates::now_db())
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     unfollow(pool, blocker, blocked).await?;
     unfollow(pool, blocked, blocker).await?;
     Ok(())
 }
 
 pub async fn unblock(pool: &Db, blocker: &str, blocked: &str) -> Result<()> {
-    sqlx::query("DELETE FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?").bind(blocker).bind(blocked).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?")
+        .bind(blocker)
+        .bind(blocked)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn has_blocked(pool: &Db, blocker: &str, blocked: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?").bind(blocker).bind(blocked).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM community_relations WHERE kind = 'block' AND from_id = ? AND to_id = ?",
+    )
+    .bind(blocker)
+    .bind(blocked)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0
 }
 
 /// Either has blocked the other.
@@ -312,7 +406,14 @@ pub async fn blocked_between(pool: &Db, a: &str, b: &str) -> bool {
 
 /// Everyone `member` should not see: whom they blocked and who blocked them.
 pub async fn hidden_from(pool: &Db, member: &str) -> Vec<String> {
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT from_id, to_id FROM community_relations WHERE kind = 'block' AND (from_id = ? OR to_id = ?)").bind(member).bind(member).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT from_id, to_id FROM community_relations WHERE kind = 'block' AND (from_id = ? OR to_id = ?)",
+    )
+    .bind(member)
+    .bind(member)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     rows.into_iter().map(|(a, b)| if a == member { b } else { a }).collect()
 }
 
@@ -343,11 +444,21 @@ pub struct Group {
 const GROUP_COLS: &str = "id, slug, name, COALESCE(description, '') AS description, avatar, cover, tint, privacy, status, created_by, member_count, post_count, featured, last_active_at, created_at";
 
 pub async fn find_group(pool: &Db, id: &str) -> Option<Group> {
-    sqlx::query_as::<_, Group>(&format!("SELECT {GROUP_COLS} FROM community_groups WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Group>(&format!("SELECT {GROUP_COLS} FROM community_groups WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn group_by_slug(pool: &Db, slug: &str) -> Option<Group> {
-    sqlx::query_as::<_, Group>(&format!("SELECT {GROUP_COLS} FROM community_groups WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Group>(&format!("SELECT {GROUP_COLS} FROM community_groups WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Groups, most active first. `listed_only` drops hidden and archived ones;
@@ -369,7 +480,9 @@ pub async fn groups(pool: &Db, search: Option<&str>, listed_only: bool, member: 
         binds.push(m.into());
     }
     let filter = if wh.is_empty() { String::new() } else { format!(" WHERE {}", wh.join(" AND ")) };
-    let sql = format!("SELECT {GROUP_COLS} FROM community_groups{filter} ORDER BY featured DESC, member_count DESC, name LIMIT 500");
+    let sql = format!(
+        "SELECT {GROUP_COLS} FROM community_groups{filter} ORDER BY featured DESC, member_count DESC, name LIMIT 500"
+    );
     let mut q = sqlx::query_as::<_, Group>(&sql);
     for b in &binds {
         q = q.bind(b.clone());
@@ -378,10 +491,21 @@ pub async fn groups(pool: &Db, search: Option<&str>, listed_only: bool, member: 
 }
 
 async fn unique_group_slug(pool: &Db, wanted: &str, except: &str) -> String {
-    let base = if wanted.is_empty() { "group".to_string() } else if vuuut_core::community::RESERVED_SLUGS.contains(&wanted) { format!("{wanted}-group") } else { wanted.to_string() };
+    let base = if wanted.is_empty() {
+        "group".to_string()
+    } else if vuuut_core::community::RESERVED_SLUGS.contains(&wanted) {
+        format!("{wanted}-group")
+    } else {
+        wanted.to_string()
+    };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM community_groups WHERE slug = ? AND id <> ?").bind(&candidate).bind(except).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM community_groups WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -413,17 +537,37 @@ pub async fn save_group(pool: &Db, id: Option<&str>, g: &GroupInput, creator: Op
 }
 
 pub async fn set_group_flags(pool: &Db, id: &str, status: &str, featured: bool) -> Result<()> {
-    sqlx::query("UPDATE community_groups SET status = ?, featured = ?, updated_at = ? WHERE id = ?").bind(status).bind(i64::from(featured)).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_groups SET status = ?, featured = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(i64::from(featured))
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn delete_group(pool: &Db, id: &str) -> Result<()> {
-    let posts: Vec<String> = sqlx::query_scalar("SELECT id FROM community_posts WHERE group_id = ? AND parent_id IS NULL").bind(id).fetch_all(pool).await.map_err(dberr)?;
+    let posts: Vec<String> =
+        sqlx::query_scalar("SELECT id FROM community_posts WHERE group_id = ? AND parent_id IS NULL")
+            .bind(id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     for p in &posts {
         delete_post(pool, p).await?;
     }
-    sqlx::query("DELETE FROM community_group_members WHERE group_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM network_notifications WHERE app = 'community' AND group_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_group_members WHERE group_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM network_notifications WHERE app = 'community' AND group_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM community_groups WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     recount_all(pool).await;
     Ok(())
@@ -453,20 +597,47 @@ pub async fn membership(pool: &Db, group_id: &str, member_id: &str) -> Option<Me
 }
 
 pub async fn join_group(pool: &Db, group_id: &str, member_id: &str, role: &str, status: &str) -> Result<()> {
-    sqlx::query("DELETE FROM community_group_members WHERE group_id = ? AND member_id = ?").bind(group_id).bind(member_id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("INSERT INTO community_group_members (group_id, member_id, role, status, created_at) VALUES (?,?,?,?,?)").bind(group_id).bind(member_id).bind(role).bind(status).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_group_members WHERE group_id = ? AND member_id = ?")
+        .bind(group_id)
+        .bind(member_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query(
+        "INSERT INTO community_group_members (group_id, member_id, role, status, created_at) VALUES (?,?,?,?,?)",
+    )
+    .bind(group_id)
+    .bind(member_id)
+    .bind(role)
+    .bind(status)
+    .bind(dates::now_db())
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     recount_group(pool, group_id).await;
     Ok(())
 }
 
 pub async fn set_membership(pool: &Db, group_id: &str, member_id: &str, role: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE community_group_members SET role = ?, status = ? WHERE group_id = ? AND member_id = ?").bind(role).bind(status).bind(group_id).bind(member_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_group_members SET role = ?, status = ? WHERE group_id = ? AND member_id = ?")
+        .bind(role)
+        .bind(status)
+        .bind(group_id)
+        .bind(member_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recount_group(pool, group_id).await;
     Ok(())
 }
 
 pub async fn leave_group(pool: &Db, group_id: &str, member_id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM community_group_members WHERE group_id = ? AND member_id = ?").bind(group_id).bind(member_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM community_group_members WHERE group_id = ? AND member_id = ?")
+        .bind(group_id)
+        .bind(member_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recount_group(pool, group_id).await;
     Ok(())
 }
@@ -484,12 +655,19 @@ pub async fn group_members(pool: &Db, group_id: &str, status: Option<&str>) -> V
 
 /// The groups a member is an active member of.
 pub async fn member_group_ids(pool: &Db, member_id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT group_id FROM community_group_members WHERE member_id = ? AND status = 'active'").bind(member_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT group_id FROM community_group_members WHERE member_id = ? AND status = 'active'")
+        .bind(member_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// The groups whose posts everyone may read.
 pub async fn public_group_ids(pool: &Db) -> Vec<String> {
-    sqlx::query_scalar("SELECT id FROM community_groups WHERE privacy = 'public'").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT id FROM community_groups WHERE privacy = 'public'")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -543,7 +721,11 @@ pub async fn create_post(pool: &Db, n: &NewPost<'_>) -> Result<Post> {
         recount_comments(pool, p).await;
     }
     if let Some(g) = n.group_id {
-        let _ = sqlx::query("UPDATE community_groups SET last_active_at = ? WHERE id = ?").bind(&now).bind(g).execute(pool).await;
+        let _ = sqlx::query("UPDATE community_groups SET last_active_at = ? WHERE id = ?")
+            .bind(&now)
+            .bind(g)
+            .execute(pool)
+            .await;
         recount_group(pool, g).await;
     }
     recount_member(pool, n.member_id).await;
@@ -552,7 +734,12 @@ pub async fn create_post(pool: &Db, n: &NewPost<'_>) -> Result<Post> {
 }
 
 pub async fn find_post(pool: &Db, id: &str) -> Option<Post> {
-    sqlx::query_as::<_, Post>(&format!("SELECT {POST_COLS} FROM community_posts WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Post>(&format!("SELECT {POST_COLS} FROM community_posts WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 async fn recount_comments(pool: &Db, post_id: &str) {
@@ -562,12 +749,25 @@ async fn recount_comments(pool: &Db, post_id: &str) {
 
 pub async fn edit_post(pool: &Db, id: &str, body: &str) -> Result<()> {
     let now = dates::now_db();
-    sqlx::query("UPDATE community_posts SET body = ?, edited_at = ?, updated_at = ? WHERE id = ?").bind(body).bind(&now).bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_posts SET body = ?, edited_at = ?, updated_at = ? WHERE id = ?")
+        .bind(body)
+        .bind(&now)
+        .bind(&now)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_post_status(pool: &Db, id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE community_posts SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_posts SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     if let Some(p) = find_post(pool, id).await {
         if let Some(parent) = &p.parent_id {
             recount_comments(pool, parent).await;
@@ -581,17 +781,34 @@ pub async fn set_post_status(pool: &Db, id: &str, status: &str) -> Result<()> {
 }
 
 pub async fn set_pinned(pool: &Db, id: &str, pinned: bool) -> Result<()> {
-    sqlx::query("UPDATE community_posts SET pinned = ? WHERE id = ?").bind(i64::from(pinned)).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_posts SET pinned = ? WHERE id = ?")
+        .bind(i64::from(pinned))
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// A post with its comments, likes and the notifications about it.
 pub async fn delete_post(pool: &Db, id: &str) -> Result<()> {
     let post = find_post(pool, id).await;
-    let comments: Vec<String> = sqlx::query_scalar("SELECT id FROM community_posts WHERE parent_id = ?").bind(id).fetch_all(pool).await.map_err(dberr)?;
+    let comments: Vec<String> = sqlx::query_scalar("SELECT id FROM community_posts WHERE parent_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     for c in comments.iter().chain(std::iter::once(&id.to_string())) {
-        sqlx::query("DELETE FROM network_likes WHERE app = 'community' AND post_id = ?").bind(c).execute(pool).await.map_err(dberr)?;
-        sqlx::query("DELETE FROM network_notifications WHERE app = 'community' AND post_id = ?").bind(c).execute(pool).await.map_err(dberr)?;
+        sqlx::query("DELETE FROM network_likes WHERE app = 'community' AND post_id = ?")
+            .bind(c)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
+        sqlx::query("DELETE FROM network_notifications WHERE app = 'community' AND post_id = ?")
+            .bind(c)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
         sqlx::query("DELETE FROM community_posts WHERE id = ?").bind(c).execute(pool).await.map_err(dberr)?;
     }
     if let Some(p) = post {
@@ -682,7 +899,8 @@ pub async fn feed(pool: &Db, f: &Feed<'_>) -> Vec<Post> {
         binds.push(b.into());
     }
     let order = if f.pinned_first { "pinned DESC, created_at DESC" } else { "created_at DESC" };
-    let sql = format!("SELECT {POST_COLS} FROM community_posts WHERE {} ORDER BY {order}, id DESC LIMIT ?", wh.join(" AND "));
+    let sql =
+        format!("SELECT {POST_COLS} FROM community_posts WHERE {} ORDER BY {order}, id DESC LIMIT ?", wh.join(" AND "));
     let mut q = sqlx::query_as::<_, Post>(&sql);
     for b in &binds {
         q = q.bind(b.clone());
@@ -715,16 +933,41 @@ pub async fn comments_for(pool: &Db, post_ids: &[String], viewer: Option<&str>) 
 
 /// Posts (any status) a member has made, for the new-member moderation rule.
 pub async fn published_count(pool: &Db, member_id: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_posts WHERE member_id = ? AND status = 'published' AND kind = 'status'").bind(member_id).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM community_posts WHERE member_id = ? AND status = 'published' AND kind = 'status'",
+    )
+    .bind(member_id)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
 }
 
 /// Like or unlike; returns whether it is liked now.
 pub async fn toggle_like(pool: &Db, post_id: &str, member_id: &str) -> Result<bool> {
-    let had = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_likes WHERE app = 'community' AND post_id = ? AND member_id = ?").bind(post_id).bind(member_id).fetch_one(pool).await.unwrap_or(0) > 0;
+    let had = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM network_likes WHERE app = 'community' AND post_id = ? AND member_id = ?",
+    )
+    .bind(post_id)
+    .bind(member_id)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0;
     if had {
-        sqlx::query("DELETE FROM network_likes WHERE app = 'community' AND post_id = ? AND member_id = ?").bind(post_id).bind(member_id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("DELETE FROM network_likes WHERE app = 'community' AND post_id = ? AND member_id = ?")
+            .bind(post_id)
+            .bind(member_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     } else {
-        sqlx::query("INSERT INTO network_likes (app, post_id, member_id, created_at) VALUES ('community',?,?,?)").bind(post_id).bind(member_id).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO network_likes (app, post_id, member_id, created_at) VALUES ('community',?,?,?)")
+            .bind(post_id)
+            .bind(member_id)
+            .bind(dates::now_db())
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     sqlx::query("UPDATE community_posts SET like_count = (SELECT COUNT(*) FROM network_likes l WHERE l.app = 'community' AND l.post_id = ?) WHERE id = ?").bind(post_id).bind(post_id).execute(pool).await.map_err(dberr)?;
     Ok(!had)
@@ -735,7 +978,10 @@ pub async fn liked(pool: &Db, member_id: &str, post_ids: &[String]) -> HashSet<S
     if post_ids.is_empty() {
         return HashSet::new();
     }
-    let sql = format!("SELECT post_id FROM network_likes WHERE app = 'community' AND member_id = ? AND post_id IN ({})", marks(post_ids.len()));
+    let sql = format!(
+        "SELECT post_id FROM network_likes WHERE app = 'community' AND member_id = ? AND post_id IN ({})",
+        marks(post_ids.len())
+    );
     let mut q = sqlx::query_scalar::<_, String>(&sql).bind(member_id);
     for id in post_ids {
         q = q.bind(id);
@@ -745,11 +991,21 @@ pub async fn liked(pool: &Db, member_id: &str, post_ids: &[String]) -> HashSet<S
 
 /// Who commented on a post (for "also commented" notifications).
 pub async fn commenter_ids(pool: &Db, post_id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT DISTINCT member_id FROM community_posts WHERE parent_id = ? AND status = 'published'").bind(post_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT DISTINCT member_id FROM community_posts WHERE parent_id = ? AND status = 'published'")
+        .bind(post_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// Staff list of posts and comments.
-pub async fn admin_posts(pool: &Db, status: Option<&str>, search: Option<&str>, limit: i64, offset: i64) -> (Vec<Post>, i64) {
+pub async fn admin_posts(
+    pool: &Db,
+    status: Option<&str>,
+    search: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> (Vec<Post>, i64) {
     let mut wh: Vec<&str> = Vec::new();
     let mut binds: Vec<String> = Vec::new();
     if let Some(s) = status {
@@ -768,7 +1024,8 @@ pub async fn admin_posts(pool: &Db, status: Option<&str>, search: Option<&str>, 
         c = c.bind(b.clone());
     }
     let total = c.fetch_one(pool).await.unwrap_or(0);
-    let sql = format!("SELECT {POST_COLS} FROM community_posts{filter} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
+    let sql =
+        format!("SELECT {POST_COLS} FROM community_posts{filter} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
     let mut q = sqlx::query_as::<_, Post>(&sql);
     for b in &binds {
         q = q.bind(b.clone());
@@ -779,13 +1036,20 @@ pub async fn admin_posts(pool: &Db, status: Option<&str>, search: Option<&str>, 
 /// The most used hashtags in posts of the last `days` days.
 pub async fn trending_tags(pool: &Db, days: i64, limit: usize) -> Vec<(String, i64)> {
     let since = dates::to_db_string(&(Utc::now() - Duration::days(days)));
-    let bodies: Vec<Text> = sqlx::query_scalar("SELECT COALESCE(body, '') FROM community_posts WHERE status = 'published' AND created_at >= ? LIMIT 2000").bind(since).fetch_all(pool).await.unwrap_or_default();
+    let bodies: Vec<Text> = sqlx::query_scalar(
+        "SELECT COALESCE(body, '') FROM community_posts WHERE status = 'published' AND created_at >= ? LIMIT 2000",
+    )
+    .bind(since)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     let mut counts: HashMap<String, i64> = HashMap::new();
     for b in bodies {
         let mut seen: HashSet<String> = HashSet::new();
         for w in b.0.split_whitespace() {
             if let Some(t) = w.strip_prefix('#') {
-                let tag: String = t.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<String>().to_lowercase();
+                let tag: String =
+                    t.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<String>().to_lowercase();
                 if tag.chars().any(|c| c.is_alphabetic()) && tag.chars().count() <= 40 && seen.insert(tag.clone()) {
                     *counts.entry(tag).or_default() += 1;
                 }
@@ -824,11 +1088,23 @@ pub struct ThreadSummary {
 }
 
 pub async fn is_participant(pool: &Db, thread_id: &str, member_id: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM community_thread_members WHERE thread_id = ? AND member_id = ? AND left_at IS NULL").bind(thread_id).bind(member_id).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM community_thread_members WHERE thread_id = ? AND member_id = ? AND left_at IS NULL",
+    )
+    .bind(thread_id)
+    .bind(member_id)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
+        > 0
 }
 
 pub async fn thread_member_ids(pool: &Db, thread_id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT member_id FROM community_thread_members WHERE thread_id = ?").bind(thread_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT member_id FROM community_thread_members WHERE thread_id = ?")
+        .bind(thread_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// The 1:1 conversation between two people, if they have one.
@@ -844,9 +1120,25 @@ pub async fn direct_thread(pool: &Db, a: &str, b: &str) -> Option<String> {
 pub async fn start_thread(pool: &Db, from: &str, to: &[String], subject: &str, body: &str) -> Result<String> {
     let id = ids::new_id();
     let now = dates::now_db();
-    sqlx::query("INSERT INTO community_threads (id, subject, created_by, last_message_at, created_at) VALUES (?,?,?,?,?)").bind(&id).bind(subject).bind(from).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+    sqlx::query(
+        "INSERT INTO community_threads (id, subject, created_by, last_message_at, created_at) VALUES (?,?,?,?,?)",
+    )
+    .bind(&id)
+    .bind(subject)
+    .bind(from)
+    .bind(&now)
+    .bind(&now)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     for m in std::iter::once(&from.to_string()).chain(to.iter()) {
-        sqlx::query("INSERT INTO community_thread_members (thread_id, member_id, last_read_at) VALUES (?,?,?)").bind(&id).bind(m).bind(if m == from { Some(now.clone()) } else { None }).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO community_thread_members (thread_id, member_id, last_read_at) VALUES (?,?,?)")
+            .bind(&id)
+            .bind(m)
+            .bind(if m == from { Some(now.clone()) } else { None })
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     add_message(pool, &id, from, body).await?;
     Ok(id)
@@ -855,11 +1147,34 @@ pub async fn start_thread(pool: &Db, from: &str, to: &[String], subject: &str, b
 pub async fn add_message(pool: &Db, thread_id: &str, from: &str, body: &str) -> Result<()> {
     // One second later than the last message, at least, so order is stable.
     let now = dates::now_db();
-    sqlx::query("INSERT INTO community_messages (id, thread_id, member_id, body, created_at) VALUES (?,?,?,?,?)").bind(ids::new_id()).bind(thread_id).bind(from).bind(body).bind(&now).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE community_threads SET last_message_at = ? WHERE id = ?").bind(&now).bind(thread_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("INSERT INTO community_messages (id, thread_id, member_id, body, created_at) VALUES (?,?,?,?,?)")
+        .bind(ids::new_id())
+        .bind(thread_id)
+        .bind(from)
+        .bind(body)
+        .bind(&now)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE community_threads SET last_message_at = ? WHERE id = ?")
+        .bind(&now)
+        .bind(thread_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     // Whoever had left comes back when someone writes again.
-    sqlx::query("UPDATE community_thread_members SET left_at = NULL WHERE thread_id = ?").bind(thread_id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE community_thread_members SET last_read_at = ? WHERE thread_id = ? AND member_id = ?").bind(&now).bind(thread_id).bind(from).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_thread_members SET left_at = NULL WHERE thread_id = ?")
+        .bind(thread_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("UPDATE community_thread_members SET last_read_at = ? WHERE thread_id = ? AND member_id = ?")
+        .bind(&now)
+        .bind(thread_id)
+        .bind(from)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -869,16 +1184,32 @@ pub async fn messages(pool: &Db, thread_id: &str) -> Vec<Message> {
 }
 
 pub async fn thread_subject(pool: &Db, thread_id: &str) -> Option<String> {
-    sqlx::query_scalar("SELECT subject FROM community_threads WHERE id = ?").bind(thread_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_scalar("SELECT subject FROM community_threads WHERE id = ?")
+        .bind(thread_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn mark_read(pool: &Db, thread_id: &str, member_id: &str) {
-    let _ = sqlx::query("UPDATE community_thread_members SET last_read_at = ? WHERE thread_id = ? AND member_id = ?").bind(dates::now_db()).bind(thread_id).bind(member_id).execute(pool).await;
+    let _ = sqlx::query("UPDATE community_thread_members SET last_read_at = ? WHERE thread_id = ? AND member_id = ?")
+        .bind(dates::now_db())
+        .bind(thread_id)
+        .bind(member_id)
+        .execute(pool)
+        .await;
     let _ = sqlx::query("UPDATE network_notifications SET read_at = ? WHERE app = 'community' AND member_id = ? AND thread_id = ? AND read_at IS NULL").bind(dates::now_db()).bind(member_id).bind(thread_id).execute(pool).await;
 }
 
 pub async fn leave_thread(pool: &Db, thread_id: &str, member_id: &str) -> Result<()> {
-    sqlx::query("UPDATE community_thread_members SET left_at = ? WHERE thread_id = ? AND member_id = ?").bind(dates::now_db()).bind(thread_id).bind(member_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_thread_members SET left_at = ? WHERE thread_id = ? AND member_id = ?")
+        .bind(dates::now_db())
+        .bind(thread_id)
+        .bind(member_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -894,7 +1225,15 @@ pub async fn threads(pool: &Db, member_id: &str) -> Vec<ThreadSummary> {
         let last: Option<(String, Text)> = sqlx::query_as("SELECT member_id, COALESCE(body, '') FROM community_messages WHERE thread_id = ? ORDER BY created_at DESC, id DESC LIMIT 1").bind(&id).fetch_optional(pool).await.ok().flatten();
         let others: Vec<String> = thread_member_ids(pool, &id).await.into_iter().filter(|m| m != member_id).collect();
         let (last_from, last_body) = last.map(|(m, b)| (m, b.0)).unwrap_or_default();
-        out.push(ThreadSummary { unread: last_from != member_id && read.as_deref().is_none_or(|r| r < last_at.as_str()), id, subject, others, last_body, last_from, last_at });
+        out.push(ThreadSummary {
+            unread: last_from != member_id && read.as_deref().is_none_or(|r| r < last_at.as_str()),
+            id,
+            subject,
+            others,
+            last_body,
+            last_from,
+            last_at,
+        });
     }
     out
 }
@@ -928,7 +1267,15 @@ pub struct Notification {
 /// Tell `member` that `actor` did `kind`. Nothing for oneself, nor between
 /// people who have blocked each other, and an identical unread notice is
 /// not repeated (a like, unliked and liked again).
-pub async fn notify(pool: &Db, member: &str, actor: Option<&str>, kind: &str, post: Option<&str>, group: Option<&str>, thread: Option<&str>) {
+pub async fn notify(
+    pool: &Db,
+    member: &str,
+    actor: Option<&str>,
+    kind: &str,
+    post: Option<&str>,
+    group: Option<&str>,
+    thread: Option<&str>,
+) {
     if actor == Some(member) {
         return;
     }
@@ -1006,12 +1353,24 @@ pub async fn member_id_by_email(pool: &Db, email: &str) -> Option<String> {
 /// Backdate a post (sample content).
 pub async fn set_post_time(pool: &Db, id: &str, at: DateTime<Utc>) -> Result<()> {
     let t = dates::to_db_string(&at);
-    sqlx::query("UPDATE community_posts SET created_at = ?, updated_at = ? WHERE id = ?").bind(&t).bind(&t).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE community_posts SET created_at = ?, updated_at = ? WHERE id = ?")
+        .bind(&t)
+        .bind(&t)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_report_status(pool: &Db, id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE network_reports SET status = ?, resolved_at = ? WHERE app = 'community' AND id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE network_reports SET status = ?, resolved_at = ? WHERE app = 'community' AND id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -1044,13 +1403,28 @@ pub async fn stats(pool: &Db) -> Stats {
     let d30 = dates::to_db_string(&(Utc::now() - Duration::days(30)));
     let d7 = dates::to_db_string(&(Utc::now() - Duration::days(7)));
     let one = |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0) };
-    let since = |sql: &'static str, at: String| async move { sqlx::query_scalar::<_, i64>(sql).bind(at).fetch_one(pool).await.unwrap_or(0) };
+    let since = |sql: &'static str, at: String| async move {
+        sqlx::query_scalar::<_, i64>(sql).bind(at).fetch_one(pool).await.unwrap_or(0)
+    };
     Stats {
         members: one("SELECT COUNT(*) FROM network_profiles WHERE app = 'community'").await,
-        new_members_30d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND created_at >= ?", d30.clone()).await,
-        active_7d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND last_active_at >= ?", d7).await,
-        posts_30d: since("SELECT COUNT(*) FROM community_posts WHERE parent_id IS NULL AND kind = 'status' AND created_at >= ?", d30.clone()).await,
-        comments_30d: since("SELECT COUNT(*) FROM community_posts WHERE parent_id IS NOT NULL AND created_at >= ?", d30.clone()).await,
+        new_members_30d: since(
+            "SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND created_at >= ?",
+            d30.clone(),
+        )
+        .await,
+        active_7d: since("SELECT COUNT(*) FROM network_profiles WHERE app = 'community' AND last_active_at >= ?", d7)
+            .await,
+        posts_30d: since(
+            "SELECT COUNT(*) FROM community_posts WHERE parent_id IS NULL AND kind = 'status' AND created_at >= ?",
+            d30.clone(),
+        )
+        .await,
+        comments_30d: since(
+            "SELECT COUNT(*) FROM community_posts WHERE parent_id IS NOT NULL AND created_at >= ?",
+            d30.clone(),
+        )
+        .await,
         groups: one("SELECT COUNT(*) FROM community_groups").await,
         messages_30d: since("SELECT COUNT(*) FROM community_messages WHERE created_at >= ?", d30).await,
         pending: one("SELECT COUNT(*) FROM community_posts WHERE status = 'pending'").await,
@@ -1074,7 +1448,11 @@ fn public_link(s: &vuuut_core::community::Settings, internal: &str) -> String {
 }
 
 fn opt(v: &str) -> serde_json::Value {
-    if v.is_empty() { serde_json::Value::Null } else { serde_json::json!(v) }
+    if v.is_empty() {
+        serde_json::Value::Null
+    } else {
+        serde_json::json!(v)
+    }
 }
 
 /// The colour a member without a picture gets, the same everywhere.
@@ -1109,10 +1487,20 @@ pub fn group_json(s: &vuuut_core::community::Settings, g: &Group) -> serde_json:
 /// A post as a theme sees it. `body_html` is the post's own text, escaped
 /// and turned into paragraphs, links and #tags by `render_body`; mentions of
 /// members stay plain text here.
-pub fn post_json(s: &vuuut_core::community::Settings, p: &Post, author: Option<&Profile>, group: Option<&Group>) -> serde_json::Value {
+pub fn post_json(
+    s: &vuuut_core::community::Settings,
+    p: &Post,
+    author: Option<&Profile>,
+    group: Option<&Group>,
+) -> serde_json::Value {
     let now = Utc::now();
     let base = public_link(s, "/community/");
-    let body_html = vuuut_core::community::render_body(&p.body, |_| false, |h| public_link(s, &format!("/community/members/{h}/")), |t| format!("{base}?tag={}", vuuut_core::social_media::encode(t)));
+    let body_html = vuuut_core::community::render_body(
+        &p.body,
+        |_| false,
+        |h| public_link(s, &format!("/community/members/{h}/")),
+        |t| format!("{base}?tag={}", vuuut_core::social_media::encode(t)),
+    );
     let excerpt: String = p.body.chars().take(220).collect();
     serde_json::json!({
         "id": p.id, "url": public_link(s, &format!("/community/p/{}/", p.id)),

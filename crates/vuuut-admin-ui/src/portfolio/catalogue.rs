@@ -12,7 +12,11 @@ const CLIENTS: &str = "/vuuut/portfolio/clients/";
 // services
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn services_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn services_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -44,7 +48,11 @@ pub(crate) async fn services_page(State(state): State<AppState>, headers: Header
     .into_response()
 }
 
-pub(crate) async fn service_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn service_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -52,21 +60,36 @@ pub(crate) async fn service_new(State(state): State<AppState>, headers: HeaderMa
     service_editor(&state, &actor, None, &q)
 }
 
-pub(crate) async fn service_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn service_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(v) = repo::find_service(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That service could not be found.") };
+    let Some(v) = repo::find_service(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That service could not be found.");
+    };
     service_editor(&state, &actor, Some(v), &q)
 }
 
 fn service_editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &HashMap<String, String>) -> Response {
     let s = portfolio_settings(state);
     let get = |f: fn(&repo::Service) -> &str| v.as_ref().map(f).unwrap_or("").to_string();
-    let action = match &v { Some(x) => format!("{SERVICES}{}/", esc(&x.id)), None => format!("{SERVICES}new/") };
-    let icons: Vec<(String, String)> = rules::SERVICE_ICONS.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect();
-    let price = v.as_ref().filter(|x| x.price_from > 0).map(|x| format!("{}.{:02}", x.price_from / 100, x.price_from % 100)).unwrap_or_default();
+    let action = match &v {
+        Some(x) => format!("{SERVICES}{}/", esc(&x.id)),
+        None => format!("{SERVICES}new/"),
+    };
+    let icons: Vec<(String, String)> =
+        rules::SERVICE_ICONS.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect();
+    let price = v
+        .as_ref()
+        .filter(|x| x.price_from > 0)
+        .map(|x| format!("{}.{:02}", x.price_from / 100, x.price_from % 100))
+        .unwrap_or_default();
     let heading = v.as_ref().map(|x| x.name.clone()).unwrap_or_else(|| "New service".into());
     let body = format!(
         r#"<style>html {{ font-size: 62.5%; }}</style>
@@ -95,14 +118,19 @@ fn service_editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: 
         look = card("Look", "image", "pink", &format!("{}{}", select("icon", "Icon", &icons, v.as_ref().map(|x| x.icon.as_str()).unwrap_or("spark")), media_box(&get(|x| &x.image), "Picture")), "pf-look"),
         delbtn = if v.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pf-delete">{} Delete</button></div></section>"#, svg("delete")) } else { String::new() },
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 fn read_service(pairs: &[(String, String)]) -> Result<rules::ServiceInput, String> {
     rules::ServiceInput::from_form(pairs)
 }
 
-pub(crate) async fn service_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn service_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -116,7 +144,12 @@ pub(crate) async fn service_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn service_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn service_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -134,7 +167,11 @@ pub(crate) async fn service_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn service_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn service_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -148,14 +185,19 @@ pub(crate) async fn service_delete(State(state): State<AppState>, headers: Heade
 // disciplines
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn disciplines_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn disciplines_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let cats = repo::categories(&state.db).await;
     let counts = repo::category_counts(&state.db).await;
-    let tints: Vec<(String, String)> = rules::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
+    let tints: Vec<(String, String)> =
+        rules::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
     let rows: String = cats.iter().map(|c| format!(
         r#"<details class="dr-cat"><summary><span class="ic tint-{tint}">{ic}</span><b>{name}</b><span class="muted">{n}</span>{chev}</summary>
 <form method="post" action="{DISCIPLINES}{id}/" class="dr-cat-form"><div class="ec-grid2">{nf}{tints}</div>{df}<div class="ec-grid2">{order}{slug}</div>
@@ -207,30 +249,63 @@ async fn save_discipline(state: &AppState, id: Option<&str>, f: &DisciplineForm)
         return flash_to(DISCIPLINES, "error", "A discipline needs a name.");
     }
     let tint = if rules::TINTS.contains(&f.tint.as_str()) { f.tint.as_str() } else { "slate" };
-    let order = f.sort_order.trim().parse::<i64>().ok().map(|n| n.clamp(0, 999)).unwrap_or_else(|| if id.is_none() { 0 } else { 0 });
-    let order = if id.is_none() && f.sort_order.trim().is_empty() { repo::categories(&state.db).await.len() as i64 } else { order };
+    let order = f.sort_order.trim().parse::<i64>().ok().map(|n| n.clamp(0, 999)).unwrap_or_else(|| {
+        if id.is_none() {
+            0
+        } else {
+            0
+        }
+    });
+    let order = if id.is_none() && f.sort_order.trim().is_empty() {
+        repo::categories(&state.db).await.len() as i64
+    } else {
+        order
+    };
     let slug = vuuut_core::directory::slugify(if f.slug.trim().is_empty() { &name } else { &f.slug });
-    match repo::save_category(&state.db, id, &name, &slug, &vuuut_core::directory::clean(&f.description, 300), tint, order).await {
+    match repo::save_category(
+        &state.db,
+        id,
+        &name,
+        &slug,
+        &vuuut_core::directory::clean(&f.description, 300),
+        tint,
+        order,
+    )
+    .await
+    {
         Ok(_) => flash_to(DISCIPLINES, "ok", &format!("{name} saved.")),
         Err(_) => flash_to(DISCIPLINES, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn discipline_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<DisciplineForm>) -> Response {
+pub(crate) async fn discipline_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<DisciplineForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     save_discipline(&state, None, &f).await
 }
 
-pub(crate) async fn discipline_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<DisciplineForm>) -> Response {
+pub(crate) async fn discipline_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<DisciplineForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     save_discipline(&state, Some(&id), &f).await
 }
 
-pub(crate) async fn discipline_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn discipline_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -250,13 +325,29 @@ fn client_fields(c: Option<&repo::Client>) -> String {
         n = field("name", "Client", c.map(|x| x.name.as_str()).unwrap_or(""), "text", r#" required maxlength="120""#),
         i = field("industry", "Industry", c.map(|x| x.industry.as_str()).unwrap_or(""), "text", r#" maxlength="80""#),
         u = field("url", "Website", c.map(|x| x.url.as_str()).unwrap_or(""), "url", r#" maxlength="500""#),
-        l = field("logo", "Logo address (SVG or PNG on a transparent background works best)", c.map(|x| x.logo.as_str()).unwrap_or(""), "text", r#" maxlength="500" placeholder="/content/images/… or https://…""#),
-        o = field("sort_order", "Order", &c.map(|x| x.sort_order).unwrap_or(0).to_string(), "number", r#" min="0" max="9999""#),
+        l = field(
+            "logo",
+            "Logo address (SVG or PNG on a transparent background works best)",
+            c.map(|x| x.logo.as_str()).unwrap_or(""),
+            "text",
+            r#" maxlength="500" placeholder="/content/images/… or https://…""#
+        ),
+        o = field(
+            "sort_order",
+            "Order",
+            &c.map(|x| x.sort_order).unwrap_or(0).to_string(),
+            "number",
+            r#" min="0" max="9999""#
+        ),
         f = if c.is_none_or(|x| x.featured != 0) { " checked" } else { "" },
     )
 }
 
-pub(crate) async fn clients_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn clients_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -297,7 +388,11 @@ pub(crate) async fn clients_page(State(state): State<AppState>, headers: HeaderM
     .into_response()
 }
 
-pub(crate) async fn client_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn client_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -311,7 +406,12 @@ pub(crate) async fn client_create(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn client_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn client_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -325,7 +425,11 @@ pub(crate) async fn client_save(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn client_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn client_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

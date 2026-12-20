@@ -112,12 +112,10 @@ pub async fn find(pool: &Db, id: &str) -> Result<Option<Popup>> {
 /// schedule — those are `vuuut_core::popups`' decisions, and keeping them out
 /// of SQL is what lets them be unit-tested without a database.
 pub async fn live(pool: &Db) -> Result<Vec<Popup>> {
-    sqlx::query_as::<_, Popup>(&format!(
-        "SELECT {COLS} FROM popups WHERE status = 'live' ORDER BY updated_at DESC"
-    ))
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)
+    sqlx::query_as::<_, Popup>(&format!("SELECT {COLS} FROM popups WHERE status = 'live' ORDER BY updated_at DESC"))
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)
 }
 
 /// What kind of page a path is: `post`, `page`, `tag`, `author`, `home` or
@@ -156,12 +154,10 @@ pub async fn kind_of_path(pool: &Db, path: &str) -> &'static str {
     if slug.is_empty() {
         return "other";
     }
-    match sqlx::query_scalar::<_, String>(
-        "SELECT type FROM posts WHERE slug = ? AND status = 'published' LIMIT 1",
-    )
-    .bind(slug)
-    .fetch_optional(pool)
-    .await
+    match sqlx::query_scalar::<_, String>("SELECT type FROM posts WHERE slug = ? AND status = 'published' LIMIT 1")
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
     {
         Ok(Some(kind)) if kind == "page" => "page",
         Ok(Some(_)) => "post",
@@ -172,10 +168,7 @@ pub async fn kind_of_path(pool: &Db, path: &str) -> &'static str {
 /// Whether anything at all is live, for deciding whether a page needs the
 /// visitor script. One cheap count on an indexed column, on every page view.
 pub async fn any_live(pool: &Db) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM popups WHERE status = 'live'")
-        .fetch_one(pool)
-        .await
-        .unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM popups WHERE status = 'live'").fetch_one(pool).await.unwrap_or(0)
         > 0
 }
 
@@ -282,16 +275,8 @@ pub async fn set_status(pool: &Db, id: &str, status: &str) -> Result<()> {
 /// at is how a database grows rows nobody can explain. Export before
 /// deleting — the admin screen says so.
 pub async fn destroy(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM popup_leads WHERE popup_id = ?")
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
-    sqlx::query("DELETE FROM popups WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM popup_leads WHERE popup_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM popups WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
@@ -301,10 +286,7 @@ pub async fn destroy(pool: &Db, id: &str) -> Result<()> {
 /// error path, because a lost increment costs a decimal place on a rate and
 /// nothing else reads it. Making this exact would mean a row per page view.
 pub async fn record_impression(pool: &Db, id: &str) {
-    let _ = sqlx::query("UPDATE popups SET impressions = impressions + 1 WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await;
+    let _ = sqlx::query("UPDATE popups SET impressions = impressions + 1 WHERE id = ?").bind(id).execute(pool).await;
 }
 
 /// Whether this address already came through this popup.

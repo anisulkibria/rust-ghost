@@ -1,7 +1,7 @@
 //! redirects.yaml — site-level 301/302 redirect rules.
-use vuuut_core::{VuuutError, Result};
 use regex::Regex;
 use std::collections::HashMap;
+use vuuut_core::{Result, VuuutError};
 
 #[derive(Debug, Clone)]
 pub struct RedirectRule {
@@ -155,11 +155,7 @@ impl Redirects {
                 // merge query params
                 if let Some(q) = query {
                     if !q.is_empty() {
-                        target = if target.contains('?') {
-                            format!("{target}&{q}")
-                        } else {
-                            format!("{target}?{q}")
-                        };
+                        target = if target.contains('?') { format!("{target}&{q}") } else { format!("{target}?{q}") };
                     }
                 }
                 return Some((i, target, rule.permanent));
@@ -226,10 +222,7 @@ pub async fn load_from(path: &std::path::Path) -> Result<Redirects> {
 pub fn rules_map(r: &Redirects) -> HashMap<String, serde_json::Value> {
     let mut out = HashMap::new();
     for rule in &r.rules {
-        out.insert(
-            rule.from_raw.clone(),
-            serde_json::json!({ "to": rule.to, "permanent": rule.permanent }),
-        );
+        out.insert(rule.from_raw.clone(), serde_json::json!({ "to": rule.to, "permanent": rule.permanent }));
     }
     out
 }
@@ -276,7 +269,10 @@ mod tests {
 
     #[test]
     fn list_form_keeps_its_order() {
-        let r = parse_redirects_yaml("- from: /a/\n  to: /b/\n  permanent: false\n- from: /c/\n  to: /d/\n  permanent: true\n").unwrap();
+        let r = parse_redirects_yaml(
+            "- from: /a/\n  to: /b/\n  permanent: false\n- from: /c/\n  to: /d/\n  permanent: true\n",
+        )
+        .unwrap();
         assert_eq!(r.rules.len(), 2);
         assert!(!r.rules[0].permanent);
         assert!(r.rules[1].permanent);

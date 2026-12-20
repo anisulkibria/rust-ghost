@@ -15,10 +15,7 @@ pub(crate) async fn zapier_page(
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
-    let key = repos::integrations::admin_key_for_slug(&state.db, "zapier")
-        .await
-        .ok()
-        .flatten();
+    let key = repos::integrations::admin_key_for_slug(&state.db, "zapier").await.ok().flatten();
     let key_block = match &key {
         Some(k) => format!(
             r#"<div class="row" style="align-items:flex-start;flex-wrap:wrap"><span class="ic tint-amber">{ic}</span>
@@ -84,7 +81,9 @@ pub(crate) async fn slack_page(
         .unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
     let configured = !url.trim().is_empty();
     let test = match configured {
-        true => r#"<form method="post" action="/vuuut/integrations/slack/test/" style="margin-top:14px"><button class="btn tonal" type="submit">Send test notification</button></form>"#,
+        true => {
+            r#"<form method="post" action="/vuuut/integrations/slack/test/" style="margin-top:14px"><button class="btn tonal" type="submit">Send test notification</button></form>"#
+        }
         false => "",
     };
 
@@ -328,15 +327,29 @@ pub(crate) async fn builtin_app_save(
     };
     if form.get(app).is_some_and(|value| value == "1") {
         let nonempty = |key: &str| form.get(key).is_some_and(|value| !value.trim().is_empty());
-        let valid_url = |key: &str| form.get(key).and_then(|value| reqwest::Url::parse(value.trim()).ok())
-            .is_some_and(|url| matches!(url.scheme(), "http" | "https") && url.host_str().is_some());
+        let valid_url = |key: &str| {
+            form.get(key)
+                .and_then(|value| reqwest::Url::parse(value.trim()).ok())
+                .is_some_and(|url| matches!(url.scheme(), "http" | "https") && url.host_str().is_some())
+        };
         let message = match app {
-            "firstpromoter" if !nonempty("firstpromoter_id") => Some("Enter your FirstPromoter account ID before enabling the integration."),
-            "pintura" if !valid_url("pintura_js_url") || !valid_url("pintura_css_url") => Some("Enter valid HTTP or HTTPS URLs for both Pintura assets before enabling the integration."),
-            "transistor" if !valid_url("transistor_portal_url_template") || !form.get("transistor_portal_url_template").is_some_and(|value| value.contains("{uuid}")) => Some("Enter a valid private feed URL containing {uuid} before enabling Transistor."),
+            "firstpromoter" if !nonempty("firstpromoter_id") => {
+                Some("Enter your FirstPromoter account ID before enabling the integration.")
+            }
+            "pintura" if !valid_url("pintura_js_url") || !valid_url("pintura_css_url") => {
+                Some("Enter valid HTTP or HTTPS URLs for both Pintura assets before enabling the integration.")
+            }
+            "transistor"
+                if !valid_url("transistor_portal_url_template")
+                    || !form.get("transistor_portal_url_template").is_some_and(|value| value.contains("{uuid}")) =>
+            {
+                Some("Enter a valid private feed URL containing {uuid} before enabling Transistor.")
+            }
             _ => None,
         };
-        if let Some(message) = message { return integrations_flash(&format!("{app}/"), "error", message); }
+        if let Some(message) = message {
+            return integrations_flash(&format!("{app}/"), "error", message);
+        }
     }
     let mut ok = state
         .settings
@@ -354,15 +367,27 @@ pub(crate) async fn builtin_app_save(
     }
 }
 
-pub(crate) async fn firstpromoter_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn firstpromoter_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     builtin_app_save(&state, &headers, "firstpromoter", &form).await
 }
 
-pub(crate) async fn pintura_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn pintura_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     builtin_app_save(&state, &headers, "pintura", &form).await
 }
 
-pub(crate) async fn transistor_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn transistor_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     builtin_app_save(&state, &headers, "transistor", &form).await
 }
 
@@ -420,11 +445,7 @@ pub(crate) async fn unsplash_save(
         return integrations_flash("unsplash/", "error", &e.message());
     }
     let key = form.unsplash_access_key.trim().to_string();
-    if let Err(e) = state
-        .settings
-        .set(&state.db, "unsplash_access_key", &serde_json::json!(key))
-        .await
-    {
+    if let Err(e) = state.settings.set(&state.db, "unsplash_access_key", &serde_json::json!(key)).await {
         return integrations_flash("unsplash/", "error", &e.message());
     }
     integrations_flash("unsplash/", "ok", "Unsplash settings saved.")

@@ -34,20 +34,84 @@ fn integrations(state: &AppState, s: &Settings) -> String {
         )
     };
     [
-        item("school", "blue", "Courses (LMS)", &format!("Link a {} to an online course; enrol a whole {} from Academics.", t.subject.to_lowercase(), t.program.to_lowercase()), "/vuuut/lms/", Some(on("lms_enabled"))),
-        item("store", "green", "Store", "Link a fee plan to a product; paid orders settle invoices.", "/vuuut/ecom/", Some(on("ecom_enabled"))),
-        item("forum", "purple", "Forums", "Class boards and parent forums; the portal links to them.", "/vuuut/forums/", Some(on("forums_enabled"))),
-        item("work", "amber", "Job board", "Careers at the institute, or placements for graduates.", "/vuuut/jobs/", Some(on("jobs_enabled"))),
-        item("calendar", "teal", "Events", "Open days, sports days and admissions fairs, with tickets.", "/vuuut/events/", Some(on("events_enabled"))),
-        item("folder", "pink", "Portfolio", "Student work, theses and projects.", "/vuuut/portfolio/", Some(on("portfolio_enabled"))),
-        item("megamenu", "slate", "Mega menus", "About · Academics · Admissions · Campus life menus.", "/vuuut/navigations/mega/", None),
+        item(
+            "school",
+            "blue",
+            "Courses (LMS)",
+            &format!(
+                "Link a {} to an online course; enrol a whole {} from Academics.",
+                t.subject.to_lowercase(),
+                t.program.to_lowercase()
+            ),
+            "/vuuut/lms/",
+            Some(on("lms_enabled")),
+        ),
+        item(
+            "store",
+            "green",
+            "Store",
+            "Link a fee plan to a product; paid orders settle invoices.",
+            "/vuuut/ecom/",
+            Some(on("ecom_enabled")),
+        ),
+        item(
+            "forum",
+            "purple",
+            "Forums",
+            "Class boards and parent forums; the portal links to them.",
+            "/vuuut/forums/",
+            Some(on("forums_enabled")),
+        ),
+        item(
+            "work",
+            "amber",
+            "Job board",
+            "Careers at the institute, or placements for graduates.",
+            "/vuuut/jobs/",
+            Some(on("jobs_enabled")),
+        ),
+        item(
+            "calendar",
+            "teal",
+            "Events",
+            "Open days, sports days and admissions fairs, with tickets.",
+            "/vuuut/events/",
+            Some(on("events_enabled")),
+        ),
+        item(
+            "folder",
+            "pink",
+            "Portfolio",
+            "Student work, theses and projects.",
+            "/vuuut/portfolio/",
+            Some(on("portfolio_enabled")),
+        ),
+        item(
+            "megamenu",
+            "slate",
+            "Mega menus",
+            "About · Academics · Admissions · Campus life menus.",
+            "/vuuut/navigations/mega/",
+            None,
+        ),
         item("carousel", "slate", "Sliders", "The homepage hero and campus galleries.", "/vuuut/sliders/", None),
-        item("table", "slate", "Tables", "Fee schedules, bus routes, exam routines in posts and pages.", "/vuuut/tables/", None),
+        item(
+            "table",
+            "slate",
+            "Tables",
+            "Fee schedules, bus routes, exam routines in posts and pages.",
+            "/vuuut/tables/",
+            None,
+        ),
     ]
     .concat()
 }
 
-pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn ims_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -55,7 +119,8 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
     let s = ims_settings(&state);
     let site = state.site_url();
     let stored_name = state.settings.get_str(rules::SETTING_NAME).unwrap_or_default().trim_matches('"').to_string();
-    let kinds: Vec<(String, String)> = rules::Kind::ALL.iter().map(|k| (k.key().to_string(), k.label().to_string())).collect();
+    let kinds: Vec<(String, String)> =
+        rules::Kind::ALL.iter().map(|k| (k.key().to_string(), k.label().to_string())).collect();
     let scale = repo::scale(&state.db, s.kind).await;
     let mut grade_rows: String = scale
         .iter()
@@ -86,7 +151,7 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
 </form>
 <div class="section">Works with</div><div class="card rows">{integrations}</div>
 <p class="muted" style="margin-top:12px">Themes show the institute with <code>{{{{#get "ims_programs"}}}}</code>, <code>ims_departments</code>, <code>ims_staff</code> and <code>ims_calendar</code>, and templates in an <code>ims/</code> folder. Notices come from Tools → Notice board: <code>{{{{#get "notices"}}}}</code>.</p>"#,
-            app_sidebar = crate::tools::sidebar_card("ims"),
+        app_sidebar = crate::tools::sidebar_card("ims"),
         head = head(&state, &actor, "settings", Some("ims-settings"), "").await,
         banner = flash_banner(&q),
         kind = select(rules::SETTING_TYPE, "Kind of institute", &kinds, s.kind.key(), None, true),
@@ -96,7 +161,8 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
         tagline = input(rules::SETTING_TAGLINE, "Motto or tagline", &s.tagline, r#" maxlength="160""#),
         about = textarea(rules::SETTING_ABOUT, "About the institute", &s.about, 5, 4000),
         est = input(rules::SETTING_ESTABLISHED, "Established (year)", &s.established, r#" maxlength="20""#),
-        accr = input(rules::SETTING_ACCREDITATION, "Affiliation / accreditation", &s.accreditation, r#" maxlength="200""#),
+        accr =
+            input(rules::SETTING_ACCREDITATION, "Affiliation / accreditation", &s.accreditation, r#" maxlength="200""#),
         addr = input(rules::SETTING_ADDRESS, "Address", &s.address, r#" maxlength="300""#),
         phone = input(rules::SETTING_PHONE, "Phone", &s.phone, r#" maxlength="40""#),
         email = input(rules::SETTING_EMAIL, "Email", &s.email, r#" type="email" maxlength="191""#),
@@ -104,15 +170,56 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
         cover = input(rules::SETTING_COVER, "Campus photo address", &s.cover, r#" maxlength="500""#),
         head_l = esc(s.terms().head),
         hname = input(rules::SETTING_HEAD_NAME, "Name", &s.head_name, r#" maxlength="120""#),
-        htitle = input(rules::SETTING_HEAD_TITLE, &format!("Title (blank: {})", s.terms().head), &s.head_title, r#" maxlength="80""#),
+        htitle = input(
+            rules::SETTING_HEAD_TITLE,
+            &format!("Title (blank: {})", s.terms().head),
+            &s.head_title,
+            r#" maxlength="80""#
+        ),
         hphoto = input(rules::SETTING_HEAD_PHOTO, "Photo address", &s.head_photo, r#" maxlength="500""#),
         hmsg = textarea(rules::SETTING_HEAD_MESSAGE, "Message", &s.head_message, 6, 4000),
-        enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Show the institute on the site", &format!("Public address {}", s.paths.public_path("/institute/")), &switch(rules::SETTING_ENABLED, s.enabled)),
-        admissions = row("inbox", "blue", "Apply online", "The admission form, for programs with admissions open. Applicants get a reference to check their status.", &switch(rules::SETTING_ADMISSIONS, s.admissions)),
-        results = row("list", "purple", "Result lookup", "Anyone with an admission number and date of birth sees published results.", &switch(rules::SETTING_RESULTS, s.results)),
-        portal = row("person", "teal", "Student & guardian portal", "Signed-in members see their own attendance, results, timetable, fees and notices.", &switch(rules::SETTING_PORTAL, s.portal)),
-        staff = row("group", "amber", "Faculty directory", "Listed staff, by department.", &switch(rules::SETTING_SHOW_STAFF, s.show_staff)),
-        applicant = row("mail", "green", "Email applicants", "A confirmation with their reference, and the decision when it is made.", &switch(rules::SETTING_APPLICANT_EMAIL, s.applicant_email)),
+        enabled = row(
+            "globe",
+            if s.enabled { "green" } else { "slate" },
+            "Show the institute on the site",
+            &format!("Public address {}", s.paths.public_path("/institute/")),
+            &switch(rules::SETTING_ENABLED, s.enabled)
+        ),
+        admissions = row(
+            "inbox",
+            "blue",
+            "Apply online",
+            "The admission form, for programs with admissions open. Applicants get a reference to check their status.",
+            &switch(rules::SETTING_ADMISSIONS, s.admissions)
+        ),
+        results = row(
+            "list",
+            "purple",
+            "Result lookup",
+            "Anyone with an admission number and date of birth sees published results.",
+            &switch(rules::SETTING_RESULTS, s.results)
+        ),
+        portal = row(
+            "person",
+            "teal",
+            "Student & guardian portal",
+            "Signed-in members see their own attendance, results, timetable, fees and notices.",
+            &switch(rules::SETTING_PORTAL, s.portal)
+        ),
+        staff = row(
+            "group",
+            "amber",
+            "Faculty directory",
+            "Listed staff, by department.",
+            &switch(rules::SETTING_SHOW_STAFF, s.show_staff)
+        ),
+        applicant = row(
+            "mail",
+            "green",
+            "Email applicants",
+            "A confirmation with their reference, and the decision when it is made.",
+            &switch(rules::SETTING_APPLICANT_EMAIL, s.applicant_email)
+        ),
         site = esc(site.trim_end_matches('/')),
         b_key = rules::SETTING_BASE_PATH,
         base = esc(&s.paths.base),
@@ -124,13 +231,24 @@ pub(crate) async fn ims_settings_page(State(state): State<AppState>, headers: He
         pass = s.pass_percent,
         kind_l = esc(&s.kind.label().to_lowercase()),
         integrations = integrations(&state, &s),
-        week = esc(&if s.weekend.is_empty() { "open every day".to_string() } else { format!("open {}, closed {}", s.school_week_label(), s.weekend_label()) }),
-        weekend = rules::DAYS.iter().map(|(n, l, _)| checkbox(&format!("weekend_{n}"), l, s.weekend.contains(n))).collect::<String>(),
+        week = esc(&if s.weekend.is_empty() {
+            "open every day".to_string()
+        } else {
+            format!("open {}, closed {}", s.school_week_label(), s.weekend_label())
+        }),
+        weekend = rules::DAYS
+            .iter()
+            .map(|(n, l, _)| checkbox(&format!("weekend_{n}"), l, s.weekend.contains(n)))
+            .collect::<String>(),
     );
     screen(&actor, "Institute settings", body)
 }
 
-pub(crate) async fn ims_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn ims_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -138,7 +256,11 @@ pub(crate) async fn ims_settings_save(State(state): State<AppState>, headers: He
     let all = |k: &str| f.iter().filter(|(x, _)| x == k).map(|(_, v)| v.clone()).collect::<Vec<_>>();
     let current = ims_settings(&state);
     let Some(paths) = rules::Paths::new(&get(rules::SETTING_BASE_PATH)) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
@@ -166,8 +288,17 @@ pub(crate) async fn ims_settings_save(State(state): State<AppState>, headers: He
         let Some(min) = mins.get(i).and_then(|v| v.trim().parse::<i64>().ok()).filter(|n| (0..=100).contains(n)) else {
             return flash_to(SETTINGS, "error", "Each grade needs a starting percentage from 0 to 100.");
         };
-        let point = points.get(i).and_then(|v| v.trim().parse::<f64>().ok()).filter(|p| (0.0..=10.0).contains(p)).unwrap_or(0.0);
-        grades.push(vuuut_core::ims::Grade { letter, min_percent: min, point, remark: vuuut_core::directory::clean(remarks.get(i).map(String::as_str).unwrap_or(""), 40) });
+        let point = points
+            .get(i)
+            .and_then(|v| v.trim().parse::<f64>().ok())
+            .filter(|p| (0.0..=10.0).contains(p))
+            .unwrap_or(0.0);
+        grades.push(vuuut_core::ims::Grade {
+            letter,
+            min_percent: min,
+            point,
+            remark: vuuut_core::directory::clean(remarks.get(i).map(String::as_str).unwrap_or(""), 40),
+        });
     }
     grades.sort_by(|a, b| b.min_percent.cmp(&a.min_percent));
     grades.dedup_by(|a, b| a.min_percent == b.min_percent);
@@ -196,13 +327,23 @@ pub(crate) async fn ims_settings_save(State(state): State<AppState>, headers: He
         (rules::SETTING_HEAD_NAME, serde_json::json!(clean(rules::SETTING_HEAD_NAME, 120))),
         (rules::SETTING_HEAD_TITLE, serde_json::json!(clean(rules::SETTING_HEAD_TITLE, 80))),
         (rules::SETTING_HEAD_PHOTO, serde_json::json!(rules::safe_url(&get(rules::SETTING_HEAD_PHOTO)))),
-        (rules::SETTING_HEAD_MESSAGE, serde_json::json!(vuuut_core::directory::clean_text(&get(rules::SETTING_HEAD_MESSAGE), 4000))),
+        (
+            rules::SETTING_HEAD_MESSAGE,
+            serde_json::json!(vuuut_core::directory::clean_text(&get(rules::SETTING_HEAD_MESSAGE), 4000)),
+        ),
         (rules::SETTING_BASE_PATH, serde_json::json!(paths.base)),
         (rules::SETTING_ADMISSIONS, serde_json::json!(flag(rules::SETTING_ADMISSIONS))),
         (rules::SETTING_RESULTS, serde_json::json!(flag(rules::SETTING_RESULTS))),
         (rules::SETTING_PORTAL, serde_json::json!(flag(rules::SETTING_PORTAL))),
         (rules::SETTING_SHOW_STAFF, serde_json::json!(flag(rules::SETTING_SHOW_STAFF))),
-        (rules::SETTING_PASS_PERCENT, serde_json::json!(get(rules::SETTING_PASS_PERCENT).trim().parse::<i64>().map(|n| n.clamp(1, 100)).unwrap_or(rules::DEFAULT_PASS))),
+        (
+            rules::SETTING_PASS_PERCENT,
+            serde_json::json!(get(rules::SETTING_PASS_PERCENT)
+                .trim()
+                .parse::<i64>()
+                .map(|n| n.clamp(1, 100))
+                .unwrap_or(rules::DEFAULT_PASS)),
+        ),
         (rules::SETTING_NOTIFY_EMAIL, serde_json::json!(rules::clean_email(&get(rules::SETTING_NOTIFY_EMAIL)))),
         (rules::SETTING_APPLICANT_EMAIL, serde_json::json!(flag(rules::SETTING_APPLICANT_EMAIL))),
         (rules::SETTING_WEEKEND, serde_json::json!(weekend)),

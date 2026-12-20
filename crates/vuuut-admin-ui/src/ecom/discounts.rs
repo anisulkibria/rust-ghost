@@ -22,7 +22,11 @@ fn status(d: &repo::Discount, now: &str) -> (&'static str, &'static str) {
     }
 }
 
-pub(crate) async fn discounts_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn discounts_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -55,8 +59,26 @@ pub(crate) async fn discounts_page(State(state): State<AppState>, headers: Heade
         .collect();
     let g = |f: fn(&repo::Discount) -> String| editing.map(f).unwrap_or_default();
     let kind = editing.map(|d| rules::DiscountKind::from_key(&d.kind)).unwrap_or(rules::DiscountKind::Percent);
-    let kinds: String = rules::DiscountKind::ALL.iter().map(|k| format!(r#"<option value="{}"{}>{}</option>"#, k.key(), if *k == kind { " selected" } else { "" }, k.label())).collect();
-    let value = editing.map(|d| if kind == rules::DiscountKind::Fixed { rules::money_input(d.value, &s.currency) } else { d.value.to_string() }).unwrap_or_default();
+    let kinds: String = rules::DiscountKind::ALL
+        .iter()
+        .map(|k| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                k.key(),
+                if *k == kind { " selected" } else { "" },
+                k.label()
+            )
+        })
+        .collect();
+    let value = editing
+        .map(|d| {
+            if kind == rules::DiscountKind::Fixed {
+                rules::money_input(d.value, &s.currency)
+            } else {
+                d.value.to_string()
+            }
+        })
+        .unwrap_or_default();
     let action = match editing {
         Some(d) => format!("{DISCOUNTS}{}/", esc(&d.id)),
         None => DISCOUNTS.to_string(),
@@ -80,19 +102,34 @@ pub(crate) async fn discounts_page(State(state): State<AppState>, headers: Heade
         min = esc(&editing.map(|d| rules::money_input(d.min_subtotal_cents, &s.currency)).unwrap_or_default()),
         limit = editing.map(|d| d.usage_limit).unwrap_or(0),
         once = if editing.is_some_and(|d| d.once_per_customer != 0) { " checked" } else { "" },
-        starts = esc(&editing.and_then(|d| d.starts_at.clone()).map(|x| x.get(..16).unwrap_or(&x).replace(' ', "T")).unwrap_or_default()),
-        ends = esc(&editing.and_then(|d| d.ends_at.clone()).map(|x| x.get(..16).unwrap_or(&x).replace(' ', "T")).unwrap_or_default()),
+        starts = esc(&editing
+            .and_then(|d| d.starts_at.clone())
+            .map(|x| x.get(..16).unwrap_or(&x).replace(' ', "T"))
+            .unwrap_or_default()),
+        ends = esc(&editing
+            .and_then(|d| d.ends_at.clone())
+            .map(|x| x.get(..16).unwrap_or(&x).replace(' ', "T"))
+            .unwrap_or_default()),
         active = if editing.map(|d| d.active != 0).unwrap_or(true) { " checked" } else { "" },
-        cancel = if editing.is_some() { format!(r#"<a class="btn text" href="{DISCOUNTS}">Cancel</a>"#) } else { String::new() },
+        cancel = if editing.is_some() {
+            format!(r#"<a class="btn text" href="{DISCOUNTS}">Cancel</a>"#)
+        } else {
+            String::new()
+        },
         check = svg("check"),
         save = if editing.is_some() { "Save" } else { "Create" },
     );
     let body = format!(
         r#"<div class="ec-split"><div><div class="card ec-table-card rise" style="--i:2">{table}</div></div><div class="rise" style="--i:3">{form}</div></div><script src="{ASSETS}/ecom-editor.js" defer></script>"#,
         table = if list.is_empty() {
-            format!(r#"<div class="ec-empty">{}<p><b>No discount codes yet</b></p><p class="muted">Create a code for a sale, a newsletter, or a customer who deserves one.</p></div>"#, svg("percent"))
+            format!(
+                r#"<div class="ec-empty">{}<p><b>No discount codes yet</b></p><p class="muted">Create a code for a sale, a newsletter, or a customer who deserves one.</p></div>"#,
+                svg("percent")
+            )
         } else {
-            format!(r#"<table class="ec-table ec-list"><thead><tr><th>Code</th><th>Discount</th><th>Status</th><th>Used</th><th>Dates</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#)
+            format!(
+                r#"<table class="ec-table ec-list"><thead><tr><th>Code</th><th>Discount</th><th>Status</th><th>Used</th><th>Dates</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
         },
     );
     ecom_page(&actor, "Discounts", "discounts", &q, "", Some(BASE), &body)
@@ -140,7 +177,11 @@ fn read_discount(f: &HashMap<String, String>, s: &Settings) -> Result<repo::Disc
     })
 }
 
-pub(crate) async fn discount_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn discount_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -154,7 +195,12 @@ pub(crate) async fn discount_create(State(state): State<AppState>, headers: Head
     }
 }
 
-pub(crate) async fn discount_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn discount_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -171,7 +217,11 @@ pub(crate) async fn discount_save(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn discount_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn discount_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }

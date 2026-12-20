@@ -206,13 +206,7 @@ pub const MAX_WEIGHT: i64 = 100;
 pub const MAX_PRICE_CENTS: i64 = 1_000_000;
 
 pub fn clean(raw: &str, max: usize) -> String {
-    raw.trim()
-        .chars()
-        .filter(|c| !c.is_control() || *c == '\n')
-        .take(max)
-        .collect::<String>()
-        .trim()
-        .to_string()
+    raw.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(max).collect::<String>().trim().to_string()
 }
 
 /// A link an ad may point at, or show: an absolute http(s) URL or a path on
@@ -226,7 +220,8 @@ pub fn safe_url(raw: &str) -> Option<String> {
         return None;
     }
     let lower = url.to_ascii_lowercase();
-    if (url.starts_with('/') && !url.starts_with("//")) || lower.starts_with("https://") || lower.starts_with("http://") {
+    if (url.starts_with('/') && !url.starts_with("//")) || lower.starts_with("https://") || lower.starts_with("http://")
+    {
         Some(url)
     } else {
         None
@@ -240,7 +235,12 @@ pub fn parse_rules(raw: &str) -> Vec<String> {
         .filter(|l| !l.is_empty())
         .filter_map(|l| {
             if let Some(tag) = l.strip_prefix("tag:") {
-                let slug: String = tag.trim().to_lowercase().chars().filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_').collect();
+                let slug: String = tag
+                    .trim()
+                    .to_lowercase()
+                    .chars()
+                    .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
+                    .collect();
                 (!slug.is_empty()).then(|| format!("tag:{slug}"))
             } else if l.starts_with('/') && !l.starts_with("//") {
                 Some(l.chars().filter(|c| !c.is_whitespace() && !matches!(c, '"' | '<' | '>')).take(300).collect())
@@ -291,7 +291,10 @@ impl AdInput {
     /// Every field from the form, validated. `Err` names the first problem a
     /// person can fix; nothing is ever silently dropped that they typed.
     /// `advertiser_exists` says whether an advertiser id is real.
-    pub fn from_form(form: &HashMap<String, String>, advertiser_exists: impl Fn(&str) -> bool) -> Result<AdInput, String> {
+    pub fn from_form(
+        form: &HashMap<String, String>,
+        advertiser_exists: impl Fn(&str) -> bool,
+    ) -> Result<AdInput, String> {
         let get = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
         let num = |k: &str, max: i64| get(k).trim().parse::<i64>().unwrap_or(0).clamp(0, max);
         let money = |k: &str| -> i64 {
@@ -311,7 +314,9 @@ impl AdInput {
         match kind {
             Kind::Image if image.is_empty() => return Err("An image banner needs an image.".into()),
             Kind::Image | Kind::Text if link.is_empty() => return Err("Where should the ad lead? Add its link.".into()),
-            Kind::Text if clean(get("headline"), MAX_HEADLINE).is_empty() => return Err("A text ad needs a headline.".into()),
+            Kind::Text if clean(get("headline"), MAX_HEADLINE).is_empty() => {
+                return Err("A text ad needs a headline.".into())
+            }
             Kind::Code if code.is_empty() => return Err("Paste the ad network's code.".into()),
             _ => {}
         }
@@ -319,7 +324,8 @@ impl AdInput {
         if placement == Placement::Slot && slot.is_empty() {
             return Err("Name the slot this ad fills, for example “sidebar”.".into());
         }
-        let advertiser_id = Some(get("advertiser_id").trim().to_string()).filter(|id| !id.is_empty() && advertiser_exists(id));
+        let advertiser_id =
+            Some(get("advertiser_id").trim().to_string()).filter(|id| !id.is_empty() && advertiser_exists(id));
         let date = |k: &str| {
             let v = get(k).trim();
             crate::dates::from_db_string(&format!("{} 00:00:00", v.get(..10).unwrap_or("")))
@@ -623,7 +629,9 @@ mod tests {
 
     #[test]
     fn a_link_that_could_run_is_refused() {
-        for bad in ["javascript:alert(1)", "//evil.example", "data:text/html,x", "https://a.b/\"onerror", "JAVASCRIPT:x"] {
+        for bad in
+            ["javascript:alert(1)", "//evil.example", "data:text/html,x", "https://a.b/\"onerror", "JAVASCRIPT:x"]
+        {
             assert_eq!(safe_url(bad), None, "{bad}");
         }
         assert_eq!(safe_url("https://shop.example/x?y=1").as_deref(), Some("https://shop.example/x?y=1"));
@@ -658,12 +666,34 @@ mod tests {
 
     #[test]
     fn each_kind_says_what_it_is_missing() {
-        assert!(AdInput::from_form(&form(&[("name", "x"), ("kind", "image"), ("link", "/a/")]), |_| true).unwrap_err().contains("image"));
-        assert!(AdInput::from_form(&form(&[("name", "x"), ("kind", "text"), ("link", "/a/")]), |_| true).unwrap_err().contains("headline"));
+        assert!(AdInput::from_form(&form(&[("name", "x"), ("kind", "image"), ("link", "/a/")]), |_| true)
+            .unwrap_err()
+            .contains("image"));
+        assert!(AdInput::from_form(&form(&[("name", "x"), ("kind", "text"), ("link", "/a/")]), |_| true)
+            .unwrap_err()
+            .contains("headline"));
         assert!(AdInput::from_form(&form(&[("name", "x"), ("kind", "code")]), |_| true).unwrap_err().contains("code"));
-        assert!(AdInput::from_form(&form(&[("name", "x"), ("kind", "code"), ("code", "<b>"), ("placement", "slot")]), |_| true).unwrap_err().contains("slot"));
-        assert!(AdInput::from_form(&form(&[("name", "x"), ("kind", "code"), ("code", "<b>"), ("starts_at", "2026-12-01"), ("ends_at", "2026-11-01")]), |_| true).unwrap_err().contains("before"));
-        assert!(AdInput::from_form(&form(&[("kind", "code"), ("code", "<b>")]), |_| true).unwrap_err().contains("name"));
+        assert!(AdInput::from_form(
+            &form(&[("name", "x"), ("kind", "code"), ("code", "<b>"), ("placement", "slot")]),
+            |_| true
+        )
+        .unwrap_err()
+        .contains("slot"));
+        assert!(AdInput::from_form(
+            &form(&[
+                ("name", "x"),
+                ("kind", "code"),
+                ("code", "<b>"),
+                ("starts_at", "2026-12-01"),
+                ("ends_at", "2026-11-01")
+            ]),
+            |_| true
+        )
+        .unwrap_err()
+        .contains("before"));
+        assert!(AdInput::from_form(&form(&[("kind", "code"), ("code", "<b>")]), |_| true)
+            .unwrap_err()
+            .contains("name"));
     }
 
     #[test]
@@ -745,7 +775,9 @@ mod tests {
 
     #[test]
     fn ads_txt_is_bounded_and_odd_lines_are_flagged_not_dropped() {
-        let t = ads_txt("google.com, pub-1, DIRECT, f08c47fec0942fa0\r\n# comment\ncontact=ads@x.com\nnot a record\u{0007}");
+        let t = ads_txt(
+            "google.com, pub-1, DIRECT, f08c47fec0942fa0\r\n# comment\ncontact=ads@x.com\nnot a record\u{0007}",
+        );
         assert_eq!(t.lines().count(), 4);
         assert_eq!(ads_txt_problems(&t), vec![(4, "not a record".to_string())]);
     }

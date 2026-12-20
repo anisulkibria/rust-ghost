@@ -1,8 +1,8 @@
 //! First-boot seeding: default settings (with dynamic secrets), roles,
 //! permissions, fixture posts, and the placeholder Owner user.
-use vuuut_core::{dates, ids, Result};
-use serde::Deserialize;
 use crate::Db;
+use serde::Deserialize;
+use vuuut_core::{dates, ids, Result};
 
 #[derive(Debug, Deserialize)]
 struct SettingSeed {
@@ -19,7 +19,13 @@ struct SettingSeed {
 fn value_to_string(v: &serde_json::Value) -> String {
     match v {
         serde_json::Value::String(s) => s.clone(),
-        serde_json::Value::Bool(b) => if *b { "true".into() } else { "false".into() },
+        serde_json::Value::Bool(b) => {
+            if *b {
+                "true".into()
+            } else {
+                "false".into()
+            }
+        }
         serde_json::Value::Number(n) => n.to_string(),
         serde_json::Value::Null => String::new(),
         other => other.to_string(),
@@ -39,10 +45,7 @@ fn value_to_string(v: &serde_json::Value) -> String {
 /// asked. The steps below are individually idempotent anyway, but the guard
 /// keeps fixture content from reappearing after someone deletes it.
 pub async fn seed_if_empty(pool: &Db) -> Result<bool> {
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM roles")
-        .fetch_one(pool)
-        .await
-        .unwrap_or(0);
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM roles").fetch_one(pool).await.unwrap_or(0);
     if count > 0 {
         return Ok(false);
     }
@@ -107,14 +110,7 @@ fn uuid_v4() -> String {
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let hexs = hex::encode(b);
-    format!(
-        "{}-{}-{}-{}-{}",
-        &hexs[0..8],
-        &hexs[8..12],
-        &hexs[12..16],
-        &hexs[16..20],
-        &hexs[20..32]
-    )
+    format!("{}-{}-{}-{}-{}", &hexs[0..8], &hexs[8..12], &hexs[12..16], &hexs[16..20], &hexs[20..32])
 }
 
 const ROLES: &[&str] = &[
@@ -147,24 +143,90 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
     // Core permission set + role mapping (simplified matrix: staff roles
     // progressively narrower; integration roles read-mostly).
     let perms: &[(&str, &str)] = &[
-        ("post", "browse"), ("post", "read"), ("post", "add"), ("post", "edit"), ("post", "destroy"), ("post", "publish"),
-        ("page", "browse"), ("page", "read"), ("page", "add"), ("page", "edit"), ("page", "destroy"), ("page", "publish"),
-        ("tag", "browse"), ("tag", "read"), ("tag", "add"), ("tag", "edit"), ("tag", "destroy"),
-        ("user", "browse"), ("user", "read"), ("user", "add"), ("user", "edit"), ("user", "destroy"),
-        ("setting", "browse"), ("setting", "read"), ("setting", "edit"),
-        ("theme", "browse"), ("theme", "read"), ("theme", "activate"), ("theme", "edit"), ("theme", "add"), ("theme", "destroy"),
-        ("integration", "browse"), ("integration", "read"), ("integration", "add"), ("integration", "edit"), ("integration", "destroy"),
-        ("api_key", "browse"), ("api_key", "read"), ("api_key", "add"), ("api_key", "edit"), ("api_key", "destroy"),
-        ("webhook", "browse"), ("webhook", "add"), ("webhook", "edit"), ("webhook", "destroy"),
-        ("db", "exportContent"), ("db", "importContent"), ("db", "backupContent"), ("db", "deleteAllContent"),
-        ("mail", "send"), ("notification", "browse"), ("notification", "add"), ("notification", "destroy"),
-        ("redirect", "upload"), ("redirect", "download"), ("slug", "generate"), ("role", "browse"), ("role", "assign"),
-        ("invite", "browse"), ("invite", "add"), ("invite", "edit"), ("invite", "destroy"), ("invite", "read"),
-        ("member", "browse"), ("member", "read"), ("member", "add"), ("member", "edit"), ("member", "destroy"),
-        ("newsletter", "browse"), ("newsletter", "read"), ("newsletter", "add"), ("newsletter", "edit"),
-        ("product", "browse"), ("product", "read"), ("product", "add"), ("product", "edit"), ("product", "destroy"),
-        ("comment", "browse"), ("comment", "read"), ("comment", "edit"), ("comment", "destroy"),
-        ("image", "upload"), ("media", "upload"), ("file", "upload"),
+        ("post", "browse"),
+        ("post", "read"),
+        ("post", "add"),
+        ("post", "edit"),
+        ("post", "destroy"),
+        ("post", "publish"),
+        ("page", "browse"),
+        ("page", "read"),
+        ("page", "add"),
+        ("page", "edit"),
+        ("page", "destroy"),
+        ("page", "publish"),
+        ("tag", "browse"),
+        ("tag", "read"),
+        ("tag", "add"),
+        ("tag", "edit"),
+        ("tag", "destroy"),
+        ("user", "browse"),
+        ("user", "read"),
+        ("user", "add"),
+        ("user", "edit"),
+        ("user", "destroy"),
+        ("setting", "browse"),
+        ("setting", "read"),
+        ("setting", "edit"),
+        ("theme", "browse"),
+        ("theme", "read"),
+        ("theme", "activate"),
+        ("theme", "edit"),
+        ("theme", "add"),
+        ("theme", "destroy"),
+        ("integration", "browse"),
+        ("integration", "read"),
+        ("integration", "add"),
+        ("integration", "edit"),
+        ("integration", "destroy"),
+        ("api_key", "browse"),
+        ("api_key", "read"),
+        ("api_key", "add"),
+        ("api_key", "edit"),
+        ("api_key", "destroy"),
+        ("webhook", "browse"),
+        ("webhook", "add"),
+        ("webhook", "edit"),
+        ("webhook", "destroy"),
+        ("db", "exportContent"),
+        ("db", "importContent"),
+        ("db", "backupContent"),
+        ("db", "deleteAllContent"),
+        ("mail", "send"),
+        ("notification", "browse"),
+        ("notification", "add"),
+        ("notification", "destroy"),
+        ("redirect", "upload"),
+        ("redirect", "download"),
+        ("slug", "generate"),
+        ("role", "browse"),
+        ("role", "assign"),
+        ("invite", "browse"),
+        ("invite", "add"),
+        ("invite", "edit"),
+        ("invite", "destroy"),
+        ("invite", "read"),
+        ("member", "browse"),
+        ("member", "read"),
+        ("member", "add"),
+        ("member", "edit"),
+        ("member", "destroy"),
+        ("newsletter", "browse"),
+        ("newsletter", "read"),
+        ("newsletter", "add"),
+        ("newsletter", "edit"),
+        ("product", "browse"),
+        ("product", "read"),
+        ("product", "add"),
+        ("product", "edit"),
+        ("product", "destroy"),
+        ("comment", "browse"),
+        ("comment", "read"),
+        ("comment", "edit"),
+        ("comment", "destroy"),
+        ("image", "upload"),
+        ("media", "upload"),
+        ("file", "upload"),
     ];
 
     let mut perm_ids = Vec::new();
@@ -184,8 +246,10 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
     }
 
     // role → permissions
-    let roles: Vec<(String, String)> =
-        sqlx::query_as("SELECT id, name FROM roles").fetch_all(pool).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    let roles: Vec<(String, String)> = sqlx::query_as("SELECT id, name FROM roles")
+        .fetch_all(pool)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     let by_name = |n: &str| roles.iter().find(|(_, name)| name == n).map(|(id, _)| id.clone());
 
     for (role_name, predicate) in [
@@ -210,8 +274,7 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
         (
             "Contributor",
             Box::new(|o: &str, a: &str| {
-                (o == "post" && matches!(a, "browse" | "read" | "add"))
-                    || (o == "tag" && a == "browse")
+                (o == "post" && matches!(a, "browse" | "read" | "add")) || (o == "tag" && a == "browse")
             }),
         ),
         (
@@ -222,18 +285,9 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
                     || (o == "image" && a == "upload")
             }),
         ),
-        (
-            "Scheduler Integration",
-            Box::new(|o: &str, a: &str| o == "post" && a == "publish"),
-        ),
-        (
-            "DB Backup Integration",
-            Box::new(|o: &str, a: &str| o == "db" && a == "exportContent"),
-        ),
-        (
-            "Self-Serve Migration Integration",
-            Box::new(|o: &str, _: &str| o == "post" || o == "tag" || o == "user"),
-        ),
+        ("Scheduler Integration", Box::new(|o: &str, a: &str| o == "post" && a == "publish")),
+        ("DB Backup Integration", Box::new(|o: &str, a: &str| o == "db" && a == "exportContent")),
+        ("Self-Serve Migration Integration", Box::new(|o: &str, _: &str| o == "post" || o == "tag" || o == "user")),
     ] {
         let Some(role_id) = by_name(role_name) else { continue };
         for (pid, o, a) in &perm_ids {
@@ -255,7 +309,8 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
 async fn seed_owner(pool: &Db) -> Result<()> {
     let now = dates::now_db();
     let owner_id = ids::new_id();
-    let password = bcrypt::hash(&ids::random_hex(12), 10).map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
+    let password =
+        bcrypt::hash(&ids::random_hex(12), 10).map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
     sqlx::query("INSERT INTO users (id, name, slug, password, email, status, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&owner_id)
         // A placeholder until setup names the real owner — and it is credited
@@ -291,22 +346,26 @@ async fn seed_owner(pool: &Db) -> Result<()> {
 
 async fn seed_content(pool: &Db) -> Result<()> {
     let now = dates::now_db();
-    let owner_id: String = sqlx::query_scalar("SELECT user_id FROM roles_users ru JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1")
-        .fetch_one(pool)
-        .await
-        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    let owner_id: String = sqlx::query_scalar(
+        "SELECT user_id FROM roles_users ru JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1",
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     // News tag
     let tag_id = ids::new_id();
-    sqlx::query("INSERT INTO tags (id, name, slug, visibility, created_at, updated_at) VALUES (?, ?, ?, 'public', ?, ?)")
-        .bind(&tag_id)
-        .bind("News")
-        .bind("news")
-        .bind(&now)
-        .bind(&now)
-        .execute(pool)
-        .await
-        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    sqlx::query(
+        "INSERT INTO tags (id, name, slug, visibility, created_at, updated_at) VALUES (?, ?, ?, 'public', ?, ?)",
+    )
+    .bind(&tag_id)
+    .bind("News")
+    .bind("news")
+    .bind(&now)
+    .bind(&now)
+    .execute(pool)
+    .await
+    .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     // Free + default tiers
     for (name, slug, monthly, yearly, typ) in [
@@ -350,12 +409,12 @@ async fn seed_content(pool: &Db) -> Result<()> {
 
     // Fixture posts: "Coming soon" (post) + "About this site" (page)
     let coming_soon_md = "### Welcome!\n\nThis is your brand new site. You can start editing it right now from the admin area.\n\nHead to [the admin area](/vuuut) to start publishing.";
-    let about_md = "This is an **about** page, great for telling readers a little more about who you are and what you publish.";
+    let about_md =
+        "This is an **about** page, great for telling readers a little more about who you are and what you publish.";
 
-    for (slug, title, post_type, md) in [
-        ("coming-soon", "Coming soon", "post", coming_soon_md),
-        ("about", "About this site", "page", about_md),
-    ] {
+    for (slug, title, post_type, md) in
+        [("coming-soon", "Coming soon", "post", coming_soon_md), ("about", "About this site", "page", about_md)]
+    {
         let post_id = ids::new_id();
         let html = render_placeholder(md);
         let plaintext = html_plain(&html);
@@ -414,16 +473,18 @@ async fn seed_integrations(pool: &Db) -> Result<()> {
         ("Zapier", "zapier", "builtin", "admin", Some("Admin Integration")),
     ] {
         let integration_id = ids::new_id();
-        sqlx::query("INSERT INTO integrations (id, type, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
-            .bind(&integration_id)
-            .bind(typ)
-            .bind(name)
-            .bind(slug)
-            .bind(&now)
-            .bind(&now)
-            .execute(pool)
-            .await
-            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+        sqlx::query(
+            "INSERT INTO integrations (id, type, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .bind(&integration_id)
+        .bind(typ)
+        .bind(name)
+        .bind(slug)
+        .bind(&now)
+        .bind(&now)
+        .execute(pool)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
         let secret_len = if key_type == "admin" { 64 } else { 26 };
         let role_id: Option<String> = match role {
@@ -462,10 +523,7 @@ fn render_placeholder(md: &str) -> String {
         if let Some(rest) = l.strip_prefix("### ") {
             html.push_str(&format!("<h3>{}</h3>", rest));
         } else {
-            let linked = l.replace(
-                "[the admin area](/vuuut)",
-                r#"<a href="/vuuut">the admin area</a>"#,
-            );
+            let linked = l.replace("[the admin area](/vuuut)", r#"<a href="/vuuut">the admin area</a>"#);
             // `**bold**`, which the About fixture uses. Without this the
             // asterisks survive into `plaintext`, and from there into the
             // page's excerpt and its `og:description` — a fresh install
@@ -537,9 +595,17 @@ pub async fn populate_missing_settings(pool: &Db) -> Result<()> {
     )).fetch_all(pool).await.map_err(crate::repos::dberr)?;
     if let [first, rest @ ..] = codes.as_slice() {
         if let Some(code) = vuuut_core::currency::normalize(&first.0) {
-            if codes.len() == 4 && rest.iter().all(|value| vuuut_core::currency::normalize(&value.0).as_deref() == Some(&code)) {
-                sqlx::query("UPDATE site_settings SET value = ?, updated_at = ? WHERE `key` = 'site_currency' AND value = ''")
-                    .bind(&code).bind(&now).execute(pool).await.map_err(crate::repos::dberr)?;
+            if codes.len() == 4
+                && rest.iter().all(|value| vuuut_core::currency::normalize(&value.0).as_deref() == Some(&code))
+            {
+                sqlx::query(
+                    "UPDATE site_settings SET value = ?, updated_at = ? WHERE `key` = 'site_currency' AND value = ''",
+                )
+                .bind(&code)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(crate::repos::dberr)?;
             }
         }
     }

@@ -46,7 +46,8 @@ fn normalise(html: &str) -> String {
 fn every_supported_card_matches_ghost_exactly() {
     let golden = golden();
     let cases = golden["cases"].as_object().expect("cases");
-    let supported: Vec<&str> = golden["meta"]["supported"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    let supported: Vec<&str> =
+        golden["meta"]["supported"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
 
     let mut failures = Vec::new();
     for name in &supported {
@@ -76,17 +77,32 @@ fn the_fixture_covers_every_card_ghost_ships() {
     // text-level rather than cards (extended-text and friends) and the two
     // internal editor nodes (at-link, zwnj, tk).
     const CARDS: &[&str] = &[
-        "codeblock", "image", "markdown", "video", "audio", "callout", "call-to-action", "horizontalrule", "html",
-        "file", "toggle", "button", "header", "bookmark", "paywall", "product", "embed", "email", "gallery",
-        "email-cta", "signup", "transistor",
+        "codeblock",
+        "image",
+        "markdown",
+        "video",
+        "audio",
+        "callout",
+        "call-to-action",
+        "horizontalrule",
+        "html",
+        "file",
+        "toggle",
+        "button",
+        "header",
+        "bookmark",
+        "paywall",
+        "product",
+        "embed",
+        "email",
+        "gallery",
+        "email-cta",
+        "signup",
+        "transistor",
     ];
     let golden = golden();
-    let documents: String = golden["cases"]
-        .as_object()
-        .unwrap()
-        .values()
-        .map(|c| c["lexical"].as_str().unwrap_or_default())
-        .collect();
+    let documents: String =
+        golden["cases"].as_object().unwrap().values().map(|c| c["lexical"].as_str().unwrap_or_default()).collect();
     for card in CARDS {
         assert!(
             documents.contains(&format!(r#""type":"{card}""#)),

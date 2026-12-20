@@ -7,9 +7,7 @@ use super::*;
 
 /// Redirect back to one newsletter's editor with a one-shot banner.
 pub(crate) fn newsletter_flash(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/newsletters/settings/{id}/?{encoded}")).into_response()
 }
 
@@ -39,10 +37,7 @@ pub(crate) fn colour_row(
     let custom = stored.filter(|v| vuuut_mail::newsletter::is_hex_color(v));
     let mode = match custom {
         Some(_) => "custom",
-        None => stored
-            .map(|v| v.trim())
-            .filter(|v| modes.iter().any(|(m, _, _)| m == v))
-            .unwrap_or(default_mode),
+        None => stored.map(|v| v.trim()).filter(|v| modes.iter().any(|(m, _, _)| m == v)).unwrap_or(default_mode),
     };
 
     let chips: String = modes
@@ -253,11 +248,7 @@ pub(crate) async fn newsletter_edit_page(
             "ghost",
             "Visibility",
             "Who is offered this newsletter in the signup portal",
-            &segmented(
-                "visibility",
-                &[("members", "All members"), ("paid", "Paid-members only")],
-                &n.visibility,
-            ),
+            &segmented("visibility", &[("members", "All members"), ("paid", "Paid-members only")], &n.visibility,),
         ),
         status_row = setting(
             "purple",
@@ -302,10 +293,7 @@ pub(crate) async fn newsletter_edit_page(
             "header_background_color",
             "Header background",
             "A colour behind the header and post title.",
-            &[
-                ("transparent", "Transparent", "none"),
-                ("accent", "Accent", &accent),
-            ],
+            &[("transparent", "Transparent", "none"), ("accent", "Accent", &accent),],
             Some(&n.header_background_color),
             "transparent",
         ),
@@ -334,12 +322,7 @@ pub(crate) async fn newsletter_edit_page(
             &selbox(
                 "title_font_weight",
                 "Title weight",
-                &[
-                    ("normal", "Normal"),
-                    ("medium", "Medium"),
-                    ("semibold", "Semibold"),
-                    ("bold", "Bold"),
-                ],
+                &[("normal", "Normal"), ("medium", "Medium"), ("semibold", "Semibold"), ("bold", "Bold"),],
                 &n.title_font_weight,
             ),
         ),
@@ -358,18 +341,10 @@ pub(crate) async fn newsletter_edit_page(
             n.post_title_color.as_deref(),
             "",
         ),
-        show_excerpt = toggle_row(
-            "show_excerpt",
-            "Excerpt",
-            "Show the post's custom excerpt under the title",
-            n.show_excerpt
-        ),
-        show_feature_image = toggle_row(
-            "show_feature_image",
-            "Feature image",
-            "Show the post's feature image",
-            n.show_feature_image
-        ),
+        show_excerpt =
+            toggle_row("show_excerpt", "Excerpt", "Show the post's custom excerpt under the title", n.show_excerpt),
+        show_feature_image =
+            toggle_row("show_feature_image", "Feature image", "Show the post's feature image", n.show_feature_image),
         body_font = setting(
             "green",
             "notes",
@@ -470,12 +445,8 @@ pub(crate) async fn newsletter_edit_page(
             "Invite readers to comment on the post",
             n.show_comment_cta
         ),
-        show_share_button = toggle_row(
-            "show_share_button",
-            "Share button",
-            "Let readers share the post",
-            n.show_share_button
-        ),
+        show_share_button =
+            toggle_row("show_share_button", "Share button", "Let readers share the post", n.show_share_button),
         feedback_enabled = toggle_row(
             "feedback_enabled",
             "Audience feedback",
@@ -513,7 +484,11 @@ pub(crate) async fn newsletter_edit_save(
     // Ghost, and the renderer's `match` arms assume it.
     let one_of = |k: &str, allowed: &[&str], fallback: &str| {
         let v = get(k);
-        if allowed.contains(&v.as_str()) { v } else { fallback.to_string() }
+        if allowed.contains(&v.as_str()) {
+            v
+        } else {
+            fallback.to_string()
+        }
     };
 
     let name = get("name");
@@ -539,11 +514,7 @@ pub(crate) async fn newsletter_edit_save(
 
     n.title_font_category = one_of("title_font_category", &["serif", "sans_serif"], "sans_serif");
     n.title_alignment = one_of("title_alignment", &["center", "left"], "center");
-    n.title_font_weight = one_of(
-        "title_font_weight",
-        &["normal", "medium", "semibold", "bold"],
-        "bold",
-    );
+    n.title_font_weight = one_of("title_font_weight", &["normal", "medium", "semibold", "bold"], "bold");
     n.body_font_category = one_of("body_font_category", &["serif", "sans_serif"], "sans_serif");
 
     // The two NOT NULL colour columns keep their sentinel when nothing else
@@ -638,7 +609,8 @@ pub(crate) async fn newsletter_preview(
         None => (
             vuuut_core::models::Post::default(),
             "Your next newsletter".to_string(),
-            "<p>Publish a post and its content will appear here, styled exactly as subscribers will see it.</p>".to_string(),
+            "<p>Publish a post and its content will appear here, styled exactly as subscribers will see it.</p>"
+                .to_string(),
             "Publish a post and its content will appear here.".to_string(),
             None,
             vuuut_core::dates::now_db(),
@@ -679,11 +651,7 @@ pub(crate) async fn newsletter_preview(
         newsletter: &n,
         post: &post_ctx,
         latest_posts: &[],
-        comments_enabled: state
-            .settings
-            .get_str("comments_enabled")
-            .map(|v| v != "off")
-            .unwrap_or(false),
+        comments_enabled: state.settings.get_str("comments_enabled").map(|v| v != "off").unwrap_or(false),
     };
     let html = match rendered.render() {
         Ok(h) => h,
@@ -704,7 +672,11 @@ pub(crate) async fn newsletter_preview(
     Html(vuuut_mail::newsletter::personalize(&html, &preview_member)).into_response()
 }
 
-pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn newsletters_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -716,7 +688,11 @@ pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, hea
     let mail_cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &title, &site_url);
     let status = match resolve_bulk_transport(&state, &mail_cfg) {
         Ok(transport) => {
-            let name = match transport { BulkTransport::Mailgun(_) => "Mailgun", BulkTransport::Ses(_) => "Amazon SES", BulkTransport::Smtp => mail_cfg.transport_name() };
+            let name = match transport {
+                BulkTransport::Mailgun(_) => "Mailgun",
+                BulkTransport::Ses(_) => "Amazon SES",
+                BulkTransport::Smtp => mail_cfg.transport_name(),
+            };
             format!(r#"<div class="banner ok">Newsletters use {name}.</div>"#)
         }
         Err(message) => format!(r#"<div class="banner info">{}</div>"#, esc(&message)),
@@ -769,10 +745,7 @@ pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, hea
     // `editor_default_email_recipients` is `disabled` when sending is off, and
     // otherwise names the default audience — with `filter` deferring to
     // `editor_default_email_recipients_filter` for the segment cases.
-    let recipients = state
-        .settings
-        .get_str("editor_default_email_recipients")
-        .unwrap_or_else(|| "visibility".into());
+    let recipients = state.settings.get_str("editor_default_email_recipients").unwrap_or_else(|| "visibility".into());
     let recipients_filter = state.settings.get_str("editor_default_email_recipients_filter");
     let sending_on = recipients != "disabled";
     // With nobody able to sign up there is no one to email, so Ghost greys the
@@ -902,7 +875,11 @@ pub(crate) async fn newsletters_settings_page(State(state): State<AppState>, hea
     .into_response()
 }
 
-pub(crate) async fn newsletters_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn newsletters_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -911,18 +888,18 @@ pub(crate) async fn newsletters_settings_save(State(state): State<AppState>, hea
     }
     let mut ok = true;
     if !state.settings.mail_is_managed() {
-    if let Some(provider) = form.get("newsletter_transport") {
-        if !["auto", "ses", "mailgun", "smtp"].contains(&provider.as_str()) {
-            return settings_flash("newsletters", "error", "Choose a valid newsletter provider.");
+        if let Some(provider) = form.get("newsletter_transport") {
+            if !["auto", "ses", "mailgun", "smtp"].contains(&provider.as_str()) {
+                return settings_flash("newsletters", "error", "Choose a valid newsletter provider.");
+            }
+            ok &= state.settings.set(&state.db, "newsletter_transport", &serde_json::json!(provider)).await.is_ok();
         }
-        ok &= state.settings.set(&state.db, "newsletter_transport", &serde_json::json!(provider)).await.is_ok();
-    }
-    // The Mailgun credentials moved to Settings → Emails, with the other
-    // transports. This page keeps only the choice of which one to use.
-    for key in ["bulk_email_from_address"] {
-        let value = form.get(key).cloned().unwrap_or_default().trim().to_string();
-        ok &= state.settings.set(&state.db, key, &serde_json::json!(value)).await.is_ok();
-    }
+        // The Mailgun credentials moved to Settings → Emails, with the other
+        // transports. This page keeps only the choice of which one to use.
+        for key in ["bulk_email_from_address"] {
+            let value = form.get(key).cloned().unwrap_or_default().trim().to_string();
+            ok &= state.settings.set(&state.db, key, &serde_json::json!(value)).await.is_ok();
+        }
     }
 
     // Newsletter sending and the default audience share two settings, the way

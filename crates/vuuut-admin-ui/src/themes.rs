@@ -8,9 +8,7 @@ use super::*;
 
 /// Redirect back to the themes list carrying a one-shot banner.
 pub(crate) fn themes_flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/themes/?{encoded}")).into_response()
 }
 
@@ -68,14 +66,22 @@ pub(crate) fn theme_validation_summary(theme_dir: &std::path::Path) -> String {
     )
 }
 
-pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn themes_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
     let banner = match (q.get("ok"), q.get("error")) {
-        (Some(m), _) => format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check")),
-        (_, Some(m)) => format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag")),
+        (Some(m), _) => {
+            format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check"))
+        }
+        (_, Some(m)) => {
+            format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag"))
+        }
         _ => String::new(),
     };
 
@@ -154,7 +160,7 @@ pub(crate) async fn themes_page(State(state): State<AppState>, headers: HeaderMa
         })
         .collect();
 
-    page_for_role(actor_role, 
+    page_for_role(actor_role,
         "Themes",
         "themes",
         Some(&user),
@@ -338,16 +344,17 @@ pub(crate) fn official_theme_gallery(installed: &[vuuut_api::themes::InstalledTh
 /// is not.
 pub(crate) fn upload_error_message(err: &axum::extract::multipart::MultipartError) -> String {
     if err.status() == StatusCode::PAYLOAD_TOO_LARGE {
-        format!(
-            "That file is larger than the {} MB upload limit.",
-            MAX_UPLOAD_BYTES / (1024 * 1024)
-        )
+        format!("That file is larger than the {} MB upload limit.", MAX_UPLOAD_BYTES / (1024 * 1024))
     } else {
         format!("Upload failed: {err}")
     }
 }
 
-pub(crate) async fn theme_upload(State(state): State<AppState>, headers: HeaderMap, mut multipart: Multipart) -> Response {
+pub(crate) async fn theme_upload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -381,7 +388,11 @@ pub(crate) async fn theme_upload(State(state): State<AppState>, headers: HeaderM
 /// after the first request, so the themes page costs one round trip per theme
 /// ever rather than one per visit. The artwork for a published theme is
 /// fixed, which is what makes `immutable` honest here.
-pub(crate) async fn theme_official_thumbnail(State(state): State<AppState>, Path(slug): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn theme_official_thumbnail(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -391,10 +402,7 @@ pub(crate) async fn theme_official_thumbnail(State(state): State<AppState>, Path
                 (header::CONTENT_TYPE, "image/png".to_string()),
                 (
                     header::CACHE_CONTROL,
-                    format!(
-                        "public, max-age={}, immutable",
-                        vuuut_api::themes::THUMBNAIL_MAX_AGE_SECONDS
-                    ),
+                    format!("public, max-age={}, immutable", vuuut_api::themes::THUMBNAIL_MAX_AGE_SECONDS),
                 ),
             ],
             bytes,
@@ -409,7 +417,11 @@ pub(crate) async fn theme_official_thumbnail(State(state): State<AppState>, Path
 /// One-click install of an official theme: download the archive from GitHub
 /// and unpack it like an upload. The active theme is left alone, so an
 /// operator can install, preview and then activate deliberately.
-pub(crate) async fn theme_install_official(State(state): State<AppState>, Path(slug): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn theme_install_official(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -480,11 +492,7 @@ impl FileTree {
 pub(crate) fn render_file_tree(tree: &FileTree, theme: &str, open: &str, prefix: &str, depth: usize) -> String {
     let mut out = String::new();
     for (dir_name, child) in &tree.dirs {
-        let path = if prefix.is_empty() {
-            dir_name.clone()
-        } else {
-            format!("{prefix}/{dir_name}")
-        };
+        let path = if prefix.is_empty() { dir_name.clone() } else { format!("{prefix}/{dir_name}") };
         let holds_open = open.starts_with(&format!("{path}/"));
         out.push_str(&format!(
             r#"<details class="fdir"{open_attr}><summary style="--d:{depth}"><span class="tw">{chev}</span><span class="fic">{folder}</span>{name}</summary>{kids}</details>"#,
@@ -653,12 +661,9 @@ pub(crate) async fn theme_file_save(
         return theme_edit_flash(&name, &form.file, "error", &format!("Could not write it: {e}"));
     }
     match reload_if_active(&state, &name).await {
-        Some(err) => theme_edit_flash(
-            &name,
-            &form.file,
-            "error",
-            &format!("Saved, but the theme would not reload: {err}"),
-        ),
+        Some(err) => {
+            theme_edit_flash(&name, &form.file, "error", &format!("Saved, but the theme would not reload: {err}"))
+        }
         None => theme_edit_flash(&name, &form.file, "ok", "File saved."),
     }
 }
@@ -687,12 +692,7 @@ pub(crate) async fn theme_file_new(
     }
     let rel = form.file.trim().trim_start_matches('/').to_string();
     if !vuuut_api::themes::is_editable(&rel) {
-        return theme_edit_flash(
-            &name,
-            "",
-            "error",
-            "Give the file an editable extension, such as .hbs or .css.",
-        );
+        return theme_edit_flash(&name, "", "error", "Give the file an editable extension, such as .hbs or .css.");
     }
     let path = match vuuut_api::themes::theme_file_path(&state, &name, &rel) {
         Ok(p) => p,
@@ -710,12 +710,7 @@ pub(crate) async fn theme_file_new(
     // A new partial is not loadable until the theme is recompiled, so a
     // template referencing it would 500 in the window before the next save.
     match reload_if_active(&state, &name).await {
-        Some(err) => theme_edit_flash(
-            &name,
-            &rel,
-            "error",
-            &format!("Created, but the theme would not reload: {err}"),
-        ),
+        Some(err) => theme_edit_flash(&name, &rel, "error", &format!("Created, but the theme would not reload: {err}")),
         None => theme_edit_flash(&name, &rel, "ok", "File created."),
     }
 }
@@ -740,17 +735,16 @@ pub(crate) async fn theme_file_delete(
     // reload is load-bearing: saying so here is what tells the publisher to
     // put it back, rather than letting the site 500 on the next request.
     match reload_if_active(&state, &name).await {
-        Some(err) => theme_edit_flash(
-            &name,
-            "",
-            "error",
-            &format!("Deleted, but the theme would not reload: {err}"),
-        ),
+        Some(err) => theme_edit_flash(&name, "", "error", &format!("Deleted, but the theme would not reload: {err}")),
         None => theme_edit_flash(&name, "", "ok", "File deleted."),
     }
 }
 
-pub(crate) async fn theme_activate(State(state): State<AppState>, Path(name): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn theme_activate(
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -764,7 +758,11 @@ pub(crate) async fn theme_activate(State(state): State<AppState>, Path(name): Pa
     }
 }
 
-pub(crate) async fn theme_delete(State(state): State<AppState>, Path(name): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn theme_delete(
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }

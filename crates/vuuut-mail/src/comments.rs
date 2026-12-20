@@ -20,7 +20,7 @@
 use handlebars::Handlebars;
 use serde_json::{json, Value};
 
-use vuuut_core::{VuuutError, Result};
+use vuuut_core::{Result, VuuutError};
 
 const NEW_COMMENT: &str = include_str!("../assets/comment-templates/new-comment.hbs");
 const NEW_COMMENT_REPLY: &str = include_str!("../assets/comment-templates/new-comment-reply.hbs");
@@ -153,10 +153,8 @@ impl CommentEmail {
         hb.register_escape_fn(escape_expression);
         hb.register_helper("t", Box::new(TranslateHelper));
         hb.register_helper("concat", Box::new(ConcatHelper));
-        hb.register_template_string(kind.name(), kind.template())
-            .map_err(|e| VuuutError::Render(e.to_string()))?;
-        hb.render(kind.name(), &self.data(kind))
-            .map_err(|e| VuuutError::Render(e.to_string()))
+        hb.register_template_string(kind.name(), kind.template()).map_err(|e| VuuutError::Render(e.to_string()))?;
+        hb.render(kind.name(), &self.data(kind)).map_err(|e| VuuutError::Render(e.to_string()))
     }
 
     /// The plain-text alternative, matching Ghost's `*.txt.js`.
@@ -379,24 +377,17 @@ mod tests {
         assert!(plain.contains("which can be done directly on the post"));
         assert!(!plain.contains("https://site.test/ghost/#/comments/"));
 
-        let moderated = CommentEmail { moderation_enabled: true, ..sample() }
-            .render_html(Kind::Report)
-            .unwrap();
+        let moderated = CommentEmail { moderation_enabled: true, ..sample() }.render_html(Kind::Report).unwrap();
         // handlebars.js escapes `=` in a `{{…}}` expression, so the href
         // carries `&#x3D;` — the browser decodes it back to `=`
-        assert!(
-            moderated.contains("https://site.test/ghost/#/comments/?id&#x3D;is:abc"),
-            "{moderated}"
-        );
+        assert!(moderated.contains("https://site.test/ghost/#/comments/?id&#x3D;is:abc"), "{moderated}");
         assert!(!moderated.contains("which can be done directly on the post"));
         assert!(!moderated.contains("{{"), "unresolved template tag in output");
     }
 
     #[test]
     fn expertise_is_omitted_when_unset() {
-        let html = CommentEmail { member_expertise: None, ..sample() }
-            .render_html(Kind::NewComment)
-            .unwrap();
+        let html = CommentEmail { member_expertise: None, ..sample() }.render_html(Kind::NewComment).unwrap();
         assert!(html.contains(">1 Jan 2026<"));
         assert!(!html.contains("&#8226;"));
     }
@@ -420,7 +411,9 @@ mod tests {
             e.render_text(Kind::NewCommentReply),
             "Hey there,\n\nSomeone just replied to your comment on A Post Title.\n\nhttps://site.test/a-post/#ghost-comments-abc\n\n---\n\nThis message was sent from site.test to owner@site.test.\nYou can unsubscribe from these notifications at https://site.test/unsubscribe/?uuid=u&key=k&comments=1."
         );
-        assert!(e.render_text(Kind::Report).contains("Bob (bob@site.test) has reported the comment below on A Post Title."));
+        assert!(e
+            .render_text(Kind::Report)
+            .contains("Bob (bob@site.test) has reported the comment below on A Post Title."));
         assert!(CommentEmail { moderation_enabled: true, ..sample() }
             .render_text(Kind::Report)
             .contains("Moderate comment: https://site.test/ghost/#/comments/?id=is:abc"));
@@ -430,10 +423,7 @@ mod tests {
     /// the extra characters show up in real URLs.
     #[test]
     fn escaping_matches_handlebars_js() {
-        assert_eq!(
-            escape_expression("?uuid=u&key=k&comments=1"),
-            "?uuid&#x3D;u&amp;key&#x3D;k&amp;comments&#x3D;1"
-        );
+        assert_eq!(escape_expression("?uuid=u&key=k&comments=1"), "?uuid&#x3D;u&amp;key&#x3D;k&amp;comments&#x3D;1");
         assert_eq!(escape_expression("a & b"), "a &amp; b");
         // unlike a sanitiser, this does double-escape an existing entity
         assert_eq!(escape_expression("&amp;"), "&amp;amp;");
@@ -442,9 +432,6 @@ mod tests {
 
     #[test]
     fn an_anonymous_reporter_is_just_an_address() {
-        assert_eq!(
-            CommentEmail { reporter_name: None, ..sample() }.reporter(),
-            "bob@site.test"
-        );
+        assert_eq!(CommentEmail { reporter_name: None, ..sample() }.reporter(), "bob@site.test");
     }
 }

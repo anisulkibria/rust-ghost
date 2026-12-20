@@ -1,11 +1,11 @@
 //! Transactional Ghost content transfer. Identifiers and relation ordering survive
 //! round trips; only an explicit list of content tables can be imported.
-use vuuut_core::{dates, ids, VuuutError, Result};
-use serde_json::{json, Map, Value};
 use crate::Db;
+use serde_json::{json, Map, Value};
 use sqlx::any::AnyTypeInfoKind;
 use sqlx::{Column, Row, ValueRef};
 use std::collections::HashMap;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 const TABLES: &[&str] = &[
     "roles",
@@ -148,13 +148,24 @@ pub const BACKUP_TABLES: &[&str] = &[
 fn portable_setting(row: &Map<String, Value>) -> bool {
     let key = row.get("key").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
     !row.get("group").and_then(Value::as_str).unwrap_or("").eq_ignore_ascii_case("core")
-        && !matches!(key.as_str(),
-            "stripe_connect_publishable_key" | "stripe_connect_account_id" |
-            "stripe_publishable_key" | "stripe_billing_portal_configuration_id" |
-            "email_verification_required" | "indexnow_api_key" |
-            "ses_smtp_pass" | "ses_smtp_user" | "mail_smtp_pass" | "mail_smtp_user" | "unsplash_access_key" | "password")
+        && !matches!(
+            key.as_str(),
+            "stripe_connect_publishable_key"
+                | "stripe_connect_account_id"
+                | "stripe_publishable_key"
+                | "stripe_billing_portal_configuration_id"
+                | "email_verification_required"
+                | "indexnow_api_key"
+                | "ses_smtp_pass"
+                | "ses_smtp_user"
+                | "mail_smtp_pass"
+                | "mail_smtp_user"
+                | "unsplash_access_key"
+                | "password"
+        )
         && !["secret", "private_key", "password", "api_key", "access_token", "refresh_token", "signing_key"]
-            .iter().any(|part| key.contains(part))
+            .iter()
+            .any(|part| key.contains(part))
 }
 
 fn db(e: sqlx::Error) -> VuuutError {
@@ -166,19 +177,14 @@ fn db(e: sqlx::Error) -> VuuutError {
 /// The export lists tables it *may* carry — a backup list that runs ahead of
 /// the schema — so a missing one is skipped, not fatal. SQLite and MySQL each
 /// keep that fact somewhere only they can read.
-async fn table_exists(
-    tx: &mut sqlx::Transaction<'_, sqlx::Any>,
-    table: &str,
-) -> Result<bool> {
+async fn table_exists(tx: &mut sqlx::Transaction<'_, sqlx::Any>, table: &str) -> Result<bool> {
     let exists: bool = match crate::pool::engine() {
         vuuut_core::database::Engine::Sqlite => {
-            sqlx::query_scalar::<_, i64>(
-                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)",
-            )
-            .bind(table)
-            .fetch_one(&mut **tx)
-            .await
-            .map_err(db)?
+            sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)")
+                .bind(table)
+                .fetch_one(&mut **tx)
+                .await
+                .map_err(db)?
                 != 0
         }
         vuuut_core::database::Engine::MySql => {
@@ -198,16 +204,11 @@ async fn table_exists(
 
 /// The column names of `table`, in declaration order; empty when the table
 /// does not exist.
-async fn columns_of(
-    tx: &mut sqlx::Transaction<'_, sqlx::Any>,
-    table: &str,
-) -> Result<Vec<String>> {
+async fn columns_of(tx: &mut sqlx::Transaction<'_, sqlx::Any>, table: &str) -> Result<Vec<String>> {
     let columns: Vec<String> = match crate::pool::engine() {
         vuuut_core::database::Engine::Sqlite => {
-            let rows = sqlx::query(&format!("PRAGMA table_info(\"{table}\")"))
-                .fetch_all(&mut **tx)
-                .await
-                .map_err(db)?;
+            let rows =
+                sqlx::query(&format!("PRAGMA table_info(\"{table}\")")).fetch_all(&mut **tx).await.map_err(db)?;
             rows.iter().map(|r| r.get("name")).collect()
         }
         vuuut_core::database::Engine::MySql => {
@@ -239,11 +240,8 @@ pub async fn export(pool: &Db) -> Result<Value> {
 /// parameter must not become a way to read an arbitrary table out of the
 /// database through the export endpoint.
 pub async fn export_with(pool: &Db, include: &[String]) -> Result<Value> {
-    let extra: Vec<&str> = BACKUP_TABLES
-        .iter()
-        .copied()
-        .filter(|table| include.iter().any(|wanted| wanted == table))
-        .collect();
+    let extra: Vec<&str> =
+        BACKUP_TABLES.iter().copied().filter(|table| include.iter().any(|wanted| wanted == table)).collect();
     let tables: Vec<&str> = TABLES.iter().copied().chain(extra).collect();
 
     let mut tx = pool.begin().await.map_err(db)?;
@@ -272,10 +270,7 @@ pub async fn export_with(pool: &Db, include: &[String]) -> Result<Value> {
         } else {
             format!("SELECT * FROM \"{table}\"{order}")
         };
-        let rows = sqlx::query(&crate::dialect::sql_owned(&select))
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(db)?;
+        let rows = sqlx::query(&crate::dialect::sql_owned(&select)).fetch_all(&mut *tx).await.map_err(db)?;
         let mut values = Vec::new();
         for row in rows {
             let mut obj = Map::new();
@@ -298,10 +293,9 @@ pub async fn export_with(pool: &Db, include: &[String]) -> Result<Value> {
                         }
                         // MySQL reports a MEDIUMTEXT column as a blob; `Text`
                         // accepts either representation.
-                        AnyTypeInfoKind::Blob => json!(row
-                            .try_get::<crate::types::Text, _>(col.ordinal())
-                            .map_err(db)?
-                            .0),
+                        AnyTypeInfoKind::Blob => {
+                            json!(row.try_get::<crate::types::Text, _>(col.ordinal()).map_err(db)?.0)
+                        }
                         _ => json!(row.try_get::<String, _>(col.ordinal()).map_err(db)?),
                     }
                 };
@@ -354,10 +348,8 @@ pub async fn export_with(pool: &Db, include: &[String]) -> Result<Value> {
 /// Merge supported content, mapping natural-key conflicts to existing ids.
 /// Imported profiles cannot replace the current owner's password or role.
 pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
-    let mut data = input
-        .as_object()
-        .cloned()
-        .ok_or_else(|| VuuutError::BadRequest("Expected content data object".into()))?;
+    let mut data =
+        input.as_object().cloned().ok_or_else(|| VuuutError::BadRequest("Expected content data object".into()))?;
     // Older API-style exports can contain nested relations and post metadata.
     if let Some(posts) = data.get("posts").and_then(Value::as_array).cloned() {
         for p in posts {
@@ -370,7 +362,11 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                 if !input.get(table).is_some() {
                     for (sort, item) in p[key].as_array().into_iter().flatten().enumerate() {
                         if let Some(target) = item["id"].as_str().or_else(|| item.as_str()) {
-                            data.entry(table).or_insert(json!([])).as_array_mut().unwrap().push(json!({"id":ids::new_id(),"post_id":id,col:target,"sort_order":sort}));
+                            data.entry(table)
+                                .or_insert(json!([]))
+                                .as_array_mut()
+                                .unwrap()
+                                .push(json!({"id":ids::new_id(),"post_id":id,col:target,"sort_order":sort}));
                         }
                     }
                 }
@@ -398,11 +394,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                 if !meta.is_empty() {
                     meta.insert("id".into(), json!(ids::new_id()));
                     meta.insert("post_id".into(), json!(id));
-                    data.entry("posts_meta")
-                        .or_insert(json!([]))
-                        .as_array_mut()
-                        .unwrap()
-                        .push(json!(meta));
+                    data.entry("posts_meta").or_insert(json!([])).as_array_mut().unwrap().push(json!(meta));
                 }
             }
         }
@@ -418,10 +410,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
     // way, here mid-transaction rather than at commit, with the same
     // all-or-nothing rollback.
     if crate::pool::engine() == vuuut_core::database::Engine::Sqlite {
-        sqlx::query("PRAGMA defer_foreign_keys=ON")
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
+        sqlx::query("PRAGMA defer_foreign_keys=ON").execute(&mut *tx).await.map_err(db)?;
     }
     let mut remap: HashMap<String, String> = HashMap::new();
     // Content first, then any extended backup tables the archive carries.
@@ -436,14 +425,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
         if columns.is_empty() {
             continue;
         }
-        if [
-            "posts_meta",
-            "posts_authors",
-            "posts_tags",
-            "posts_products",
-        ]
-        .contains(table)
-        {
+        if ["posts_meta", "posts_authors", "posts_tags", "posts_products"].contains(table) {
             if let Some(posts) = data.get("posts").and_then(Value::as_array) {
                 for post in posts {
                     if let Some(id) = post["id"].as_str().and_then(|id| remap.get(id)) {
@@ -469,9 +451,11 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                     "SELECT `group` FROM ({}) s WHERE `key`=? COLLATE NOCASE",
                     crate::settings_store::READ_ALL
                 )))
-                    .bind(obj.get("key").and_then(Value::as_str))
-                    .fetch_optional(&mut *tx).await.map_err(db)?;
-                if group.is_some_and(|group|group.eq_ignore_ascii_case("core")) {
+                .bind(obj.get("key").and_then(Value::as_str))
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(db)?;
+                if group.is_some_and(|group| group.eq_ignore_ascii_case("core")) {
                     continue;
                 }
             }
@@ -481,11 +465,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
             } else {
                 table
             };
-            let original = obj
-                .get("id")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-                .unwrap_or_else(ids::new_id);
+            let original = obj.get("id").and_then(Value::as_str).map(str::to_owned).unwrap_or_else(ids::new_id);
             obj.insert("id".into(), json!(&original));
             let natural = match *table {
                 "roles" | "snippets" => Some("name"),
@@ -498,23 +478,19 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                 _ => None,
             };
             let existing = if *table == "custom_theme_settings" {
-                sqlx::query_scalar::<_, String>(
-                    "SELECT id FROM custom_theme_settings WHERE theme=? AND `key`=?",
-                )
-                .bind(obj.get("theme").and_then(Value::as_str))
-                .bind(obj.get("key").and_then(Value::as_str))
-                .fetch_optional(&mut *tx)
-                .await
-                .map_err(db)?
+                sqlx::query_scalar::<_, String>("SELECT id FROM custom_theme_settings WHERE theme=? AND `key`=?")
+                    .bind(obj.get("theme").and_then(Value::as_str))
+                    .bind(obj.get("key").and_then(Value::as_str))
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(db)?
             } else if *table == "posts" {
-                sqlx::query_scalar::<_, String>(
-                    "SELECT id FROM posts WHERE slug=? AND type=? LIMIT 1",
-                )
-                .bind(obj.get("slug").and_then(Value::as_str))
-                .bind(obj.get("type").and_then(Value::as_str).unwrap_or("post"))
-                .fetch_optional(&mut *tx)
-                .await
-                .map_err(db)?
+                sqlx::query_scalar::<_, String>("SELECT id FROM posts WHERE slug=? AND type=? LIMIT 1")
+                    .bind(obj.get("slug").and_then(Value::as_str))
+                    .bind(obj.get("type").and_then(Value::as_str).unwrap_or("post"))
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(db)?
             } else if let Some(key) = natural {
                 if let Some(value) = obj.get(key).and_then(Value::as_str) {
                     sqlx::query_scalar::<_, String>(&crate::dialect::sql_owned(&format!(
@@ -546,12 +522,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                 "created_by",
                 "updated_by",
             ] {
-                if let Some(mapped) = obj
-                    .get(key)
-                    .and_then(Value::as_str)
-                    .and_then(|id| remap.get(id))
-                    .cloned()
-                {
+                if let Some(mapped) = obj.get(key).and_then(Value::as_str).and_then(|id| remap.get(id)).cloned() {
                     obj.insert(key.into(), json!(mapped));
                 }
             }
@@ -578,16 +549,11 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                     obj.insert("password".into(), json!(password));
                     obj.insert("status".into(), json!(status));
                 } else {
-                    obj.entry("password").or_insert(json!(bcrypt::hash(
-                        ids::random_hex(32),
-                        bcrypt::DEFAULT_COST
-                    )
-                    .map_err(|e| VuuutError::Internal(e.to_string()))?));
+                    obj.entry("password").or_insert(json!(bcrypt::hash(ids::random_hex(32), bcrypt::DEFAULT_COST)
+                        .map_err(|e| VuuutError::Internal(e.to_string()))?));
                     obj.entry("name").or_insert(json!("Imported author"));
-                    obj.entry("slug")
-                        .or_insert(json!(format!("author-{target}")));
-                    obj.entry("email")
-                        .or_insert(json!(format!("{target}@invalid.local")));
+                    obj.entry("slug").or_insert(json!(format!("author-{target}")));
+                    obj.entry("email").or_insert(json!(format!("{target}@invalid.local")));
                     obj.entry("status").or_insert(json!("active"));
                 }
             }
@@ -596,19 +562,18 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                     continue;
                 }
                 let role = obj.get("role_id").and_then(Value::as_str).unwrap_or("");
-                let is_owner: bool = sqlx::query_scalar::<_, i64>(
-                    "SELECT EXISTS(SELECT 1 FROM roles WHERE id=? AND name='Owner')",
-                )
-                .bind(role)
-                .fetch_one(&mut *tx)
-                .await
-                .map_err(db)? != 0;
+                let is_owner: bool =
+                    sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM roles WHERE id=? AND name='Owner')")
+                        .bind(role)
+                        .fetch_one(&mut *tx)
+                        .await
+                        .map_err(db)?
+                        != 0;
                 if is_owner {
-                    let author: String =
-                        sqlx::query_scalar("SELECT id FROM roles WHERE name='Author'")
-                            .fetch_one(&mut *tx)
-                            .await
-                            .map_err(db)?;
+                    let author: String = sqlx::query_scalar("SELECT id FROM roles WHERE name='Author'")
+                        .fetch_one(&mut *tx)
+                        .await
+                        .map_err(db)?;
                     obj.insert("role_id".into(), json!(author));
                 }
             }
@@ -644,11 +609,7 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                 if !crate::schema_kinds::is_date(table, key) {
                     continue;
                 }
-                if let Some(value) = obj
-                    .get(key)
-                    .and_then(Value::as_str)
-                    .and_then(dates::from_api_string)
-                {
+                if let Some(value) = obj.get(key).and_then(Value::as_str).and_then(dates::from_api_string) {
                     obj.insert(key.clone(), json!(dates::to_db_string(&value)));
                 }
             }
@@ -662,16 +623,9 @@ pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
                 .join(",");
             let sql = crate::dialect::sql_owned(&format!(
                 "INSERT INTO \"{dest}\" ({}) VALUES ({}) ON CONFLICT(id) DO {}",
-                keys.iter()
-                    .map(|k| format!("\"{k}\""))
-                    .collect::<Vec<_>>()
-                    .join(","),
+                keys.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(","),
                 vec!["?"; keys.len()].join(","),
-                if updates.is_empty() {
-                    "NOTHING".into()
-                } else {
-                    format!("UPDATE SET {updates}")
-                }
+                if updates.is_empty() { "NOTHING".into() } else { format!("UPDATE SET {updates}") }
             ));
             let mut query = sqlx::query(&sql);
             for key in keys {
@@ -736,21 +690,14 @@ mod tests {
         let test_db = crate::pool::connect_test().await.unwrap();
         let db = test_db.pool();
         crate::seed::seed_if_empty(&db).await.unwrap();
-        let owner = crate::repos::users::setup_owner(
-            &db,
-            "Owner",
-            "owner@example.test",
-            "original-password",
-        )
-        .await
-        .unwrap();
+        let owner =
+            crate::repos::users::setup_owner(&db, "Owner", "owner@example.test", "original-password").await.unwrap();
         (test_db, db, owner.id)
     }
     #[tokio::test]
     async fn ghost_content_round_trip_preserves_source_metadata_and_relations() {
         let (_test_db, source, owner) = fixture().await;
-        let lexical =
-            r#"{"root":{"children":[{"type":"paragraph","children":[{"text":"Keep me"}]}]}}"#;
+        let lexical = r#"{"root":{"children":[{"type":"paragraph","children":[{"text":"Keep me"}]}]}}"#;
         let data = json!({
             "tags":[{"id":"tag-import","name":"Imported","slug":"imported","visibility":"public"}],
             "products":[{"id":"tier-import","name":"Gold","slug":"gold","type":"paid"}],
@@ -765,44 +712,30 @@ mod tests {
         import(&source, &data, &owner).await.unwrap();
         let exported = export(&source).await.unwrap();
         let (_test_db, target, new_owner) = fixture().await;
-        import(&target, &exported["db"][0]["data"], &new_owner)
-            .await
-            .unwrap();
+        import(&target, &exported["db"][0]["data"], &new_owner).await.unwrap();
         // A second import replaces the relation set instead of duplicating it.
-        import(&target, &exported["db"][0]["data"], &new_owner)
-            .await
-            .unwrap();
+        import(&target, &exported["db"][0]["data"], &new_owner).await.unwrap();
         let row: (crate::types::Text, String, String) =
             sqlx::query_as("SELECT lexical,published_at,status FROM posts WHERE id='post-import'")
                 .fetch_one(&target)
                 .await
                 .unwrap();
-        assert_eq!(
-            row,
-            (
-                crate::types::Text(lexical.to_string()),
-                "2026-10-01 12:34:56".into(),
-                "published".into()
-            )
-        );
-        let meta: (String, String) = sqlx::query_as(
-            "SELECT meta_title,feature_image_alt FROM posts_meta WHERE post_id='post-import'",
-        )
-        .fetch_one(&target)
-        .await
-        .unwrap();
+        assert_eq!(row, (crate::types::Text(lexical.to_string()), "2026-10-01 12:34:56".into(), "published".into()));
+        let meta: (String, String) =
+            sqlx::query_as("SELECT meta_title,feature_image_alt FROM posts_meta WHERE post_id='post-import'")
+                .fetch_one(&target)
+                .await
+                .unwrap();
         assert_eq!(meta, ("SEO".into(), "Alt".into()));
-        let count: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM posts_tags WHERE post_id='post-import'")
-                .fetch_one(&target)
-                .await
-                .unwrap();
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts_tags WHERE post_id='post-import'")
+            .fetch_one(&target)
+            .await
+            .unwrap();
         assert_eq!(count, 1);
-        let author: String =
-            sqlx::query_scalar("SELECT author_id FROM posts_authors WHERE post_id='post-import'")
-                .fetch_one(&target)
-                .await
-                .unwrap();
+        let author: String = sqlx::query_scalar("SELECT author_id FROM posts_authors WHERE post_id='post-import'")
+            .fetch_one(&target)
+            .await
+            .unwrap();
         assert_eq!(author, new_owner);
         let secret: String = sqlx::query_scalar("SELECT password FROM users WHERE id=?")
             .bind(&new_owner)
@@ -844,13 +777,26 @@ mod tests {
             assert!(settings.iter().all(|s| s["key"] != key), "exported {key}");
         }
         assert!(settings.iter().any(|s| s["key"] == "title"));
-        let mut rows: Vec<Value> = protected.iter().map(|(_, key)| json!({
-            "id": ids::new_id(), "group": "site", "key": key, "value": "foreign-host", "type": "string"
-        })).collect();
-        rows.push(json!({"id":ids::new_id(),"group":"site","key":"title","value":"Imported publication","type":"string"}));
-        rows.push(json!({"id":ids::new_id(),"group":"core","key":"new_core_key","value":"foreign-host","type":"string"}));
-        rows.push(json!({"id":ids::new_id(),"group":"site","key":"MAIL_SMTP_PASS","value":"foreign-host","type":"string"}));
-        rows.push(json!({"id":ids::new_id(),"group":"site","key":"INSTANCE_MARKER","value":"foreign-host","type":"string"}));
+        let mut rows: Vec<Value> = protected
+            .iter()
+            .map(|(_, key)| {
+                json!({
+                    "id": ids::new_id(), "group": "site", "key": key, "value": "foreign-host", "type": "string"
+                })
+            })
+            .collect();
+        rows.push(
+            json!({"id":ids::new_id(),"group":"site","key":"title","value":"Imported publication","type":"string"}),
+        );
+        rows.push(
+            json!({"id":ids::new_id(),"group":"core","key":"new_core_key","value":"foreign-host","type":"string"}),
+        );
+        rows.push(
+            json!({"id":ids::new_id(),"group":"site","key":"MAIL_SMTP_PASS","value":"foreign-host","type":"string"}),
+        );
+        rows.push(
+            json!({"id":ids::new_id(),"group":"site","key":"INSTANCE_MARKER","value":"foreign-host","type":"string"}),
+        );
         import(&source, &json!({"settings":rows}), &owner).await.unwrap();
         for (_, key) in protected {
             let value: crate::types::Text = sqlx::query_scalar("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key`=?")
@@ -859,7 +805,8 @@ mod tests {
         }
         // `settings.value` is a long column — `Text`, not `String`, or the
         // read fails on MySQL where it arrives as a blob.
-        let title: crate::types::Text = sqlx::query_scalar("SELECT value FROM settings WHERE `key`='title'").fetch_one(&source).await.unwrap();
+        let title: crate::types::Text =
+            sqlx::query_scalar("SELECT value FROM settings WHERE `key`='title'").fetch_one(&source).await.unwrap();
         assert_eq!(title.0, "Imported publication");
         let core: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key`='new_core_key'").fetch_one(&source).await.unwrap();
         assert_eq!(core, 0);
@@ -870,19 +817,23 @@ mod tests {
         let (_test_db, db, owner) = fixture().await;
         let data = json!({"tags":[{"id":"rollback-tag","name":"Rollback","slug":"rollback"}],"posts_tags":[{"id":"bad-relation","post_id":"missing","tag_id":"rollback-tag"}]});
         assert!(import(&db, &data, &owner).await.is_err());
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE id='rollback-tag'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
+        let count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE id='rollback-tag'").fetch_one(&db).await.unwrap();
         assert_eq!(count, 0);
     }
 
     #[tokio::test]
     async fn the_default_export_leaves_operational_state_out() {
         let (_test_db, db, owner) = fixture().await;
-        import(&db, &json!({
-            "tags":[{"id":"t1","name":"T","slug":"t","visibility":"public"}],
-        }), &owner).await.unwrap();
+        import(
+            &db,
+            &json!({
+                "tags":[{"id":"t1","name":"T","slug":"t","visibility":"public"}],
+            }),
+            &owner,
+        )
+        .await
+        .unwrap();
         sqlx::query("INSERT INTO members (id, uuid, transient_id, email, status, created_at) VALUES ('m1','u1','tr1','a@b.test','free',?)")
             .bind(dates::now_db()).execute(&db).await.unwrap();
 
@@ -937,8 +888,7 @@ mod tests {
     async fn offer_redemptions_survive_a_round_trip() {
         let (_test_db, source, owner) = fixture().await;
         let now = dates::now_db();
-        let tier: String = sqlx::query_scalar("SELECT id FROM products LIMIT 1")
-            .fetch_one(&source).await.unwrap();
+        let tier: String = sqlx::query_scalar("SELECT id FROM products LIMIT 1").fetch_one(&source).await.unwrap();
         sqlx::query("INSERT INTO offers (id, name, code, discount_type, discount_amount, `interval`, duration, product_id, created_at) VALUES ('off1','Half off','half','percent',50,'month','once',?,?)")
             .bind(&tier).bind(&now).execute(&source).await.unwrap();
         sqlx::query("INSERT INTO members (id, uuid, transient_id, email, status, offer_id, created_at) VALUES ('m1','u1','tr1','a@b.test','paid','off1',?)")
@@ -958,12 +908,15 @@ mod tests {
         // And reading one back sets the column again.
         let (_test_db, target, target_owner) = fixture().await;
         let mut incoming = data.as_object().cloned().unwrap();
-        incoming.insert("members".into(), json!([
-            {"id":"m1","uuid":"u1","email":"a@b.test","status":"paid","created_at":now}
-        ]));
+        incoming.insert(
+            "members".into(),
+            json!([
+                {"id":"m1","uuid":"u1","email":"a@b.test","status":"paid","created_at":now}
+            ]),
+        );
         import(&target, &Value::Object(incoming), &target_owner).await.unwrap();
-        let offer: Option<String> = sqlx::query_scalar("SELECT offer_id FROM members WHERE id='m1'")
-            .fetch_one(&target).await.unwrap();
+        let offer: Option<String> =
+            sqlx::query_scalar("SELECT offer_id FROM members WHERE id='m1'").fetch_one(&target).await.unwrap();
         assert_eq!(offer.as_deref(), Some("off1"), "the redemption came back");
         let _ = owner;
     }
@@ -972,8 +925,7 @@ mod tests {
     async fn the_projected_redemption_id_is_stable_across_exports() {
         let (_test_db, db, _owner) = fixture().await;
         let now = dates::now_db();
-        let tier: String = sqlx::query_scalar("SELECT id FROM products LIMIT 1")
-            .fetch_one(&db).await.unwrap();
+        let tier: String = sqlx::query_scalar("SELECT id FROM products LIMIT 1").fetch_one(&db).await.unwrap();
         sqlx::query("INSERT INTO offers (id, name, code, discount_type, discount_amount, `interval`, duration, product_id, created_at) VALUES ('off1','N','n','percent',10,'month','once',?,?)")
             .bind(&tier).bind(&now).execute(&db).await.unwrap();
         sqlx::query("INSERT INTO members (id, uuid, transient_id, email, status, offer_id, created_at) VALUES ('m1','u1','tr1','a@b.test','paid','off1',?)")
@@ -989,11 +941,17 @@ mod tests {
     async fn an_extended_import_restores_members() {
         let (_test_db, db, owner) = fixture().await;
         let now = dates::now_db();
-        import(&db, &json!({
-            "members":[{"id":"m1","uuid":"u1","email":"restored@b.test","status":"free","created_at":now}]
-        }), &owner).await.unwrap();
-        let email: Option<String> = sqlx::query_scalar("SELECT email FROM members WHERE id='m1'")
-            .fetch_optional(&db).await.unwrap().flatten();
+        import(
+            &db,
+            &json!({
+                "members":[{"id":"m1","uuid":"u1","email":"restored@b.test","status":"free","created_at":now}]
+            }),
+            &owner,
+        )
+        .await
+        .unwrap();
+        let email: Option<String> =
+            sqlx::query_scalar("SELECT email FROM members WHERE id='m1'").fetch_optional(&db).await.unwrap().flatten();
         assert_eq!(email.as_deref(), Some("restored@b.test"), "a backup is useless if it cannot be restored");
     }
 }

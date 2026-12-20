@@ -25,10 +25,10 @@
 //! and is what a path that is about to *use* something calls. A site that was
 //! moved to a smaller plan can be over a limit without anybody having done
 //! anything, and the second question is the one that notices.
-use vuuut_core::{VuuutError, Result};
-use serde_json::Value;
 use crate::Db;
+use serde_json::Value;
 use std::collections::BTreeMap;
+use vuuut_core::{Result, VuuutError};
 
 /// The help link when the host has not configured a billing URL.
 const DEFAULT_HELP_LINK: &str = "https://vuuut.com/helpdesk/";
@@ -68,9 +68,8 @@ impl Counted {
     /// Count what this limit measures. `since` is set only for the periodic
     /// one; the rest ignore it.
     async fn count(self, pool: &Db, since: Option<&str>) -> i64 {
-        let scalar = |sql: &'static str| async move {
-            sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0)
-        };
+        let scalar =
+            |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0) };
         match self {
             Counted::Members => scalar("SELECT COUNT(*) FROM members").await,
             // Contributors do not count against a staff limit, and neither do
@@ -89,9 +88,7 @@ impl Counted {
                 )
                 .await
             }
-            Counted::Newsletters => {
-                scalar("SELECT COUNT(*) FROM newsletters WHERE status = 'active'").await
-            }
+            Counted::Newsletters => scalar("SELECT COUNT(*) FROM newsletters WHERE status = 'active'").await,
             // An automation with no actions is a draft in all but name, so it
             // does not count — this is Ghost's own carve-out for the legacy
             // welcome emails that have no action graph until they convert.
@@ -103,15 +100,13 @@ impl Counted {
                 )
                 .await
             }
-            Counted::Emails => {
-                sqlx::query_scalar::<_, i64>(
-                    "SELECT CAST(COALESCE(SUM(email_count), 0) AS SIGNED) FROM emails WHERE created_at >= ?",
-                )
-                .bind(since.unwrap_or(""))
-                .fetch_one(pool)
-                .await
-                .unwrap_or(0)
-            }
+            Counted::Emails => sqlx::query_scalar::<_, i64>(
+                "SELECT CAST(COALESCE(SUM(email_count), 0) AS SIGNED) FROM emails WHERE created_at >= ?",
+            )
+            .bind(since.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0),
             Counted::UploadSize => 0,
         }
     }
@@ -201,14 +196,15 @@ impl Limits {
         let mut limits = BTreeMap::new();
         if let Some(configured) = host["limits"].as_object() {
             for (name, spec) in configured {
-                if name == "emails" && host.get("emailQuota").is_some_and(Value::is_object) { continue; }
+                if name == "emails" && host.get("emailQuota").is_some_and(Value::is_object) {
+                    continue;
+                }
                 let error = spec["error"].as_str().unwrap_or("").to_string();
                 // Order matters and is Ghost's: allowlist, then max, then
                 // periodic, then flag as the fallback. A spec with both an
                 // allowlist and a max is read as an allowlist.
                 let kind = if let Some(allowed) = spec["allowlist"].as_array() {
-                    let allowed: Vec<String> =
-                        allowed.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect();
+                    let allowed: Vec<String> = allowed.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect();
                     if allowed.is_empty() {
                         tracing::warn!("limit {name} has an empty allowlist and was ignored");
                         continue;
@@ -224,9 +220,7 @@ impl Limits {
                     }
                 } else if let Some(max) = spec["maxPeriodic"].as_i64() {
                     match (Counted::for_limit(name), &subscription_start) {
-                        (Some(counted), Some(start)) => {
-                            Kind::MaxPeriodic { max, counted, start_date: start.clone() }
-                        }
+                        (Some(counted), Some(start)) => Kind::MaxPeriodic { max, counted, start_date: start.clone() },
                         (None, _) => {
                             tracing::warn!("limit {name} is periodic but has nothing to count, so it was ignored");
                             continue;
@@ -288,22 +282,14 @@ impl Limits {
     /// currently published" — and not a generic prompt to upgrade a plan that
     /// is not theirs to upgrade.
     pub fn error_message(&self, name: &str) -> Option<&str> {
-        self.limits
-            .get(name)
-            .map(|l| l.error.as_str())
-            .filter(|message| !message.trim().is_empty())
+        self.limits.get(name).map(|l| l.error.as_str()).filter(|message| !message.trim().is_empty())
     }
 
     /// May the site add `check.added` more of these?
     ///
     /// For a flag limit the answer is "no, ever" when disabled: using a
     /// feature at all is over the line.
-    pub async fn error_if_would_go_over(
-        &self,
-        pool: &Db,
-        name: &str,
-        check: Check<'_>,
-    ) -> Result<()> {
+    pub async fn error_if_would_go_over(&self, pool: &Db, name: &str, check: Check<'_>) -> Result<()> {
         let Some(limit) = self.limits.get(name) else { return Ok(()) };
         match &limit.kind {
             Kind::Flag { disabled } => {
@@ -336,12 +322,7 @@ impl Limits {
     /// A flag limit never answers yes here, as in Ghost: being on a plan
     /// without a feature is not the same as having exceeded something, and
     /// there is no count that could have been exceeded.
-    pub async fn error_if_is_over(
-        &self,
-        pool: &Db,
-        name: &str,
-        check: Check<'_>,
-    ) -> Result<()> {
+    pub async fn error_if_is_over(&self, pool: &Db, name: &str, check: Check<'_>) -> Result<()> {
         let Some(limit) = self.limits.get(name) else { return Ok(()) };
         match &limit.kind {
             Kind::Flag { .. } => Ok(()),
@@ -374,13 +355,7 @@ impl Limits {
         self.error_if_is_over(pool, name, check).await.is_err()
     }
 
-    async fn current(
-        &self,
-        pool: &Db,
-        _limit: &Limit,
-        counted: Counted,
-        check: &Check<'_>,
-    ) -> i64 {
+    async fn current(&self, pool: &Db, _limit: &Limit, counted: Counted, check: &Check<'_>) -> i64 {
         match check.current {
             Some(known) => known,
             None => counted.count(pool, None).await,
@@ -554,7 +529,6 @@ mod tests {
     use chrono::Datelike;
     use serde_json::json;
 
-
     #[test]
     fn a_self_hosted_site_has_no_limits() {
         let limits = Limits::load(&Value::Null);
@@ -687,7 +661,7 @@ mod tests {
     #[test]
     fn a_month_end_subscription_does_not_skip_february() {
         // The 31st does not exist in February, and rolling forward to March
-                // would make January's period six weeks long.
+        // would make January's period six weeks long.
         let start = last_period_start("2020-01-31T00:00:00.000Z");
         assert!(chrono::DateTime::parse_from_rfc3339(&start).is_ok(), "{start}");
         assert_eq!(days_in_month(2024, 2), 29);

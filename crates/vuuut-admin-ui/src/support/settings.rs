@@ -9,7 +9,10 @@ use vuuut_core::support as r;
 const SETTINGS: &str = "/vuuut/support/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -24,15 +27,29 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
 }
 
 fn sel(name: &str, label: &str, opts: &[(&str, &str)], cur: &str) -> String {
-    let o: String = opts.iter().map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == cur { " selected" } else { "" })).collect();
-    format!(r#"<label class="field fixed" style="margin:0;min-width:210px"><select name="{name}">{o}</select><span>{label}</span>{SELECT_CARET}</label>"#)
+    let o: String = opts
+        .iter()
+        .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == cur { " selected" } else { "" }))
+        .collect();
+    format!(
+        r#"<label class="field fixed" style="margin:0;min-width:210px"><select name="{name}">{o}</select><span>{label}</span>{SELECT_CARET}</label>"#
+    )
 }
 
 fn text(name: &str, value: &str, label: &str, max: usize, placeholder: &str) -> String {
-    format!(r#"<label class="field" style="margin:10px 0 0"><input name="{name}" value="{v}" maxlength="{max}" placeholder="{p}"><span>{l}</span></label>"#, v = esc(value), p = esc(placeholder), l = esc(label))
+    format!(
+        r#"<label class="field" style="margin:10px 0 0"><input name="{name}" value="{v}" maxlength="{max}" placeholder="{p}"><span>{l}</span></label>"#,
+        v = esc(value),
+        p = esc(placeholder),
+        l = esc(label)
+    )
 }
 
-pub(crate) async fn sp_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn sp_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -42,13 +59,22 @@ pub(crate) async fn sp_settings_page(State(state): State<AppState>, headers: Hea
     let days: String = r::WEEKDAYS
         .iter()
         .enumerate()
-        .map(|(i, d)| format!(r#"<label class="sp-day"><input type="checkbox" name="day" value="{n}"{c}><span>{d}</span></label>"#, n = i + 1, c = if s.hours.days[i] { " checked" } else { "" }))
+        .map(|(i, d)| {
+            format!(
+                r#"<label class="sp-day"><input type="checkbox" name="day" value="{n}"{c}><span>{d}</span></label>"#,
+                n = i + 1,
+                c = if s.hours.days[i] { " checked" } else { "" }
+            )
+        })
         .collect();
     let zones: String = {
         let cur = s.timezone.clone();
         let mut names: Vec<&str> = chrono_tz::TZ_VARIANTS.iter().map(|t| t.name()).collect();
         names.sort_unstable();
-        names.iter().map(|n| format!(r#"<option value="{n}"{s}>{n}</option>"#, s = if *n == cur { " selected" } else { "" })).collect()
+        names
+            .iter()
+            .map(|n| format!(r#"<option value="{n}"{s}>{n}</option>"#, s = if *n == cur { " selected" } else { "" }))
+            .collect()
     };
     let blocked = repo::blocked_visitors(&state.db).await;
     let blocked_html = if blocked.is_empty() {
@@ -154,7 +180,11 @@ pub(crate) async fn sp_settings_page(State(state): State<AppState>, headers: Hea
     .into_response()
 }
 
-pub(crate) async fn sp_settings_save(State(state): State<AppState>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+pub(crate) async fn sp_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -162,18 +192,28 @@ pub(crate) async fn sp_settings_save(State(state): State<AppState>, headers: Hea
     let pairs: Vec<(String, String)> = form_urlencoded::parse(&body).into_owned().collect();
     let get = |k: &str| pairs.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or("");
     let flag = |k: &str| get(k) == "1";
-    let days: Vec<usize> = pairs.iter().filter(|(n, _)| n == "day").filter_map(|(_, v)| v.parse::<usize>().ok()).filter(|d| (1..=7).contains(d)).collect();
+    let days: Vec<usize> = pairs
+        .iter()
+        .filter(|(n, _)| n == "day")
+        .filter_map(|(_, v)| v.parse::<usize>().ok())
+        .filter(|d| (1..=7).contains(d))
+        .collect();
     let mut day_mask = [false; 7];
     for d in days {
         day_mask[d - 1] = true;
     }
-    let color = if get(r::SETTING_COLOR).is_empty() { r::DEFAULT_COLOR.to_string() } else {
+    let color = if get(r::SETTING_COLOR).is_empty() {
+        r::DEFAULT_COLOR.to_string()
+    } else {
         match r::color(get(r::SETTING_COLOR)) {
             Some(c) => c,
             None => return flash_to(SETTINGS, "error", "Enter the colour as a hex code, like #FF1A75."),
         }
     };
-    let (Some(open), Some(close)) = (r::parse_time(if get(r::SETTING_HOURS_OPEN).is_empty() { "09:00" } else { get(r::SETTING_HOURS_OPEN) }), r::parse_time(if get(r::SETTING_HOURS_CLOSE).is_empty() { "17:00" } else { get(r::SETTING_HOURS_CLOSE) })) else {
+    let (Some(open), Some(close)) = (
+        r::parse_time(if get(r::SETTING_HOURS_OPEN).is_empty() { "09:00" } else { get(r::SETTING_HOURS_OPEN) }),
+        r::parse_time(if get(r::SETTING_HOURS_CLOSE).is_empty() { "17:00" } else { get(r::SETTING_HOURS_CLOSE) }),
+    ) else {
         return flash_to(SETTINGS, "error", "Enter opening hours as times, like 09:00.");
     };
     let tz = get(r::SETTING_TIMEZONE);
@@ -188,8 +228,11 @@ pub(crate) async fn sp_settings_save(State(state): State<AppState>, headers: Hea
     if flag(r::SETTING_HOURS_ENABLED) && hours.days_key().is_empty() {
         return flash_to(SETTINGS, "error", "Tick at least one day for the opening hours.");
     }
-    let auto_close = get(r::SETTING_AUTO_CLOSE).trim().parse::<i64>().ok().filter(|n| (0..=720).contains(n)).unwrap_or(24);
-    let pick = |k: &str, allowed: &[&'static str], d: &'static str| -> &'static str { allowed.iter().copied().find(|a| *a == get(k)).unwrap_or(d) };
+    let auto_close =
+        get(r::SETTING_AUTO_CLOSE).trim().parse::<i64>().ok().filter(|n| (0..=720).contains(n)).unwrap_or(24);
+    let pick = |k: &str, allowed: &[&'static str], d: &'static str| -> &'static str {
+        allowed.iter().copied().find(|a| *a == get(k)).unwrap_or(d)
+    };
     let clean = |k: &str, max: usize| vuuut_core::directory::clean(get(k), max);
     let writes = [
         (r::SETTING_ENABLED, serde_json::json!(flag(r::SETTING_ENABLED))),
@@ -200,10 +243,16 @@ pub(crate) async fn sp_settings_save(State(state): State<AppState>, headers: Hea
         (r::SETTING_COLOR, serde_json::json!(color)),
         (r::SETTING_POSITION, serde_json::json!(pick(r::SETTING_POSITION, &["right", "left"], "right"))),
         (r::SETTING_SOUND, serde_json::json!(flag(r::SETTING_SOUND))),
-        (r::SETTING_PRECHAT, serde_json::json!(pick(r::SETTING_PRECHAT, &["none", "optional", "required"], "optional"))),
+        (
+            r::SETTING_PRECHAT,
+            serde_json::json!(pick(r::SETTING_PRECHAT, &["none", "optional", "required"], "optional")),
+        ),
         (r::SETTING_ARTICLES, serde_json::json!(flag(r::SETTING_ARTICLES))),
         (r::SETTING_RATING, serde_json::json!(flag(r::SETTING_RATING))),
-        (r::SETTING_AVAILABILITY, serde_json::json!(pick(r::SETTING_AVAILABILITY, &["auto", "online", "away"], "auto"))),
+        (
+            r::SETTING_AVAILABILITY,
+            serde_json::json!(pick(r::SETTING_AVAILABILITY, &["auto", "online", "away"], "auto")),
+        ),
         (r::SETTING_OFFLINE, serde_json::json!(pick(r::SETTING_OFFLINE, &["form", "hide"], "form"))),
         (r::SETTING_HOURS_ENABLED, serde_json::json!(flag(r::SETTING_HOURS_ENABLED))),
         (r::SETTING_HOURS_DAYS, serde_json::json!(hours.days_key())),

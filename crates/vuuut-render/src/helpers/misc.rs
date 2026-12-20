@@ -152,8 +152,7 @@ impl HelperDef for SocialUrl {
     ) -> Result<handlebars::ScopedJson<'rc>, handlebars::RenderError> {
         let null = || Ok(handlebars::ScopedJson::Derived(Value::Null));
 
-        let Some(platform) = self.fixed_platform.map(str::to_string).or_else(|| hash_str(h, "type"))
-        else {
+        let Some(platform) = self.fixed_platform.map(str::to_string).or_else(|| hash_str(h, "type")) else {
             return null();
         };
 
@@ -267,9 +266,8 @@ impl HelperDef for SplitHelper {
 pub(crate) fn build_link_classes(h: &Helper<'_>, href: &str, site_url: &str, location: &str) -> Vec<String> {
     let relative_href = href.strip_prefix(site_url).unwrap_or(href);
 
-    let mut classes: Vec<String> = hash_str(h, "class")
-        .map(|c| c.split_whitespace().map(str::to_string).collect())
-        .unwrap_or_default();
+    let mut classes: Vec<String> =
+        hash_str(h, "class").map(|c| c.split_whitespace().map(str::to_string).collect()).unwrap_or_default();
 
     let active = h.hash_get("activeClass").map_or_else(
         || Some("nav-current".to_string()),
@@ -405,9 +403,10 @@ impl HelperDef for ColorToRgba {
         _rc: &mut RenderContext<'reg, 'rc>,
     ) -> Result<handlebars::ScopedJson<'rc>, handlebars::RenderError> {
         let color = h.param(0).map(|p| value_to_plain(p.value())).unwrap_or_default();
-        let alpha = h.param(1).map(|p| p.value()).and_then(|v| {
-            v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
-        });
+        let alpha = h
+            .param(1)
+            .map(|p| p.value())
+            .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok())));
         Ok(handlebars::ScopedJson::Derived(json!(crate::color::to_rgba_string(&color, alpha))))
     }
 }
@@ -441,8 +440,7 @@ impl HelperDef for ReadableUrl {
         rc: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let Some(input) = h.param(0).and_then(|p| p.value().as_str()).filter(|s| !s.is_empty())
-        else {
+        let Some(input) = h.param(0).and_then(|p| p.value().as_str()).filter(|s| !s.is_empty()) else {
             return Ok(());
         };
         write_out(rc, out, &readable_url(input), false)
@@ -459,13 +457,7 @@ pub(crate) fn readable_url(input: &str) -> String {
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, ""),
     };
-    let host = authority
-        .rsplit('@')
-        .next()
-        .unwrap_or(authority)
-        .split(':')
-        .next()
-        .unwrap_or(authority);
+    let host = authority.rsplit('@').next().unwrap_or(authority).split(':').next().unwrap_or(authority);
     if host.is_empty() {
         return input.to_string();
     }

@@ -66,7 +66,11 @@ fn may_read(app: &str) -> bool {
     crate::permissions::viewer_grants().map(|g| g.tools.access(app).may_read()).unwrap_or(true)
 }
 
-pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn all_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match crate::reviews::guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -83,14 +87,29 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
 
     // The days on screen.
     let (days, label, prev, next, anchor_key, anchor) = if week_view {
-        let picked = q.get("week").and_then(|w| NaiveDate::parse_from_str(w, "%Y-%m-%d").ok()).filter(|d| (d.year() - today.year()).abs() <= 10).unwrap_or(today);
+        let picked = q
+            .get("week")
+            .and_then(|w| NaiveDate::parse_from_str(w, "%Y-%m-%d").ok())
+            .filter(|d| (d.year() - today.year()).abs() <= 10)
+            .unwrap_or(today);
         let back = (picked.weekday().num_days_from_monday() as i64 + if week_start == 0 { 1 } else { 0 }) % 7;
         let first = picked - Duration::days(back);
         let days: Vec<NaiveDate> = (0..7).map(|i| first + Duration::days(i)).collect();
         let label = format!("{} – {}", first.format("%-d %b"), (first + Duration::days(6)).format("%-d %b %Y"));
-        (days, label, first - Duration::days(7), first + Duration::days(7), "week", first.format("%Y-%m-%d").to_string())
+        (
+            days,
+            label,
+            first - Duration::days(7),
+            first + Duration::days(7),
+            "week",
+            first.format("%Y-%m-%d").to_string(),
+        )
     } else {
-        let month = q.get("month").and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok()).filter(|d| (d.year() - today.year()).abs() <= 10).unwrap_or_else(|| today.with_day(1).unwrap_or(today));
+        let month = q
+            .get("month")
+            .and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok())
+            .filter(|d| (d.year() - today.year()).abs() <= 10)
+            .unwrap_or_else(|| today.with_day(1).unwrap_or(today));
         let days = vuuut_core::calendars::month_grid(month.year(), month.month(), week_start);
         (
             days,
@@ -117,7 +136,10 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
     if wants(Source::Dates) || wants(Source::Institute) {
         for c in &cals {
             let is_ims = c.app == "ims";
-            if cal_filter.as_ref().is_some_and(|f| f != &c.id) || (source == Source::Institute && !is_ims) || (source == Source::Dates && is_ims) {
+            if cal_filter.as_ref().is_some_and(|f| f != &c.id)
+                || (source == Source::Institute && !is_ims)
+                || (source == Source::Dates && is_ims)
+            {
                 continue;
             }
             if is_ims && !may_read("ims") {
@@ -143,7 +165,11 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
     // The Events app's sessions.
     if wants(Source::Events) && may_read("events") {
         use vuuut_db::repos::events as ev;
-        let events: Vec<ev::Event> = ev::events(&state.db, false).await.into_iter().filter(|e| cal_filter.as_ref().is_none_or(|c| e.calendar_id.as_deref() == Some(c.as_str()))).collect();
+        let events: Vec<ev::Event> = ev::events(&state.db, false)
+            .await
+            .into_iter()
+            .filter(|e| cal_filter.as_ref().is_none_or(|c| e.calendar_id.as_deref() == Some(c.as_str())))
+            .collect();
         for (e, o) in vuuut_api::events::sessions(&events, tz, from_utc, to_utc) {
             let etz = e.tz(tz);
             let start = o.start.with_timezone(&etz);
@@ -159,7 +185,10 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
                 title: e.title.clone(),
                 sub: cal.map(|c| c.name.clone()).unwrap_or_else(|| "Events".into()),
                 tint: cal.map(|c| c.tint.clone()).unwrap_or_else(|| "red".into()),
-                href: match &e.calendar_id { Some(c) => format!("{}{}/?event={}#cl-entry", crate::calendars::BASE, c, e.id), None => format!("/vuuut/events/{}/", e.id) },
+                href: match &e.calendar_id {
+                    Some(c) => format!("{}{}/?event={}#cl-entry", crate::calendars::BASE, c, e.id),
+                    None => format!("/vuuut/events/{}/", e.id),
+                },
                 status: e.status.clone(),
             });
         }
@@ -170,13 +199,28 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
         use vuuut_db::repos::booking as bk;
         let services = bk::services(&state.db, false).await;
         let filed = cal_repo::booking_calendars(&state.db).await;
-        let (rows, _) = bk::browse(&state.db, &bk::Query { from: Some(&bk::db_time(from_utc)), to: Some(&bk::db_time(to_utc)), staff_id: staff_filter.as_deref(), limit: 3000, ..Default::default() }).await;
+        let (rows, _) = bk::browse(
+            &state.db,
+            &bk::Query {
+                from: Some(&bk::db_time(from_utc)),
+                to: Some(&bk::db_time(to_utc)),
+                staff_id: staff_filter.as_deref(),
+                limit: 3000,
+                ..Default::default()
+            },
+        )
+        .await;
         for b in rows.iter().filter(|b| b.status != "cancelled") {
             if cal_filter.as_ref().is_some_and(|c| filed.get(&b.id) != Some(c)) {
                 continue;
             }
             let svc = services.iter().find(|s| s.id == b.service_id);
-            let who = b.staff_id.as_deref().and_then(|id| staff_list.iter().find(|p| p.id == id)).map(|p| format!(" · {}", p.name)).unwrap_or_default();
+            let who = b
+                .staff_id
+                .as_deref()
+                .and_then(|id| staff_list.iter().find(|p| p.id == id))
+                .map(|p| format!(" · {}", p.name))
+                .unwrap_or_default();
             let start = b.start().with_timezone(&tz).date_naive();
             slots.push(Slot {
                 first: start,
@@ -187,7 +231,10 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
                 title: b.name.clone(),
                 sub: format!("{}{who}", svc.map(|s| s.name.as_str()).unwrap_or("Booking")),
                 tint: svc.map(|s| s.tint.clone()).unwrap_or_else(|| "teal".into()),
-                href: match filed.get(&b.id) { Some(c) => format!("{}{}/?booking={}#cl-entry", crate::calendars::BASE, c, b.id), None => format!("/vuuut/booking/bookings/{}/", b.id) },
+                href: match filed.get(&b.id) {
+                    Some(c) => format!("{}{}/?booking={}#cl-entry", crate::calendars::BASE, c, b.id),
+                    None => format!("/vuuut/booking/bookings/{}/", b.id),
+                },
                 status: b.status.clone(),
             });
         }
@@ -202,7 +249,8 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
                 params.push((k.to_string(), v));
             }
         };
-        let get = |k: &str, dflt: String| over.iter().find(|(key, _)| *key == k).map(|(_, v)| v.to_string()).unwrap_or(dflt);
+        let get =
+            |k: &str, dflt: String| over.iter().find(|(key, _)| *key == k).map(|(_, v)| v.to_string()).unwrap_or(dflt);
         put("view", get("view", if week_view { "week".into() } else { String::new() }));
         put("app", get("app", source.key().to_string()));
         put("calendar", get("calendar", cal_filter.clone().unwrap_or_default()));
@@ -211,43 +259,75 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
         let qs: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(params.iter()).finish();
         esc(&if qs.is_empty() { ALL.to_string() } else { format!("{ALL}?{qs}") })
     };
-    let fmt_anchor = |d: NaiveDate| if week_view { d.format("%Y-%m-%d").to_string() } else { d.format("%Y-%m").to_string() };
+    let fmt_anchor =
+        |d: NaiveDate| if week_view { d.format("%Y-%m-%d").to_string() } else { d.format("%Y-%m").to_string() };
 
-    let sources: Vec<(Source, &str)> = [(Source::All, "Everything"), (Source::Dates, "Dates"), (Source::Events, "Events"), (Source::Booking, "Bookings"), (Source::Institute, "Institute")]
-        .into_iter()
-        .filter(|(s, _)| match s {
-            Source::Events => may_read("events"),
-            Source::Booking => may_read("booking"),
-            Source::Institute => may_read("ims") && cals.iter().any(|c| c.app == "ims"),
-            _ => true,
-        })
-        .collect();
+    let sources: Vec<(Source, &str)> = [
+        (Source::All, "Everything"),
+        (Source::Dates, "Dates"),
+        (Source::Events, "Events"),
+        (Source::Booking, "Bookings"),
+        (Source::Institute, "Institute"),
+    ]
+    .into_iter()
+    .filter(|(s, _)| match s {
+        Source::Events => may_read("events"),
+        Source::Booking => may_read("booking"),
+        Source::Institute => may_read("ims") && cals.iter().any(|c| c.app == "ims"),
+        _ => true,
+    })
+    .collect();
     let source_segs: String = sources
         .iter()
-        .map(|(s, l)| format!(r#"<a class="seg{on}" href="{h}">{l}</a>"#, on = if *s == source { " on" } else { "" }, h = link(&[("app", s.key()), ("staff", "")])))
+        .map(|(s, l)| {
+            format!(
+                r#"<a class="seg{on}" href="{h}">{l}</a>"#,
+                on = if *s == source { " on" } else { "" },
+                h = link(&[("app", s.key()), ("staff", "")])
+            )
+        })
         .collect();
     let view_segs = format!(
         r#"<a class="seg{m}" href="{hm}">Month</a><a class="seg{w}" href="{hw}">Week</a>"#,
         m = if week_view { "" } else { " on" },
         w = if week_view { " on" } else { "" },
-        hm = link(&[("view", ""), ("week", ""), ("month", &first.max(today.with_day(1).unwrap_or(today)).format("%Y-%m").to_string())]),
-        hw = link(&[("view", "week"), ("month", ""), ("week", &if week_view { anchor.clone() } else { today.format("%Y-%m-%d").to_string() })]),
+        hm = link(&[
+            ("view", ""),
+            ("week", ""),
+            ("month", &first.max(today.with_day(1).unwrap_or(today)).format("%Y-%m").to_string())
+        ]),
+        hw = link(&[
+            ("view", "week"),
+            ("month", ""),
+            ("week", &if week_view { anchor.clone() } else { today.format("%Y-%m-%d").to_string() })
+        ]),
     );
-    let legend: String = std::iter::once(format!(r#"<a class="chip{}" href="{}">All calendars</a>"#, if cal_filter.is_none() { " on" } else { "" }, link(&[("calendar", "")])))
-        .chain(cals.iter().filter(|c| c.app != "ims" || may_read("ims")).map(|c| {
-            format!(
-                r#"<a class="chip ev-legend tint-{t}{on}" href="{h}"><i></i>{name}{p}</a>"#,
-                t = esc(&c.tint),
-                on = if cal_filter.as_deref() == Some(c.id.as_str()) { " on" } else { "" },
-                h = link(&[("calendar", &c.id)]),
-                name = esc(&c.name),
-                p = if c.is_public() { "" } else { " · private" },
-            )
-        }))
-        .collect();
+    let legend: String = std::iter::once(format!(
+        r#"<a class="chip{}" href="{}">All calendars</a>"#,
+        if cal_filter.is_none() { " on" } else { "" },
+        link(&[("calendar", "")])
+    ))
+    .chain(cals.iter().filter(|c| c.app != "ims" || may_read("ims")).map(|c| {
+        format!(
+            r#"<a class="chip ev-legend tint-{t}{on}" href="{h}"><i></i>{name}{p}</a>"#,
+            t = esc(&c.tint),
+            on = if cal_filter.as_deref() == Some(c.id.as_str()) { " on" } else { "" },
+            h = link(&[("calendar", &c.id)]),
+            name = esc(&c.name),
+            p = if c.is_public() { "" } else { " · private" },
+        )
+    }))
+    .collect();
     let staff_select = if source == Source::Booking && !staff_list.is_empty() {
         let opts: String = std::iter::once(r#"<option value="">Everyone</option>"#.to_string())
-            .chain(staff_list.iter().map(|p| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&p.id), s = if staff_filter.as_deref() == Some(p.id.as_str()) { " selected" } else { "" }, n = esc(&p.name))))
+            .chain(staff_list.iter().map(|p| {
+                format!(
+                    r#"<option value="{id}"{s}>{n}</option>"#,
+                    id = esc(&p.id),
+                    s = if staff_filter.as_deref() == Some(p.id.as_str()) { " selected" } else { "" },
+                    n = esc(&p.name)
+                )
+            }))
             .collect();
         format!(
             r#"<form method="get" action="{ALL}" class="bk-cal-filter" data-no-boost><input type="hidden" name="app" value="booking">{view}<input type="hidden" name="{ak}" value="{av}"><label class="field fixed" style="margin:0"><select name="staff" data-submit-on-change>{opts}</select><span>Staff</span>{SELECT_CARET}</label></form>"#,
@@ -312,13 +392,19 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
                 )
             })
             .collect();
-        let hours: String = (first_hour..last_hour).map(|h| format!("<span>{}</span>", vuuut_core::directory::clock_label((h * 60) as u16))).collect();
+        let hours: String = (first_hour..last_hour)
+            .map(|h| format!("<span>{}</span>", vuuut_core::directory::clock_label((h * 60) as u16)))
+            .collect();
         format!(
             r#"<div class="card bk-cal ca-week rise" style="--i:4;--rows:{rows}"><div class="bk-hours" style="--rows:{rows}">{hours}</div><div class="bk-week" style="--rows:{rows}">{cols}</div></div>"#,
             rows = last_hour - first_hour,
         )
     } else {
-        let heads: String = (0..7).map(|i| format!("<span>{}</span>", vuuut_core::events::WEEKDAYS[if week_start == 0 { (i + 6) % 7 } else { i }])).collect();
+        let heads: String = (0..7)
+            .map(|i| {
+                format!("<span>{}</span>", vuuut_core::events::WEEKDAYS[if week_start == 0 { (i + 6) % 7 } else { i }])
+            })
+            .collect();
         let month_no = days.get(10).map(|d| d.month()).unwrap_or(today.month());
         let cells: String = days
             .iter()
@@ -336,15 +422,21 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
                 )
             })
             .collect();
-        format!(r#"<div class="card ev-month rise" style="--i:4"><div class="ev-grid-head">{heads}</div><div class="ev-grid">{cells}</div></div>"#)
+        format!(
+            r#"<div class="card ev-month rise" style="--i:4"><div class="ev-grid-head">{heads}</div><div class="ev-grid">{cells}</div></div>"#
+        )
     };
 
     let mut new_buttons = String::new();
     if may_read("events") && (source == Source::All || source == Source::Events) {
-        new_buttons.push_str(&format!(r#"<a class="btn tonal" href="/vuuut/events/new/">{} New event</a>"#, svg("add")));
+        new_buttons
+            .push_str(&format!(r#"<a class="btn tonal" href="/vuuut/events/new/">{} New event</a>"#, svg("add")));
     }
     if may_read("booking") && (source == Source::All || source == Source::Booking) {
-        new_buttons.push_str(&format!(r#"<a class="btn tonal" href="/vuuut/booking/bookings/new/">{} New booking</a>"#, svg("add")));
+        new_buttons.push_str(&format!(
+            r#"<a class="btn tonal" href="/vuuut/booking/bookings/new/">{} New booking</a>"#,
+            svg("add")
+        ));
     }
     let body = format!(
         r#"{head}{banner}
@@ -354,7 +446,14 @@ pub(crate) async fn all_page(State(state): State<AppState>, headers: HeaderMap, 
 <div class="ev-legend-row ca-legend rise" style="--i:3">{legend}</div>
 {grid}
 <p class="muted ev-hint">Times in {tz}. {count}. Drafts are dashed. Click anything to open it; click a day for its week.</p>"#,
-        head = crate::tools::item_head("calendars", crate::calendars::BASE, "All calendars", "Everything dated on the site in one calendar: every calendar's dates, events and bookings.", None, &new_buttons),
+        head = crate::tools::item_head(
+            "calendars",
+            crate::calendars::BASE,
+            "All calendars",
+            "Everything dated on the site in one calendar: every calendar's dates, events and bookings.",
+            None,
+            &new_buttons
+        ),
         banner = flash_banner(&q),
         p = link(&[(anchor_key, &fmt_anchor(prev))]),
         nx = link(&[(anchor_key, &fmt_anchor(next))]),
@@ -432,7 +531,8 @@ pub(crate) async fn from_booking(Query(q): Query<HashMap<String, String>>) -> Re
 }
 
 fn to_all(p: &[(&str, String)]) -> Response {
-    let qs: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(p.iter().map(|(k, v)| (*k, v.as_str()))).finish();
+    let qs: String =
+        form_urlencoded::Serializer::new(String::new()).extend_pairs(p.iter().map(|(k, v)| (*k, v.as_str()))).finish();
     Redirect::permanent(&format!("{ALL}?{qs}")).into_response()
 }
 
@@ -442,7 +542,18 @@ mod tests {
 
     fn slot(from: i64, to: i64) -> Slot {
         let d = NaiveDate::from_ymd_opt(2030, 1, 1).unwrap();
-        Slot { first: d, last: d, from_min: Some(from), to_min: Some(to), time: String::new(), title: String::new(), sub: String::new(), tint: String::new(), href: String::new(), status: String::new() }
+        Slot {
+            first: d,
+            last: d,
+            from_min: Some(from),
+            to_min: Some(to),
+            time: String::new(),
+            title: String::new(),
+            sub: String::new(),
+            tint: String::new(),
+            href: String::new(),
+            status: String::new(),
+        }
     }
 
     #[test]

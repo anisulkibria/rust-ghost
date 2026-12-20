@@ -170,7 +170,13 @@ pub(crate) fn tool_head(key: &str, form_id: Option<&str>, extra: &str) -> String
 pub(crate) fn tool_head_back(key: &str, back_href: &str, form_id: Option<&str>, extra: &str) -> String {
     let t = tool(key);
     let save = form_id
-        .map(|id| format!(r#"<button class="btn" type="submit" form="{id}">{check} Save</button>"#, id = esc(id), check = svg("check")))
+        .map(|id| {
+            format!(
+                r#"<button class="btn" type="submit" form="{id}">{check} Save</button>"#,
+                id = esc(id),
+                check = svg("check")
+            )
+        })
         .unwrap_or_default();
     format!(
         r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="{back_title}">{back}</a>
@@ -192,10 +198,23 @@ pub(crate) fn tool_head_back(key: &str, back_href: &str, form_id: Option<&str>, 
 /// own name and a short line about it, with the back arrow to the tool's list.
 /// The tool's long description belongs on the list, not above every item,
 /// where it pushed the status chip and Save onto two lines.
-pub(crate) fn item_head(key: &str, back_href: &str, title: &str, sub: &str, form_id: Option<&str>, extra: &str) -> String {
+pub(crate) fn item_head(
+    key: &str,
+    back_href: &str,
+    title: &str,
+    sub: &str,
+    form_id: Option<&str>,
+    extra: &str,
+) -> String {
     let t = tool(key);
     let save = form_id
-        .map(|id| format!(r#"<button class="btn" type="submit" form="{id}">{check} Save</button>"#, id = esc(id), check = svg("check")))
+        .map(|id| {
+            format!(
+                r#"<button class="btn" type="submit" form="{id}">{check} Save</button>"#,
+                id = esc(id),
+                check = svg("check")
+            )
+        })
         .unwrap_or_default();
     format!(
         r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="Back to {tool}">{back}</a>
@@ -257,10 +276,8 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     let now = vuuut_core::dates::now_db();
     let anns = vuuut_db::repos::announcements::list(&state.db).await.unwrap_or_default();
     let live = anns.iter().filter(|a| a.is_live_at(&now)).count();
-    let scheduled = anns
-        .iter()
-        .filter(|a| a.state_at(&now) == vuuut_db::repos::announcements::State::Scheduled)
-        .count();
+    let scheduled =
+        anns.iter().filter(|a| a.state_at(&now) == vuuut_db::repos::announcements::State::Scheduled).count();
     let ann = match (live, scheduled, anns.len()) {
         (0, 0, 0) => (false, "No announcements".to_string()),
         (0, 0, n) => (false, format!("{n} saved, none live")),
@@ -273,43 +290,76 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
     let rules = state.redirects.read().await.rules().len();
 
     let routes = load_route_settings(state).await.0;
-    out.insert("routes", (true, match &routes {
-        Ok(s) => format!("{} · {} · {}", plural(s.collections.len(), "collection", "collections"), plural(s.routes.len(), "custom route", "custom routes"), plural(rules, "redirect", "redirects")),
-        Err(_) => "routes.yaml cannot be read".into(),
-    }));
+    out.insert(
+        "routes",
+        (
+            true,
+            match &routes {
+                Ok(s) => format!(
+                    "{} · {} · {}",
+                    plural(s.collections.len(), "collection", "collections"),
+                    plural(s.routes.len(), "custom route", "custom routes"),
+                    plural(rules, "redirect", "redirects")
+                ),
+                Err(_) => "routes.yaml cannot be read".into(),
+            },
+        ),
+    );
 
     let kept = vuuut_api::backups::list(state).await;
     let keep = vuuut_api::backups::keep(state);
     let schedule = vuuut_api::backups::Schedule::from_settings(state);
-    let latest = kept.first().map(|b| format!(" · last {}", vuuut_api::backups::local_time(state, b.taken_at).to_lowercase())).unwrap_or_default();
-    out.insert("backups", (
-        schedule != vuuut_api::backups::Schedule::Off,
-        match schedule {
-            vuuut_api::backups::Schedule::Off if kept.is_empty() => "No backups yet · automatic off".to_string(),
-            vuuut_api::backups::Schedule::Off => format!("{} of {keep} kept · automatic off{latest}", kept.len().min(keep)),
-            s => format!("{} · {} of {keep} kept{latest}", s.as_str()[..1].to_uppercase() + &s.as_str()[1..], kept.len().min(keep)),
-        },
-    ));
+    let latest = kept
+        .first()
+        .map(|b| format!(" · last {}", vuuut_api::backups::local_time(state, b.taken_at).to_lowercase()))
+        .unwrap_or_default();
+    out.insert(
+        "backups",
+        (
+            schedule != vuuut_api::backups::Schedule::Off,
+            match schedule {
+                vuuut_api::backups::Schedule::Off if kept.is_empty() => "No backups yet · automatic off".to_string(),
+                vuuut_api::backups::Schedule::Off => {
+                    format!("{} of {keep} kept · automatic off{latest}", kept.len().min(keep))
+                }
+                s => format!(
+                    "{} · {} of {keep} kept{latest}",
+                    s.as_str()[..1].to_uppercase() + &s.as_str()[1..],
+                    kept.len().min(keep)
+                ),
+            },
+        ),
+    );
 
     let comments = state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into());
-    out.insert("comments", match comments.as_str() {
-        "all" => (true, "Open to everyone".to_string()),
-        "paid" if !vuuut_api::comments::allowed_tiers(state).is_empty() => (true, "Chosen tiers only".to_string()),
-        "paid" => (true, "Paid members only".to_string()),
-        _ => (false, "Off".to_string()),
-    });
+    out.insert(
+        "comments",
+        match comments.as_str() {
+            "all" => (true, "Open to everyone".to_string()),
+            "paid" if !vuuut_api::comments::allowed_tiers(state).is_empty() => (true, "Chosen tiers only".to_string()),
+            "paid" => (true, "Paid members only".to_string()),
+            _ => (false, "Off".to_string()),
+        },
+    );
 
     // The system switch, not a count: an automation that exists while the
     // system is off is not running, and the card should say the thing that
     // decides whether anything happens.
     let journeys_live = vuuut_db::repos::crm::journeys(&state.db).await.iter().filter(|j| j.status == "active").count();
-    let members_live = if crate::automations::system_off(state) { 0 } else { crate::automations::member_totals(state).await.0 };
+    let members_live =
+        if crate::automations::system_off(state) { 0 } else { crate::automations::member_totals(state).await.0 };
     let live = journeys_live + members_live;
-    out.insert("crm", (live > 0, match live {
-        0 => "No automations live".to_string(),
-        1 => "1 automation live".to_string(),
-        n => format!("{n} automations live"),
-    }));
+    out.insert(
+        "crm",
+        (
+            live > 0,
+            match live {
+                0 => "No automations live".to_string(),
+                1 => "1 automation live".to_string(),
+                n => format!("{n} automations live"),
+            },
+        ),
+    );
 
     out
 }
@@ -319,8 +369,18 @@ async fn tool_states(state: &AppState) -> HashMap<&'static str, (bool, String)> 
 /// Tools. Their URLs did not change; only the hub and the rail item that
 /// lights for them did (2026-12-10).
 pub(crate) const APPS: &[&str] = &[
-    "booking", "communities", "directories", "ecom", "events", "forums",
-    "ims", "jobs", "lms", "podcast", "portfolio", "properties",
+    "booking",
+    "communities",
+    "directories",
+    "ecom",
+    "events",
+    "forums",
+    "ims",
+    "jobs",
+    "lms",
+    "podcast",
+    "portfolio",
+    "properties",
 ];
 
 pub(crate) fn is_app(key: &str) -> bool {
@@ -484,7 +544,12 @@ async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Respons
     let (title, key, sub, noun) = if apps {
         ("Apps", "apps", "Complete applications that run inside your site — a shop, courses, bookings, events, listings and communities, each with its own content, pages and settings.", "apps")
     } else {
-        ("Tools", "tools", "Everything that runs this publication — its audience, its pages, its reports and the people behind it.", "tools")
+        (
+            "Tools",
+            "tools",
+            "Everything that runs this publication — its audience, its pages, its reports and the people behind it.",
+            "tools",
+        )
     };
     page_for_role(actor.role, title, key, Some(&actor.user), &format!(
         r#"<header class="page-head rise"><div><h1>{title}</h1>
@@ -687,7 +752,11 @@ fn redirect_test_html(redirects: &vuuut_routing::redirects::Redirects, raw: &str
                 path = esc(&path),
                 target = esc(&target),
                 code = if permanent { 301 } else { 302 },
-                kind = if permanent { "permanent — browsers and search engines remember it" } else { "temporary — nothing is remembered" },
+                kind = if permanent {
+                    "permanent — browsers and search engines remember it"
+                } else {
+                    "temporary — nothing is remembered"
+                },
             ),
             Some(i),
         ),
@@ -720,14 +789,14 @@ fn split_test_address(raw: &str) -> (String, Option<String>) {
 }
 
 fn test_value_input(html: String, value: &str) -> String {
-    html.replacen(
-        r#"<input name="test" value="""#,
-        &format!(r#"<input name="test" value="{}""#, esc(value)),
-        1,
-    )
+    html.replacen(r#"<input name="test" value="""#, &format!(r#"<input name="test" value="{}""#, esc(value)), 1)
 }
 
-pub(crate) async fn redirects_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn redirects_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -739,7 +808,13 @@ pub(crate) async fn redirects_page(State(state): State<AppState>, headers: Heade
         Some(t) => match redirect_test_html(&redirects, t) {
             (_, None) => {
                 let tree = state.router.read().await.clone();
-                (format!(r#"<p class="rr-then">No redirect rule catches it, so routing answers:</p>{}"#, route_test_html(&state, &tree, t).await), None)
+                (
+                    format!(
+                        r#"<p class="rr-then">No redirect rule catches it, so routing answers:</p>{}"#,
+                        route_test_html(&state, &tree, t).await
+                    ),
+                    None,
+                )
             }
             hit => hit,
         },
@@ -754,7 +829,8 @@ pub(crate) async fn redirects_page(State(state): State<AppState>, headers: Heade
 
 /// Parse, write and swap in a redirects file. Nothing is written unless it parses.
 async fn apply_redirects(state: &AppState, text: &str) -> Result<usize, String> {
-    let parsed = vuuut_routing::redirects::parse_redirects_yaml(text).map_err(|e| format!("Not a valid redirects file: {e}"))?;
+    let parsed =
+        vuuut_routing::redirects::parse_redirects_yaml(text).map_err(|e| format!("Not a valid redirects file: {e}"))?;
     let path = state.config.content_path().join("redirects.yaml");
     tokio::fs::write(&path, text).await.map_err(|e| format!("Could not write redirects.yaml: {e}"))?;
     let count = parsed.rules().len();
@@ -763,7 +839,11 @@ async fn apply_redirects(state: &AppState, text: &str) -> Result<usize, String> 
     Ok(count)
 }
 
-pub(crate) async fn redirects_save(State(state): State<AppState>, headers: HeaderMap, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn redirects_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -773,8 +853,16 @@ pub(crate) async fn redirects_save(State(state): State<AppState>, headers: Heade
     for (key, value) in pairs {
         match key.as_str() {
             "status" => rows.push((String::new(), String::new(), value != "302")),
-            "from" => if let Some(r) = rows.last_mut() { r.0 = value.trim().to_string() },
-            "to" => if let Some(r) = rows.last_mut() { r.1 = value.trim().to_string() },
+            "from" => {
+                if let Some(r) = rows.last_mut() {
+                    r.0 = value.trim().to_string()
+                }
+            }
+            "to" => {
+                if let Some(r) = rows.last_mut() {
+                    r.1 = value.trim().to_string()
+                }
+            }
             _ => {}
         }
     }
@@ -792,7 +880,10 @@ pub(crate) async fn redirects_save(State(state): State<AppState>, headers: Heade
     let mut seen = HashSet::new();
     for (i, (from, _, _)) in rows.iter().enumerate() {
         if !from.is_empty() && !seen.insert(from.clone()) {
-            errors.push(format!("Rule {}: “{from}” is already handled by an earlier rule, so this one would never run.", i + 1));
+            errors.push(format!(
+                "Rule {}: “{from}” is already handled by an earlier rule, so this one would never run.",
+                i + 1
+            ));
         }
     }
 
@@ -802,7 +893,11 @@ pub(crate) async fn redirects_save(State(state): State<AppState>, headers: Heade
         Err(errors)
     };
     match result {
-        Ok(n) => tool_flash("/vuuut/routes/redirects/", "ok", &format!("Redirects saved — {} in force.", plural(n, "rule", "rules"))),
+        Ok(n) => tool_flash(
+            "/vuuut/routes/redirects/",
+            "ok",
+            &format!("Redirects saved — {} in force.", plural(n, "rule", "rules")),
+        ),
         Err(errors) => {
             // Re-render what was posted, so a typo does not cost the other rows.
             let banner = format!(
@@ -813,7 +908,11 @@ pub(crate) async fn redirects_save(State(state): State<AppState>, headers: Heade
             let file = redirects_file_text(&state).await;
             let html = test_value_input(redirects_html(&rows, &banner, "", file.as_deref(), None), "");
             let html = with_nav(&html, &rr_nav(&state, "redirects").await);
-            (StatusCode::UNPROCESSABLE_ENTITY, page_for_role(actor.role, "Redirects", "tools", Some(&actor.user), &html, true)).into_response()
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                page_for_role(actor.role, "Redirects", "tools", Some(&actor.user), &html, true),
+            )
+                .into_response()
         }
     }
 }
@@ -836,7 +935,11 @@ pub(crate) async fn redirects_download(State(state): State<AppState>, headers: H
         .into_response()
 }
 
-pub(crate) async fn redirects_upload(State(state): State<AppState>, headers: HeaderMap, mut multipart: Multipart) -> Response {
+pub(crate) async fn redirects_upload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -850,7 +953,12 @@ pub(crate) async fn redirects_upload(State(state): State<AppState>, headers: Hea
             Err(e) => return tool_flash_or_json(&headers, back, "error", &format!("Upload failed: {e}")),
         };
         return match apply_redirects(&state, &text).await {
-            Ok(n) => tool_flash_or_json(&headers, back, "ok", &format!("Redirects uploaded — {} in force.", plural(n, "rule", "rules"))),
+            Ok(n) => tool_flash_or_json(
+                &headers,
+                back,
+                "ok",
+                &format!("Redirects uploaded — {} in force.", plural(n, "rule", "rules")),
+            ),
             Err(e) => tool_flash_or_json(&headers, back, "error", &e),
         };
     }
@@ -985,8 +1093,15 @@ fn collection_card(i: Option<usize>, c: &CollectionEntry, landing: Option<&Landi
         tools = row_tools("collection"),
         path = rt_field("c_path", "Listed at", &c.path, "/blog/", " required"),
         permalink = rt_field("c_permalink", "Each post's address", &c.permalink, "/blog/{slug}/", " required"),
-        filter = rt_field("c_filter", "Which posts (filter)", c.filter.as_deref().unwrap_or(""), "tag:blog — empty takes the rest", ""),
-        templates = rt_field("c_templates", "Template", &c.templates.join(", "), "index — theme default when empty", ""),
+        filter = rt_field(
+            "c_filter",
+            "Which posts (filter)",
+            c.filter.as_deref().unwrap_or(""),
+            "tag:blog — empty takes the rest",
+            ""
+        ),
+        templates =
+            rt_field("c_templates", "Template", &c.templates.join(", "), "index — theme default when empty", ""),
         order = rt_field("c_order", "Order", c.order.as_deref().unwrap_or(""), "published_at desc", ""),
         limit = rt_field("c_limit", "Posts per page", &yaml_inline(&c.limit), "theme default", ""),
         rss_on = if c.rss != Some(false) { " selected" } else { "" },
@@ -1012,11 +1127,18 @@ fn route_card(i: Option<usize>, r: &RouteEntry) -> String {
         num = i.map(|i| (i + 1).to_string()).unwrap_or_default(),
         kind_cls = if channel { "published" } else { "tonal" },
         kind = if channel { "Channel" } else { "Template page" },
-        title = if r.path.is_empty() { "A fixed address".to_string() } else { format!("<code>{}</code>", esc(&r.path)) },
+        title =
+            if r.path.is_empty() { "A fixed address".to_string() } else { format!("<code>{}</code>", esc(&r.path)) },
         tools = row_tools("route"),
         path = rt_field("r_path", "Address", &r.path, "/about/team/", " required"),
         templates = rt_field("r_templates", "Template", &r.templates.join(", "), "team", ""),
-        filter = rt_field("r_filter", "Filter — makes it a channel", r.filter.as_deref().unwrap_or(""), "tag:podcast", " data-route-filter"),
+        filter = rt_field(
+            "r_filter",
+            "Filter — makes it a channel",
+            r.filter.as_deref().unwrap_or(""),
+            "tag:podcast",
+            " data-route-filter"
+        ),
         order = rt_field("r_order", "Order", r.order.as_deref().unwrap_or(""), "published_at desc", ""),
         limit = rt_field("r_limit", "Posts per page", &yaml_inline(&r.limit), "theme default", ""),
         data = rt_field("r_data", "Data", &yaml_inline(&r.data), "page.team", ""),
@@ -1060,10 +1182,16 @@ async fn route_test_html(state: &AppState, tree: &RouterTree, raw: &str) -> Stri
         )
     };
     match tree.match_path(&normalised) {
-        Some(RouteMatch::Preview { .. }) => found("Post preview", "A preview link for a draft — not a public address.".into()),
+        Some(RouteMatch::Preview { .. }) => {
+            found("Post preview", "A preview link for a draft — not a public address.".into())
+        }
         Some(RouteMatch::Channel { path: p, templates, page, .. }) => found(
             "Channel",
-            format!("Custom route <code>{}</code> lists the posts matching its filter (page {page}), rendered with {}.", esc(&p), describe_templates(&templates)),
+            format!(
+                "Custom route <code>{}</code> lists the posts matching its filter (page {page}), rendered with {}.",
+                esc(&p),
+                describe_templates(&templates)
+            ),
         ),
         Some(RouteMatch::Custom { templates, .. }) => found(
             "Template page",
@@ -1071,7 +1199,11 @@ async fn route_test_html(state: &AppState, tree: &RouterTree, raw: &str) -> Stri
         ),
         Some(RouteMatch::CollectionIndex { path: p, templates, page, .. }) => found(
             "Collection index",
-            format!("The list of posts in collection <code>{}</code>, page {page}, rendered with {}.", esc(&p), describe_templates(&templates)),
+            format!(
+                "The list of posts in collection <code>{}</code>, page {page}, rendered with {}.",
+                esc(&p),
+                describe_templates(&templates)
+            ),
         ),
         Some(RouteMatch::CollectionEntry { collection, permalink, slug }) => {
             let post = repos::posts::find_by_slug(&state.db, &slug, "post", true).await.ok().flatten();
@@ -1081,14 +1213,25 @@ async fn route_test_html(state: &AppState, tree: &RouterTree, raw: &str) -> Stri
             };
             found(
                 "Post",
-                format!("Matches <code>{}</code> in collection <b>{}</b> with slug <code>{}</code>: {what}.", esc(&permalink), esc(&collection), esc(&slug)),
+                format!(
+                    "Matches <code>{}</code> in collection <b>{}</b> with slug <code>{}</code>: {what}.",
+                    esc(&permalink),
+                    esc(&collection),
+                    esc(&slug)
+                ),
             )
         }
         Some(RouteMatch::Rss { base, .. }) => found("RSS feed", format!("The feed for <code>{}</code>.", esc(&base))),
         Some(RouteMatch::StaticPage { slug }) => {
             let page = repos::posts::find_by_slug(&state.db, &slug, "page", true).await.ok().flatten();
             match page {
-                Some(p) => found("Page", format!("The page “{}”. Pages always live at <code>/{{slug}}/</code>.", esc(p.title.as_deref().unwrap_or("Untitled")))),
+                Some(p) => found(
+                    "Page",
+                    format!(
+                        "The page “{}”. Pages always live at <code>/{{slug}}/</code>.",
+                        esc(p.title.as_deref().unwrap_or("Untitled"))
+                    ),
+                ),
                 None => format!(
                     r#"<div class="test-result"><span class="ic tint-amber">{flag}</span><div><b>Not found</b><span>This is where a page with slug <code>{}</code> would live, but there is none — visitors get a 404.</span></div></div>"#,
                     esc(&slug),
@@ -1123,10 +1266,30 @@ struct RoutesView<'a> {
 
 fn routes_html(v: RoutesView) -> String {
     let s = v.settings;
-    let collections: String = s.collections.iter().enumerate().map(|(i, c)| collection_card(Some(i), c, v.landing)).collect();
+    let collections: String =
+        s.collections.iter().enumerate().map(|(i, c)| collection_card(Some(i), c, v.landing)).collect();
     let routes: String = s.routes.iter().enumerate().map(|(i, r)| route_card(Some(i), r)).collect();
-    let blank_c = CollectionEntry { path: String::new(), permalink: String::new(), template: None, templates: vec![], filter: None, order: None, limit: None, data: None, rss: None };
-    let blank_r = RouteEntry { path: String::new(), template: None, templates: vec![], filter: None, order: None, limit: None, data: None, content_type: None };
+    let blank_c = CollectionEntry {
+        path: String::new(),
+        permalink: String::new(),
+        template: None,
+        templates: vec![],
+        filter: None,
+        order: None,
+        limit: None,
+        data: None,
+        rss: None,
+    };
+    let blank_r = RouteEntry {
+        path: String::new(),
+        template: None,
+        templates: vec![],
+        filter: None,
+        order: None,
+        limit: None,
+        data: None,
+        content_type: None,
+    };
     let summary = match v.landing {
         Some(l) => {
             let orphans = if l.orphans > 0 {
@@ -1134,7 +1297,10 @@ fn routes_html(v: RoutesView) -> String {
             } else {
                 String::new()
             };
-            format!(r#"<p class="muted rise" style="--i:1;margin:0 0 4px">{} published.{orphans} Pages always live at <code>/{{slug}}/</code>; everything else follows the rules below.</p>"#, plural(l.total, "post", "posts"))
+            format!(
+                r#"<p class="muted rise" style="--i:1;margin:0 0 4px">{} published.{orphans} Pages always live at <code>/{{slug}}/</code>; everything else follows the rules below.</p>"#,
+                plural(l.total, "post", "posts")
+            )
         }
         None => String::new(),
     };
@@ -1202,7 +1368,13 @@ fn routes_html(v: RoutesView) -> String {
         layout = svg("layout"),
         add = svg("add"),
         tag = tax("tag", "Tag archives", &s.taxonomies.tag, "/tag/{slug}/", "A page per tag listing its posts"),
-        author = tax("author", "Author archives", &s.taxonomies.author, "/author/{slug}/", "A page per author listing their posts"),
+        author = tax(
+            "author",
+            "Author archives",
+            &s.taxonomies.author,
+            "/author/{slug}/",
+            "A page per author listing their posts"
+        ),
         blank_c = collection_card(None, &blank_c, None),
         blank_r = route_card(None, &blank_r),
         download = svg("import"),
@@ -1214,7 +1386,11 @@ fn routes_html(v: RoutesView) -> String {
     )
 }
 
-pub(crate) async fn routes_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn routes_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -1256,7 +1432,8 @@ pub(crate) async fn routes_page(State(state): State<AppState>, headers: HeaderMa
 /// it — a theme's resolvers and template choices come from routes. `Ok`
 /// carries a warning when routing changed but the theme could not follow.
 async fn apply_routes(state: &AppState, text: &str) -> Result<Option<String>, String> {
-    let settings = vuuut_routing::routes_yaml::parse_routes_yaml(text).map_err(|e| format!("Not a valid routes file: {}", e.message()))?;
+    let settings = vuuut_routing::routes_yaml::parse_routes_yaml(text)
+        .map_err(|e| format!("Not a valid routes file: {}", e.message()))?;
     let tree = RouterTree::build(&settings).map_err(|e| format!("These routes cannot be routed: {}", e.message()))?;
     let path = state.config.content_path().join("routes.yaml");
     tokio::fs::write(&path, text).await.map_err(|e| format!("Could not write routes.yaml: {e}"))?;
@@ -1280,8 +1457,27 @@ fn routes_from_form(pairs: &[(String, String)]) -> RouteSettings {
     for (key, value) in pairs {
         let v = value.as_str();
         match key.as_str() {
-            "c_start" => s.collections.push(CollectionEntry { path: String::new(), permalink: String::new(), template: None, templates: vec![], filter: None, order: None, limit: None, data: None, rss: None }),
-            "r_start" => s.routes.push(RouteEntry { path: String::new(), template: None, templates: vec![], filter: None, order: None, limit: None, data: None, content_type: None }),
+            "c_start" => s.collections.push(CollectionEntry {
+                path: String::new(),
+                permalink: String::new(),
+                template: None,
+                templates: vec![],
+                filter: None,
+                order: None,
+                limit: None,
+                data: None,
+                rss: None,
+            }),
+            "r_start" => s.routes.push(RouteEntry {
+                path: String::new(),
+                template: None,
+                templates: vec![],
+                filter: None,
+                order: None,
+                limit: None,
+                data: None,
+                content_type: None,
+            }),
             "tag_on" => tag_on = true,
             "author_on" => author_on = true,
             "tag" => tag = v.trim().to_string(),
@@ -1339,7 +1535,9 @@ fn route_problems(s: &RouteSettings) -> Vec<String> {
             errors.push(format!("Collection {n}: “{}” must start and end with a slash, like /blog/.", c.path));
         }
         if !slashed(&c.permalink) {
-            errors.push(format!("Collection {n}: the post address must start and end with a slash, like /blog/{{slug}}/."));
+            errors.push(format!(
+                "Collection {n}: the post address must start and end with a slash, like /blog/{{slug}}/."
+            ));
         } else if !["{slug}", "{id}", "{uuid}"].iter().any(|p| c.permalink.contains(p)) {
             errors.push(format!("Collection {n}: the post address needs {{slug}} (or {{id}}) in it, or every post would share one address."));
         }
@@ -1358,14 +1556,20 @@ fn route_problems(s: &RouteSettings) -> Vec<String> {
     for (label, v) in [("Tag", &s.taxonomies.tag), ("Author", &s.taxonomies.author)] {
         if let Some(p) = v {
             if !p.contains("{slug}") || !slashed(p) {
-                errors.push(format!("{label} archives: the address must start and end with a slash and contain {{slug}}."));
+                errors.push(format!(
+                    "{label} archives: the address must start and end with a slash and contain {{slug}}."
+                ));
             }
         }
     }
     errors
 }
 
-pub(crate) async fn routes_save(State(state): State<AppState>, headers: HeaderMap, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn routes_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -1373,11 +1577,7 @@ pub(crate) async fn routes_save(State(state): State<AppState>, headers: HeaderMa
     let settings = routes_from_form(&pairs);
     let mut errors = route_problems(&settings);
     let yaml = vuuut_routing::routes_yaml::to_yaml(&settings);
-    let result = if errors.is_empty() {
-        apply_routes(&state, &yaml).await
-    } else {
-        Err(String::new())
-    };
+    let result = if errors.is_empty() { apply_routes(&state, &yaml).await } else { Err(String::new()) };
     match result {
         Ok(None) => tool_flash("/vuuut/routes/", "ok", "Routes saved — routing and the theme have been rebuilt."),
         Ok(Some(warning)) => tool_flash("/vuuut/routes/", "error", &warning),
@@ -1401,7 +1601,11 @@ pub(crate) async fn routes_save(State(state): State<AppState>, headers: HeaderMa
                 landing: None,
             });
             let html = with_nav(&html, &rr_nav(&state, "routes").await);
-            (StatusCode::UNPROCESSABLE_ENTITY, page_for_role(actor.role, "Routes", "tools", Some(&actor.user), &html, true)).into_response()
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                page_for_role(actor.role, "Routes", "tools", Some(&actor.user), &html, true),
+            )
+                .into_response()
         }
     }
 }
@@ -1424,7 +1628,11 @@ pub(crate) async fn routes_download(State(state): State<AppState>, headers: Head
 
 /// Upload a routes.yaml. Routing is live configuration, so the file is
 /// parsed *and* built into a router tree before anything is written.
-pub(crate) async fn routes_upload(State(state): State<AppState>, headers: HeaderMap, mut multipart: Multipart) -> Response {
+pub(crate) async fn routes_upload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -1438,7 +1646,9 @@ pub(crate) async fn routes_upload(State(state): State<AppState>, headers: Header
             Err(e) => return tool_flash_or_json(&headers, back, "error", &format!("Upload failed: {e}")),
         };
         return match apply_routes(&state, &text).await {
-            Ok(None) => tool_flash_or_json(&headers, back, "ok", "Routes uploaded — routing and the theme have been rebuilt."),
+            Ok(None) => {
+                tool_flash_or_json(&headers, back, "ok", "Routes uploaded — routing and the theme have been rebuilt.")
+            }
             Ok(Some(warning)) | Err(warning) => tool_flash_or_json(&headers, back, "error", &warning),
         };
     }
@@ -1456,13 +1666,35 @@ mod tests {
     #[test]
     fn the_routes_form_keeps_collection_order_and_fields() {
         let s = routes_from_form(&pairs(&[
-            ("c_start", "1"), ("c_path", "/blog/"), ("c_permalink", "/blog/{slug}/"), ("c_filter", "tag:blog"),
-            ("c_templates", "blog, index"), ("c_order", ""), ("c_limit", "5"), ("c_rss", "off"), ("c_data", "page.blog"),
-            ("c_start", "1"), ("c_path", "/"), ("c_permalink", "/{slug}/"), ("c_filter", ""), ("c_templates", "index"),
-            ("c_order", ""), ("c_limit", ""), ("c_rss", "on"), ("c_data", ""),
-            ("r_start", "1"), ("r_path", "/podcast/"), ("r_templates", ""), ("r_filter", "tag:podcast"),
-            ("r_start", "1"), ("r_path", ""), ("r_templates", ""), ("r_filter", ""),
-            ("tag_on", "1"), ("tag", "/topic/{slug}/"), ("author", "/author/{slug}/"),
+            ("c_start", "1"),
+            ("c_path", "/blog/"),
+            ("c_permalink", "/blog/{slug}/"),
+            ("c_filter", "tag:blog"),
+            ("c_templates", "blog, index"),
+            ("c_order", ""),
+            ("c_limit", "5"),
+            ("c_rss", "off"),
+            ("c_data", "page.blog"),
+            ("c_start", "1"),
+            ("c_path", "/"),
+            ("c_permalink", "/{slug}/"),
+            ("c_filter", ""),
+            ("c_templates", "index"),
+            ("c_order", ""),
+            ("c_limit", ""),
+            ("c_rss", "on"),
+            ("c_data", ""),
+            ("r_start", "1"),
+            ("r_path", "/podcast/"),
+            ("r_templates", ""),
+            ("r_filter", "tag:podcast"),
+            ("r_start", "1"),
+            ("r_path", ""),
+            ("r_templates", ""),
+            ("r_filter", ""),
+            ("tag_on", "1"),
+            ("tag", "/topic/{slug}/"),
+            ("author", "/author/{slug}/"),
         ]));
         assert_eq!(s.collections.len(), 2);
         assert_eq!(s.collections[0].path, "/blog/");

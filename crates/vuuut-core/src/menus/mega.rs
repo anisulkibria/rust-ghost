@@ -74,19 +74,23 @@ pub const LINK_STYLES: &[(&str, &str)] = &[
 /// headings, roomy lists, a photo "stage" that shows the picture of the
 /// link under the pointer, a tinted footer, and a staggered entrance.
 pub const LOOKS: &[(&str, &str)] = &[("classic", "Classic"), ("showroom", "Showroom")];
-pub const POST_LAYOUTS: &[(&str, &str)] = &[("cards", "Cards"), ("list", "List with thumbnails"), ("titles", "Titles only")];
-pub const CTA_TONES: &[(&str, &str)] = &[("accent", "Accent"), ("tinted", "Tinted"), ("dark", "Dark"), ("outline", "Outline"), ("photo", "Photo")];
+pub const POST_LAYOUTS: &[(&str, &str)] =
+    &[("cards", "Cards"), ("list", "List with thumbnails"), ("titles", "Titles only")];
+pub const CTA_TONES: &[(&str, &str)] =
+    &[("accent", "Accent"), ("tinted", "Tinted"), ("dark", "Dark"), ("outline", "Outline"), ("photo", "Photo")];
 pub const PANEL_WIDTHS: &[(&str, &str)] =
     &[("", "Menu default"), ("container", "Container"), ("full", "Full width"), ("auto", "Fit content")];
 pub const TRIGGERS: &[(&str, &str)] = &[("hover", "Hover (click on touch)"), ("click", "Click")];
-pub const ANIMATIONS: &[(&str, &str)] = &[("fade", "Fade"), ("slide", "Slide up"), ("zoom", "Zoom"), ("drop", "Drop down"), ("none", "None")];
+pub const ANIMATIONS: &[(&str, &str)] =
+    &[("fade", "Fade"), ("slide", "Slide up"), ("zoom", "Zoom"), ("drop", "Drop down"), ("none", "None")];
 pub const WIDTHS: &[(&str, &str)] = &[("container", "Container"), ("full", "Full width"), ("auto", "Fit content")];
 pub const ALIGN_TO: &[(&str, &str)] = &[("header", "Under the header"), ("bar", "Under the menu")];
 pub const MOBILE: &[(&str, &str)] =
     &[("accordion", "Accordion inside the theme's mobile menu"), ("drawer", "Its own button and drawer")];
 pub const COLOR_MODES: &[(&str, &str)] = &[("theme", "From the theme"), ("custom", "Custom")];
 pub const SHADOWS: &[(&str, &str)] = &[("none", "None"), ("soft", "Soft"), ("strong", "Strong")];
-pub const TOP_HOVERS: &[(&str, &str)] = &[("underline", "Underline"), ("pill", "Pill"), ("color", "Accent colour"), ("none", "None")];
+pub const TOP_HOVERS: &[(&str, &str)] =
+    &[("underline", "Underline"), ("pill", "Pill"), ("color", "Accent colour"), ("none", "None")];
 pub const FONT_SIZES: &[(&str, &str)] = &[("inherit", "As the theme"), ("s", "Small"), ("m", "Medium"), ("l", "Large")];
 
 // ---------------------------------------------------------------------------
@@ -309,17 +313,29 @@ impl Default for Settings {
 // ---------------------------------------------------------------------------
 
 fn pick(v: &str, allowed: &[(&str, &str)], default: &str) -> String {
-    if allowed.iter().any(|(k, _)| *k == v) { v.to_string() } else { default.to_string() }
+    if allowed.iter().any(|(k, _)| *k == v) {
+        v.to_string()
+    } else {
+        default.to_string()
+    }
 }
 
 fn pick3(v: &str, allowed: &[(&str, &str, &str)], default: &str) -> String {
-    if allowed.iter().any(|(k, _, _)| *k == v) { v.to_string() } else { default.to_string() }
+    if allowed.iter().any(|(k, _, _)| *k == v) {
+        v.to_string()
+    } else {
+        default.to_string()
+    }
 }
 
 fn cap(s: &str, n: usize) -> String {
     let t: String = s.chars().filter(|c| !c.is_control() || *c == '\n').collect();
     let t = t.trim();
-    if t.chars().count() <= n { t.to_string() } else { t.chars().take(n).collect() }
+    if t.chars().count() <= n {
+        t.to_string()
+    } else {
+        t.chars().take(n).collect()
+    }
 }
 
 /// CSS classes as typed: space-separated names made of letters, digits,
@@ -327,7 +343,9 @@ fn cap(s: &str, n: usize) -> String {
 /// can never break out of its attribute.
 pub fn css_classes(v: &str) -> String {
     v.split_whitespace()
-        .map(|c| c.chars().filter(|ch| ch.is_ascii_alphanumeric() || *ch == '-' || *ch == '_').take(60).collect::<String>())
+        .map(|c| {
+            c.chars().filter(|ch| ch.is_ascii_alphanumeric() || *ch == '-' || *ch == '_').take(60).collect::<String>()
+        })
         .filter(|c| !c.is_empty() && !c.starts_with(|ch: char| ch.is_ascii_digit()))
         .take(8)
         .collect::<Vec<_>>()
@@ -340,13 +358,22 @@ fn icon_value(v: &str) -> String {
     if crate::builder::ICONS.iter().any(|(k, _)| *k == v) {
         return v.to_string();
     }
-    let short: String = v.chars().filter(|c| !c.is_control() && !matches!(c, '<' | '>' | '&' | '"' | '\'')).take(4).collect();
-    if short.chars().any(|c| c.is_ascii_alphanumeric()) { String::new() } else { short }
+    let short: String =
+        v.chars().filter(|c| !c.is_control() && !matches!(c, '<' | '>' | '&' | '"' | '\'')).take(4).collect();
+    if short.chars().any(|c| c.is_ascii_alphanumeric()) {
+        String::new()
+    } else {
+        short
+    }
 }
 
 fn short_id(v: &str, prefix: char, i: usize) -> String {
     let c: String = v.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect::<String>().to_ascii_lowercase();
-    if c.is_empty() { format!("{prefix}{}", i + 1) } else { c }
+    if c.is_empty() {
+        format!("{prefix}{}", i + 1)
+    } else {
+        c
+    }
 }
 
 fn clean_link(l: &mut Link, depth: usize) {
@@ -482,7 +509,13 @@ pub fn posts_wanted(m: &MegaMenu) -> Vec<(String, String, i64)> {
     m.items
         .iter()
         .filter(|it| it.kind == "mega")
-        .flat_map(|it| it.panel.blocks.iter().filter(|b| b.kind == "posts").map(move |b| (format!("{}-{}", it.id, b.id), b.tag.clone(), b.limit)))
+        .flat_map(|it| {
+            it.panel
+                .blocks
+                .iter()
+                .filter(|b| b.kind == "posts")
+                .map(move |b| (format!("{}-{}", it.id, b.id), b.tag.clone(), b.limit))
+        })
         .collect()
 }
 
@@ -539,11 +572,19 @@ fn icon_html(name: &str) -> String {
 }
 
 fn href(url: &str, o: &RenderOpts<'_>) -> String {
-    if url.starts_with('/') { (o.base)(url) } else { url.to_string() }
+    if url.starts_with('/') {
+        (o.base)(url)
+    } else {
+        url.to_string()
+    }
 }
 
 fn target(new_tab: bool) -> &'static str {
-    if new_tab { r#" target="_blank" rel="noopener""# } else { "" }
+    if new_tab {
+        r#" target="_blank" rel="noopener""#
+    } else {
+        ""
+    }
 }
 
 fn badge(text: &str, tone: &str) -> String {
@@ -578,7 +619,13 @@ pub fn render(m: &MegaMenu, r: &Resolved, o: &RenderOpts<'_>) -> String {
     let dom = esc(o.dom_id);
     let mut style = format!("--vmm-radius:{}px;--vmm-maxw:{}px;--vmm-gap:{}px", s.radius, s.max_width, s.gap);
     if s.colors == "custom" {
-        style.push_str(&format!(";--vmm-bg:{};--vmm-fg:{};--vmm-accent:{};--vmm-on-accent:{}", s.bg, s.fg, s.accent, crate::sliders::on_colour(&s.accent)));
+        style.push_str(&format!(
+            ";--vmm-bg:{};--vmm-fg:{};--vmm-accent:{};--vmm-on-accent:{}",
+            s.bg,
+            s.fg,
+            s.accent,
+            crate::sliders::on_colour(&s.accent)
+        ));
     }
     let mut bar = String::new();
     for (i, it) in m.items.iter().enumerate() {
@@ -629,7 +676,9 @@ fn item_html(m: &MegaMenu, it: &Item, i: usize, r: &Resolved, o: &RenderOpts<'_>
     };
     let inner = format!("{}{}{}", icon_html(&it.icon), label_html, badge(&it.badge, &it.badge_tone));
     let top = if it.url.is_empty() && has_sub {
-        format!(r#"<button class="vmm-top vmm-top-btn" type="button" aria-expanded="false" aria-controls="{pid}">{inner}{CHEVRON}</button>"#)
+        format!(
+            r#"<button class="vmm-top vmm-top-btn" type="button" aria-expanded="false" aria-controls="{pid}">{inner}{CHEVRON}</button>"#
+        )
     } else {
         let link = format!(
             r#"<a class="vmm-top" href="{h}"{t}{cur}>{inner}</a>"#,
@@ -649,7 +698,10 @@ fn item_html(m: &MegaMenu, it: &Item, i: usize, r: &Resolved, o: &RenderOpts<'_>
     let sub = if !has_sub {
         String::new()
     } else if it.kind == "dropdown" {
-        format!(r#"<ul class="vmm-drop" id="{pid}">{}</ul>"#, it.children.iter().map(|l| drop_link(l, o, here)).collect::<String>())
+        format!(
+            r#"<ul class="vmm-drop" id="{pid}">{}</ul>"#,
+            it.children.iter().map(|l| drop_link(l, o, here)).collect::<String>()
+        )
     } else {
         panel_html(m, it, &pid, r, o, here)
     };
@@ -702,7 +754,11 @@ fn panel_html(m: &MegaMenu, it: &Item, pid: &str, r: &Resolved, o: &RenderOpts<'
         let link = if p.footer_label.is_empty() {
             String::new()
         } else {
-            format!(r#"<a href="{}">{}{ARROW}</a>"#, esc(&href(if p.footer_url.is_empty() { "#" } else { &p.footer_url }, o)), esc(&p.footer_label))
+            format!(
+                r#"<a href="{}">{}{ARROW}</a>"#,
+                esc(&href(if p.footer_url.is_empty() { "#" } else { &p.footer_url }, o)),
+                esc(&p.footer_label)
+            )
         };
         format!(r#"<div class="vmm-foot"><span>{}</span>{link}</div>"#, esc(&p.footer_text))
     };
@@ -733,7 +789,9 @@ fn block_html(m: &MegaMenu, it: &Item, b: &Block, r: &Resolved, o: &RenderOpts<'
                 .tags
                 .iter()
                 .take(b.limit.max(1) as usize * 2)
-                .map(|t| format!(r#"<li><a href="{}">{}<small>{}</small></a></li>"#, esc(&t.url), esc(&t.name), t.count))
+                .map(|t| {
+                    format!(r#"<li><a href="{}">{}<small>{}</small></a></li>"#, esc(&t.url), esc(&t.name), t.count)
+                })
                 .collect();
             format!(r#"<ul class="vmm-tags">{tags}</ul>"#)
         }
@@ -747,10 +805,18 @@ fn block_html(m: &MegaMenu, it: &Item, b: &Block, r: &Resolved, o: &RenderOpts<'
                     format!(
                         r#"<span class="vmm-img-cap">{}{}</span>"#,
                         if b.title.is_empty() { String::new() } else { format!("<b>{}</b>", esc(&b.title)) },
-                        if b.caption.is_empty() { String::new() } else { format!("<small>{}</small>", esc(&b.caption)) }
+                        if b.caption.is_empty() {
+                            String::new()
+                        } else {
+                            format!("<small>{}</small>", esc(&b.caption))
+                        }
                     )
                 };
-                let img = format!(r#"<img src="{}" alt="{}" loading="lazy" decoding="async">{cap}"#, esc(&b.image), esc(&b.alt));
+                let img = format!(
+                    r#"<img src="{}" alt="{}" loading="lazy" decoding="async">{cap}"#,
+                    esc(&b.image),
+                    esc(&b.alt)
+                );
                 if b.url.is_empty() {
                     format!(r#"<figure class="vmm-img">{img}</figure>"#)
                 } else {
@@ -759,23 +825,39 @@ fn block_html(m: &MegaMenu, it: &Item, b: &Block, r: &Resolved, o: &RenderOpts<'
             }
         }
         "cta" => {
-            let bg = if b.tone == "photo" && !b.image.is_empty() { format!(r#" style="background-image:url('{}')""#, esc(&b.image)) } else { String::new() };
+            let bg = if b.tone == "photo" && !b.image.is_empty() {
+                format!(r#" style="background-image:url('{}')""#, esc(&b.image))
+            } else {
+                String::new()
+            };
             let btn = if b.button.is_empty() {
                 String::new()
             } else {
-                format!(r#"<a class="vmm-btn" href="{}">{}{ARROW}</a>"#, esc(&href(if b.url.is_empty() { "#" } else { &b.url }, o)), esc(&b.button))
+                format!(
+                    r#"<a class="vmm-btn" href="{}">{}{ARROW}</a>"#,
+                    esc(&href(if b.url.is_empty() { "#" } else { &b.url }, o)),
+                    esc(&b.button)
+                )
             };
             format!(
                 r#"<div class="vmm-cta vmm-cta-{tone}"{bg}><div>{eyebrow}<p class="vmm-cta-h">{h}</p>{t}</div>{btn}</div>"#,
                 tone = b.tone,
-                eyebrow = if b.title.is_empty() { String::new() } else { format!(r#"<span class="vmm-eyebrow">{}</span>"#, esc(&b.title)) },
+                eyebrow = if b.title.is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<span class="vmm-eyebrow">{}</span>"#, esc(&b.title))
+                },
                 h = esc(&b.heading),
                 t = if b.text.is_empty() { String::new() } else { format!("<p>{}</p>", esc(&b.text)) },
             )
         }
         "text" => format!(
             r#"<div class="vmm-text">{}</div>"#,
-            b.text.split("\n\n").filter(|p| !p.trim().is_empty()).map(|p| format!("<p>{}</p>", esc(p.trim()).replace('\n', "<br>"))).collect::<String>()
+            b.text
+                .split("\n\n")
+                .filter(|p| !p.trim().is_empty())
+                .map(|p| format!("<p>{}</p>", esc(p.trim()).replace('\n', "<br>")))
+                .collect::<String>()
         ),
         "search" => format!(
             r#"<button class="vmm-search" type="button" data-ghost-search>{ic}<span>{ph}</span><kbd>/</kbd></button>{t}"#,
@@ -864,7 +946,11 @@ fn posts_html(b: &Block, posts: &[PostCard]) -> String {
             )
         })
         .collect();
-    format!(r#"<ul class="vmm-posts vmm-pl-{}" style="--vmm-n:{}">{items}</ul>"#, b.layout, posts.len().min(b.limit as usize))
+    format!(
+        r#"<ul class="vmm-posts vmm-pl-{}" style="--vmm-n:{}">{items}</ul>"#,
+        b.layout,
+        posts.len().min(b.limit as usize)
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -893,7 +979,11 @@ fn hmac(key: &[u8], msg: &[u8]) -> [u8; 32] {
 }
 
 fn preview_mac(secret: &str, id: &str, ts: i64) -> String {
-    hmac(secret.as_bytes(), format!("vmm-preview\n{id}\n{ts}").as_bytes()).iter().take(16).map(|b| format!("{b:02x}")).collect()
+    hmac(secret.as_bytes(), format!("vmm-preview\n{id}\n{ts}").as_bytes())
+        .iter()
+        .take(16)
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// `?vmm_preview=` for a staff member's "Preview on your site" link: the
@@ -915,7 +1005,8 @@ pub fn check_preview(secret: &str, token: &str, now: i64) -> Option<String> {
         return None;
     }
     let want = preview_mac(secret, id, ts);
-    (want.len() == sig.len() && want.bytes().zip(sig.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0).then(|| id.to_string())
+    (want.len() == sig.len() && want.bytes().zip(sig.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0)
+        .then(|| id.to_string())
 }
 
 // ---------------------------------------------------------------------------
@@ -961,7 +1052,10 @@ pub fn from_navigation(nav: &serde_json::Value) -> MegaMenu {
                         .map(|(j, k)| Block {
                             id: format!("b{}", j + 1),
                             title: k["label"].as_str().unwrap_or("").into(),
-                            links: k["children"].as_array().map(|a| a.iter().map(link).collect()).unwrap_or_else(|| vec![link(k)]),
+                            links: k["children"]
+                                .as_array()
+                                .map(|a| a.iter().map(link).collect())
+                                .unwrap_or_else(|| vec![link(k)]),
                             ..Default::default()
                         })
                         .collect(),
@@ -1019,7 +1113,15 @@ fn li(label: &str, url: &str, icon: &str, desc: &str) -> Link {
 }
 
 fn links(id: &str, title: &str, style: &str, span: i64, links: Vec<Link>) -> Block {
-    Block { id: id.into(), kind: "links".into(), title: title.into(), list_style: style.into(), span, links, ..Default::default() }
+    Block {
+        id: id.into(),
+        kind: "links".into(),
+        title: title.into(),
+        list_style: style.into(),
+        span,
+        links,
+        ..Default::default()
+    }
 }
 
 fn link_item(id: &str, label: &str, url: &str) -> Item {
@@ -1031,11 +1133,25 @@ fn button_item(id: &str, label: &str, url: &str) -> Item {
 }
 
 fn mega(id: &str, label: &str, url: &str, columns: i64, blocks: Vec<Block>) -> Item {
-    Item { id: id.into(), label: label.into(), url: url.into(), kind: "mega".into(), panel: Panel { columns, blocks, ..Default::default() }, ..Default::default() }
+    Item {
+        id: id.into(),
+        label: label.into(),
+        url: url.into(),
+        kind: "mega".into(),
+        panel: Panel { columns, blocks, ..Default::default() },
+        ..Default::default()
+    }
 }
 
 fn dropdown(id: &str, label: &str, url: &str, children: Vec<Link>) -> Item {
-    Item { id: id.into(), label: label.into(), url: url.into(), kind: "dropdown".into(), children, ..Default::default() }
+    Item {
+        id: id.into(),
+        label: label.into(),
+        url: url.into(),
+        kind: "dropdown".into(),
+        children,
+        ..Default::default()
+    }
 }
 
 fn cta(id: &str, span: i64, tone: &str, eyebrow: &str, heading: &str, text: &str, button: &str, url: &str) -> Block {
@@ -1067,7 +1183,15 @@ fn image(id: &str, span: i64, photo: usize, title: &str, caption: &str, url: &st
 }
 
 fn posts(id: &str, title: &str, span: i64, limit: i64, layout: &str) -> Block {
-    Block { id: id.into(), kind: "posts".into(), title: title.into(), span, limit, layout: layout.into(), ..Default::default() }
+    Block {
+        id: id.into(),
+        kind: "posts".into(),
+        title: title.into(),
+        span,
+        limit,
+        layout: layout.into(),
+        ..Default::default()
+    }
 }
 
 /// The templates on the "New mega menu" screen. Each is an ordinary document
@@ -1095,8 +1219,28 @@ pub fn templates() -> Vec<Template> {
                         li("Integrations", "/integrations/", "link", "Connect 200+ tools you use"),
                     ],
                 ),
-                links("for", "Built for", "list", 1, vec![l("Startups", "/startups/"), l("Agencies", "/agencies/"), l("Enterprise", "/enterprise/"), l("Non-profits", "/non-profits/")]),
-                cta("new", 1, "accent", "What's new", "Version 4 is here", "Faster everything, and a brand-new editor.", "See the release", "/changelog/"),
+                links(
+                    "for",
+                    "Built for",
+                    "list",
+                    1,
+                    vec![
+                        l("Startups", "/startups/"),
+                        l("Agencies", "/agencies/"),
+                        l("Enterprise", "/enterprise/"),
+                        l("Non-profits", "/non-profits/"),
+                    ],
+                ),
+                cta(
+                    "new",
+                    1,
+                    "accent",
+                    "What's new",
+                    "Version 4 is here",
+                    "Faster everything, and a brand-new editor.",
+                    "See the release",
+                    "/changelog/",
+                ),
             ],
         );
         product.panel.footer_text = "Trusted by 12,000 teams worldwide".into();
@@ -1108,7 +1252,18 @@ pub fn templates() -> Vec<Template> {
             "",
             3,
             vec![
-                links("learn", "Learn", "icons", 1, vec![li("Docs", "/docs/", "book", ""), li("Guides", "/guides/", "target", ""), li("Webinars", "/webinars/", "play", ""), li("Community", "/community/", "users", "")]),
+                links(
+                    "learn",
+                    "Learn",
+                    "icons",
+                    1,
+                    vec![
+                        li("Docs", "/docs/", "book", ""),
+                        li("Guides", "/guides/", "target", ""),
+                        li("Webinars", "/webinars/", "play", ""),
+                        li("Community", "/community/", "users", ""),
+                    ],
+                ),
                 posts("latest", "From the blog", 2, 2, "cards"),
             ],
         );
@@ -1118,7 +1273,13 @@ pub fn templates() -> Vec<Template> {
             about: "Rich feature links with icons, an audience list, a release card and a blog column.",
             showcase: "product",
             menu: normalise(MegaMenu {
-                items: vec![product, resources, link_item("pricing", "Pricing", "/pricing/"), link_item("customers", "Customers", "/customers/"), button_item("start", "Start free", "/signup/")],
+                items: vec![
+                    product,
+                    resources,
+                    link_item("pricing", "Pricing", "/pricing/"),
+                    link_item("customers", "Customers", "/customers/"),
+                    button_item("start", "Start free", "/signup/"),
+                ],
                 settings: Settings::default(),
             }),
         });
@@ -1132,7 +1293,19 @@ pub fn templates() -> Vec<Template> {
             "/",
             4,
             vec![
-                links("topics", "Sections", "list", 1, vec![l("News", "/tag/news/"), l("Culture", "/tag/culture/"), l("Science", "/tag/science/"), l("Opinion", "/tag/opinion/"), l("Long reads", "/tag/long-reads/")]),
+                links(
+                    "topics",
+                    "Sections",
+                    "list",
+                    1,
+                    vec![
+                        l("News", "/tag/news/"),
+                        l("Culture", "/tag/culture/"),
+                        l("Science", "/tag/science/"),
+                        l("Opinion", "/tag/opinion/"),
+                        l("Long reads", "/tag/long-reads/"),
+                    ],
+                ),
                 posts("latest", "Latest stories", 3, 3, "cards"),
             ],
         );
@@ -1144,7 +1317,14 @@ pub fn templates() -> Vec<Template> {
             "",
             3,
             vec![
-                Block { id: "tags".into(), kind: "tags".into(), title: "Popular topics".into(), span: 2, limit: 8, ..Default::default() },
+                Block {
+                    id: "tags".into(),
+                    kind: "tags".into(),
+                    title: "Popular topics".into(),
+                    span: 2,
+                    limit: 8,
+                    ..Default::default()
+                },
                 Block {
                     id: "nl".into(),
                     kind: "subscribe".into(),
@@ -1168,7 +1348,12 @@ pub fn templates() -> Vec<Template> {
                     link_item("about", "About", "/about/"),
                     Item { style: "button".into(), ..link_item("sub", "Subscribe", "#/portal/signup") },
                 ],
-                settings: Settings { animation: "fade".into(), top_hover: "color".into(), width: "container".into(), ..Default::default() },
+                settings: Settings {
+                    animation: "fade".into(),
+                    top_hover: "color".into(),
+                    width: "container".into(),
+                    ..Default::default()
+                },
             }),
         });
     }
@@ -1181,8 +1366,32 @@ pub fn templates() -> Vec<Template> {
             "/shop/",
             5,
             vec![
-                links("women", "Women", "list", 1, vec![l("New in", "/shop/women/new/"), l("Dresses", "/shop/women/dresses/"), l("Knitwear", "/shop/women/knitwear/"), l("Shoes", "/shop/women/shoes/"), l("Accessories", "/shop/women/accessories/")]),
-                links("men", "Men", "list", 1, vec![l("New in", "/shop/men/new/"), l("Shirts", "/shop/men/shirts/"), l("Outerwear", "/shop/men/outerwear/"), l("Shoes", "/shop/men/shoes/"), l("Bags", "/shop/men/bags/")]),
+                links(
+                    "women",
+                    "Women",
+                    "list",
+                    1,
+                    vec![
+                        l("New in", "/shop/women/new/"),
+                        l("Dresses", "/shop/women/dresses/"),
+                        l("Knitwear", "/shop/women/knitwear/"),
+                        l("Shoes", "/shop/women/shoes/"),
+                        l("Accessories", "/shop/women/accessories/"),
+                    ],
+                ),
+                links(
+                    "men",
+                    "Men",
+                    "list",
+                    1,
+                    vec![
+                        l("New in", "/shop/men/new/"),
+                        l("Shirts", "/shop/men/shirts/"),
+                        l("Outerwear", "/shop/men/outerwear/"),
+                        l("Shoes", "/shop/men/shoes/"),
+                        l("Bags", "/shop/men/bags/"),
+                    ],
+                ),
                 links(
                     "home",
                     "Home",
@@ -1195,7 +1404,14 @@ pub fn templates() -> Vec<Template> {
                         l("Textiles", "/shop/home/textiles/"),
                     ],
                 ),
-                image("season", 2, 1, "The autumn edit", "Warm layers and soft tones — shop the collection", "/shop/collections/autumn/"),
+                image(
+                    "season",
+                    2,
+                    1,
+                    "The autumn edit",
+                    "Warm layers and soft tones — shop the collection",
+                    "/shop/collections/autumn/",
+                ),
             ],
         );
         shop.panel.footer_text = "Free delivery over $80 · 30-day returns".into();
@@ -1210,7 +1426,16 @@ pub fn templates() -> Vec<Template> {
                 image("c1", 1, 0, "Living room", "", "/shop/collections/living/"),
                 image("c2", 1, 5, "Workspace", "", "/shop/collections/work/"),
                 image("c3", 1, 4, "Kitchen", "", "/shop/collections/kitchen/"),
-                cta("sale", 1, "dark", "Ends Sunday", "Up to 40% off", "Last chance on summer favourites.", "Shop the sale", "/shop/sale/"),
+                cta(
+                    "sale",
+                    1,
+                    "dark",
+                    "Ends Sunday",
+                    "Up to 40% off",
+                    "Last chance on summer favourites.",
+                    "Shop the sale",
+                    "/shop/sale/",
+                ),
             ],
         );
         out.push(Template {
@@ -1226,7 +1451,13 @@ pub fn templates() -> Vec<Template> {
                     link_item("journal", "Journal", "/journal/"),
                     Item { icon: "cart".into(), hide_label: true, ..link_item("cart", "Cart", "/shop/cart/") },
                 ],
-                settings: Settings { width: "full".into(), animation: "drop".into(), radius: 0, shadow: "soft".into(), ..Default::default() },
+                settings: Settings {
+                    width: "full".into(),
+                    animation: "drop".into(),
+                    radius: 0,
+                    shadow: "soft".into(),
+                    ..Default::default()
+                },
             }),
         });
     }
@@ -1292,7 +1523,20 @@ pub fn templates() -> Vec<Template> {
                         li("Development", "/services/dev/", "code", "Built properly, fast"),
                     ],
                 ),
-                Block { tone: "photo".into(), image: PHOTOS[2].into(), ..cta("case", 1, "photo", "Case study", "How Northwind doubled sign-ups", "", "Read the story", "/work/northwind/") },
+                Block {
+                    tone: "photo".into(),
+                    image: PHOTOS[2].into(),
+                    ..cta(
+                        "case",
+                        1,
+                        "photo",
+                        "Case study",
+                        "How Northwind doubled sign-ups",
+                        "",
+                        "Read the story",
+                        "/work/northwind/",
+                    )
+                },
             ],
         );
         out.push(Template {
@@ -1304,11 +1548,27 @@ pub fn templates() -> Vec<Template> {
                 items: vec![
                     services,
                     link_item("work", "Work", "/work/"),
-                    dropdown("about", "Studio", "/about/", vec![l("About us", "/about/"), l("Team", "/team/"), l("Careers", "/careers/"), l("Press", "/press/")]),
+                    dropdown(
+                        "about",
+                        "Studio",
+                        "/about/",
+                        vec![
+                            l("About us", "/about/"),
+                            l("Team", "/team/"),
+                            l("Careers", "/careers/"),
+                            l("Press", "/press/"),
+                        ],
+                    ),
                     link_item("journal", "Journal", "/journal/"),
                     button_item("contact", "Start a project", "/contact/"),
                 ],
-                settings: Settings { animation: "zoom".into(), top_hover: "pill".into(), radius: 20, shadow: "strong".into(), ..Default::default() },
+                settings: Settings {
+                    animation: "zoom".into(),
+                    top_hover: "pill".into(),
+                    radius: 20,
+                    shadow: "strong".into(),
+                    ..Default::default()
+                },
             }),
         });
     }
@@ -1321,10 +1581,50 @@ pub fn templates() -> Vec<Template> {
             "/docs/",
             3,
             vec![
-                Block { id: "find".into(), kind: "search".into(), title: "Find an answer".into(), placeholder: "Search the docs…".into(), text: "Or browse by topic below.".into(), span: 3, ..Default::default() },
-                links("start", "Get started", "list", 1, vec![l("Introduction", "/docs/"), l("Quick start", "/docs/quick-start/"), l("Installation", "/docs/install/"), l("Configuration", "/docs/config/")]),
-                links("guides", "Guides", "list", 1, vec![l("Deploying", "/docs/deploy/"), l("Migrating", "/docs/migrate/"), l("Theming", "/docs/themes/"), l("Troubleshooting", "/docs/help/")]),
-                links("ref", "Reference", "rich", 1, vec![li("API", "/docs/api/", "code", "Every endpoint"), li("CLI", "/docs/cli/", "bolt", "Commands and flags"), li("Changelog", "/changelog/", "clock", "What changed")]),
+                Block {
+                    id: "find".into(),
+                    kind: "search".into(),
+                    title: "Find an answer".into(),
+                    placeholder: "Search the docs…".into(),
+                    text: "Or browse by topic below.".into(),
+                    span: 3,
+                    ..Default::default()
+                },
+                links(
+                    "start",
+                    "Get started",
+                    "list",
+                    1,
+                    vec![
+                        l("Introduction", "/docs/"),
+                        l("Quick start", "/docs/quick-start/"),
+                        l("Installation", "/docs/install/"),
+                        l("Configuration", "/docs/config/"),
+                    ],
+                ),
+                links(
+                    "guides",
+                    "Guides",
+                    "list",
+                    1,
+                    vec![
+                        l("Deploying", "/docs/deploy/"),
+                        l("Migrating", "/docs/migrate/"),
+                        l("Theming", "/docs/themes/"),
+                        l("Troubleshooting", "/docs/help/"),
+                    ],
+                ),
+                links(
+                    "ref",
+                    "Reference",
+                    "rich",
+                    1,
+                    vec![
+                        li("API", "/docs/api/", "code", "Every endpoint"),
+                        li("CLI", "/docs/cli/", "bolt", "Commands and flags"),
+                        li("Changelog", "/changelog/", "clock", "What changed"),
+                    ],
+                ),
             ],
         );
         out.push(Template {
@@ -1342,13 +1642,26 @@ pub fn templates() -> Vec<Template> {
                         vec![
                             li("Forum", "/forum/", "chat", "Ask and answer"),
                             li("Events", "/events/", "calendar", "Meetups and talks"),
-                            Link { children: vec![l("Contributing", "/contribute/"), l("Code of conduct", "/conduct/"), l("Roadmap", "/roadmap/")], ..li("Open source", "/oss/", "code", "Help build it") },
+                            Link {
+                                children: vec![
+                                    l("Contributing", "/contribute/"),
+                                    l("Code of conduct", "/conduct/"),
+                                    l("Roadmap", "/roadmap/"),
+                                ],
+                                ..li("Open source", "/oss/", "code", "Help build it")
+                            },
                         ],
                     ),
                     link_item("blog", "Blog", "/blog/"),
                     Item { icon: "star".into(), ..link_item("gh", "GitHub", "https://github.com/") },
                 ],
-                settings: Settings { animation: "fade".into(), width: "auto".into(), top_hover: "color".into(), radius: 10, ..Default::default() },
+                settings: Settings {
+                    animation: "fade".into(),
+                    width: "auto".into(),
+                    top_hover: "color".into(),
+                    radius: 10,
+                    ..Default::default()
+                },
             }),
         });
     }
@@ -1369,12 +1682,28 @@ pub fn templates() -> Vec<Template> {
                         "/about/",
                         vec![
                             li("About", "/about/", "info", "Who we are"),
-                            Link { children: vec![l("Leadership", "/team/leadership/"), l("Engineering", "/team/engineering/"), l("Design", "/team/design/")], ..li("Team", "/team/", "users", "The people") },
+                            Link {
+                                children: vec![
+                                    l("Leadership", "/team/leadership/"),
+                                    l("Engineering", "/team/engineering/"),
+                                    l("Design", "/team/design/"),
+                                ],
+                                ..li("Team", "/team/", "users", "The people")
+                            },
                             li("Careers", "/careers/", "rocket", "We're hiring"),
                             li("Contact", "/contact/", "mail", "Say hello"),
                         ],
                     ),
-                    dropdown("blog", "Blog", "/blog/", vec![l("All posts", "/blog/"), l("Announcements", "/tag/announcements/"), l("Tutorials", "/tag/tutorials/")]),
+                    dropdown(
+                        "blog",
+                        "Blog",
+                        "/blog/",
+                        vec![
+                            l("All posts", "/blog/"),
+                            l("Announcements", "/tag/announcements/"),
+                            l("Tutorials", "/tag/tutorials/"),
+                        ],
+                    ),
                     link_item("contact", "Contact", "/contact/"),
                 ],
                 settings: Settings { animation: "drop".into(), width: "auto".into(), ..Default::default() },
@@ -1407,7 +1736,16 @@ pub fn templates() -> Vec<Template> {
                     ],
                 ),
                 image("pop", 1, 2, "Most popular", "Design systems, from zero", "/courses/design-systems/"),
-                cta("free", 1, "tinted", "New here?", "Your first course is free", "Pick any beginner course and start today.", "Browse free courses", "/courses/free/"),
+                cta(
+                    "free",
+                    1,
+                    "tinted",
+                    "New here?",
+                    "Your first course is free",
+                    "Pick any beginner course and start today.",
+                    "Browse free courses",
+                    "/courses/free/",
+                ),
             ],
         );
         out.push(Template {
@@ -1419,11 +1757,25 @@ pub fn templates() -> Vec<Template> {
                 items: vec![
                     courses,
                     link_item("paths", "Learning paths", "/paths/"),
-                    dropdown("teach", "Teach", "", vec![li("Become an instructor", "/teach/", "star", ""), li("Instructor guide", "/teach/guide/", "book", "")]),
+                    dropdown(
+                        "teach",
+                        "Teach",
+                        "",
+                        vec![
+                            li("Become an instructor", "/teach/", "star", ""),
+                            li("Instructor guide", "/teach/guide/", "book", ""),
+                        ],
+                    ),
                     link_item("pricing", "Pricing", "/pricing/"),
                     button_item("join", "Join free", "#/portal/signup"),
                 ],
-                settings: Settings { animation: "slide".into(), top_hover: "pill".into(), radius: 18, overlay: true, ..Default::default() },
+                settings: Settings {
+                    animation: "slide".into(),
+                    top_hover: "pill".into(),
+                    radius: 18,
+                    overlay: true,
+                    ..Default::default()
+                },
             }),
         });
     }
@@ -1436,8 +1788,29 @@ pub fn templates() -> Vec<Template> {
             "/menu/",
             4,
             vec![
-                links("food", "Food", "list", 1, vec![l("Breakfast", "/menu/#breakfast"), l("Lunch", "/menu/#lunch"), l("Dinner", "/menu/#dinner"), l("Desserts", "/menu/#desserts")]),
-                links("drink", "Drinks", "list", 1, vec![l("Coffee", "/menu/#coffee"), l("Wine", "/menu/#wine"), Link { badge: "New".into(), ..l("Cocktails", "/menu/#cocktails") }]),
+                links(
+                    "food",
+                    "Food",
+                    "list",
+                    1,
+                    vec![
+                        l("Breakfast", "/menu/#breakfast"),
+                        l("Lunch", "/menu/#lunch"),
+                        l("Dinner", "/menu/#dinner"),
+                        l("Desserts", "/menu/#desserts"),
+                    ],
+                ),
+                links(
+                    "drink",
+                    "Drinks",
+                    "list",
+                    1,
+                    vec![
+                        l("Coffee", "/menu/#coffee"),
+                        l("Wine", "/menu/#wine"),
+                        Link { badge: "New".into(), ..l("Cocktails", "/menu/#cocktails") },
+                    ],
+                ),
                 image("dish", 1, 4, "Chef's special", "Slow-roasted, seasonal", "/menu/#special"),
                 Block {
                     id: "visit".into(),
@@ -1455,8 +1828,18 @@ pub fn templates() -> Vec<Template> {
             about: "Food and drink lists, a photo of the special, and opening hours.",
             showcase: "menu",
             menu: normalise(MegaMenu {
-                items: vec![menu, link_item("events", "Events", "/events/"), link_item("story", "Our story", "/about/"), button_item("book", "Book a table", "/book/")],
-                settings: Settings { animation: "fade".into(), top_hover: "underline".into(), radius: 6, ..Default::default() },
+                items: vec![
+                    menu,
+                    link_item("events", "Events", "/events/"),
+                    link_item("story", "Our story", "/about/"),
+                    button_item("book", "Book a table", "/book/"),
+                ],
+                settings: Settings {
+                    animation: "fade".into(),
+                    top_hover: "underline".into(),
+                    radius: 6,
+                    ..Default::default()
+                },
             }),
         });
     }
@@ -1508,10 +1891,22 @@ mod tests {
         assert!(t.menu.settings.overlay);
         let html = render(&t.menu, &Resolved::default(), &opts(&base));
         assert!(html.contains(r#"class="vmm vmm-look-showroom "#), "the look's class on the nav");
-        assert!(html.contains(r#"href="/shop/collections/sofas/" data-img="https://images.unsplash.com/"#), "links carry their picture for the stage");
-        assert!(html.contains("<small>Two- and three-seaters</small>"), "the Showroom look shows descriptions in plain lists");
-        assert!(html.contains(r#"class="vmm-links vmm-ls-photos""#) && html.contains(r#"class="vmm-l-pic"><img"#), "photo tiles draw their pictures");
-        assert!(!html.contains(r#"vmm-ls-photos"><li><a href="/shop/collections/living-room/" data-img"#), "photo tiles show the picture instead of staging it");
+        assert!(
+            html.contains(r#"href="/shop/collections/sofas/" data-img="https://images.unsplash.com/"#),
+            "links carry their picture for the stage"
+        );
+        assert!(
+            html.contains("<small>Two- and three-seaters</small>"),
+            "the Showroom look shows descriptions in plain lists"
+        );
+        assert!(
+            html.contains(r#"class="vmm-links vmm-ls-photos""#) && html.contains(r#"class="vmm-l-pic"><img"#),
+            "photo tiles draw their pictures"
+        );
+        assert!(
+            !html.contains(r#"vmm-ls-photos"><li><a href="/shop/collections/living-room/" data-img"#),
+            "photo tiles show the picture instead of staging it"
+        );
     }
 
     #[test]
@@ -1554,8 +1949,18 @@ mod tests {
             kind: "links".into(),
             list_style: "photos".into(),
             links: vec![
-                Link { label: "Bad".into(), url: "/a/".into(), image: "javascript:alert(1)".into(), ..Default::default() },
-                Link { label: "Good".into(), url: "/b/".into(), image: "/content/images/b.jpg".into(), ..Default::default() },
+                Link {
+                    label: "Bad".into(),
+                    url: "/a/".into(),
+                    image: "javascript:alert(1)".into(),
+                    ..Default::default()
+                },
+                Link {
+                    label: "Good".into(),
+                    url: "/b/".into(),
+                    image: "/content/images/b.jpg".into(),
+                    ..Default::default()
+                },
             ],
             ..Default::default()
         });
@@ -1567,7 +1972,16 @@ mod tests {
         assert_eq!(links[1].image, "/content/images/b.jpg");
         assert_eq!(m.items[0].panel.blocks[0].list_style, "photos");
         // classic: a plain list keeps its descriptions hidden
-        assert!(!links_html(&Block { links: vec![Link { label: "A".into(), desc: "about".into(), ..Default::default() }], ..Default::default() }, &opts(&|u: &str| u.to_string()), "/", false).contains("about"));
+        assert!(!links_html(
+            &Block {
+                links: vec![Link { label: "A".into(), desc: "about".into(), ..Default::default() }],
+                ..Default::default()
+            },
+            &opts(&|u: &str| u.to_string()),
+            "/",
+            false
+        )
+        .contains("about"));
     }
 
     #[test]

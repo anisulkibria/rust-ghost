@@ -45,11 +45,7 @@ fn main() {
         ("new-comment", Kind::NewComment, email.clone()),
         ("new-comment-reply", Kind::NewCommentReply, email.clone()),
         ("report", Kind::Report, email.clone()),
-        (
-            "report-moderation",
-            Kind::Report,
-            CommentEmail { moderation_enabled: true, ..email.clone() },
-        ),
+        ("report-moderation", Kind::Report, CommentEmail { moderation_enabled: true, ..email.clone() }),
     ];
 
     for (name, kind, e) in variants {

@@ -46,11 +46,11 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
+use std::collections::HashMap;
+use vuuut_api::AppState;
 use vuuut_core::locales::Locales;
 use vuuut_db::repos;
 use vuuut_db::repos::locales::{LinkRefusal, Sibling};
-use vuuut_api::AppState;
-use std::collections::HashMap;
 
 use crate::{esc, flash_banner, page_for_role, require_role, svg, Actor, Role, SELECT_CARET};
 
@@ -60,9 +60,8 @@ use crate::{esc, flash_banner, page_for_role, require_role, svg, Actor, Role, SE
 /// an open browser — which is what a hand-bumped version number keeps
 /// forgetting to do.
 fn search_script_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-        crate::asset_hash(include_str!("../assets/translations-search.js"))
-    });
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/translations-search.js")));
     &HASH
 }
 
@@ -125,13 +124,8 @@ fn label_for(locales: &Locales, code: &str) -> String {
 
 /// Where an entry's editor is.
 fn editor_href(sibling: &Sibling) -> Option<String> {
-    vuuut_core::ids::is_objectid(&sibling.id).then(|| {
-        format!(
-            "/vuuut/{}s/{}/",
-            if sibling.post_type == "page" { "page" } else { "post" },
-            sibling.id
-        )
-    })
+    vuuut_core::ids::is_objectid(&sibling.id)
+        .then(|| format!("/vuuut/{}s/{}/", if sibling.post_type == "page" { "page" } else { "post" }, sibling.id))
 }
 
 fn sibling_title(s: &Sibling) -> &str {
@@ -228,9 +222,8 @@ pub(crate) fn editor_panel(
     let existing = if siblings.is_empty() {
         r#"<p class="hint lg-note">Not linked to anything yet. Link an entry in another language below, from this side or from theirs — it is the same link.</p>"#.to_string()
     } else {
-        let order = |code: &str| {
-            locales.enabled().iter().position(|c| c.eq_ignore_ascii_case(code)).unwrap_or(usize::MAX)
-        };
+        let order =
+            |code: &str| locales.enabled().iter().position(|c| c.eq_ignore_ascii_case(code)).unwrap_or(usize::MAX);
         let own_code = if current.is_empty() { locales.default_locale().to_string() } else { current.to_string() };
         // (code, row html)
         let mut rows: Vec<(String, String)> = vec![(
@@ -244,7 +237,8 @@ pub(crate) fn editor_panel(
             ),
         )];
         for s in siblings {
-            let code = s.locale.clone().filter(|c| !c.is_empty()).unwrap_or_else(|| locales.default_locale().to_string());
+            let code =
+                s.locale.clone().filter(|c| !c.is_empty()).unwrap_or_else(|| locales.default_locale().to_string());
             let title = match editor_href(s) {
                 Some(href) => format!(r#"<a href="{href}">{title}</a>"#, title = esc(sibling_title(s))),
                 None => esc(sibling_title(s)),
@@ -286,11 +280,8 @@ pub(crate) fn editor_panel(
             current.to_string()
         }))
         .collect();
-    let free: Vec<&String> = locales
-        .enabled()
-        .iter()
-        .filter(|code| !taken.iter().any(|t| t.eq_ignore_ascii_case(code)))
-        .collect();
+    let free: Vec<&String> =
+        locales.enabled().iter().filter(|code| !taken.iter().any(|t| t.eq_ignore_ascii_case(code))).collect();
 
     let create = if free.is_empty() {
         format!(
@@ -429,8 +420,7 @@ pub struct LocaleForm {
 }
 
 fn back_to(post_type: &str, id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String =
-        form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     let base = if post_type == "page" { "pages" } else { "posts" };
     Redirect::to(&format!("/vuuut/{base}/{id}/?{encoded}")).into_response()
 }
@@ -500,11 +490,7 @@ async fn resolve_target(state: &AppState, raw: &str, post_type: &str) -> Option<
         return repos::posts::find_by_id(&state.db, raw).await.ok().flatten().map(|p| p.id);
     }
     let slug = raw.trim_matches('/');
-    repos::posts::find_by_slug(&state.db, slug, post_type, false)
-        .await
-        .ok()
-        .flatten()
-        .map(|p| p.id)
+    repos::posts::find_by_slug(&state.db, slug, post_type, false).await.ok().flatten().map(|p| p.id)
 }
 
 /// Why a link was refused, in words the person who tried can act on.
@@ -582,8 +568,7 @@ pub async fn create(
     let locales = crate::settings::site_locales(&state);
     // Only a language this site publishes in, and only one this entry does
     // not already have — the second check is `link`'s, which runs below.
-    let Some(target) = vuuut_core::locales::normalise(&form.locale).filter(|c| locales.is_enabled(c))
-    else {
+    let Some(target) = vuuut_core::locales::normalise(&form.locale).filter(|c| locales.is_enabled(c)) else {
         return back_to(&post.post_type, &id, "error", "That is not a language this site publishes in.");
     };
 
@@ -597,11 +582,7 @@ pub async fn create(
     // `duplicate` titles the copy "… (Copy)" and drafts it, which is right
     // for a duplicate and wrong for a translation: name it for the language
     // instead, so the list does not fill with "(Copy)".
-    let titled = format!(
-        "{} [{}]",
-        post.title.clone().unwrap_or_default(),
-        target
-    );
+    let titled = format!("{} [{}]", post.title.clone().unwrap_or_default(), target);
     let _ = repos::posts::update(
         &state.db,
         &copy.id,
@@ -678,8 +659,7 @@ pub async fn languages_page(
     };
 
     // One row per language: what it has, and how to see what it is missing.
-    let can_edit_menus = crate::permissions::current_grants(actor.role)
-        .tools.access("navigations").may_read();
+    let can_edit_menus = crate::permissions::current_grants(actor.role).tools.access("navigations").may_read();
     let rows: String = locales
         .enabled()
         .iter()
@@ -731,15 +711,12 @@ pub async fn languages_page(
             if locales.is_default(code) {
                 continue;
             }
-            let missing = match repos::locales::untranslated(
-                &state.db,
-                code,
-                locales.default_locale(),
-                UNTRANSLATED_LIMIT,
-            ).await {
-                Ok(entries) => entries,
-                Err(error) => return server_error(&error),
-            };
+            let missing =
+                match repos::locales::untranslated(&state.db, code, locales.default_locale(), UNTRANSLATED_LIMIT).await
+                {
+                    Ok(entries) => entries,
+                    Err(error) => return server_error(&error),
+                };
             if missing.is_empty() {
                 todo.push_str(&format!(
                     r#"<div class="row"><span class="ic tint-green">{check}</span>
@@ -754,10 +731,9 @@ pub async fn languages_page(
             let items: String = missing
                 .iter()
                 .map(|s| match editor_href(s) {
-                    Some(href) => format!(
-                        r#"<a class="chip tonal" href="{href}">{title}</a>"#,
-                        title = esc(sibling_title(s))
-                    ),
+                    Some(href) => {
+                        format!(r#"<a class="chip tonal" href="{href}">{title}</a>"#, title = esc(sibling_title(s)))
+                    }
                     None => format!(r#"<span class="chip tonal">{}</span>"#, esc(sibling_title(s))),
                 })
                 .collect();
@@ -914,10 +890,7 @@ pub async fn settings_page(
         Ok(a) => a,
         Err(r) => return r,
     };
-    let group = crate::SETTINGS_GROUPS
-        .iter()
-        .find(|g| g.slug == "languages")
-        .expect("languages settings group");
+    let group = crate::SETTINGS_GROUPS.iter().find(|g| g.slug == "languages").expect("languages settings group");
     let locales = crate::settings::site_locales(&state);
     let hreflang = vuuut_core::locales::hreflang_enabled(&serde_json::json!({
         "locale_hreflang": state.settings.get("locale_hreflang")
@@ -925,10 +898,16 @@ pub async fn settings_page(
 
     // Keep configured languages that are absent from the built-in catalogue
     // visible and checked, so an ordinary save round-trips imported locales.
-    let choices: Vec<(&str, &str)> = crate::settings::LOCALES.iter().copied()
-        .chain(locales.enabled().iter()
-            .filter(|code| !crate::settings::LOCALES.iter().any(|(known, _)| *known == code.as_str()))
-            .map(|code| (code.as_str(), code.as_str())))
+    let choices: Vec<(&str, &str)> = crate::settings::LOCALES
+        .iter()
+        .copied()
+        .chain(
+            locales
+                .enabled()
+                .iter()
+                .filter(|code| !crate::settings::LOCALES.iter().any(|(known, _)| *known == code.as_str()))
+                .map(|code| (code.as_str(), code.as_str())),
+        )
         .collect();
     let boxes: String = choices
         .iter()
@@ -1046,11 +1025,7 @@ pub async fn settings_page(
     .into_response()
 }
 
-pub async fn settings_save(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    body: String,
-) -> Response {
+pub async fn settings_save(State(state): State<AppState>, headers: HeaderMap, body: String) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -1085,7 +1060,11 @@ pub async fn settings_save(
     if let Some(wanted) = wanted_default.filter(|w| *w != previous) {
         if let Err(e) = vuuut_api::locales::promote_default(&state, &wanted).await {
             tracing::error!("languages: changing the default language: {}", e.message());
-            return crate::settings_flash("languages", "error", "The default language could not be changed — check the logs.");
+            return crate::settings_flash(
+                "languages",
+                "error",
+                "The default language could not be changed — check the logs.",
+            );
         }
         changed_default = true;
         // Its checkbox was locked as the default, so it posted nothing; it
@@ -1101,16 +1080,8 @@ pub async fn settings_save(
     ticked.retain(|c| *c != default);
     let enabled = ticked.clone();
 
-    let mut ok = state
-        .settings
-        .set(&state.db, "locales_enabled", &serde_json::json!(enabled))
-        .await
-        .is_ok();
-    ok &= state
-        .settings
-        .set(&state.db, "locale_hreflang", &serde_json::Value::Bool(hreflang))
-        .await
-        .is_ok();
+    let mut ok = state.settings.set(&state.db, "locales_enabled", &serde_json::json!(enabled)).await.is_ok();
+    ok &= state.settings.set(&state.db, "locale_hreflang", &serde_json::Value::Bool(hreflang)).await.is_ok();
     // A language switched on gets both menus now, generated from the
     // default language's; one switched off loses its menus. Existing menus
     // are left alone — they are somebody's work.
@@ -1185,8 +1156,8 @@ mod tests {
     #[test]
     fn the_panel_contains_no_form_of_its_own() {
         let locales = Locales::new("en", &["de", "fr"]);
-        let (panel, forms) = editor_panel(&locales, "post", Some(ID), None, "This one", &[sib(SIB_ID, Some("de"), "Hallo")],
-        );
+        let (panel, forms) =
+            editor_panel(&locales, "post", Some(ID), None, "This one", &[sib(SIB_ID, Some("de"), "Hallo")]);
         assert!(!panel.contains("<form"), "a nested form is dropped by the browser:\n{panel}");
         // Every submit in the panel points at a form in the other fragment.
         for id in ["xlate-new", "xlate-link", &format!("xlate-unlink-{SIB_ID}")] {
@@ -1203,8 +1174,8 @@ mod tests {
     fn the_panel_offers_only_the_languages_the_entry_does_not_have() {
         let locales = Locales::new("en", &["de", "fr"]);
         // An English entry already translated into German: only French left.
-        let (panel, _) = editor_panel(&locales, "post", Some(ID), None, "This one", &[sib(SIB_ID, Some("de"), "Hallo")],
-        );
+        let (panel, _) =
+            editor_panel(&locales, "post", Some(ID), None, "This one", &[sib(SIB_ID, Some("de"), "Hallo")]);
         // Scoped to the "translate into" select: the entry's *own* language
         // picker correctly lists every language, because the entry can be
         // set to any of them.
@@ -1243,7 +1214,8 @@ mod tests {
         let mut draft = sib(FR_ID, Some("fr"), "Bonjour");
         draft.status = "draft".into();
         // Opened from the Bengali member, with the English one stored as NULL.
-        let (panel, _) = editor_panel(&locales, "post", Some(ID), Some("bn"), "Nomoskar", &[draft, sib(SIB_ID, None, "Hello")]);
+        let (panel, _) =
+            editor_panel(&locales, "post", Some(ID), Some("bn"), "Nomoskar", &[draft, sib(SIB_ID, None, "Hello")]);
         let at = |needle: &str| panel.find(needle).unwrap_or_else(|| panic!("{needle} missing:\n{panel}"));
         assert!(at("Hello") < at("Nomoskar") && at("Nomoskar") < at("Bonjour"), "not in site order:\n{panel}");
         assert!(panel.contains("3 linked entries"), "{panel}");
@@ -1258,8 +1230,8 @@ mod tests {
     #[test]
     fn an_entry_in_every_language_is_told_so_rather_than_shown_an_empty_picker() {
         let locales = Locales::new("en", &["de"]);
-        let (panel, _) = editor_panel(&locales, "post", Some(ID), None, "This one", &[sib(SIB_ID, Some("de"), "Hallo")],
-        );
+        let (panel, _) =
+            editor_panel(&locales, "post", Some(ID), None, "This one", &[sib(SIB_ID, Some("de"), "Hallo")]);
         assert!(panel.contains("exists in every language"), "{panel}");
         assert!(!panel.contains(r#"form="xlate-new""#), "{panel}");
     }
@@ -1279,7 +1251,13 @@ mod tests {
     #[test]
     fn a_hostile_title_is_escaped_in_the_panel() {
         let locales = Locales::new("en", &["de"]);
-        let (panel, forms) = editor_panel(&locales, "post", Some(ID), None, "This one", &[sib(SIB_ID, Some("de"), r#"<img src=x onerror="alert(1)">"#)],
+        let (panel, forms) = editor_panel(
+            &locales,
+            "post",
+            Some(ID),
+            None,
+            "This one",
+            &[sib(SIB_ID, Some("de"), r#"<img src=x onerror="alert(1)">"#)],
         );
         for html in [&panel, &forms] {
             assert!(!html.contains("<img"), "{html}");

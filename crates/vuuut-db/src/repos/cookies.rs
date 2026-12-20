@@ -44,11 +44,7 @@ pub async fn declarations(pool: &Db) -> Result<Vec<Declaration>> {
 
 /// Adds one row and returns only its id — a create that succeeded must not be
 /// able to report failure through a read-back (see `popups::insert`).
-pub async fn declare(
-    pool: &Db,
-    d: &vuuut_core::cookies::Declared,
-    tracker_key: &str,
-) -> Result<String> {
+pub async fn declare(pool: &Db, d: &vuuut_core::cookies::Declared, tracker_key: &str) -> Result<String> {
     let id = ids::new_id();
     let now = dates::now_db();
     sqlx::query(
@@ -82,11 +78,7 @@ pub async fn is_declared(pool: &Db, name: &str) -> bool {
 }
 
 pub async fn undeclare(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM cookie_declarations WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM cookie_declarations WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
@@ -160,10 +152,7 @@ pub async fn log(pool: &Db, search: &str, limit: i64) -> Result<Vec<Consent>> {
 }
 
 pub async fn count(pool: &Db) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM cookie_consents")
-        .fetch_one(pool)
-        .await
-        .unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM cookie_consents").fetch_one(pool).await.unwrap_or(0)
 }
 
 /// `(action, categories, n)` since a moment — the input to

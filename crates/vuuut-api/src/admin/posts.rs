@@ -10,8 +10,16 @@ pub(crate) fn markdown_pipeline(markdown: &str) -> (String, String, i64) {
     vuuut_render::markdown::render_markdown(markdown)
 }
 
-pub(crate) async fn admin_browse_posts_impl(state: AppState, params: HashMap<String, String>, post_type: &str, headers: HeaderMap) -> Response {
-    let user = match require_user(&state, &headers).await { Ok(user) => user, Err(r) => return r };
+pub(crate) async fn admin_browse_posts_impl(
+    state: AppState,
+    params: HashMap<String, String>,
+    post_type: &str,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(r) => return r,
+    };
     let q = crate::content::parse_browse(&params);
     let filter = match q.filter.as_deref().map(vuuut_nql::parse).transpose() {
         Ok(f) => f,
@@ -19,17 +27,27 @@ pub(crate) async fn admin_browse_posts_impl(state: AppState, params: HashMap<Str
     };
     // admin can also filter by ?status=
     let filter = match params.get("status") {
-        Some(s) if !s.is_empty() => Some(vuuut_nql::Expr::And(
-            vec![
-                filter.unwrap_or(vuuut_nql::Expr::Cond(vuuut_nql::Cond { key: "status".into(), cmp: vuuut_nql::Cmp::Eq, value: vuuut_nql::NqlValue::Str(s.clone()) })),
-            ],
-        )),
+        Some(s) if !s.is_empty() => {
+            Some(vuuut_nql::Expr::And(vec![filter.unwrap_or(vuuut_nql::Expr::Cond(vuuut_nql::Cond {
+                key: "status".into(),
+                cmp: vuuut_nql::Cmp::Eq,
+                value: vuuut_nql::NqlValue::Str(s.clone()),
+            }))]))
+        }
         _ => filter,
     };
-    let filter = if crate::permissions::role(&state, &user).await.unwrap_or(crate::permissions::Role::Contributor) < crate::permissions::Role::Editor {
-        let own = vuuut_nql::Expr::Cond(vuuut_nql::Cond { key: "authors.slug".into(), cmp: vuuut_nql::Cmp::Eq, value: vuuut_nql::NqlValue::Str(user.slug.clone().unwrap_or_default()) });
+    let filter = if crate::permissions::role(&state, &user).await.unwrap_or(crate::permissions::Role::Contributor)
+        < crate::permissions::Role::Editor
+    {
+        let own = vuuut_nql::Expr::Cond(vuuut_nql::Cond {
+            key: "authors.slug".into(),
+            cmp: vuuut_nql::Cmp::Eq,
+            value: vuuut_nql::NqlValue::Str(user.slug.clone().unwrap_or_default()),
+        });
         vuuut_nql::and(filter, Some(own))
-    } else { filter };
+    } else {
+        filter
+    };
     let result = repos::posts::browse(
         &state.db,
         &repos::posts::BrowsePosts {
@@ -72,20 +90,37 @@ pub(crate) async fn admin_browse_posts_impl(state: AppState, params: HashMap<Str
     }
 }
 
-pub(crate) async fn admin_browse_posts(State(state): State<AppState>, Query(params): Query<HashMap<String, String>>, headers: HeaderMap) -> Response {
+pub(crate) async fn admin_browse_posts(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> Response {
     admin_browse_posts_impl(state, params, "post", headers).await
 }
 
-pub(crate) async fn admin_browse_pages(State(state): State<AppState>, Query(params): Query<HashMap<String, String>>, headers: HeaderMap) -> Response {
+pub(crate) async fn admin_browse_pages(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> Response {
     admin_browse_posts_impl(state, params, "page", headers).await
 }
 
 pub(crate) fn apply_post_options(value: &mut Value, post: &vuuut_core::models::Post, params: &HashMap<String, String>) {
     let q = crate::content::parse_browse(params);
-    for (format, body) in [("lexical", &post.lexical), ("mobiledoc", &post.mobiledoc), ("plaintext", &post.plaintext), ("markdown", &post.markdown)] {
-        if q.formats.iter().any(|f| f == format) { value[format] = json!(body); }
+    for (format, body) in [
+        ("lexical", &post.lexical),
+        ("mobiledoc", &post.mobiledoc),
+        ("plaintext", &post.plaintext),
+        ("markdown", &post.markdown),
+    ] {
+        if q.formats.iter().any(|f| f == format) {
+            value[format] = json!(body);
+        }
     }
-    if !q.formats.iter().any(|f| f == "html") { value.as_object_mut().unwrap().remove("html"); }
+    if !q.formats.iter().any(|f| f == "html") {
+        value.as_object_mut().unwrap().remove("html");
+    }
     value["created_at"] = json!(vuuut_core::dates::db_to_api(post.created_at.as_deref()));
     crate::content::select_fields(value, &q);
 }
@@ -103,16 +138,26 @@ pub(crate) fn validate_post_input(input: &Value, existing: Option<&vuuut_core::m
     }
     let status = input.get("status").and_then(Value::as_str).or_else(|| existing.map(|p| p.status.as_str()));
     if status == Some("scheduled") {
-        let date = input.get("published_at").and_then(Value::as_str).and_then(vuuut_core::dates::from_api_string)
-            .or_else(|| existing.and_then(|p| p.published_at.as_deref()).and_then(vuuut_core::dates::from_api_string));
+        let date =
+            input.get("published_at").and_then(Value::as_str).and_then(vuuut_core::dates::from_api_string).or_else(
+                || existing.and_then(|p| p.published_at.as_deref()).and_then(vuuut_core::dates::from_api_string),
+            );
         if !date.is_some_and(|date| date > chrono::Utc::now()) {
-            return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "Scheduled posts need a future published_at date", "ValidationError"));
+            return Err(err(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Scheduled posts need a future published_at date",
+                "ValidationError",
+            ));
         }
     }
     Ok(())
 }
 
-pub(crate) async fn resolve_tags(state: &AppState, values: &[Value], allow_create: bool) -> Result<Vec<String>, vuuut_core::VuuutError> {
+pub(crate) async fn resolve_tags(
+    state: &AppState,
+    values: &[Value],
+    allow_create: bool,
+) -> Result<Vec<String>, vuuut_core::VuuutError> {
     let mut ids = Vec::new();
     for value in values {
         let id = if let Some(id) = value.get("id").and_then(Value::as_str) {
@@ -121,26 +166,51 @@ pub(crate) async fn resolve_tags(state: &AppState, values: &[Value], allow_creat
             let slug = vuuut_core::slug::safe_string(name);
             match repos::tags::find_by_slug(&state.db, &slug).await? {
                 Some(tag) => tag.id,
-                None if !allow_create => return Err(vuuut_core::VuuutError::NoPermissionError { message: "You do not have permission to create tags.".into(), context: None }),
-                None => repos::tags::insert(&state.db, &repos::tags::NewTag {name: name.into(), ..Default::default()}).await?.id,
+                None if !allow_create => {
+                    return Err(vuuut_core::VuuutError::NoPermissionError {
+                        message: "You do not have permission to create tags.".into(),
+                        context: None,
+                    })
+                }
+                None => {
+                    repos::tags::insert(&state.db, &repos::tags::NewTag { name: name.into(), ..Default::default() })
+                        .await?
+                        .id
+                }
             }
         } else {
-            return Err(vuuut_core::VuuutError::ValidationError {message: "Tags need an id or name".into(), context: None});
+            return Err(vuuut_core::VuuutError::ValidationError {
+                message: "Tags need an id or name".into(),
+                context: None,
+            });
         };
-        if !ids.contains(&id) { ids.push(id); }
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
     }
     Ok(ids)
 }
 
 pub(crate) fn post_tiers(input: &Value) -> Result<Option<Vec<String>>, Response> {
-    let Some(value) = input.get("tiers") else { return Ok(None); };
-    let Some(values) = value.as_array() else { return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "Tiers must be an array of paid tier IDs", "ValidationError")); };
+    let Some(value) = input.get("tiers") else {
+        return Ok(None);
+    };
+    let Some(values) = value.as_array() else {
+        return Err(err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Tiers must be an array of paid tier IDs",
+            "ValidationError",
+        ));
+    };
     let mut ids = Vec::new();
     for value in values {
-        let Some(id) = value.as_str().or_else(|| value.get("id").and_then(Value::as_str)).filter(|id| !id.is_empty()) else {
+        let Some(id) = value.as_str().or_else(|| value.get("id").and_then(Value::as_str)).filter(|id| !id.is_empty())
+        else {
             return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "Each tier needs an ID", "ValidationError"));
         };
-        if !ids.iter().any(|existing| existing == id) { ids.push(id.to_string()); }
+        if !ids.iter().any(|existing| existing == id) {
+            ids.push(id.to_string());
+        }
     }
     Ok(Some(ids))
 }
@@ -172,13 +242,12 @@ pub(crate) fn incoming_lexical(posts: &Value) -> Option<String> {
     if let Some(lexical) = field("lexical") {
         return Some(lexical.to_string());
     }
-    field("mobiledoc")
-        .filter(|m| mobiledoc_has_content(m))
-        .map(|m| vuuut_render::mobiledoc::to_lexical(Some(m)))
+    field("mobiledoc").filter(|m| mobiledoc_has_content(m)).map(|m| vuuut_render::mobiledoc::to_lexical(Some(m)))
 }
 
 pub(crate) fn post_input_to_new(body: &Value, post_type: &str) -> repos::posts::NewPost {
-    let posts = body.get(if post_type == "page" { "pages" } else { "posts" })
+    let posts = body
+        .get(if post_type == "page" { "pages" } else { "posts" })
         .and_then(|p| p.as_array())
         .and_then(|a| a.first())
         .cloned()
@@ -219,7 +288,9 @@ pub(crate) fn post_input_to_new(body: &Value, post_type: &str) -> repos::posts::
         post_type: post_type.to_string(),
         status: posts.get("status").and_then(|v| v.as_str()).unwrap_or("draft").to_string(),
         visibility: posts.get("visibility").and_then(|v| v.as_str()).unwrap_or("public").to_string(),
-        published_at: str_field("published_at").and_then(|s| vuuut_core::dates::from_api_string(&s)).map(|dt| vuuut_core::dates::to_db_string(&dt)),
+        published_at: str_field("published_at")
+            .and_then(|s| vuuut_core::dates::from_api_string(&s))
+            .map(|dt| vuuut_core::dates::to_db_string(&dt)),
         codeinjection_head: str_field("codeinjection_head"),
         codeinjection_foot: str_field("codeinjection_foot"),
         custom_template: str_field("custom_template"),
@@ -236,13 +307,17 @@ pub(crate) fn post_input_to_new(body: &Value, post_type: &str) -> repos::posts::
         email_subject: str_field("email_subject"),
         feature_image_alt: str_field("feature_image_alt"),
         feature_image_caption: str_field("feature_image_caption"),
-        author_ids: posts.get("authors").and_then(|a| a.as_array()).map(|a| {
-            a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(str::to_string)).collect()
-        }).unwrap_or_default(),
+        author_ids: posts
+            .get("authors")
+            .and_then(|a| a.as_array())
+            .map(|a| a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(str::to_string)).collect())
+            .unwrap_or_default(),
         tier_ids: Vec::new(),
-        tag_ids: posts.get("tags").and_then(|a| a.as_array()).map(|a| {
-            a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(str::to_string)).collect()
-        }).unwrap_or_default(),
+        tag_ids: posts
+            .get("tags")
+            .and_then(|a| a.as_array())
+            .map(|a| a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(str::to_string)).collect())
+            .unwrap_or_default(),
         reading_time,
         // Tools → Custom fields are written in the admin's editor, where
         // they are checked against their definitions; the API leaves them.
@@ -250,27 +325,43 @@ pub(crate) fn post_input_to_new(body: &Value, post_type: &str) -> repos::posts::
     }
 }
 
-pub(crate) async fn admin_add_post_impl(state: AppState, user: vuuut_core::models::User, body: Value, post_type: &str, params: HashMap<String, String>) -> Response {
+pub(crate) async fn admin_add_post_impl(
+    state: AppState,
+    user: vuuut_core::models::User,
+    body: Value,
+    post_type: &str,
+    params: HashMap<String, String>,
+) -> Response {
     let mut new = post_input_to_new(&body, post_type);
     let input = first_of(&body, if post_type == "page" { "pages" } else { "posts" }).unwrap_or(&body);
-    if let Err(response) = crate::permissions::post_input(&state, &user, input, None).await { return response; }
-    if let Err(response) = validate_post_input(input, None) { return response; }
-    new.tier_ids = match post_tiers(input) { Ok(ids) => ids.unwrap_or_default(), Err(r) => return r };
+    if let Err(response) = crate::permissions::post_input(&state, &user, input, None).await {
+        return response;
+    }
+    if let Err(response) = validate_post_input(input, None) {
+        return response;
+    }
+    new.tier_ids = match post_tiers(input) {
+        Ok(ids) => ids.unwrap_or_default(),
+        Err(r) => return r,
+    };
     if let Some(tags) = input.get("tags").and_then(Value::as_array) {
-        new.tag_ids = match resolve_tags(&state, tags, crate::permissions::role(&state, &user).await.unwrap_or(crate::permissions::Role::Contributor) >= crate::permissions::Role::Author).await { Ok(ids) => ids, Err(error) => return from_ghost(error) };
+        new.tag_ids = match resolve_tags(
+            &state,
+            tags,
+            crate::permissions::role(&state, &user).await.unwrap_or(crate::permissions::Role::Contributor)
+                >= crate::permissions::Role::Author,
+        )
+        .await
+        {
+            Ok(ids) => ids,
+            Err(error) => return from_ghost(error),
+        };
     }
     match repos::posts::insert(&state.db, &new, &user.id).await {
         Ok(post) => {
             let resolver = crate::content::resolve(&state).await;
-            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post))
-                .await
-                .unwrap_or_default();
-            let j = vuuut_core::models::post_to_json(
-                &post,
-                &rel.authors_for(&post.id),
-                &rel.tags_for(&post.id),
-                "",
-            );
+            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
+            let j = vuuut_core::models::post_to_json(&post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
             let mut j = j;
             j["url"] = json!(resolver(&j));
             j["type"] = json!(post_type);
@@ -284,7 +375,12 @@ pub(crate) async fn admin_add_post_impl(state: AppState, user: vuuut_core::model
     }
 }
 
-pub(crate) async fn admin_add_post(State(state): State<AppState>, headers: HeaderMap, Query(params): Query<HashMap<String, String>>, Json(body): Json<Value>) -> Response {
+pub(crate) async fn admin_add_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(params): Query<HashMap<String, String>>,
+    Json(body): Json<Value>,
+) -> Response {
     let user = match require_user(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r,
@@ -292,7 +388,12 @@ pub(crate) async fn admin_add_post(State(state): State<AppState>, headers: Heade
     admin_add_post_impl(state, user, body, "post", params).await
 }
 
-pub(crate) async fn admin_add_page(State(state): State<AppState>, headers: HeaderMap, Query(params): Query<HashMap<String, String>>, Json(body): Json<Value>) -> Response {
+pub(crate) async fn admin_add_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(params): Query<HashMap<String, String>>,
+    Json(body): Json<Value>,
+) -> Response {
     let user = match require_user(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r,
@@ -300,19 +401,25 @@ pub(crate) async fn admin_add_page(State(state): State<AppState>, headers: Heade
     admin_add_post_impl(state, user, body, "page", params).await
 }
 
-pub(crate) async fn admin_read_post(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap, Query(params): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn admin_read_post(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Query(params): Query<HashMap<String, String>>,
+) -> Response {
     let user = match require_user(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r,
     };
     match repos::posts::find_by_id(&state.db, &id).await {
         Ok(Some(post)) => {
-            if let Err(r) = crate::permissions::post_access(&state, &user, &post).await { return r; }
+            if let Err(r) = crate::permissions::post_access(&state, &user, &post).await {
+                return r;
+            }
             let resolver = crate::content::resolve(&state).await;
-            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post))
-                .await
-                .unwrap_or_default();
-            let mut j = vuuut_core::models::post_to_json(&post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
+            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
+            let mut j =
+                vuuut_core::models::post_to_json(&post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
             j["url"] = json!(resolver(&j));
             j["type"] = json!(post.post_type);
             apply_post_options(&mut j, &post, &params);
@@ -324,7 +431,13 @@ pub(crate) async fn admin_read_post(State(state): State<AppState>, Path(id): Pat
     }
 }
 
-pub(crate) async fn admin_edit_post(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap, Query(params): Query<HashMap<String, String>>, Json(body): Json<Value>) -> Response {
+pub(crate) async fn admin_edit_post(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Query(params): Query<HashMap<String, String>>,
+    Json(body): Json<Value>,
+) -> Response {
     let user = match require_user(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r,
@@ -334,17 +447,24 @@ pub(crate) async fn admin_edit_post(State(state): State<AppState>, Path(id): Pat
         _ => return err(StatusCode::NOT_FOUND, "Post not found", "NotFoundError"),
     };
     let post_type = before.post_type.clone();
-    if let Err(r) = crate::permissions::post_access(&state, &user, &before).await { return r; }
+    if let Err(r) = crate::permissions::post_access(&state, &user, &before).await {
+        return r;
+    }
     let before_rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&before)).await.unwrap_or_default();
 
-    let posts = body.get(if post_type == "page" { "pages" } else { "posts" })
+    let posts = body
+        .get(if post_type == "page" { "pages" } else { "posts" })
         .and_then(|p| p.as_array())
         .and_then(|a| a.first())
         .cloned()
         .unwrap_or_else(|| body.clone());
 
-    if let Err(r) = crate::permissions::post_input(&state, &user, &posts, Some(&before)).await { return r; }
-    if let Err(response) = validate_post_input(&posts, Some(&before)) { return response; }
+    if let Err(r) = crate::permissions::post_input(&state, &user, &posts, Some(&before)).await {
+        return r;
+    }
+    if let Err(response) = validate_post_input(&posts, Some(&before)) {
+        return response;
+    }
 
     // Refuse to overwrite a newer edit from another session. This runs before
     // anything is written — including the relation tables — which is the part
@@ -364,7 +484,17 @@ pub(crate) async fn admin_edit_post(State(state): State<AppState>, Path(id): Pat
         );
     }
     let tag_ids = match posts.get("tags").and_then(Value::as_array) {
-        Some(values) => match resolve_tags(&state, values, crate::permissions::role(&state, &user).await.unwrap_or(crate::permissions::Role::Contributor) >= crate::permissions::Role::Author).await { Ok(ids) => Some(ids), Err(error) => return from_ghost(error) },
+        Some(values) => match resolve_tags(
+            &state,
+            values,
+            crate::permissions::role(&state, &user).await.unwrap_or(crate::permissions::Role::Contributor)
+                >= crate::permissions::Role::Author,
+        )
+        .await
+        {
+            Ok(ids) => Some(ids),
+            Err(error) => return from_ghost(error),
+        },
         None => None,
     };
     let str_field = |key: &str| posts.get(key).and_then(|v| v.as_str()).map(str::to_string);
@@ -411,7 +541,9 @@ pub(crate) async fn admin_edit_post(State(state): State<AppState>, Path(id): Pat
         featured: posts.get("featured").and_then(|v| v.as_bool()),
         status: str_field("status"),
         visibility: str_field("visibility"),
-        published_at: str_field("published_at").and_then(|s| vuuut_core::dates::from_api_string(&s)).map(|dt| vuuut_core::dates::to_db_string(&dt)),
+        published_at: str_field("published_at")
+            .and_then(|s| vuuut_core::dates::from_api_string(&s))
+            .map(|dt| vuuut_core::dates::to_db_string(&dt)),
         codeinjection_head: str_field("codeinjection_head"),
         codeinjection_foot: str_field("codeinjection_foot"),
         custom_template: str_field("custom_template"),
@@ -430,12 +562,36 @@ pub(crate) async fn admin_edit_post(State(state): State<AppState>, Path(id): Pat
         feature_image_caption: str_field("feature_image_caption"),
         reading_time,
         tag_ids,
-        tier_ids: match post_tiers(&posts) { Ok(ids) => ids, Err(r) => return r },
-        author_ids: posts.get("authors").and_then(|a| a.as_array()).map(|a| {
-            a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(str::to_string)).collect()
-        }),
-        clearing: ["custom_excerpt", "feature_image", "canonical_url", "custom_template", "codeinjection_head", "codeinjection_foot", "meta_title", "meta_description", "og_title", "og_description", "og_image", "twitter_title", "twitter_description", "twitter_image", "email_subject", "feature_image_alt", "feature_image_caption"]
-            .into_iter().filter(|key| posts.get(*key).is_some_and(Value::is_null)).collect(),
+        tier_ids: match post_tiers(&posts) {
+            Ok(ids) => ids,
+            Err(r) => return r,
+        },
+        author_ids: posts
+            .get("authors")
+            .and_then(|a| a.as_array())
+            .map(|a| a.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str()).map(str::to_string)).collect()),
+        clearing: [
+            "custom_excerpt",
+            "feature_image",
+            "canonical_url",
+            "custom_template",
+            "codeinjection_head",
+            "codeinjection_foot",
+            "meta_title",
+            "meta_description",
+            "og_title",
+            "og_description",
+            "og_image",
+            "twitter_title",
+            "twitter_description",
+            "twitter_image",
+            "email_subject",
+            "feature_image_alt",
+            "feature_image_caption",
+        ]
+        .into_iter()
+        .filter(|key| posts.get(*key).is_some_and(Value::is_null))
+        .collect(),
         // Recorded on the revision this update snapshots, so Post history can
         // name whoever made the edit — including an edit made through the API.
         editor_id: Some(user.id.clone()),
@@ -456,13 +612,13 @@ pub(crate) async fn admin_edit_post(State(state): State<AppState>, Path(id): Pat
     match repos::posts::update(&state.db, &id, &changes).await {
         Ok(post) => {
             let resolver = crate::content::resolve(&state).await;
-            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post))
-                .await
-                .unwrap_or_default();
-            let mut j = vuuut_core::models::post_to_json(&post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
+            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
+            let mut j =
+                vuuut_core::models::post_to_json(&post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
             j["url"] = json!(resolver(&j));
             let _ = repos::actions::record(&state.db, &post_type, &post.id, &user.id, "edited").await;
-            let mut previous = vuuut_core::models::post_to_json(&before, &before_rel.authors_for(&id), &before_rel.tags_for(&id), "");
+            let mut previous =
+                vuuut_core::models::post_to_json(&before, &before_rel.authors_for(&id), &before_rel.tags_for(&id), "");
             previous["url"] = json!(resolver(&previous));
             crate::webhooks::fire_post_change(&state, &j, Some(&previous), "edited");
             apply_post_options(&mut j, &post, &params);
@@ -473,7 +629,11 @@ pub(crate) async fn admin_edit_post(State(state): State<AppState>, Path(id): Pat
     }
 }
 
-pub(crate) async fn admin_delete_post(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn admin_delete_post(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     let user = match require_user(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r,
@@ -482,8 +642,12 @@ pub(crate) async fn admin_delete_post(State(state): State<AppState>, Path(id): P
         Ok(Some(post)) => post,
         _ => return err(StatusCode::NOT_FOUND, "Post not found", "NotFoundError"),
     };
-    if let Err(r) = crate::permissions::post_access(&state, &user, &before).await { return r; }
-    if let Err(r) = crate::permissions::post_input(&state, &user, &json!({}), Some(&before)).await { return r; }
+    if let Err(r) = crate::permissions::post_access(&state, &user, &before).await {
+        return r;
+    }
+    if let Err(r) = crate::permissions::post_input(&state, &user, &json!({}), Some(&before)).await {
+        return r;
+    }
     let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&before)).await.unwrap_or_default();
     let mut payload = vuuut_core::models::post_to_json(&before, &rel.authors_for(&id), &rel.tags_for(&id), "");
     let resolver = crate::content::resolve(&state).await;
@@ -502,7 +666,11 @@ pub(crate) async fn admin_delete_post(State(state): State<AppState>, Path(id): P
 // tags CRUD
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn admin_browse_tags(State(state): State<AppState>, Query(params): Query<HashMap<String, String>>, headers: HeaderMap) -> Response {
+pub(crate) async fn admin_browse_tags(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> Response {
     if let Err(r) = require_user(&state, &headers).await {
         return r;
     }
@@ -529,7 +697,11 @@ pub(crate) async fn admin_browse_tags(State(state): State<AppState>, Query(param
     }
 }
 
-pub(crate) async fn admin_read_tag(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn admin_read_tag(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     if let Err(r) = require_user(&state, &headers).await {
         return r;
     }
@@ -552,7 +724,11 @@ pub(crate) async fn admin_read_tag(State(state): State<AppState>, Path(id): Path
     }
 }
 
-pub(crate) async fn admin_add_tag(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+pub(crate) async fn admin_add_tag(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
     let user = match crate::permissions::require(&state, &headers, crate::permissions::Role::Editor).await {
         Ok(u) => u,
         Err(r) => return r,
@@ -569,10 +745,7 @@ pub(crate) async fn admin_add_tag(State(state): State<AppState>, headers: Header
         meta_description: tag.get("meta_description").and_then(|v| v.as_str()).map(str::to_string),
         // Reduced to a code this site publishes in, so an API client cannot
         // store a locale the site has no language for.
-        locale: tag
-            .get("locale")
-            .and_then(|v| v.as_str())
-            .and_then(vuuut_core::locales::normalise),
+        locale: tag.get("locale").and_then(|v| v.as_str()).and_then(vuuut_core::locales::normalise),
     };
     match repos::tags::insert(&state.db, &new).await {
         Ok(t) => {
@@ -584,7 +757,12 @@ pub(crate) async fn admin_add_tag(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn admin_edit_tag(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+pub(crate) async fn admin_edit_tag(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
     if let Err(r) = crate::permissions::require(&state, &headers, crate::permissions::Role::Editor).await {
         return r;
     }
@@ -627,14 +805,23 @@ pub(crate) async fn admin_edit_tag(State(state): State<AppState>, Path(id): Path
     match repos::tags::update(&state.db, &id, &changes).await {
         Ok(t) => {
             let current = vuuut_core::models::tag_to_json(&t, None);
-            crate::webhooks::fire_tag_change(&state, &current, Some(&vuuut_core::models::tag_to_json(&before, None)), "tag.edited");
+            crate::webhooks::fire_tag_change(
+                &state,
+                &current,
+                Some(&vuuut_core::models::tag_to_json(&before, None)),
+                "tag.edited",
+            );
             ok_json(json!({ "tags": [current] }))
-        },
+        }
         Err(e) => from_ghost(e),
     }
 }
 
-pub(crate) async fn admin_delete_tag(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
+pub(crate) async fn admin_delete_tag(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     if let Err(r) = crate::permissions::require(&state, &headers, crate::permissions::Role::Editor).await {
         return r;
     }
@@ -644,9 +831,14 @@ pub(crate) async fn admin_delete_tag(State(state): State<AppState>, Path(id): Pa
     };
     match repos::tags::destroy(&state.db, &id).await {
         Ok(()) => {
-            crate::webhooks::fire_tag_change(&state, &vuuut_core::models::tag_to_json(&before, None), None, "tag.deleted");
+            crate::webhooks::fire_tag_change(
+                &state,
+                &vuuut_core::models::tag_to_json(&before, None),
+                None,
+                "tag.deleted",
+            );
             StatusCode::NO_CONTENT.into_response()
-        },
+        }
         Err(e) => from_ghost(e),
     }
 }

@@ -27,10 +27,10 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use vuuut_core::popups::{self as rules, Audience, Surface, Targeting};
-use vuuut_db::repos::popups as repo;
 use serde_json::json;
 use std::collections::HashMap;
+use vuuut_core::popups::{self as rules, Audience, Surface, Targeting};
+use vuuut_db::repos::popups as repo;
 
 /// A lead is an address and a name. Anything larger is not one.
 const MAX_BODY_BYTES: usize = 4 * 1024;
@@ -60,14 +60,13 @@ pub fn public_router() -> Router<AppState> {
     Router::new()
         .route("/popups/api/active", get(active))
         .route("/popups/api/active/", get(active))
-        .route(
-            "/popups/api/{id}/lead/",
-            post(lead).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)),
-        )
+        .route("/popups/api/{id}/lead/", post(lead).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)))
         .route("/popups/api/{id}/seen/", post(seen))
         .route(
             "/popups/api/assets/{version}/popups.js",
-            get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/popups.js"), "text/javascript; charset=utf-8") }),
+            get(|| async {
+                asset(vuuut_core::dev_asset!(JS, "../assets/popups.js"), "text/javascript; charset=utf-8")
+            }),
         )
         .route(
             "/popups/api/assets/{version}/popups.css",
@@ -95,10 +94,7 @@ fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
 pub async fn inject(state: &AppState, html: String) -> String {
     // The master switch is checked before the database: switched off, a page
     // view costs nothing at all.
-    if !html.contains("</body>")
-        || !site_settings(state).enabled
-        || !repo::any_live(&state.db).await
-    {
+    if !html.contains("</body>") || !site_settings(state).enabled || !repo::any_live(&state.db).await {
         return html;
     }
     let tag = format!(
@@ -150,11 +146,7 @@ async fn active(
             Surface::from_name(&p.surface).includes(kind)
                 && Audience::from_name(&p.audience).includes(is_member)
                 && rules::in_window(&now, p.starts_at.as_deref(), p.ends_at.as_deref())
-                && rules::matches_path(
-                    Targeting::from_name(&p.targeting),
-                    &p.path_rules(),
-                    path,
-                )
+                && rules::matches_path(Targeting::from_name(&p.targeting), &p.path_rules(), path)
         })
         .map(|p| {
             // Only what the browser needs to draw and time it. The path
@@ -195,10 +187,7 @@ async fn active(
 /// so neither a CDN nor a shared cache may keep it.
 fn no_store_json(body: serde_json::Value) -> Response {
     (
-        [
-            (header::CONTENT_TYPE, "application/json; charset=utf-8"),
-            (header::CACHE_CONTROL, "private, no-store"),
-        ],
+        [(header::CONTENT_TYPE, "application/json; charset=utf-8"), (header::CACHE_CONTROL, "private, no-store")],
         Json(body).into_response().into_body(),
     )
         .into_response()
@@ -270,10 +259,7 @@ async fn lead(
     if !popup.is_live() || !popup.captures_email() || !site_settings(&state).enabled {
         return problem(StatusCode::NOT_FOUND, "This is not taking addresses.");
     }
-    if crate::brute::check(&state.db, &format!("popup_lead_all:{}", popup.id), &LEAD_PER_POPUP)
-        .await
-        .is_err()
-    {
+    if crate::brute::check(&state.db, &format!("popup_lead_all:{}", popup.id), &LEAD_PER_POPUP).await.is_err() {
         return problem(StatusCode::TOO_MANY_REQUESTS, "Too many tries. Please wait a little.");
     }
 
@@ -292,24 +278,11 @@ async fn lead(
     // The member half is best-effort and comes second. A lead that was
     // recorded but whose signup failed is a person the site can still reach;
     // a signup with no lead row is a conversion nobody can attribute.
-    let member_id = crate::members::create_member_from_popup(
-        &state,
-        &email,
-        (!name.is_empty()).then_some(name.as_str()),
-        &source,
-    )
-    .await;
+    let member_id =
+        crate::members::create_member_from_popup(&state, &email, (!name.is_empty()).then_some(name.as_str()), &source)
+            .await;
 
-    if let Err(e) = repo::record_lead(
-        &state.db,
-        &popup.id,
-        &email,
-        &name,
-        &source,
-        member_id.as_deref(),
-    )
-    .await
-    {
+    if let Err(e) = repo::record_lead(&state.db, &popup.id, &email, &name, &source, member_id.as_deref()).await {
         tracing::error!("popups: could not record a lead for {}: {}", popup.id, e.message());
         return problem(StatusCode::INTERNAL_SERVER_ERROR, "That could not be saved. Please try again.");
     }
@@ -324,10 +297,7 @@ const LEAD_PER_POPUP: crate::brute::Budget =
     crate::brute::Budget { free_retries: 300, min_wait: 30_000, max_wait: 600_000, lifetime: 3600 };
 
 fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
 /// Both endpoints that write are same-origin only. The popup is drawn by a

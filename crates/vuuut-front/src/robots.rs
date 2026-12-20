@@ -36,11 +36,7 @@ const CACHE: &str = "public, max-age=3600";
 /// rather than describing it — a report that paraphrases the file is a report
 /// that can be wrong about it.
 pub fn body(state: &AppState) -> String {
-    let custom = state
-        .settings
-        .get_str("seo_robots_txt")
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
+    let custom = state.settings.get_str("seo_robots_txt").map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     match custom {
         Some(custom) => {
             // A file that has been edited is served as written. One trailing
@@ -65,12 +61,6 @@ pub fn sitemap_url(state: &AppState) -> String {
 }
 
 pub async fn robots_txt(State(state): State<AppState>) -> Response {
-    (
-        [
-            (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
-            (header::CACHE_CONTROL, CACHE),
-        ],
-        body(&state),
-    )
+    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8"), (header::CACHE_CONTROL, CACHE)], body(&state))
         .into_response()
 }

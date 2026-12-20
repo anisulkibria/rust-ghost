@@ -24,11 +24,19 @@ pub async fn notify_enquiry(state: &AppState, e: &repo::Enquiry) {
         return;
     }
     let site = state.settings.get_str("title").unwrap_or_default();
-    let admin = format!("{}/{}/portfolio/enquiries/{}/", state.site_url().trim_end_matches('/'), state.admin_slug(), e.id);
-    let rows: Vec<(&str, &str)> = [("Company", e.company.as_str()), ("Phone", e.phone.as_str()), ("Budget", e.budget.as_str()), ("Timeline", e.timeline.as_str()), ("Services", e.services.as_str()), ("About", e.project.as_str())]
-        .into_iter()
-        .filter(|(_, v)| !v.is_empty())
-        .collect();
+    let admin =
+        format!("{}/{}/portfolio/enquiries/{}/", state.site_url().trim_end_matches('/'), state.admin_slug(), e.id);
+    let rows: Vec<(&str, &str)> = [
+        ("Company", e.company.as_str()),
+        ("Phone", e.phone.as_str()),
+        ("Budget", e.budget.as_str()),
+        ("Timeline", e.timeline.as_str()),
+        ("Services", e.services.as_str()),
+        ("About", e.project.as_str()),
+    ]
+    .into_iter()
+    .filter(|(_, v)| !v.is_empty())
+    .collect();
     let table: String = rows.iter().map(|(k, v)| format!(r#"<tr><td style="padding:8px 0;color:#77736b;width:96px;border-top:1px solid #efebe4">{k}</td><td style="padding:8px 0;border-top:1px solid #efebe4">{}</td></tr>"#, esc(v))).collect();
     let body = format!(
         r#"<h1 style="font-size:22px;margin:0 0 6px">New enquiry from {name}</h1><p style="color:#55524b;margin:0 0 18px"><a href="mailto:{email}">{email}</a></p>

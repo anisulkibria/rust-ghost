@@ -57,7 +57,11 @@ fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "errors": [{ "message": message, "errorType": "ValidationError" }] }))).into_response()
 }
 
-async fn oembed(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn oembed(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if crate::admin::current_user(&state, &headers).await.is_none() {
         return error(StatusCode::UNAUTHORIZED, "Authentication required");
     }
@@ -149,7 +153,9 @@ async fn fetch_text(url: &str, guarded: bool) -> Option<String> {
 
 fn bookmark_payload(url: &str, page: &str) -> Value {
     let title = meta(page, "og:title").or_else(|| meta(page, "twitter:title")).or_else(|| title_tag(page));
-    let description = meta(page, "og:description").or_else(|| meta(page, "twitter:description")).or_else(|| meta_name(page, "description"));
+    let description = meta(page, "og:description")
+        .or_else(|| meta(page, "twitter:description"))
+        .or_else(|| meta_name(page, "description"));
     json!({
         "version": "1.0",
         "type": "bookmark",

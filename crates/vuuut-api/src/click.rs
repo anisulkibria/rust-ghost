@@ -1,11 +1,11 @@
 //! Native Vuuut Click connector. All remote credentials and assertions stay
 //! server-side. Source-table triggers commit the outbox with the CMS fact.
 use crate::{identity, AppState};
-use vuuut_core::{VuuutError, Result};
-use vuuut_db::types::Text;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use vuuut_core::{Result, VuuutError};
+use vuuut_db::types::Text;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,13 +39,10 @@ impl Connection {
         if self.persistent_identity && !self.consent_required {
             return Err(fail("Persistent browser identity requires visitor consent"));
         }
-        let u =
-            reqwest::Url::parse(&self.base_url).map_err(|_| fail("Use the Click HTTPS origin"))?;
+        let u = reqwest::Url::parse(&self.base_url).map_err(|_| fail("Use the Click HTTPS origin"))?;
         let local = matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
         let local_site = reqwest::Url::parse(site).ok().is_some_and(|s| {
-            s.host_str().is_some_and(|h| {
-                matches!(h, "localhost" | "127.0.0.1" | "[::1]") || h.ends_with(".localhost")
-            })
+            s.host_str().is_some_and(|h| matches!(h, "localhost" | "127.0.0.1" | "[::1]") || h.ends_with(".localhost"))
         });
         if !(u.scheme() == "https" || u.scheme() == "http" && local && local_site)
             || u.host_str().is_none()
@@ -58,23 +55,14 @@ impl Connection {
             || self.integration_key.len() > 256
             || self.base_url.len() > 255
             || self.website_id.len() != 36
-            || !self
-                .website_id
-                .bytes()
-                .all(|c| c.is_ascii_hexdigit() || c == b'-')
+            || !self.website_id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
         {
-            return Err(fail(
-                "Use a Click origin, website UUID and website-scoped integration credential",
-            ));
+            return Err(fail("Use a Click origin, website UUID and website-scoped integration credential"));
         }
         Ok(())
     }
     fn endpoint(&self, action: &str) -> String {
-        format!(
-            "{}/native/v1/websites/{}/{action}",
-            self.base_url.trim_end_matches('/'),
-            self.website_id
-        )
+        format!("{}/native/v1/websites/{}/{action}", self.base_url.trim_end_matches('/'), self.website_id)
     }
     async fn request(&self, action: &str, body: &Value) -> Result<Value> {
         let response = http()
@@ -85,15 +73,14 @@ impl Connection {
             .await
             .map_err(|_| fail("Click is unavailable; the operation can be retried"))?;
         if !response.status().is_success() {
-            return Err(fail("Click refused the connector request; check origin verification, credentials and permissions"));
+            return Err(fail(
+                "Click refused the connector request; check origin verification, credentials and permissions",
+            ));
         }
         if response.status() == reqwest::StatusCode::NO_CONTENT {
             return Ok(Value::Null);
         }
-        response
-            .json()
-            .await
-            .map_err(|_| fail("Click returned an invalid response"))
+        response.json().await.map_err(|_| fail("Click returned an invalid response"))
     }
 }
 pub async fn connection(state: &AppState) -> Result<Option<Connection>> {
@@ -101,8 +88,7 @@ pub async fn connection(state: &AppState) -> Result<Option<Connection>> {
         .fetch_one(&state.db)
         .await
         .map_err(|e| VuuutError::Db(e.to_string()))?;
-    let local: Value =
-        serde_json::from_str(&raw).map_err(|_| fail("Stored Click configuration is invalid"))?;
+    let local: Value = serde_json::from_str(&raw).map_err(|_| fail("Stored Click configuration is invalid"))?;
     // Hosting policy remains authoritative even when it deliberately
     // disables the connector. A stale standalone record cannot override it.
     let hosted = &state.config.host_settings["click"];
@@ -110,8 +96,7 @@ pub async fn connection(state: &AppState) -> Result<Option<Connection>> {
     if v.is_null() || v.get("disabled") == Some(&Value::Bool(true)) {
         return Ok(None);
     }
-    let c: Connection =
-        serde_json::from_value(v.clone()).map_err(|_| fail("Click configuration is incomplete"))?;
+    let c: Connection = serde_json::from_value(v.clone()).map_err(|_| fail("Click configuration is incomplete"))?;
     c.validate(&state.site_url())?;
     Ok(Some(c))
 }
@@ -123,16 +108,12 @@ async fn capture_target(tx: &mut sqlx::AnyConnection, c: Option<&Connection>) ->
         .execute(&mut *tx)
         .await
         .map_err(|e| VuuutError::Db(e.to_string()))?;
-    let previous: String =
-        sqlx::query_scalar("SELECT target_website FROM click_connection WHERE id=1")
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(|e| VuuutError::Db(e.to_string()))?;
+    let previous: String = sqlx::query_scalar("SELECT target_website FROM click_connection WHERE id=1")
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     if !previous.is_empty() && previous != target {
-        sqlx::query("DELETE FROM click_outbox")
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| VuuutError::Db(e.to_string()))?;
+        sqlx::query("DELETE FROM click_outbox").execute(&mut *tx).await.map_err(|e| VuuutError::Db(e.to_string()))?;
     }
     sqlx::query("UPDATE click_connection SET capture=?,target_website=? WHERE id=1")
         .bind(i64::from(c.is_some()))
@@ -148,31 +129,21 @@ async fn save(state: &AppState, c: Option<&Connection>) -> Result<()> {
     } else {
         "{\"disabled\":true}".into()
     };
-    let mut tx = state
-        .db
-        .begin()
-        .await
-        .map_err(|e| VuuutError::Db(e.to_string()))?;
+    let mut tx = state.db.begin().await.map_err(|e| VuuutError::Db(e.to_string()))?;
     capture_target(&mut tx, c).await?;
     sqlx::query("UPDATE click_connection SET config=? WHERE id=1")
         .bind(config)
         .execute(&mut *tx)
         .await
         .map_err(|e| VuuutError::Db(e.to_string()))?;
-    tx.commit()
-        .await
-        .map_err(|e| VuuutError::Db(e.to_string()))?;
+    tx.commit().await.map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 async fn register(state: &AppState, c: &Connection) -> Result<Value> {
     c.validate(&state.site_url())?;
     let (_, public) = identity::keys(state).await?;
     let jwk = identity::jwk_of(&public).ok_or_else(|| fail("CMS signing key is unavailable"))?;
-    c.request(
-        "connect",
-        &json!({"issuer":format!("{}/vuuut/api/admin/",state.site_url()),"jwks":{"keys":[jwk]}}),
-    )
-    .await
+    c.request("connect", &json!({"issuer":format!("{}/vuuut/api/admin/",state.site_url()),"jwks":{"keys":[jwk]}})).await
 }
 static ACTION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// Explicit native Admin action; only the Admin handler calls this after
@@ -183,16 +154,11 @@ pub async fn connect(state: &AppState, mut c: Connection) -> Result<()> {
         if previous.website_id != c.website_id
             || previous.base_url.trim_end_matches('/') != c.base_url.trim_end_matches('/')
         {
-            return Err(fail(
-                "Disconnect the previous website before connecting another",
-            ));
+            return Err(fail("Disconnect the previous website before connecting another"));
         }
     }
     let result = register(state, &c).await?;
-    c.collection_id = result["collection_id"]
-        .as_str()
-        .ok_or_else(|| fail("Missing public collection ID"))?
-        .into();
+    c.collection_id = result["collection_id"].as_str().ok_or_else(|| fail("Missing public collection ID"))?.into();
     c.pending_key = None;
     save(state, Some(&c)).await
 }
@@ -203,17 +169,12 @@ pub async fn disconnect(state: &AppState) -> Result<()> {
     }
     save(state, None).await?;
     // Disconnected events must never be sent to a different future website.
-    sqlx::query("DELETE FROM click_outbox")
-        .execute(&state.db)
-        .await
-        .map_err(|e| VuuutError::Db(e.to_string()))?;
+    sqlx::query("DELETE FROM click_outbox").execute(&state.db).await.map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 pub async fn rotate(state: &AppState) -> Result<()> {
     let _guard = ACTION.lock().await;
-    let mut c = connection(state)
-        .await?
-        .ok_or_else(|| fail("Connect Click first"))?;
+    let mut c = connection(state).await?.ok_or_else(|| fail("Connect Click first"))?;
     if c.pending_key.is_none() {
         use rand::RngCore;
         let mut random = [0u8; 32];
@@ -270,9 +231,7 @@ pub async fn report_view(
     post_path: Option<&str>,
     view: &str,
 ) -> Result<Value> {
-    let c = connection(state)
-        .await?
-        .ok_or_else(|| fail("Vuuut Click is not connected"))?;
+    let c = connection(state).await?.ok_or_else(|| fail("Vuuut Click is not connected"))?;
     let access = read_access(state, &c, staff_id, role).await?;
     let client = http();
     let mut result = serde_json::Map::new();
@@ -301,11 +260,7 @@ pub async fn report_view(
     let mut requests = Vec::new();
     for &(key, path) in endpoints {
         let mut request = client
-            .get(format!(
-                "{}/v1/websites/{}/{path}",
-                c.base_url.trim_end_matches('/'),
-                c.website_id
-            ))
+            .get(format!("{}/v1/websites/{}/{path}", c.base_url.trim_end_matches('/'), c.website_id))
             .bearer_auth(&access)
             .query(&[("days", days.clamp(1, 90))]);
         if path == "native-report" {
@@ -344,35 +299,18 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
     // signing key and recover a missing collector ID during background setup.
     if let Some(current) = c.as_mut() {
         let registered = register(state, current).await?;
-        let collection = registered["collection_id"]
-            .as_str()
-            .ok_or_else(|| fail("Missing public collection ID"))?;
+        let collection = registered["collection_id"].as_str().ok_or_else(|| fail("Missing public collection ID"))?;
         if state.config.host_settings["click"].is_null() && current.collection_id != collection {
             current.collection_id = collection.into();
             save(state, Some(current)).await?;
         }
     }
-    let mut tx = state
-        .db
-        .begin()
-        .await
-        .map_err(|e| VuuutError::Db(e.to_string()))?;
+    let mut tx = state.db.begin().await.map_err(|e| VuuutError::Db(e.to_string()))?;
     capture_target(&mut tx, c.as_ref()).await?;
-    tx.commit()
-        .await
-        .map_err(|e| VuuutError::Db(e.to_string()))?;
+    tx.commit().await.map_err(|e| VuuutError::Db(e.to_string()))?;
     let Some(c) = c else { return Ok(0) };
     let now = vuuut_core::dates::now_db();
-    type Pending = (
-        String,
-        String,
-        Option<i64>,
-        Option<String>,
-        String,
-        i64,
-        String,
-        String,
-    );
+    type Pending = (String, String, Option<i64>, Option<String>, String, i64, String, String);
     let rows:Vec<Pending>=sqlx::query_as("SELECT id,kind,amount_minor,currency,occurred_at,attempts,edition_id,recipient_id FROM click_outbox WHERE state='pending' AND available_at<=? ORDER BY available_at,id LIMIT 50")
         .bind(&now).fetch_all(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     let mut delivered = 0;
@@ -395,8 +333,7 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
         let payload = serde_json::to_vec(&body).map_err(|_| fail("Could not encode CMS event"))?;
         use hmac::{Hmac, Mac};
         let time = chrono::Utc::now().timestamp();
-        let mut mac =
-            Hmac::<Sha256>::new_from_slice(c.integration_key.as_bytes()).expect("HMAC key");
+        let mut mac = Hmac::<Sha256>::new_from_slice(c.integration_key.as_bytes()).expect("HMAC key");
         mac.update(format!("{time}.").as_bytes());
         mac.update(&payload);
         let signature = format!("t={time},v1={}", hex::encode(mac.finalize().into_bytes()));
@@ -418,33 +355,24 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
             delivered += 1;
         } else {
             let permanent = status.is_some_and(|s| {
-                s == reqwest::StatusCode::BAD_REQUEST
-                    || s == reqwest::StatusCode::UNPROCESSABLE_ENTITY
+                s == reqwest::StatusCode::BAD_REQUEST || s == reqwest::StatusCode::UNPROCESSABLE_ENTITY
             });
             let attempts = attempts + 1;
             let delay = 5i64 * 2i64.pow(attempts.min(10) as u32);
-            let next = (chrono::Utc::now() + chrono::Duration::seconds(delay))
-                .format("%Y-%m-%d %H:%M:%S")
-                .to_string();
-            sqlx::query(
-                "UPDATE click_outbox SET attempts=?,state=?,available_at=?,last_error=? WHERE id=?",
-            )
-            .bind(attempts)
-            .bind(if permanent || attempts >= 20 {
-                "dead"
-            } else {
-                "pending"
-            })
-            .bind(next)
-            .bind(if permanent {
-                "Event refused; check timestamp and currency"
-            } else {
-                "Delivery unavailable; check connector and allowance"
-            })
-            .bind(&id)
-            .execute(&state.db)
-            .await
-            .map_err(|e| VuuutError::Db(e.to_string()))?;
+            let next = (chrono::Utc::now() + chrono::Duration::seconds(delay)).format("%Y-%m-%d %H:%M:%S").to_string();
+            sqlx::query("UPDATE click_outbox SET attempts=?,state=?,available_at=?,last_error=? WHERE id=?")
+                .bind(attempts)
+                .bind(if permanent || attempts >= 20 { "dead" } else { "pending" })
+                .bind(next)
+                .bind(if permanent {
+                    "Event refused; check timestamp and currency"
+                } else {
+                    "Delivery unavailable; check connector and allowance"
+                })
+                .bind(&id)
+                .execute(&state.db)
+                .await
+                .map_err(|e| VuuutError::Db(e.to_string()))?;
             // Preserve ordering and avoid hammering an unavailable service.
             if !permanent {
                 break;
@@ -453,31 +381,25 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
     }
     // Seven-day receiver bound: never send old data with a fabricated date.
     sqlx::query("DELETE FROM click_outbox WHERE state='dead' AND occurred_at<?")
-        .bind(
-            (chrono::Utc::now() - chrono::Duration::days(90))
-                .format("%Y-%m-%d %H:%M:%S")
-                .to_string(),
-        )
+        .bind((chrono::Utc::now() - chrono::Duration::days(90)).format("%Y-%m-%d %H:%M:%S").to_string())
         .execute(&state.db)
         .await
         .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(delivered)
 }
 pub async fn retry(state: &AppState) -> Result<()> {
-    sqlx::query(
-        "UPDATE click_outbox SET state='pending',attempts=0,available_at=?,last_error=NULL",
-    )
-    .bind(vuuut_core::dates::now_db())
-    .execute(&state.db)
-    .await
-    .map_err(|e| VuuutError::Db(e.to_string()))?;
+    sqlx::query("UPDATE click_outbox SET state='pending',attempts=0,available_at=?,last_error=NULL")
+        .bind(vuuut_core::dates::now_db())
+        .execute(&state.db)
+        .await
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
 /// Explicit owner-requested upgrade of an existing Stripe webhook subscription.
 pub async fn sync_stripe_webhooks(state: &AppState) -> Result<()> {
-    let cfg = vuuut_payments::StripeConfig::from_settings(&state.settings)
-        .ok_or_else(|| fail("Connect Stripe first"))?;
+    let cfg =
+        vuuut_payments::StripeConfig::from_settings(&state.settings).ok_or_else(|| fail("Connect Stripe first"))?;
     let id = state
         .settings
         .get_str("members_stripe_webhook_id")
@@ -490,42 +412,27 @@ pub async fn sync_stripe_webhooks(state: &AppState) -> Result<()> {
 
 /// Local CMS title resolution uses the same opaque edition namespace as delivery.
 pub fn edition_hash(website: &str, edition: &str) -> String {
-    hex::encode(Sha256::digest(
-        format!("{website}:edition:{edition}").as_bytes(),
-    ))
+    hex::encode(Sha256::digest(format!("{website}:edition:{edition}").as_bytes()))
 }
 
 /// Owner-authorized CMS action; its integration credential stays server-side.
 pub async fn record_cost(state: &AppState, input: &Value) -> Result<()> {
     let _guard = ACTION.lock().await;
-    let c = connection(state)
-        .await?
-        .ok_or_else(|| fail("Connect a website first"))?;
+    let c = connection(state).await?.ok_or_else(|| fail("Connect a website first"))?;
     let response = http()
-        .post(format!(
-            "{}/v1/websites/{}/campaign-costs",
-            c.base_url.trim_end_matches('/'),
-            c.website_id
-        ))
+        .post(format!("{}/v1/websites/{}/campaign-costs", c.base_url.trim_end_matches('/'), c.website_id))
         .bearer_auth(&c.integration_key)
         .json(input)
         .send()
         .await
         .map_err(|_| fail("Click is unavailable; retry this cost record with the same version"))?;
     if !response.status().is_success() {
-        return Err(fail(
-            "Click refused the cost record; check its source, date, currency and version",
-        ));
+        return Err(fail("Click refused the cost record; check its source, date, currency and version"));
     }
     Ok(())
 }
 
-async fn read_access(
-    state: &AppState,
-    c: &Connection,
-    staff_id: &str,
-    role: &str,
-) -> Result<String> {
+async fn read_access(state: &AppState, c: &Connection, staff_id: &str, role: &str) -> Result<String> {
     register(state, c).await?;
     let token = identity::click_assertion(
         state,
@@ -536,9 +443,7 @@ async fn read_access(
     )
     .await?;
     let exchanged = c.request("exchange", &json!({"token":token})).await?;
-    let access = exchanged["access_token"]
-        .as_str()
-        .ok_or_else(|| fail("Click did not grant report access"))?;
+    let access = exchanged["access_token"].as_str().ok_or_else(|| fail("Click did not grant report access"))?;
     Ok(access.to_owned())
 }
 
@@ -552,45 +457,27 @@ pub async fn cms_stats(
     to: &str,
     path: Option<&str>,
 ) -> Result<Value> {
-    let c = connection(state)
-        .await?
-        .ok_or_else(|| fail("Click is not connected"))?;
+    let c = connection(state).await?.ok_or_else(|| fail("Click is not connected"))?;
     let access = read_access(state, &c, staff_id, role).await?;
     let mut request = http()
-        .get(format!(
-            "{}/v1/websites/{}/native-report",
-            c.base_url.trim_end_matches('/'),
-            c.website_id
-        ))
+        .get(format!("{}/v1/websites/{}/native-report", c.base_url.trim_end_matches('/'), c.website_id))
         .bearer_auth(access)
         .query(&[("metric", metric), ("date_from", from), ("date_to", to)]);
     if let Some(path) = path {
         request = request.query(&[("path", path)]);
     }
-    let response = request
-        .send()
-        .await
-        .map_err(|_| fail("Click reports are temporarily unavailable"))?;
+    let response = request.send().await.map_err(|_| fail("Click reports are temporarily unavailable"))?;
     if !response.status().is_success() {
         return Err(fail("Click could not load the CMS report"));
     }
-    response
-        .json()
-        .await
-        .map_err(|_| fail("Click returned an invalid CMS report"))
+    response.json().await.map_err(|_| fail("Click returned an invalid CMS report"))
 }
 
 async fn fetch_report(key: String, request: reqwest::RequestBuilder) -> Result<(String, Value)> {
-    let response = request
-        .send()
-        .await
-        .map_err(|_| fail("Click reports are temporarily unavailable"))?;
+    let response = request.send().await.map_err(|_| fail("Click reports are temporarily unavailable"))?;
     if !response.status().is_success() {
         return Err(fail("Click could not load the report; try again shortly"));
     }
-    let data = response
-        .json()
-        .await
-        .map_err(|_| fail("Click returned an invalid report"))?;
+    let data = response.json().await.map_err(|_| fail("Click returned an invalid report"))?;
     Ok((key, data))
 }

@@ -18,7 +18,8 @@ pub enum NoticeSample {
 }
 
 impl NoticeSample {
-    pub const ALL: [NoticeSample; 4] = [NoticeSample::School, NoticeSample::University, NoticeSample::Office, NoticeSample::Ngo];
+    pub const ALL: [NoticeSample; 4] =
+        [NoticeSample::School, NoticeSample::University, NoticeSample::Office, NoticeSample::Ngo];
     pub fn key(self) -> &'static str {
         match self {
             NoticeSample::School => "school",
@@ -40,10 +41,16 @@ impl NoticeSample {
     }
     pub fn hint(self) -> &'static str {
         match self {
-            NoticeSample::School => "Admissions, exam routines, fee schedules and holidays, with forms and timetables to download.",
+            NoticeSample::School => {
+                "Admissions, exam routines, fee schedules and holidays, with forms and timetables to download."
+            }
             NoticeSample::University => "Admission circulars, exam schedules, scholarships, recruitment and tenders.",
-            NoticeSample::Office => "Tenders, recruitment, circulars and public notices — for a government office or council.",
-            NoticeSample::Ngo => "Annual reports, audited accounts, procurement and jobs — the accountability pages of a charity or NGO.",
+            NoticeSample::Office => {
+                "Tenders, recruitment, circulars and public notices — for a government office or council."
+            }
+            NoticeSample::Ngo => {
+                "Annual reports, audited accounts, procurement and jobs — the accountability pages of a charity or NGO."
+            }
         }
     }
     fn plan(self) -> &'static Plan {
@@ -223,28 +230,95 @@ fn sample_file(org: &str, item: &Item, name: &str, kind: &str) -> Vec<u8> {
         "csv" => {
             let lower = name.to_lowercase();
             if lower.contains("routine") || lower.contains("schedule") {
-                rules::sample_csv(&[&["Date", "Day", "Time", "Subject / course", "Room"], &["Sun 14 Dec", "Sunday", "09:00–11:00", "English", "Hall A"], &["Mon 15 Dec", "Monday", "09:00–11:00", "Mathematics", "Hall A"], &["Wed 17 Dec", "Wednesday", "09:00–11:00", "Physics / Science", "Hall B"], &["Thu 18 Dec", "Thursday", "09:00–11:00", "Bangla", "Hall A"], &["Sun 21 Dec", "Sunday", "09:00–11:00", "Chemistry", "Lab 2"]])
+                rules::sample_csv(&[
+                    &["Date", "Day", "Time", "Subject / course", "Room"],
+                    &["Sun 14 Dec", "Sunday", "09:00–11:00", "English", "Hall A"],
+                    &["Mon 15 Dec", "Monday", "09:00–11:00", "Mathematics", "Hall A"],
+                    &["Wed 17 Dec", "Wednesday", "09:00–11:00", "Physics / Science", "Hall B"],
+                    &["Thu 18 Dec", "Thursday", "09:00–11:00", "Bangla", "Hall A"],
+                    &["Sun 21 Dec", "Sunday", "09:00–11:00", "Chemistry", "Lab 2"],
+                ])
             } else if lower.contains("fee") || lower.contains("seat") {
-                rules::sample_csv(&[&["Class / programme", "Seats", "Admission fee", "Monthly fee"], &["Playgroup", "20", "25,000", "9,500"], &["KG", "20", "25,000", "11,500"], &["Class 1", "30", "30,000", "13,000"], &["Class 6", "30", "35,000", "16,000"], &["O Level — Year 1", "40", "40,000", "19,000"], &["A Level — Year 1", "40", "45,000", "22,000"]])
+                rules::sample_csv(&[
+                    &["Class / programme", "Seats", "Admission fee", "Monthly fee"],
+                    &["Playgroup", "20", "25,000", "9,500"],
+                    &["KG", "20", "25,000", "11,500"],
+                    &["Class 1", "30", "30,000", "13,000"],
+                    &["Class 6", "30", "35,000", "16,000"],
+                    &["O Level — Year 1", "40", "40,000", "19,000"],
+                    &["A Level — Year 1", "40", "45,000", "22,000"],
+                ])
             } else if lower.contains("bus") {
-                rules::sample_csv(&[&["Route", "First stop", "Pick-up", "Drop-off"], &["1", "Lake Road", "06:55", "14:45"], &["3", "Station Square", "06:40", "14:50"], &["7", "Riverside", "07:05", "14:40"], &["8", "Old Town", "07:00", "14:55"]])
+                rules::sample_csv(&[
+                    &["Route", "First stop", "Pick-up", "Drop-off"],
+                    &["1", "Lake Road", "06:55", "14:45"],
+                    &["3", "Station Square", "06:40", "14:50"],
+                    &["7", "Riverside", "07:05", "14:40"],
+                    &["8", "Old Town", "07:00", "14:55"],
+                ])
             } else if lower.contains("spending") {
-                rules::sample_csv(&[&["Programme", "Spent (৳ lakh)", "Share"], &["Education", "1,412", "37%"], &["Water and sanitation", "702", "18%"], &["Health", "486", "13%"], &["Emergencies", "394", "10%"], &["Livelihoods and climate", "317", "8%"], &["Fundraising", "347", "9%"], &["Running the organisation", "193", "5%"]])
+                rules::sample_csv(&[
+                    &["Programme", "Spent (৳ lakh)", "Share"],
+                    &["Education", "1,412", "37%"],
+                    &["Water and sanitation", "702", "18%"],
+                    &["Health", "486", "13%"],
+                    &["Emergencies", "394", "10%"],
+                    &["Livelihoods and climate", "317", "8%"],
+                    &["Fundraising", "347", "9%"],
+                    &["Running the organisation", "193", "5%"],
+                ])
             } else if lower.contains("specification") {
-                rules::sample_csv(&[&["Item", "Specification", "Per kit", "Kits"], &["Bath soap", "100 g bar, wrapped", "6", "2,000"], &["Sanitary pads", "Pack of 8, regular", "4", "2,000"], &["Purification tablets", "Aquatabs 33 mg, strip of 10", "5", "2,000"], &["Bucket with lid", "20 litre, food-grade plastic", "1", "2,000"]])
+                rules::sample_csv(&[
+                    &["Item", "Specification", "Per kit", "Kits"],
+                    &["Bath soap", "100 g bar, wrapped", "6", "2,000"],
+                    &["Sanitary pads", "Pack of 8, regular", "4", "2,000"],
+                    &["Purification tablets", "Aquatabs 33 mg, strip of 10", "5", "2,000"],
+                    &["Bucket with lid", "20 litre, food-grade plastic", "1", "2,000"],
+                ])
             } else if lower.contains("learning") {
-                rules::sample_csv(&[&["School", "Upazila", "Children", "Reading at grade level", "Attendance"], &["Char Rasulpur", "Chilmari", "86", "71%", "88%"], &["Char Shoulmari", "Rowmari", "74", "64%", "79%"], &["Nayarhat boat school", "Chilmari", "40", "68%", "93%"], &["Char Ashariadaha", "Godagari", "92", "59%", "74%"]])
+                rules::sample_csv(&[
+                    &["School", "Upazila", "Children", "Reading at grade level", "Attendance"],
+                    &["Char Rasulpur", "Chilmari", "86", "71%", "88%"],
+                    &["Char Shoulmari", "Rowmari", "74", "64%", "79%"],
+                    &["Nayarhat boat school", "Chilmari", "40", "68%", "93%"],
+                    &["Char Ashariadaha", "Godagari", "92", "59%", "74%"],
+                ])
             } else if lower.contains("quantit") || lower.contains("budget") {
-                rules::sample_csv(&[&["Item", "Unit", "Quantity", "Rate", "Amount"], &["Earthwork", "m³", "1,200", "450", "540,000"], &["Brick soling", "m²", "3,400", "620", "2,108,000"], &["Bituminous carpeting", "m²", "3,400", "980", "3,332,000"], &["Road markings", "km", "4.2", "35,000", "147,000"]])
+                rules::sample_csv(&[
+                    &["Item", "Unit", "Quantity", "Rate", "Amount"],
+                    &["Earthwork", "m³", "1,200", "450", "540,000"],
+                    &["Brick soling", "m²", "3,400", "620", "2,108,000"],
+                    &["Bituminous carpeting", "m²", "3,400", "980", "3,332,000"],
+                    &["Road markings", "km", "4.2", "35,000", "147,000"],
+                ])
             } else {
-                rules::sample_csv(&[&["No.", "Name / roll", "Group", "Note"], &["1", "1024", "A", ""], &["2", "1031", "A", ""], &["3", "1047", "B", ""], &["4", "1052", "B", ""], &["5", "1068", "C", ""]])
+                rules::sample_csv(&[
+                    &["No.", "Name / roll", "Group", "Note"],
+                    &["1", "1024", "A", ""],
+                    &["2", "1031", "A", ""],
+                    &["3", "1047", "B", ""],
+                    &["4", "1052", "B", ""],
+                    &["5", "1068", "C", ""],
+                ])
             }
         }
         "rtf" => rules::sample_rtf(
             &format!("{org} — {name}"),
-            &["Full name: ______________________________", "Date of birth: ____________   Phone: ____________", "Address: ______________________________________", "Class / post applied for: ______________________", "Signature: ____________________   Date: __________", &format!("Ref. {}", item.reference)],
+            &[
+                "Full name: ______________________________",
+                "Date of birth: ____________   Phone: ____________",
+                "Address: ______________________________________",
+                "Class / post applied for: ______________________",
+                "Signature: ____________________   Date: __________",
+                &format!("Ref. {}", item.reference),
+            ],
         ),
-        _ => rules::sample_pdf(org, &format!("{name}"), &meta, &format!("{}\n\n{}\n\n{}", item.title, item.summary, item.body)),
+        _ => rules::sample_pdf(
+            org,
+            &format!("{name}"),
+            &meta,
+            &format!("{}\n\n{}\n\n{}", item.title, item.summary, item.body),
+        ),
     }
 }
 
@@ -262,7 +336,11 @@ fn sample_deadline(path: &str) -> &'static str {
 /// categories, and the notices with their files. A board that already has
 /// notices is left alone, and so are its sample notices; `Ok(0)` when every
 /// board already had some.
-pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path, kind: NoticeSample) -> vuuut_core::Result<usize> {
+pub async fn seed_sample_notices(
+    db: &vuuut_db::Db,
+    files_dir: &std::path::Path,
+    kind: NoticeSample,
+) -> vuuut_core::Result<usize> {
     let plan = kind.plan();
     let counts = repo::board_counts(db).await;
     // per plan board: its id, and whether to fill it
@@ -273,7 +351,15 @@ pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path,
             existing => {
                 // An empty board at the address (the first one, made hidden)
                 // becomes the sample's.
-                let b = Board { id: existing.map(|b| b.id).unwrap_or_default(), name: name.to_string(), path: path.to_string(), intro: intro.to_string(), deadline: sample_deadline(path).into(), sort_order: i as i64, ..Default::default() };
+                let b = Board {
+                    id: existing.map(|b| b.id).unwrap_or_default(),
+                    name: name.to_string(),
+                    path: path.to_string(),
+                    intro: intro.to_string(),
+                    deadline: sample_deadline(path).into(),
+                    sort_order: i as i64,
+                    ..Default::default()
+                };
                 board_ids.push((repo::save_board(db, &b).await?, true));
             }
         }
@@ -282,14 +368,30 @@ pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path,
         return Ok(0);
     }
     let dir = files_dir.join("notices-sample");
-    tokio::fs::create_dir_all(&dir).await.map_err(|e| vuuut_core::VuuutError::Internal(format!("cannot create {}: {e}", dir.display())))?;
+    tokio::fs::create_dir_all(&dir)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Internal(format!("cannot create {}: {e}", dir.display())))?;
     // per plan category: its board's index and its id
     let mut cat_ids: Vec<(usize, String)> = Vec::new();
     for (i, (bi, name, tint, desc)) in plan.categories.iter().enumerate() {
         let (board_id, fill) = &board_ids[*bi];
         let id = match repo::category_by_slug(db, board_id, &vuuut_core::directory::slugify(name)).await {
             Some(c) => c.id,
-            None if *fill => repo::save_category(db, None, &repo::Category { board_id: board_id.clone(), name: name.to_string(), tint: tint.to_string(), description: desc.to_string(), sort_order: i as i64, ..Default::default() }).await?,
+            None if *fill => {
+                repo::save_category(
+                    db,
+                    None,
+                    &repo::Category {
+                        board_id: board_id.clone(),
+                        name: name.to_string(),
+                        tint: tint.to_string(),
+                        description: desc.to_string(),
+                        sort_order: i as i64,
+                        ..Default::default()
+                    },
+                )
+                .await?
+            }
             None => String::new(),
         };
         cat_ids.push((*bi, id));
@@ -317,27 +419,43 @@ pub async fn seed_sample_notices(db: &vuuut_db::Db, files_dir: &std::path::Path,
             pinned: item.pinned as i64,
             status: "published".into(),
             published_at: vuuut_core::dates::to_db_string(&published),
-            expires_on: item.expires.map(|d| (now + chrono::Duration::days(d)).format("%Y-%m-%d").to_string()).unwrap_or_default(),
+            expires_on: item
+                .expires
+                .map(|d| (now + chrono::Duration::days(d)).format("%Y-%m-%d").to_string())
+                .unwrap_or_default(),
             // A memo is signed a day or two before it is posted.
-            issued_on: if item.reference.is_empty() { String::new() } else { (published - chrono::Duration::days(1 + (k as i64 % 2))).format("%Y-%m-%d").to_string() },
+            issued_on: if item.reference.is_empty() {
+                String::new()
+            } else {
+                (published - chrono::Duration::days(1 + (k as i64 % 2))).format("%Y-%m-%d").to_string()
+            },
             ..Default::default()
         };
         let id = repo::save(db, None, &n).await?;
         for (name, fkind) in item.files {
             let bytes = sample_file(plan.org, item, name, fkind);
-            let file = format!("{}-{}.{fkind}", vuuut_core::directory::slugify(item.reference), vuuut_core::directory::slugify(name));
-            tokio::fs::write(dir.join(&file), &bytes).await.map_err(|e| vuuut_core::VuuutError::Internal(format!("cannot write {file}: {e}")))?;
+            let file = format!(
+                "{}-{}.{fkind}",
+                vuuut_core::directory::slugify(item.reference),
+                vuuut_core::directory::slugify(name)
+            );
+            tokio::fs::write(dir.join(&file), &bytes)
+                .await
+                .map_err(|e| vuuut_core::VuuutError::Internal(format!("cannot write {file}: {e}")))?;
             let (family, _) = rules::file_kind(fkind).unwrap_or(("file", "File"));
-            repo::add_file(db, &repo::File {
-                notice_id: id.clone(),
-                name: name.to_string(),
-                ext: fkind.to_string(),
-                family: family.to_string(),
-                size: bytes.len() as i64,
-                path: format!("files/notices-sample/{file}"),
-                url: vuuut_core::url::base(&format!("/content/files/notices-sample/{file}")),
-                ..Default::default()
-            })
+            repo::add_file(
+                db,
+                &repo::File {
+                    notice_id: id.clone(),
+                    name: name.to_string(),
+                    ext: fkind.to_string(),
+                    family: family.to_string(),
+                    size: bytes.len() as i64,
+                    path: format!("files/notices-sample/{file}"),
+                    url: vuuut_core::url::base(&format!("/content/files/notices-sample/{file}")),
+                    ..Default::default()
+                },
+            )
             .await?;
         }
         made += 1;

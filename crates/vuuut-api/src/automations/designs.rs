@@ -10,14 +10,11 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
+use vuuut_core::{dates, ids, Result, VuuutError};
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route(
-            "/automations/{automation}/actions/{action}/design/",
-            get(read).put(edit),
-        )
+        .route("/automations/{automation}/actions/{action}/design/", get(read).put(edit))
         .route("/email-design-settings/{id}/", get(read_setting))
 }
 fn error(error: VuuutError) -> Response {
@@ -56,13 +53,8 @@ const TEXT: &[&str] = &[
     "sender_email",
     "sender_reply_to",
 ];
-const FLAGS: &[&str] = &[
-    "show_header_icon",
-    "show_header_title",
-    "show_header_name",
-    "show_badge",
-    "show_subscription_details",
-];
+const FLAGS: &[&str] =
+    &["show_header_icon", "show_header_title", "show_header_name", "show_badge", "show_subscription_details"];
 pub(crate) fn validate(settings: &Value) -> Result<()> {
     let Some(settings) = settings.as_object() else {
         return Err(bad("Email design must be an object"));
@@ -111,28 +103,27 @@ pub async fn apply(
     id: Option<&str>,
 ) -> Result<vuuut_db::repos::newsletters::Newsletter> {
     let Some(id) = id else {
-        if let Some(settings)=state.settings.get("automated_email_design") {
+        if let Some(settings) = state.settings.get("automated_email_design") {
             validate(&settings)?;
-            let mut value=serde_json::to_value(newsletter).map_err(|e|VuuutError::Internal(e.to_string()))?;
-            for (key,val) in settings.as_object().unwrap(){value[key]=val.clone();}
-            return serde_json::from_value(value).map_err(|e|VuuutError::Internal(e.to_string()));
+            let mut value = serde_json::to_value(newsletter).map_err(|e| VuuutError::Internal(e.to_string()))?;
+            for (key, val) in settings.as_object().unwrap() {
+                value[key] = val.clone();
+            }
+            return serde_json::from_value(value).map_err(|e| VuuutError::Internal(e.to_string()));
         }
-        return Ok(newsletter)
+        return Ok(newsletter);
     };
-    let settings: Option<String> =
-        sqlx::query_scalar("SELECT settings FROM email_design_settings WHERE id=?")
-            .bind(id)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(db)?;
+    let settings: Option<String> = sqlx::query_scalar("SELECT settings FROM email_design_settings WHERE id=?")
+        .bind(id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(db)?;
     let Some(settings) = settings else {
         return Err(bad("Email design no longer exists"));
     };
-    let settings: Value =
-        serde_json::from_str(&settings).map_err(|_| bad("Invalid saved email design"))?;
+    let settings: Value = serde_json::from_str(&settings).map_err(|_| bad("Invalid saved email design"))?;
     validate(&settings)?;
-    let mut value =
-        serde_json::to_value(newsletter).map_err(|e| VuuutError::Internal(e.to_string()))?;
+    let mut value = serde_json::to_value(newsletter).map_err(|e| VuuutError::Internal(e.to_string()))?;
     for (key, val) in settings.as_object().unwrap() {
         value[key] = val.clone()
     }
@@ -181,11 +172,7 @@ async fn read(
         Err(e) => error(e),
     }
 }
-async fn read_setting(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn read_setting(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -241,7 +228,14 @@ async fn edit(
     {
         return error(db(e));
     }
-    let latest:Option<(String,String)>=sqlx::query_as("SELECT id,created_at FROM automation_action_revisions WHERE action_id=? ORDER BY created_at DESC LIMIT 1").bind(&action).fetch_optional(&mut *tx).await.ok().flatten();
+    let latest: Option<(String, String)> = sqlx::query_as(
+        "SELECT id,created_at FROM automation_action_revisions WHERE action_id=? ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(&action)
+    .fetch_optional(&mut *tx)
+    .await
+    .ok()
+    .flatten();
     let Some((revision, latest_at)) = latest else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -252,13 +246,12 @@ async fn edit(
             .map(|time| dates::to_db_string(&(time + chrono::Duration::seconds(1))))
             .unwrap_or(now)
     };
-    if let Err(e) =
-        sqlx::query("INSERT INTO email_design_settings (id,settings,created_at) VALUES (?,?,?)")
-            .bind(&id)
-            .bind(settings.to_string())
-            .bind(&at)
-            .execute(&mut *tx)
-            .await
+    if let Err(e) = sqlx::query("INSERT INTO email_design_settings (id,settings,created_at) VALUES (?,?,?)")
+        .bind(&id)
+        .bind(settings.to_string())
+        .bind(&at)
+        .execute(&mut *tx)
+        .await
     {
         return error(db(e));
     }
@@ -270,9 +263,13 @@ async fn edit(
     Json(json!({"design":{"id":id,"settings":settings}})).into_response()
 }
 
-pub(crate) fn design_values(newsletter:&vuuut_db::repos::newsletters::Newsletter)->Value{
-    let source=serde_json::to_value(newsletter).unwrap_or(Value::Null);
-    let mut fields=serde_json::Map::new();
-    for key in COLORS.iter().chain(TEXT).chain(FLAGS){if let Some(value)=source.get(*key).filter(|v|!v.is_null()){fields.insert((*key).into(),value.clone());}}
+pub(crate) fn design_values(newsletter: &vuuut_db::repos::newsletters::Newsletter) -> Value {
+    let source = serde_json::to_value(newsletter).unwrap_or(Value::Null);
+    let mut fields = serde_json::Map::new();
+    for key in COLORS.iter().chain(TEXT).chain(FLAGS) {
+        if let Some(value) = source.get(*key).filter(|v| !v.is_null()) {
+            fields.insert((*key).into(), value.clone());
+        }
+    }
     Value::Object(fields)
 }

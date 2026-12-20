@@ -106,8 +106,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Workflow test")),
@@ -119,8 +118,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -140,9 +138,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -177,8 +173,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -199,8 +194,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -209,17 +203,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
-
 
 async fn draft(f: &Fixture, title: &str, author: &str) -> String {
     let id = vuuut_core::ids::new_id();
@@ -227,22 +213,34 @@ async fn draft(f: &Fixture, title: &str, author: &str) -> String {
         .bind(&id).bind(vuuut_core::ids::uuid_v4()).bind(title).bind(format!("s-{id}"))
         .execute(&f.state.db).await.unwrap();
     sqlx::query("INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, 0)")
-        .bind(vuuut_core::ids::new_id()).bind(&id).bind(author)
-        .execute(&f.state.db).await.unwrap();
+        .bind(vuuut_core::ids::new_id())
+        .bind(&id)
+        .bind(author)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
     id
 }
 
 /// The newest staff member made by `author_session`.
 async fn newest_author(f: &Fixture) -> String {
     sqlx::query_scalar("SELECT id FROM users WHERE email LIKE 'author-%' ORDER BY id DESC LIMIT 1")
-        .fetch_one(&f.state.db).await.unwrap()
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap()
 }
 
 async fn json_move(f: &Fixture, cookie: &str, id: &str, to: &str) -> (StatusCode, String) {
-    let request = Request::builder().method("POST").uri(format!("/workflows/items/{id}/move/"))
-        .header("host", HOST).header("cookie", cookie).header("origin", ORIGIN)
-        .header("accept", "application/json").header("content-type", "application/x-www-form-urlencoded")
-        .body(Body::from(format!("to={to}"))).unwrap();
+    let request = Request::builder()
+        .method("POST")
+        .uri(format!("/workflows/items/{id}/move/"))
+        .header("host", HOST)
+        .header("cookie", cookie)
+        .header("origin", ORIGIN)
+        .header("accept", "application/json")
+        .header("content-type", "application/x-www-form-urlencoded")
+        .body(Body::from(format!("to={to}")))
+        .unwrap();
     let app = vuuut_admin_ui::admin_ui_router(f.state.clone()).with_state(f.state.clone());
     let response = app.oneshot(request).await.unwrap();
     let status = response.status();
@@ -260,7 +258,15 @@ async fn the_tool_is_closed_to_strangers_and_to_roles_nobody_granted_it() {
         assert_ne!(author.status, StatusCode::OK, "{uri} opened for an Author nobody granted it to");
     }
     let cookie = f.session().await;
-    let forged = send(&f.state, "POST", "/workflows/ideas/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("title", "x")])).await;
+    let forged = send(
+        &f.state,
+        "POST",
+        "/workflows/ideas/",
+        Some(&cookie),
+        Some("https://elsewhere.example"),
+        Some(&[("title", "x")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
 }
 
@@ -273,7 +279,10 @@ async fn an_idea_is_created_moved_assigned_noted_and_ticked() {
     assert!(r.flash().contains("added"), "{}", r.location);
     let board = get(&f.state, "/workflows/", &cookie).await;
     assert!(board.body.contains("A &lt;b&gt;bold&lt;/b&gt; idea"), "{}", board.body);
-    let id: String = sqlx::query_scalar("SELECT id FROM posts WHERE title = 'A <b>bold</b> idea'").fetch_one(&f.state.db).await.unwrap();
+    let id: String = sqlx::query_scalar("SELECT id FROM posts WHERE title = 'A <b>bold</b> idea'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     let item = vuuut_db::repos::workflows::entry(&f.state.db, &id).await.unwrap().unwrap();
     assert_eq!(item.stage.as_deref(), Some("idea"));
 
@@ -286,19 +295,33 @@ async fn an_idea_is_created_moved_assigned_noted_and_ticked() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "a status is not a stage");
 
     // Assign, date, prioritise; forged people are dropped.
-    post(&f.state, &format!("/workflows/items/{id}/"), &cookie, &[
-        ("stage", "review"), ("assignee_id", &me), ("reviewer_id", "ffffffffffffffffffffffff"),
-        ("due_on", "2020-01-01"), ("priority", "urgent"),
-    ]).await;
+    post(
+        &f.state,
+        &format!("/workflows/items/{id}/"),
+        &cookie,
+        &[
+            ("stage", "review"),
+            ("assignee_id", &me),
+            ("reviewer_id", "ffffffffffffffffffffffff"),
+            ("due_on", "2020-01-01"),
+            ("priority", "urgent"),
+        ],
+    )
+    .await;
     let item = vuuut_db::repos::workflows::entry(&f.state.db, &id).await.unwrap().unwrap();
-    assert_eq!((item.assignee_id.as_deref(), item.reviewer_id.as_deref(), item.due_on.as_deref(), item.priority.as_deref()),
-        (Some(me.as_str()), None, Some("2020-01-01"), Some("urgent")));
+    assert_eq!(
+        (item.assignee_id.as_deref(), item.reviewer_id.as_deref(), item.due_on.as_deref(), item.priority.as_deref()),
+        (Some(me.as_str()), None, Some("2020-01-01"), Some("urgent"))
+    );
     let overdue = get(&f.state, "/workflows/?view=overdue", &cookie).await;
     assert!(overdue.body.contains("wf-due-over"), "{}", overdue.body);
 
     // A note (escaped), a tick, and the history that records them.
-    post(&f.state, &format!("/workflows/items/{id}/notes/"), &cookie, &[("body", "<script>x</script> needs a source")]).await;
-    let bad_tick = post(&f.state, &format!("/workflows/items/{id}/check/"), &cookie, &[("key", "not-on-the-list"), ("done", "1")]).await;
+    post(&f.state, &format!("/workflows/items/{id}/notes/"), &cookie, &[("body", "<script>x</script> needs a source")])
+        .await;
+    let bad_tick =
+        post(&f.state, &format!("/workflows/items/{id}/check/"), &cookie, &[("key", "not-on-the-list"), ("done", "1")])
+            .await;
     assert!(bad_tick.location.contains("error="));
     post(&f.state, &format!("/workflows/items/{id}/check/"), &cookie, &[("key", "facts-checked"), ("done", "1")]).await;
     let page = get(&f.state, &format!("/workflows/items/{id}/"), &cookie).await;
@@ -319,28 +342,61 @@ async fn the_approval_gate_holds_in_the_editor_until_an_editor_approves() {
     let cookie = f.session().await;
     let me = f.owner.clone();
     let id = draft(&f, "Gated", &me).await;
-    post(&f.state, "/workflows/settings/", &cookie, &[
-        ("count", "4"),
-        ("key_0", "idea"), ("label_0", "Ideas"), ("color_0", "slate"), ("order_0", "1"),
-        ("key_1", "writing"), ("label_1", "Writing"), ("color_1", "blue"), ("order_1", "2"),
-        ("key_2", "review"), ("label_2", "In review"), ("color_2", "amber"), ("order_2", "3"),
-        ("key_3", "ready"), ("label_3", "Approved"), ("color_3", "green"), ("order_3", "4"),
-        ("workflow_require_approval", "1"), ("workflow_approval_stage", "ready"),
-        // Administrators bypass by default; switched off so the Owner in this
-        // fixture is held by the gate too.
-        ("workflow_checklist", "Facts checked"),
-    ]).await;
-    let refused = post(&f.state, &format!("/posts/{id}/"), &cookie, &[("title", "Gated"), ("status", "published"), ("markdown", "x")]).await;
+    post(
+        &f.state,
+        "/workflows/settings/",
+        &cookie,
+        &[
+            ("count", "4"),
+            ("key_0", "idea"),
+            ("label_0", "Ideas"),
+            ("color_0", "slate"),
+            ("order_0", "1"),
+            ("key_1", "writing"),
+            ("label_1", "Writing"),
+            ("color_1", "blue"),
+            ("order_1", "2"),
+            ("key_2", "review"),
+            ("label_2", "In review"),
+            ("color_2", "amber"),
+            ("order_2", "3"),
+            ("key_3", "ready"),
+            ("label_3", "Approved"),
+            ("color_3", "green"),
+            ("order_3", "4"),
+            ("workflow_require_approval", "1"),
+            ("workflow_approval_stage", "ready"),
+            // Administrators bypass by default; switched off so the Owner in this
+            // fixture is held by the gate too.
+            ("workflow_checklist", "Facts checked"),
+        ],
+    )
+    .await;
+    let refused = post(
+        &f.state,
+        &format!("/posts/{id}/"),
+        &cookie,
+        &[("title", "Gated"), ("status", "published"), ("markdown", "x")],
+    )
+    .await;
     assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", refused.body);
     assert!(refused.body.contains("needs approval"), "{}", refused.body);
-    let status: String = sqlx::query_scalar("SELECT status FROM posts WHERE id = ?").bind(&id).fetch_one(&f.state.db).await.unwrap();
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM posts WHERE id = ?").bind(&id).fetch_one(&f.state.db).await.unwrap();
     assert_eq!(status, "draft");
 
     let (s, _) = json_move(&f, &cookie, &id, "ready").await;
     assert_eq!(s, StatusCode::OK);
-    let allowed = post(&f.state, &format!("/posts/{id}/"), &cookie, &[("title", "Gated"), ("status", "published"), ("markdown", "x")]).await;
+    let allowed = post(
+        &f.state,
+        &format!("/posts/{id}/"),
+        &cookie,
+        &[("title", "Gated"), ("status", "published"), ("markdown", "x")],
+    )
+    .await;
     assert_ne!(allowed.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", allowed.body);
-    let status: String = sqlx::query_scalar("SELECT status FROM posts WHERE id = ?").bind(&id).fetch_one(&f.state.db).await.unwrap();
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM posts WHERE id = ?").bind(&id).fetch_one(&f.state.db).await.unwrap();
     assert_eq!(status, "published");
     // Published, it leaves the stages for the Published column.
     let board = get(&f.state, "/workflows/", &cookie).await;
@@ -354,9 +410,17 @@ async fn a_granted_writer_sees_only_their_work_and_cannot_approve_it() {
     let owner = f.session().await;
     let me = f.owner.clone();
     // Grant Authors the tool, as an Owner would on the Permissions screen.
-    f.state.settings.set(&f.state.db, "permissions", &serde_json::json!({
-        "author": {"tools": {"*": "none", "workflows": "edit"}, "posts": "own", "pages": "own", "tags": "none"}
-    })).await.unwrap();
+    f.state
+        .settings
+        .set(
+            &f.state.db,
+            "permissions",
+            &serde_json::json!({
+                "author": {"tools": {"*": "none", "workflows": "edit"}, "posts": "own", "pages": "own", "tags": "none"}
+            }),
+        )
+        .await
+        .unwrap();
     let writer = f.author_session().await;
     let writer_id = newest_author(&f).await;
     let theirs = draft(&f, "Writer's draft", &writer_id).await;
@@ -387,14 +451,33 @@ async fn removing_a_stage_rehomes_its_work() {
     let me = f.owner.clone();
     let id = draft(&f, "In review now", &me).await;
     json_move(&f, &cookie, &id, "review").await;
-    let r = post(&f.state, "/workflows/settings/", &cookie, &[
-        ("count", "4"),
-        ("key_0", "idea"), ("label_0", "Ideas"), ("color_0", "slate"), ("order_0", "1"),
-        ("key_1", "writing"), ("label_1", "Drafting"), ("color_1", "blue"), ("order_1", "2"),
-        ("key_2", "review"), ("label_2", "In review"), ("color_2", "amber"), ("order_2", "3"), ("remove_2", "1"),
-        ("key_3", "ready"), ("label_3", "Approved"), ("color_3", "green"), ("order_3", "4"),
-        ("new_label", "Legal check"),
-    ]).await;
+    let r = post(
+        &f.state,
+        "/workflows/settings/",
+        &cookie,
+        &[
+            ("count", "4"),
+            ("key_0", "idea"),
+            ("label_0", "Ideas"),
+            ("color_0", "slate"),
+            ("order_0", "1"),
+            ("key_1", "writing"),
+            ("label_1", "Drafting"),
+            ("color_1", "blue"),
+            ("order_1", "2"),
+            ("key_2", "review"),
+            ("label_2", "In review"),
+            ("color_2", "amber"),
+            ("order_2", "3"),
+            ("remove_2", "1"),
+            ("key_3", "ready"),
+            ("label_3", "Approved"),
+            ("color_3", "green"),
+            ("order_3", "4"),
+            ("new_label", "Legal check"),
+        ],
+    )
+    .await;
     assert!(r.flash().contains("1 entry moved to Drafting"), "{}", r.flash());
     let s = vuuut_core::workflows::Settings::read(|k| f.state.settings.get_str(k));
     let labels: Vec<&str> = s.stages.iter().map(|st| st.label.as_str()).collect();

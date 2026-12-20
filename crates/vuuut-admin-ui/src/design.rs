@@ -60,9 +60,9 @@ pub(crate) fn coerce_custom_values(
     let mut out = serde_json::Map::new();
     for f in custom_fields(decls) {
         let value = match f.ftype.as_str() {
-            "boolean" => serde_json::Value::Bool(
-                form.contains_key(&f.key) && form.get(&f.key).map(String::as_str) == Some("1"),
-            ),
+            "boolean" => {
+                serde_json::Value::Bool(form.contains_key(&f.key) && form.get(&f.key).map(String::as_str) == Some("1"))
+            }
             "select" => match form.get(&f.key) {
                 Some(v) if f.options.iter().any(|o| o == v) => serde_json::Value::String(v.clone()),
                 // an off-list select falls back to the theme's default
@@ -78,9 +78,7 @@ pub(crate) fn coerce_custom_values(
 
 /// Redirect back to the design page carrying a one-shot banner.
 pub(crate) fn design_flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/customizations/?{encoded}")).into_response()
 }
 
@@ -114,8 +112,7 @@ pub(crate) fn design_field_row(f: &CustomField, value: &serde_json::Value) -> St
         }
         "select" => {
             // A theme's options are plain strings, so each is its own label.
-            let options: Vec<(&str, &str)> =
-                f.options.iter().map(|o| (o.as_str(), o.as_str())).collect();
+            let options: Vec<(&str, &str)> = f.options.iter().map(|o| (o.as_str(), o.as_str())).collect();
             format!(
                 r#"<div class="row"><div class="body">{body}</div>
 <div class="trailing">{control}</div></div>"#,
@@ -184,28 +181,38 @@ pub(crate) fn brand_image_field(key: &str, label: &str, value: &str) -> String {
         label = esc(label),
         value = esc(&vuuut_core::url::base_asset(value)),
         unsplash = if key == "cover_image" {
-            format!(r#"<button class="btn tonal small" type="button" data-image-unsplash>{} Unsplash</button>"#, svg("search"))
-        } else { String::new() },
+            format!(
+                r#"<button class="btn tonal small" type="button" data-image-unsplash>{} Unsplash</button>"#,
+                svg("search")
+            )
+        } else {
+            String::new()
+        },
     )
 }
 
-pub(crate) async fn design_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn design_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
     let theme = state.theme.read().await.clone();
     let banner = match (q.get("ok"), q.get("error")) {
-        (Some(m), _) => format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check")),
-        (_, Some(m)) => format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag")),
+        (Some(m), _) => {
+            format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check"))
+        }
+        (_, Some(m)) => {
+            format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag"))
+        }
         _ => String::new(),
     };
 
     // effective values: theme defaults with the owner's overrides on top
-    let overrides = state
-        .settings
-        .get("custom_theme_settings")
-        .and_then(|v| v.get(&theme.name).cloned());
+    let overrides = state.settings.get("custom_theme_settings").and_then(|v| v.get(&theme.name).cloned());
     let effective = theme.custom_settings(overrides.as_ref());
 
     let fields = custom_fields(&theme.pkg.config.custom);
@@ -214,8 +221,7 @@ pub(crate) async fn design_page(State(state): State<AppState>, headers: HeaderMa
     // `group` declarations. A field's declared group picks its shelf;
     // anything ungrouped or novel lands on Site-wide rather than inventing a
     // fourth shelf mid-page.
-    let mut shelves: [(&str, Vec<String>); 3] =
-        [("Site-wide", vec![]), ("Homepage", vec![]), ("Post", vec![])];
+    let mut shelves: [(&str, Vec<String>); 3] = [("Site-wide", vec![]), ("Homepage", vec![]), ("Post", vec![])];
     for f in &fields {
         let group = f.group.to_lowercase();
         let shelf = if group.contains("home") {
@@ -330,8 +336,8 @@ pub(crate) async fn design_preview(
             values.push((key.into(), serde_json::json!(value)));
         }
     }
-    let mut custom = state.settings.get("custom_theme_settings")
-        .and_then(|value| value.as_object().cloned()).unwrap_or_default();
+    let mut custom =
+        state.settings.get("custom_theme_settings").and_then(|value| value.as_object().cloned()).unwrap_or_default();
     custom.insert(theme.name.clone(), serde_json::Value::Object(coerce_custom_values(&theme.pkg.config.custom, &form)));
     values.extend([
         ("custom_theme_settings".into(), serde_json::Value::Object(custom)),
@@ -356,10 +362,15 @@ pub(crate) async fn design_preview(
     (
         [(header::CACHE_CONTROL, "private, no-store")],
         axum::Json(serde_json::json!({ "html": String::from_utf8_lossy(&bytes) })),
-    ).into_response()
+    )
+        .into_response()
 }
 
-pub(crate) async fn design_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn design_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -405,11 +416,7 @@ pub(crate) async fn design_reset(State(state): State<AppState>, headers: HeaderM
         _ => serde_json::Map::new(),
     };
     all.remove(&theme.name);
-    match state
-        .settings
-        .set(&state.db, "custom_theme_settings", &serde_json::Value::Object(all))
-        .await
-    {
+    match state.settings.set(&state.db, "custom_theme_settings", &serde_json::Value::Object(all)).await {
         Ok(()) => design_flash("ok", "Theme settings reset to defaults."),
         Err(e) => design_flash("error", &e.message()),
     }

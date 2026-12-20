@@ -32,8 +32,9 @@ use vuuut_db::repos;
 static CSS: &str = include_str!("../assets/sliders.css");
 static JS: &str = include_str!("../assets/sliders.js");
 
-static PLACEHOLDER: LazyLock<regex::Regex> =
-    LazyLock::new(|| regex::Regex::new(r#"<div class="kg-card kg-slider-card" data-slider="([a-z0-9-]{1,80})"></div>"#).expect("pattern"));
+static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| {
+    regex::Regex::new(r#"<div class="kg-card kg-slider-card" data-slider="([a-z0-9-]{1,80})"></div>"#).expect("pattern")
+});
 
 fn version() -> &'static str {
     static V: LazyLock<String> = LazyLock::new(|| {
@@ -51,11 +52,29 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/sliders/assets/{v}/sliders.css",
-            get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/sliders.css")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/sliders.css"),
+                )
+                    .into_response()
+            }),
         )
         .route(
             "/sliders/assets/{v}/sliders.js",
-            get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/sliders.js")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/sliders.js"),
+                )
+                    .into_response()
+            }),
         )
 }
 
@@ -166,13 +185,21 @@ pub async fn slides_for(state: &AppState, data: &Slider) -> Vec<Slide> {
             let excerpt = if src.show_excerpt {
                 let e = p["custom_excerpt"].as_str().or(p["excerpt"].as_str()).unwrap_or("");
                 let short: String = e.chars().take(170).collect();
-                if e.chars().count() > 170 { format!("{}…", short.trim_end()) } else { short }
+                if e.chars().count() > 170 {
+                    format!("{}…", short.trim_end())
+                } else {
+                    short
+                }
             } else {
                 String::new()
             };
             let eyebrow = if src.show_meta {
                 let tag = p["primary_tag"]["name"].as_str().unwrap_or("");
-                let date = p["published_at"].as_str().and_then(|d| chrono::DateTime::parse_from_rfc3339(d).ok()).map(|d| d.format("%-d %B %Y").to_string()).unwrap_or_default();
+                let date = p["published_at"]
+                    .as_str()
+                    .and_then(|d| chrono::DateTime::parse_from_rfc3339(d).ok())
+                    .map(|d| d.format("%-d %B %Y").to_string())
+                    .unwrap_or_default();
                 [tag.to_string(), date].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")
             } else {
                 String::new()

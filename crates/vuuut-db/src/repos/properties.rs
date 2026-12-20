@@ -50,19 +50,46 @@ pub struct PropertyType {
 const TYPE_COLS: &str = "id, name, slug, description, image, tint, sort_order";
 
 pub async fn types(pool: &Db) -> Vec<PropertyType> {
-    sqlx::query_as::<_, PropertyType>(&format!("SELECT {TYPE_COLS} FROM categories WHERE app = 'properties' ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, PropertyType>(&format!(
+        "SELECT {TYPE_COLS} FROM categories WHERE app = 'properties' ORDER BY sort_order, name"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn type_by_slug(pool: &Db, slug: &str) -> Option<PropertyType> {
-    sqlx::query_as::<_, PropertyType>(&format!("SELECT {TYPE_COLS} FROM categories WHERE app = 'properties' AND slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, PropertyType>(&format!(
+        "SELECT {TYPE_COLS} FROM categories WHERE app = 'properties' AND slug = ?"
+    ))
+    .bind(slug)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn type_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'properties' AND slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'properties' AND slug = ? AND id <> ?")
+        .bind(slug)
+        .bind(except.unwrap_or(""))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn save_type(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, image: &str, tint: &str, sort: i64) -> Result<String> {
+pub async fn save_type(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    image: &str,
+    tint: &str,
+    sort: i64,
+) -> Result<String> {
     touch();
     let now = dates::now_db();
     match id {
@@ -82,8 +109,16 @@ pub async fn save_type(pool: &Db, id: Option<&str>, name: &str, slug: &str, desc
 
 pub async fn delete_type(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE properties SET type_id = NULL WHERE type_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM categories WHERE app = 'properties' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE properties SET type_id = NULL WHERE type_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'properties' AND id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -158,10 +193,25 @@ pub async fn save_agent(pool: &Db, id: Option<&str>, a: &AgentInput) -> Result<S
     // A new agent goes last; an edit keeps their place.
     let sort = match id {
         Some(id) => find_agent(pool, id).await.map(|x| x.sort_order).unwrap_or(0),
-        None => sqlx::query_scalar("SELECT COUNT(*) FROM people_roles WHERE app = 'properties'").fetch_one(pool).await.unwrap_or(0),
+        None => sqlx::query_scalar("SELECT COUNT(*) FROM people_roles WHERE app = 'properties'")
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0),
     };
-    let profile = super::people::RoleProfile { name: &a.name, slug: &a.slug, title: &a.title, bio: &a.bio, photo: &a.photo, email: Some(&a.email), phone: Some(&a.phone), website: Some(&a.website), links: None };
-    let data = serde_json::json!({"agency": a.agency, "mobile": a.mobile, "license": a.license, "languages": a.languages}).to_string();
+    let profile = super::people::RoleProfile {
+        name: &a.name,
+        slug: &a.slug,
+        title: &a.title,
+        bio: &a.bio,
+        photo: &a.photo,
+        email: Some(&a.email),
+        phone: Some(&a.phone),
+        website: Some(&a.website),
+        links: None,
+    };
+    let data =
+        serde_json::json!({"agency": a.agency, "mobile": a.mobile, "license": a.license, "languages": a.languages})
+            .to_string();
     let role = super::people::RoleFields { status: &a.status, sort_order: sort, data, ..Default::default() };
     super::people::save_role(pool, "properties", id, &profile, &role).await
 }
@@ -169,14 +219,25 @@ pub async fn save_agent(pool: &Db, id: Option<&str>, a: &AgentInput) -> Result<S
 /// The agent goes; their properties stay, unassigned.
 pub async fn delete_agent(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE properties SET agent_id = NULL WHERE agent_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE properties SET agent_id = NULL WHERE agent_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     super::people::delete_role(pool, "properties", id).await?;
     Ok(())
 }
 
 /// Properties per agent, all of them.
 pub async fn agent_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT agent_id, COUNT(*) FROM properties WHERE agent_id IS NOT NULL GROUP BY agent_id").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>(
+        "SELECT agent_id, COUNT(*) FROM properties WHERE agent_id IS NOT NULL GROUP BY agent_id",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -292,7 +353,14 @@ impl Property {
         v
     }
     pub fn price_label(&self, currency: &str) -> String {
-        rules::price_label(self.price_cents, currency, self.purpose(), &self.rent_period, self.price_poa != 0, &self.price_prefix)
+        rules::price_label(
+            self.price_cents,
+            currency,
+            self.purpose(),
+            &self.rent_period,
+            self.price_poa != 0,
+            &self.price_prefix,
+        )
     }
     /// `2`, `2.5` (two full and one half).
     pub fn baths_label(&self) -> String {
@@ -316,7 +384,11 @@ impl Property {
         rules::open_houses_from_json(&self.open_houses)
     }
     pub fn description_markup(&self) -> String {
-        if self.description_html.trim().is_empty() { vuuut_core::directory::paragraphs(&self.description) } else { self.description_html.clone() }
+        if self.description_html.trim().is_empty() {
+            vuuut_core::directory::paragraphs(&self.description)
+        } else {
+            self.description_html.clone()
+        }
     }
     /// The address the public sees: the street only when it is not hidden.
     pub fn public_address(&self) -> String {
@@ -332,7 +404,12 @@ impl Property {
         if self.neighborhood.eq_ignore_ascii_case(&self.city) {
             return self.city.clone();
         }
-        [&self.neighborhood, &self.city].iter().filter(|p| !p.is_empty()).map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+        [&self.neighborhood, &self.city]
+            .iter()
+            .filter(|p| !p.is_empty())
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
     }
     /// The pin the public sees; with the address hidden, about a kilometre out.
     pub fn public_coords(&self) -> Option<(f64, f64)> {
@@ -356,11 +433,21 @@ video_url, tour_url, brochure_url, featured, keywords, seo_title, seo_descriptio
 source, feed_id, listing_key, mls_number, list_office, list_agent, list_date, mls_updated_at";
 
 pub async fn find(pool: &Db, id: &str) -> Option<Property> {
-    sqlx::query_as::<_, Property>(&format!("SELECT {COLS} FROM properties WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Property>(&format!("SELECT {COLS} FROM properties WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn by_slug(pool: &Db, slug: &str) -> Option<Property> {
-    sqlx::query_as::<_, Property>(&format!("SELECT {COLS} FROM properties WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Property>(&format!("SELECT {COLS} FROM properties WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// A slug no other property has: `villa`, then `villa-2`, `villa-3`…
@@ -372,7 +459,12 @@ pub async fn unique_slug(pool: &Db, wanted: &str, except: Option<&str>) -> Strin
     };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM properties WHERE slug = ? AND id <> ?").bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM properties WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -539,7 +631,11 @@ pub async fn set_state(pool: &Db, id: &str, status: Option<&str>, market: Option
 /// marked with no property.
 pub async fn delete(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE property_enquiries SET property_id = NULL WHERE property_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE property_enquiries SET property_id = NULL WHERE property_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM properties WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -736,7 +832,10 @@ pub async fn closed_since(pool: &Db, since: &str) -> (i64, i64) {
 }
 
 pub async fn total_views(pool: &Db) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT CAST(COALESCE(SUM(views), 0) AS SIGNED) FROM properties").fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT CAST(COALESCE(SUM(views), 0) AS SIGNED) FROM properties")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 /// The median asking price of available sales, for the overview.
@@ -774,12 +873,18 @@ pub struct Enquiry {
     pub property_slug: String,
 }
 
-const ENQUIRY_COLS: &str = "e.id, e.property_id, e.agent_id, e.kind, e.status, e.name, e.email, e.phone, COALESCE(e.message, '') AS message, \
+const ENQUIRY_COLS: &str =
+    "e.id, e.property_id, e.agent_id, e.kind, e.status, e.name, e.email, e.phone, COALESCE(e.message, '') AS message, \
 e.preferred_date, e.preferred_time, COALESCE(e.note, '') AS note, e.created_at, e.updated_at, \
 COALESCE(p.title, '') AS property_title, COALESCE(p.slug, '') AS property_slug";
 
 /// Store an enquiry and count it on its property. Returns its id.
-pub async fn insert_enquiry(pool: &Db, property: Option<&Property>, agent_id: Option<&str>, e: &EnquiryInput) -> Result<String> {
+pub async fn insert_enquiry(
+    pool: &Db,
+    property: Option<&Property>,
+    agent_id: Option<&str>,
+    e: &EnquiryInput,
+) -> Result<String> {
     let id = ids::new_id();
     let now = dates::now_db();
     sqlx::query("INSERT INTO property_enquiries (id, property_id, agent_id, kind, status, name, email, phone, message, preferred_date, preferred_time, note, created_at, updated_at) VALUES (?,?,?,?,'new',?,?,?,?,?,?,'',?,?)")
@@ -787,7 +892,11 @@ pub async fn insert_enquiry(pool: &Db, property: Option<&Property>, agent_id: Op
         .bind(&e.message).bind(&e.preferred_date).bind(&e.preferred_time).bind(&now).bind(&now)
         .execute(pool).await.map_err(dberr)?;
     if let Some(p) = property {
-        sqlx::query("UPDATE properties SET enquiries = enquiries + 1 WHERE id = ?").bind(&p.id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE properties SET enquiries = enquiries + 1 WHERE id = ?")
+            .bind(&p.id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(id)
 }
@@ -836,18 +945,25 @@ pub async fn browse_enquiries(pool: &Db, q: &EnquiryQuery<'_>) -> (Vec<Enquiry>,
 }
 
 pub async fn find_enquiry(pool: &Db, id: &str) -> Option<Enquiry> {
-    sqlx::query_as::<_, Enquiry>(&format!("SELECT {ENQUIRY_COLS} FROM property_enquiries e LEFT JOIN properties p ON p.id = e.property_id WHERE e.id = ?"))
-        .bind(id)
-        .fetch_optional(pool)
-        .await
-        .ok()
-        .flatten()
+    sqlx::query_as::<_, Enquiry>(&format!(
+        "SELECT {ENQUIRY_COLS} FROM property_enquiries e LEFT JOIN properties p ON p.id = e.property_id WHERE e.id = ?"
+    ))
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn save_enquiry(pool: &Db, id: &str, status: &str, note: &str) -> Result<()> {
     sqlx::query("UPDATE property_enquiries SET status = ?, note = ?, updated_at = ? WHERE id = ?")
-        .bind(rules::enquiry_status(status)).bind(note).bind(dates::now_db()).bind(id)
-        .execute(pool).await.map_err(dberr)?;
+        .bind(rules::enquiry_status(status))
+        .bind(note)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -857,7 +973,12 @@ pub async fn delete_enquiry(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn enquiry_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM property_enquiries GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM property_enquiries GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// Enquiries from one address since `since` — the per-address daily cap.
@@ -924,7 +1045,13 @@ pub fn agent_json(s: &Settings, a: &Agent, count: i64) -> Value {
 /// OpenStreetMap's embeddable map around a point.
 pub fn map_embed(lat: f64, lng: f64, marker: bool) -> String {
     let m = if marker { format!("&marker={lat},{lng}") } else { String::new() };
-    format!("https://www.openstreetmap.org/export/embed.html?bbox={},{},{},{}&layer=mapnik{m}", lng - 0.008, lat - 0.005, lng + 0.008, lat + 0.005)
+    format!(
+        "https://www.openstreetmap.org/export/embed.html?bbox={},{},{},{}&layer=mapnik{m}",
+        lng - 0.008,
+        lat - 0.005,
+        lng + 0.008,
+        lat + 0.005
+    )
 }
 
 /// A property as a theme sees it (`properties/*.hbs`, `{{#get "properties"}}`).
@@ -938,13 +1065,20 @@ pub fn property_json(s: &Settings, p: &Property, types: &[PropertyType], agents:
     let purpose = p.purpose();
     let market = p.market();
     let coords = p.public_coords();
-    let feats: Vec<Value> = p.feature_keys().iter().filter_map(|k| rules::FEATURES.iter().find(|f| f.0 == *k)).map(|f| json!({ "key": f.0, "label": f.1, "group": f.2 })).collect();
+    let feats: Vec<Value> = p
+        .feature_keys()
+        .iter()
+        .filter_map(|k| rules::FEATURES.iter().find(|f| f.0 == *k))
+        .map(|f| json!({ "key": f.0, "label": f.1, "group": f.2 }))
+        .collect();
     let opens: Vec<Value> = p
         .open_house_list()
         .iter()
         .filter(|o| o.date.as_str() >= dates::now_db().get(..10).unwrap_or(""))
         .map(|o| {
-            let day = chrono::NaiveDate::parse_from_str(&o.date, "%Y-%m-%d").map(|d| d.format("%a %-d %b").to_string()).unwrap_or_default();
+            let day = chrono::NaiveDate::parse_from_str(&o.date, "%Y-%m-%d")
+                .map(|d| d.format("%a %-d %b").to_string())
+                .unwrap_or_default();
             let time = match (o.start.as_str(), o.end.as_str()) {
                 ("", _) => String::new(),
                 (a, "") => a.to_string(),
@@ -953,9 +1087,11 @@ pub fn property_json(s: &Settings, p: &Property, types: &[PropertyType], agents:
             json!({ "date": o.date, "day": day, "start": o.start, "end": o.end, "time": time })
         })
         .collect();
-    let plans: Vec<Value> = p.floor_plan_list().iter().map(|f| json!({ "title": f.title, "image": f.image, "size": f.size })).collect();
+    let plans: Vec<Value> =
+        p.floor_plan_list().iter().map(|f| json!({ "title": f.title, "image": f.image, "size": f.size })).collect();
     let url = public_url(s, &format!("/properties/{}/", p.slug));
-    let plain: String = if p.summary.is_empty() { p.description.chars().take(180).collect() } else { p.summary.clone() };
+    let plain: String =
+        if p.summary.is_empty() { p.description.chars().take(180).collect() } else { p.summary.clone() };
     let head = json!({
         "id": p.id,
         "slug": p.slug,

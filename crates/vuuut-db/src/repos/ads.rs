@@ -47,20 +47,29 @@ pub async fn advertiser(pool: &Db, id: &str) -> Result<Option<Advertiser>> {
         .map_err(dberr)
 }
 
-pub async fn save_advertiser(pool: &Db, id: Option<&str>, name: &str, email: &str, website: &str, notes: &str) -> Result<String> {
+pub async fn save_advertiser(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    email: &str,
+    website: &str,
+    notes: &str,
+) -> Result<String> {
     let now = dates::now_db();
     match id {
         Some(id) => {
-            sqlx::query("UPDATE ad_advertisers SET name = ?, email = ?, website = ?, notes = ?, updated_at = ? WHERE id = ?")
-                .bind(name)
-                .bind(email)
-                .bind(website)
-                .bind(notes)
-                .bind(&now)
-                .bind(id)
-                .execute(pool)
-                .await
-                .map_err(dberr)?;
+            sqlx::query(
+                "UPDATE ad_advertisers SET name = ?, email = ?, website = ?, notes = ?, updated_at = ? WHERE id = ?",
+            )
+            .bind(name)
+            .bind(email)
+            .bind(website)
+            .bind(notes)
+            .bind(&now)
+            .bind(id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
             Ok(id.to_string())
         }
         None => {
@@ -182,9 +191,31 @@ pub async fn of_advertiser(pool: &Db, advertiser_id: &str) -> Result<Vec<Ad>> {
 /// can never disagree about how many values there are — the mistake that
 /// once made every Popups save a silent no-op.
 const WRITE_COLS: [&str; 25] = [
-    "advertiser_id", "name", "status", "kind", "placement", "paragraph", "slot", "image", "link", "alt",
-    "headline", "body", "cta", "code", "audience", "device", "targeting", "rules", "weight", "starts_at",
-    "ends_at", "max_impressions", "max_clicks", "cpm_cents", "cpc_cents",
+    "advertiser_id",
+    "name",
+    "status",
+    "kind",
+    "placement",
+    "paragraph",
+    "slot",
+    "image",
+    "link",
+    "alt",
+    "headline",
+    "body",
+    "cta",
+    "code",
+    "audience",
+    "device",
+    "targeting",
+    "rules",
+    "weight",
+    "starts_at",
+    "ends_at",
+    "max_impressions",
+    "max_clicks",
+    "cpm_cents",
+    "cpc_cents",
 ];
 
 fn bind_input<'q>(

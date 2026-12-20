@@ -36,10 +36,10 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use vuuut_core::cookies::{self as rules, Category, Choice, Settings};
-use vuuut_db::repos::cookies as repo;
 use serde_json::json;
 use std::collections::HashMap;
+use vuuut_core::cookies::{self as rules, Category, Choice, Settings};
+use vuuut_db::repos::cookies as repo;
 
 /// An action, a category list, an id and a path. Anything larger is not one.
 const MAX_BODY_BYTES: usize = 2 * 1024;
@@ -63,13 +63,12 @@ fn asset_version() -> &'static str {
 
 pub fn public_router() -> Router<AppState> {
     Router::new()
-        .route(
-            "/cookies/api/consent/",
-            post(consent).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)),
-        )
+        .route("/cookies/api/consent/", post(consent).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)))
         .route(
             "/cookies/api/assets/{version}/cookies.js",
-            get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/cookies.js"), "text/javascript; charset=utf-8") }),
+            get(|| async {
+                asset(vuuut_core::dev_asset!(JS, "../assets/cookies.js"), "text/javascript; charset=utf-8")
+            }),
         )
         .route(
             "/cookies/api/assets/{version}/cookies.css",
@@ -104,11 +103,7 @@ pub async fn inject(state: &AppState, html: String) -> String {
     if !site.enabled || !html.contains("</body>") {
         return html;
     }
-    let html = if site.mode.gates() {
-        rules::gate_html(&html, site.block_embeds).0
-    } else {
-        html
-    };
+    let html = if site.mode.gates() { rules::gate_html(&html, site.block_embeds).0 } else { html };
     let declarations = repo::declarations(&state.db).await.unwrap_or_default();
     let config = config_json(&site, &declarations);
     let base = vuuut_core::url::base("");
@@ -271,14 +266,26 @@ mod tests {
     fn the_declaration_lists_built_in_cookies_first_and_skips_unknown_categories() {
         let declared = vec![
             repo::Declaration {
-                id: "a".into(), name: "_ga".into(), provider: "Google".into(), category: "analytics".into(),
-                duration: "2 years".into(), purpose: "x".into(), tracker_key: "".into(),
-                created_at: "".into(), updated_at: "".into(),
+                id: "a".into(),
+                name: "_ga".into(),
+                provider: "Google".into(),
+                category: "analytics".into(),
+                duration: "2 years".into(),
+                purpose: "x".into(),
+                tracker_key: "".into(),
+                created_at: "".into(),
+                updated_at: "".into(),
             },
             repo::Declaration {
-                id: "b".into(), name: "odd".into(), provider: "".into(), category: "bogus".into(),
-                duration: "".into(), purpose: "".into(), tracker_key: "".into(),
-                created_at: "".into(), updated_at: "".into(),
+                id: "b".into(),
+                name: "odd".into(),
+                provider: "".into(),
+                category: "bogus".into(),
+                duration: "".into(),
+                purpose: "".into(),
+                tracker_key: "".into(),
+                created_at: "".into(),
+                updated_at: "".into(),
             },
         ];
         let config = config_json(&Settings::default(), &declared);

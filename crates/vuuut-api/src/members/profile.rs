@@ -53,15 +53,13 @@ pub struct Member {
 }
 
 pub(crate) async fn member_by_transient_id(state: &AppState, transient_id: &str) -> Option<Member> {
-    sqlx::query_as::<_, MemberRow>(&format!(
-        "SELECT {MEMBER_COLUMNS} FROM members WHERE transient_id = ? LIMIT 1"
-    ))
-    .bind(transient_id)
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten()
-    .map(row_to_member)
+    sqlx::query_as::<_, MemberRow>(&format!("SELECT {MEMBER_COLUMNS} FROM members WHERE transient_id = ? LIMIT 1"))
+        .bind(transient_id)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+        .map(row_to_member)
 }
 
 /// Sign somebody up from a popup, and hand back the member id.
@@ -90,9 +88,7 @@ pub(crate) async fn create_member_from_popup(
         referrer_medium: Some("popup".into()),
         ..Default::default()
     };
-    create_member(state, email, name, &serde_json::Value::Null, &attribution)
-        .await
-        .map(|m| m.id)
+    create_member(state, email, name, &serde_json::Value::Null, &attribution).await.map(|m| m.id)
 }
 
 pub(crate) async fn member_by_email(state: &AppState, email: &str) -> Option<Member> {
@@ -108,15 +104,13 @@ pub(crate) async fn member_by_email(state: &AppState, email: &str) -> Option<Mem
 }
 
 pub(crate) async fn member_by_uuid(state: &AppState, uuid: &str) -> Option<Member> {
-    sqlx::query_as::<_, MemberRow>(&format!(
-        "SELECT {MEMBER_COLUMNS} FROM members WHERE uuid = ? LIMIT 1"
-    ))
-    .bind(uuid)
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten()
-    .map(row_to_member)
+    sqlx::query_as::<_, MemberRow>(&format!("SELECT {MEMBER_COLUMNS} FROM members WHERE uuid = ? LIMIT 1"))
+        .bind(uuid)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+        .map(row_to_member)
 }
 
 /// Load the signed-in member, if any. Also used by the frontend renderer to
@@ -169,11 +163,7 @@ pub(crate) async fn member_newsletters(state: &AppState, member_id: &str) -> Vec
 /// directly.
 pub(crate) async fn member_json(state: &AppState, m: &Member) -> Value {
     let newsletters = member_newsletters(state, &m.id).await;
-    let firstname = m
-        .name
-        .as_deref()
-        .and_then(|n| n.split_whitespace().next())
-        .map(|s| s.to_string());
+    let firstname = m.name.as_deref().and_then(|n| n.split_whitespace().next()).map(|s| s.to_string());
     let site_url = state.site_url();
     json!({
         "uuid": m.uuid,
@@ -195,7 +185,6 @@ pub(crate) async fn member_json(state: &AppState, m: &Member) -> Value {
         "email_suppression": crate::newsletters::events::suppression(state, &m.email).await,
     })
 }
-
 
 // ---------------------------------------------------------------------------
 // member data
@@ -276,10 +265,7 @@ pub(crate) async fn set_member_newsletters(state: &AppState, member_id: &str, li
             .unwrap_or_default()
             .into_iter()
             .collect();
-    let _ = sqlx::query("DELETE FROM members_newsletters WHERE member_id = ?")
-        .bind(member_id)
-        .execute(&state.db)
-        .await;
+    let _ = sqlx::query("DELETE FROM members_newsletters WHERE member_id = ?").bind(member_id).execute(&state.db).await;
     let mut after = std::collections::HashSet::new();
     for n in list {
         let Some(nid) = n.get("id").and_then(|i| i.as_str()) else {
@@ -296,11 +282,12 @@ pub(crate) async fn set_member_newsletters(state: &AppState, member_id: &str, li
         after.insert(nid.to_string());
     }
     for subscribed in after.difference(&before) {
-        let _ = crate::members::events::record_newsletter_change(state, member_id, Some(subscribed), true, "member").await;
+        let _ =
+            crate::members::events::record_newsletter_change(state, member_id, Some(subscribed), true, "member").await;
     }
     for unsubscribed in before.difference(&after) {
-        let _ =
-            crate::members::events::record_newsletter_change(state, member_id, Some(unsubscribed), false, "member").await;
+        let _ = crate::members::events::record_newsletter_change(state, member_id, Some(unsubscribed), false, "member")
+            .await;
     }
 }
 
@@ -308,10 +295,7 @@ pub(crate) async fn set_member_newsletters(state: &AppState, member_id: &str, li
 /// rather than a session, because it is followed from an email client where no
 /// cookie exists. Ghost derives the key from `members_email_auth_secret`.
 pub(crate) fn newsletter_key(state: &AppState, uuid: &str) -> String {
-    let secret = state
-        .settings
-        .get_str("members_email_auth_secret")
-        .unwrap_or_else(|| theme_secret(state));
+    let secret = state.settings.get_str("members_email_auth_secret").unwrap_or_else(|| theme_secret(state));
     hmac_sha256_hex(&secret, uuid)
 }
 

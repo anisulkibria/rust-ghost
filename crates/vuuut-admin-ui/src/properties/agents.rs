@@ -7,7 +7,11 @@ use super::*;
 /// Real Estate's names for the profile fields ([`crate::people::prepare`]).
 const PROFILE: [&str; 9] = ["name", "title", "email", "phone", "bio", "photo", "website", "", "slug"];
 
-pub(crate) async fn agents_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn agents_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -56,7 +60,11 @@ pub(crate) async fn agents_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn agent_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn agent_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -64,7 +72,12 @@ pub(crate) async fn agent_new(State(state): State<AppState>, headers: HeaderMap,
     agent_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn agent_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn agent_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -78,21 +91,45 @@ pub(crate) async fn agent_edit(State(state): State<AppState>, headers: HeaderMap
     agent_editor(&state, &actor, Some(a), &q).await
 }
 
-async fn agent_editor(state: &AppState, actor: &Actor, a: Option<repo::Agent>, q: &HashMap<String, String>) -> Response {
+async fn agent_editor(
+    state: &AppState,
+    actor: &Actor,
+    a: Option<repo::Agent>,
+    q: &HashMap<String, String>,
+) -> Response {
     let s = property_settings(state);
     let get = |f: fn(&repo::Agent) -> &str| a.as_ref().map(f).unwrap_or("").to_string();
     let field = |name: &str, label: &str, value: &str, kind: &str, extra: &str| {
-        format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+        format!(
+            r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+            v = esc(value),
+            l = esc(label)
+        )
     };
     let action = match &a {
         Some(a) => format!("{AGENTS}{}/", esc(&a.id)),
         None => format!("{AGENTS}new/"),
     };
-    let here = match &a { Some(a) => format!("{AGENTS}{}/", a.id), None => format!("{AGENTS}new/") };
-    let profile = crate::people::profile_card(state, "properties", a.as_ref().map(|a| a.id.as_str()), &here, q.get("person").map(String::as_str)).await;
+    let here = match &a {
+        Some(a) => format!("{AGENTS}{}/", a.id),
+        None => format!("{AGENTS}new/"),
+    };
+    let profile = crate::people::profile_card(
+        state,
+        "properties",
+        a.as_ref().map(|a| a.id.as_str()),
+        &here,
+        q.get("person").map(String::as_str),
+    )
+    .await;
     let properties = match &a {
         Some(agent) => {
-            let (list, total) = repo::browse(&state.db, &repo::Browse { agent_id: Some(&agent.id), sort: "updated", limit: 8, ..Default::default() }).await.unwrap_or_default();
+            let (list, total) = repo::browse(
+                &state.db,
+                &repo::Browse { agent_id: Some(&agent.id), sort: "updated", limit: 8, ..Default::default() },
+            )
+            .await
+            .unwrap_or_default();
             if list.is_empty() {
                 String::new()
             } else {
@@ -100,7 +137,11 @@ async fn agent_editor(state: &AppState, actor: &Actor, a: Option<repo::Agent>, q
                 format!(
                     r#"<div class="section">Their properties</div><div class="card rows">{}</div>{more}"#,
                     list.iter().map(|p| property_row(&s, p, &types, &[])).collect::<String>(),
-                    more = if total > 8 { format!(r#"<p class="muted"><a href="{LISTINGS}?agent={}">All {total}</a></p>"#, esc(&agent.id)) } else { String::new() },
+                    more = if total > 8 {
+                        format!(r#"<p class="muted"><a href="{LISTINGS}?agent={}">All {total}</a></p>"#, esc(&agent.id))
+                    } else {
+                        String::new()
+                    },
                 )
             }
         }
@@ -138,11 +179,16 @@ async fn agent_editor(state: &AppState, actor: &Actor, a: Option<repo::Agent>, q
 }
 
 fn editor_script_hash_agents() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/properties-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/properties-editor.js")));
     &HASH
 }
 
-pub(crate) async fn agent_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn agent_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -170,7 +216,12 @@ pub(crate) async fn agent_create(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn agent_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn agent_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -195,7 +246,11 @@ pub(crate) async fn agent_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn agent_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn agent_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

@@ -42,11 +42,11 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Form;
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::seo as rules;
 use vuuut_core::seo::{Entry, Finding, Severity};
 use vuuut_db::repos::seo as repo;
-use std::collections::HashMap;
 
 use crate::{esc, flash_banner, page_for_role, require_role, select_options, svg, Actor, Role, SELECT_CARET};
 
@@ -138,7 +138,8 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         !description.is_empty(),
         "Home page description",
         if description.is_empty() {
-            "No site description or SEO description, so the home page's search snippet is whatever a crawler picks.".into()
+            "No site description or SEO description, so the home page's search snippet is whatever a crawler picks."
+                .into()
         } else {
             format!("{} characters", description.chars().count())
         },
@@ -214,12 +215,18 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         },
         Some(("Open robots.txt", "/robots.txt")),
     );
-    add(true, "Sitemaps", "Posts, pages, tags and authors, each dated and listed in the index.".into(), Some(("Open the sitemap", "/sitemap.xml")));
+    add(
+        true,
+        "Sitemaps",
+        "Posts, pages, tags and authors, each dated and listed in the index.".into(),
+        Some(("Open the sitemap", "/sitemap.xml")),
+    );
     add(
         s.indexnow,
         "IndexNow",
         if s.indexnow {
-            "Published pages are submitted to Bing, Yandex and the other participating engines as soon as they go out.".into()
+            "Published pages are submitted to Bing, Yandex and the other participating engines as soon as they go out."
+                .into()
         } else {
             "No key, so nothing is submitted; engines find new posts on their own schedule.".into()
         },
@@ -256,10 +263,7 @@ fn snapshot(state: &AppState) -> SiteSnapshot {
         "seo_noindex_author_pages": state.settings.get("seo_noindex_author_pages"),
         "seo_noindex_paged_pages": state.settings.get("seo_noindex_paged_pages"),
     });
-    let socials = vuuut_render::social::SOCIAL_PLATFORMS
-        .iter()
-        .filter(|(_, key, _)| !s(key).is_empty())
-        .count();
+    let socials = vuuut_render::social::SOCIAL_PLATFORMS.iter().filter(|(_, key, _)| !s(key).is_empty()).count();
     SiteSnapshot {
         title: s("title"),
         description: s("description"),
@@ -328,10 +332,7 @@ fn freshness(state: &AppState, audited: usize, total: i64) -> String {
     let tz = state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into());
     let now = vuuut_core::dates::clock_in_zone(&vuuut_core::dates::now_db(), &tz);
     let scope = if total > audited as i64 {
-        format!(
-            " It covers the {} most recent of {}; older entries are not audited.",
-            audited, total
-        )
+        format!(" It covers the {} most recent of {}; older entries are not audited.", audited, total)
     } else {
         String::new()
     };
@@ -488,7 +489,6 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
         format!(r#"<div class="card rows rise" style="--i:4">{issue_rows}</div>"#)
     };
 
-
     page_for_role(
         actor.role,
         "SEO",
@@ -513,11 +513,15 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
             tabs = tabs("overview", flagged),
             tiles = format!(
                 "{}{}{}{}",
-                tile("Average score", &average.to_string(), match band(average) {
-                    "green" => "Nothing much to do",
-                    "amber" => "Some pages need a look",
-                    _ => "Most pages need a look",
-                }),
+                tile(
+                    "Average score",
+                    &average.to_string(),
+                    match band(average) {
+                        "green" => "Nothing much to do",
+                        "amber" => "Some pages need a look",
+                        _ => "Most pages need a look",
+                    }
+                ),
                 tile("Audited", &audited.to_string(), "Posts and pages, newest first"),
                 tile("Errors", &errors.to_string(), "Things a crawler cannot work around"),
                 tile("Warnings", &warnings.to_string(), "Things it will handle less well"),
@@ -538,9 +542,8 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
 /// [`rules::CHECKS`] rather than trusted; `kind` and `state` likewise. A
 /// forged value collapses to "everything", never into the page.
 fn filters(q: &HashMap<String, String>) -> (Option<&'static str>, &'static str, &'static str) {
-    let issue = q
-        .get("issue")
-        .and_then(|raw| rules::CHECKS.iter().find(|(code, _, _)| code == raw).map(|(code, _, _)| *code));
+    let issue =
+        q.get("issue").and_then(|raw| rules::CHECKS.iter().find(|(code, _, _)| code == raw).map(|(code, _, _)| *code));
     let kind = match q.get("type").map(String::as_str) {
         Some("post") => "post",
         Some("page") => "page",
@@ -572,12 +575,7 @@ pub async fn content_page(
     // Re-running from this screen keeps the filters, which is why the link is
     // rebuilt from the reduced values rather than from the query string as it
     // arrived — a forged parameter must not survive into an href.
-    let here = format!(
-        "/vuuut/seo/content/?issue={}&type={}&state={}",
-        issue.unwrap_or(""),
-        kind,
-        published
-    );
+    let here = format!("/vuuut/seo/content/?issue={}&type={}&state={}", issue.unwrap_or(""), kind, published);
     let flagged = findings.iter().filter(|f| !f.is_empty()).count();
 
     let mut rows: Vec<(usize, &Entry, &Vec<Finding>)> = entries
@@ -586,8 +584,7 @@ pub async fn content_page(
         .enumerate()
         .filter(|(_, (entry, found))| {
             (kind == "all" || entry.kind == kind)
-                && (published == "all"
-                    || (published == "published") == entry.is_published())
+                && (published == "all" || (published == "published") == entry.is_published())
                 && issue.is_none_or(|code| found.iter().any(|f| f.code == code))
         })
         .map(|(i, (entry, found))| (i, entry, found))
@@ -632,10 +629,7 @@ pub async fn content_page(
             let edit = href
                 .as_deref()
                 .map(|href| {
-                    format!(
-                        r#"<a class="icon-btn" href="{href}" title="Edit" aria-label="Edit">{}</a>"#,
-                        svg("edit")
-                    )
+                    format!(r#"<a class="icon-btn" href="{href}" title="Edit" aria-label="Edit">{}</a>"#, svg("edit"))
                 })
                 .unwrap_or_default();
             format!(
@@ -913,7 +907,9 @@ pub async fn settings_save(
     // only in the shape `pings::indexnow_key` will later agree to use —
     // otherwise the field would appear saved while nothing was submitted.
     let key = posted.get("indexnow_api_key").map(|k| k.trim().to_string()).unwrap_or_default();
-    if !key.is_empty() && !((8..=128).contains(&key.len()) && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')) {
+    if !key.is_empty()
+        && !((8..=128).contains(&key.len()) && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+    {
         return crate::settings_flash(
             "seo",
             "error",
@@ -962,15 +958,10 @@ mod tests {
         assert_eq!(filters(&q).0, Some("no_description"));
 
         // And so do the other two.
-        let q = HashMap::from([
-            ("type".to_string(), "../x".to_string()),
-            ("state".to_string(), "deleted".to_string()),
-        ]);
+        let q = HashMap::from([("type".to_string(), "../x".to_string()), ("state".to_string(), "deleted".to_string())]);
         assert_eq!(filters(&q), (None, "all", "all"));
-        let q = HashMap::from([
-            ("type".to_string(), "page".to_string()),
-            ("state".to_string(), "published".to_string()),
-        ]);
+        let q =
+            HashMap::from([("type".to_string(), "page".to_string()), ("state".to_string(), "published".to_string())]);
         assert_eq!(filters(&q), (None, "page", "published"));
     }
 
@@ -1049,11 +1040,7 @@ mod tests {
         // a `title=` attribute, which is the easiest place to forget.
         let e = entry(r#"<img src=x onerror="alert(1)">"#, None);
         let findings = rules::audit(&e);
-        let html = format!(
-            r#"<span class="chip" title="{}">{}</span>"#,
-            esc(&findings[0].message),
-            esc(&e.title)
-        );
+        let html = format!(r#"<span class="chip" title="{}">{}</span>"#, esc(&findings[0].message), esc(&e.title));
         assert!(!html.contains("<img"), "{html}");
         assert!(html.contains("&lt;img"), "{html}");
     }
@@ -1089,10 +1076,8 @@ mod tests {
             entry("Bad", None),
             entry("A middling post with a reasonable title", Some("short")),
         ];
-        let findings: Vec<Vec<Finding>> =
-            rules::audit_all(&mut entries).into_iter().map(|(_, f)| f).collect();
-        let mut rows: Vec<(usize, u8)> =
-            findings.iter().enumerate().map(|(i, f)| (i, rules::score(f))).collect();
+        let findings: Vec<Vec<Finding>> = rules::audit_all(&mut entries).into_iter().map(|(_, f)| f).collect();
+        let mut rows: Vec<(usize, u8)> = findings.iter().enumerate().map(|(i, f)| (i, rules::score(f))).collect();
         rows.sort_by_key(|(i, score)| (*score, *i));
         assert_eq!(rows[0].0, 1, "the entry with no description comes first");
         assert_eq!(rows[2].0, 0, "the complete one comes last");

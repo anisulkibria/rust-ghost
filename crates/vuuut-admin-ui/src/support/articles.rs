@@ -4,7 +4,11 @@
 
 use super::*;
 
-pub(crate) async fn articles_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn articles_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -71,7 +75,13 @@ pub(crate) async fn articles_page(State(state): State<AppState>, headers: Header
     .into_response()
 }
 
-fn editor_page(actor: &Actor, a: Option<&repo::Article>, tabs: String, q: &HashMap<String, String>, cats: &[String]) -> Response {
+fn editor_page(
+    actor: &Actor,
+    a: Option<&repo::Article>,
+    tabs: String,
+    q: &HashMap<String, String>,
+    cats: &[String],
+) -> Response {
     let action = a.map(|a| format!("{ARTICLES}{}/", a.id)).unwrap_or_else(|| format!("{ARTICLES}new/"));
     let published = a.map(|a| a.is_published()).unwrap_or(true);
     page_for_role(
@@ -113,13 +123,18 @@ fn editor_page(actor: &Actor, a: Option<&repo::Article>, tabs: String, q: &HashM
 }
 
 async fn categories(state: &AppState) -> Vec<String> {
-    let mut c: Vec<String> = repo::articles(&state.db, false).await.into_iter().map(|a| a.category).filter(|c| !c.is_empty()).collect();
+    let mut c: Vec<String> =
+        repo::articles(&state.db, false).await.into_iter().map(|a| a.category).filter(|c| !c.is_empty()).collect();
     c.sort();
     c.dedup();
     c
 }
 
-pub(crate) async fn article_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn article_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -129,7 +144,12 @@ pub(crate) async fn article_new(State(state): State<AppState>, headers: HeaderMa
     editor_page(&actor, None, tabs, &q, &cats)
 }
 
-pub(crate) async fn article_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn article_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -142,11 +162,20 @@ pub(crate) async fn article_edit(State(state): State<AppState>, headers: HeaderM
     editor_page(&actor, Some(&a), tabs, &q, &cats)
 }
 
-pub(crate) async fn article_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn article_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     save(state, headers, None, form).await
 }
 
-pub(crate) async fn article_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn article_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     save(state, headers, Some(id), form).await
 }
 
@@ -174,7 +203,11 @@ async fn save(state: AppState, headers: HeaderMap, id: Option<String>, form: Has
     }
 }
 
-pub(crate) async fn article_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn article_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

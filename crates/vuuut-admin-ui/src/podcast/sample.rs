@@ -107,7 +107,11 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
     }
     match seed_sample_podcast(&state.db, &state.settings).await {
         Ok(0) => flash_to(BASE, "error", "There is already a show here, so nothing was added."),
-        Ok(n) => crate::tools::tool_saved(&state, BASE, &format!("Sample show loaded with {n} episodes, ready to edit. The podcast pages are switched on.")),
+        Ok(n) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!("Sample show loaded with {n} episodes, ready to edit. The podcast pages are switched on."),
+        ),
         Err(e) => {
             tracing::error!("podcast: sample failed: {}", e.message());
             flash_to(BASE, "error", "The sample show could not be loaded.")
@@ -124,9 +128,18 @@ pub async fn seed_sample_podcast(db: &vuuut_db::Db, settings: &vuuut_db::Setting
     }
     let mut people = Vec::new();
     for p in PEOPLE {
-        let id = repo::save_person(db, None, &rules::PersonInput {
-            name: p.name.into(), title: p.title.into(), bio: p.bio.into(), photo: format!("{IMG}{}?w=400&h=400&fit=crop", p.photo), ..Default::default()
-        }).await?;
+        let id = repo::save_person(
+            db,
+            None,
+            &rules::PersonInput {
+                name: p.name.into(),
+                title: p.title.into(),
+                bio: p.bio.into(),
+                photo: format!("{IMG}{}?w=400&h=400&fit=crop", p.photo),
+                ..Default::default()
+            },
+        )
+        .await?;
         people.push(id);
     }
     let show_id = repo::save_show(db, None, &rules::ShowInput {
@@ -156,8 +169,32 @@ pub async fn seed_sample_podcast(db: &vuuut_db::Db, settings: &vuuut_db::Setting
         hosts: vec![(people[0].clone(), "host".into()), (people[1].clone(), "cohost".into())],
         ..Default::default()
     }).await?;
-    let sponsor_a = repo::save_sponsor(db, None, &rules::SponsorInput { name: "Grain & Gauge Tools".into(), tagline: "Hand tools made to be sharpened, not replaced".into(), url: "https://example.com/grain".into(), promo_code: "WORKSHOP15".into(), active: true, ..Default::default() }).await?;
-    let sponsor_b = repo::save_sponsor(db, None, &rules::SponsorInput { name: "Kiln House Supply".into(), tagline: "Clay, glaze and kiln parts, shipped fast".into(), url: "https://example.com/kiln".into(), promo_code: "OPEN10".into(), active: true, ..Default::default() }).await?;
+    let sponsor_a = repo::save_sponsor(
+        db,
+        None,
+        &rules::SponsorInput {
+            name: "Grain & Gauge Tools".into(),
+            tagline: "Hand tools made to be sharpened, not replaced".into(),
+            url: "https://example.com/grain".into(),
+            promo_code: "WORKSHOP15".into(),
+            active: true,
+            ..Default::default()
+        },
+    )
+    .await?;
+    let sponsor_b = repo::save_sponsor(
+        db,
+        None,
+        &rules::SponsorInput {
+            name: "Kiln House Supply".into(),
+            tagline: "Clay, glaze and kiln parts, shipped fast".into(),
+            url: "https://example.com/kiln".into(),
+            promo_code: "OPEN10".into(),
+            active: true,
+            ..Default::default()
+        },
+    )
+    .await?;
     let now = Utc::now();
     let mut made = Vec::new();
     for (i, ep) in EPISODES.iter().enumerate() {
@@ -182,17 +219,40 @@ pub async fn seed_sample_podcast(db: &vuuut_db::Db, settings: &vuuut_db::Setting
             status: "published".into(),
             published_at: vuuut_core::dates::to_db_string(&(now - Duration::days(ep.days_ago) - Duration::hours(3))),
             transcript: if ep.number == 4 { TRANSCRIPT.into() } else { String::new() },
-            chapters: ep.chapters.iter().map(|(s, t)| rules::Chapter { start: *s, title: t.to_string(), url: String::new() }).collect(),
+            chapters: ep
+                .chapters
+                .iter()
+                .map(|(s, t)| rules::Chapter { start: *s, title: t.to_string(), url: String::new() })
+                .collect(),
             featured: ep.featured,
             people: credits,
-            sponsors: if i % 3 == 1 { vec![sponsor_a.clone()] } else if i % 3 == 2 { vec![sponsor_b.clone()] } else { Vec::new() },
+            sponsors: if i % 3 == 1 {
+                vec![sponsor_a.clone()]
+            } else if i % 3 == 2 {
+                vec![sponsor_b.clone()]
+            } else {
+                Vec::new()
+            },
             ..Default::default()
         };
         let id = repo::save_episode(db, None, &input).await?;
         made.push((id, ep));
     }
     for (author, rating, title, body, source) in REVIEWS {
-        repo::save_review(db, None, &show_id, &rules::ReviewInput { author: author.to_string(), rating: *rating, title: title.to_string(), body: body.to_string(), source: source.to_string(), featured: true }).await?;
+        repo::save_review(
+            db,
+            None,
+            &show_id,
+            &rules::ReviewInput {
+                author: author.to_string(),
+                rating: *rating,
+                title: title.to_string(),
+                body: body.to_string(),
+                source: source.to_string(),
+                featured: true,
+            },
+        )
+        .await?;
     }
     for (kind, name, topic, msg) in [
         ("guest", "Sam Rivera", "Glassblowing in a shared studio", "I run a shared glass studio in Leeds with eleven members. Happy to talk about co-operative studios, splitting the cost of a furnace, and teaching beginners."),
@@ -202,8 +262,28 @@ pub async fn seed_sample_podcast(db: &vuuut_db::Db, settings: &vuuut_db::Setting
         repo::insert_request(db, Some(&show_id), &input).await?;
     }
     // Six weeks of downloads: each episode's first days are its biggest.
-    const APPS: &[(&str, u32)] = &[("Apple Podcasts", 38), ("Spotify", 30), ("Overcast", 8), ("Pocket Casts", 7), ("Web player", 6), ("YouTube", 5), ("Castro", 3), ("Other", 3)];
-    const COUNTRIES: &[(&str, u32)] = &[("US", 34), ("GB", 18), ("DE", 9), ("AU", 9), ("PT", 7), ("ES", 6), ("CA", 6), ("NL", 4), ("BD", 3), ("IN", 4)];
+    const APPS: &[(&str, u32)] = &[
+        ("Apple Podcasts", 38),
+        ("Spotify", 30),
+        ("Overcast", 8),
+        ("Pocket Casts", 7),
+        ("Web player", 6),
+        ("YouTube", 5),
+        ("Castro", 3),
+        ("Other", 3),
+    ];
+    const COUNTRIES: &[(&str, u32)] = &[
+        ("US", 34),
+        ("GB", 18),
+        ("DE", 9),
+        ("AU", 9),
+        ("PT", 7),
+        ("ES", 6),
+        ("CA", 6),
+        ("NL", 4),
+        ("BD", 3),
+        ("IN", 4),
+    ];
     let pick = |table: &[(&'static str, u32)], n: u64| -> &'static str {
         let total: u32 = table.iter().map(|(_, w)| w).sum();
         let mut x = (n % total as u64) as u32;
@@ -230,16 +310,33 @@ pub async fn seed_sample_podcast(db: &vuuut_db::Db, settings: &vuuut_db::Setting
                 seq = seq.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
                 let app = pick(APPS, seq >> 33);
                 let country = pick(COUNTRIES, (seq >> 17) ^ k);
-                repo::record_download(db, &repo::Download {
-                    episode_id: id, show_id: &show_id, day: &day, listener: &format!("sample{seq:x}"), app, country,
-                    source: if app == "Web player" { "web" } else if ep.access != "public" { "private" } else { "feed" },
-                }).await;
+                repo::record_download(
+                    db,
+                    &repo::Download {
+                        episode_id: id,
+                        show_id: &show_id,
+                        day: &day,
+                        listener: &format!("sample{seq:x}"),
+                        app,
+                        country,
+                        source: if app == "Web player" {
+                            "web"
+                        } else if ep.access != "public" {
+                            "private"
+                        } else {
+                            "feed"
+                        },
+                    },
+                )
+                .await;
             }
         }
     }
-    settings.set_many(db, &[
-        (rules::SETTING_ENABLED, serde_json::json!(true)),
-        (rules::SETTING_NOTIFY_EMAIL, serde_json::json!("")),
-    ]).await?;
+    settings
+        .set_many(
+            db,
+            &[(rules::SETTING_ENABLED, serde_json::json!(true)), (rules::SETTING_NOTIFY_EMAIL, serde_json::json!(""))],
+        )
+        .await?;
     Ok(made.len())
 }

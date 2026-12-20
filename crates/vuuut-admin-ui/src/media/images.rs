@@ -58,10 +58,7 @@ pub(crate) async fn images_settings_page(
         Ok(a) => a,
         Err(r) => return r,
     };
-    let group = crate::SETTINGS_GROUPS
-        .iter()
-        .find(|g| g.slug == "images")
-        .expect("images settings group");
+    let group = crate::SETTINGS_GROUPS.iter().find(|g| g.slug == "images").expect("images settings group");
     let s = image_settings(&state);
     let switch = |name: &str, on: bool| {
         format!(
@@ -346,10 +343,7 @@ pub(crate) async fn optimize_library(State(state): State<AppState>, headers: Hea
     let backups = backups_root(&state);
 
     let outcome = tokio::task::spawn_blocking(move || {
-        let todo: Vec<_> = library_images(&root)
-            .into_iter()
-            .filter(|rel| !backups.join(rel).exists())
-            .collect();
+        let todo: Vec<_> = library_images(&root).into_iter().filter(|rel| !backups.join(rel).exists()).collect();
         let remaining = todo.len().saturating_sub(BATCH);
         let (mut changed, mut untouched, mut saved, mut failed) = (0usize, 0usize, 0i64, 0usize);
         for rel in todo.into_iter().take(BATCH) {
@@ -441,11 +435,10 @@ pub(crate) async fn versions_section(
     // headers on a blocking thread. Cached resizes are counted, not listed.
     let mut paths: Vec<std::path::PathBuf> = vec![current_path.to_path_buf()];
     paths.extend(versions.iter().filter(|v| v.kind != VersionKind::Cached).map(|v| v.path.clone()));
-    let dims: Vec<Option<(u32, u32)>> = tokio::task::spawn_blocking(move || {
-        paths.iter().map(|p| opt::dimensions(p)).collect()
-    })
-    .await
-    .unwrap_or_default();
+    let dims: Vec<Option<(u32, u32)>> =
+        tokio::task::spawn_blocking(move || paths.iter().map(|p| opt::dimensions(p)).collect())
+            .await
+            .unwrap_or_default();
     let dim = |i: usize| match dims.get(i).copied().flatten() {
         Some((w, h)) => format!("{w} × {h}"),
         None => "—".to_string(),
@@ -553,7 +546,8 @@ pub(crate) async fn versions_section(
 <div class="card rows rise" style="--i:4">{rows}</div>
 <p class="muted rise" style="--i:4;margin:10px 4px 0">{note}</p>"#,
         note = esc(&match others {
-            0 => "Only the one copy exists. Optimising it, or a theme asking for a smaller size, adds versions here.".to_string(),
+            0 => "Only the one copy exists. Optimising it, or a theme asking for a smaller size, adds versions here."
+                .to_string(),
             n => format!(
                 "Deleting this image deletes {} with it, so nothing is left behind — including the private original.",
                 if n == 1 { "this other version".to_string() } else { format!("all {n} other versions") }
@@ -575,7 +569,8 @@ pub(crate) async fn original_page(
     if let Err(r) = guard(&state, &headers, false).await {
         return r;
     }
-    let Some(at) = q.get("path").and_then(|p| vuuut_core::media::parse_location(p)).filter(|at| at.kind == Kind::Image) else {
+    let Some(at) = q.get("path").and_then(|p| vuuut_core::media::parse_location(p)).filter(|at| at.kind == Kind::Image)
+    else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
     let path = at.rest.split('/').fold(backups_root(&state), |p, seg| p.join(seg));
@@ -706,7 +701,11 @@ pub(crate) fn svg_card(state: &AppState) -> String {
         tint = if dirty == 0 { "green" } else { "amber" },
         ic = svg("lock"),
         progress = esc(&if dirty == 0 {
-            if total == 1 { "The 1 SVG in the library is clean.".to_string() } else { format!("All {} in the library are clean.", countable(total as i64, "SVG")) }
+            if total == 1 {
+                "The 1 SVG in the library is clean.".to_string()
+            } else {
+                format!("All {} in the library are clean.", countable(total as i64, "SVG"))
+            }
         } else {
             format!("{dirty} of {} uploaded earlier still need cleaning.", countable(total as i64, "SVG"))
         }),

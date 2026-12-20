@@ -1,6 +1,6 @@
 //! Webhooks: the callbacks a custom integration registers against site events.
-use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 use super::dberr;
 
@@ -38,13 +38,11 @@ pub async fn list_for_integration(pool: &Db, integration_id: &str) -> Result<Vec
 /// Every webhook listening for one event, across all integrations — what the
 /// dispatcher asks for when something happens.
 pub async fn list_for_event(pool: &Db, event: &str) -> Result<Vec<Webhook>> {
-    let rows = sqlx::query_as::<_, Webhook>(&format!(
-        "SELECT {COLS} FROM webhooks WHERE event = ?"
-    ))
-    .bind(event)
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
+    let rows = sqlx::query_as::<_, Webhook>(&format!("SELECT {COLS} FROM webhooks WHERE event = ?"))
+        .bind(event)
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     Ok(rows)
 }
 
@@ -86,11 +84,7 @@ pub async fn find(pool: &Db, id: &str) -> Result<Option<Webhook>> {
 }
 
 pub async fn delete(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM webhooks WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM webhooks WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 

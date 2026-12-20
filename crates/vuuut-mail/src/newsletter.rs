@@ -27,12 +27,12 @@
 //! Three `{{else if}}` chains in `styles.hbs` are written as nested
 //! `{{else}}{{#if}}`, which handlebars-rust parses and means the same thing.
 
-use vuuut_core::{VuuutError, Result};
-use vuuut_db::repos::newsletters::Newsletter;
 use handlebars::{handlebars_helper, Handlebars};
 use once_cell::sync::Lazy;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
+use vuuut_core::{Result, VuuutError};
+use vuuut_db::repos::newsletters::Newsletter;
 
 // ---------------------------------------------------------------------------
 // handlebars registry
@@ -113,11 +113,9 @@ static REGISTRY: Lazy<Handlebars<'static>> = Lazy::new(|| {
     ] {
         // These are compiled-in assets: a parse failure is a bug in this
         // crate, not something a running site can cause or recover from.
-        hb.register_partial(name, source)
-            .unwrap_or_else(|e| panic!("newsletter partial {name} does not compile: {e}"));
+        hb.register_partial(name, source).unwrap_or_else(|e| panic!("newsletter partial {name} does not compile: {e}"));
     }
-    hb.register_template_string("newsletter", TEMPLATE)
-        .expect("newsletter template does not compile");
+    hb.register_template_string("newsletter", TEMPLATE).expect("newsletter template does not compile");
     hb
 });
 
@@ -255,10 +253,7 @@ pub fn email_design(accent_color: &str, n: &Newsletter) -> EmailDesign {
         Some(v) if is_hex_color(v) => v.to_string(),
         // Falls back to whatever reads on the surface the title sits on,
         // which is the header background when there is one.
-        _ => text_color_for_background(
-            header_background_color.as_deref().unwrap_or(&background),
-        )
-        .to_string(),
+        _ => text_color_for_background(header_background_color.as_deref().unwrap_or(&background)).to_string(),
     };
 
     let section_title_color = match n.section_title_color.as_deref() {
@@ -281,9 +276,7 @@ pub fn email_design(accent_color: &str, n: &Newsletter) -> EmailDesign {
         button_text_color: text_color_for_background(&button_color).to_string(),
         has_outline_buttons: n.button_style == "outline",
         has_rounded_image_corners: n.image_corners == "rounded",
-        header_background_is_dark: is_dark(
-            header_background_color.as_deref().unwrap_or(&background),
-        ),
+        header_background_is_dark: is_dark(header_background_color.as_deref().unwrap_or(&background)),
         header_background_color,
         link_color,
         link_style: match n.link_style.as_str() {
@@ -421,9 +414,8 @@ impl NewsletterEmail<'_> {
         let has_feedback_buttons = n.feedback_enabled;
 
         // Ghost divides the row evenly between however many buttons are on.
-        let button_count = (if has_feedback_buttons { 2 } else { 0 })
-            + usize::from(show_comment_cta)
-            + usize::from(show_share_button);
+        let button_count =
+            (if has_feedback_buttons { 2 } else { 0 }) + usize::from(show_comment_cta) + usize::from(show_share_button);
         let cell_width = match button_count {
             0 => Value::Null,
             k => {
@@ -504,11 +496,7 @@ impl NewsletterEmail<'_> {
         // preheader instead of running on into the body text.
         data.insert(
             "preheaderSpacing".into(),
-            json!(format!(
-                "{}{} &nbsp;",
-                "&#8199;&#847; ".repeat(150),
-                "&shy; ".repeat(200)
-            )),
+            json!(format!("{}{} &nbsp;", "&#8199;&#847; ".repeat(150), "&shy; ".repeat(200))),
         );
         let transistor=regex::Regex::new(r#"(?s)(?:<figure class="kg-card kg-transistor-card">)?<iframe[^>]*data-kg-transistor-embed=""[^>]*></iframe><script>.*?</script><noscript>.*?</noscript>(?:</figure>)?"#).unwrap();
         let html=transistor.replace_all(&p.html,r#"<table class="kg-card kg-transistor-card" width="100%"><tr><td style="padding:24px;text-align:center"><a href="https://partner.transistor.fm/ghost/%%{uuid}%%" class="kg-transistor-title">Listen to your podcasts</a><p>Subscribe and listen to your personal podcast feed in your favorite app.</p></td></tr></table>"#);
@@ -546,10 +534,7 @@ impl NewsletterEmail<'_> {
         data.insert("latestPosts".into(), json!(latest_posts));
         data.insert("latestPostsHasImages".into(), json!(latest_posts_has_images));
         data.insert("showBadge".into(), json!(n.show_badge));
-        data.insert(
-            "headerImage".into(),
-            json!(n.header_image.as_ref().map(|i| self.asset(i))),
-        );
+        data.insert("headerImage".into(), json!(n.header_image.as_ref().map(|i| self.asset(i))));
         data.insert("headerImageWidth".into(), Value::Null);
         data.insert("showHeaderIcon".into(), json!(show_header_icon));
         data.insert("showHeaderTitle".into(), json!(n.show_header_title));
@@ -562,11 +547,7 @@ impl NewsletterEmail<'_> {
         data.insert("feedbackButtonCellWidth".into(), cell_width);
         data.insert(
             "paywall".into(),
-            if p.paywall {
-                json!({ "signupUrl": format!("{}#/portal/signup", p.url) })
-            } else {
-                Value::Null
-            },
+            if p.paywall { json!({ "signupUrl": format!("{}#/portal/signup", p.url) }) } else { Value::Null },
         );
         data.insert("year".into(), json!(current_year()));
 
@@ -579,19 +560,10 @@ impl NewsletterEmail<'_> {
         let title_serif = n.title_font_category == "serif";
         let body_sans = n.body_font_category == "sans_serif";
         let left = n.title_alignment == "left";
-        let has_excerpt = self
-            .post
-            .custom_excerpt
-            .as_deref()
-            .is_some_and(|e| !e.is_empty());
+        let has_excerpt = self.post.custom_excerpt.as_deref().is_some_and(|e| !e.is_empty());
 
         let join = |parts: &[(&str, bool)]| -> String {
-            parts
-                .iter()
-                .filter(|(_, on)| *on)
-                .map(|(c, _)| *c)
-                .collect::<Vec<_>>()
-                .join(" ")
+            parts.iter().filter(|(_, on)| *on).map(|(c, _)| *c).collect::<Vec<_>>().join(" ")
         };
 
         json!({
@@ -699,11 +671,7 @@ fn post_process(html: &str, background_is_dark: bool) -> String {
 /// one with CSS. Outlook ignores that CSS and shows both, so the wrong one is
 /// removed outright — which is why this cannot wait for the client.
 fn drop_mismatched_theme_images(html: &str, background_is_dark: bool) -> String {
-    let unwanted = if background_is_dark {
-        "is-light-background"
-    } else {
-        "is-dark-background"
-    };
+    let unwanted = if background_is_dark { "is-light-background" } else { "is-dark-background" };
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
     while let Some(start) = rest.find("<img") {
@@ -815,14 +783,7 @@ fn restore_uninlinable_rules(inlined: &str, original: &str) -> String {
 
 /// Pseudo selectors that cannot be resolved against a static document. A rule
 /// whose selector mentions one of these is kept in the stylesheet.
-const UNINLINABLE_PSEUDOS: [&str; 6] = [
-    ":hover",
-    ":focus",
-    ":active",
-    ":visited",
-    ":before",
-    ":after",
-];
+const UNINLINABLE_PSEUDOS: [&str; 6] = [":hover", ":focus", ":active", ":visited", ":before", ":after"];
 
 /// Collect those rules out of the document's `<style>` blocks.
 ///
@@ -840,11 +801,7 @@ fn uninlinable_rules(html: &str) -> String {
             };
             let end = open + close + 1;
             let is_at_rule = selector.starts_with('@') || selector.contains('}');
-            if !is_at_rule
-                && UNINLINABLE_PSEUDOS
-                    .iter()
-                    .any(|p| selector.contains(p))
-            {
+            if !is_at_rule && UNINLINABLE_PSEUDOS.iter().any(|p| selector.contains(p)) {
                 out.push_str(selector);
                 out.push_str(&rest[open..end]);
             }
@@ -961,10 +918,7 @@ pub fn personalize(html: &str, r: &Recipient) -> String {
         ("unsubscribe_url", r.unsubscribe_url.as_str()),
         ("manage_account_url", r.manage_account_url.as_str()),
         // Ghost hides the name row entirely when there is no name.
-        (
-            "name_class",
-            if name.is_empty() { "hidden" } else { "" },
-        ),
+        ("name_class", if name.is_empty() { "hidden" } else { "" }),
     ] {
         out = out.replace(&format!("%%{{{token}}}%%"), value);
     }
@@ -1029,12 +983,7 @@ pub fn batch_variables(r: &Recipient, named: bool) -> std::collections::BTreeMap
 }
 
 fn escape_html(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
+    value.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }
 
 /// Remove the `<p>` carrying the `%%{name_class}%%` marker, label and all.
@@ -1089,8 +1038,28 @@ const DROPPED_ELEMENTS: [&str; 4] = ["head", "style", "script", "title"];
 /// Tags that end a line. Anything not listed is treated as inline, so a
 /// `<strong>` inside a sentence does not break it.
 const BLOCK_ELEMENTS: [&str; 22] = [
-    "p", "div", "br", "tr", "table", "h1", "h2", "h3", "h4", "h5", "h6", "li", "ul", "ol",
-    "blockquote", "figure", "figcaption", "hr", "section", "header", "footer", "pre",
+    "p",
+    "div",
+    "br",
+    "tr",
+    "table",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "li",
+    "ul",
+    "ol",
+    "blockquote",
+    "figure",
+    "figcaption",
+    "hr",
+    "section",
+    "header",
+    "footer",
+    "pre",
 ];
 
 /// The plain-text alternative, derived from the rendered email.
@@ -1134,16 +1103,11 @@ pub fn plaintext(html: &str) -> String {
         let Some(close) = after.find('>') else { break };
         let tag = &after[1..close];
         let closing = tag.starts_with('/');
-        let name: String = tag
-            .trim_start_matches('/')
-            .chars()
-            .take_while(|c| c.is_ascii_alphanumeric())
-            .collect();
+        let name: String = tag.trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
         let name = name.to_ascii_lowercase();
         rest = &after[close + 1..];
 
-        if !closing && (DROPPED_ELEMENTS.contains(&name.as_str()) || tag.contains("class=\"preheader"))
-        {
+        if !closing && (DROPPED_ELEMENTS.contains(&name.as_str()) || tag.contains("class=\"preheader")) {
             // Skip to this element's own closing tag. None of these nest, so
             // the first match is the right one.
             let end_tag = format!("</{name}");
@@ -1164,10 +1128,8 @@ pub fn plaintext(html: &str) -> String {
                     let text = out[text_start..].trim().to_string();
                     // A bare fragment, a replacement token or a link whose
                     // text already *is* the URL adds nothing in brackets.
-                    let worth_showing = !href.is_empty()
-                        && !href.starts_with('#')
-                        && !href.starts_with("%%{")
-                        && href != text;
+                    let worth_showing =
+                        !href.is_empty() && !href.starts_with('#') && !href.starts_with("%%{") && href != text;
                     if worth_showing {
                         out.push_str(&format!(" [{href}]"));
                     }
@@ -1371,15 +1333,35 @@ mod tests {
     }
 
     #[test]
-    fn transistor_players_become_personalized_listening_links_in_email(){
-        let site=SiteContext{title:"Acme".into(),url:"https://acme.test".into(),icon_url:None,locale:"en".into(),direction:"ltr".into(),accent_color:"#123456".into()};
+    fn transistor_players_become_personalized_listening_links_in_email() {
+        let site = SiteContext {
+            title: "Acme".into(),
+            url: "https://acme.test".into(),
+            icon_url: None,
+            locale: "en".into(),
+            direction: "ltr".into(),
+            accent_color: "#123456".into(),
+        };
         let post=PostContext{title:"Podcasts".into(),html:r#"<iframe width="100%" data-kg-transistor-embed=""></iframe><script>player()</script><noscript><iframe src="https://partner.transistor.fm/ghost/embed/%7Buuid%7D"></iframe></noscript>"#.into(),..Default::default()};
-        let n=newsletter();
-        let html=NewsletterEmail{site:&site,newsletter:&n,post:&post,latest_posts:&[],comments_enabled:false}.render().unwrap();
-        let recipient=Recipient{uuid:"podcast-member".into(),email:"reader@example.test".into(),name:None,status:"paid".into(),created_at:String::new(),unsubscribe_url:String::new(),manage_account_url:String::new(),key:String::new()};
-        let html=personalize(&html,&recipient);
+        let n = newsletter();
+        let html =
+            NewsletterEmail { site: &site, newsletter: &n, post: &post, latest_posts: &[], comments_enabled: false }
+                .render()
+                .unwrap();
+        let recipient = Recipient {
+            uuid: "podcast-member".into(),
+            email: "reader@example.test".into(),
+            name: None,
+            status: "paid".into(),
+            created_at: String::new(),
+            unsubscribe_url: String::new(),
+            manage_account_url: String::new(),
+            key: String::new(),
+        };
+        let html = personalize(&html, &recipient);
         assert!(html.contains("https://partner.transistor.fm/ghost/podcast-member"));
-        assert!(!html.contains("<iframe"));assert!(!html.contains("player()"));
+        assert!(!html.contains("<iframe"));
+        assert!(!html.contains("player()"));
     }
 
     #[test]
@@ -1404,13 +1386,8 @@ mod tests {
         };
         let mut n = newsletter();
         n.show_subscription_details = true;
-        let email = NewsletterEmail {
-            site: &site,
-            newsletter: &n,
-            post: &post,
-            latest_posts: &[],
-            comments_enabled: true,
-        };
+        let email =
+            NewsletterEmail { site: &site, newsletter: &n, post: &post, latest_posts: &[], comments_enabled: true };
         let html = email.render().expect("renders");
 
         // the wrapper, the stylesheet and the body all made it in. The
@@ -1456,21 +1433,14 @@ mod tests {
             ..Default::default()
         };
         let n = newsletter();
-        let html = NewsletterEmail {
-            site: &site,
-            newsletter: &n,
-            post: &post,
-            latest_posts: &[],
-            comments_enabled: true,
-        }
-        .render()
-        .expect("renders");
+        let html =
+            NewsletterEmail { site: &site, newsletter: &n, post: &post, latest_posts: &[], comments_enabled: true }
+                .render()
+                .expect("renders");
 
         // the preheader is hidden by an attribute, not by a class — this is
         // the one that shows up as a wall of body text at the top of Gmail
-        let preheader = html
-            .find("class=\"preheader\"")
-            .expect("the preheader is still there");
+        let preheader = html.find("class=\"preheader\"").expect("the preheader is still there");
         let tag = &html[preheader..preheader + 300];
         assert!(tag.contains("display: none"), "preheader not inlined: {tag}");
 
@@ -1482,10 +1452,7 @@ mod tests {
         // what is left in <head> is only what cannot be an attribute
         let kept: String = style_blocks(&html).concat();
         assert!(kept.contains("@media"), "the responsive rules were dropped");
-        assert!(
-            !kept.contains("border-collapse"),
-            "an inlinable rule was left in the stylesheet"
-        );
+        assert!(!kept.contains("border-collapse"), "an inlinable rule was left in the stylesheet");
         // and that leftover is small enough for Gmail to keep
         assert!(kept.len() < 30_000, "kept stylesheet is {} bytes", kept.len());
     }
@@ -1539,7 +1506,8 @@ mod tests {
 
     #[test]
     fn the_wrong_theme_variant_of_an_image_is_removed() {
-        let html = r#"<p><img src="a.png" class="is-light-background"><img src="b.png" class="is-dark-background"></p>"#;
+        let html =
+            r#"<p><img src="a.png" class="is-light-background"><img src="b.png" class="is-dark-background"></p>"#;
         let light = drop_mismatched_theme_images(html, false);
         assert!(light.contains("a.png"));
         assert!(!light.contains("b.png"));
@@ -1571,15 +1539,10 @@ mod tests {
             ..Default::default()
         };
         let n = newsletter();
-        let html = NewsletterEmail {
-            site: &site,
-            newsletter: &n,
-            post: &post,
-            latest_posts: &[],
-            comments_enabled: true,
-        }
-        .render()
-        .expect("renders");
+        let html =
+            NewsletterEmail { site: &site, newsletter: &n, post: &post, latest_posts: &[], comments_enabled: true }
+                .render()
+                .expect("renders");
         let text = plaintext(&html);
 
         assert!(text.contains("Hello world"));
@@ -1602,10 +1565,7 @@ mod tests {
     #[test]
     fn target_blank_is_added_once_and_only_where_missing() {
         let out = force_target_blank(r#"<a href="x">a</a><a href="y" target="_self">b</a>"#);
-        assert_eq!(
-            out,
-            r#"<a href="x" target="_blank">a</a><a href="y" target="_self">b</a>"#
-        );
+        assert_eq!(out, r#"<a href="x" target="_blank">a</a><a href="y" target="_self">b</a>"#);
     }
 }
 

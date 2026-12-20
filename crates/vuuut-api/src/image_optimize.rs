@@ -13,11 +13,11 @@
 //! - The Media module's "Optimise existing images", which runs the same
 //!   function over files already in the library.
 
-use vuuut_core::images::{self as rules, ImageSettings};
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use std::io::Cursor;
+use vuuut_core::images::{self as rules, ImageSettings};
 
 /// What came out, and what was done to get it.
 #[derive(Debug, Clone)]
@@ -110,9 +110,7 @@ pub fn optimize(bytes: &[u8], extension: &str, settings: &ImageSettings) -> Opti
         // JPEG has no alpha; flattening here rather than letting the encoder
         // refuse an RGBA buffer from a PNG-in-disguise.
         let rgb = DynamicImage::ImageRgb8(image.to_rgb8());
-        JpegEncoder::new_with_quality(&mut out, settings.jpeg_quality)
-            .encode_image(&rgb)
-            .ok()?;
+        JpegEncoder::new_with_quality(&mut out, settings.jpeg_quality).encode_image(&rgb).ok()?;
     } else {
         // PNG is lossless whatever is done to it; the only lever is effort.
         // Best compression with adaptive filtering is slow per file but each
@@ -382,9 +380,7 @@ mod tests {
             image::Rgb([(x % 256) as u8, (y % 256) as u8, ((x + y) % 256) as u8])
         });
         let mut out = Vec::new();
-        JpegEncoder::new_with_quality(&mut out, quality)
-            .encode_image(&DynamicImage::ImageRgb8(img))
-            .unwrap();
+        JpegEncoder::new_with_quality(&mut out, quality).encode_image(&DynamicImage::ImageRgb8(img)).unwrap();
         out
     }
 
@@ -468,7 +464,13 @@ mod tests {
 
     #[test]
     fn a_transparent_png_graphic_keeps_its_transparency() {
-        let img = image::RgbaImage::from_fn(300, 200, |x, _| if x < 150 { image::Rgba([200, 30, 60, 255]) } else { image::Rgba([0, 0, 0, 0]) });
+        let img = image::RgbaImage::from_fn(300, 200, |x, _| {
+            if x < 150 {
+                image::Rgba([200, 30, 60, 255])
+            } else {
+                image::Rgba([0, 0, 0, 0])
+            }
+        });
         let mut png = Vec::new();
         DynamicImage::ImageRgba8(img).write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
         let out = optimize(&png, "png", &webp_on()).expect("converted");
@@ -480,7 +482,8 @@ mod tests {
 
     #[test]
     fn an_oversized_webp_upload_is_scaled_and_stays_webp() {
-        let big = optimize(&jpeg(3000, 2000, 95), "jpg", &ImageSettings { max_dimension: 8000, ..webp_on() }).expect("webp");
+        let big =
+            optimize(&jpeg(3000, 2000, 95), "jpg", &ImageSettings { max_dimension: 8000, ..webp_on() }).expect("webp");
         assert!(is_webp(&big.bytes));
         let out = optimize(&big.bytes, "webp", &on()).expect("resized");
         assert_eq!(out.extension, "webp");

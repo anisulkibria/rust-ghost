@@ -4,9 +4,9 @@
 //! from the settings screen. Both go to an incoming webhook URL the site owner
 //! pastes in, so there is no OAuth app and no token to store — the URL *is*
 //! the credential, which is why it is treated as a secret here.
-use vuuut_core::{VuuutError, Result};
-use vuuut_db::SettingsCache;
 use serde_json::json;
+use vuuut_core::{Result, VuuutError};
+use vuuut_db::SettingsCache;
 
 /// Where notifications go, as configured in the Slack app screen.
 #[derive(Debug, Clone)]

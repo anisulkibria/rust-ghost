@@ -120,8 +120,19 @@ async fn seed_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -
             industry: p.location.into(),
             location: p.location.into(),
             tools: rules::list(p.materials, 30, 40),
-            metrics: p.metrics.iter().map(|(v, l)| rules::Metric { value: v.to_string(), label: l.to_string() }).collect(),
-            credits: vec![rules::Credit { name: "Clara Vale".into(), role: "Lead designer".into(), url: String::new() }, rules::Credit { name: "Jonah Reyes Photography".into(), role: "Photography".into(), url: String::new() }],
+            metrics: p
+                .metrics
+                .iter()
+                .map(|(v, l)| rules::Metric { value: v.to_string(), label: l.to_string() })
+                .collect(),
+            credits: vec![
+                rules::Credit { name: "Clara Vale".into(), role: "Lead designer".into(), url: String::new() },
+                rules::Credit {
+                    name: "Jonah Reyes Photography".into(),
+                    role: "Photography".into(),
+                    url: String::new(),
+                },
+            ],
             category_ids: p.cats.iter().filter_map(|c| cats.get(*c).cloned()).collect(),
             service_ids: p.services.iter().filter_map(|c| services.get(*c).cloned()).collect(),
             accent: p.accent.into(),
@@ -132,7 +143,11 @@ async fn seed_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -
             ..Default::default()
         };
         let id = repo::save_project(db, None, &input).await?;
-        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?").bind(((ROOMS.len() - i) * 211 + 60) as i64).bind(&id).execute(db).await;
+        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?")
+            .bind(((ROOMS.len() - i) * 211 + 60) as i64)
+            .bind(&id)
+            .execute(db)
+            .await;
         ids.push(id);
     }
     for (i, (q, a, r, proj, photo)) in [
@@ -162,7 +177,18 @@ async fn seed_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -
         ("award", "Best Residential Interior", "Texas Design Awards", "2024"),
         ("press", "Studio of the year shortlist", "Elle Decor", "2024"),
     ] {
-        repo::save_entry(db, None, &rules::EntryInput { kind: kind.into(), title: title.into(), organisation: org.into(), start: from.into(), ..Default::default() }).await?;
+        repo::save_entry(
+            db,
+            None,
+            &rules::EntryInput {
+                kind: kind.into(),
+                title: title.into(),
+                organisation: org.into(),
+                start: from.into(),
+                ..Default::default()
+            },
+        )
+        .await?;
     }
     for (n, e, budget, msg, status) in [
         ("Priya Shah", "priya.shah@example.com", "$50k – $100k", "We've just bought a 1950s ranch in Allandale and want to open up the kitchen and living room. Could we talk in January?", "new"),
@@ -208,13 +234,49 @@ async fn seed_brief_form(db: &vuuut_db::Db) -> vuuut_core::Result<()> {
         options: options.iter().map(|o| o.to_string()).collect(),
     };
     let fields = vec![
-        f(FieldKind::Radio, "What kind of project is it?", true, &["One room", "Several rooms", "Whole home", "Renovation or extension", "Hospitality or commercial"], ""),
-        f(FieldKind::Checkboxes, "Which rooms?", false, &["Living room", "Kitchen", "Bedroom", "Bathroom", "Dining", "Home office", "Outdoor"], ""),
-        f(FieldKind::Radio, "Your style", false, &["Warm minimal", "Modern organic", "Classic & collected", "Bold & eclectic", "Not sure yet"], "Take the style quiz and we'll fill this in for you."),
-        f(FieldKind::Radio, "Budget for the whole project", true, &["Under $15k", "$15k – $50k", "$50k – $100k", "$100k – $250k", "$250k+"], "Furniture, materials and building work together. It helps us suggest the right service."),
-        f(FieldKind::Radio, "When would you like to start?", true, &["As soon as possible", "In 1–3 months", "In 3–6 months", "Just exploring"], ""),
+        f(
+            FieldKind::Radio,
+            "What kind of project is it?",
+            true,
+            &["One room", "Several rooms", "Whole home", "Renovation or extension", "Hospitality or commercial"],
+            "",
+        ),
+        f(
+            FieldKind::Checkboxes,
+            "Which rooms?",
+            false,
+            &["Living room", "Kitchen", "Bedroom", "Bathroom", "Dining", "Home office", "Outdoor"],
+            "",
+        ),
+        f(
+            FieldKind::Radio,
+            "Your style",
+            false,
+            &["Warm minimal", "Modern organic", "Classic & collected", "Bold & eclectic", "Not sure yet"],
+            "Take the style quiz and we'll fill this in for you.",
+        ),
+        f(
+            FieldKind::Radio,
+            "Budget for the whole project",
+            true,
+            &["Under $15k", "$15k – $50k", "$50k – $100k", "$100k – $250k", "$250k+"],
+            "Furniture, materials and building work together. It helps us suggest the right service.",
+        ),
+        f(
+            FieldKind::Radio,
+            "When would you like to start?",
+            true,
+            &["As soon as possible", "In 1–3 months", "In 3–6 months", "Just exploring"],
+            "",
+        ),
         f(FieldKind::Text, "Where is the home?", true, &[], "Neighbourhood or city."),
-        f(FieldKind::Textarea, "Tell us about the space and how you live in it", false, &[], "Who lives there, what isn't working, what you love."),
+        f(
+            FieldKind::Textarea,
+            "Tell us about the space and how you live in it",
+            false,
+            &[],
+            "Who lives there, what isn't working, what you love.",
+        ),
         f(FieldKind::Text, "Your name", true, &[], ""),
         f(FieldKind::Email, "Email", true, &[], ""),
         f(FieldKind::Phone, "Phone", false, &[], ""),
@@ -240,27 +302,31 @@ async fn seed_popup(db: &vuuut_db::Db) -> vuuut_core::Result<()> {
     if pop::list(db).await?.iter().any(|p| p.name == NAME) {
         return Ok(());
     }
-    pop::insert(db, &pop::PopupInput {
-        name: NAME.into(),
-        status: "live".into(),
-        kind: "modal".into(),
-        heading: "Before you go — the 7 decisions that make a room".into(),
-        body: "Our free guide to light, scale, texture and the order to buy things in. One email, no spam.".into(),
-        button_label: "Send me the guide".into(),
-        button_url: String::new(),
-        success_message: "It's on its way to your inbox.".into(),
-        capture_email: 1,
-        capture_name: 1,
-        trigger_kind: "exit".into(),
-        trigger_value: 0,
-        frequency: "days".into(),
-        frequency_days: 14,
-        audience: "logged_out".into(),
-        surface: "any".into(),
-        targeting: "everywhere".into(),
-        paths: String::new(),
-        starts_at: None,
-        ends_at: None,
-    }).await?;
+    pop::insert(
+        db,
+        &pop::PopupInput {
+            name: NAME.into(),
+            status: "live".into(),
+            kind: "modal".into(),
+            heading: "Before you go — the 7 decisions that make a room".into(),
+            body: "Our free guide to light, scale, texture and the order to buy things in. One email, no spam.".into(),
+            button_label: "Send me the guide".into(),
+            button_url: String::new(),
+            success_message: "It's on its way to your inbox.".into(),
+            capture_email: 1,
+            capture_name: 1,
+            trigger_kind: "exit".into(),
+            trigger_value: 0,
+            frequency: "days".into(),
+            frequency_days: 14,
+            audience: "logged_out".into(),
+            surface: "any".into(),
+            targeting: "everywhere".into(),
+            paths: String::new(),
+            starts_at: None,
+            ends_at: None,
+        },
+    )
+    .await?;
     Ok(())
 }

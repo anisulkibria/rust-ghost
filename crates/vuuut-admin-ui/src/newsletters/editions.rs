@@ -41,10 +41,7 @@ const PER_PAGE: i64 = 25;
 /// reach the end of the table, reads as page 1.
 fn page_of(q: &HashMap<String, String>, total: i64) -> i64 {
     let last = ((total.max(1) + PER_PAGE - 1) / PER_PAGE).max(1);
-    q.get("page")
-        .and_then(|raw| raw.trim().parse::<i64>().ok())
-        .filter(|n| *n >= 1 && *n <= last)
-        .unwrap_or(1)
+    q.get("page").and_then(|raw| raw.trim().parse::<i64>().ok()).filter(|n| *n >= 1 && *n <= last).unwrap_or(1)
 }
 
 pub async fn editions_page(
@@ -214,10 +211,9 @@ pub(crate) fn edition_row(e: &repo::Edition, actions: bool) -> String {
     // without a link rather than hidden: the record of a send outlives the
     // post, and losing it from the screen would hide a failure.
     match (valid_id, vuuut_core::ids::is_objectid(&e.post_id), e.post_title.is_some()) {
-        (_, true, true) => format!(
-            r#"<a class="row" href="/vuuut/posts/{post}/">{title}</a>"#,
-            post = esc(&e.post_id),
-        ),
+        (_, true, true) => {
+            format!(r#"<a class="row" href="/vuuut/posts/{post}/">{title}</a>"#, post = esc(&e.post_id),)
+        }
         _ => format!(r#"<div class="row">{title}</div>"#),
     }
 }
@@ -236,11 +232,7 @@ pub struct RetryForm {
     id: String,
 }
 
-pub async fn edition_retry(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Form(form): Form<RetryForm>,
-) -> Response {
+pub async fn edition_retry(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<RetryForm>) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -261,11 +253,7 @@ pub async fn edition_retry(
         return flash_to(
             EDITIONS_PATH,
             "error",
-            &format!(
-                "“{}” is {}, not failed — there is nothing to send again.",
-                edition.title(),
-                label.to_lowercase(),
-            ),
+            &format!("“{}” is {}, not failed — there is nothing to send again.", edition.title(), label.to_lowercase(),),
         );
     }
 
@@ -273,11 +261,7 @@ pub async fn edition_retry(
         Ok(sent) => flash_to(
             EDITIONS_PATH,
             "ok",
-            &format!(
-                "“{}” sent again to {}.",
-                edition.title(),
-                countable(sent as i64, "subscriber"),
-            ),
+            &format!("“{}” sent again to {}.", edition.title(), countable(sent as i64, "subscriber"),),
         ),
         // The message comes from the send path and names the real obstacle —
         // a missing transport, an exhausted allowance, nothing left to retry.
@@ -316,10 +300,7 @@ mod tests {
     fn only_a_failed_edition_offers_to_send_again() {
         assert!(edition_row(&edition("failed"), true).contains("Send again"));
         for status in ["submitted", "sent", "pending"] {
-            assert!(
-                !edition_row(&edition(status), true).contains("Send again"),
-                "{status} was offered a retry"
-            );
+            assert!(!edition_row(&edition(status), true).contains("Send again"), "{status} was offered a retry");
         }
     }
 

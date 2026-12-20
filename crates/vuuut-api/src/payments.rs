@@ -1,15 +1,19 @@
 //! Hosted checkout for one-time digital Ecommerce orders.
-use crate::{AppState, ecom};
+use crate::{ecom, AppState};
 use axum::{
-    Form, Router, body::Bytes, extract::State, http::{HeaderMap, StatusCode}, routing::post,
+    body::Bytes,
+    extract::State,
+    http::{HeaderMap, StatusCode},
+    routing::post,
+    Form, Router,
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use hmac::{Hmac, Mac};
 use reqwest::{Client, Url};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use sha2::Sha256;
 use std::{collections::HashMap, sync::LazyLock, time::Duration};
-use vuuut_core::{VuuutError, Result, ecom::PaymentMethod, ids};
+use vuuut_core::{ecom::PaymentMethod, ids, Result, VuuutError};
 use vuuut_db::repos::{ecom::Order, payments as repo};
 
 pub const POLAR_KEY: &str = "payments_polar_api_key";
@@ -20,11 +24,13 @@ pub const GUMROAD_KEY: &str = "payments_gumroad_api_key";
 pub const GUMROAD_ENABLED: &str = "payments_gumroad_enabled";
 const ORDER_FIELD: &str = "Vuuut order";
 
-static CLIENT: LazyLock<Client> = LazyLock::new(|| Client::builder()
-    .timeout(Duration::from_secs(12))
-    .redirect(reqwest::redirect::Policy::none())
-    .build()
-    .expect("payment HTTP client"));
+static CLIENT: LazyLock<Client> = LazyLock::new(|| {
+    Client::builder()
+        .timeout(Duration::from_secs(12))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("payment HTTP client")
+});
 
 fn failed(message: &str) -> VuuutError {
     VuuutError::BadRequest(message.into())
@@ -52,21 +58,27 @@ pub fn enabled(state: &AppState, method: PaymentMethod) -> bool {
 }
 
 pub fn polar_id(id: &str) -> bool {
-    id.len() == 36 && id.bytes().enumerate().all(|(index, byte)| {
-        if matches!(index, 8 | 13 | 18 | 23) { byte == b'-' } else { byte.is_ascii_hexdigit() }
-    })
+    id.len() == 36
+        && id.bytes().enumerate().all(|(index, byte)| {
+            if matches!(index, 8 | 13 | 18 | 23) {
+                byte == b'-'
+            } else {
+                byte.is_ascii_hexdigit()
+            }
+        })
 }
 
 pub fn gumroad_id(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 128
-        && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_-=+".contains(&byte))
+    !id.is_empty() && id.len() <= 128 && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_-=+".contains(&byte))
 }
 
 fn provider_url(value: &str, domain: &str) -> Option<Url> {
     let url = Url::parse(value).ok()?;
     let host = url.host_str()?;
     if url.scheme() == "https"
-        && url.username().is_empty() && url.password().is_none() && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
         && (host == domain || host.strip_suffix(domain).is_some_and(|prefix| prefix.ends_with('.')))
     {
         Some(url)
@@ -76,10 +88,14 @@ fn provider_url(value: &str, domain: &str) -> Option<Url> {
 }
 
 async fn request(builder: reqwest::RequestBuilder) -> Result<Value> {
-    builder.send().await.ok()
+    builder
+        .send()
+        .await
+        .ok()
         .and_then(|resp| resp.error_for_status().ok())
         .ok_or_else(|| failed("The payment provider did not accept the request. Check the provider settings."))?
-        .json().await
+        .json()
+        .await
         .map_err(|_| failed("The payment provider sent an invalid response."))
 }
 
@@ -95,14 +111,16 @@ fn currency_matches(value: &Value, key: &str, order: &Order) -> bool {
 
 fn polar_checkout_response(value: &Value, product: &str, order: &Order) -> Option<(String, String)> {
     let checkout_id = value["id"].as_str().filter(|id| polar_id(id))?;
-    let mut prices = value.pointer("/product/prices")?.as_array()?.iter()
-        .filter(|price| price["is_archived"] != true);
+    let mut prices = value.pointer("/product/prices")?.as_array()?.iter().filter(|price| price["is_archived"] != true);
     let price = prices.next()?;
-    if prices.next().is_some() || price["amount_type"] != "fixed"
+    if prices.next().is_some()
+        || price["amount_type"] != "fixed"
         || price["price_amount"].as_i64() != Some(order.total_cents)
         || !currency_matches(price, "price_currency", order)
-        || value["product_id"] != product || value["amount"].as_i64() != Some(order.total_cents)
-        || value["discount_amount"].as_i64() != Some(0) || !currency_matches(value, "currency", order)
+        || value["product_id"] != product
+        || value["amount"].as_i64() != Some(order.total_cents)
+        || value["discount_amount"].as_i64() != Some(0)
+        || !currency_matches(value, "currency", order)
         || value.pointer("/product/is_recurring") != Some(&Value::Bool(false))
         || value["is_payment_required"] != true
     {
@@ -116,28 +134,31 @@ async fn create_polar(state: &AppState, order: &Order, product: &str) -> Result<
     let key = credential(state, POLAR_KEY).ok_or_else(|| failed("Configure Polar in Payments."))?;
     let host = if state.settings.get_bool(POLAR_SANDBOX) { "sandbox-api.polar.sh" } else { "api.polar.sh" };
     let return_url = ecom::order_url(state, order);
-    let value = request(CLIENT.post(format!("https://{host}/v1/checkouts/"))
-        .bearer_auth(key)
-        .json(&json!({
-            "products": [product],
-            "metadata": {"vuuut_order": order.id},
-            "customer_email": order.email,
-            "allow_discount_codes": false,
-            "allow_trial": false,
-            "success_url": return_url,
-            "return_url": return_url,
-        }))).await?;
+    let value = request(CLIENT.post(format!("https://{host}/v1/checkouts/")).bearer_auth(key).json(&json!({
+        "products": [product],
+        "metadata": {"vuuut_order": order.id},
+        "customer_email": order.email,
+        "allow_discount_codes": false,
+        "allow_trial": false,
+        "success_url": return_url,
+        "return_url": return_url,
+    })))
+    .await?;
     polar_checkout_response(&value, product, order)
         .ok_or_else(|| failed("The Polar product must be a one-time product with the same price and currency."))
 }
 
 fn gumroad_checkout_response(value: &Value, product: &str, order: &Order) -> Option<String> {
     let item = &value["product"];
-    if value["success"] != true || item["id"] != product || item["published"] != true
+    if value["success"] != true
+        || item["id"] != product
+        || item["published"] != true
         || item["price"].as_i64() != Some(order.total_cents)
         || !currency_matches(item, "currency", order)
-        || item["is_recurring_billing"] == true || item["is_tiered_membership"] == true
-        || item["is_physical"] == true || item["require_shipping"] == true
+        || item["is_recurring_billing"] == true
+        || item["is_tiered_membership"] == true
+        || item["is_physical"] == true
+        || item["require_shipping"] == true
         || item["customizable_price"] == true
         || item["variants"].as_array().is_some_and(|variants| !variants.is_empty())
     {
@@ -146,7 +167,8 @@ fn gumroad_checkout_response(value: &Value, product: &str, order: &Order) -> Opt
     let mut url = provider_url(item["short_url"].as_str()?, "gumroad.com")?;
     url.set_query(None);
     url.set_fragment(None);
-    url.query_pairs_mut().append_pair("wanted", "true")
+    url.query_pairs_mut()
+        .append_pair("wanted", "true")
         .append_pair("quantity", "1")
         .append_pair("email", &order.email)
         .append_pair("vuuut_order", &order.id)
@@ -166,8 +188,8 @@ pub async fn hosted_checkout(state: &AppState, order: &Order) -> Result<String> 
     if order.financial_status != "pending" || order.is_cancelled() {
         return Err(failed("This order no longer accepts payments."));
     }
-    let payment = repo::hosted(&state.db, &order.id).await?
-        .ok_or_else(|| failed("This order has no hosted payment."))?;
+    let payment =
+        repo::hosted(&state.db, &order.id).await?.ok_or_else(|| failed("This order has no hosted payment."))?;
     let method = PaymentMethod::from_key(&payment.provider)
         .filter(|method| enabled(state, *method))
         .ok_or_else(|| failed("This payment method is unavailable."))?;
@@ -180,7 +202,9 @@ pub async fn hosted_checkout(state: &AppState, order: &Order) -> Result<String> 
         _ => return Err(failed("This payment method has no hosted checkout.")),
     };
     repo::register_checkout(&state.db, &order.id, &id, &url).await?;
-    repo::hosted(&state.db, &order.id).await?.map(|payment| payment.checkout_url)
+    repo::hosted(&state.db, &order.id)
+        .await?
+        .map(|payment| payment.checkout_url)
         .filter(|url| !url.is_empty())
         .ok_or_else(|| failed("Could not save the hosted checkout."))
 }
@@ -197,7 +221,9 @@ fn valid_polar_signature(headers: &HeaderMap, body: &[u8], secret: &str, now: i6
     let header = |name| headers.get(name).and_then(|value| value.to_str().ok());
     let (Some(id), Some(timestamp), Some(signatures)) =
         (header("webhook-id"), header("webhook-timestamp"), header("webhook-signature"))
-    else { return false };
+    else {
+        return false;
+    };
     if id.is_empty() || !timestamp.parse::<i64>().is_ok_and(|time| now.abs_diff(time) <= 300) {
         return false;
     }
@@ -208,21 +234,27 @@ fn valid_polar_signature(headers: &HeaderMap, body: &[u8], secret: &str, now: i6
         mac.update(timestamp.as_bytes());
         mac.update(b".");
         mac.update(body);
-        signatures.split_ascii_whitespace()
+        signatures
+            .split_ascii_whitespace()
             .filter_map(|sig| sig.strip_prefix("v1,").and_then(|sig| STANDARD.decode(sig).ok()))
             .any(|sig| mac.clone().verify_slice(&sig).is_ok())
     };
     // Older Polar endpoints and CLI listeners sign with the raw secret.
-    verify(secret.as_bytes()) || secret.strip_prefix("polar_whs_")
-        .or_else(|| secret.strip_prefix("whsec_"))
-        .and_then(|secret| STANDARD.decode(secret).ok())
-        .is_some_and(|key| key.len() == 32 && verify(&key))
+    verify(secret.as_bytes())
+        || secret
+            .strip_prefix("polar_whs_")
+            .or_else(|| secret.strip_prefix("whsec_"))
+            .and_then(|secret| STANDARD.decode(secret).ok())
+            .is_some_and(|key| key.len() == 32 && verify(&key))
 }
 
 fn polar_receipt_matches(sale: &Value, order: &Order, payment: &repo::HostedPayment) -> bool {
     !payment.checkout_id.is_empty()
-        && sale["checkout_id"] == payment.checkout_id && sale["product_id"] == payment.product_id
-        && sale["status"] == "paid" && sale["paid"] == true && sale["billing_reason"] == "purchase"
+        && sale["checkout_id"] == payment.checkout_id
+        && sale["product_id"] == payment.product_id
+        && sale["status"] == "paid"
+        && sale["paid"] == true
+        && sale["billing_reason"] == "purchase"
         && sale["subscription_id"].is_null()
         && sale["net_amount"].as_i64() == Some(order.total_cents)
         && currency_matches(sale, "currency", order)
@@ -241,7 +273,9 @@ async fn polar_webhook(State(state): State<AppState>, headers: HeaderMap, body: 
     let (Some(id), Some(receipt)) = (
         sale.pointer("/metadata/vuuut_order").and_then(Value::as_str).filter(|id| ids::is_objectid(id)),
         sale["id"].as_str().filter(|id| polar_id(id)),
-    ) else { return StatusCode::NO_CONTENT };
+    ) else {
+        return StatusCode::NO_CONTENT;
+    };
     let Some(order) = vuuut_db::repos::ecom::find_order(&state.db, id).await else { return StatusCode::NO_CONTENT };
     let payment = match repo::hosted(&state.db, id).await {
         Ok(Some(payment)) if payment.provider == "polar" => payment,
@@ -255,20 +289,28 @@ async fn polar_webhook(State(state): State<AppState>, headers: HeaderMap, body: 
 }
 
 fn gumroad_order(sale: &Value) -> Option<&str> {
-    sale.pointer("/custom_fields/Vuuut order").and_then(Value::as_str)
+    sale.pointer("/custom_fields/Vuuut order")
+        .and_then(Value::as_str)
         .or_else(|| sale.pointer("/url_params/vuuut_order").and_then(Value::as_str))
         .filter(|id| ids::is_objectid(id))
 }
 
 fn gumroad_receipt_matches(sale: &Value, receipt: &str, order: &Order, payment: &repo::HostedPayment) -> bool {
     !payment.checkout_url.is_empty()
-        && sale["id"] == receipt && gumroad_order(sale) == Some(order.id.as_str())
+        && sale["id"] == receipt
+        && gumroad_order(sale) == Some(order.id.as_str())
         && sale["product_id"] == payment.product_id
         && sale["email"].as_str().is_some_and(|email| email.eq_ignore_ascii_case(&order.email))
-        && sale["paid"] == true && sale["refunded"] == false && sale["chargedback"] == false
-        && sale["partially_refunded"] != true && sale["is_recurring_billing"] == false
-        && sale["is_product_physical"] == false && sale["is_gift_sender_purchase"] != true
-        && sale["is_gift_receiver_purchase"] != true && sale["test"] != true && sale["is_test_purchase"] != true
+        && sale["paid"] == true
+        && sale["refunded"] == false
+        && sale["chargedback"] == false
+        && sale["partially_refunded"] != true
+        && sale["is_recurring_billing"] == false
+        && sale["is_product_physical"] == false
+        && sale["is_gift_sender_purchase"] != true
+        && sale["is_gift_receiver_purchase"] != true
+        && sale["test"] != true
+        && sale["is_test_purchase"] != true
         && sale["quantity"].as_i64().unwrap_or(1) == 1
         && sale["price"].as_i64() == Some(order.total_cents)
         && currency_matches(sale, "currency", order)
@@ -279,10 +321,14 @@ async fn gumroad_webhook(State(state): State<AppState>, Form(form): Form<HashMap
     // Ping is unsigned. Use its sale ID only to retrieve the seller's authenticated
     // sale. Require a local order reference before spending an API request.
     let (Some(id), Some(receipt)) = (
-        form.get(ORDER_FIELD).or_else(|| form.get("custom_fields[Vuuut order]"))
-            .or_else(|| form.get("url_params[vuuut_order]")).filter(|id| ids::is_objectid(id)),
+        form.get(ORDER_FIELD)
+            .or_else(|| form.get("custom_fields[Vuuut order]"))
+            .or_else(|| form.get("url_params[vuuut_order]"))
+            .filter(|id| ids::is_objectid(id)),
         form.get("sale_id").filter(|id| gumroad_id(id)),
-    ) else { return StatusCode::NO_CONTENT };
+    ) else {
+        return StatusCode::NO_CONTENT;
+    };
     let Some(order) = vuuut_db::repos::ecom::find_order(&state.db, id).await else { return StatusCode::NO_CONTENT };
     if order.financial_status != "pending" || order.is_cancelled() {
         return StatusCode::NO_CONTENT;
@@ -303,13 +349,20 @@ async fn gumroad_webhook(State(state): State<AppState>, Form(form): Form<HashMap
     // The single-sale endpoint can include test or unfinished sales and its
     // "paid" flag only describes the price. The filtered sales collection
     // includes successful purchases, so require the same sale there as well.
-    let Ok(confirmed) = request(CLIENT.get("https://api.gumroad.com/v2/sales")
-        .bearer_auth(key)
-        .query(&[("order_id", sale_order.to_string()), ("product_id", payment.product_id.clone())])).await
-    else { return StatusCode::SERVICE_UNAVAILABLE };
-    let verified = confirmed["success"] == true && confirmed["sales"].as_array().is_some_and(|sales| {
-        sales.iter().any(|sale| gumroad_receipt_matches(sale, receipt, &order, &payment))
-    });
+    let Ok(confirmed) = request(
+        CLIENT
+            .get("https://api.gumroad.com/v2/sales")
+            .bearer_auth(key)
+            .query(&[("order_id", sale_order.to_string()), ("product_id", payment.product_id.clone())]),
+    )
+    .await
+    else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    let verified = confirmed["success"] == true
+        && confirmed["sales"]
+            .as_array()
+            .is_some_and(|sales| sales.iter().any(|sale| gumroad_receipt_matches(sale, receipt, &order, &payment)));
     if !verified {
         return StatusCode::NO_CONTENT;
     }

@@ -24,9 +24,9 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 pub fn admin_router() -> Router<AppState> {
     Router::new()
@@ -222,24 +222,21 @@ pub async fn record_login(state: &AppState, member_id: &str) -> Result<()> {
     Ok(())
 }
 
-pub async fn record_status_change(
-    state: &AppState,
-    member_id: &str,
-    from: Option<&str>,
-    to: &str,
-) -> Result<()> {
+pub async fn record_status_change(state: &AppState, member_id: &str, from: Option<&str>, to: &str) -> Result<()> {
     if from == Some(to) {
         return Ok(());
     }
-    sqlx::query("INSERT INTO members_status_events (id, member_id, from_status, to_status, created_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(ids::new_id())
-        .bind(member_id)
-        .bind(from)
-        .bind(to)
-        .bind(dates::now_db())
-        .execute(&state.db)
-        .await
-        .map_err(|e| VuuutError::Db(e.to_string()))?;
+    sqlx::query(
+        "INSERT INTO members_status_events (id, member_id, from_status, to_status, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(ids::new_id())
+    .bind(member_id)
+    .bind(from)
+    .bind(to)
+    .bind(dates::now_db())
+    .execute(&state.db)
+    .await
+    .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -380,35 +377,42 @@ pub async fn record_payment(
 
 /// Provider-backed facts use the provider object's stable ID. The unique
 /// insert and Click outbox trigger commit together, including webhook replay.
-pub async fn record_payment_once(state: &AppState, member_id: &str, amount: i64, currency: Option<&str>, source: &str, provider_id: &str) -> Result<()> {
-    use sha2::{Digest,Sha256};
-    if provider_id.is_empty() || amount==0 {return Err(VuuutError::BadRequest("Payment requires a stable provider ID and nonzero amount".into()));}
-    let id=hex::encode(Sha256::digest(format!("{source}:{provider_id}").as_bytes()))[..24].to_owned();
+pub async fn record_payment_once(
+    state: &AppState,
+    member_id: &str,
+    amount: i64,
+    currency: Option<&str>,
+    source: &str,
+    provider_id: &str,
+) -> Result<()> {
+    use sha2::{Digest, Sha256};
+    if provider_id.is_empty() || amount == 0 {
+        return Err(VuuutError::BadRequest("Payment requires a stable provider ID and nonzero amount".into()));
+    }
+    let id = hex::encode(Sha256::digest(format!("{source}:{provider_id}").as_bytes()))[..24].to_owned();
     sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO members_payment_events (id,member_id,amount,currency,source,created_at) VALUES(?,?,?,?,?,?)"))
         .bind(id).bind(member_id).bind(amount).bind(currency).bind(source).bind(dates::now_db()).execute(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     // Tools → Affiliates: recurring commission for a referred member.
     if amount > 0 {
-        crate::affiliates::on_member_payment(state, member_id, amount, currency, &format!("{source}:{provider_id}")).await;
+        crate::affiliates::on_member_payment(state, member_id, amount, currency, &format!("{source}:{provider_id}"))
+            .await;
     }
     Ok(())
 }
 
 /// A tier being granted or taken away. `action` is `added` or `removed`.
-pub async fn record_product_change(
-    state: &AppState,
-    member_id: &str,
-    product_id: &str,
-    action: &str,
-) -> Result<()> {
-    sqlx::query("INSERT INTO members_product_events (id, member_id, product_id, action, created_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(ids::new_id())
-        .bind(member_id)
-        .bind(product_id)
-        .bind(action)
-        .bind(dates::now_db())
-        .execute(&state.db)
-        .await
-        .map_err(|e| VuuutError::Db(e.to_string()))?;
+pub async fn record_product_change(state: &AppState, member_id: &str, product_id: &str, action: &str) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO members_product_events (id, member_id, product_id, action, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(ids::new_id())
+    .bind(member_id)
+    .bind(product_id)
+    .bind(action)
+    .bind(dates::now_db())
+    .execute(&state.db)
+    .await
+    .map_err(|e| VuuutError::Db(e.to_string()))?;
     Ok(())
 }
 
@@ -438,11 +442,23 @@ pub async fn record_cancellation(
 // row into a flat tuple, so these cannot be composed out of smaller ones —
 // which is also why they are this wide.
 type WhoRow = (String, String, Option<String>, Option<String>, Option<String>);
-type SubscriptionRow = (String, String, Option<String>, Option<String>, Option<String>, String, Option<String>, Option<i64>);
+type SubscriptionRow =
+    (String, String, Option<String>, Option<String>, Option<String>, String, Option<String>, Option<i64>);
 type PostRow = (String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
-type FeedbackRow = (String, String, Option<String>, Option<String>, Option<String>, i64, Option<String>, Option<String>);
-type RecipientRow =
-    (String, String, Option<String>, Option<String>, Option<String>, String, Option<String>, Option<String>, Option<String>, Option<String>);
+type FeedbackRow =
+    (String, String, Option<String>, Option<String>, Option<String>, i64, Option<String>, Option<String>);
+type RecipientRow = (
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
 
 /// One query per event kind, merged and sorted, because that is what the
 /// shapes allow: these rows have nothing in common but a member and a time,
@@ -479,9 +495,8 @@ async fn events_for(state: &AppState, member: Option<&str>, limit: i64) -> Vec<V
     // Each of these is "the event table joined to its member, optionally
     // narrowed to one member". The `? IS NULL OR` pair is how one query
     // serves both the whole-site feed and a single member's.
-    let scoped = |table: &str| {
-        format!("{table} e JOIN members m ON m.id = e.member_id WHERE (? IS NULL OR e.member_id = ?)")
-    };
+    let scoped =
+        |table: &str| format!("{table} e JOIN members m ON m.id = e.member_id WHERE (? IS NULL OR e.member_id = ?)");
 
     collect!(scoped("members_created_events"), "signup_event", Value::Null);
     collect!(scoped("members_login_events"), "login_event", Value::Null);
@@ -494,16 +509,16 @@ async fn events_for(state: &AppState, member: Option<&str>, limit: i64) -> Vec<V
     // The ones whose detail is worth carrying get their own query rather than
     // the macro, because what the page shows is the detail.
     let detailed: Vec<SubscriptionRow> = sqlx::query_as(
-            "SELECT e.created_at, m.id, m.name, m.email, m.uuid, e.type, e.currency, e.mrr_delta \
+        "SELECT e.created_at, m.id, m.name, m.email, m.uuid, e.type, e.currency, e.mrr_delta \
              FROM members_paid_subscription_events e JOIN members m ON m.id = e.member_id \
              WHERE (? IS NULL OR e.member_id = ?) ORDER BY e.created_at DESC LIMIT ?",
-        )
-        .bind(member)
-        .bind(member)
-        .bind(limit)
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
+    )
+    .bind(member)
+    .bind(member)
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
     for (created_at, id, name, email, uuid, kind, currency, mrr_delta) in detailed {
         events.push((
             created_at.clone(),
@@ -518,16 +533,16 @@ async fn events_for(state: &AppState, member: Option<&str>, limit: i64) -> Vec<V
     // Comments, clicks and feedback are not in the member event tables —
     // they are the content tables, read as events.
     let comments: Vec<PostRow> = sqlx::query_as(
-            "SELECT c.created_at, m.id, m.name, m.email, m.uuid, p.title, p.id \
+        "SELECT c.created_at, m.id, m.name, m.email, m.uuid, p.title, p.id \
              FROM comments c JOIN members m ON m.id = c.member_id LEFT JOIN posts p ON p.id = c.post_id \
              WHERE (? IS NULL OR c.member_id = ?) AND c.status = 'published' ORDER BY c.created_at DESC LIMIT ?",
-        )
-        .bind(member)
-        .bind(member)
-        .bind(limit)
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
+    )
+    .bind(member)
+    .bind(member)
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
     for (created_at, id, name, email, uuid, title, post_id) in comments {
         events.push((
             created_at.clone(),
@@ -540,17 +555,17 @@ async fn events_for(state: &AppState, member: Option<&str>, limit: i64) -> Vec<V
     }
 
     let clicks: Vec<PostRow> = sqlx::query_as(
-            "SELECT k.created_at, m.id, m.name, m.email, m.uuid, l.to_url, l.post_id \
+        "SELECT k.created_at, m.id, m.name, m.email, m.uuid, l.to_url, l.post_id \
              FROM newsletter_clicks k JOIN members m ON m.uuid = k.member_uuid \
              LEFT JOIN newsletter_links l ON l.id = k.link_id \
              WHERE (? IS NULL OR m.id = ?) ORDER BY k.created_at DESC LIMIT ?",
-        )
-        .bind(member)
-        .bind(member)
-        .bind(limit)
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
+    )
+    .bind(member)
+    .bind(member)
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
     for (created_at, id, name, email, uuid, url, post_id) in clicks {
         events.push((
             created_at.clone(),
@@ -563,17 +578,17 @@ async fn events_for(state: &AppState, member: Option<&str>, limit: i64) -> Vec<V
     }
 
     let feedback: Vec<FeedbackRow> = sqlx::query_as(
-            "SELECT f.created_at, m.id, m.name, m.email, m.uuid, f.score, p.title, p.id \
+        "SELECT f.created_at, m.id, m.name, m.email, m.uuid, f.score, p.title, p.id \
              FROM members_feedback f JOIN members m ON m.id = f.member_id \
              LEFT JOIN posts p ON p.id = f.post_id \
              WHERE (? IS NULL OR f.member_id = ?) ORDER BY f.created_at DESC LIMIT ?",
-        )
-        .bind(member)
-        .bind(member)
-        .bind(limit)
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
+    )
+    .bind(member)
+    .bind(member)
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
     for (created_at, id, name, email, uuid, score, title, post_id) in feedback {
         events.push((
             created_at.clone(),
@@ -634,7 +649,11 @@ pub async fn events_for_member(state: &AppState, member_id: &str, limit: i64) ->
 }
 
 /// `GET /members/events` — the whole publication's activity.
-async fn activity_feed(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn activity_feed(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
         return r;
     }
@@ -657,7 +676,8 @@ async fn member_activity_feed(
         .bind(&id)
         .fetch_one(&state.db)
         .await
-        .unwrap_or(0) != 0;
+        .unwrap_or(0)
+        != 0;
     if !exists {
         return StatusCode::NOT_FOUND.into_response();
     }

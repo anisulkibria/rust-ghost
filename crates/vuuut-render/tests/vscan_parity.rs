@@ -74,23 +74,13 @@ fn real_gscan(gscan: &Path, theme: &Path) -> Vec<String> {
             process.exit(3);
         });
     "#;
-    let output = Command::new("node")
-        .arg("-e")
-        .arg(script)
-        .arg(gscan)
-        .arg(theme)
-        .output()
-        .expect("node runs");
+    let output = Command::new("node").arg("-e").arg(script).arg(gscan).arg(theme).output().expect("node runs");
     assert!(
         output.status.success(),
         "the real gscan could not read the fixture: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .map(str::to_string)
-        .collect()
+    String::from_utf8_lossy(&output.stdout).lines().filter(|line| !line.trim().is_empty()).map(str::to_string).collect()
 }
 
 fn vscan_of(theme: &Path) -> Vec<String> {
@@ -144,7 +134,8 @@ fn compare(name: &str, files: &[(&str, &str)]) {
     let real = real_gscan(&gscan, fixture.path());
     let ported = vscan_of(fixture.path());
     assert_eq!(
-        ported, real,
+        ported,
+        real,
         "\n{name}: the port and the real gscan disagree.\n  only in the port: {:?}\n  only in gscan:    {:?}\n",
         ported.iter().filter(|f| !real.contains(f)).collect::<Vec<_>>(),
         real.iter().filter(|f| !ported.contains(f)).collect::<Vec<_>>(),
@@ -156,19 +147,25 @@ fn compare(name: &str, files: &[(&str, &str)]) {
 /// useful baseline: anything either tool reports is a disagreement.
 fn clean_theme() -> Vec<(&'static str, &'static str)> {
     vec![
-        ("package.json", r#"{
+        (
+            "package.json",
+            r#"{
             "name": "parity-theme",
             "version": "1.0.0",
             "keywords": ["ghost-theme"],
             "author": {"email": "themes@example.com"},
             "config": {"posts_per_page": 5, "card_assets": true}
-        }"#),
+        }"#,
+        ),
         ("index.hbs", "{{!< default}}{{#foreach posts}}{{title}}{{/foreach}}"),
         ("post.hbs", "{{!< default}}{{content}}"),
         ("page.hbs", "{{!< default}}{{#if @page.show_title_and_feature_image}}{{title}}{{/if}}"),
         ("default.hbs", "<html><head>{{ghost_head}}</head><body>{{{body}}}{{ghost_foot}}</body></html>"),
-        ("assets/built/screen.css", ":root{--gh-font-heading:serif;--gh-font-body:sans-serif}\
-                                     .kg-width-wide{width:100%}.kg-width-full{width:100vw}"),
+        (
+            "assets/built/screen.css",
+            ":root{--gh-font-heading:serif;--gh-font-body:sans-serif}\
+                                     .kg-width-wide{width:100%}.kg-width-full{width:100vw}",
+        ),
     ]
 }
 
@@ -182,20 +179,23 @@ fn a_clean_theme_is_clean_in_both() {
 #[test]
 fn the_legacy_deprecation_catalogue_agrees() {
     let mut files = clean_theme();
-    files.push(("legacy.hbs", concat!(
-        "{{@blog.title}} {{@blog.cover}} {{@blog.posts_per_page}}\n",
-        "{{meta_description}} {{image}} {{cover}} {{pageUrl}} {{lang}}\n",
-        "{{author}} {{author.name}} {{author.cover}} {{author.image}} {{author.twitter}}\n",
-        "{{post.author}} {{post.author.name}} {{post.author.cover}} {{post.author_id}}\n",
-        "{{primary_author.cover}} {{authors.[0].image}} {{tag.image}} {{tags.[0].image}}\n",
-        "{{#if image}}a{{/if}} {{#if cover}}b{{/if}} {{#if author.cover}}c{{/if}}\n",
-        "{{#if tag.image}}d{{/if}} {{#if tags.[0].image}}e{{/if}}\n",
-        "{{twitter_url}} {{facebook_url}} {{error.code}}\n",
-        "{{@site.lang}} {{@site.permalinks}} {{@site.ghost_head}} {{@labs.members}}\n",
-        "{{content words=\"0\"}}\n",
-        "{{#get \"users\"}}{{/get}}\n",
-        "{{#get \"posts\" include=\"author\"}}{{/get}}\n",
-    )));
+    files.push((
+        "legacy.hbs",
+        concat!(
+            "{{@blog.title}} {{@blog.cover}} {{@blog.posts_per_page}}\n",
+            "{{meta_description}} {{image}} {{cover}} {{pageUrl}} {{lang}}\n",
+            "{{author}} {{author.name}} {{author.cover}} {{author.image}} {{author.twitter}}\n",
+            "{{post.author}} {{post.author.name}} {{post.author.cover}} {{post.author_id}}\n",
+            "{{primary_author.cover}} {{authors.[0].image}} {{tag.image}} {{tags.[0].image}}\n",
+            "{{#if image}}a{{/if}} {{#if cover}}b{{/if}} {{#if author.cover}}c{{/if}}\n",
+            "{{#if tag.image}}d{{/if}} {{#if tags.[0].image}}e{{/if}}\n",
+            "{{twitter_url}} {{facebook_url}} {{error.code}}\n",
+            "{{@site.lang}} {{@site.permalinks}} {{@site.ghost_head}} {{@labs.members}}\n",
+            "{{content words=\"0\"}}\n",
+            "{{#get \"users\"}}{{/get}}\n",
+            "{{#get \"posts\" include=\"author\"}}{{/get}}\n",
+        ),
+    ));
     compare("legacy", &files);
 }
 
@@ -204,12 +204,15 @@ fn the_legacy_deprecation_catalogue_agrees() {
 #[test]
 fn the_data_path_checks_agree() {
     let mut files = clean_theme();
-    files.push(("paths.hbs", concat!(
-        "{{products}} {{@product}} {{@products}} {{@member.products}}\n",
-        "{{@price.currency}} {{@price.monthly}} {{@price.yearly}}\n",
-        "{{@nonsense.thing}} {{@page.invented}}\n",
-        "{{@custom.never_declared}}\n",
-    )));
+    files.push((
+        "paths.hbs",
+        concat!(
+            "{{products}} {{@product}} {{@products}} {{@member.products}}\n",
+            "{{@price.currency}} {{@price.monthly}} {{@price.yearly}}\n",
+            "{{@nonsense.thing}} {{@page.invented}}\n",
+            "{{@custom.never_declared}}\n",
+        ),
+    ));
     compare("paths", &files);
 }
 
@@ -260,8 +263,7 @@ fn the_package_metadata_rules_agree() {
 /// every rule about the file, not just "it is missing".
 #[test]
 fn a_theme_with_no_package_json_agrees() {
-    let files: Vec<_> =
-        clean_theme().into_iter().filter(|(name, _)| *name != "package.json").collect();
+    let files: Vec<_> = clean_theme().into_iter().filter(|(name, _)| *name != "package.json").collect();
     compare("nopackage", &files);
 }
 

@@ -14,10 +14,10 @@
 //! The queries are `vuuut_db::repos::calendars`, the public half
 //! `vuuut_front::calendars`.
 
+use crate::events::Recurrence;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveTime, Timelike, Utc};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use crate::events::Recurrence;
 
 pub use crate::sliders::esc;
 
@@ -25,9 +25,13 @@ pub use crate::sliders::esc;
 /// the one holding the last day. `week_start` 0 = Sunday, 1 = Monday.
 pub fn month_grid(year: i32, month: u32, week_start: u32) -> Vec<NaiveDate> {
     let Some(first) = NaiveDate::from_ymd_opt(year, month, 1) else { return Vec::new() };
-    let lead = if week_start == 0 { first.weekday().num_days_from_sunday() } else { first.weekday().num_days_from_monday() } as i64;
+    let lead =
+        if week_start == 0 { first.weekday().num_days_from_sunday() } else { first.weekday().num_days_from_monday() }
+            as i64;
     let start = first - Duration::days(lead);
-    let next = if month == 12 { NaiveDate::from_ymd_opt(year + 1, 1, 1) } else { NaiveDate::from_ymd_opt(year, month + 1, 1) }.unwrap_or(first);
+    let next =
+        if month == 12 { NaiveDate::from_ymd_opt(year + 1, 1, 1) } else { NaiveDate::from_ymd_opt(year, month + 1, 1) }
+            .unwrap_or(first);
     let days = (next - start).num_days();
     let weeks = (days + 6) / 7;
     (0..weeks * 7).map(|i| start + Duration::days(i)).collect()
@@ -127,7 +131,15 @@ pub fn ics_calendar(name: &str, events: &[IcsEvent]) -> String {
 }
 
 /// "Add to Google Calendar".
-pub fn google_calendar_url(start: DateTime<Utc>, end: DateTime<Utc>, all_day: bool, tz: chrono_tz::Tz, summary: &str, details: &str, location: &str) -> String {
+pub fn google_calendar_url(
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    all_day: bool,
+    tz: chrono_tz::Tz,
+    summary: &str,
+    details: &str,
+    location: &str,
+) -> String {
     let enc = crate::social_media::encode;
     let dates = if all_day {
         let sd = start.with_timezone(&tz).date_naive();
@@ -137,11 +149,23 @@ pub fn google_calendar_url(start: DateTime<Utc>, end: DateTime<Utc>, all_day: bo
         let f = |d: DateTime<Utc>| d.format("%Y%m%dT%H%M%SZ").to_string();
         format!("{}/{}", f(start), f(end.max(start)))
     };
-    format!("https://calendar.google.com/calendar/render?action=TEMPLATE&text={}&dates={dates}&details={}&location={}", enc(summary), enc(details), enc(location))
+    format!(
+        "https://calendar.google.com/calendar/render?action=TEMPLATE&text={}&dates={dates}&details={}&location={}",
+        enc(summary),
+        enc(details),
+        enc(location)
+    )
 }
 
 /// "Add to Outlook".
-pub fn outlook_calendar_url(start: DateTime<Utc>, end: DateTime<Utc>, all_day: bool, summary: &str, details: &str, location: &str) -> String {
+pub fn outlook_calendar_url(
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    all_day: bool,
+    summary: &str,
+    details: &str,
+    location: &str,
+) -> String {
     let enc = crate::social_media::encode;
     let f = |d: DateTime<Utc>| d.format("%Y-%m-%dT%H:%M:%SZ").to_string();
     format!(
@@ -150,13 +174,19 @@ pub fn outlook_calendar_url(start: DateTime<Utc>, end: DateTime<Utc>, all_day: b
     )
 }
 
-
 // ---------------------------------------------------------------------------
 // calendars and entries
 // ---------------------------------------------------------------------------
 
 pub const TINTS: &[(&str, &str)] = &[
-    ("blue", "Blue"), ("teal", "Teal"), ("green", "Green"), ("amber", "Amber"), ("purple", "Purple"), ("pink", "Pink"), ("red", "Red"), ("slate", "Slate"),
+    ("blue", "Blue"),
+    ("teal", "Teal"),
+    ("green", "Green"),
+    ("amber", "Amber"),
+    ("purple", "Purple"),
+    ("pink", "Pink"),
+    ("red", "Red"),
+    ("slate", "Slate"),
 ];
 
 pub fn is_tint(v: &str) -> bool {
@@ -193,7 +223,8 @@ pub fn is_view(v: &str) -> bool {
     VIEWS.iter().any(|(k, _)| *k == v)
 }
 
-pub const RECURS: &[(&str, &str)] = &[("none", "Does not repeat"), ("weekly", "Every week"), ("monthly", "Every month"), ("yearly", "Every year")];
+pub const RECURS: &[(&str, &str)] =
+    &[("none", "Does not repeat"), ("weekly", "Every week"), ("monthly", "Every month"), ("yearly", "Every year")];
 
 fn line(s: &str, max: usize) -> String {
     s.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().trim().chars().take(max).collect()
@@ -207,8 +238,14 @@ fn text(s: &str, max: usize) -> String {
 /// An address an entry may link to: http(s), or a path on this site.
 pub fn clean_url(v: &str) -> String {
     let v = v.trim();
-    let ok = (v.starts_with("https://") || v.starts_with("http://") || (v.starts_with('/') && !v.starts_with("//"))) && v.len() <= 500 && !v.contains(['"', '<', '>', ' ', '\'']);
-    if ok { v.to_string() } else { String::new() }
+    let ok = (v.starts_with("https://") || v.starts_with("http://") || (v.starts_with('/') && !v.starts_with("//")))
+        && v.len() <= 500
+        && !v.contains(['"', '<', '>', ' ', '\'']);
+    if ok {
+        v.to_string()
+    } else {
+        String::new()
+    }
 }
 
 pub fn date(v: &str) -> Option<NaiveDate> {
@@ -328,7 +365,9 @@ impl EntryInput {
         if title.is_empty() {
             return Err("Give the entry a title.".into());
         }
-        let Some(start) = date(either("start_date", "starts_on")) else { return Err("Choose the day it starts.".into()) };
+        let Some(start) = date(either("start_date", "starts_on")) else {
+            return Err("Choose the day it starts.".into());
+        };
         let end = match either("end_date", "ends_on").trim() {
             "" => None,
             v => match date(v) {
@@ -343,7 +382,9 @@ impl EntryInput {
         let (st, et) = if all_day {
             (String::new(), String::new())
         } else {
-            let Some(s) = clock(get("start_time")) else { return Err("Enter the start time as hours and minutes.".into()) };
+            let Some(s) = clock(get("start_time")) else {
+                return Err("Enter the start time as hours and minutes.".into());
+            };
             let e = match get("end_time").trim() {
                 "" => None,
                 v => match clock(v) {
@@ -386,12 +427,20 @@ impl EntryInput {
             None => Recur::None,
         };
         let until = rule.as_ref().and_then(|r| r.until).map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default();
-        let mut skips: Vec<NaiveDate> = if rule.is_some() { get("exdates").split(|c: char| c == ',' || c.is_whitespace()).filter_map(date).collect() } else { Vec::new() };
+        let mut skips: Vec<NaiveDate> = if rule.is_some() {
+            get("exdates").split(|c: char| c == ',' || c.is_whitespace()).filter_map(date).collect()
+        } else {
+            Vec::new()
+        };
         skips.sort_unstable();
         skips.dedup();
         skips.truncate(crate::events::MAX_OCCURRENCES);
         let tz_name = get("timezone").trim();
-        let timezone = if !tz_name.is_empty() && tz_name.parse::<chrono_tz::Tz>().is_ok() { tz_name.to_string() } else { String::new() };
+        let timezone = if !tz_name.is_empty() && tz_name.parse::<chrono_tz::Tz>().is_ok() {
+            tz_name.to_string()
+        } else {
+            String::new()
+        };
         Ok(EntryInput {
             title,
             kind: if KINDS.iter().any(|(k, _, _)| *k == get("kind")) { get("kind").into() } else { "event".into() },
@@ -439,7 +488,8 @@ impl Entry {
     pub fn rule(&self) -> Option<Recurrence> {
         self.rule.clone().or_else(|| match self.recur {
             Recur::None => None,
-            r => Recurrence { freq: r.key().into(), interval: 1, days: Vec::new(), until: self.recur_until, count: 0 }.normalized(),
+            r => Recurrence { freq: r.key().into(), interval: 1, days: Vec::new(), until: self.recur_until, count: 0 }
+                .normalized(),
         })
     }
 
@@ -496,7 +546,11 @@ impl Entry {
                 }
             }
             Freq::Weekly => {
-                let days: Vec<u8> = if rec.days.is_empty() { vec![d0.weekday().num_days_from_monday() as u8] } else { rec.days.clone() };
+                let days: Vec<u8> = if rec.days.is_empty() {
+                    vec![d0.weekday().num_days_from_monday() as u8]
+                } else {
+                    rec.days.clone()
+                };
                 let mut monday = d0 - Duration::days(d0.weekday().num_days_from_monday() as i64);
                 'weeks: while monday <= last {
                     for wd in &days {
@@ -516,7 +570,11 @@ impl Entry {
                         break;
                     }
                     // The 31st in a 30-day month: that month is skipped.
-                    let d = if rec.freq() == Freq::Monthly { add_months(d0, k) } else { nth_weekday(m.year(), m.month(), d0.weekday(), nth) };
+                    let d = if rec.freq() == Freq::Monthly {
+                        add_months(d0, k)
+                    } else {
+                        nth_weekday(m.year(), m.month(), d0.weekday(), nth)
+                    };
                     if let Some(d) = d {
                         if !take(d) {
                             break;
@@ -578,7 +636,9 @@ impl Item {
         let site: chrono_tz::Tz = site_zone.trim().trim_matches('"').parse().unwrap_or(chrono_tz::UTC);
         if let (Some(z), Some(st)) = (own, e.start_time) {
             if z != site {
-                let move_to = |d: NaiveDate, t: NaiveTime| crate::events::local_to_utc(z, d.and_time(t)).with_timezone(&site).naive_local();
+                let move_to = |d: NaiveDate, t: NaiveTime| {
+                    crate::events::local_to_utc(z, d.and_time(t)).with_timezone(&site).naive_local()
+                };
                 let s = move_to(start, st);
                 let en = e.end_time.map(|et| move_to(start + Duration::days(e.days()), et));
                 let mut moved = e.clone();
@@ -667,10 +727,12 @@ pub fn item_json(i: &Item, calendar_url: &str) -> Value {
 /// `view` is `default` (the calendar's own) or one of [`VIEWS`].
 pub fn placeholder(handle: &str, view: &str) -> Option<String> {
     let view = if is_view(view) { view } else { "default" };
-    crate::sliders::is_handle(handle).then(|| format!(r#"<div class="kg-card kg-calendar-card" data-calendar="{handle}" data-view="{view}"></div>"#))
+    crate::sliders::is_handle(handle)
+        .then(|| format!(r#"<div class="kg-card kg-calendar-card" data-calendar="{handle}" data-view="{view}"></div>"#))
 }
 
-pub const PLACEHOLDER_PATTERN: &str = r#"<div class="kg-card kg-calendar-card" data-calendar="([a-z0-9-]{1,80})" data-view="([a-z]{1,8})"></div>"#;
+pub const PLACEHOLDER_PATTERN: &str =
+    r#"<div class="kg-card kg-calendar-card" data-calendar="([a-z0-9-]{1,80})" data-view="([a-z]{1,8})"></div>"#;
 
 // ---------------------------------------------------------------------------
 // markup
@@ -703,20 +765,41 @@ fn month_q(m: NaiveDate) -> String {
 fn chip(i: &Item) -> String {
     let inner = format!(
         r#"<i class="vcl-dot" aria-hidden="true"></i><span class="vcl-t">{time}{title}</span>"#,
-        time = if i.time.is_empty() { String::new() } else { format!("<small>{}</small> ", esc(i.time.split(' ').take(2).collect::<Vec<_>>().join(" ").trim_end_matches(" –"))) },
+        time = if i.time.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "<small>{}</small> ",
+                esc(i.time.split(' ').take(2).collect::<Vec<_>>().join(" ").trim_end_matches(" –"))
+            )
+        },
         title = esc(&i.title),
     );
-    let tip = format!("{}{}{}", i.title, if i.time.is_empty() { String::new() } else { format!(" · {}", i.time) }, if i.location.is_empty() { String::new() } else { format!(" · {}", i.location) });
+    let tip = format!(
+        "{}{}{}",
+        i.title,
+        if i.time.is_empty() { String::new() } else { format!(" · {}", i.time) },
+        if i.location.is_empty() { String::new() } else { format!(" · {}", i.location) }
+    );
     if i.url.is_empty() {
         format!(r#"<span class="vcl-chip tint-{t}" title="{tip}">{inner}</span>"#, t = esc(&i.tint), tip = esc(&tip))
     } else {
-        format!(r#"<a class="vcl-chip tint-{t}" href="{u}" title="{tip}">{inner}</a>"#, t = esc(&i.tint), u = esc(&i.url), tip = esc(&tip))
+        format!(
+            r#"<a class="vcl-chip tint-{t}" href="{u}" title="{tip}">{inner}</a>"#,
+            t = esc(&i.tint),
+            u = esc(&i.url),
+            tip = esc(&tip)
+        )
     }
 }
 
 fn month_view(o: &RenderOpts<'_>, items: &[Item]) -> String {
     let days = month_grid(o.month.year(), o.month.month(), o.week_start);
-    let names: Vec<&str> = if o.week_start == 0 { vec!["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] } else { vec!["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] };
+    let names: Vec<&str> = if o.week_start == 0 {
+        vec!["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    } else {
+        vec!["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    };
     let head: String = names.iter().map(|n| format!(r#"<span role="columnheader">{n}</span>"#)).collect();
     let cells: String = days
         .chunks(7)
@@ -795,7 +878,11 @@ fn grouped_list(items: &[Item], empty: &str) -> String {
     let flush = |out: &mut String, key: Option<(i32, u32)>, bucket: &mut Vec<&Item>| {
         if let Some((y, m)) = key {
             let label = NaiveDate::from_ymd_opt(y, m, 1).map(|d| d.format("%B %Y").to_string()).unwrap_or_default();
-            out.push_str(&format!(r#"<section class="vcl-group"><h3>{}</h3>{}</section>"#, esc(&label), list_rows(bucket, "", "")));
+            out.push_str(&format!(
+                r#"<section class="vcl-group"><h3>{}</h3>{}</section>"#,
+                esc(&label),
+                list_rows(bucket, "", "")
+            ));
         }
         bucket.clear();
     };
@@ -822,7 +909,15 @@ pub fn render(o: &RenderOpts<'_>, items: &[Item]) -> String {
     let tabs: String = VIEWS
         .iter()
         .filter(|(k, _)| *k != "agenda")
-        .map(|(k, l)| format!(r#"<a class="vcl-tab{on}" href="{h}" data-vcl-go="{k}:{m}"{cur}>{l}</a>"#, on = if *k == view { " on" } else { "" }, h = esc(&href(k, o.month)), m = month_q(o.month), cur = if *k == view { r#" aria-current="true""# } else { "" }))
+        .map(|(k, l)| {
+            format!(
+                r#"<a class="vcl-tab{on}" href="{h}" data-vcl-go="{k}:{m}"{cur}>{l}</a>"#,
+                on = if *k == view { " on" } else { "" },
+                h = esc(&href(k, o.month)),
+                m = month_q(o.month),
+                cur = if *k == view { r#" aria-current="true""# } else { "" }
+            )
+        })
         .collect();
     let nav = if view == "month" {
         format!(
@@ -832,9 +927,15 @@ pub fn render(o: &RenderOpts<'_>, items: &[Item]) -> String {
             pm = month_q(prev),
             nm = month_q(next),
             label = esc(&o.month.format("%B %Y").to_string()),
-            today = if o.month.year() == o.today.year() && o.month.month() == o.today.month() { String::new() } else {
+            today = if o.month.year() == o.today.year() && o.month.month() == o.today.month() {
+                String::new()
+            } else {
                 let t = o.today.with_day(1).unwrap_or(o.today);
-                format!(r#"<a class="vcl-today" href="{}" data-vcl-go="month:{}">Today</a>"#, esc(&href("month", t)), month_q(t))
+                format!(
+                    r#"<a class="vcl-today" href="{}" data-vcl-go="month:{}">Today</a>"#,
+                    esc(&href("month", t)),
+                    month_q(t)
+                )
             },
         )
     } else {
@@ -865,8 +966,16 @@ pub fn render(o: &RenderOpts<'_>, items: &[Item]) -> String {
     } else {
         format!(
             r#"<div class="vcl-bar">{title}{nav}<div class="vcl-tools">{tabs}{subscribe}</div></div>"#,
-            title = if o.title { format!(r#"<h2 class="vcl-name"><i class="vcl-dot tint-{}"></i>{}</h2>"#, esc(o.tint), esc(o.name)) } else { String::new() },
-            tabs = if view == "agenda" { String::new() } else { format!(r#"<nav class="vcl-tabs" aria-label="View">{tabs}</nav>"#) },
+            title = if o.title {
+                format!(r#"<h2 class="vcl-name"><i class="vcl-dot tint-{}"></i>{}</h2>"#, esc(o.tint), esc(o.name))
+            } else {
+                String::new()
+            },
+            tabs = if view == "agenda" {
+                String::new()
+            } else {
+                format!(r#"<nav class="vcl-tabs" aria-label="View">{tabs}</nav>"#)
+            },
         )
     };
     format!(
@@ -895,11 +1004,31 @@ mod tests {
 
     #[test]
     fn calendar_files_escape_fold_and_mark_all_day_dates() {
-        let long = "A very long title, with commas; and semicolons — that goes on well past the seventy-five octet line limit";
-        let ics = ics_calendar("Workshops", &[
-            IcsEvent { uid: "a@x".into(), start: Some(utc(2027, 1, 5, 18, 0)), end: Some(utc(2027, 1, 5, 20, 0)), summary: long.into(), description: "x\ny".into(), url: "https://e.x/".into(), ..Default::default() },
-            IcsEvent { uid: "b@x".into(), start: Some(utc(2027, 2, 1, 0, 0)), end: Some(utc(2027, 2, 3, 0, 0)), all_day: true, summary: "Fair".into(), cancelled: true, ..Default::default() },
-        ]);
+        let long =
+            "A very long title, with commas; and semicolons — that goes on well past the seventy-five octet line limit";
+        let ics = ics_calendar(
+            "Workshops",
+            &[
+                IcsEvent {
+                    uid: "a@x".into(),
+                    start: Some(utc(2027, 1, 5, 18, 0)),
+                    end: Some(utc(2027, 1, 5, 20, 0)),
+                    summary: long.into(),
+                    description: "x\ny".into(),
+                    url: "https://e.x/".into(),
+                    ..Default::default()
+                },
+                IcsEvent {
+                    uid: "b@x".into(),
+                    start: Some(utc(2027, 2, 1, 0, 0)),
+                    end: Some(utc(2027, 2, 3, 0, 0)),
+                    all_day: true,
+                    summary: "Fair".into(),
+                    cancelled: true,
+                    ..Default::default()
+                },
+            ],
+        );
         assert!(ics.contains("X-WR-CALNAME:Workshops"));
         assert!(ics.contains("DESCRIPTION:x\\ny"));
         assert!(ics.contains("DTSTART;VALUE=DATE:20270201") && ics.contains("DTEND;VALUE=DATE:20270203"));
@@ -920,29 +1049,82 @@ mod tests {
 
     #[test]
     fn a_reminder_goes_in_when_asked() {
-        let ics = ics_calendar("Booking", &[IcsEvent { uid: "a@x".into(), start: Some(utc(2027, 1, 5, 9, 0)), end: Some(utc(2027, 1, 5, 10, 0)), summary: "Visit".into(), alarm_minutes: Some(60), ..Default::default() }]);
+        let ics = ics_calendar(
+            "Booking",
+            &[IcsEvent {
+                uid: "a@x".into(),
+                start: Some(utc(2027, 1, 5, 9, 0)),
+                end: Some(utc(2027, 1, 5, 10, 0)),
+                summary: "Visit".into(),
+                alarm_minutes: Some(60),
+                ..Default::default()
+            }],
+        );
         assert!(ics.contains("TRIGGER:-PT60M") && ics.contains("END:VALARM"));
     }
 
     #[test]
     fn entries_are_checked() {
-        let ok = EntryInput::from_form(&form(&[("title", " Sports day "), ("starts_on", "2027-03-04"), ("start_time", "09:00"), ("end_time", "15:30"), ("kind", "zzz"), ("url", "javascript:x")])).unwrap();
-        assert_eq!((ok.title.as_str(), ok.kind.as_str(), ok.start_time.as_str(), ok.url.as_str()), ("Sports day", "event", "09:00", ""));
-        let all_day = EntryInput::from_form(&form(&[("title", "Half term"), ("starts_on", "2027-02-15"), ("ends_on", "2027-02-19"), ("start_time", "09:00"), ("all_day", "1")])).unwrap();
+        let ok = EntryInput::from_form(&form(&[
+            ("title", " Sports day "),
+            ("starts_on", "2027-03-04"),
+            ("start_time", "09:00"),
+            ("end_time", "15:30"),
+            ("kind", "zzz"),
+            ("url", "javascript:x"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (ok.title.as_str(), ok.kind.as_str(), ok.start_time.as_str(), ok.url.as_str()),
+            ("Sports day", "event", "09:00", "")
+        );
+        let all_day = EntryInput::from_form(&form(&[
+            ("title", "Half term"),
+            ("starts_on", "2027-02-15"),
+            ("ends_on", "2027-02-19"),
+            ("start_time", "09:00"),
+            ("all_day", "1"),
+        ]))
+        .unwrap();
         assert_eq!((all_day.start_time.as_str(), all_day.ends_on.as_str()), ("", "2027-02-19"));
-        assert!(EntryInput::from_form(&form(&[("title", "x"), ("starts_on", "2027-02-15"), ("ends_on", "2027-02-14")])).is_err());
-        assert!(EntryInput::from_form(&form(&[("title", "x"), ("starts_on", "2027-02-15"), ("start_time", "10:00"), ("end_time", "09:00")])).is_err());
+        assert!(EntryInput::from_form(&form(&[
+            ("title", "x"),
+            ("starts_on", "2027-02-15"),
+            ("ends_on", "2027-02-14")
+        ]))
+        .is_err());
+        assert!(EntryInput::from_form(&form(&[
+            ("title", "x"),
+            ("starts_on", "2027-02-15"),
+            ("start_time", "10:00"),
+            ("end_time", "09:00")
+        ]))
+        .is_err());
         assert!(EntryInput::from_form(&form(&[("title", "x"), ("starts_on", "nope")])).is_err());
-        let same = EntryInput::from_form(&form(&[("title", "x"), ("starts_on", "2027-02-15"), ("ends_on", "2027-02-15")])).unwrap();
+        let same =
+            EntryInput::from_form(&form(&[("title", "x"), ("starts_on", "2027-02-15"), ("ends_on", "2027-02-15")]))
+                .unwrap();
         assert_eq!(same.ends_on, "");
     }
 
     fn entry(start: &str, end: Option<&str>, recur: Recur, until: Option<&str>) -> Entry {
         Entry {
-            id: "e".into(), calendar_id: "c".into(), title: "T".into(), kind: "event".into(),
-            starts_on: day(start), ends_on: end.map(day), start_time: None, end_time: None,
-            location: String::new(), url: String::new(), summary: String::new(), recur, recur_until: until.map(day),
-            rule: None, exdates: Vec::new(), timezone: String::new(),
+            id: "e".into(),
+            calendar_id: "c".into(),
+            title: "T".into(),
+            kind: "event".into(),
+            starts_on: day(start),
+            ends_on: end.map(day),
+            start_time: None,
+            end_time: None,
+            location: String::new(),
+            url: String::new(),
+            summary: String::new(),
+            recur,
+            recur_until: until.map(day),
+            rule: None,
+            exdates: Vec::new(),
+            timezone: String::new(),
         }
     }
 
@@ -964,17 +1146,44 @@ mod tests {
     fn dates_repeat_like_events() {
         let p = |v: &[(&str, &str)]| v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
         // Every 2 weeks on Mon and Wed, 5 times, skipping one day.
-        let i = EntryInput::from_pairs(&p(&[("title", "Clinic"), ("start_date", "2027-01-04"), ("start_time", "09:00"), ("end_time", "12:00"),
-            ("repeat", "weekly"), ("repeat_interval", "2"), ("repeat_days", "0"), ("repeat_days", "2"), ("repeat_end", "count"), ("repeat_count", "5"), ("exdates", "2027-01-18")])).unwrap();
+        let i = EntryInput::from_pairs(&p(&[
+            ("title", "Clinic"),
+            ("start_date", "2027-01-04"),
+            ("start_time", "09:00"),
+            ("end_time", "12:00"),
+            ("repeat", "weekly"),
+            ("repeat_interval", "2"),
+            ("repeat_days", "0"),
+            ("repeat_days", "2"),
+            ("repeat_end", "count"),
+            ("repeat_count", "5"),
+            ("exdates", "2027-01-18"),
+        ]))
+        .unwrap();
         let mut e = entry("2027-01-04", None, Recur::None, None);
         e.rule = Recurrence::from_json(&i.recurrence);
         e.exdates = crate::events::exdates_from_json(&i.exdates);
-        assert_eq!(e.occurrences(day("2027-01-01"), day("2027-12-31")), vec![day("2027-01-04"), day("2027-01-06"), day("2027-01-20"), day("2027-02-01")]);
+        assert_eq!(
+            e.occurrences(day("2027-01-01"), day("2027-12-31")),
+            vec![day("2027-01-04"), day("2027-01-06"), day("2027-01-20"), day("2027-02-01")]
+        );
         assert_eq!(e.repeat_label(), "Every 2 weeks on Mon, Wed, 5 times");
         // Old rows and old forms still mean what they meant.
-        let old = EntryInput::from_form(&form(&[("title", "x"), ("starts_on", "2027-01-04"), ("recur", "weekly"), ("recur_until", "2027-01-25")])).unwrap();
+        let old = EntryInput::from_form(&form(&[
+            ("title", "x"),
+            ("starts_on", "2027-01-04"),
+            ("recur", "weekly"),
+            ("recur_until", "2027-01-25"),
+        ]))
+        .unwrap();
         assert!(old.recurrence.contains("weekly") && old.recur == "weekly" && old.recur_until == "2027-01-25");
-        assert!(EntryInput::from_pairs(&p(&[("title", "x"), ("start_date", "2027-01-04"), ("repeat", "weekly"), ("repeat_end", "until")])).is_err());
+        assert!(EntryInput::from_pairs(&p(&[
+            ("title", "x"),
+            ("start_date", "2027-01-04"),
+            ("repeat", "weekly"),
+            ("repeat_end", "until")
+        ]))
+        .is_err());
     }
 
     #[test]
@@ -1004,7 +1213,19 @@ mod tests {
         let mut e = entry("2027-01-05", None, Recur::None, None);
         e.title = "<script>".into();
         let items = vec![Item::from_entry(&e, e.starts_on, "Cal", "cal")];
-        let o = RenderOpts { dom_id: "c1", name: "Cal", slug: "cal", tint: "blue", view: "month", week_start: 1, month: day("2027-01-01"), today: day("2027-01-05"), page_url: "/calendars/cal/", feed_url: "https://x.test/calendars/cal.ics", title: true };
+        let o = RenderOpts {
+            dom_id: "c1",
+            name: "Cal",
+            slug: "cal",
+            tint: "blue",
+            view: "month",
+            week_start: 1,
+            month: day("2027-01-01"),
+            today: day("2027-01-05"),
+            page_url: "/calendars/cal/",
+            feed_url: "https://x.test/calendars/cal.ics",
+            title: true,
+        };
         let html = render(&o, &items);
         assert!(!html.contains("<script>") && html.contains("&lt;script&gt;"));
         assert!(html.contains("is-today") && html.contains("webcal://x.test/calendars/cal.ics"));

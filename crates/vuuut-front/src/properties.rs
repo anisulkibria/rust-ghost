@@ -77,8 +77,32 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/properties/", get(catalogue))
         .route("/properties", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/properties/assets/{v}/properties.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/properties.css")).into_response() }))
-        .route("/properties/assets/{v}/properties.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/properties.js")).into_response() }))
+        .route(
+            "/properties/assets/{v}/properties.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/properties.css"),
+                )
+                    .into_response()
+            }),
+        )
+        .route(
+            "/properties/assets/{v}/properties.js",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/properties.js"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/properties/map.json", get(map_json))
         .route("/properties/type/{slug}/", get(type_page))
         .route("/properties/agents/", get(agents_page))
@@ -114,7 +138,11 @@ fn link(path: &str) -> String {
 }
 
 /// Moves the catalogue to the address chosen in Settings.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -124,7 +152,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/properties" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -146,7 +175,10 @@ fn property_url(p: &repo::Property) -> String {
 }
 
 fn back_to(path: &str, kind: &str, msg: &str) -> Response {
-    let (p, frag) = match path.split_once('#') { Some((a, b)) => (a, format!("#{b}")), None => (path, String::new()) };
+    let (p, frag) = match path.split_once('#') {
+        Some((a, b)) => (a, format!("#{b}")),
+        None => (path, String::new()),
+    };
     let j = if p.contains('?') { '&' } else { '?' };
     Redirect::to(&format!("{}{j}{kind}={}{frag}", link(p), vuuut_core::social_media::encode(msg))).into_response()
 }
@@ -174,9 +206,24 @@ async fn ctx(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>)
     let s = Settings::read(|k| state.settings.get_str(k));
     let is = IdxSettings::read(|k| state.settings.get_str(k));
     let member = vuuut_api::members::current_member(state, headers).await;
-    let favs = match &member { Some(m) => feeds::favorite_ids(&state.db, &m.id).await, None => Vec::new() };
-    let flash = q.get("ok").map(|m| (false, m.chars().take(200).collect())).or_else(|| q.get("error").map(|m| (true, m.chars().take(200).collect())));
-    Ctx { s, is, member, favs, types: repo::types(&state.db).await, agents: repo::agents(&state.db, true).await, feeds: feeds::feeds(&state.db).await, flash }
+    let favs = match &member {
+        Some(m) => feeds::favorite_ids(&state.db, &m.id).await,
+        None => Vec::new(),
+    };
+    let flash = q
+        .get("ok")
+        .map(|m| (false, m.chars().take(200).collect()))
+        .or_else(|| q.get("error").map(|m| (true, m.chars().take(200).collect())));
+    Ctx {
+        s,
+        is,
+        member,
+        favs,
+        types: repo::types(&state.db).await,
+        agents: repo::agents(&state.db, true).await,
+        feeds: feeds::feeds(&state.db).await,
+        flash,
+    }
 }
 
 async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>, path: &str) -> Result<Ctx, Response> {
@@ -187,12 +234,32 @@ async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>
     Ok(c)
 }
 
-async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, image: Option<String>, html: String) -> Response {
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, image, false, &[], serde_json::Map::new(), &["properties"]).await;
+async fn page(
+    state: &AppState,
+    headers: &HeaderMap,
+    path: &str,
+    title: &str,
+    excerpt: &str,
+    image: Option<String>,
+    html: String,
+) -> Response {
+    let mut r = render_virtual_page_as(
+        state,
+        headers,
+        &public(path),
+        title,
+        excerpt,
+        html,
+        image,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["properties"],
+    )
+    .await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
-
 
 // ---------------------------------------------------------------------------
 // theme templates
@@ -239,10 +306,37 @@ fn listing_json(c: &Ctx, p: &repo::Property) -> serde_json::Value {
 
 /// Renders `template` with `data` (plus `properties` and `flash`), never cached.
 #[allow(clippy::too_many_arguments)]
-async fn theme_page(state: &AppState, headers: &HeaderMap, c: &Ctx, path: &str, title: &str, excerpt: &str, image: Option<String>, map: bool, templates: &[String], mut data: serde_json::Map<String, serde_json::Value>) -> Response {
+async fn theme_page(
+    state: &AppState,
+    headers: &HeaderMap,
+    c: &Ctx,
+    path: &str,
+    title: &str,
+    excerpt: &str,
+    image: Option<String>,
+    map: bool,
+    templates: &[String],
+    mut data: serde_json::Map<String, serde_json::Value>,
+) -> Response {
     data.insert("properties".into(), catalogue_json(state, c, map).await);
-    data.insert("flash".into(), c.flash.as_ref().map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(serde_json::Value::Null));
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, String::new(), image, false, templates, data, &["properties"]).await;
+    data.insert(
+        "flash".into(),
+        c.flash.as_ref().map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(serde_json::Value::Null),
+    );
+    let mut r = render_virtual_page_as(
+        state,
+        headers,
+        &public(path),
+        title,
+        excerpt,
+        String::new(),
+        image,
+        false,
+        templates,
+        data,
+        &["properties"],
+    )
+    .await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
@@ -280,7 +374,13 @@ fn specs(s: &Settings, p: &repo::Property) -> Vec<(String, &'static str)> {
 fn badge(p: &repo::Property) -> String {
     let m = p.market();
     let class = match m {
-        Market::Available => if p.purpose() == Purpose::Rent { "rent" } else { "sale" },
+        Market::Available => {
+            if p.purpose() == Purpose::Rent {
+                "rent"
+            } else {
+                "sale"
+            }
+        }
         Market::UnderOffer => "offer",
         Market::Sold | Market::Let => "closed",
     };
@@ -304,7 +404,8 @@ fn heart(c: &Ctx, p: &repo::Property, big: bool) -> String {
 fn card(c: &Ctx, p: &repo::Property) -> String {
     let t = type_of(c, p);
     let sp: String = specs(&c.s, p).iter().map(|(n, l)| format!("<span><b>{}</b> {}</span>", esc(n), l)).collect();
-    let open = p.open_house_list().into_iter().find(|o| o.date.as_str() >= Utc::now().format("%Y-%m-%d").to_string().as_str());
+    let open =
+        p.open_house_list().into_iter().find(|o| o.date.as_str() >= Utc::now().format("%Y-%m-%d").to_string().as_str());
     let courtesy = if p.is_idx() { idx::courtesy(&p.list_office, "") } else { String::new() };
     let new = ptime(p.published_at.as_deref()).is_some_and(|t| Utc::now() - t < chrono::Duration::days(7));
     format!(
@@ -313,15 +414,38 @@ fn card(c: &Ctx, p: &repo::Property) -> String {
 <a class="vh-card-body" href="{u}"><span class="vh-price">{price}</span><span class="vh-specs">{sp}</span><span class="vh-card-title">{title}</span><span class="vh-card-loc">{loc}</span>{courtesy}</a></article>"#,
         id = esc(&p.id),
         u = property_url(p),
-        img = if p.image.is_empty() { r#"<span class="vh-noimg">🏠</span>"#.to_string() } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&p.image)) },
+        img = if p.image.is_empty() {
+            r#"<span class="vh-noimg">🏠</span>"#.to_string()
+        } else {
+            format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&p.image))
+        },
         badge = badge(p),
-        new = if new && p.market() == Market::Available { r#"<span class="vh-badge vh-badge-new">New</span>"# } else { "" },
-        open = open.map(|o| format!(r#"<span class="vh-badge vh-badge-open">Open {}</span>"#, esc(&chrono::NaiveDate::parse_from_str(&o.date, "%Y-%m-%d").map(|d| d.format("%a %-d %b").to_string()).unwrap_or_default()))).unwrap_or_default(),
+        new = if new && p.market() == Market::Available {
+            r#"<span class="vh-badge vh-badge-new">New</span>"#
+        } else {
+            ""
+        },
+        open = open
+            .map(|o| format!(
+                r#"<span class="vh-badge vh-badge-open">Open {}</span>"#,
+                esc(&chrono::NaiveDate::parse_from_str(&o.date, "%Y-%m-%d")
+                    .map(|d| d.format("%a %-d %b").to_string())
+                    .unwrap_or_default())
+            ))
+            .unwrap_or_default(),
         heart = heart(c, p, false),
         price = esc(&p.price_label(&c.s.currency)),
         title = esc(&p.title),
-        loc = esc(&[t.map(|t| t.name.clone()).unwrap_or_default(), p.short_location()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")),
-        courtesy = if courtesy.is_empty() { String::new() } else { format!(r#"<span class="vh-courtesy">{}</span>"#, esc(&courtesy)) },
+        loc = esc(&[t.map(|t| t.name.clone()).unwrap_or_default(), p.short_location()]
+            .into_iter()
+            .filter(|x| !x.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ")),
+        courtesy = if courtesy.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="vh-courtesy">{}</span>"#, esc(&courtesy))
+        },
     )
 }
 
@@ -334,10 +458,19 @@ fn disclaimers(c: &Ctx, state: &AppState, shown: &[&repo::Property]) -> String {
     ids.iter()
         .filter_map(|id| c.feeds.iter().find(|f| f.id == *id))
         .map(|f| {
-            let updated = f.last_sync_at.as_deref().and_then(vuuut_core::dates::from_db_string).map(|d| d.format("%-d %B %Y at %H:%M UTC").to_string()).unwrap_or_else(|| "recently".into());
+            let updated = f
+                .last_sync_at
+                .as_deref()
+                .and_then(vuuut_core::dates::from_db_string)
+                .map(|d| d.format("%-d %B %Y at %H:%M UTC").to_string())
+                .unwrap_or_else(|| "recently".into());
             format!(
                 r#"<aside class="vh-idx-note">{logo}<p>{text}</p></aside>"#,
-                logo = if f.mls_logo.is_empty() { String::new() } else { format!(r#"<img src="{}" alt="{}" loading="lazy">"#, esc(&f.mls_logo), esc(&f.mls_name)) },
+                logo = if f.mls_logo.is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<img src="{}" alt="{}" loading="lazy">"#, esc(&f.mls_logo), esc(&f.mls_name))
+                },
                 text = esc(&idx::disclaimer(&f.disclaimer, &f.mls_name, &site, &updated)),
             )
         })
@@ -345,20 +478,35 @@ fn disclaimers(c: &Ctx, state: &AppState, shown: &[&repo::Property]) -> String {
 }
 
 fn flash(c: &Ctx) -> String {
-    c.flash.as_ref().map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vh-error" } else { "vh-ok" }, esc(m))).unwrap_or_default()
+    c.flash
+        .as_ref()
+        .map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vh-error" } else { "vh-ok" }, esc(m)))
+        .unwrap_or_default()
 }
 
 fn nav(c: &Ctx, active: &str) -> String {
-    let item = |k: &str, l: &str, href: String| format!(r#"<a class="vh-nav-item{on}" href="{href}">{l}</a>"#, on = if k == active { " on" } else { "" });
+    let item = |k: &str, l: &str, href: String| {
+        format!(r#"<a class="vh-nav-item{on}" href="{href}">{l}</a>"#, on = if k == active { " on" } else { "" })
+    };
     format!(
         r#"<nav class="vh-nav"><a class="vh-brand" href="{home}">{title}</a><span class="vh-nav-links">{buy}{rent}{agents}{saved}{searches}</span></nav>"#,
         home = link(BASE),
         title = esc(&c.s.title),
         buy = item("sale", "Buy", format!("{}?purpose=sale", link(BASE))),
         rent = item("rent", "Rent", format!("{}?purpose=rent", link(BASE))),
-        agents = if c.agents.is_empty() { String::new() } else { item("agents", "Agents", link("/properties/agents/")) },
-        saved = format!(r#"<a class="vh-nav-item{on}" href="{}">♡ Saved <span class="vh-count" data-saved-count>{}</span></a>"#, link("/properties/saved/"), if c.favs.is_empty() { String::new() } else { c.favs.len().to_string() }, on = if active == "saved" { " on" } else { "" }),
-        searches = if c.member.is_some() && c.is.alerts { item("searches", "Alerts", link("/properties/searches/")) } else { String::new() },
+        agents =
+            if c.agents.is_empty() { String::new() } else { item("agents", "Agents", link("/properties/agents/")) },
+        saved = format!(
+            r#"<a class="vh-nav-item{on}" href="{}">♡ Saved <span class="vh-count" data-saved-count>{}</span></a>"#,
+            link("/properties/saved/"),
+            if c.favs.is_empty() { String::new() } else { c.favs.len().to_string() },
+            on = if active == "saved" { " on" } else { "" }
+        ),
+        searches = if c.member.is_some() && c.is.alerts {
+            item("searches", "Alerts", link("/properties/searches/"))
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -396,10 +544,34 @@ async fn filters(state: &AppState, q: &HashMap<String, String>) -> Filters {
 }
 
 fn search_form(c: &Ctx, f: &Filters, cities: &[(String, i64)], action: &str) -> String {
-    let opt = |v: &str, l: &str, cur: &str| format!(r#"<option value="{}"{}>{}</option>"#, esc(v), if v == cur { " selected" } else { "" }, esc(l));
-    let types: String = std::iter::once(opt("", "Any type", &f.type_slug)).chain(c.types.iter().map(|t| opt(&t.slug, &t.name, &f.type_slug))).collect();
-    let beds: String = ["", "1", "2", "3", "4", "5"].iter().map(|b| opt(b, if b.is_empty() { "Any beds" } else { b }, &if f.beds > 0 { f.beds.to_string() } else { String::new() }).replace(&format!(">{b}<"), &format!(">{b}+ beds<"))).collect();
-    let baths: String = ["", "1", "2", "3", "4"].iter().map(|b| opt(b, if b.is_empty() { "Any baths" } else { b }, &if f.baths > 0 { f.baths.to_string() } else { String::new() }).replace(&format!(">{b}<"), &format!(">{b}+ baths<"))).collect();
+    let opt = |v: &str, l: &str, cur: &str| {
+        format!(r#"<option value="{}"{}>{}</option>"#, esc(v), if v == cur { " selected" } else { "" }, esc(l))
+    };
+    let types: String = std::iter::once(opt("", "Any type", &f.type_slug))
+        .chain(c.types.iter().map(|t| opt(&t.slug, &t.name, &f.type_slug)))
+        .collect();
+    let beds: String = ["", "1", "2", "3", "4", "5"]
+        .iter()
+        .map(|b| {
+            opt(
+                b,
+                if b.is_empty() { "Any beds" } else { b },
+                &if f.beds > 0 { f.beds.to_string() } else { String::new() },
+            )
+            .replace(&format!(">{b}<"), &format!(">{b}+ beds<"))
+        })
+        .collect();
+    let baths: String = ["", "1", "2", "3", "4"]
+        .iter()
+        .map(|b| {
+            opt(
+                b,
+                if b.is_empty() { "Any baths" } else { b },
+                &if f.baths > 0 { f.baths.to_string() } else { String::new() },
+            )
+            .replace(&format!(">{b}<"), &format!(">{b}+ baths<"))
+        })
+        .collect();
     let sorts: String = rules::SORTS.iter().map(|(k, l)| opt(k, l, f.sort)).collect();
     let city_list: String = cities.iter().map(|(cname, _)| format!(r#"<option value="{}">"#, esc(cname))).collect();
     let mut groups: Vec<&str> = Vec::new();
@@ -408,11 +580,30 @@ fn search_form(c: &Ctx, f: &Filters, cities: &[(String, i64)], action: &str) -> 
             groups.push(x.2);
         }
     }
-    let feats: String = groups.iter().map(|g| format!(
-        r#"<fieldset><legend>{g}</legend>{}</fieldset>"#,
-        rules::FEATURES.iter().filter(|x| x.2 == *g).map(|x| format!(r#"<label><input type="checkbox" name="feature" value="{k}"{c}> {l}</label>"#, k = x.0, l = esc(x.1), c = if f.features.contains(&x.0) { " checked" } else { "" })).collect::<String>()
-    )).collect();
-    let purpose = |k: &str, l: &str| format!(r#"<label class="vh-seg-opt"><input type="radio" name="purpose" value="{k}"{c}><span>{l}</span></label>"#, c = if f.purpose.unwrap_or("") == k { " checked" } else { "" });
+    let feats: String = groups
+        .iter()
+        .map(|g| {
+            format!(
+                r#"<fieldset><legend>{g}</legend>{}</fieldset>"#,
+                rules::FEATURES
+                    .iter()
+                    .filter(|x| x.2 == *g)
+                    .map(|x| format!(
+                        r#"<label><input type="checkbox" name="feature" value="{k}"{c}> {l}</label>"#,
+                        k = x.0,
+                        l = esc(x.1),
+                        c = if f.features.contains(&x.0) { " checked" } else { "" }
+                    ))
+                    .collect::<String>()
+            )
+        })
+        .collect();
+    let purpose = |k: &str, l: &str| {
+        format!(
+            r#"<label class="vh-seg-opt"><input type="radio" name="purpose" value="{k}"{c}><span>{l}</span></label>"#,
+            c = if f.purpose.unwrap_or("") == k { " checked" } else { "" }
+        )
+    };
     let more_open = !f.features.is_empty() || f.min_area > 0 || f.baths > 0;
     format!(
         r#"<form class="vh-search" method="get" action="{action}" data-search>
@@ -428,7 +619,13 @@ fn search_form(c: &Ctx, f: &Filters, cities: &[(String, i64)], action: &str) -> 
         a = purpose("", "All"),
         b = purpose("sale", "Buy"),
         cc = purpose("rent", "Rent"),
-        qv = esc(&if f.city.is_empty() { f.q.clone() } else if f.q.is_empty() { f.city.clone() } else { format!("{} {}", f.q, f.city) }),
+        qv = esc(&if f.city.is_empty() {
+            f.q.clone()
+        } else if f.q.is_empty() {
+            f.city.clone()
+        } else {
+            format!("{} {}", f.q, f.city)
+        }),
         minp = if f.min_price > 0 { (f.min_price / 100).to_string() } else { String::new() },
         maxp = if f.max_price > 0 { (f.max_price / 100).to_string() } else { String::new() },
         open = if more_open { " open" } else { "" },
@@ -442,7 +639,8 @@ fn search_form(c: &Ctx, f: &Filters, cities: &[(String, i64)], action: &str) -> 
 fn normalized_query(q: &HashMap<String, String>, raw: Option<&str>) -> HashMap<String, String> {
     let mut m = q.clone();
     if let Some(r) = raw {
-        let feats: Vec<String> = form_urlencoded::parse(r.as_bytes()).filter(|(k, _)| k == "feature").map(|(_, v)| v.into_owned()).collect();
+        let feats: Vec<String> =
+            form_urlencoded::parse(r.as_bytes()).filter(|(k, _)| k == "feature").map(|(_, v)| v.into_owned()).collect();
         if !feats.is_empty() {
             m.insert("features".into(), feats.join(","));
         }
@@ -450,7 +648,12 @@ fn normalized_query(q: &HashMap<String, String>, raw: Option<&str>) -> HashMap<S
     m
 }
 
-async fn catalogue(State(state): State<AppState>, headers: HeaderMap, uri: axum::http::Uri, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn catalogue(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let c = match open(&state, &headers, &q, BASE).await {
         Ok(c) => c,
         Err(r) => return r,
@@ -460,23 +663,39 @@ async fn catalogue(State(state): State<AppState>, headers: HeaderMap, uri: axum:
     results_page(&state, &headers, &c, f, BASE, None).await
 }
 
-async fn type_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, uri: axum::http::Uri, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn type_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    uri: axum::http::Uri,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}type/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some(t) = c.types.iter().find(|t| t.slug == slug).cloned() else { return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await };
+    let Some(t) = c.types.iter().find(|t| t.slug == slug).cloned() else {
+        return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
+    };
     let q = normalized_query(&q, uri.query());
     let mut f = filters(&state, &q).await;
     f.type_slug = t.slug.clone();
     results_page(&state, &headers, &c, f, &path, Some(&t)).await
 }
 
-async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters, path: &str, ty: Option<&repo::PropertyType>) -> Response {
+async fn results_page(
+    state: &AppState,
+    headers: &HeaderMap,
+    c: &Ctx,
+    f: Filters,
+    path: &str,
+    ty: Option<&repo::PropertyType>,
+) -> Response {
     let map_style = vuuut_core::maps::style(&crate::maps::settings(state).style);
     let per = c.s.per_page;
-    let (list, total) = vuuut_api::property_feeds::search(&state.db, &c.s, &f, per, (f.page - 1) * per, None, false).await;
+    let (list, total) =
+        vuuut_api::property_feeds::search(&state.db, &c.s, &f, per, (f.page - 1) * per, None, false).await;
     let cities = repo::cities(&state.db).await;
     let pages = ((total + per - 1) / per).max(1);
     let qs = f.query_string(0);
@@ -484,11 +703,17 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
     let pager = if pages > 1 {
         let mut out = String::new();
         if f.page > 1 {
-            out.push_str(&format!(r#"<a class="vh-page" href="{}" rel="prev">‹ Previous</a>"#, esc(&page_link(f.page - 1))));
+            out.push_str(&format!(
+                r#"<a class="vh-page" href="{}" rel="prev">‹ Previous</a>"#,
+                esc(&page_link(f.page - 1))
+            ));
         }
         out.push_str(&format!(r#"<span class="vh-page-info">Page {} of {pages}</span>"#, f.page));
         if f.page < pages {
-            out.push_str(&format!(r#"<a class="vh-page" href="{}" rel="next">Next ›</a>"#, esc(&page_link(f.page + 1))));
+            out.push_str(&format!(
+                r#"<a class="vh-page" href="{}" rel="next">Next ›</a>"#,
+                esc(&page_link(f.page + 1))
+            ));
         }
         format!(r#"<nav class="vh-pager">{out}</nav>"#)
     } else {
@@ -496,7 +721,9 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
     };
     let cards: String = list.iter().map(|p| card(c, p)).collect();
     let heading = match (ty, f.purpose, f.city.is_empty()) {
-        (Some(t), _, _) => format!("{} {}", t.name, f.purpose.map(|p| if p == "rent" { "to rent" } else { "for sale" }).unwrap_or("")),
+        (Some(t), _, _) => {
+            format!("{} {}", t.name, f.purpose.map(|p| if p == "rent" { "to rent" } else { "for sale" }).unwrap_or(""))
+        }
         (None, Some("rent"), true) => "Homes to rent".into(),
         (None, Some(_), true) => "Homes for sale".into(),
         (None, Some("rent"), false) => format!("Homes to rent in {}", f.city),
@@ -507,12 +734,29 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
     let save = if f.is_empty() || !c.is.alerts {
         String::new()
     } else if c.member.is_some() {
-        let opts: String = Frequency::ALL.iter().map(|x| format!(r#"<option value="{}"{}>{}</option>"#, x.key(), if *x == Frequency::Daily { " selected" } else { "" }, esc(x.label()))).collect();
+        let opts: String = Frequency::ALL
+            .iter()
+            .map(|x| {
+                format!(
+                    r#"<option value="{}"{}>{}</option>"#,
+                    x.key(),
+                    if *x == Frequency::Daily { " selected" } else { "" },
+                    esc(x.label())
+                )
+            })
+            .collect();
         format!(
             r#"<details class="vh-save-search"><summary class="vh-btn vh-btn-ghost vh-btn-sm">🔔 Save search</summary><form method="post" action="{a}" class="vh-pop"><input type="hidden" name="query" value="{qs}"><label>Name<input name="name" value="{name}" maxlength="120"></label><label>Email me new matches<select name="frequency">{opts}</select></label><button class="vh-btn vh-btn-sm" type="submit">Save</button></form></details>"#,
             a = link("/properties/searches/"),
             qs = esc(&qs),
-            name = esc(&idx::search_name(&f, ty.map(|t| t.name.as_str()).or_else(|| c.types.iter().find(|t| t.slug == f.type_slug).map(|t| t.name.as_str())))),
+            name = esc(&idx::search_name(
+                &f,
+                ty.map(|t| t.name.as_str()).or_else(|| c
+                    .types
+                    .iter()
+                    .find(|t| t.slug == f.type_slug)
+                    .map(|t| t.name.as_str()))
+            )),
         )
     } else {
         r##"<a class="vh-btn vh-btn-ghost vh-btn-sm" href="#/portal/signup" data-portal="signup">🔔 Get alerts for this search</a>"##.to_string()
@@ -524,9 +768,25 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
         ""
     };
     let refs: Vec<&repo::Property> = list.iter().collect();
-    let intro = if f.is_empty() && ty.is_none() && !c.s.intro.is_empty() { format!(r#"<p class="vh-lede">{}</p>"#, esc(&c.s.intro)) } else { ty.filter(|t| !t.description.is_empty()).map(|t| format!(r#"<p class="vh-lede">{}</p>"#, esc(&t.description))).unwrap_or_default() };
+    let intro = if f.is_empty() && ty.is_none() && !c.s.intro.is_empty() {
+        format!(r#"<p class="vh-lede">{}</p>"#, esc(&c.s.intro))
+    } else {
+        ty.filter(|t| !t.description.is_empty())
+            .map(|t| format!(r#"<p class="vh-lede">{}</p>"#, esc(&t.description)))
+            .unwrap_or_default()
+    };
     let quick = if f.is_empty() && ty.is_none() && !c.types.is_empty() {
-        format!(r#"<div class="vh-quick">{}</div>"#, c.types.iter().map(|t| format!(r#"<a class="vh-chip" href="{}">{}</a>"#, link(&format!("/properties/type/{}/", t.slug)), esc(&t.name))).collect::<String>())
+        format!(
+            r#"<div class="vh-quick">{}</div>"#,
+            c.types
+                .iter()
+                .map(|t| format!(
+                    r#"<a class="vh-chip" href="{}">{}</a>"#,
+                    link(&format!("/properties/type/{}/", t.slug)),
+                    esc(&t.name)
+                ))
+                .collect::<String>()
+        )
     } else {
         String::new()
     };
@@ -534,18 +794,28 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("heading".into(), json!(heading.trim()));
-        data.insert("intro".into(), json!(if f.is_empty() && ty.is_none() { c.s.intro.clone() } else { ty.map(|t| t.description.clone()).unwrap_or_default() }));
+        data.insert(
+            "intro".into(),
+            json!(if f.is_empty() && ty.is_none() {
+                c.s.intro.clone()
+            } else {
+                ty.map(|t| t.description.clone()).unwrap_or_default()
+            }),
+        );
         data.insert("total".into(), json!(total));
         data.insert("list".into(), json!(list.iter().map(|p| listing_json(c, p)).collect::<Vec<_>>()));
         data.insert("type".into(), ty.map(|t| repo::type_json(&c.s, t, total)).unwrap_or(serde_json::Value::Null));
         data.insert("searching".into(), json!(!f.is_empty()));
         data.insert("purpose".into(), json!(f.purpose));
         data.insert("map_src".into(), json!(format!("{}?{}", link("/properties/map.json"), qs)));
-        data.insert("pagination".into(), json!({
-            "page": f.page, "pages": pages,
-            "prev_url": if f.page > 1 { json!(page_link(f.page - 1)) } else { serde_json::Value::Null },
-            "next_url": if f.page < pages { json!(page_link(f.page + 1)) } else { serde_json::Value::Null },
-        }));
+        data.insert(
+            "pagination".into(),
+            json!({
+                "page": f.page, "pages": pages,
+                "prev_url": if f.page > 1 { json!(page_link(f.page - 1)) } else { serde_json::Value::Null },
+                "next_url": if f.page < pages { json!(page_link(f.page + 1)) } else { serde_json::Value::Null },
+            }),
+        );
         data.insert("forms".into(), json!({ "search": search_form(c, &f, &cities, &link(path)), "save_search": save }));
         data.insert("parts".into(), json!({ "disclaimers": disclaimers(c, state, &refs) }));
         return theme_page(state, headers, c, path, heading.trim(), &c.s.intro, None, map_on, &templates, data).await;
@@ -561,14 +831,22 @@ async fn results_page(state: &AppState, headers: &HeaderMap, c: &Ctx, f: Filters
         tiles = esc(map_style.tiles),
         tattr = esc(map_style.attribution),
         tmax = map_style.max_zoom,
-        empty = if list.is_empty() { r#"<div class="vh-empty"><b>No homes match yet.</b><p>Try a wider price range, fewer filters, or another area.</p></div>"# } else { "" },
+        empty = if list.is_empty() {
+            r#"<div class="vh-empty"><b>No homes match yet.</b><p>Try a wider price range, fewer filters, or another area.</p></div>"#
+        } else {
+            ""
+        },
         disc = disclaimers(c, state, &refs),
     );
     page(state, headers, path, &heading, &c.s.intro, None, shell(c, f.purpose.unwrap_or(""), map_on, &main)).await
 }
 
 /// Pins for the map: every match with coordinates (up to 1,000).
-async fn map_json(State(state): State<AppState>, uri: axum::http::Uri, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn map_json(
+    State(state): State<AppState>,
+    uri: axum::http::Uri,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = Settings::read(|k| state.settings.get_str(k));
     if !s.enabled {
         return StatusCode::NOT_FOUND.into_response();
@@ -616,7 +894,12 @@ fn seen_count(headers: &HeaderMap) -> i64 {
         .clamp(0, 10_000)
 }
 
-async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn property_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -641,11 +924,27 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         n => format!(
             r#"<div class="vh-gallery vh-gallery-{k}" data-gallery>{imgs}{all}</div>"#,
             k = n.min(5),
-            imgs = images.iter().take(5).enumerate().map(|(i, u)| format!(r#"<a href="{u}" class="vh-gal-item" data-index="{i}"><img src="{u}" alt="" {lazy}></a>"#, u = esc(u), lazy = if i == 0 { "fetchpriority=\"high\"" } else { "loading=\"lazy\"" })).collect::<String>(),
-            all = if n > 1 { format!(r#"<button type="button" class="vh-gal-all" data-gallery-open>▦ All {n} photos</button>"#) } else { String::new() },
+            imgs = images
+                .iter()
+                .take(5)
+                .enumerate()
+                .map(|(i, u)| format!(
+                    r#"<a href="{u}" class="vh-gal-item" data-index="{i}"><img src="{u}" alt="" {lazy}></a>"#,
+                    u = esc(u),
+                    lazy = if i == 0 { "fetchpriority=\"high\"" } else { "loading=\"lazy\"" }
+                ))
+                .collect::<String>(),
+            all = if n > 1 {
+                format!(r#"<button type="button" class="vh-gal-all" data-gallery-open>▦ All {n} photos</button>"#)
+            } else {
+                String::new()
+            },
         ),
     };
-    let photo_list = format!(r#"<script type="application/json" data-photos>{}</script>"#, serde_json::to_string(&images).unwrap_or_default().replace('<', "\\u003c"));
+    let photo_list = format!(
+        r#"<script type="application/json" data-photos>{}</script>"#,
+        serde_json::to_string(&images).unwrap_or_default().replace('<', "\\u003c")
+    );
     let mut facts: Vec<(String, String)> = Vec::new();
     for (n, l) in specs(&c.s, &p) {
         facts.push((n, l.to_string()));
@@ -662,12 +961,17 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
     if p.parking > 0 {
         facts.push((p.parking.to_string(), "parking".into()));
     }
-    if let Some(dom) = idx::days_on_market(&p.list_date, today).or_else(|| ptime(p.published_at.as_deref()).map(|d| (Utc::now() - d).num_days())) {
+    if let Some(dom) = idx::days_on_market(&p.list_date, today)
+        .or_else(|| ptime(p.published_at.as_deref()).map(|d| (Utc::now() - d).num_days()))
+    {
         if p.market() == Market::Available {
             facts.push((dom.to_string(), if dom == 1 { "day listed".into() } else { "days listed".into() }));
         }
     }
-    let facts_html: String = facts.iter().map(|(n, l)| format!(r#"<div class="vh-fact"><b>{}</b><span>{}</span></div>"#, esc(n), esc(l))).collect();
+    let facts_html: String = facts
+        .iter()
+        .map(|(n, l)| format!(r#"<div class="vh-fact"><b>{}</b><span>{}</span></div>"#, esc(n), esc(l)))
+        .collect();
     // Details table.
     let mut details: Vec<(&str, String)> = vec![("Status", p.market().badge(p.purpose()).to_string())];
     if !p.reference.is_empty() {
@@ -689,12 +993,16 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         details.push(("Deposit", rules::amount(p.deposit_cents, &c.s.currency)));
     }
     if p.service_charge_cents > 0 {
-        details.push((if p.is_idx() { "HOA / month" } else { "Service charge / month" }, rules::amount(p.service_charge_cents, &c.s.currency)));
+        details.push((
+            if p.is_idx() { "HOA / month" } else { "Service charge / month" },
+            rules::amount(p.service_charge_cents, &c.s.currency),
+        ));
     }
     if p.tax_cents > 0 {
         details.push(("Property tax / year", rules::amount(p.tax_cents, &c.s.currency)));
     }
-    let details_html: String = details.iter().map(|(k, v)| format!("<div><dt>{}</dt><dd>{}</dd></div>", esc(k), esc(v))).collect();
+    let details_html: String =
+        details.iter().map(|(k, v)| format!("<div><dt>{}</dt><dd>{}</dd></div>", esc(k), esc(v))).collect();
     // Features.
     let keys = p.feature_keys();
     let mut groups: Vec<&str> = Vec::new();
@@ -709,8 +1017,25 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
     } else {
         format!(
             r#"<section class="vh-section"><h2>Features</h2><div class="vh-features">{}{}</div></section>"#,
-            groups.iter().map(|g| format!(r#"<div><h3>{g}</h3><ul>{}</ul></div>"#, rules::FEATURES.iter().filter(|x| x.2 == *g && keys.contains(&x.0)).map(|x| format!("<li>{}</li>", esc(x.1))).collect::<String>())).collect::<String>(),
-            if extra.is_empty() { String::new() } else { format!(r#"<div><h3>Also</h3><ul>{}</ul></div>"#, extra.iter().map(|x| format!("<li>{}</li>", esc(x))).collect::<String>()) },
+            groups
+                .iter()
+                .map(|g| format!(
+                    r#"<div><h3>{g}</h3><ul>{}</ul></div>"#,
+                    rules::FEATURES
+                        .iter()
+                        .filter(|x| x.2 == *g && keys.contains(&x.0))
+                        .map(|x| format!("<li>{}</li>", esc(x.1)))
+                        .collect::<String>()
+                ))
+                .collect::<String>(),
+            if extra.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<div><h3>Also</h3><ul>{}</ul></div>"#,
+                    extra.iter().map(|x| format!("<li>{}</li>", esc(x))).collect::<String>()
+                )
+            },
         )
     };
     let plans = p.floor_plan_list();
@@ -722,17 +1047,34 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
             plans.iter().map(|fp| format!(r#"<a class="vh-plan" href="{u}" target="_blank" rel="noopener"><img src="{u}" alt="{t}" loading="lazy"><span>{t}{s}</span></a>"#, u = esc(&fp.image), t = esc(&fp.title), s = if fp.size.is_empty() { String::new() } else { format!(" · {}", esc(&fp.size)) })).collect::<String>()
         )
     };
-    let upcoming: Vec<rules::OpenHouse> = p.open_house_list().into_iter().filter(|o| o.date.as_str() >= today.format("%Y-%m-%d").to_string().as_str()).collect();
+    let upcoming: Vec<rules::OpenHouse> = p
+        .open_house_list()
+        .into_iter()
+        .filter(|o| o.date.as_str() >= today.format("%Y-%m-%d").to_string().as_str())
+        .collect();
     let opens_html = if upcoming.is_empty() {
         String::new()
     } else {
         format!(
             r#"<section class="vh-section vh-opens"><h2>Open houses</h2><ul>{}</ul></section>"#,
-            upcoming.iter().map(|o| format!(
-                "<li><b>{}</b>{}</li>",
-                esc(&chrono::NaiveDate::parse_from_str(&o.date, "%Y-%m-%d").map(|d| d.format("%A %-d %B").to_string()).unwrap_or_default()),
-                if o.start.is_empty() { String::new() } else { format!(" · {}{}", esc(&o.start), if o.end.is_empty() { String::new() } else { format!("–{}", esc(&o.end)) }) },
-            )).collect::<String>()
+            upcoming
+                .iter()
+                .map(|o| format!(
+                    "<li><b>{}</b>{}</li>",
+                    esc(&chrono::NaiveDate::parse_from_str(&o.date, "%Y-%m-%d")
+                        .map(|d| d.format("%A %-d %B").to_string())
+                        .unwrap_or_default()),
+                    if o.start.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            " · {}{}",
+                            esc(&o.start),
+                            if o.end.is_empty() { String::new() } else { format!("–{}", esc(&o.end)) }
+                        )
+                    },
+                ))
+                .collect::<String>()
         )
     };
     let media_html = {
@@ -748,7 +1090,11 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         if !p.brochure_url.is_empty() {
             out.push_str(&format!(r#"<p><a class="vh-btn vh-btn-ghost" href="{}" target="_blank" rel="noopener">⬇ Download the brochure</a></p>"#, esc(&p.brochure_url)));
         }
-        if out.is_empty() { String::new() } else { format!(r#"<section class="vh-section"><h2>Tour</h2>{out}</section>"#) }
+        if out.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vh-section"><h2>Tour</h2>{out}</section>"#)
+        }
     };
     let map_html = match p.public_coords() {
         Some((lat, lng)) => format!(
@@ -758,10 +1104,17 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
             map = vuuut_core::maps::point_placeholder(lat, lng, if p.hide_address != 0 { 14 } else { 16 }, &p.title),
             dir = esc(&vuuut_core::maps::directions_url(lat, lng)),
         ),
-        None if !p.public_address().is_empty() => format!(r#"<section class="vh-section"><h2>Location</h2><p>{}</p></section>"#, esc(&p.public_address())),
+        None if !p.public_address().is_empty() => {
+            format!(r#"<section class="vh-section"><h2>Location</h2><p>{}</p></section>"#, esc(&p.public_address()))
+        }
         None => String::new(),
     };
-    let mortgage = if c.s.mortgage && p.purpose() == Purpose::Sale && p.price_cents > 0 && p.price_poa == 0 && !p.market().closed() {
+    let mortgage = if c.s.mortgage
+        && p.purpose() == Purpose::Sale
+        && p.price_cents > 0
+        && p.price_poa == 0
+        && !p.market().closed()
+    {
         let deposit = p.price_cents * c.s.deposit_pct / 100;
         let monthly = rules::monthly_payment(p.price_cents - deposit, c.s.rate_bp, c.s.term_years);
         format!(
@@ -784,14 +1137,28 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         Some(a) => format!(
             r#"<div class="vh-agent"><a href="{u}">{photo}</a><div><a class="vh-agent-name" href="{u}">{n}</a><span>{title}</span>{contact}</div></div>"#,
             u = link(&format!("/properties/agent/{}/", a.slug)),
-            photo = if a.photo.is_empty() { format!(r#"<span class="vh-agent-init">{}</span>"#, esc(&a.initials())) } else { format!(r#"<img src="{}" alt="">"#, esc(&a.photo)) },
+            photo = if a.photo.is_empty() {
+                format!(r#"<span class="vh-agent-init">{}</span>"#, esc(&a.initials()))
+            } else {
+                format!(r#"<img src="{}" alt="">"#, esc(&a.photo))
+            },
             n = esc(&a.name),
-            title = esc(&[a.title.as_str(), a.agency.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(", ")),
+            title = esc(&[a.title.as_str(), a.agency.as_str()]
+                .iter()
+                .filter(|x| !x.is_empty())
+                .copied()
+                .collect::<Vec<_>>()
+                .join(", ")),
             contact = if c.s.show_agent_contact {
                 [
-                    (!a.phone.is_empty()).then(|| format!(r#"<a href="tel:{}">📞 {}</a>"#, esc(&a.phone.replace(' ', "")), esc(&a.phone))),
+                    (!a.phone.is_empty()).then(|| {
+                        format!(r#"<a href="tel:{}">📞 {}</a>"#, esc(&a.phone.replace(' ', "")), esc(&a.phone))
+                    }),
                     (!a.email.is_empty()).then(|| format!(r#"<a href="mailto:{e}">✉ {e}</a>"#, e = esc(&a.email))),
-                ].into_iter().flatten().collect::<String>()
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<String>()
             } else {
                 String::new()
             },
@@ -823,16 +1190,38 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         format!(
             r#"<p class="vh-courtesy vh-courtesy-lg">{c}{mls}</p>"#,
             c = esc(&idx::courtesy(&p.list_office, &p.list_agent)),
-            mls = f.filter(|f| !f.mls_name.is_empty()).map(|f| format!(" · Source: {}", esc(&f.mls_name))).unwrap_or_default(),
+            mls = f
+                .filter(|f| !f.mls_name.is_empty())
+                .map(|f| format!(" · Source: {}", esc(&f.mls_name)))
+                .unwrap_or_default(),
         )
     } else {
         String::new()
     };
     let similar = {
         let tid = p.type_id.clone();
-        let (others, _) = repo::browse(&state.db, &repo::Browse { public: true, show_sold: false, purpose: Some(p.purpose().key()), type_id: tid.as_deref(), city: Some(p.city.as_str()).filter(|x| !x.is_empty()), limit: 4, ..Default::default() }).await.unwrap_or_default();
+        let (others, _) = repo::browse(
+            &state.db,
+            &repo::Browse {
+                public: true,
+                show_sold: false,
+                purpose: Some(p.purpose().key()),
+                type_id: tid.as_deref(),
+                city: Some(p.city.as_str()).filter(|x| !x.is_empty()),
+                limit: 4,
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap_or_default();
         let cards: String = others.iter().filter(|o| o.id != p.id).take(3).map(|o| card(&c, o)).collect();
-        if cards.is_empty() { String::new() } else { format!(r#"<section class="vh-section"><h2>Similar homes nearby</h2><div class="vh-grid vh-grid-3">{cards}</div></section>"#) }
+        if cards.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<section class="vh-section"><h2>Similar homes nearby</h2><div class="vh-grid vh-grid-3">{cards}</div></section>"#
+            )
+        }
     };
     let description = p.description_markup();
     let body = if gated {
@@ -843,7 +1232,11 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         format!(
             r#"<div class="vh-facts">{facts_html}</div>{summary}<section class="vh-section vh-desc"><h2>About this home</h2><div class="vh-prose">{description}</div></section>
 <section class="vh-section"><h2>Details</h2><dl class="vh-details">{details_html}</dl></section>{features_html}{plans_html}{opens_html}{media_html}{map_html}{mortgage}{courtesy}"#,
-            summary = if p.summary.is_empty() { String::new() } else { format!(r#"<p class="vh-summary">{}</p>"#, esc(&p.summary)) },
+            summary = if p.summary.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<p class="vh-summary">{}</p>"#, esc(&p.summary))
+            },
         )
     };
     let ld = json!({
@@ -865,16 +1258,37 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
     });
     let templates = theme_templates(&state, &["properties/property"]).await;
     if !templates.is_empty() {
-        let (others, _) = repo::browse(&state.db, &repo::Browse { public: true, show_sold: false, purpose: Some(p.purpose().key()), type_id: p.type_id.as_deref(), city: Some(p.city.as_str()).filter(|x| !x.is_empty()), limit: 4, ..Default::default() }).await.unwrap_or_default();
+        let (others, _) = repo::browse(
+            &state.db,
+            &repo::Browse {
+                public: true,
+                show_sold: false,
+                purpose: Some(p.purpose().key()),
+                type_id: p.type_id.as_deref(),
+                city: Some(p.city.as_str()).filter(|x| !x.is_empty()),
+                limit: 4,
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap_or_default();
         let mut pj = listing_json(&c, &p);
         pj["details"] = json!(details.iter().map(|(k, v)| json!({ "label": k, "value": v })).collect::<Vec<_>>());
-        pj["days_listed"] = json!(if p.market() == Market::Available { idx::days_on_market(&p.list_date, today).or_else(|| ptime(p.published_at.as_deref()).map(|d| (Utc::now() - d).num_days())) } else { None });
+        pj["days_listed"] = json!(if p.market() == Market::Available {
+            idx::days_on_market(&p.list_date, today)
+                .or_else(|| ptime(p.published_at.as_deref()).map(|d| (Utc::now() - d).num_days()))
+        } else {
+            None
+        });
         pj["share_url"] = json!(vuuut_core::url::absolute(&state.site_url(), &property_url(&p)));
         let mut data = serde_json::Map::new();
         data.insert("property".into(), pj);
         data.insert("gated".into(), json!(gated));
         data.insert("agent".into(), a.map(|a| repo::agent_json(&c.s, a, 0)).unwrap_or(serde_json::Value::Null));
-        data.insert("similar".into(), json!(others.iter().filter(|o| o.id != p.id).take(3).map(|o| listing_json(&c, o)).collect::<Vec<_>>()));
+        data.insert(
+            "similar".into(),
+            json!(others.iter().filter(|o| o.id != p.id).take(3).map(|o| listing_json(&c, o)).collect::<Vec<_>>()),
+        );
         data.insert("forms".into(), json!({ "enquiry": enquiry, "save": heart(&c, &p, true) }));
         data.insert("parts".into(), json!({
             "photos": photo_list,
@@ -887,9 +1301,13 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
         }));
         let title = if p.seo_title.is_empty() { p.title.clone() } else { p.seo_title.clone() };
         let excerpt = if !p.seo_description.is_empty() { p.seo_description.clone() } else { p.summary.clone() };
-        let mut r = theme_page(&state, &headers, &c, &path, &title, &excerpt, images.first().cloned(), false, &templates, data).await;
+        let mut r =
+            theme_page(&state, &headers, &c, &path, &title, &excerpt, images.first().cloned(), false, &templates, data)
+                .await;
         if c.member.is_none() && c.is.registration_after > 0 {
-            if let Ok(v) = HeaderValue::from_str(&format!("{SEEN_COOKIE}={seen}; Path=/; Max-Age=2592000; SameSite=Lax")) {
+            if let Ok(v) =
+                HeaderValue::from_str(&format!("{SEEN_COOKIE}={seen}; Path=/; Max-Age=2592000; SameSite=Lax"))
+            {
                 r.headers_mut().append(header::SET_COOKIE, v);
             }
         }
@@ -903,10 +1321,16 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
 {disc}<script type="application/ld+json">{ld}</script>"#,
         home = link(BASE),
         t = esc(&c.s.title),
-        tylink = t.map(|t| format!(r#"<a href="{}">{}</a> › "#, link(&format!("/properties/type/{}/", t.slug)), esc(&t.name))).unwrap_or_default(),
+        tylink = t
+            .map(|t| format!(r#"<a href="{}">{}</a> › "#, link(&format!("/properties/type/{}/", t.slug)), esc(&t.name)))
+            .unwrap_or_default(),
         title = esc(&p.title),
         badge = badge(&p),
-        idxb = if p.is_idx() && !p.mls_number.is_empty() { format!(r#"<span class="vh-muted vh-small">MLS # {}</span>"#, esc(&p.mls_number)) } else { String::new() },
+        idxb = if p.is_idx() && !p.mls_number.is_empty() {
+            format!(r#"<span class="vh-muted vh-small">MLS # {}</span>"#, esc(&p.mls_number))
+        } else {
+            String::new()
+        },
         addr = esc(&p.public_address()),
         price = esc(&p.price_label(&c.s.currency)),
         heart = heart(&c, &p, true),
@@ -917,7 +1341,8 @@ async fn property_page(State(state): State<AppState>, headers: HeaderMap, Path(s
     );
     let title = if p.seo_title.is_empty() { p.title.clone() } else { p.seo_title.clone() };
     let excerpt = if !p.seo_description.is_empty() { p.seo_description.clone() } else { p.summary.clone() };
-    let mut r = page(&state, &headers, &path, &title, &excerpt, images.first().cloned(), shell(&c, "", false, &main)).await;
+    let mut r =
+        page(&state, &headers, &path, &title, &excerpt, images.first().cloned(), shell(&c, "", false, &main)).await;
     if c.member.is_none() && c.is.registration_after > 0 {
         if let Ok(v) = HeaderValue::from_str(&format!("{SEEN_COOKIE}={seen}; Path=/; Max-Age=2592000; SameSite=Lax")) {
             r.headers_mut().append(header::SET_COOKIE, v);
@@ -940,7 +1365,12 @@ struct EnquiryForm {
     started: String,
 }
 
-async fn enquire(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Form(f): Form<EnquiryForm>) -> Response {
+async fn enquire(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Form(f): Form<EnquiryForm>,
+) -> Response {
     let back = format!("{BASE}{slug}/#enquire");
     let s = Settings::read(|k| state.settings.get_str(k));
     if !s.enabled || !s.enquiries {
@@ -949,7 +1379,9 @@ async fn enquire(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
-    let Some(p) = repo::by_slug(&state.db, &slug).await.filter(|p| p.is_published() && !p.market().closed()) else { return back_to(BASE, "error", "That property is no longer available.") };
+    let Some(p) = repo::by_slug(&state.db, &slug).await.filter(|p| p.is_published() && !p.market().closed()) else {
+        return back_to(BASE, "error", "That property is no longer available.");
+    };
     // A filled trap or an inhumanly fast form: thank them and drop it.
     let fast = f.started.parse::<i64>().map(|t| Utc::now().timestamp_millis() - t < rules::MIN_FILL_MS).unwrap_or(true);
     if !f.website.trim().is_empty() || fast {
@@ -976,15 +1408,33 @@ async fn enquire(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
     if repo::enquiries_since(&state.db, &input.email, &since).await >= 5 {
         return back_to(&back, "error", "You've sent several enquiries today — the agent will be in touch.");
     }
-    if vuuut_api::brute::check(&state.db, &format!("properties:enquiry:{}", input.email.to_lowercase()), &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 }).await.is_err() {
+    if vuuut_api::brute::check(
+        &state.db,
+        &format!("properties:enquiry:{}", input.email.to_lowercase()),
+        &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 },
+    )
+    .await
+    .is_err()
+    {
         return back_to(&back, "error", "Please wait a little before sending another enquiry.");
     }
     if repo::insert_enquiry(&state.db, Some(&p), p.agent_id.as_deref(), &input).await.is_err() {
         return back_to(&back, "error", "Your message could not be sent. Please try again.");
     }
-    let agent = match &p.agent_id { Some(a) => repo::find_agent(&state.db, a).await, None => None };
+    let agent = match &p.agent_id {
+        Some(a) => repo::find_agent(&state.db, a).await,
+        None => None,
+    };
     vuuut_api::properties::notify_enquiry(&state, &s, Some(&p), agent.as_ref(), &input).await;
-    back_to(&back, "ok", if input.kind == "viewing" { "Thanks — your viewing request has been sent. We'll confirm a time with you." } else { "Thanks — your message has been sent." })
+    back_to(
+        &back,
+        "ok",
+        if input.kind == "viewing" {
+            "Thanks — your viewing request has been sent. We'll confirm a time with you."
+        } else {
+            "Thanks — your message has been sent."
+        },
+    )
 }
 
 /// Save or unsave a home. Members: stored. Visitors: the script keeps it.
@@ -993,13 +1443,20 @@ async fn favorite(State(state): State<AppState>, headers: HeaderMap, Path(slug):
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
-    let Some(p) = repo::by_slug(&state.db, &slug).await.filter(|p| p.is_published()) else { return StatusCode::NOT_FOUND.into_response() };
+    let Some(p) = repo::by_slug(&state.db, &slug).await.filter(|p| p.is_published()) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
     let Some(m) = vuuut_api::members::current_member(&state, &headers).await else {
-        return if wants_json(&headers) { (StatusCode::UNAUTHORIZED, Json(json!({ "guest": true }))).into_response() } else { back_to(&back, "error", "Sign in to keep your saved homes on every device.") };
+        return if wants_json(&headers) {
+            (StatusCode::UNAUTHORIZED, Json(json!({ "guest": true }))).into_response()
+        } else {
+            back_to(&back, "error", "Sign in to keep your saved homes on every device.")
+        };
     };
     let on = feeds::toggle_favorite(&state.db, &m.id, &p.id).await.unwrap_or(false);
     if wants_json(&headers) {
-        return Json(json!({ "saved": on, "count": feeds::favorite_ids(&state.db, &m.id).await.len() })).into_response();
+        return Json(json!({ "saved": on, "count": feeds::favorite_ids(&state.db, &m.id).await.len() }))
+            .into_response();
     }
     back_to(&back, "ok", if on { "Saved." } else { "Removed from your saved homes." })
 }
@@ -1008,22 +1465,41 @@ async fn favorite(State(state): State<AppState>, headers: HeaderMap, Path(slug):
 // saved, compare, agents
 // ---------------------------------------------------------------------------
 
-async fn saved_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn saved_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}saved/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
     // Members' saved homes are stored; a visitor's come from the browser.
-    let ids = if c.member.is_some() { c.favs.clone() } else { rules::id_list(q.get("ids").map(String::as_str).unwrap_or(""), 100) };
+    let ids = if c.member.is_some() {
+        c.favs.clone()
+    } else {
+        rules::id_list(q.get("ids").map(String::as_str).unwrap_or(""), 100)
+    };
     let list = repo::published_by_ids(&state.db, &ids).await;
     let cards: String = list.iter().map(|p| card(&c, p)).collect();
     let refs: Vec<&repo::Property> = list.iter().collect();
     let main = format!(
         r##"<header class="vh-hero"><h1>Saved homes</h1><p class="vh-lede">{lede}</p></header><div class="vh-grid" data-saved-grid data-guest="{guest}">{cards}</div>{empty}{disc}"##,
-        lede = if c.member.is_some() { "Kept with your account, on every device.".to_string() } else { r##"Saved in this browser. <a href="#/portal/signup" data-portal="signup">Create a free account</a> to keep them everywhere and get alerts."##.to_string() },
+        lede = if c.member.is_some() {
+            "Kept with your account, on every device.".to_string()
+        } else {
+            r##"Saved in this browser. <a href="#/portal/signup" data-portal="signup">Create a free account</a> to keep them everywhere and get alerts."##.to_string()
+        },
         guest = if c.member.is_some() { "" } else { "1" },
-        empty = if list.is_empty() { format!(r#"<div class="vh-empty"><b>Nothing saved yet.</b><p>Tap ♡ on any home to keep it here. <a href="{}">Browse homes →</a></p></div>"#, link(BASE)) } else { String::new() },
+        empty = if list.is_empty() {
+            format!(
+                r#"<div class="vh-empty"><b>Nothing saved yet.</b><p>Tap ♡ on any home to keep it here. <a href="{}">Browse homes →</a></p></div>"#,
+                link(BASE)
+            )
+        } else {
+            String::new()
+        },
         disc = disclaimers(&c, &state, &refs),
     );
     page(&state, &headers, &path, "Saved homes", "", None, shell(&c, "saved", false, &main)).await
@@ -1040,14 +1516,20 @@ async fn saved_merge(State(state): State<AppState>, headers: HeaderMap, Form(f):
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let Some(m) = vuuut_api::members::current_member(&state, &headers).await else { return StatusCode::UNAUTHORIZED.into_response() };
+    let Some(m) = vuuut_api::members::current_member(&state, &headers).await else {
+        return StatusCode::UNAUTHORIZED.into_response();
+    };
     let wanted = rules::id_list(&f.ids, 100);
     let real: Vec<String> = repo::published_by_ids(&state.db, &wanted).await.into_iter().map(|p| p.id).collect();
     feeds::add_favorites(&state.db, &m.id, &real).await;
     Json(json!({ "ok": true, "count": feeds::favorite_ids(&state.db, &m.id).await.len() })).into_response()
 }
 
-async fn compare_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn compare_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}compare/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -1055,14 +1537,35 @@ async fn compare_page(State(state): State<AppState>, headers: HeaderMap, Query(q
     };
     let ids = rules::id_list(q.get("ids").map(String::as_str).unwrap_or(""), 4);
     let list = repo::published_by_ids(&state.db, &ids).await;
-    let row = |label: &str, f: &dyn Fn(&repo::Property) -> String| format!("<tr><th>{}</th>{}</tr>", esc(label), list.iter().map(|p| format!("<td>{}</td>", f(p))).collect::<String>());
+    let row = |label: &str, f: &dyn Fn(&repo::Property) -> String| {
+        format!(
+            "<tr><th>{}</th>{}</tr>",
+            esc(label),
+            list.iter().map(|p| format!("<td>{}</td>", f(p))).collect::<String>()
+        )
+    };
     let dash = |s: String| if s.is_empty() { "—".to_string() } else { esc(&s) };
     let table = if list.len() < 2 {
-        format!(r#"<div class="vh-empty"><b>Pick two to four homes to compare.</b><p>Tick “Compare” on the cards. <a href="{}">Browse homes →</a></p></div>"#, link(BASE))
+        format!(
+            r#"<div class="vh-empty"><b>Pick two to four homes to compare.</b><p>Tick “Compare” on the cards. <a href="{}">Browse homes →</a></p></div>"#,
+            link(BASE)
+        )
     } else {
         format!(
             r#"<div class="vh-compare-wrap"><table class="vh-compare"><thead><tr><th></th>{heads}</tr></thead><tbody>{rows}</tbody></table></div>"#,
-            heads = list.iter().map(|p| format!(r#"<th><a href="{}">{}<span>{}</span></a></th>"#, property_url(p), if p.image.is_empty() { String::new() } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&p.image)) }, esc(&p.title))).collect::<String>(),
+            heads = list
+                .iter()
+                .map(|p| format!(
+                    r#"<th><a href="{}">{}<span>{}</span></a></th>"#,
+                    property_url(p),
+                    if p.image.is_empty() {
+                        String::new()
+                    } else {
+                        format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&p.image))
+                    },
+                    esc(&p.title)
+                ))
+                .collect::<String>(),
             rows = [
                 row("Price", &|p| esc(&p.price_label(&c.s.currency))),
                 row("Status", &|p| esc(p.market().badge(p.purpose()))),
@@ -1071,11 +1574,21 @@ async fn compare_page(State(state): State<AppState>, headers: HeaderMap, Query(q
                 row("Bathrooms", &|p| dash(p.baths_label())),
                 row("Floor area", &|p| dash(rules::area_label(p.area, c.s.area_unit))),
                 row("Lot", &|p| dash(rules::area_label(p.lot_area, c.s.area_unit))),
-                row("Price per unit", &|p| dash(if p.area > 0 && p.price_cents > 0 && p.purpose() == Purpose::Sale { format!("{} / {}", rules::amount(p.price_cents / p.area / 100 * 100, &c.s.currency), c.s.area_unit.label()) } else { String::new() })),
+                row("Price per unit", &|p| dash(if p.area > 0 && p.price_cents > 0 && p.purpose() == Purpose::Sale {
+                    format!(
+                        "{} / {}",
+                        rules::amount(p.price_cents / p.area / 100 * 100, &c.s.currency),
+                        c.s.area_unit.label()
+                    )
+                } else {
+                    String::new()
+                })),
                 row("Year built", &|p| dash(if p.year_built > 0 { p.year_built.to_string() } else { String::new() })),
                 row("Parking", &|p| dash(if p.parking > 0 { p.parking.to_string() } else { String::new() })),
                 row("Location", &|p| dash(p.short_location())),
-                row("Features", &|p| dash(p.feature_keys().iter().filter_map(|k| rules::feature_label(k)).collect::<Vec<_>>().join(", "))),
+                row("Features", &|p| dash(
+                    p.feature_keys().iter().filter_map(|k| rules::feature_label(k)).collect::<Vec<_>>().join(", ")
+                )),
             ]
             .join(""),
         )
@@ -1088,14 +1601,31 @@ fn agent_card(_c: &Ctx, a: &repo::Agent, count: i64) -> String {
     format!(
         r#"<a class="vh-agent-card" href="{u}">{photo}<b>{n}</b><span>{title}</span><small>{count}</small></a>"#,
         u = link(&format!("/properties/agent/{}/", a.slug)),
-        photo = if a.photo.is_empty() { format!(r#"<span class="vh-agent-init vh-agent-init-lg">{}</span>"#, esc(&a.initials())) } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&a.photo)) },
+        photo = if a.photo.is_empty() {
+            format!(r#"<span class="vh-agent-init vh-agent-init-lg">{}</span>"#, esc(&a.initials()))
+        } else {
+            format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&a.photo))
+        },
         n = esc(&a.name),
-        title = esc(&[a.title.as_str(), a.agency.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
-        count = if count > 0 { format!("{count} {}", if count == 1 { "listing" } else { "listings" }) } else { String::new() },
+        title = esc(&[a.title.as_str(), a.agency.as_str()]
+            .iter()
+            .filter(|x| !x.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" · ")),
+        count = if count > 0 {
+            format!("{count} {}", if count == 1 { "listing" } else { "listings" })
+        } else {
+            String::new()
+        },
     )
 }
 
-async fn agents_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn agents_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}agents/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -1105,7 +1635,14 @@ async fn agents_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     let templates = theme_templates(&state, &["properties/agents"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
-        data.insert("agents".into(), json!(c.agents.iter().map(|a| repo::agent_json(&c.s, a, counts.get(&a.id).copied().unwrap_or(0))).collect::<Vec<_>>()));
+        data.insert(
+            "agents".into(),
+            json!(c
+                .agents
+                .iter()
+                .map(|a| repo::agent_json(&c.s, a, counts.get(&a.id).copied().unwrap_or(0)))
+                .collect::<Vec<_>>()),
+        );
         return theme_page(&state, &headers, &c, &path, "Our agents", "", None, false, &templates, data).await;
     }
     let cards: String = c.agents.iter().map(|a| agent_card(&c, a, counts.get(&a.id).copied().unwrap_or(0))).collect();
@@ -1113,49 +1650,124 @@ async fn agents_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     page(&state, &headers, &path, "Our agents", "", None, shell(&c, "agents", false, &main)).await
 }
 
-async fn agent_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn agent_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}agent/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some(a) = c.agents.iter().find(|a| a.slug == slug).cloned() else { return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await };
-    let (list, total) = repo::browse(&state.db, &repo::Browse { public: true, show_sold: c.s.show_sold, agent_id: Some(&a.id), limit: 48, ..Default::default() }).await.unwrap_or_default();
+    let Some(a) = c.agents.iter().find(|a| a.slug == slug).cloned() else {
+        return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
+    };
+    let (list, total) = repo::browse(
+        &state.db,
+        &repo::Browse {
+            public: true,
+            show_sold: c.s.show_sold,
+            agent_id: Some(&a.id),
+            limit: 48,
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap_or_default();
     let templates = theme_templates(&state, &["properties/agent"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("agent".into(), repo::agent_json(&c.s, &a, total));
         data.insert("list".into(), json!(list.iter().map(|p| listing_json(&c, p)).collect::<Vec<_>>()));
         data.insert("total".into(), json!(total));
-        return theme_page(&state, &headers, &c, &path, &a.name, &a.title, if a.photo.is_empty() { None } else { Some(a.photo.clone()) }, false, &templates, data).await;
+        return theme_page(
+            &state,
+            &headers,
+            &c,
+            &path,
+            &a.name,
+            &a.title,
+            if a.photo.is_empty() { None } else { Some(a.photo.clone()) },
+            false,
+            &templates,
+            data,
+        )
+        .await;
     }
     let cards: String = list.iter().map(|p| card(&c, p)).collect();
     let main = format!(
         r#"<section class="vh-agent-hero">{photo}<div><h1>{n}</h1><p class="vh-lede">{title}</p>{contact}{bio}</div></section><h2 class="vh-h2">{count}</h2><div class="vh-grid">{cards}</div>"#,
-        photo = if a.photo.is_empty() { format!(r#"<span class="vh-agent-init vh-agent-init-xl">{}</span>"#, esc(&a.initials())) } else { format!(r#"<img src="{}" alt="">"#, esc(&a.photo)) },
+        photo = if a.photo.is_empty() {
+            format!(r#"<span class="vh-agent-init vh-agent-init-xl">{}</span>"#, esc(&a.initials()))
+        } else {
+            format!(r#"<img src="{}" alt="">"#, esc(&a.photo))
+        },
         n = esc(&a.name),
-        title = esc(&[a.title.as_str(), a.agency.as_str(), a.license.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
+        title = esc(&[a.title.as_str(), a.agency.as_str(), a.license.as_str()]
+            .iter()
+            .filter(|x| !x.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" · ")),
         contact = if c.s.show_agent_contact {
             format!(
                 r#"<p class="vh-row">{}{}{}</p>"#,
-                if a.phone.is_empty() { String::new() } else { format!(r#"<a class="vh-btn vh-btn-ghost vh-btn-sm" href="tel:{}">📞 {}</a>"#, esc(&a.phone.replace(' ', "")), esc(&a.phone)) },
-                if a.email.is_empty() { String::new() } else { format!(r#"<a class="vh-btn vh-btn-ghost vh-btn-sm" href="mailto:{e}">✉ Email</a>"#, e = esc(&a.email)) },
-                if a.languages.is_empty() { String::new() } else { format!(r#"<span class="vh-muted">Speaks {}</span>"#, esc(&a.languages)) },
+                if a.phone.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        r#"<a class="vh-btn vh-btn-ghost vh-btn-sm" href="tel:{}">📞 {}</a>"#,
+                        esc(&a.phone.replace(' ', "")),
+                        esc(&a.phone)
+                    )
+                },
+                if a.email.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        r#"<a class="vh-btn vh-btn-ghost vh-btn-sm" href="mailto:{e}">✉ Email</a>"#,
+                        e = esc(&a.email)
+                    )
+                },
+                if a.languages.is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<span class="vh-muted">Speaks {}</span>"#, esc(&a.languages))
+                },
             )
         } else {
             String::new()
         },
-        bio = if a.bio.is_empty() { String::new() } else { format!(r#"<div class="vh-prose">{}</div>"#, vuuut_core::directory::paragraphs(&a.bio)) },
+        bio = if a.bio.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="vh-prose">{}</div>"#, vuuut_core::directory::paragraphs(&a.bio))
+        },
         count = esc(&format!("{total} {}", if total == 1 { "listing" } else { "listings" })),
     );
-    page(&state, &headers, &path, &a.name, &a.title, if a.photo.is_empty() { None } else { Some(a.photo.clone()) }, shell(&c, "agents", false, &main)).await
+    page(
+        &state,
+        &headers,
+        &path,
+        &a.name,
+        &a.title,
+        if a.photo.is_empty() { None } else { Some(a.photo.clone()) },
+        shell(&c, "agents", false, &main),
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
 // saved searches
 // ---------------------------------------------------------------------------
 
-async fn searches_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn searches_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}searches/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -1180,7 +1792,14 @@ async fn searches_page(State(state): State<AppState>, headers: HeaderMap, Query(
     }).collect();
     let main = format!(
         r#"<header class="vh-hero"><h1>Listing alerts</h1><p class="vh-lede">We email you new homes that match, as often as you choose.</p></header><div class="vh-saved-list">{}</div>"#,
-        if rows.is_empty() { format!(r#"<div class="vh-empty"><b>No saved searches yet.</b><p>Search for homes, then press “Save search”. <a href="{}">Start searching →</a></p></div>"#, link(BASE)) } else { rows },
+        if rows.is_empty() {
+            format!(
+                r#"<div class="vh-empty"><b>No saved searches yet.</b><p>Search for homes, then press “Save search”. <a href="{}">Start searching →</a></p></div>"#,
+                link(BASE)
+            )
+        } else {
+            rows
+        },
     );
     page(&state, &headers, &path, "Listing alerts", "", None, shell(&c, "searches", false, &main)).await
 }
@@ -1200,7 +1819,9 @@ async fn search_save(State(state): State<AppState>, headers: HeaderMap, Form(f):
         return StatusCode::FORBIDDEN.into_response();
     }
     let is = IdxSettings::read(|k| state.settings.get_str(k));
-    let Some(m) = vuuut_api::members::current_member(&state, &headers).await else { return back_to(BASE, "error", "Sign in to save searches.") };
+    let Some(m) = vuuut_api::members::current_member(&state, &headers).await else {
+        return back_to(BASE, "error", "Sign in to save searches.");
+    };
     if !is.alerts {
         return back_to(BASE, "error", "Saved searches are switched off.");
     }
@@ -1222,13 +1843,22 @@ async fn search_save(State(state): State<AppState>, headers: HeaderMap, Form(f):
     }
 }
 
-async fn search_action(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<SearchForm>) -> Response {
+async fn search_action(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<SearchForm>,
+) -> Response {
     let path = format!("{BASE}searches/");
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let Some(m) = vuuut_api::members::current_member(&state, &headers).await else { return back_to(&path, "error", "Sign in first.") };
-    let Some(sv) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_search(&state.db, &id).await } else { None }).filter(|sv| sv.member_id == m.id) else {
+    let Some(m) = vuuut_api::members::current_member(&state, &headers).await else {
+        return back_to(&path, "error", "Sign in first.");
+    };
+    let Some(sv) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_search(&state.db, &id).await } else { None })
+        .filter(|sv| sv.member_id == m.id)
+    else {
         return back_to(&path, "error", "That search could not be found.");
     };
     match f.action.as_str() {

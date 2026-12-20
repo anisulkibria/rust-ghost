@@ -1,7 +1,7 @@
 //! Native Click reports and a private standalone connector form.
 use super::*;
-use vuuut_api::click::{self as connector, Connection};
 use serde_json::Value;
+use vuuut_api::click::{self as connector, Connection};
 
 pub async fn page(
     State(state): State<AppState>,
@@ -12,26 +12,17 @@ pub async fn page(
         Ok(a) => a,
         Err(r) => return r,
     };
-    let days = q
-        .get("days")
-        .and_then(|v| v.parse::<u32>().ok())
-        .unwrap_or(30)
-        .clamp(1, 90);
+    let days = q.get("days").and_then(|v| v.parse::<u32>().ok()).unwrap_or(30).clamp(1, 90);
     let view = q.get("view").map(String::as_str).unwrap_or("traffic");
     let mut body=r#"<header class="page-head"><div><h1>Vuuut Click</h1><p class="sub">Traffic, member activity and revenue</p></div><a class="btn tonal" href="/vuuut/analytics/">Site analytics</a></header>"#.to_string();
     body.push_str("<nav class=\"range-tabs\" aria-label=\"Report period\">");
     for range in [7, 30, 90] {
         let mut url = reqwest::Url::parse("http://localhost/").unwrap();
-        url.query_pairs_mut()
-            .append_pair("days", &range.to_string())
-            .append_pair("view", view);
+        url.query_pairs_mut().append_pair("days", &range.to_string()).append_pair("view", view);
         if let Some(path) = q.get("path") {
             url.query_pairs_mut().append_pair("path", path);
         }
-        body.push_str(&format!(
-            "<a href=\"?{}\">{range} days</a>",
-            esc(url.query().unwrap_or_default())
-        ));
+        body.push_str(&format!("<a href=\"?{}\">{range} days</a>", esc(url.query().unwrap_or_default())));
     }
     body.push_str("</nav>");
     body.push_str("<nav aria-label=\"Click reports\" style=\"display:flex;flex-wrap:wrap;gap:8px;margin:14px 0\">");
@@ -43,9 +34,7 @@ pub async fn page(
         ("campaigns", "Campaign returns"),
         ("performance", "Performance"),
     ] {
-        body.push_str(&format!(
-            "<a class=\"btn tonal\" href=\"?view={key}&amp;days={days}\">{label}</a>"
-        ));
+        body.push_str(&format!("<a class=\"btn tonal\" href=\"?view={key}&amp;days={days}\">{label}</a>"));
     }
     body.push_str("</nav>");
     if let Some(message) = q.get("message") {
@@ -54,25 +43,10 @@ pub async fn page(
     let c = connector::connection(&state).await;
     match c {
         Ok(Some(ref c)) => {
-            body.push_str(&format!(
-                "<p>Connected to {} · Website {}</p>",
-                esc(&c.base_url),
-                esc(&c.website_id)
-            ));
-            let role = if actor.role == Role::Owner {
-                "Owner"
-            } else {
-                "Administrator"
-            };
-            match connector::report_view(
-                &state,
-                &actor.user.id,
-                role,
-                days,
-                q.get("path").map(String::as_str),
-                view,
-            )
-            .await
+            body.push_str(&format!("<p>Connected to {} · Website {}</p>", esc(&c.base_url), esc(&c.website_id)));
+            let role = if actor.role == Role::Owner { "Owner" } else { "Administrator" };
+            match connector::report_view(&state, &actor.user.id, role, days, q.get("path").map(String::as_str), view)
+                .await
             {
                 Ok(report) => {
                     if view == "traffic" {
@@ -88,30 +62,23 @@ pub async fn page(
                         body.push_str(&cost_form());
                     }
                 }
-                Err(ref e) => body.push_str(&format!(
-                    "<p class=\"banner\" role=\"alert\">{}</p>",
-                    esc(&e.message())
-                )),
+                Err(ref e) => body.push_str(&format!("<p class=\"banner\" role=\"alert\">{}</p>", esc(&e.message()))),
             }
         }
-        Ok(None) => body
-            .push_str("<p>Connect a verified website in Vuuut Click to see its reports here.</p>"),
+        Ok(None) => body.push_str("<p>Connect a verified website in Vuuut Click to see its reports here.</p>"),
         Err(ref e) => body.push_str(&format!("<p role=\"alert\">{}</p>", esc(&e.message()))),
     }
-    let queue: Vec<(String, i64)> =
-        sqlx::query_as("SELECT state,COUNT(*) FROM click_outbox GROUP BY state")
-            .fetch_all(&state.db)
-            .await
-            .unwrap_or_default();
+    let queue: Vec<(String, i64)> = sqlx::query_as("SELECT state,COUNT(*) FROM click_outbox GROUP BY state")
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
     for (state, count) in queue {
         body.push_str(&format!("<p>{} event deliveries: {count}</p>", esc(&state)));
     }
     if actor.role == Role::Owner {
         let managed = !state.config.host_settings["click"].is_null();
         if managed {
-            body.push_str(
-                "<p>Your hosting platform manages this connection, its credentials and plan.</p>",
-            );
+            body.push_str("<p>Your hosting platform manages this connection, its credentials and plan.</p>");
         } else {
             body.push_str(r#"<section class="card padded"><h2>Connection</h2><p>In Click, create and verify this website, then create an integration credential in Workspace &amp; settings. Its origin must match this site's public URL.</p><form method="post" action="/vuuut/analytics/click/"><input type="hidden" name="action" value="connect"><label class="field"><input type="url" name="base_url" placeholder="https://click.example.com" required><span>Click server</span></label><label class="field"><input name="website_id" placeholder=" " required><span>Website ID</span></label><label class="field"><input type="password" name="integration_key" placeholder=" " autocomplete="new-password" required><span>Integration credential</span></label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="consent_required" value="1" checked> Require visitor consent before tracking</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="engagement" value="1"> Measure visible time and scroll depth (additional events)</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="persistent_identity" value="1"> Use persistent visitor IDs after consent</label><button class="btn" type="submit">Connect and test</button></form></section>"#);
             if let Ok(Some(ref current)) = c {
@@ -121,23 +88,12 @@ pub async fn page(
         }
         body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="test">Test connection</button> <button class="btn tonal" name="action" value="retry">Retry event deliveries</button></form>"#);
     }
-    if actor.role == Role::Owner
-        && vuuut_payments::StripeConfig::from_settings(&state.settings).is_some()
-    {
+    if actor.role == Role::Owner && vuuut_payments::StripeConfig::from_settings(&state.settings).is_some() {
         body.push_str(r#"<section class="card padded"><h2>Payment events</h2><p>Renewal and refund reporting requires invoice.payment_succeeded and charge.refunded in the CMS Stripe webhook. Update an existing endpoint after upgrading this CMS.</p><form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="webhooks">Update Stripe webhook events</button></form></section>"#);
     }
-    let mut response = page_for_role(
-        actor.role,
-        "Vuuut Click",
-        "analytics",
-        Some(&actor.user),
-        &body,
-        true,
-    )
-    .into_response();
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, "private, no-store".parse().unwrap());
+    let mut response =
+        page_for_role(actor.role, "Vuuut Click", "analytics", Some(&actor.user), &body, true).into_response();
+    response.headers_mut().insert(header::CACHE_CONTROL, "private, no-store".parse().unwrap());
     response
 }
 fn render_report(r: &Value, days: u32) -> String {
@@ -158,11 +114,7 @@ fn render_report(r: &Value, days: u32) -> String {
     if let Some(page) = r["native"]["page"].as_object() {
         let path = page.get("path").and_then(Value::as_str).unwrap_or("/");
         html.push_str(&format!("<section class=\"card padded\"><h2>Selected post traffic</h2><p>{}</p><table class=\"breakdown\"><thead><tr><th scope=\"col\">Metric</th><th scope=\"col\">Total</th></tr></thead><tbody>",esc(path)));
-        for (key, label) in [
-            ("pageviews", "Pageviews"),
-            ("visitors", "Visitors"),
-            ("sessions", "Sessions"),
-        ] {
+        for (key, label) in [("pageviews", "Pageviews"), ("visitors", "Visitors"), ("sessions", "Sessions")] {
             html.push_str(&format!(
                 "<tr><th scope=\"row\">{label}</th><td>{}</td></tr>",
                 esc(&page.get(key).map(Value::to_string).unwrap_or_default())
@@ -181,31 +133,19 @@ fn render_report(r: &Value, days: u32) -> String {
         ("events", "Events"),
         ("revenue", "Net revenue by source"),
     ] {
-        let data = if key == "timeseries" {
-            &r["overview"][key]
-        } else {
-            &r[key]
-        };
+        let data = if key == "timeseries" { &r["overview"][key] } else { &r[key] };
         html.push_str(&format!("<section class=\"card padded\"><h2>{label}</h2>"));
         if let Some(rows) = data.as_array().filter(|a| !a.is_empty()) {
             html.push_str("<div style=\"overflow-x:auto\"><table class=\"breakdown\"><thead><tr><th scope=\"col\">Source or value</th><th scope=\"col\">Total</th></tr></thead><tbody>");
             for row in rows {
                 let value = if key == "revenue" {
                     let currency = row["currency"].as_str().unwrap_or("");
-                    let minor = row["total_minor"]
-                        .as_str()
-                        .and_then(|v| v.parse::<i128>().ok())
-                        .unwrap_or(0);
+                    let minor = row["total_minor"].as_str().and_then(|v| v.parse::<i128>().ok()).unwrap_or(0);
                     if currency == "JPY" {
                         format!("JPY {minor}")
                     } else {
                         let abs = minor.unsigned_abs();
-                        format!(
-                            "{currency} {}{}.{:02}",
-                            if minor < 0 { "-" } else { "" },
-                            abs / 100,
-                            abs % 100
-                        )
+                        format!("{currency} {}{}.{:02}", if minor < 0 { "-" } else { "" }, abs / 100, abs % 100)
                     }
                 } else {
                     row["count"].to_string()
@@ -216,23 +156,13 @@ fn render_report(r: &Value, days: u32) -> String {
                     label => label,
                 };
                 let label = if key == "pages" {
-                    let mut url =
-                        reqwest::Url::parse("http://localhost/ghost/analytics/click/").unwrap();
-                    url.query_pairs_mut()
-                        .append_pair("days", &days.to_string())
-                        .append_pair("path", label);
-                    format!(
-                        "<a href=\"?{}\">{}</a>",
-                        esc(url.query().unwrap_or_default()),
-                        esc(label)
-                    )
+                    let mut url = reqwest::Url::parse("http://localhost/ghost/analytics/click/").unwrap();
+                    url.query_pairs_mut().append_pair("days", &days.to_string()).append_pair("path", label);
+                    format!("<a href=\"?{}\">{}</a>", esc(url.query().unwrap_or_default()), esc(label))
                 } else {
                     esc(label)
                 };
-                html.push_str(&format!(
-                    "<tr><th scope=\"row\">{label}</th><td>{}</td></tr>",
-                    esc(&value)
-                ));
+                html.push_str(&format!("<tr><th scope=\"row\">{label}</th><td>{}</td></tr>", esc(&value)));
             }
             html.push_str("</tbody></table></div>");
         } else {
@@ -250,9 +180,7 @@ pub async fn action(
     if let Err(r) = require_role(&state, &headers, Role::Owner).await {
         return r;
     }
-    let origin = reqwest::Url::parse(&state.site_url())
-        .map(|u| u.origin().ascii_serialization())
-        .unwrap_or_default();
+    let origin = reqwest::Url::parse(&state.site_url()).map(|u| u.origin().ascii_serialization()).unwrap_or_default();
     if headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) != Some(origin.as_str()) {
         return StatusCode::FORBIDDEN.into_response();
     }
@@ -319,12 +247,7 @@ pub async fn action(
     if action == "cost" {
         url.query_pairs_mut().append_pair("view", "campaigns");
     }
-    Redirect::to(&format!(
-        "{}?{}",
-        url.path(),
-        url.query().unwrap_or_default()
-    ))
-    .into_response()
+    Redirect::to(&format!("{}?{}", url.path(), url.query().unwrap_or_default())).into_response()
 }
 
 fn activity_report(r: &Value) -> String {
@@ -358,10 +281,7 @@ fn activity_report(r: &Value) -> String {
     ] {
         html.push_str(&format!("<section class=\"card padded\"><h2>{title}</h2><p class=\"muted\">Recorded events in this period.</p><table class=\"breakdown\"><thead><tr><th scope=\"col\">Activity</th><th scope=\"col\">Total</th></tr></thead><tbody>"));
         for (label, kind) in rows {
-            html.push_str(&format!(
-                "<tr><th scope=\"row\">{label}</th><td>{}</td></tr>",
-                count(kind)
-            ));
+            html.push_str(&format!("<tr><th scope=\"row\">{label}</th><td>{}</td></tr>", count(kind)));
         }
         html.push_str("</tbody></table></section>");
     }
@@ -382,18 +302,17 @@ pub async fn post_report_link(state: &AppState, paths: &[String]) -> String {
         return String::new();
     };
     let mut url = reqwest::Url::parse("http://localhost/ghost/analytics/click/").unwrap();
-    url.query_pairs_mut()
-        .append_pair("days", "30")
-        .append_pair("path", path);
-    format!("<p><a class=\"btn tonal\" href=\"/vuuut/analytics/click/?{}\">Vuuut Click post report</a></p>",esc(url.query().unwrap_or_default()))
+    url.query_pairs_mut().append_pair("days", "30").append_pair("path", path);
+    format!(
+        "<p><a class=\"btn tonal\" href=\"/vuuut/analytics/click/?{}\">Vuuut Click post report</a></p>",
+        esc(url.query().unwrap_or_default())
+    )
 }
 
 async fn newsletter_editions(state: &AppState, c: &Connection, r: &Value) -> String {
     let rows:Vec<(String,String)>=sqlx::query_as("SELECT e.id,coalesce(p.title,'Untitled edition') FROM emails e LEFT JOIN posts p ON p.id=e.post_id ORDER BY e.created_at DESC LIMIT 200").fetch_all(&state.db).await.unwrap_or_default();
-    let titles: HashMap<String, String> = rows
-        .into_iter()
-        .map(|(id, title)| (connector::edition_hash(&c.website_id, &id), title))
-        .collect();
+    let titles: HashMap<String, String> =
+        rows.into_iter().map(|(id, title)| (connector::edition_hash(&c.website_id, &id), title)).collect();
     let mut html=String::from("<section class=\"card padded\"><h2>Newsletter editions</h2><div style=\"overflow-x:auto\"><table class=\"breakdown\"><thead><tr><th scope=\"col\">Edition</th><th scope=\"col\">Sent recipients</th><th scope=\"col\">Opened</th><th scope=\"col\">Clicked</th><th scope=\"col\">Open rate</th><th scope=\"col\">Click rate</th></tr></thead><tbody>");
     let editions = r["newsletters"]["editions"].as_array();
     if let Some(editions) = editions.filter(|e| !e.is_empty()) {
@@ -416,23 +335,15 @@ async fn newsletter_editions(state: &AppState, c: &Connection, r: &Value) -> Str
             html.push_str(&format!("<tr><th scope=\"row\">{}</th><td>{sent}</td><td>{opened}</td><td>{clicked}</td><td>{}</td><td>{}</td></tr>",esc(&title),rate(opened),rate(clicked)));
         }
     } else {
-        html.push_str(
-            "<tr><td colspan=\"6\">No captured newsletter send cohorts in this period.</td></tr>",
-        );
+        html.push_str("<tr><td colspan=\"6\">No captured newsletter send cohorts in this period.</td></tr>");
     }
     html.push_str(&format!("</tbody></table></div><p class=\"muted\">Recipients sent in this period, with matched activity through its end. {} unassigned facts; {} open/click facts outside the captured send cohort. Titles stay in this CMS.</p></section>",r["newsletters"]["unassigned_events"].as_u64().unwrap_or(0),r["newsletters"]["activity_outside_send_cohort"].as_u64().unwrap_or(0)));
     html
 }
 
 fn extra_table(title: &str, headings: &[&str], rows: &str, note: &str) -> String {
-    let head = headings
-        .iter()
-        .map(|h| format!("<th scope=\"col\">{}</th>", esc(h)))
-        .collect::<String>();
-    let empty = format!(
-        "<tr><td colspan=\"{}\">No recorded measurements in this period.</td></tr>",
-        headings.len()
-    );
+    let head = headings.iter().map(|h| format!("<th scope=\"col\">{}</th>", esc(h))).collect::<String>();
+    let empty = format!("<tr><td colspan=\"{}\">No recorded measurements in this period.</td></tr>", headings.len());
     format!("<section class=\"card padded\"><h2>{}</h2><div style=\"overflow-x:auto\"><table class=\"breakdown\"><thead><tr>{head}</tr></thead><tbody>{}</tbody></table></div><p class=\"muted\">{}</p></section>",esc(title),if rows.is_empty(){&empty}else{rows},esc(note))
 }
 fn count(v: &Value, key: &str) -> u64 {
@@ -481,10 +392,7 @@ fn render_extended(r: &Value, view: &str) -> String {
                 ("session_only_sessions", "Session-only sessions"),
                 ("unclassified_sessions", "Unclassified sessions"),
             ] {
-                rows.push_str(&format!(
-                    "<tr><th scope=\"row\">{label}</th>{}</tr>",
-                    td(count(identity, key))
-                ));
+                rows.push_str(&format!("<tr><th scope=\"row\">{label}</th>{}</tr>", td(count(identity, key))));
             }
             let mut html=extra_table("Visitor identity coverage",&["Recorded identity","Count"],&rows,"Returning browsers require explicit persistent IDs after consent. Session-only and legacy records cannot identify returning browsers. Identifiers do not identify people.");
             rows.clear();
@@ -501,9 +409,7 @@ fn render_extended(r: &Value, view: &str) -> String {
                             rows.push_str(&td(value
                                 .as_u64()
                                 .filter(|_| size > 0)
-                                .map(|n| {
-                                    format!("{:.1}% ({n}/{size})", n as f64 / size as f64 * 100.0)
-                                })
+                                .map(|n| format!("{:.1}% ({n}/{size})", n as f64 / size as f64 * 100.0))
                                 .unwrap_or_else(|| "Not complete".into())));
                         }
                     }
@@ -532,19 +438,12 @@ fn render_extended(r: &Value, view: &str) -> String {
                         td(currency),
                         td(revenue),
                         td(cost),
-                        td(format!(
-                            "{} / {} days",
-                            count(v, "covered_days"),
-                            count(v, "expected_days")
-                        )),
+                        td(format!("{} / {} days", count(v, "covered_days"), count(v, "expected_days"))),
                         td(v["roi_percent"]
                             .as_f64()
                             .map(|n| format!("{n:.1}%"))
                             .unwrap_or_else(|| "Unavailable".into())),
-                        td(v["roas"]
-                            .as_f64()
-                            .map(|n| format!("{n:.2}×"))
-                            .unwrap_or_else(|| "Unavailable".into()))
+                        td(v["roas"].as_f64().map(|n| format!("{n:.2}×")).unwrap_or_else(|| "Unavailable".into()))
                     ));
                 }
             }
@@ -597,11 +496,7 @@ fn cost_form() -> String {
 }
 
 /// Click is the traffic source for the normal CMS Analytics destination.
-pub async fn analytics_home(
-    state: &AppState,
-    headers: &HeaderMap,
-    q: &HashMap<String, String>,
-) -> Response {
+pub async fn analytics_home(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>) -> Response {
     let actor = match require_role(state, headers, Role::Administrator).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -612,26 +507,15 @@ pub async fn analytics_home(
         .and_then(|s| s.trim_end_matches('d').parse::<u32>().ok())
         .unwrap_or(30)
         .clamp(1, 90);
-    let days = if matches!(days, 1 | 7 | 30 | 90) {
-        days
-    } else {
-        30
-    };
+    let days = if matches!(days, 1 | 7 | 30 | 90) { days } else { 30 };
     let tab = q.get("tab").map(String::as_str).unwrap_or("overview");
-    let role = if actor.role == Role::Owner {
-        "Owner"
-    } else {
-        "Administrator"
-    };
+    let role = if actor.role == Role::Owner { "Owner" } else { "Administrator" };
     let mut body = format!(
         r#"<header class="page-head"><div><h1>Analytics</h1><p class="sub">Last {days} days · Vuuut Click</p></div><div class="actions">{settings}<a class="btn tonal" href="/vuuut/analytics/click/">Connection &amp; advanced reports</a></div></header><nav class="range-tabs" aria-label="Report period">"#,
         settings = crate::analytics::analytics_settings_button(actor.role),
     );
     for n in [7, 30, 90] {
-        body.push_str(&format!(
-            "<a href=\"?tab={}&amp;days={n}\">{n} days</a>",
-            esc(tab)
-        ));
+        body.push_str(&format!("<a href=\"?tab={}&amp;days={n}\">{n} days</a>", esc(tab)));
     }
     body.push_str("</nav><nav class=\"seg-bar\" aria-label=\"Analytics reports\">");
     let tabs = [
@@ -655,8 +539,7 @@ pub async fn analytics_home(
         body.push_str("<p role=\"status\">Web analytics is switched off. Existing reports remain available. <a href=\"/vuuut/analytics/settings/\">Manage analytics</a></p>");
     }
     if tab == "growth" {
-        let range =
-            AnalyticsRange::from_query(&HashMap::from([("range".into(), days.to_string())]));
+        let range = AnalyticsRange::from_query(&HashMap::from([("range".into(), days.to_string())]));
         body.push_str(&analytics_growth_tab(state, &range).await);
     } else {
         let view = match tab {
@@ -681,54 +564,33 @@ pub async fn analytics_home(
             Err(e) => body.push_str(&format!("<p class=\"banner\" role=\"alert\">{}</p><p><a href=\"/vuuut/analytics/click/\">Check connection</a> or refresh to retry.</p>",esc(&e.message()))),
         }
     }
-    private_page(
-        page_for_role(
-            actor.role,
-            "Analytics",
-            "analytics",
-            Some(&actor.user),
-            &body,
-            true,
-        )
-        .into_response(),
-    )
+    private_page(page_for_role(actor.role, "Analytics", "analytics", Some(&actor.user), &body, true).into_response())
 }
 fn private_page(mut response: Response) -> Response {
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, "private, no-store".parse().unwrap());
+    response.headers_mut().insert(header::CACHE_CONTROL, "private, no-store".parse().unwrap());
     response
 }
 fn traffic_summary(report: &Value) -> String {
     let mut html = String::from("<div class=\"tiles\">");
-    for (key, label) in [
-        ("visitors", "Visitors"),
-        ("pageviews", "Views"),
-        ("sessions", "Sessions"),
-    ] {
+    for (key, label) in [("visitors", "Visitors"), ("pageviews", "Views"), ("sessions", "Sessions")] {
         let current = report["comparison"]["current"][key].as_u64().unwrap_or(0);
         let previous = report["comparison"]["previous"][key].as_u64();
         html.push_str(&analytics::tile(
             label,
             &current.to_string(),
-            analytics::Change {
-                now: current as i64,
-                before: previous.map(|n| n as i64),
-            },
+            analytics::Change { now: current as i64, before: previous.map(|n| n as i64) },
             "previous period",
         ));
     }
-    html.push_str(&format!("<div class=\"tile\"><div class=\"label\">Active now</div><div class=\"value\">{}</div></div></div>",esc(&report["overview"]["realtime"].to_string())));
+    html.push_str(&format!(
+        "<div class=\"tile\"><div class=\"label\">Active now</div><div class=\"value\">{}</div></div></div>",
+        esc(&report["overview"]["realtime"].to_string())
+    ));
     let daily: Vec<DayViews> = report["overview"]["timeseries"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter_map(|r| {
-            Some(DayViews {
-                day: r["label"].as_str()?.into(),
-                views: r["count"].as_i64()?,
-            })
-        })
+        .filter_map(|r| Some(DayViews { day: r["label"].as_str()?.into(), views: r["count"].as_i64()? }))
         .collect();
     html.push_str(&format!(
         "<div class=\"section\">Pageviews per day</div><div class=\"card padded\">{}</div>",
@@ -748,37 +610,18 @@ pub async fn post_analytics(
     paid: i64,
     email: &str,
 ) -> Response {
-    let staff_role = if role == Role::Owner {
-        "Owner"
-    } else {
-        "Administrator"
-    };
+    let staff_role = if role == Role::Owner { "Owner" } else { "Administrator" };
     let mut body=format!("<header class=\"page-head\"><div><h1>{}</h1><p class=\"sub\">Post analytics · last 30 days</p></div><a class=\"btn tonal\" href=\"/vuuut/posts/{}/\">Edit post</a></header>",esc(title),esc(id));
     if role < Role::Administrator {
         body.push_str(&format!("<p>Traffic reports require Administrator or Owner access.</p><section class=\"card padded\"><h2>Attributed growth · all time</h2><p>Free signups: {free} · Paid conversions: {paid}</p></section>{email}"));
-        return private_page(
-            page_for_role(role, "Post analytics", "posts", Some(user), &body, true).into_response(),
-        );
+        return private_page(page_for_role(role, "Post analytics", "posts", Some(user), &body, true).into_response());
     }
     let mut traffic_ready = false;
-    match connector::report_view(
-        state,
-        &user.id,
-        staff_role,
-        30,
-        paths.first().map(String::as_str),
-        "post",
-    )
-    .await
-    {
+    match connector::report_view(state, &user.id, staff_role, 30, paths.first().map(String::as_str), "post").await {
         Ok(r) => {
             traffic_ready = true;
             body.push_str("<section class=\"card padded\"><h2>Web traffic</h2><table class=\"breakdown\"><thead><tr><th>Metric</th><th>Total</th></tr></thead><tbody>");
-            for (key, label) in [
-                ("pageviews", "Views"),
-                ("visitors", "Visitors"),
-                ("sessions", "Sessions"),
-            ] {
+            for (key, label) in [("pageviews", "Views"), ("visitors", "Visitors"), ("sessions", "Sessions")] {
                 body.push_str(&format!(
                     "<tr><th>{label}</th><td>{}</td></tr>",
                     esc(&r["native"]["page"][key].to_string())
@@ -813,18 +656,13 @@ pub async fn post_analytics(
                     body.push_str(&format!("<section class=\"card padded\"><h2>{title}</h2>"));
                     let rows = report["stats"].as_array().cloned().unwrap_or_default();
                     if metric == "daily" {
-                        let by_day: HashMap<&str, i64> = rows
-                            .iter()
-                            .filter_map(|r| Some((r["label"].as_str()?, r["views"].as_i64()?)))
-                            .collect();
+                        let by_day: HashMap<&str, i64> =
+                            rows.iter().filter_map(|r| Some((r["label"].as_str()?, r["views"].as_i64()?))).collect();
                         let daily = (0..30)
                             .rev()
                             .map(|n| {
                                 let day = (today - chrono::Duration::days(n)).to_string();
-                                DayViews {
-                                    views: by_day.get(day.as_str()).copied().unwrap_or(0),
-                                    day,
-                                }
+                                DayViews { views: by_day.get(day.as_str()).copied().unwrap_or(0), day }
                             })
                             .collect::<Vec<_>>();
                         body.push_str(&views_chart(&daily));
@@ -853,17 +691,12 @@ pub async fn post_analytics(
                     body.push_str("</section>");
                 }
                 Err(e) => {
-                    body.push_str(&format!(
-                        "<p role=\"alert\">{title}: {}</p>",
-                        esc(&e.message())
-                    ));
+                    body.push_str(&format!("<p role=\"alert\">{title}: {}</p>", esc(&e.message())));
                     break;
                 }
             }
         }
     }
     body.push_str(&format!("<section class=\"card padded\"><h2>Attributed growth · all time</h2><p>Free signups: {free} · Paid conversions: {paid}</p></section>{email}"));
-    private_page(
-        page_for_role(role, "Post analytics", "posts", Some(user), &body, true).into_response(),
-    )
+    private_page(page_for_role(role, "Post analytics", "posts", Some(user), &body, true).into_response())
 }

@@ -9,10 +9,19 @@ use super::*;
 use vuuut_core::lms::{LessonKind, QuestionKind};
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
-pub(crate) async fn lesson_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn lesson_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -34,7 +43,11 @@ pub(crate) async fn lesson_edit(State(state): State<AppState>, headers: HeaderMa
     let prev = pos.and_then(|p| p.checked_sub(1)).and_then(|p| all.get(p));
     let next = pos.and_then(|p| all.get(p + 1));
 
-    let initial = if !l.content_lexical.trim().is_empty() { Some(l.content_lexical.clone()) } else { vuuut_render::lexical::wrap_existing(Some(""), Some(&l.content_html)) };
+    let initial = if !l.content_lexical.trim().is_empty() {
+        Some(l.content_lexical.clone())
+    } else {
+        vuuut_render::lexical::wrap_existing(Some(""), Some(&l.content_html))
+    };
     let initial = initial.map(|x| vuuut_core::url::base_assets(&vuuut_core::url::unbase_assets(&x)));
     let config = serde_json::json!({
         "lexical": initial,
@@ -58,13 +71,23 @@ pub(crate) async fn lesson_edit(State(state): State<AppState>, headers: HeaderMa
         .unwrap_or_default();
     let video = format!(
         r#"{f}<p class="muted ec-hint">YouTube, Vimeo, Loom or Wistia links play in a privacy-friendly player; a link to an .mp4 or .webm file plays in the browser's own.</p>{video_preview}"#,
-        f = field("video_url", "Video link", &l.video_url, "url", r#" maxlength="500" placeholder="https://" id="lm-video-url""#),
+        f = field(
+            "video_url",
+            "Video link",
+            &l.video_url,
+            "url",
+            r#" maxlength="500" placeholder="https://" id="lm-video-url""#
+        ),
     );
     let atts = rules::attachments(&l.attachments);
-    let att_row = |label: &str, url: &str| format!(
-        r#"<div class="lm-att"><input class="ec-in" name="att_label" value="{l}" placeholder="Label — e.g. Slides (PDF)" maxlength="120" aria-label="Label"><input class="ec-in" name="att_url" value="{u}" placeholder="https://… or upload" maxlength="500" aria-label="Address"><button type="button" class="icon-btn lm-att-del" title="Remove">{del}</button></div>"#,
-        l = esc(label), u = esc(url), del = svg("delete"),
-    );
+    let att_row = |label: &str, url: &str| {
+        format!(
+            r#"<div class="lm-att"><input class="ec-in" name="att_label" value="{l}" placeholder="Label — e.g. Slides (PDF)" maxlength="120" aria-label="Label"><input class="ec-in" name="att_url" value="{u}" placeholder="https://… or upload" maxlength="500" aria-label="Address"><button type="button" class="icon-btn lm-att-del" title="Remove">{del}</button></div>"#,
+            l = esc(label),
+            u = esc(url),
+            del = svg("delete"),
+        )
+    };
     let attachments = format!(
         r#"<div class="lm-atts" id="lm-atts">{rows}</div>
 <div class="lm-att-tools"><button type="button" class="btn text small" id="lm-att-add">{add} Add a link</button><label class="btn tonal small"><input type="file" id="lm-att-file" hidden>{up} Upload a file</label></div>
@@ -81,73 +104,169 @@ pub(crate) async fn lesson_edit(State(state): State<AppState>, headers: HeaderMa
         let json: Vec<serde_json::Value> = qs.iter().map(|q| serde_json::json!({
             "id": q.id, "kind": q.kind, "prompt": q.prompt, "options": q.options, "answer": q.answers.join("|"), "explanation": q.explanation, "points": q.points,
         })).collect();
-        let kinds: Vec<serde_json::Value> = QuestionKind::ALL.iter().map(|k| serde_json::json!({ "key": k.key(), "label": k.label() })).collect();
+        let kinds: Vec<serde_json::Value> =
+            QuestionKind::ALL.iter().map(|k| serde_json::json!({ "key": k.key(), "label": k.label() })).collect();
         format!(
             "{questions}{rules}",
-            questions = card("Questions", "check", "amber", &format!(
-                r#"<div id="lm-quiz" data-questions="{data}" data-kinds="{kinds}"></div>
+            questions = card(
+                "Questions",
+                "check",
+                "amber",
+                &format!(
+                    r#"<div id="lm-quiz" data-questions="{data}" data-kinds="{kinds}"></div>
 <input type="hidden" name="questions" id="lm-questions" value="{data}">
 <noscript><p class="muted">The question builder needs JavaScript.</p></noscript>
 <p class="muted ec-hint">Each question scores its points only when answered exactly right. Typed answers ignore capitals, accents and extra spaces; separate several accepted answers with “|”.</p>"#,
-                data = esc(&serde_json::Value::Array(json).to_string()),
-                kinds = esc(&serde_json::Value::Array(kinds).to_string()),
-            ), "lm-questions-card"),
-            rules = card("Quiz rules", "tune", "teal", &format!(
-                r#"<div class="ec-grid3">{pass}{tries}{time}</div>{shuffle}{reveal}<p class="muted ec-hint">Passing the quiz completes it. Blank tries is unlimited; blank time is untimed.</p>"#,
-                pass = field("pass_mark", "Pass mark %", &l.pass_mark.to_string(), "number", r#" min="0" max="100""#),
-                tries = field("attempts", "Tries allowed", &if l.attempts > 0 { l.attempts.to_string() } else { String::new() }, "number", r#" min="0" max="100""#),
-                time = field("time_limit", "Time limit (minutes)", &if l.time_limit > 0 { l.time_limit.to_string() } else { String::new() }, "number", r#" min="0" max="600""#),
-                shuffle = check("shuffle", "1", "Shuffle the questions for each try", l.shuffle != 0),
-                reveal = check("reveal", "1", "Show the right answers and explanations after a try", l.reveal != 0),
-            ), "lm-quiz-rules"),
+                    data = esc(&serde_json::Value::Array(json).to_string()),
+                    kinds = esc(&serde_json::Value::Array(kinds).to_string()),
+                ),
+                "lm-questions-card"
+            ),
+            rules = card(
+                "Quiz rules",
+                "tune",
+                "teal",
+                &format!(
+                    r#"<div class="ec-grid3">{pass}{tries}{time}</div>{shuffle}{reveal}<p class="muted ec-hint">Passing the quiz completes it. Blank tries is unlimited; blank time is untimed.</p>"#,
+                    pass =
+                        field("pass_mark", "Pass mark %", &l.pass_mark.to_string(), "number", r#" min="0" max="100""#),
+                    tries = field(
+                        "attempts",
+                        "Tries allowed",
+                        &if l.attempts > 0 { l.attempts.to_string() } else { String::new() },
+                        "number",
+                        r#" min="0" max="100""#
+                    ),
+                    time = field(
+                        "time_limit",
+                        "Time limit (minutes)",
+                        &if l.time_limit > 0 { l.time_limit.to_string() } else { String::new() },
+                        "number",
+                        r#" min="0" max="600""#
+                    ),
+                    shuffle = check("shuffle", "1", "Shuffle the questions for each try", l.shuffle != 0),
+                    reveal = check("reveal", "1", "Show the right answers and explanations after a try", l.reveal != 0),
+                ),
+                "lm-quiz-rules"
+            ),
         )
     } else {
         String::new()
     };
     let assignment = if kind == LessonKind::Assignment {
-        card("Grading", "edit", "pink", &format!(
-            r#"{pts}<p class="muted ec-hint">Students hand in written work and/or a link. It counts as complete when you pass it in <a href="/vuuut/lms/grading/">Grading</a>.</p>"#,
-            pts = field("points", "Maximum grade (points)", &l.points.to_string(), "number", r#" min="1" max="1000""#),
-        ), "lm-grading")
+        card(
+            "Grading",
+            "edit",
+            "pink",
+            &format!(
+                r#"{pts}<p class="muted ec-hint">Students hand in written work and/or a link. It counts as complete when you pass it in <a href="/vuuut/lms/grading/">Grading</a>.</p>"#,
+                pts = field(
+                    "points",
+                    "Maximum grade (points)",
+                    &l.points.to_string(),
+                    "number",
+                    r#" min="1" max="1000""#
+                ),
+            ),
+            "lm-grading",
+        )
     } else {
         format!(r#"<input type="hidden" name="points" value="{}">"#, l.points)
     };
 
     let mut sec_opts = String::from(r#"<option value="">Not in a section</option>"#);
     for sec in &sections {
-        sec_opts.push_str(&format!(r#"<option value="{id}"{sel}>{t}</option>"#, id = esc(&sec.id), sel = if l.section_id.as_deref() == Some(sec.id.as_str()) { " selected" } else { "" }, t = esc(&sec.title)));
+        sec_opts.push_str(&format!(
+            r#"<option value="{id}"{sel}>{t}</option>"#,
+            id = esc(&sec.id),
+            sel = if l.section_id.as_deref() == Some(sec.id.as_str()) { " selected" } else { "" },
+            t = esc(&sec.title)
+        ));
     }
-    let kinds: String = LessonKind::ALL.iter().map(|k| format!(
-        r#"<label class="dr-kind"><input type="radio" name="kind" value="{key}"{c}><b>{label}</b></label>"#,
-        key = k.key(), c = if *k == kind { " checked" } else { "" }, label = k.label(),
-    )).collect();
+    let kinds: String = LessonKind::ALL
+        .iter()
+        .map(|k| {
+            format!(
+                r#"<label class="dr-kind"><input type="radio" name="kind" value="{key}"{c}><b>{label}</b></label>"#,
+                key = k.key(),
+                c = if *k == kind { " checked" } else { "" },
+                label = k.label(),
+            )
+        })
+        .collect();
     let view = if c.is_published() && s.enabled && l.status == "published" {
-        format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View as a student</a>"#, public_href(&s, &format!("/courses/{}/learn/{}/", c.slug, l.slug)), svg("open"))
+        format!(
+            r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View as a student</a>"#,
+            public_href(&s, &format!("/courses/{}/learn/{}/", c.slug, l.slug)),
+            svg("open")
+        )
     } else {
         String::new()
     };
     let side = format!(
         "{status}{place}{release}{nav}",
-        status = card("Status", "eye", "green", &format!(
-            r#"<label class="field fixed"><select name="status"><option value="published"{p}>Published</option><option value="draft"{d}>Draft — hidden from students</option></select><span>Status</span>{SELECT_CARET}</label>{preview}{view}"#,
-            p = if l.status != "draft" { " selected" } else { "" },
-            d = if l.status == "draft" { " selected" } else { "" },
-            preview = check("preview", "1", "Free preview — anyone can open it", l.is_preview()),
-        ), "lm-l-status"),
-        place = card("Place in the course", "list", "purple", &format!(
-            r#"<div class="lm-kinds lm-kinds-3">{kinds}</div><label class="field fixed"><select name="section_id">{sec_opts}</select><span>Section</span>{SELECT_CARET}</label>{slug}"#,
-            slug = field("slug", "Address", &l.slug, "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#),
-        ), "lm-l-place"),
-        release = card("Timing & release", "history", "blue", &format!(
-            r#"<div class="ec-grid2">{dur}{drip}</div><p class="muted ec-hint">A dripped lesson opens that many days after each student enrols. {seq}</p>"#,
-            dur = field("duration_minutes", "Length (minutes)", &if l.duration_minutes > 0 { l.duration_minutes.to_string() } else { String::new() }, "number", r#" min="0" max="10000""#),
-            drip = field("drip_days", "Opens on day", &if l.drip_days > 0 { l.drip_days.to_string() } else { String::new() }, "number", r#" min="0" max="3650""#),
-            seq = if c.sequential != 0 { "This course also unlocks lessons in order." } else { "" },
-        ), "lm-l-release"),
+        status = card(
+            "Status",
+            "eye",
+            "green",
+            &format!(
+                r#"<label class="field fixed"><select name="status"><option value="published"{p}>Published</option><option value="draft"{d}>Draft — hidden from students</option></select><span>Status</span>{SELECT_CARET}</label>{preview}{view}"#,
+                p = if l.status != "draft" { " selected" } else { "" },
+                d = if l.status == "draft" { " selected" } else { "" },
+                preview = check("preview", "1", "Free preview — anyone can open it", l.is_preview()),
+            ),
+            "lm-l-status"
+        ),
+        place = card(
+            "Place in the course",
+            "list",
+            "purple",
+            &format!(
+                r#"<div class="lm-kinds lm-kinds-3">{kinds}</div><label class="field fixed"><select name="section_id">{sec_opts}</select><span>Section</span>{SELECT_CARET}</label>{slug}"#,
+                slug = field("slug", "Address", &l.slug, "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#),
+            ),
+            "lm-l-place"
+        ),
+        release = card(
+            "Timing & release",
+            "history",
+            "blue",
+            &format!(
+                r#"<div class="ec-grid2">{dur}{drip}</div><p class="muted ec-hint">A dripped lesson opens that many days after each student enrols. {seq}</p>"#,
+                dur = field(
+                    "duration_minutes",
+                    "Length (minutes)",
+                    &if l.duration_minutes > 0 { l.duration_minutes.to_string() } else { String::new() },
+                    "number",
+                    r#" min="0" max="10000""#
+                ),
+                drip = field(
+                    "drip_days",
+                    "Opens on day",
+                    &if l.drip_days > 0 { l.drip_days.to_string() } else { String::new() },
+                    "number",
+                    r#" min="0" max="3650""#
+                ),
+                seq = if c.sequential != 0 { "This course also unlocks lessons in order." } else { "" },
+            ),
+            "lm-l-release"
+        ),
         nav = format!(
             r#"<section class="card padded ec-card"><div class="ec-side-actions lm-l-nav">{prev}{next}<button class="btn text danger" type="submit" form="lm-l-delete">{del} Delete {what}</button></div></section>"#,
-            prev = prev.map(|p| format!(r#"<a class="btn text small" href="{LESSONS}{}/">← {}</a>"#, esc(&p.id), esc(&p.title))).unwrap_or_default(),
-            next = next.map(|n| format!(r#"<a class="btn text small" href="{LESSONS}{}/">{} →</a>"#, esc(&n.id), esc(&n.title))).unwrap_or_default(),
+            prev = prev
+                .map(|p| format!(
+                    r#"<a class="btn text small" href="{LESSONS}{}/">← {}</a>"#,
+                    esc(&p.id),
+                    esc(&p.title)
+                ))
+                .unwrap_or_default(),
+            next = next
+                .map(|n| format!(
+                    r#"<a class="btn text small" href="{LESSONS}{}/">{} →</a>"#,
+                    esc(&n.id),
+                    esc(&n.title)
+                ))
+                .unwrap_or_default(),
             del = svg("delete"),
             what = kind.label().to_lowercase(),
         ),
@@ -160,11 +279,17 @@ pub(crate) async fn lesson_edit(State(state): State<AppState>, headers: HeaderMa
 <div id="ec-desc-fallback"><label class="field"><textarea name="content_plain" rows="10" placeholder=" " readonly>{plain}</textarea><span>Content (the editor could not start)</span></label></div>
 </section>{quiz}{assignment}{video}{atts}"#,
         title = field("title", "Title", &l.title, "text", r#" required maxlength="160" id="ec-title""#),
-        summary = field("summary", "Summary — a line shown in the curriculum", &l.summary, "text", r#" maxlength="300""#),
-        content_label = match kind { LessonKind::Quiz => "Introduction", LessonKind::Assignment => "Instructions", LessonKind::Lesson => "Content" },
+        summary =
+            field("summary", "Summary — a line shown in the curriculum", &l.summary, "text", r#" maxlength="300""#),
+        content_label = match kind {
+            LessonKind::Quiz => "Introduction",
+            LessonKind::Assignment => "Instructions",
+            LessonKind::Lesson => "Content",
+        },
         config = esc(&config.to_string()),
         plain = esc(&vuuut_render::markdown::html_to_plaintext(&l.content_html)),
-        video = if kind == LessonKind::Quiz { String::new() } else { card("Video", "play", "red", &video, "lm-l-video") },
+        video =
+            if kind == LessonKind::Quiz { String::new() } else { card("Video", "play", "red", &video, "lm-l-video") },
         atts = card("Downloads", "file", "slate", &attachments, "lm-l-atts"),
     );
     let body = format!(
@@ -194,17 +319,25 @@ pub(crate) async fn lesson_edit(State(state): State<AppState>, headers: HeaderMa
         t = esc(&l.title),
         kk = kind.key(),
     );
-    page_for_role(actor.role, &l.title, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &l.title, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
-pub(crate) async fn lesson_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn lesson_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(COURSES, "error", "That lesson could not be found.");
     }
-    let Some(l) = repo::find_lesson(&state.db, &id).await else { return flash_to(COURSES, "error", "That lesson could not be found.") };
+    let Some(l) = repo::find_lesson(&state.db, &id).await else {
+        return flash_to(COURSES, "error", "That lesson could not be found.");
+    };
     let back = format!("{LESSONS}{id}/");
     let sections = repo::sections(&state.db, &l.course_id).await;
     let mut input = match rules::LessonInput::from_form(&form, |sid| sections.iter().any(|s| s.id == sid)) {
@@ -220,7 +353,8 @@ pub(crate) async fn lesson_save(State(state): State<AppState>, headers: HeaderMa
             return flash_to(&back, "error", "The content is too long.");
         }
         let plain = vuuut_render::markdown::html_to_plaintext(&html);
-        let empty = plain.trim().is_empty() && !html.contains("<img") && !html.contains("<iframe") && !html.contains("<figure");
+        let empty =
+            plain.trim().is_empty() && !html.contains("<img") && !html.contains("<iframe") && !html.contains("<figure");
         input.content_html = if empty { String::new() } else { html };
         input.content_lexical = if empty { String::new() } else { lexical };
     } else {
@@ -248,18 +382,28 @@ pub(crate) async fn lesson_save(State(state): State<AppState>, headers: HeaderMa
             return flash_to(&back, "error", "The lesson was saved, but not its questions.");
         }
     }
-    let note = if input.kind == "quiz" && repo::questions(&state.db, &id).await.is_empty() { "Saved. Add some questions — a quiz without any cannot be passed." } else { "Saved." };
+    let note = if input.kind == "quiz" && repo::questions(&state.db, &id).await.is_empty() {
+        "Saved. Add some questions — a quiz without any cannot be passed."
+    } else {
+        "Saved."
+    };
     flash_to(&back, "ok", note)
 }
 
-pub(crate) async fn lesson_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn lesson_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(COURSES, "error", "That lesson could not be found.");
     }
-    let Some(l) = repo::find_lesson(&state.db, &id).await else { return flash_to(COURSES, "error", "That lesson could not be found.") };
+    let Some(l) = repo::find_lesson(&state.db, &id).await else {
+        return flash_to(COURSES, "error", "That lesson could not be found.");
+    };
     match repo::delete_lesson(&state.db, &id).await {
         Ok(()) => flash_to(&format!("{COURSES}{}/", l.course_id), "ok", &format!("“{}” deleted.", l.title)),
         Err(_) => flash_to(&format!("{LESSONS}{id}/"), "error", "That could not be deleted."),

@@ -11,7 +11,11 @@ use super::*;
 
 const BOARDS: &str = "/vuuut/forums/boards/";
 
-pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn boards_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -28,24 +32,56 @@ pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMa
             id = esc(&f.id),
             pos = f.position,
             tint = esc(&f.tint),
-            icon = if f.icon.is_empty() { svg(if f.is_category() { "folder" } else { "forum" }).to_string() } else { esc(&f.icon) },
+            icon = if f.icon.is_empty() {
+                svg(if f.is_category() { "folder" } else { "forum" }).to_string()
+            } else {
+                esc(&f.icon)
+            },
             name = esc(&f.name),
             badges = format!(
                 "{}{}{}{}{}",
-                if f.is_category() { r#" <span class="chip tonal">Category</span>"# } else if depth > 1 { r#" <span class="chip tonal">Subforum</span>"# } else { "" },
+                if f.is_category() {
+                    r#" <span class="chip tonal">Category</span>"#
+                } else if depth > 1 {
+                    r#" <span class="chip tonal">Subforum</span>"#
+                } else {
+                    ""
+                },
                 access.badge().map(|b| format!(r#" <span class="chip draft">🔒 {b}</span>"#)).unwrap_or_default(),
-                if posting != rules::PostAccess::Members && !f.is_category() { format!(r#" <span class="chip draft">Posts: {}</span>"#, esc(posting.label())) } else { String::new() },
+                if posting != rules::PostAccess::Members && !f.is_category() {
+                    format!(r#" <span class="chip draft">Posts: {}</span>"#, esc(posting.label()))
+                } else {
+                    String::new()
+                },
                 if f.qa() && !f.is_category() { r#" <span class="chip published">Q&amp;A</span>"# } else { "" },
                 if f.locked != 0 { r#" <span class="chip error">Locked</span>"# } else { "" },
             ),
-            detail = if f.is_category() { esc(&f.description) } else { format!("{} · {} · /{}", countable(f.topic_count, "topic"), countable(f.post_count, "post"), esc(&s.paths.public_path(&format!("/forums/f/{}/", f.slug)).trim_start_matches('/'))) },
-            view = if f.is_category() || !s.enabled { String::new() } else { format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{}</a>"#, public_href(&s, &format!("/forums/f/{}/", f.slug)), svg("open")) },
+            detail = if f.is_category() {
+                esc(&f.description)
+            } else {
+                format!(
+                    "{} · {} · /{}",
+                    countable(f.topic_count, "topic"),
+                    countable(f.post_count, "post"),
+                    esc(&s.paths.public_path(&format!("/forums/f/{}/", f.slug)).trim_start_matches('/'))
+                )
+            },
+            view = if f.is_category() || !s.enabled {
+                String::new()
+            } else {
+                format!(
+                    r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{}</a>"#,
+                    public_href(&s, &format!("/forums/f/{}/", f.slug)),
+                    svg("open")
+                )
+            },
             edit = svg("edit"),
         )
     };
     // Walk the tree in display order: loose forums, then each category.
     let mut rows = String::new();
-    let children = |id: Option<&str>| -> Vec<&repo::Forum> { tree.iter().filter(|f| f.parent_id.as_deref() == id).collect() };
+    let children =
+        |id: Option<&str>| -> Vec<&repo::Forum> { tree.iter().filter(|f| f.parent_id.as_deref() == id).collect() };
     for f in children(None).into_iter().filter(|f| !f.is_category()) {
         rows.push_str(&row(f, 0));
         for sub in children(Some(&f.id)) {
@@ -89,7 +125,11 @@ pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn boards_order(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn boards_order(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -103,7 +143,11 @@ pub(crate) async fn boards_order(State(state): State<AppState>, headers: HeaderM
     flash_to(BOARDS, "ok", "Order saved.")
 }
 
-pub(crate) async fn board_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn board_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -111,44 +155,114 @@ pub(crate) async fn board_new(State(state): State<AppState>, headers: HeaderMap,
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn board_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn board_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(f) = (if vuuut_core::ids::is_objectid(&id) { repo::find_forum(&state.db, &id).await } else { None }) else {
+    let Some(f) = (if vuuut_core::ids::is_objectid(&id) { repo::find_forum(&state.db, &id).await } else { None })
+    else {
         return not_found_page_for(actor.role, &actor.user, "That forum could not be found.");
     };
     editor(&state, &actor, Some(f), &q).await
 }
 
 fn field(name: &str, label: &str, value: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
-fn options<T: Copy + PartialEq>(all: &[T], key: impl Fn(T) -> &'static str, label: impl Fn(T) -> &'static str, current: &str) -> String {
-    all.iter().map(|x| format!(r#"<option value="{k}"{s}>{l}</option>"#, k = key(*x), s = if key(*x) == current { " selected" } else { "" }, l = esc(label(*x)))).collect()
+fn options<T: Copy + PartialEq>(
+    all: &[T],
+    key: impl Fn(T) -> &'static str,
+    label: impl Fn(T) -> &'static str,
+    current: &str,
+) -> String {
+    all.iter()
+        .map(|x| {
+            format!(
+                r#"<option value="{k}"{s}>{l}</option>"#,
+                k = key(*x),
+                s = if key(*x) == current { " selected" } else { "" },
+                l = esc(label(*x))
+            )
+        })
+        .collect()
 }
 
 async fn editor(state: &AppState, actor: &Actor, f: Option<repo::Forum>, q: &HashMap<String, String>) -> Response {
     let s = forum_settings(state);
     let tree = repo::all_forums(&state.db).await;
-    let kind = f.as_ref().map(|f| f.kind.clone()).unwrap_or_else(|| if q.get("kind").map(String::as_str) == Some("category") { "category".into() } else { "forum".into() });
+    let kind = f.as_ref().map(|f| f.kind.clone()).unwrap_or_else(|| {
+        if q.get("kind").map(String::as_str) == Some("category") {
+            "category".into()
+        } else {
+            "forum".into()
+        }
+    });
     let is_cat = kind == "category";
     let val = |g: fn(&repo::Forum) -> &str| f.as_ref().map(g).unwrap_or("").to_string();
-    let action = match &f { Some(f) => format!("{BOARDS}{}/", esc(&f.id)), None => format!("{BOARDS}new/") };
-    let current_parent = f.as_ref().and_then(|f| f.parent_id.clone()).or_else(|| q.get("parent").cloned()).unwrap_or_default();
+    let action = match &f {
+        Some(f) => format!("{BOARDS}{}/", esc(&f.id)),
+        None => format!("{BOARDS}new/"),
+    };
+    let current_parent =
+        f.as_ref().and_then(|f| f.parent_id.clone()).or_else(|| q.get("parent").cloned()).unwrap_or_default();
     // Parents a forum may have: a category, or a forum that is not itself a subforum.
-    let parents: String = tree.iter().filter(|p| {
-        f.as_ref().is_none_or(|me| p.id != me.id && p.parent_id.as_deref() != Some(me.id.as_str()))
-            && (p.is_category() || p.parent_id.as_ref().and_then(|pp| tree.iter().find(|x| &x.id == pp)).is_none_or(|pp| pp.is_category()))
-    }).map(|p| format!(r#"<option value="{}"{}>{}{}</option>"#, esc(&p.id), if p.id == current_parent { " selected" } else { "" }, if p.is_category() { "" } else { "↳ " }, esc(&p.name))).collect();
-    let tints: String = rules::TINTS.iter().map(|t| format!(r#"<option value="{t}"{s}>{l}</option>"#, s = if *t == f.as_ref().map(|f| f.tint.as_str()).unwrap_or("blue") { " selected" } else { "" }, l = t[..1].to_uppercase() + &t[1..])).collect();
-    let heading = f.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| if is_cat { "New category".into() } else { "New forum".into() });
+    let parents: String = tree
+        .iter()
+        .filter(|p| {
+            f.as_ref().is_none_or(|me| p.id != me.id && p.parent_id.as_deref() != Some(me.id.as_str()))
+                && (p.is_category()
+                    || p.parent_id
+                        .as_ref()
+                        .and_then(|pp| tree.iter().find(|x| &x.id == pp))
+                        .is_none_or(|pp| pp.is_category()))
+        })
+        .map(|p| {
+            format!(
+                r#"<option value="{}"{}>{}{}</option>"#,
+                esc(&p.id),
+                if p.id == current_parent { " selected" } else { "" },
+                if p.is_category() { "" } else { "↳ " },
+                esc(&p.name)
+            )
+        })
+        .collect();
+    let tints: String = rules::TINTS
+        .iter()
+        .map(|t| {
+            format!(
+                r#"<option value="{t}"{s}>{l}</option>"#,
+                s = if *t == f.as_ref().map(|f| f.tint.as_str()).unwrap_or("blue") { " selected" } else { "" },
+                l = t[..1].to_uppercase() + &t[1..]
+            )
+        })
+        .collect();
+    let heading = f.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| {
+        if is_cat {
+            "New category".into()
+        } else {
+            "New forum".into()
+        }
+    });
     let forum_fields = if is_cat {
         format!(
             r#"<div class="ec-grid2"><label class="field fixed"><select name="read_access">{read}</select><span>Who can see it</span>{SELECT_CARET}</label><span></span></div>"#,
-            read = options(rules::Access::ALL, |a| a.key(), |a| a.label(), f.as_ref().map(|f| f.read_access.as_str()).unwrap_or("everyone")),
+            read = options(
+                rules::Access::ALL,
+                |a| a.key(),
+                |a| a.label(),
+                f.as_ref().map(|f| f.read_access.as_str()).unwrap_or("everyone")
+            ),
         )
     } else {
         format!(
@@ -158,10 +272,30 @@ async fn editor(state: &AppState, actor: &Actor, f: Option<repo::Forum>, q: &Has
 <div class="ec-grid2"><label class="field fixed"><select name="layout">{layout}</select><span>Layout</span>{SELECT_CARET}</label>
 <label class="field fixed"><select name="moderation">{moderation}</select><span>New posts</span>{SELECT_CARET}</label></div>
 <label class="ec-check"><input type="checkbox" name="locked" value="1"{locked}> Locked — read only, except for moderators</label>"#,
-            read = options(rules::Access::ALL, |a| a.key(), |a| a.label(), f.as_ref().map(|f| f.read_access.as_str()).unwrap_or("everyone")),
-            post = options(rules::PostAccess::ALL, |a| a.key(), |a| a.label(), f.as_ref().map(|f| f.post_access.as_str()).unwrap_or("members")),
-            layout = options(rules::Layout::ALL, |a| a.key(), |a| a.label(), f.as_ref().map(|f| f.layout.as_str()).unwrap_or("discussion")),
-            moderation = options(rules::ForumModeration::ALL, |a| a.key(), |a| a.label(), f.as_ref().map(|f| f.moderation.as_str()).unwrap_or("inherit")),
+            read = options(
+                rules::Access::ALL,
+                |a| a.key(),
+                |a| a.label(),
+                f.as_ref().map(|f| f.read_access.as_str()).unwrap_or("everyone")
+            ),
+            post = options(
+                rules::PostAccess::ALL,
+                |a| a.key(),
+                |a| a.label(),
+                f.as_ref().map(|f| f.post_access.as_str()).unwrap_or("members")
+            ),
+            layout = options(
+                rules::Layout::ALL,
+                |a| a.key(),
+                |a| a.label(),
+                f.as_ref().map(|f| f.layout.as_str()).unwrap_or("discussion")
+            ),
+            moderation = options(
+                rules::ForumModeration::ALL,
+                |a| a.key(),
+                |a| a.label(),
+                f.as_ref().map(|f| f.moderation.as_str()).unwrap_or("inherit")
+            ),
             locked = if f.as_ref().is_some_and(|f| f.locked != 0) { " checked" } else { "" },
         )
     };
@@ -237,7 +371,10 @@ fn valid_parent(tree: &[repo::Forum], kind: &str, parent: Option<&str>, me: Opti
 async fn save(state: &AppState, id: Option<&str>, form: &HashMap<String, String>) -> Result<String, String> {
     let input = rules::ForumInput::from_form(form)?;
     let tree = repo::all_forums(&state.db).await;
-    let kind = match id.and_then(|i| tree.iter().find(|f| f.id == i)) { Some(existing) => existing.kind.clone(), None => input.kind.clone() };
+    let kind = match id.and_then(|i| tree.iter().find(|f| f.id == i)) {
+        Some(existing) => existing.kind.clone(),
+        None => input.kind.clone(),
+    };
     let input = rules::ForumInput { kind: kind.clone(), ..input };
     let parent = form.get("parent").map(String::as_str).filter(|p| !p.is_empty() && kind != "category");
     if parent.is_some_and(|p| !vuuut_core::ids::is_objectid(p)) {
@@ -250,17 +387,41 @@ async fn save(state: &AppState, id: Option<&str>, form: &HashMap<String, String>
     })
 }
 
-pub(crate) async fn board_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn board_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     match save(&state, None, &form).await {
-        Ok(_) => flash_to(BOARDS, "ok", if form.get("kind").map(String::as_str) == Some("category") { "Category created." } else { "Forum created." }),
-        Err(m) => flash_to(&format!("{BOARDS}new/?kind={}", if form.get("kind").map(String::as_str) == Some("category") { "category" } else { "forum" }), "error", &m),
+        Ok(_) => flash_to(
+            BOARDS,
+            "ok",
+            if form.get("kind").map(String::as_str) == Some("category") {
+                "Category created."
+            } else {
+                "Forum created."
+            },
+        ),
+        Err(m) => flash_to(
+            &format!(
+                "{BOARDS}new/?kind={}",
+                if form.get("kind").map(String::as_str) == Some("category") { "category" } else { "forum" }
+            ),
+            "error",
+            &m,
+        ),
     }
 }
 
-pub(crate) async fn board_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn board_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -273,13 +434,28 @@ pub(crate) async fn board_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn board_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn board_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(f) = (if vuuut_core::ids::is_objectid(&id) { repo::find_forum(&state.db, &id).await } else { None }) else { return flash_to(BOARDS, "error", "That forum could not be found.") };
+    let Some(f) = (if vuuut_core::ids::is_objectid(&id) { repo::find_forum(&state.db, &id).await } else { None })
+    else {
+        return flash_to(BOARDS, "error", "That forum could not be found.");
+    };
     if repo::child_count(&state.db, &f.id).await > 0 {
-        return flash_to(&format!("{BOARDS}{id}/"), "error", if f.is_category() { "Move or delete the forums in this category first." } else { "Move or delete its subforums first." });
+        return flash_to(
+            &format!("{BOARDS}{id}/"),
+            "error",
+            if f.is_category() {
+                "Move or delete the forums in this category first."
+            } else {
+                "Move or delete its subforums first."
+            },
+        );
     }
     match repo::delete_forum(&state.db, &f.id).await {
         Ok(()) => flash_to(BOARDS, "ok", &format!("{} deleted.", f.name)),
@@ -297,13 +473,21 @@ mod tests {
 
     #[test]
     fn the_tree_stays_three_deep() {
-        let tree = vec![f("cat", "category", None), f("top", "forum", Some("cat")), f("sub", "forum", Some("top")), f("loose", "forum", None)];
+        let tree = vec![
+            f("cat", "category", None),
+            f("top", "forum", Some("cat")),
+            f("sub", "forum", Some("top")),
+            f("loose", "forum", None),
+        ];
         assert!(valid_parent(&tree, "forum", Some("cat"), None).is_ok());
         assert!(valid_parent(&tree, "forum", Some("top"), None).is_ok(), "a subforum");
         assert!(valid_parent(&tree, "forum", Some("sub"), None).is_err(), "no sub-subforums");
         assert!(valid_parent(&tree, "category", Some("cat"), None).is_err(), "categories are top level");
         assert!(valid_parent(&tree, "forum", Some("top"), Some("top")).is_err(), "not inside itself");
-        assert!(valid_parent(&tree, "forum", Some("loose"), Some("top")).is_err(), "a forum with subforums stays a forum");
+        assert!(
+            valid_parent(&tree, "forum", Some("loose"), Some("top")).is_err(),
+            "a forum with subforums stays a forum"
+        );
         assert!(valid_parent(&tree, "forum", Some("nope"), None).is_err());
     }
 }

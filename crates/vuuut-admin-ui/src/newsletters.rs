@@ -70,11 +70,11 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::newsletters as rules;
 use vuuut_core::newsletters::{Gap, Programme, Severity};
 use vuuut_db::repos::newsletters as repo;
-use std::collections::HashMap;
 
 use crate::{countable, esc, flash_banner, page_for_role, require_role, svg, Actor, Role};
 
@@ -103,8 +103,7 @@ fn server_error(e: &vuuut_core::VuuutError) -> Response {
 /// request: a redirect target built from user input is an open redirect even
 /// when it looks like it cannot be.
 pub(crate) fn flash_to(path: &str, kind: &str, message: &str) -> Response {
-    let encoded: String =
-        form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     let joiner = if path.contains('?') { '&' } else { '?' };
     Redirect::to(&format!("{path}{joiner}{encoded}")).into_response()
 }
@@ -265,9 +264,9 @@ pub(crate) async fn measure(state: &AppState, days: i64) -> vuuut_core::Result<(
 
     // Worked out here from this process's clock rather than asked of the
     // database, for the reason the whole project computes instants in Rust.
-    let days_since_last = last_sent.as_deref().and_then(|stamp| {
-        vuuut_core::dates::from_db_string(stamp).map(|then| (now - then).num_days().max(0))
-    });
+    let days_since_last = last_sent
+        .as_deref()
+        .and_then(|stamp| vuuut_core::dates::from_db_string(stamp).map(|then| (now - then).num_days().max(0)));
 
     // The host's sending allowance, when it enforces one. `report` is the
     // same figure the send loop checks before it accepts a send.
@@ -276,10 +275,7 @@ pub(crate) async fn measure(state: &AppState, days: i64) -> vuuut_core::Result<(
         state.settings.get("hostSettings").unwrap_or(serde_json::Value::Null),
     );
     let (allowance, allowance_used) = match meter.report().await {
-        Ok(report) => (
-            report["emails"]["limit"].as_i64(),
-            report["emails"]["used"].as_i64().unwrap_or(0),
-        ),
+        Ok(report) => (report["emails"]["limit"].as_i64(), report["emails"]["used"].as_i64().unwrap_or(0)),
         Err(_) => (None, 0),
     };
 
@@ -302,11 +298,7 @@ pub(crate) async fn measure(state: &AppState, days: i64) -> vuuut_core::Result<(
         clicked: counts.clicked,
         // Ghost encodes "sending is off" as this setting reading `disabled`,
         // rather than as a switch of its own.
-        sending_on: state
-            .settings
-            .get_str("editor_default_email_recipients")
-            .map(|v| v != "disabled")
-            .unwrap_or(true),
+        sending_on: state.settings.get_str("editor_default_email_recipients").map(|v| v != "disabled").unwrap_or(true),
         transport,
         transport_error,
         track_opens: state.settings.get_bool("email_track_opens"),
@@ -340,18 +332,11 @@ pub async fn newsletters_page(
     let blocking = gaps.iter().filter(|g| g.severity == Severity::Blocking).count();
 
     let verdict = if blocking > 0 {
-        format!(
-            "{} stopping a post reaching anybody.",
-            countable(blocking as i64, "problem"),
-        )
+        format!("{} stopping a post reaching anybody.", countable(blocking as i64, "problem"),)
     } else if gaps.is_empty() {
-        "A post published now would reach its subscribers. Every check this screen makes passes."
-            .to_string()
+        "A post published now would reach its subscribers. Every check this screen makes passes.".to_string()
     } else {
-        format!(
-            "Nothing is stopping a send. {} worth looking at.",
-            countable(gaps.len() as i64, "suggestion"),
-        )
+        format!("Nothing is stopping a send. {} worth looking at.", countable(gaps.len() as i64, "suggestion"),)
     };
     let summary = if !p.has_sent() {
         format!(
@@ -534,11 +519,7 @@ fn delivery_card(p: &Programme) -> String {
             "send",
             if p.sending_on { "green" } else { "red" },
             "Newsletter sending",
-            if p.sending_on {
-                "Publishing a post can email it"
-            } else {
-                "Publishing a post emails nobody"
-            },
+            if p.sending_on { "Publishing a post can email it" } else { "Publishing a post emails nobody" },
             if p.sending_on { "published" } else { "error" },
             if p.sending_on { "On" } else { "Off" },
             "/vuuut/newsletters/settings/",
@@ -642,10 +623,7 @@ async fn newsletter_list_card(state: &AppState) -> String {
                 subs = esc(&countable(n.subscribers, "subscriber")),
             );
             if vuuut_core::ids::is_objectid(&n.id) {
-                format!(
-                    r#"<a class="row" href="/vuuut/newsletters/settings/{id}/">{inner}</a>"#,
-                    id = esc(&n.id),
-                )
+                format!(r#"<a class="row" href="/vuuut/newsletters/settings/{id}/">{inner}</a>"#, id = esc(&n.id),)
             } else {
                 format!(r#"<div class="row">{inner}</div>"#)
             }
@@ -822,12 +800,7 @@ mod tests {
         // These messages hold apostrophes and em dashes; one interpolated
         // raw would truncate the redirect at the first `&`.
         let response = flash_to(EDITIONS_PATH, "ok", "Sent again — 3 of 4 reached.");
-        let location = response
-            .headers()
-            .get("location")
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or_default()
-            .to_string();
+        let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or_default().to_string();
         assert!(location.starts_with(EDITIONS_PATH));
         assert!(location.contains("ok=Sent+again"), "{location}");
         assert!(!location.contains('—'), "{location}");

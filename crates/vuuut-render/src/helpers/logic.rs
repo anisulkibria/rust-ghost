@@ -17,10 +17,8 @@ impl HelperDef for Is {
         out: &mut dyn Output,
     ) -> HelperResult {
         let ctx_list = root_get(rc, ctx, "context");
-        let current: Vec<&str> = ctx_list
-            .as_array()
-            .map(|a| a.iter().filter_map(|c| c.as_str()).collect())
-            .unwrap_or_default();
+        let current: Vec<&str> =
+            ctx_list.as_array().map(|a| a.iter().filter_map(|c| c.as_str()).collect()).unwrap_or_default();
 
         // `{{#is "index, paged"}}` — one string holding a comma-separated list
         let mut matched = false;
@@ -57,8 +55,7 @@ impl HelperDef for Has {
     ) -> HelperResult {
         let this = current_value(rc, ctx);
         // Ghost only reads these attributes; anything else is ignored
-        const VALID_ATTRS: &[&str] =
-            &["tag", "author", "slug", "visibility", "id", "number", "index", "any", "all"];
+        const VALID_ATTRS: &[&str] = &["tag", "author", "slug", "visibility", "id", "number", "index", "any", "all"];
 
         let attrs: Vec<(&str, String)> = h
             .hash()
@@ -109,17 +106,10 @@ pub(crate) fn resource_list_matches(this: &Value, field: &str, expr: &str, autho
         return count_matches(expr, items.len() as i64);
     }
     let names: Vec<String> = items
-        .map(|a| {
-            a.iter()
-                .filter_map(|t| t.get("name").and_then(|n| n.as_str()))
-                .map(|n| n.to_lowercase())
-                .collect()
-        })
+        .map(|a| a.iter().filter_map(|t| t.get("name").and_then(|n| n.as_str())).map(|n| n.to_lowercase()).collect())
         .unwrap_or_default();
     let _ = authors;
-    expr.split(',')
-        .map(|v| v.trim().to_lowercase())
-        .any(|wanted| names.iter().any(|n| *n == wanted))
+    expr.split(',').map(|v| v.trim().to_lowercase()).any(|wanted| names.iter().any(|n| *n == wanted))
 }
 
 /// `count:3`, `count:>3`, `count:<3`.
@@ -227,11 +217,7 @@ impl Match {
             }
             1 => is_truthy(params[0].value(), hash_flag(h, "includeZero")),
             2 => compare(params[0].value(), "=", params[1].value()),
-            3 => compare(
-                params[0].value(),
-                params[1].value().as_str().unwrap_or("="),
-                params[2].value(),
-            ),
+            3 => compare(params[0].value(), params[1].value().as_str().unwrap_or("="), params[2].value()),
             _ => {
                 tracing::warn!("invalid or no attribute given to match helper");
                 return None;

@@ -10,9 +10,9 @@
 //! away. [`change_default`] is the one way to change it, used by Settings →
 //! General and by the Admin API alike.
 
+use serde_json::{Map, Value};
 use vuuut_core::locales::{normalise, Locales};
 use vuuut_core::Result;
-use serde_json::{Map, Value};
 
 use crate::AppState;
 
@@ -36,7 +36,10 @@ pub async fn entry_path(state: &AppState, post: &vuuut_core::models::Post) -> St
             .map(|(_, permalink)| vuuut_routing::tree::build_permalink(&permalink, &data))
             .unwrap_or_else(|| format!("/{}/", post.slug.as_deref().unwrap_or_default()))
     };
-    let locales = Locales::from_settings(state.settings.get_str("locale").as_deref(), state.settings.get("locales_enabled").as_ref());
+    let locales = Locales::from_settings(
+        state.settings.get_str("locale").as_deref(),
+        state.settings.get("locales_enabled").as_ref(),
+    );
     let locale = locales.resolve(post.locale.as_deref());
     locales.localise(&path, &locale)
 }
@@ -75,7 +78,10 @@ fn rebase_menu(menu: &mut Value, old: &Locales, next: &Locales, site_url: &str) 
             continue;
         }
         // These routes are shared by all languages.
-        if matches!(path.split('/').nth(1), Some("ghost" | "assets" | "content" | "public" | "members" | "robots.txt" | "sitemap.xml")) {
+        if matches!(
+            path.split('/').nth(1),
+            Some("ghost" | "assets" | "content" | "public" | "members" | "robots.txt" | "sitemap.xml")
+        ) {
             continue;
         }
         *url = format!("{base}{}{suffix}", next.localise(&path, &locale));
@@ -129,13 +135,7 @@ pub(crate) fn swap(
     };
     let navigation = promote(&mut maps.0, navigation);
     let secondary_navigation = promote(&mut maps.1, secondary);
-    Swap {
-        enabled,
-        navigation,
-        secondary_navigation,
-        navigation_locales: maps.0,
-        secondary_navigation_locales: maps.1,
-    }
+    Swap { enabled, navigation, secondary_navigation, navigation_locales: maps.0, secondary_navigation_locales: maps.1 }
 }
 
 /// Make `raw` the site's publication language.
@@ -159,7 +159,10 @@ pub async fn promote_default(state: &AppState, code: &str) -> Result<()> {
 }
 
 async fn set_default(state: &AppState, raw: &str, keep_previous: bool) -> Result<()> {
-    let old = Locales::from_settings(state.settings.get_str("locale").as_deref(), state.settings.get("locales_enabled").as_ref());
+    let old = Locales::from_settings(
+        state.settings.get_str("locale").as_deref(),
+        state.settings.get("locales_enabled").as_ref(),
+    );
     let Some(new) = normalise(raw) else {
         return state.settings.set(&state.db, "locale", &Value::String(raw.to_string())).await;
     };
@@ -182,14 +185,20 @@ async fn set_default(state: &AppState, raw: &str, keep_previous: bool) -> Result
     // Content first: once it carries its language explicitly, nothing below
     // can mislabel it, whatever order the settings land in.
     let stamped = vuuut_db::repos::locales::stamp_default(&state.db, old.default_locale()).await?;
-    state.settings.set_many(&state.db, &[
-        ("locales_enabled", serde_json::json!(swapped.enabled)),
-        ("navigation", swapped.navigation),
-        ("secondary_navigation", swapped.secondary_navigation),
-        ("navigation_locales", Value::Object(swapped.navigation_locales)),
-        ("secondary_navigation_locales", Value::Object(swapped.secondary_navigation_locales)),
-        ("locale", Value::String(new.clone())),
-    ]).await?;
+    state
+        .settings
+        .set_many(
+            &state.db,
+            &[
+                ("locales_enabled", serde_json::json!(swapped.enabled)),
+                ("navigation", swapped.navigation),
+                ("secondary_navigation", swapped.secondary_navigation),
+                ("navigation_locales", Value::Object(swapped.navigation_locales)),
+                ("secondary_navigation_locales", Value::Object(swapped.secondary_navigation_locales)),
+                ("locale", Value::String(new.clone())),
+            ],
+        )
+        .await?;
     tracing::info!(
         "publication language {} -> {new}; {stamped} entries kept as {}",
         old.default_locale(),
@@ -228,7 +237,13 @@ mod tests {
         primary.insert("fr".into(), json!([]));
         let mut secondary = Map::new();
         secondary.insert("bn".into(), json!([{"label": "যোগ দিন", "url": "#/portal/"}]));
-        let s = swap(&old, "bn", (en(), json!([{"label": "Sign up", "url": "#/portal/"}])), (primary, secondary), "https://example.test");
+        let s = swap(
+            &old,
+            "bn",
+            (en(), json!([{"label": "Sign up", "url": "#/portal/"}])),
+            (primary, secondary),
+            "https://example.test",
+        );
 
         assert_eq!(s.enabled, ["en", "fr"], "English must stay, Bengali is now the default");
         assert_eq!(s.navigation, json!([{"label": "হোম", "url": "/"}]));
@@ -253,14 +268,17 @@ mod tests {
             {"url": "#language-switcher"},
         ]);
         rebase_menu(&mut menu, &old, &next, "https://example.test/blog");
-        assert_eq!(menu, json!([
-            {"url": "https://example.test/blog/বাংলা/?ref=nav#top", "label": "বাংলা"},
-            {"url": "/en/about/#team"},
-            {"url": "/fr/about/"},
-            {"url": "/content/files/guide.pdf"},
-            {"url": "https://xবাংলাদেশ.example/bn/"},
-            {"url": "#language-switcher"},
-        ]));
+        assert_eq!(
+            menu,
+            json!([
+                {"url": "https://example.test/blog/বাংলা/?ref=nav#top", "label": "বাংলা"},
+                {"url": "/en/about/#team"},
+                {"url": "/fr/about/"},
+                {"url": "/content/files/guide.pdf"},
+                {"url": "https://xবাংলাদেশ.example/bn/"},
+                {"url": "#language-switcher"},
+            ])
+        );
     }
 
     #[test]

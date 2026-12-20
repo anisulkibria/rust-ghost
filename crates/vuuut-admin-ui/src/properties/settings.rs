@@ -9,7 +9,10 @@ use vuuut_core::properties as p;
 const SETTINGS: &str = "/vuuut/properties/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -24,10 +27,18 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
 }
 
 fn small(name: &str, value: &str, label: &str, extra: &str) -> String {
-    format!(r#"<label class="field" style="margin:0;max-width:130px"><input name="{name}" value="{v}" placeholder=" "{extra} aria-label="{l}"><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field" style="margin:0;max-width:130px"><input name="{name}" value="{v}" placeholder=" "{extra} aria-label="{l}"><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
-pub(crate) async fn property_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn property_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -111,13 +122,22 @@ pub(crate) async fn property_settings_page(State(state): State<AppState>, header
     .into_response()
 }
 
-pub(crate) async fn property_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn property_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let current = property_settings(&state);
-    let Some(paths) = p::Paths::new(form.get(p::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base)) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) = p::Paths::new(form.get(p::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base))
+    else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths {
         let admin = state.admin_slug();
@@ -133,12 +153,26 @@ pub(crate) async fn property_settings_save(State(state): State<AppState>, header
         return flash_to(SETTINGS, "error", "That notification address does not look right.");
     }
     let flag = |k: &str| form.get(k).is_some_and(|v| v == "1");
-    let int = |k: &str, d: i64, lo: i64, hi: i64| form.get(k).and_then(|v| v.trim().parse::<i64>().ok()).filter(|n| (lo..=hi).contains(n)).unwrap_or(d);
+    let int = |k: &str, d: i64, lo: i64, hi: i64| {
+        form.get(k).and_then(|v| v.trim().parse::<i64>().ok()).filter(|n| (lo..=hi).contains(n)).unwrap_or(d)
+    };
     let unit = p::AreaUnit::from_key(form.get(p::SETTING_AREA_UNIT).map(String::as_str).unwrap_or("sqft"));
     let writes = [
         (p::SETTING_ENABLED, serde_json::json!(flag(p::SETTING_ENABLED))),
-        (p::SETTING_TITLE, serde_json::json!(vuuut_core::directory::clean(form.get(p::SETTING_TITLE).map(String::as_str).unwrap_or(""), 60))),
-        (p::SETTING_INTRO, serde_json::json!(vuuut_core::directory::clean(form.get(p::SETTING_INTRO).map(String::as_str).unwrap_or(""), 400))),
+        (
+            p::SETTING_TITLE,
+            serde_json::json!(vuuut_core::directory::clean(
+                form.get(p::SETTING_TITLE).map(String::as_str).unwrap_or(""),
+                60
+            )),
+        ),
+        (
+            p::SETTING_INTRO,
+            serde_json::json!(vuuut_core::directory::clean(
+                form.get(p::SETTING_INTRO).map(String::as_str).unwrap_or(""),
+                400
+            )),
+        ),
         (p::SETTING_PER_PAGE, serde_json::json!(int(p::SETTING_PER_PAGE, p::DEFAULT_PER_PAGE, 1, 96))),
         (p::SETTING_AREA_UNIT, serde_json::json!(unit.key())),
         (p::SETTING_SHOW_SOLD, serde_json::json!(flag(p::SETTING_SHOW_SOLD))),

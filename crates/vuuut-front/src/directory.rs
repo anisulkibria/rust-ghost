@@ -27,7 +27,6 @@
 //! is plain text turned into paragraphs by `vuuut_core::directory::paragraphs`.
 
 use crate::routes::{render_virtual_page, render_virtual_page_as};
-use serde_json::{json, Value};
 use axum::{
     extract::{Path, Query, State},
     http::{header, HeaderMap, StatusCode},
@@ -35,10 +34,11 @@ use axum::{
     routing::get,
     Form, Router,
 };
+use serde_json::{json, Value};
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::directory::{self as rules, Kind, PriceType, Settings};
 use vuuut_db::repos::directory as repo;
-use std::collections::HashMap;
 
 const BASE: &str = "/directory/";
 static CSS: &str = include_str!("../assets/directory.css");
@@ -59,9 +59,19 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/directory/", get(index))
         .route("/directory", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/directory/assets/{v}/directory.css", get(|| async {
-            ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/directory.css")).into_response()
-        }))
+        .route(
+            "/directory/assets/{v}/directory.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/directory.css"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/directory/submit/", get(submit_page).post(submit))
         .route("/directory/category/{slug}/", get(category))
         .route("/directory/{slug}/", get(listing))
@@ -116,9 +126,7 @@ async fn route_addresses(
 
     let path = req.uri().path();
     let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
-    let redirect = |path: &str| {
-        Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(path))).into_response()
-    };
+    let redirect = |path: &str| Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(path))).into_response();
     if let Some(internal) = paths.internal_path(path) {
         if !path.ends_with('/') && !path.rsplit('/').next().unwrap_or_default().contains('.') {
             return redirect(&format!("{path}/"));
@@ -144,7 +152,11 @@ async fn route_addresses(
 // browse
 // ---------------------------------------------------------------------------
 
-async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn index(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     // `?category=` (or a theme search's `?what=`) picks a category here
     // rather than redirecting, so it combines with the other filters.
     let wanted = q.get("category").or_else(|| q.get("what")).map(|c| rules::slugify(c)).filter(|c| !c.is_empty());
@@ -155,7 +167,12 @@ async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Quer
     browse(state, headers, q, cat).await
 }
 
-async fn category(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn category(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}category/{slug}/");
     if !s.enabled {
@@ -167,7 +184,12 @@ async fn category(State(state): State<AppState>, headers: HeaderMap, Path(slug):
     }
 }
 
-async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>, cat: Option<repo::Category>) -> Response {
+async fn browse(
+    state: AppState,
+    headers: HeaderMap,
+    q: HashMap<String, String>,
+    cat: Option<repo::Category>,
+) -> Response {
     let s = settings(&state);
     let path = cat.as_ref().map(|c| format!("{BASE}category/{}/", c.slug)).unwrap_or_else(|| BASE.to_string());
     if !s.enabled {
@@ -184,8 +206,17 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
     let locations = repo::locations(&state.db, &now).await;
     // A location is only one the directory already has — never free text.
     let wanted_place = q.get("location").or_else(|| q.get("where")).map(String::as_str).unwrap_or("");
-    let location = locations.iter().find(|x| x.eq_ignore_ascii_case(wanted_place) || rules::slugify(x) == rules::slugify(wanted_place) && !wanted_place.is_empty()).cloned();
-    let levels: Vec<i64> = q.get("price").map(|p| p.split(',').filter_map(|n| n.trim().parse().ok()).filter(|n| (1..=4).contains(n)).collect()).unwrap_or_default();
+    let location = locations
+        .iter()
+        .find(|x| {
+            x.eq_ignore_ascii_case(wanted_place)
+                || rules::slugify(x) == rules::slugify(wanted_place) && !wanted_place.is_empty()
+        })
+        .cloned();
+    let levels: Vec<i64> = q
+        .get("price")
+        .map(|p| p.split(',').filter_map(|n| n.trim().parse().ok()).filter(|n| (1..=4).contains(n)).collect())
+        .unwrap_or_default();
     let page: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).max(1);
     let (items, total) = repo::browse_public(
         &state.db,
@@ -225,10 +256,21 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
 
     let kind_opts = [("", "Everything"), ("directory", "Directory"), ("classified", "Classifieds")]
         .iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if kind.unwrap_or("") == *v { " selected" } else { "" }))
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                s = if kind.unwrap_or("") == *v { " selected" } else { "" }
+            )
+        })
         .collect::<String>();
     let loc_opts: String = std::iter::once(r#"<option value="">Anywhere</option>"#.to_string())
-        .chain(locations.iter().map(|l| format!(r#"<option value="{v}"{s}>{v}</option>"#, v = esc(l), s = if location.as_deref() == Some(l.as_str()) { " selected" } else { "" })))
+        .chain(locations.iter().map(|l| {
+            format!(
+                r#"<option value="{v}"{s}>{v}</option>"#,
+                v = esc(l),
+                s = if location.as_deref() == Some(l.as_str()) { " selected" } else { "" }
+            )
+        }))
         .collect();
 
     let cards: String = items.iter().map(|l| card(&s, l, &by_id)).collect();
@@ -253,7 +295,11 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
         format!(
             r#"<nav class="vd-pager">{prev}<span>Page {page} of {pages}</span>{next}</nav>"#,
             prev = if page > 1 { format!(r#"<a href="{}">← Newer</a>"#, page_link(page - 1)) } else { String::new() },
-            next = if page < pages { format!(r#"<a href="{}">Older →</a>"#, page_link(page + 1)) } else { String::new() },
+            next = if page < pages {
+                format!(r#"<a href="{}">Older →</a>"#, page_link(page + 1))
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -269,38 +315,93 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
     // `current`), `category`, `query`, `kind`, `location`, `price`,
     // `heading`, `intro`, `total` and `pagination` (`page`, `pages`,
     // `prev_url`, `next_url`).
-    let names: &[&str] = if cat.is_some() { &["directory/category", "directory/directory"] } else { &["directory/directory"] };
+    let names: &[&str] =
+        if cat.is_some() { &["directory/category", "directory/directory"] } else { &["directory/directory"] };
     let templates = theme_templates(&state, names).await;
     if !templates.is_empty() {
         let places = repo::places(&state.db, &now).await;
         let mut data = serde_json::Map::new();
         data.insert("directory".into(), directory_json(&s));
-        data.insert("listings".into(), Value::Array(items.iter().map(|l| repo::listing_json(&s, l, &categories)).collect()));
-        data.insert("categories".into(), Value::Array(categories.iter().map(|c| {
-            let mut j = repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0));
-            j["current"] = json!(cat.as_ref().is_some_and(|x| x.id == c.id));
-            j
-        }).collect()));
-        data.insert("places".into(), Value::Array(places.iter().map(|(name, n, img)| {
-            let mut j = repo::place_json(&s, name, *n, Some(img));
-            j["current"] = json!(location.as_deref() == Some(name.as_str()));
-            j
-        }).collect()));
-        data.insert("category".into(), cat.as_ref().map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0))).unwrap_or(Value::Null));
+        data.insert(
+            "listings".into(),
+            Value::Array(items.iter().map(|l| repo::listing_json(&s, l, &categories)).collect()),
+        );
+        data.insert(
+            "categories".into(),
+            Value::Array(
+                categories
+                    .iter()
+                    .map(|c| {
+                        let mut j = repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0));
+                        j["current"] = json!(cat.as_ref().is_some_and(|x| x.id == c.id));
+                        j
+                    })
+                    .collect(),
+            ),
+        );
+        data.insert(
+            "places".into(),
+            Value::Array(
+                places
+                    .iter()
+                    .map(|(name, n, img)| {
+                        let mut j = repo::place_json(&s, name, *n, Some(img));
+                        j["current"] = json!(location.as_deref() == Some(name.as_str()));
+                        j
+                    })
+                    .collect(),
+            ),
+        );
+        data.insert(
+            "category".into(),
+            cat.as_ref()
+                .map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0)))
+                .unwrap_or(Value::Null),
+        );
         data.insert("query".into(), json!(query));
         data.insert("kind".into(), json!(kind.unwrap_or("")));
         data.insert("location".into(), json!(location.clone().unwrap_or_default()));
         data.insert("price".into(), json!(levels.iter().map(i64::to_string).collect::<Vec<_>>().join(",")));
-        data.insert("heading".into(), json!(cat.as_ref().map(|c| c.name.clone()).or_else(|| location.as_ref().map(|l| format!("Places in {l}"))).unwrap_or_else(|| s.title.clone())));
-        data.insert("intro".into(), json!(cat.as_ref().map(|c| c.description.clone()).filter(|d| !d.is_empty()).unwrap_or_else(|| s.intro.clone())));
+        data.insert(
+            "heading".into(),
+            json!(cat
+                .as_ref()
+                .map(|c| c.name.clone())
+                .or_else(|| location.as_ref().map(|l| format!("Places in {l}")))
+                .unwrap_or_else(|| s.title.clone())),
+        );
+        data.insert(
+            "intro".into(),
+            json!(cat
+                .as_ref()
+                .map(|c| c.description.clone())
+                .filter(|d| !d.is_empty())
+                .unwrap_or_else(|| s.intro.clone())),
+        );
         data.insert("total".into(), json!(total));
-        data.insert("pagination".into(), json!({
-            "page": page,
-            "pages": pages.max(1),
-            "prev_url": if page > 1 { json!(page_link(page - 1).replace("&amp;", "&")) } else { Value::Null },
-            "next_url": if page < pages { json!(page_link(page + 1).replace("&amp;", "&")) } else { Value::Null },
-        }));
-        return render_virtual_page_as(&state, &headers, &public(&path), &title, &s.intro, String::new(), None, false, &templates, data, &["directory"]).await;
+        data.insert(
+            "pagination".into(),
+            json!({
+                "page": page,
+                "pages": pages.max(1),
+                "prev_url": if page > 1 { json!(page_link(page - 1).replace("&amp;", "&")) } else { Value::Null },
+                "next_url": if page < pages { json!(page_link(page + 1).replace("&amp;", "&")) } else { Value::Null },
+            }),
+        );
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &title,
+            &s.intro,
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["directory"],
+        )
+        .await;
     }
 
     let body = format!(
@@ -319,12 +420,26 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
 {pager}
 </div>"#,
         css = stylesheet(),
-        intro = cat.as_ref().map(|c| c.description.clone()).filter(|d| !d.is_empty()).or_else(|| (!s.intro.is_empty() && cat.is_none()).then(|| s.intro.clone())).map(|t| format!(r#"<p class="vd-intro">{}</p>"#, esc(&t))).unwrap_or_default(),
+        intro = cat
+            .as_ref()
+            .map(|c| c.description.clone())
+            .filter(|d| !d.is_empty())
+            .or_else(|| (!s.intro.is_empty() && cat.is_none()).then(|| s.intro.clone()))
+            .map(|t| format!(r#"<p class="vd-intro">{}</p>"#, esc(&t)))
+            .unwrap_or_default(),
         action = link(&path),
         q = esc(&query),
         count = if total == 1 { "1 listing".to_string() } else { format!("{total} listings") },
-        submit = if s.submissions { format!(r#" · <a href="{}">Add a listing</a>"#, link(&format!("{BASE}submit/"))) } else { String::new() },
-        empty = if items.is_empty() { r#"<p class="vd-empty">Nothing matches. Try fewer words or another category.</p>"#.to_string() } else { String::new() },
+        submit = if s.submissions {
+            format!(r#" · <a href="{}">Add a listing</a>"#, link(&format!("{BASE}submit/")))
+        } else {
+            String::new()
+        },
+        empty = if items.is_empty() {
+            r#"<p class="vd-empty">Nothing matches. Try fewer words or another category.</p>"#.to_string()
+        } else {
+            String::new()
+        },
     );
     render_virtual_page(&state, &headers, &public(&path), &title, &s.intro, body, None).await
 }
@@ -338,12 +453,26 @@ fn card(s: &Settings, l: &repo::Listing, cats: &HashMap<&str, &repo::Category>) 
 <h2>{title}</h2><p>{summary}</p>{price}</div></a>"#,
         feat = if l.is_featured() { " vd-featured" } else { "" },
         href = link(&format!("{BASE}{}/", l.slug)),
-        img = if l.image.is_empty() { String::new() } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&l.image)) },
-        badge = if l.is_featured() { r#"<span class="vd-badge">Featured</span>"#.to_string() } else if l.kind == "classified" { r#"<span class="vd-badge vd-badge-c">Classified</span>"#.to_string() } else { String::new() },
+        img = if l.image.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&l.image))
+        },
+        badge = if l.is_featured() {
+            r#"<span class="vd-badge">Featured</span>"#.to_string()
+        } else if l.kind == "classified" {
+            r#"<span class="vd-badge vd-badge-c">Classified</span>"#.to_string()
+        } else {
+            String::new()
+        },
         cat = cat.map(|c| format!(r#"<span>{}</span>"#, esc(&c.name))).unwrap_or_default(),
         loc = if l.location.is_empty() { String::new() } else { format!(r#"<span>{}</span>"#, esc(&l.location)) },
         title = esc(&l.title),
-        summary = esc(if l.summary.is_empty() { &l.description } else { &l.summary }.chars().take(160).collect::<String>().as_str()),
+        summary = esc(if l.summary.is_empty() { &l.description } else { &l.summary }
+            .chars()
+            .take(160)
+            .collect::<String>()
+            .as_str()),
         price = price.map(|p| format!(r#"<span class="vd-price">{}</span>"#, esc(&p))).unwrap_or_default(),
     )
 }
@@ -373,18 +502,23 @@ pub(crate) async fn builder_cards(state: &AppState, ids: &[String]) -> String {
         return String::new();
     }
     let now = vuuut_core::dates::now_db();
-    let listings: HashMap<_, _> = repo::visible_by_ids(&state.db, ids, &now).await
-        .into_iter().map(|listing| (listing.id.clone(), listing)).collect();
+    let listings: HashMap<_, _> = repo::visible_by_ids(&state.db, ids, &now)
+        .await
+        .into_iter()
+        .map(|listing| (listing.id.clone(), listing))
+        .collect();
     if listings.is_empty() {
         return String::new();
     }
     let categories = repo::categories(&state.db).await.unwrap_or_default();
     let cats = categories.iter().map(|c| (c.id.as_str(), c)).collect();
-    PATHS.scope(s.paths.clone(), async {
-        let cards: String = ids.iter().filter_map(|id| listings.get(id))
-            .map(|listing| card(&s, listing, &cats)).collect();
-        format!(r#"{}<div class="vd"><div class="vb-catalogue">{cards}</div></div>"#, stylesheet())
-    }).await
+    PATHS
+        .scope(s.paths.clone(), async {
+            let cards: String =
+                ids.iter().filter_map(|id| listings.get(id)).map(|listing| card(&s, listing, &cats)).collect();
+            format!(r#"{}<div class="vd"><div class="vb-catalogue">{cards}</div></div>"#, stylesheet())
+        })
+        .await
 }
 
 // ---------------------------------------------------------------------------
@@ -413,7 +547,13 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
     let cat = l.category_id.as_deref().and_then(|c| cats.iter().find(|x| x.id == c));
     let absolute = vuuut_core::url::absolute(&state.site_url(), &link(&path));
     let schema = structured_data(&s, &l, &absolute);
-    let excerpt = if !l.seo_description.is_empty() { l.seo_description.clone() } else if l.summary.is_empty() { l.description.chars().take(160).collect() } else { l.summary.clone() };
+    let excerpt = if !l.seo_description.is_empty() {
+        l.seo_description.clone()
+    } else if l.summary.is_empty() {
+        l.description.chars().take(160).collect()
+    } else {
+        l.summary.clone()
+    };
     let page_title = if l.seo_title.is_empty() { l.title.clone() } else { l.seo_title.clone() };
     let j = repo::listing_json(&s, &l, &cats);
 
@@ -421,11 +561,23 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
     let now = vuuut_core::dates::now_db();
     let mut nearby = Vec::new();
     if !l.location.is_empty() {
-        nearby = repo::browse_public(&state.db, &repo::Browse { visible_at: Some(&now), location: Some(&l.location), limit: 5, ..Default::default() }).await.map(|r| r.0).unwrap_or_default();
+        nearby = repo::browse_public(
+            &state.db,
+            &repo::Browse { visible_at: Some(&now), location: Some(&l.location), limit: 5, ..Default::default() },
+        )
+        .await
+        .map(|r| r.0)
+        .unwrap_or_default();
     }
     if nearby.len() < 2 {
         if let Some(c) = &l.category_id {
-            nearby = repo::browse_public(&state.db, &repo::Browse { visible_at: Some(&now), category_id: Some(c), limit: 5, ..Default::default() }).await.map(|r| r.0).unwrap_or_default();
+            nearby = repo::browse_public(
+                &state.db,
+                &repo::Browse { visible_at: Some(&now), category_id: Some(c), limit: 5, ..Default::default() },
+            )
+            .await
+            .map(|r| r.0)
+            .unwrap_or_default();
         }
     }
     nearby.retain(|x| x.id != l.id);
@@ -442,29 +594,65 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
         data.insert("directory".into(), directory_json(&s));
         data.insert("listing".into(), listing);
         data.insert("nearby".into(), Value::Array(nearby.iter().map(|x| repo::listing_json(&s, x, &cats)).collect()));
-        return render_virtual_page_as(&state, &headers, &public(&path), &page_title, &excerpt, String::new(), l.images().first().cloned(), false, &templates, data, &["directory"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &page_title,
+            &excerpt,
+            String::new(),
+            l.images().first().cloned(),
+            false,
+            &templates,
+            data,
+            &["directory"],
+        )
+        .await;
     }
 
     let str_of = |k: &str| j.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     let mut contact = Vec::new();
     if !l.website.is_empty() {
-        contact.push(format!(r#"<a class="vd-btn" href="{}" rel="nofollow noopener" target="_blank">Visit website</a>"#, esc(&str_of("website_url"))));
+        contact.push(format!(
+            r#"<a class="vd-btn" href="{}" rel="nofollow noopener" target="_blank">Visit website</a>"#,
+            esc(&str_of("website_url"))
+        ));
     }
     if !l.booking_url.is_empty() {
-        contact.push(format!(r#"<a class="vd-btn" href="{}" rel="nofollow noopener" target="_blank">Book</a>"#, esc(&l.booking_url)));
+        contact.push(format!(
+            r#"<a class="vd-btn" href="{}" rel="nofollow noopener" target="_blank">Book</a>"#,
+            esc(&l.booking_url)
+        ));
     }
     if s.show_contact && !l.email.is_empty() {
         contact.push(format!(r#"<a class="vd-btn vd-btn-tonal" href="{}">Email</a>"#, esc(&str_of("email_url"))));
     }
     if s.show_contact && !l.phone.is_empty() {
-        contact.push(format!(r#"<a class="vd-btn vd-btn-tonal" href="{}">Call {}</a>"#, esc(&str_of("phone_url")), esc(&l.phone)));
+        contact.push(format!(
+            r#"<a class="vd-btn vd-btn-tonal" href="{}">Call {}</a>"#,
+            esc(&str_of("phone_url")),
+            esc(&l.phone)
+        ));
     }
     if let Some(d) = j.get("directions_url").and_then(Value::as_str) {
-        contact.push(format!(r#"<a class="vd-btn vd-btn-tonal" href="{}" rel="noopener" target="_blank">Directions</a>"#, esc(d)));
+        contact.push(format!(
+            r#"<a class="vd-btn vd-btn-tonal" href="{}" rel="noopener" target="_blank">Directions</a>"#,
+            esc(d)
+        ));
     }
     let images = l.images();
     let gallery = if images.len() > 1 {
-        format!(r#"<div class="vd-gallery">{}</div>"#, images.iter().skip(1).map(|u| format!(r#"<a href="{u}" target="_blank" rel="noopener"><img src="{u}" alt="" loading="lazy"></a>"#, u = esc(u))).collect::<String>())
+        format!(
+            r#"<div class="vd-gallery">{}</div>"#,
+            images
+                .iter()
+                .skip(1)
+                .map(|u| format!(
+                    r#"<a href="{u}" target="_blank" rel="noopener"><img src="{u}" alt="" loading="lazy"></a>"#,
+                    u = esc(u)
+                ))
+                .collect::<String>()
+        )
     } else {
         String::new()
     };
@@ -474,8 +662,17 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
     } else {
         format!(
             r#"<section class="vd-box"><h2>Opening hours</h2><dl class="vd-hours">{}</dl>{}</section>"#,
-            rules::DAYS_OF_WEEK.iter().enumerate().filter(|(i, _)| hours.0[*i] != rules::Day::Unknown).map(|(i, (_, n, _))| format!("<dt>{n}</dt><dd>{}</dd>", esc(&hours.0[i].label()))).collect::<String>(),
-            if l.hours_note.is_empty() { String::new() } else { format!(r#"<p class="vd-note">{}</p>"#, esc(&l.hours_note)) },
+            rules::DAYS_OF_WEEK
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| hours.0[*i] != rules::Day::Unknown)
+                .map(|(i, (_, n, _))| format!("<dt>{n}</dt><dd>{}</dd>", esc(&hours.0[i].label())))
+                .collect::<String>(),
+            if l.hours_note.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<p class="vd-note">{}</p>"#, esc(&l.hours_note))
+            },
         )
     };
     let chips = |key: &str, title: &str| -> String {
@@ -483,12 +680,33 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
         if list.is_empty() {
             return String::new();
         }
-        format!(r#"<section class="vd-box"><h2>{title}</h2><ul class="vd-tags">{}</ul></section>"#, list.iter().map(|v| format!("<li>{}</li>", esc(v["label"].as_str().unwrap_or("")))).collect::<String>())
+        format!(
+            r#"<section class="vd-box"><h2>{title}</h2><ul class="vd-tags">{}</ul></section>"#,
+            list.iter().map(|v| format!("<li>{}</li>", esc(v["label"].as_str().unwrap_or("")))).collect::<String>()
+        )
     };
-    let socials: String = l.social_list().iter().map(|(k, u)| format!(r#"<a href="{}" rel="nofollow noopener" target="_blank">{}</a>"#, esc(u), esc(rules::SOCIALS.iter().find(|x| x.0 == k).map(|x| x.1).unwrap_or(k)))).collect();
+    let socials: String = l
+        .social_list()
+        .iter()
+        .map(|(k, u)| {
+            format!(
+                r#"<a href="{}" rel="nofollow noopener" target="_blank">{}</a>"#,
+                esc(u),
+                esc(rules::SOCIALS.iter().find(|x| x.0 == k).map(|x| x.1).unwrap_or(k))
+            )
+        })
+        .collect();
     // The placeholder Tools → Maps swaps for the map.
-    let map = j.get("map").and_then(Value::as_str).map(|m| format!(r#"<div class="vd-map">{m}</div>"#)).unwrap_or_default();
-    let price_line = [j.get("price_signs").and_then(Value::as_str).map(str::to_string), j.get("price").and_then(Value::as_str).map(str::to_string)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    let map =
+        j.get("map").and_then(Value::as_str).map(|m| format!(r#"<div class="vd-map">{m}</div>"#)).unwrap_or_default();
+    let price_line = [
+        j.get("price_signs").and_then(Value::as_str).map(str::to_string),
+        j.get("price").and_then(Value::as_str).map(str::to_string),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" · ");
     let facts = [
         ("Category", cat.map(|c| c.name.clone()).unwrap_or_default()),
         ("Address", l.full_address()),
@@ -504,7 +722,11 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
         String::new()
     } else {
         let by_id: HashMap<&str, &repo::Category> = cats.iter().map(|c| (c.id.as_str(), c)).collect();
-        format!(r#"<section class="vd-nearby"><h2>{}</h2><div class="vd-grid">{}</div></section>"#, if l.location.is_empty() { "More like this".to_string() } else { format!("More in {}", esc(&l.location)) }, nearby.iter().map(|x| card(&s, x, &by_id)).collect::<String>())
+        format!(
+            r#"<section class="vd-nearby"><h2>{}</h2><div class="vd-grid">{}</div></section>"#,
+            if l.location.is_empty() { "More like this".to_string() } else { format!("More in {}", esc(&l.location)) },
+            nearby.iter().map(|x| card(&s, x, &by_id)).collect::<String>()
+        )
     };
     let body = format!(
         r#"{css}<div class="vd vd-one">
@@ -519,18 +741,44 @@ async fn listing(State(state): State<AppState>, headers: HeaderMap, Path(slug): 
         css = stylesheet(),
         dir = link(BASE),
         dir_title = esc(&s.title),
-        cat_crumb = cat.map(|c| format!(r#" › <a href="{}">{}</a>"#, link(&format!("{BASE}category/{}/", c.slug)), esc(&c.name))).unwrap_or_default(),
-        logo = if l.logo.is_empty() { String::new() } else { format!(r#"<img class="vd-logo" src="{}" alt="">"#, esc(&l.logo)) },
+        cat_crumb = cat
+            .map(|c| format!(r#" › <a href="{}">{}</a>"#, link(&format!("{BASE}category/{}/", c.slug)), esc(&c.name)))
+            .unwrap_or_default(),
+        logo = if l.logo.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<img class="vd-logo" src="{}" alt="">"#, esc(&l.logo))
+        },
         badge = if l.kind == "classified" { r#"<span class="vd-badge vd-badge-c">Classified</span>"# } else { "" },
-        summary = if l.summary.is_empty() { String::new() } else { format!(r#"<p class="vd-tagline">{}</p>"#, esc(&l.summary)) },
-        price = if price_line.is_empty() { String::new() } else { format!(r#"<span class="vd-price vd-price-lg">{}</span>"#, esc(&price_line)) },
+        summary = if l.summary.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p class="vd-tagline">{}</p>"#, esc(&l.summary))
+        },
+        price = if price_line.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="vd-price vd-price-lg">{}</span>"#, esc(&price_line))
+        },
         desc = l.description_markup(),
-        video = if l.video_url.is_empty() { String::new() } else { format!(r#"<p><a href="{}" rel="noopener" target="_blank">Watch the video →</a></p>"#, esc(&l.video_url)) },
+        video = if l.video_url.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p><a href="{}" rel="noopener" target="_blank">Watch the video →</a></p>"#, esc(&l.video_url))
+        },
         amenities = chips("amenities", "Amenities"),
         payments = chips("payments", "Payment"),
-        socials = if socials.is_empty() { String::new() } else { format!(r#"<section class="vd-box"><h2>Follow</h2><p class="vd-socials">{socials}</p></section>"#) },
+        socials = if socials.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vd-box"><h2>Follow</h2><p class="vd-socials">{socials}</p></section>"#)
+        },
         contact = contact.join(""),
-        expires = l.expires_at.as_deref().map(|e| format!(r#"<p class="vd-expires">Listed until {}</p>"#, esc(e.get(..10).unwrap_or(e)))).unwrap_or_default(),
+        expires = l
+            .expires_at
+            .as_deref()
+            .map(|e| format!(r#"<p class="vd-expires">Listed until {}</p>"#, esc(e.get(..10).unwrap_or(e))))
+            .unwrap_or_default(),
     );
     render_virtual_page(&state, &headers, &public(&path), &page_title, &excerpt, body, images.first().cloned()).await
 }
@@ -614,7 +862,9 @@ async fn go(State(state): State<AppState>, headers: HeaderMap, Path((slug, to)):
     let target = match to.as_str() {
         "website" if !l.website.is_empty() => l.website.clone(),
         "email" if s.show_contact && !l.email.is_empty() => format!("mailto:{}", l.email),
-        "phone" if s.show_contact && !l.phone.is_empty() => format!("tel:{}", l.phone.chars().filter(|c| c.is_ascii_digit() || *c == '+').collect::<String>()),
+        "phone" if s.show_contact && !l.phone.is_empty() => {
+            format!("tel:{}", l.phone.chars().filter(|c| c.is_ascii_digit() || *c == '+').collect::<String>())
+        }
         _ => return not_found(&state, &path, headers).await,
     };
     repo::add_contact_click(&state.db, &l.id).await;
@@ -629,7 +879,11 @@ fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
-async fn submit_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn submit_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}submit/");
     if !s.enabled || !s.submissions {
@@ -643,7 +897,11 @@ async fn submit_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         } else {
             "Thank you. Your listing is live."
         };
-        let body = format!(r#"{css}<div class="vd"><p class="vd-done">{message}</p><p><a href="{dir}">Back to the directory</a></p></div>"#, css = stylesheet(), dir = link(BASE));
+        let body = format!(
+            r#"{css}<div class="vd"><p class="vd-done">{message}</p><p><a href="{dir}">Back to the directory</a></p></div>"#,
+            css = stylesheet(),
+            dir = link(BASE)
+        );
         return render_virtual_page(&state, &headers, &public(&path), "Listing received", "", body, None).await;
     }
     if s.members_only && !signed_in {
@@ -654,11 +912,19 @@ async fn submit_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         return render_virtual_page(&state, &headers, &public(&path), "Add a listing", "", body, None).await;
     }
     let categories = repo::categories(&state.db).await.unwrap_or_default();
-    let cat_opts: String = categories.iter().map(|c| format!(r#"<option value="{}">{}</option>"#, esc(&c.id), esc(&c.name))).collect();
-    let price_opts: String = PriceType::ALL.iter().filter(|p| **p != PriceType::None).map(|p| format!(r#"<option value="{}">{}</option>"#, p.key(), p.label())).collect();
+    let cat_opts: String =
+        categories.iter().map(|c| format!(r#"<option value="{}">{}</option>"#, esc(&c.id), esc(&c.name))).collect();
+    let price_opts: String = PriceType::ALL
+        .iter()
+        .filter(|p| **p != PriceType::None)
+        .map(|p| format!(r#"<option value="{}">{}</option>"#, p.key(), p.label()))
+        .collect();
     let email = member.get("email").and_then(|v| v.as_str()).unwrap_or("");
     let name = member.get("name").and_then(|v| v.as_str()).unwrap_or("");
-    let error = q.get("error").map(|e| format!(r#"<p class="vd-error" role="alert">{}</p>"#, esc(&e.chars().take(200).collect::<String>()))).unwrap_or_default();
+    let error = q
+        .get("error")
+        .map(|e| format!(r#"<p class="vd-error" role="alert">{}</p>"#, esc(&e.chars().take(200).collect::<String>())))
+        .unwrap_or_default();
     let body = format!(
         r#"{css}<div class="vd">
 {error}
@@ -694,7 +960,8 @@ async fn submit_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     render_virtual_page(&state, &headers, &public(&path), "Add a listing", "", body, None).await
 }
 
-const PER_IP: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
+const PER_IP: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 
 async fn submit(
     State(state): State<AppState>,
@@ -707,7 +974,9 @@ async fn submit(
     if !s.enabled || !s.submissions {
         return not_found(&state, &path, headers).await;
     }
-    let back = |msg: &str| Redirect::to(&format!("{}?error={}", link(&path), vuuut_core::social_media::encode(msg))).into_response();
+    let back = |msg: &str| {
+        Redirect::to(&format!("{}?error={}", link(&path), vuuut_core::social_media::encode(msg))).into_response()
+    };
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
@@ -761,12 +1030,35 @@ mod tests {
     #[test]
     fn structured_data_cannot_close_its_script() {
         let l = repo::Listing {
-            id: "x".into(), slug: "s".into(), title: "</script><script>alert(1)</script>".into(), kind: "classified".into(),
-            status: "published".into(), category_id: None, summary: "".into(), description: "".into(), image: "".into(),
-            website: "".into(), email: "".into(), phone: "".into(), address: "".into(), location: "".into(), price_cents: 2500,
-            price_type: "fixed".into(), keywords: "".into(), featured: 0, submitter_name: "".into(), submitter_email: "".into(),
-            member_id: None, reject_reason: "".into(), views: 0, contact_clicks: 0, expires_at: None, published_at: None,
-            created_at: "".into(), updated_at: "".into(), ..Default::default()
+            id: "x".into(),
+            slug: "s".into(),
+            title: "</script><script>alert(1)</script>".into(),
+            kind: "classified".into(),
+            status: "published".into(),
+            category_id: None,
+            summary: "".into(),
+            description: "".into(),
+            image: "".into(),
+            website: "".into(),
+            email: "".into(),
+            phone: "".into(),
+            address: "".into(),
+            location: "".into(),
+            price_cents: 2500,
+            price_type: "fixed".into(),
+            keywords: "".into(),
+            featured: 0,
+            submitter_name: "".into(),
+            submitter_email: "".into(),
+            member_id: None,
+            reject_reason: "".into(),
+            views: 0,
+            contact_clicks: 0,
+            expires_at: None,
+            published_at: None,
+            created_at: "".into(),
+            updated_at: "".into(),
+            ..Default::default()
         };
         let json = structured_data(&Settings::default(), &l, "https://e.x/directory/s/");
         assert!(!json.contains("</script>"));

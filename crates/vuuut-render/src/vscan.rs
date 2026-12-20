@@ -119,8 +119,7 @@ pub use crate::vscan_rules::KNOWN_HELPERS;
 /// modification time: a stat walk, far cheaper than the scan. Any edit,
 /// upload or deletion changes the fingerprint and the next call rescans.
 pub fn scan_cached(theme_dir: &Path) -> Report {
-    static CACHE: Lazy<std::sync::Mutex<HashMap<std::path::PathBuf, (u64, Report)>>> =
-        Lazy::new(Default::default);
+    static CACHE: Lazy<std::sync::Mutex<HashMap<std::path::PathBuf, (u64, Report)>>> = Lazy::new(Default::default);
     let print = fingerprint(theme_dir);
     if let Some((seen, report)) = CACHE.lock().unwrap().get(theme_dir) {
         if *seen == print {
@@ -254,14 +253,9 @@ fn collect_files(theme_dir: &Path) -> Vec<ThemeFile> {
                 .strip_prefix(theme_dir)
                 .map(|p| p.to_string_lossy().replace('\\', "/"))
                 .unwrap_or_else(|_| file_name.clone());
-            let extension =
-                path.extension().and_then(|e| e.to_str()).map(|e| format!(".{e}")).unwrap_or_default();
+            let extension = path.extension().and_then(|e| e.to_str()).map(|e| format!(".{e}")).unwrap_or_default();
             // A symlink is reported for being one; its target is not read.
-            let content = if symlink {
-                String::new()
-            } else {
-                std::fs::read_to_string(&path).unwrap_or_default()
-            };
+            let content = if symlink { String::new() } else { std::fs::read_to_string(&path).unwrap_or_default() };
             found.push(ThemeFile { name, extension, content, symlink });
         }
     }
@@ -322,19 +316,25 @@ mod tests {
             // `card_assets: true` and the two untagged width classes are
             // what every current Ghost theme ships, Casper included. No
             // `engines.ghost-api`: in v6 declaring one is itself a finding.
-            ("package.json", r#"{
+            (
+                "package.json",
+                r#"{
                 "name": "my-theme",
                 "version": "1.0.0",
                 "keywords": ["ghost-theme"],
                 "author": {"email": "themes@example.com"},
                 "config": {"posts_per_page": 5, "card_assets": true}
-            }"#),
+            }"#,
+            ),
             ("index.hbs", "{{#foreach posts}}{{title}}{{/foreach}}"),
             ("post.hbs", "{{content}}"),
             ("page.hbs", "{{#if @page.show_title_and_feature_image}}{{title}}{{/if}}"),
             ("default.hbs", "<head>{{ghost_head}}</head><body>{{{body}}}{{ghost_foot}}</body>"),
-            ("assets/screen.css", ":root{--gh-font-heading:serif;--gh-font-body:sans-serif}\
-                                   .kg-width-wide{width:100%}.kg-width-full{width:100vw}"),
+            (
+                "assets/screen.css",
+                ":root{--gh-font-heading:serif;--gh-font-body:sans-serif}\
+                                   .kg-width-wide{width:100%}.kg-width-full{width:100vw}",
+            ),
         ]
     }
 
@@ -504,22 +504,31 @@ mod tests {
     fn every_rule_in_the_spec_is_applied_by_some_check() {
         // The checks written out by hand, by the code they report.
         const CODE_DRIVEN: &[&str] = &[
-            "GS005-TPL-ERR", "GS005-NO-INLINE-DYNAMIC-PARTIAL",
-            "GS020-INDEX-REQ", "GS020-POST-REQ", "GS020-DEF-REC",
-            "GS030-ASSET-REQ", "GS030-ASSET-SYM",
-            "GS040-GH-REQ", "GS040-GF-REQ",
+            "GS005-TPL-ERR",
+            "GS005-NO-INLINE-DYNAMIC-PARTIAL",
+            "GS020-INDEX-REQ",
+            "GS020-POST-REQ",
+            "GS020-DEF-REC",
+            "GS030-ASSET-REQ",
+            "GS030-ASSET-SYM",
+            "GS040-GH-REQ",
+            "GS040-GF-REQ",
             "GS051-CUSTOM-FONTS",
             "GS070-VALID-TRANSLATIONS",
             "GS080-NO-EMPTY-TRANSLATIONS",
             "GS090-NO-INVALID-CONDITIONAL-ARGUMENTS",
             "GS090-NO-LIMIT-ALL-IN-GET-HELPER",
             "GS090-NO-LIMIT-OVER-100-IN-GET-HELPER",
-            "GS090-NO-PRODUCT-DATA-HELPER", "GS090-NO-PRODUCTS-DATA-HELPER",
-            "GS090-NO-PRODUCTS-HELPER", "GS090-NO-MEMBER-PRODUCTS-DATA-HELPER",
-            "GS090-NO-PRICE-DATA-CURRENCY-GLOBAL", "GS090-NO-PRICE-DATA-MONTHLY-YEARLY",
+            "GS090-NO-PRODUCT-DATA-HELPER",
+            "GS090-NO-PRODUCTS-DATA-HELPER",
+            "GS090-NO-PRODUCTS-HELPER",
+            "GS090-NO-MEMBER-PRODUCTS-DATA-HELPER",
+            "GS090-NO-PRICE-DATA-CURRENCY-GLOBAL",
+            "GS090-NO-PRICE-DATA-MONTHLY-YEARLY",
             "GS090-NO-UNKNOWN-CUSTOM-THEME-SETTINGS",
             "GS100-NO-UNUSED-CUSTOM-THEME-SETTING",
-            "GS110-NO-MISSING-PAGE-BUILDER-USAGE", "GS110-NO-UNKNOWN-PAGE-BUILDER-USAGE",
+            "GS110-NO-MISSING-PAGE-BUILDER-USAGE",
+            "GS110-NO-UNKNOWN-PAGE-BUILDER-USAGE",
             "GS120-NO-UNKNOWN-GLOBALS",
             "GS130-NO-RECURSIVE-LAYOUT",
         ];
@@ -539,7 +548,9 @@ mod tests {
             "GS090-NO-IMG-URL-IN-CONDITIONALS",
             "GS090-NO-UNKNOWN-CUSTOM-THEME-SELECT-VALUE-IN-MATCH",
             // v6 deletes these three from the package check.
-            "GS010-PJ-GHOST-API", "GS010-PJ-GHOST-API-V01", "GS010-PJ-GHOST-API-V2",
+            "GS010-PJ-GHOST-API",
+            "GS010-PJ-GHOST-API-V01",
+            "GS010-PJ-GHOST-API-V2",
         ];
 
         let mut unreached = Vec::new();
@@ -657,12 +668,15 @@ mod tests {
     #[test]
     fn a_hand_written_asset_path_is_reported_but_a_remote_one_is_not() {
         let mut files = good();
-        files.push(("a.hbs", concat!(
-            "<link href=\"/assets/css/screen.css\">\n",
-            "<script src=\"https://cdn.example.com/assets/x.js\"></script>\n",
-            "<script src=\"//cdn.example.com/assets/y.js\"></script>\n",
-            "<link href=\"{{asset \"css/screen.css\"}}\">",
-        )));
+        files.push((
+            "a.hbs",
+            concat!(
+                "<link href=\"/assets/css/screen.css\">\n",
+                "<script src=\"https://cdn.example.com/assets/x.js\"></script>\n",
+                "<script src=\"//cdn.example.com/assets/y.js\"></script>\n",
+                "<link href=\"{{asset \"css/screen.css\"}}\">",
+            ),
+        ));
         let report = scan(theme(&files).path());
         let finding = report.findings.iter().find(|f| f.code == "GS030-ASSET-REQ").unwrap();
         // Only the local, un-helped path: the other three are either on
@@ -686,13 +700,16 @@ mod tests {
     fn an_undeclared_custom_setting_and_an_unread_one_are_both_reported() {
         let mut files = good();
         files.retain(|(name, _)| *name != "package.json");
-        files.push(("package.json", r#"{
+        files.push((
+            "package.json",
+            r#"{
             "name": "t", "version": "1.0.0", "keywords": ["ghost-theme"],
             "author": {"email": "a@b.com"},
             "config": {"posts_per_page": 5, "card_assets": true,
                        "custom": {"declared_and_used": {"type": "text"},
                                   "declared_not_used": {"type": "text"}}}
-        }"#));
+        }"#,
+        ));
         files.push(("custom.hbs", "{{@custom.declared_and_used}} {{@custom.never_declared}}"));
         let report = scan(theme(&files).path());
         let unknown = report.findings.iter().find(|f| f.code == "GS090-NO-UNKNOWN-CUSTOM-THEME-SETTINGS").unwrap();
@@ -786,7 +803,8 @@ mod tests {
     #[test]
     fn one_argument_and_hash_arguments_are_fine() {
         let mut files = good();
-        files.push(("ok.hbs", "{{#if featured}}x{{/if}}\n{{#unless @member}}y{{/unless}}\n{{#if (match a b)}}z{{/if}}"));
+        files
+            .push(("ok.hbs", "{{#if featured}}x{{/if}}\n{{#unless @member}}y{{/unless}}\n{{#if (match a b)}}z{{/if}}"));
         let report = scan(theme(&files).path());
         assert!(!codes(&report).contains(&"GS090-NO-INVALID-CONDITIONAL-ARGUMENTS"), "{:#?}", report.findings);
     }
@@ -843,8 +861,7 @@ mod tests {
         // Only with an explicit `card_assets: false`. Upstream then reports
         // every GS050 rule the theme neither styles nor hands to Ghost.
         let files = vec![
-            ("package.json",
-             r#"{"name":"t","version":"1.0.0","config":{"card_assets":false}}"#),
+            ("package.json", r#"{"name":"t","version":"1.0.0","config":{"card_assets":false}}"#),
             ("index.hbs", "x"),
             ("post.hbs", "x"),
             ("default.hbs", "{{ghost_head}}{{ghost_foot}}"),
@@ -858,8 +875,7 @@ mod tests {
     fn an_unstyled_koenig_card_is_reported_against_its_own_rule() {
         // An explicit opt-out, so the theme is expected to style them itself.
         let mut files = good();
-        files[0] = ("package.json",
-            r#"{"name":"t","version":"1.0.0","config":{"card_assets":false}}"#);
+        files[0] = ("package.json", r#"{"name":"t","version":"1.0.0","config":{"card_assets":false}}"#);
         files.retain(|(n, _)| *n != "assets/screen.css");
         files.push(("assets/screen.css", ".kg-width-wide { width: 100% }"));
         let report = scan(theme(&files).path());
@@ -874,8 +890,7 @@ mod tests {
         // GS050 findings for it, because Ghost injects that CSS. Reporting
         // them would fail every official theme.
         let mut files = good();
-        files[0] = ("package.json",
-            r#"{"name":"t","version":"1.0.0","config":{"card_assets":true}}"#);
+        files[0] = ("package.json", r#"{"name":"t","version":"1.0.0","config":{"card_assets":true}}"#);
         files.retain(|(n, _)| *n != "assets/screen.css");
         files.push(("assets/screen.css", "body { margin: 0 }"));
         let report = scan(theme(&files).path());

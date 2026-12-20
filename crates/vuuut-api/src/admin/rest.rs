@@ -20,9 +20,9 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use vuuut_core::{dates, ids};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use vuuut_core::{dates, ids};
 
 pub fn admin_router() -> Router<AppState> {
     let mut router = Router::new();
@@ -51,14 +51,8 @@ pub fn admin_router() -> Router<AppState> {
             .route(&format!("/labels/slug/{{slug}}{suffix}"), get(label_by_slug))
             .route(&format!("/members/stripe_connect{suffix}"), get(stripe_connect))
             .route(&format!("/members/{{id}}/sessions{suffix}"), axum::routing::delete(end_member_sessions))
-            .route(
-                &format!("/members/{{id}}/suppression{suffix}"),
-                axum::routing::delete(remove_member_suppression),
-            )
-            .route(
-                &format!("/settings/stripe/connect{suffix}"),
-                axum::routing::delete(disconnect_stripe),
-            )
+            .route(&format!("/members/{{id}}/suppression{suffix}"), axum::routing::delete(remove_member_suppression))
+            .route(&format!("/settings/stripe/connect{suffix}"), axum::routing::delete(disconnect_stripe))
             // --- support and feedback --------------------------------------
             .route(&format!("/support_requests{suffix}"), post(support_request))
             .route(&format!("/config/featurebase{suffix}"), get(featurebase_config))
@@ -84,11 +78,16 @@ pub fn admin_router() -> Router<AppState> {
 }
 
 async fn email_usage(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(response) = crate::permissions::require(&state, &headers, crate::permissions::Role::Administrator).await { return response; }
+    if let Err(response) = crate::permissions::require(&state, &headers, crate::permissions::Role::Administrator).await
+    {
+        return response;
+    }
     let meter = vuuut_db::mail_usage::Meter::new(state.db.clone(), state.config.host_settings.clone());
     match meter.report().await {
         Ok(report) => private(json!({"email_usage": report})),
-        Err(error) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"errors":[{"message":error.to_string()}]}))).into_response(),
+        Err(error) => {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"errors":[{"message":error.to_string()}]}))).into_response()
+        }
     }
 }
 
@@ -108,7 +107,11 @@ fn private(body: Value) -> Response {
 ///
 /// The editor asks before saving so it can show the URL a post will have.
 /// Uniqueness is per resource kind, which is why the kind is in the path.
-async fn slug_for(State(state): State<AppState>, headers: HeaderMap, Path((kind, name)): Path<(String, String)>) -> Response {
+async fn slug_for(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((kind, name)): Path<(String, String)>,
+) -> Response {
     slug_response(&state, &headers, &kind, &name, None).await
 }
 
@@ -150,7 +153,8 @@ async fn slug_response(state: &AppState, headers: &HeaderMap, kind: &str, name: 
         .bind(id)
         .fetch_one(&state.db)
         .await
-        .unwrap_or(0) != 0;
+        .unwrap_or(0)
+            != 0;
         if !taken {
             break;
         }
@@ -165,7 +169,10 @@ async fn posts_export(State(state): State<AppState>, headers: HeaderMap) -> Resp
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
         return r;
     }
-    let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, String, String, Option<String>, Option<String>, i64, i64)>(
+    let rows = sqlx::query_as::<
+        _,
+        (String, Option<String>, Option<String>, String, String, Option<String>, Option<String>, i64, i64),
+    >(
         // Views counted per path once, then matched to slugs (one LIKE per
         // distinct path and post, not one scan of page_views per post).
         // 150k views: 1.0s before, 0.01s after.
@@ -269,10 +276,7 @@ async fn config(State(state): State<AppState>, headers: HeaderMap) -> Response {
         labs.insert((*flag).to_string(), json!(true));
     }
     // Ghost derives this one rather than storing it.
-    labs.insert(
-        "members".into(),
-        json!(state.settings.get_str("members_signup_access").as_deref() != Some("none")),
-    );
+    labs.insert("members".into(), json!(state.settings.get_str("members_signup_access").as_deref() != Some("none")));
 
     let response = json!({"config": {
         "version": vuuut_core::GHOST_VERSION,
@@ -359,12 +363,15 @@ async fn edit_theme_settings(State(state): State<AppState>, headers: HeaderMap, 
         let Some(key) = setting.get("key").and_then(Value::as_str) else { continue };
         // Only a key the active theme declares: this is the theme's own
         // vocabulary, not a general-purpose store.
-        let declared: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM custom_theme_settings WHERE theme = ? AND `key` = ?)")
-                .bind(&theme)
-                .bind(key)
-                .fetch_one(&state.db)
-                .await
-                .unwrap_or(0) != 0;
+        let declared: bool = sqlx::query_scalar::<_, i64>(
+            "SELECT EXISTS(SELECT 1 FROM custom_theme_settings WHERE theme = ? AND `key` = ?)",
+        )
+        .bind(&theme)
+        .bind(key)
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0)
+            != 0;
         if !declared {
             return error(StatusCode::UNPROCESSABLE_ENTITY, &format!("The active theme has no setting named {key}."));
         }
@@ -525,8 +532,12 @@ async fn label_by_slug(State(state): State<AppState>, headers: HeaderMap, Path(s
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
         return r;
     }
-    let row: Option<(String, String, String)> =
-        sqlx::query_as("SELECT id, name, slug FROM labels WHERE slug = ?").bind(&slug).fetch_optional(&state.db).await.ok().flatten();
+    let row: Option<(String, String, String)> = sqlx::query_as("SELECT id, name, slug FROM labels WHERE slug = ?")
+        .bind(&slug)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
     match row {
         Some((id, name, slug)) => private(json!({"labels": [{"id": id, "name": name, "slug": slug}]})),
         None => StatusCode::NOT_FOUND.into_response(),
@@ -569,13 +580,8 @@ async fn stripe_connect(
         return error(StatusCode::FORBIDDEN, "Stripe Connect must be started from a signed-in admin session.");
     };
     match crate::stripe::connect::mint_state(&state.db, &sid, mode).await {
-        Some(minted) => {
-            axum::response::Redirect::to(&crate::stripe::connect::oauth_url(mode, &minted)).into_response()
-        }
-        None => error(
-            StatusCode::FORBIDDEN,
-            "Stripe Connect must be started from a signed-in admin session.",
-        ),
+        Some(minted) => axum::response::Redirect::to(&crate::stripe::connect::oauth_url(mode, &minted)).into_response(),
+        None => error(StatusCode::FORBIDDEN, "Stripe Connect must be started from a signed-in admin session."),
     }
 }
 
@@ -617,25 +623,68 @@ async fn post_feedback(State(state): State<AppState>, headers: HeaderMap, Path(i
 
 /// `PUT /links/bulk` — retarget many newsletter links at once, which is how
 /// a wrong URL in a sent email gets fixed.
-async fn links_bulk(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String,String>>, Json(body): Json<Value>) -> Response {
+async fn links_bulk(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+    Json(body): Json<Value>,
+) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
         return r;
     }
-    let filter = q.get("filter").map(String::as_str).or_else(||body.pointer("/bulk/meta/filter").and_then(Value::as_str)).unwrap_or("");
-    let to = body.pointer("/bulk/meta/link/to").or_else(||body.pointer("/bulk/meta/to")).or_else(||body.pointer("/bulk/action/to")).and_then(Value::as_str).unwrap_or("");
-    if !reqwest::Url::parse(to).is_ok_and(|url|matches!(url.scheme(),"http"|"https")) {
-        return error(StatusCode::UNPROCESSABLE_ENTITY,"An HTTP or HTTPS destination is required.");
+    let filter = q
+        .get("filter")
+        .map(String::as_str)
+        .or_else(|| body.pointer("/bulk/meta/filter").and_then(Value::as_str))
+        .unwrap_or("");
+    let to = body
+        .pointer("/bulk/meta/link/to")
+        .or_else(|| body.pointer("/bulk/meta/to"))
+        .or_else(|| body.pointer("/bulk/action/to"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if !reqwest::Url::parse(to).is_ok_and(|url| matches!(url.scheme(), "http" | "https")) {
+        return error(StatusCode::UNPROCESSABLE_ENTITY, "An HTTP or HTTPS destination is required.");
     }
-    let expression=match vuuut_nql::parse(filter) { Ok(e)=>e,Err(_)=>return error(StatusCode::UNPROCESSABLE_ENTITY,"A valid link filter is required") };
-    let rows=match sqlx::query_as::<_,(String,String,String,String)>("SELECT id,post_id,from_url,to_url FROM newsletter_links").fetch_all(&state.db).await { Ok(rows)=>rows,Err(_)=>return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
-    let selected:Vec<_>=rows.into_iter().filter(|(id,post,from,target)|vuuut_nql::evaluate(&expression,&json!({"id":id,"post_id":post,"from":from,"to":target}))).collect();
-    let mut tx=match state.db.begin().await {Ok(tx)=>tx,Err(_)=>return StatusCode::INTERNAL_SERVER_ERROR.into_response()};
-    for (id,_,_,_) in &selected {
-        if sqlx::query("UPDATE newsletter_links SET to_url=?,updated_at=? WHERE id=?").bind(to).bind(dates::now_db()).bind(id).execute(&mut *tx).await.is_err(){return StatusCode::INTERNAL_SERVER_ERROR.into_response()}
+    let expression = match vuuut_nql::parse(filter) {
+        Ok(e) => e,
+        Err(_) => return error(StatusCode::UNPROCESSABLE_ENTITY, "A valid link filter is required"),
+    };
+    let rows = match sqlx::query_as::<_, (String, String, String, String)>(
+        "SELECT id,post_id,from_url,to_url FROM newsletter_links",
+    )
+    .fetch_all(&state.db)
+    .await
+    {
+        Ok(rows) => rows,
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+    let selected: Vec<_> = rows
+        .into_iter()
+        .filter(|(id, post, from, target)| {
+            vuuut_nql::evaluate(&expression, &json!({"id":id,"post_id":post,"from":from,"to":target}))
+        })
+        .collect();
+    let mut tx = match state.db.begin().await {
+        Ok(tx) => tx,
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+    for (id, _, _, _) in &selected {
+        if sqlx::query("UPDATE newsletter_links SET to_url=?,updated_at=? WHERE id=?")
+            .bind(to)
+            .bind(dates::now_db())
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .is_err()
+        {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        }
     }
-    if tx.commit().await.is_err(){return StatusCode::INTERNAL_SERVER_ERROR.into_response()}
+    if tx.commit().await.is_err() {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    }
     private(json!({"bulk":{"meta":{"stats":{"successful":selected.len()}}}}))
-
 }
 
 // ---------------------------------------------------------------------------
@@ -689,7 +738,8 @@ async fn add_recommendation(State(state): State<AppState>, headers: HeaderMap, J
         .bind(url)
         .fetch_one(&state.db)
         .await
-        .unwrap_or(0) != 0;
+        .unwrap_or(0)
+        != 0;
     if taken {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "That site is already recommended.");
     }
@@ -720,10 +770,16 @@ async fn add_recommendation(State(state): State<AppState>, headers: HeaderMap, J
     }
     // Tell them, the same way the admin screen does.
     crate::mentions::announce_recommendation(&state, url.to_string());
-    (StatusCode::CREATED, Json(json!({"recommendations": recommendation_rows(&state, Some(&id)).await}))).into_response()
+    (StatusCode::CREATED, Json(json!({"recommendations": recommendation_rows(&state, Some(&id)).await})))
+        .into_response()
 }
 
-async fn edit_recommendation(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+async fn edit_recommendation(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -820,11 +876,13 @@ async fn remove_all_gift_links(State(state): State<AppState>, headers: HeaderMap
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
-    match vuuut_db::repos::gift_links::revoke(&state.db,None).await {
+    match vuuut_db::repos::gift_links::revoke(&state.db, None).await {
         Ok(count) => {
-            if count>0 {crate::publishing::record_gift_action(&state,&headers,None,"deleted").await;}
+            if count > 0 {
+                crate::publishing::record_gift_action(&state, &headers, None, "deleted").await;
+            }
             private(json!({"meta":{"count":count},"gift_links": {"removed": count}}))
-        },
+        }
         Err(_) => error(StatusCode::INTERNAL_SERVER_ERROR, "The gift links could not be removed."),
     }
 }
@@ -835,9 +893,23 @@ async fn flush_gift_deliveries(State(state): State<AppState>, headers: HeaderMap
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let before:i64=match sqlx::query_scalar("SELECT COUNT(*) FROM gift_jobs WHERE kind='deliver' AND sent_at IS NOT NULL").fetch_one(&state.db).await{Ok(n)=>n,Err(_)=>return error(StatusCode::INTERNAL_SERVER_ERROR,"Could not read gift deliveries")};
+    let before: i64 =
+        match sqlx::query_scalar("SELECT COUNT(*) FROM gift_jobs WHERE kind='deliver' AND sent_at IS NOT NULL")
+            .fetch_one(&state.db)
+            .await
+        {
+            Ok(n) => n,
+            Err(_) => return error(StatusCode::INTERNAL_SERVER_ERROR, "Could not read gift deliveries"),
+        };
     crate::members::deliver_due_gifts(&state).await;
-    let after:i64=match sqlx::query_scalar("SELECT COUNT(*) FROM gift_jobs WHERE kind='deliver' AND sent_at IS NOT NULL").fetch_one(&state.db).await{Ok(n)=>n,Err(_)=>return error(StatusCode::INTERNAL_SERVER_ERROR,"Could not read gift deliveries")};
+    let after: i64 =
+        match sqlx::query_scalar("SELECT COUNT(*) FROM gift_jobs WHERE kind='deliver' AND sent_at IS NOT NULL")
+            .fetch_one(&state.db)
+            .await
+        {
+            Ok(n) => n,
+            Err(_) => return error(StatusCode::INTERNAL_SERVER_ERROR, "Could not read gift deliveries"),
+        };
     private(json!({"gifts":{"flushed":after-before}}))
 }
 
@@ -848,8 +920,8 @@ async fn flush_gift_reminders(State(state): State<AppState>, headers: HeaderMap)
         return r;
     }
     match crate::members::send_due_gift_reminders(&state).await {
-        Ok(count)=>private(json!({"gifts":{"sent":count}})),
-        Err(e)=>crate::error_json(&e),
+        Ok(count) => private(json!({"gifts":{"sent":count}})),
+        Err(e) => crate::error_json(&e),
     }
 }
 
@@ -871,8 +943,12 @@ async fn publish_scheduled(
     if !matches!(resource.as_str(), "posts" | "pages") {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "Only posts and pages are scheduled.");
     }
-    let row: Option<(String, Option<String>)> =
-        sqlx::query_as("SELECT status, published_at FROM posts WHERE id = ?").bind(&id).fetch_optional(&state.db).await.ok().flatten();
+    let row: Option<(String, Option<String>)> = sqlx::query_as("SELECT status, published_at FROM posts WHERE id = ?")
+        .bind(&id)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
     let Some((status, published_at)) = row else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -954,7 +1030,8 @@ async fn update_setup(State(state): State<AppState>, headers: HeaderMap, Json(bo
         .bind(&user.id)
         .fetch_one(&state.db)
         .await
-        .unwrap_or(0) != 0;
+        .unwrap_or(0)
+            != 0;
         if taken {
             return error(StatusCode::UNPROCESSABLE_ENTITY, "Another staff account already uses that address.");
         }
@@ -969,10 +1046,7 @@ async fn update_setup(State(state): State<AppState>, headers: HeaderMap, Json(bo
         // reaches this endpoint too.
         let minimum = crate::security_settings::min_password_length(&state);
         if password.chars().count() < minimum {
-            return error(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                &crate::security_settings::password_too_short(&state),
-            );
+            return error(StatusCode::UNPROCESSABLE_ENTITY, &crate::security_settings::password_too_short(&state));
         }
         let password = password.to_string();
         let Ok(Ok(hash)) = tokio::task::spawn_blocking(move || bcrypt::hash(&password, 12)).await else {
@@ -1111,9 +1185,7 @@ async fn disconnect_stripe(State(state): State<AppState>, headers: HeaderMap) ->
         return error(StatusCode::BAD_REQUEST, crate::stripe::connect::HAS_SUBSCRIPTIONS);
     }
     if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
-        if let Some(id) =
-            state.settings.get_str("members_stripe_webhook_id").filter(|i| !i.is_empty())
-        {
+        if let Some(id) = state.settings.get_str("members_stripe_webhook_id").filter(|i| !i.is_empty()) {
             let _ = vuuut_payments::delete_webhook(&cfg, &id).await;
         }
     }
@@ -1170,8 +1242,14 @@ async fn support_request(State(state): State<AppState>, headers: HeaderMap, Json
             None => Err(error(StatusCode::UNPROCESSABLE_ENTITY, &format!("Invalid {key}: required"))),
         }
     };
-    let subject = match required("subject", 255) { Ok(v) => v, Err(r) => return r };
-    let message = match required("message", 10_000) { Ok(v) => v, Err(r) => return r };
+    let subject = match required("subject", 255) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let message = match required("message", 10_000) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let page_url = input.get("page_url").and_then(Value::as_str).unwrap_or("");
     if !page_url.is_empty() && !(page_url.starts_with("http://") || page_url.starts_with("https://")) {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "Invalid page_url: must be an HTTP or HTTPS URL");
@@ -1200,10 +1278,7 @@ async fn support_request(State(state): State<AppState>, headers: HeaderMap, Json
         return match crate::webhooks::deliver_signed(&url, &secret, &payload).await {
             Ok(()) => (StatusCode::ACCEPTED, Json(json!({}))).into_response(),
             // 502: the request was well formed, the receiver was not reachable.
-            Err(_) => error(
-                StatusCode::BAD_GATEWAY,
-                "Failed to send the support request. Please try again later.",
-            ),
+            Err(_) => error(StatusCode::BAD_GATEWAY, "Failed to send the support request. Please try again later."),
         };
     }
 
@@ -1286,10 +1361,7 @@ async fn featurebase_config(State(state): State<AppState>, headers: HeaderMap) -
 /// and then fail to authenticate it, which is worse than leaving it off.
 fn featurebase_enabled(state: &AppState) -> bool {
     state.settings.get_bool("featurebase_enabled")
-        && state
-            .settings
-            .get_str("featurebase_jwt_secret")
-            .is_some_and(|secret| !secret.trim().is_empty())
+        && state.settings.get_str("featurebase_jwt_secret").is_some_and(|secret| !secret.trim().is_empty())
 }
 
 /// `GET /featurebase/token` — a signed identity for the feedback widget.

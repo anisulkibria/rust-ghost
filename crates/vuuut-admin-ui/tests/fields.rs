@@ -17,9 +17,7 @@ struct Fixture {
 
 impl Fixture {
     async fn session(&self) -> String {
-        let id = vuuut_db::repos::sessions::create(&self.state.db, &self.owner)
-            .await
-            .unwrap();
+        let id = vuuut_db::repos::sessions::create(&self.state.db, &self.owner).await.unwrap();
         format!("vuuut-admin-session={id}")
     }
 
@@ -47,9 +45,7 @@ impl Fixture {
             .execute(&self.state.db)
             .await
             .unwrap();
-        let session = vuuut_db::repos::sessions::create(&self.state.db, &id)
-            .await
-            .unwrap();
+        let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
 }
@@ -62,9 +58,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused")
-        .await
-        .unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Dummy content test")),
@@ -79,10 +73,8 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         "paths": {"contentPath": content.to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(
-        vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML,
-    )
-    .unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = vuuut_test_theme_dir(theme);
     let deps = vuuut_render::HelperDeps {
@@ -102,20 +94,14 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
         // Empty: a fixture firewall lets everybody through.
         firewall: vuuut_db::repos::firewall::RuleCache::empty(),
     };
-    Fixture {
-        _db: test_db,
-        state,
-        owner: owner.id,
-    }
+    Fixture { _db: test_db, state, owner: owner.id }
 }
 
 struct Reply {
@@ -145,11 +131,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(uri)
-        .header("host", HOST)
-        .header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -170,20 +152,10 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location = response
-        .headers()
-        .get("location")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
-    Reply {
-        status,
-        location,
-        body: String::from_utf8_lossy(&bytes).into_owned(),
-    }
+    Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
-
 
 async fn post_form(f: &Fixture, cookie: &str, uri: &str, fields: &[(&str, &str)]) -> Reply {
     send(&f.state, "POST", uri, Some(cookie), Some(ORIGIN), Some(fields)).await
@@ -206,7 +178,14 @@ const RECIPE: &[(&str, &str)] = &[
 ];
 
 async fn make_post(f: &Fixture) -> String {
-    let new = vuuut_db::repos::posts::NewPost { title: "Soup".into(), post_type: "post".into(), status: "draft".into(), visibility: "public".into(), author_ids: vec![f.owner.clone()], ..Default::default() };
+    let new = vuuut_db::repos::posts::NewPost {
+        title: "Soup".into(),
+        post_type: "post".into(),
+        status: "draft".into(),
+        visibility: "public".into(),
+        author_ids: vec![f.owner.clone()],
+        ..Default::default()
+    };
     vuuut_db::repos::posts::insert(&f.state.db, &new, &f.owner).await.unwrap().id
 }
 
@@ -300,10 +279,29 @@ async fn the_editor_shows_the_panel_and_its_save_checks_and_types_the_values() {
     assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
     assert!(bad.body.contains("Cook time must be a number"));
 
-    let ok = save(&f, &cookie, &id, &[&base[..], &[("cf__cook_time", "45"), ("cf__difficulty", "Easy"), ("cf__ingredients", "2 leeks\n1 potato\n"), ("cf__vegetarian", "1"), ("cf__evil", "x")]].concat()).await;
+    let ok = save(
+        &f,
+        &cookie,
+        &id,
+        &[
+            &base[..],
+            &[
+                ("cf__cook_time", "45"),
+                ("cf__difficulty", "Easy"),
+                ("cf__ingredients", "2 leeks\n1 potato\n"),
+                ("cf__vegetarian", "1"),
+                ("cf__evil", "x"),
+            ],
+        ]
+        .concat(),
+    )
+    .await;
     assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
     let post = vuuut_db::repos::posts::find_by_id(&f.state.db, &id).await.unwrap().unwrap();
-    assert_eq!(post.custom_fields, serde_json::json!({"cook_time": 45, "difficulty": "Easy", "ingredients": ["2 leeks", "1 potato"], "vegetarian": true}));
+    assert_eq!(
+        post.custom_fields,
+        serde_json::json!({"cook_time": 45, "difficulty": "Easy", "ingredients": ["2 leeks", "1 potato"], "vegetarian": true})
+    );
     let json = vuuut_core::models::post_to_json(&post, &[], &[], "");
     assert_eq!(json["fields"]["cook_time"], 45);
 
@@ -314,7 +312,13 @@ async fn the_editor_shows_the_panel_and_its_save_checks_and_types_the_values() {
     assert_eq!(post.custom_fields["difficulty"], "Easy");
 
     // Publishing asks for required fields.
-    let publish = save(&f, &cookie, &id, &[("title", "Soup"), ("status", "published"), ("_cfg", group.id.as_str()), ("cf__cook_time", "")]).await;
+    let publish = save(
+        &f,
+        &cookie,
+        &id,
+        &[("title", "Soup"), ("status", "published"), ("_cfg", group.id.as_str()), ("cf__cook_time", "")],
+    )
+    .await;
     assert_eq!(publish.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(publish.body.contains("Fill in Cook time before publishing"));
 
@@ -326,7 +330,10 @@ async fn the_editor_shows_the_panel_and_its_save_checks_and_types_the_values() {
 }
 
 async fn public(f: &Fixture, path: &str) -> (StatusCode, String) {
-    let res = vuuut_front::site_router(f.state.clone()).oneshot(Request::get(path).header("host", HOST).body(Body::empty()).unwrap()).await.unwrap();
+    let res = vuuut_front::site_router(f.state.clone())
+        .oneshot(Request::get(path).header("host", HOST).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
     let status = res.status();
     let body = to_bytes(res.into_body(), 5_000_000).await.unwrap();
     (status, String::from_utf8_lossy(&body).into_owned())
@@ -344,15 +351,34 @@ async fn sorrel_offers_its_field_groups_and_its_demo_renders_from_the_fields() {
     assert!(list.body.contains("Recipe") && list.body.contains("Page header"));
 
     // Installing the demo adds the groups and the recipes with their values.
-    let installed = send(&f.state, "POST", "/demos/theme/", Some(&cookie), Some(ORIGIN), Some(&[("theme", "sorrel"), ("images", "1")])).await;
-    let flash: String = form_urlencoded::parse(installed.location.split_once('?').map(|(_, q)| q).unwrap_or("").as_bytes()).map(|(_, v)| v.into_owned()).collect();
+    let installed = send(
+        &f.state,
+        "POST",
+        "/demos/theme/",
+        Some(&cookie),
+        Some(ORIGIN),
+        Some(&[("theme", "sorrel"), ("images", "1")]),
+    )
+    .await;
+    let flash: String =
+        form_urlencoded::parse(installed.location.split_once('?').map(|(_, q)| q).unwrap_or("").as_bytes())
+            .map(|(_, v)| v.into_owned())
+            .collect();
     assert!(flash.contains("16") || flash.contains("17 posts"), "{flash}");
     let groups = vuuut_db::repos::custom_fields::groups(&f.state.db).await;
     assert_eq!(groups.len(), 2);
     assert_eq!(groups[0].def.tag, "recipes");
     assert_eq!(groups[0].source, "sorrel");
     assert_eq!(groups[0].def.themes, vec!["sorrel"], "a theme's groups are for that theme");
-    let soup = vuuut_db::repos::posts::find_by_slug(&f.state.db, "roasted-squash-soup-with-feta-and-toasted-seeds", "post", true).await.unwrap().unwrap();
+    let soup = vuuut_db::repos::posts::find_by_slug(
+        &f.state.db,
+        "roasted-squash-soup-with-feta-and-toasted-seeds",
+        "post",
+        true,
+    )
+    .await
+    .unwrap()
+    .unwrap();
     assert_eq!(soup.custom_fields["cook_time"], 45);
     assert_eq!(soup.custom_fields["vegetarian"], true);
     assert_eq!(soup.custom_fields["accent"], "#e0812b");
@@ -383,7 +409,6 @@ async fn sorrel_offers_its_field_groups_and_its_demo_renders_from_the_fields() {
     assert!(about.contains("A small kitchen, a long table"), "the page header comes from its fields");
 }
 
-
 #[tokio::test]
 async fn a_group_for_other_themes_stays_out_of_the_editor() {
     let f = fixture().await; // Wayletter is active.
@@ -411,7 +436,19 @@ async fn deleting_a_group_keeps_or_deletes_its_data_and_leftovers_are_listed() {
     post_form(&f, &cookie, "/fields/new/", &[RECIPE, &[("active", "1")]].concat()).await;
     let group = vuuut_db::repos::custom_fields::groups(&f.state.db).await.remove(0);
     let id = make_post(&f).await;
-    save(&f, &cookie, &id, &[("title", "Soup"), ("status", "draft"), ("_cfg", group.id.as_str()), ("cf__cook_time", "45"), ("cf__difficulty", "Easy")]).await;
+    save(
+        &f,
+        &cookie,
+        &id,
+        &[
+            ("title", "Soup"),
+            ("status", "draft"),
+            ("_cfg", group.id.as_str()),
+            ("cf__cook_time", "45"),
+            ("cf__difficulty", "Easy"),
+        ],
+    )
+    .await;
 
     // Kept: listed as data without a field.
     post_form(&f, &cookie, &format!("/fields/{}/delete/", group.id), &[("data", "keep")]).await;
@@ -419,7 +456,8 @@ async fn deleting_a_group_keeps_or_deletes_its_data_and_leftovers_are_listed() {
     assert!(list.body.contains("Data without a field"));
     assert!(list.body.contains("fields.cook_time"));
     // A defined key is never orphan data, so it cannot be deleted from here.
-    post_form(&f, &cookie, "/fields/new/", &[("name", "Timing"), ("f.0.label", "Cook time"), ("f.0.type", "number")]).await;
+    post_form(&f, &cookie, "/fields/new/", &[("name", "Timing"), ("f.0.label", "Cook time"), ("f.0.type", "number")])
+        .await;
     let refused = post_form(&f, &cookie, "/fields/orphans/delete/", &[("key", "cook_time")]).await;
     assert!(refused.location.contains("error="));
     let removed = post_form(&f, &cookie, "/fields/orphans/delete/", &[("key", "difficulty")]).await;

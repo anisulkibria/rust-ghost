@@ -41,10 +41,10 @@
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_db::repos;
 use vuuut_db::repos::publishing::Revision;
-use std::collections::HashMap;
 
 use crate::{esc, flash_banner, page_for, require_actor, svg, Role};
 
@@ -75,8 +75,7 @@ fn title_for(post_type: &str) -> &'static str {
 }
 
 fn flash_to_editor(base: &str, id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String =
-        form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("{base}{id}/?{encoded}")).into_response()
 }
 
@@ -137,11 +136,8 @@ pub(crate) fn editor_panel(
             singular = esc(if post_type == "page" { "page" } else { "post" }),
         )
     } else {
-        let rows: String = revisions
-            .iter()
-            .take(PANEL_LIMIT)
-            .map(|r| row(base, post_id, r, timezone, false, true))
-            .collect();
+        let rows: String =
+            revisions.iter().take(PANEL_LIMIT).map(|r| row(base, post_id, r, timezone, false, true)).collect();
         format!(
             r#"<div class="ph-list compact">{rows}</div>
 <a class="btn tonal small" href="{base}{id}/history/">{open} {all}</a>"#,
@@ -187,15 +183,11 @@ pub async fn history_page(
     // `?revision=` comes from a link on this page, but it is still a query
     // parameter: it is only used once it matches a revision this post really
     // has, so a forged one shows the newest instead of reaching the query.
-    let selected = q
-        .get("revision")
-        .and_then(|want| revisions.iter().find(|r| &r.id == want))
-        .or_else(|| revisions.first());
+    let selected =
+        q.get("revision").and_then(|want| revisions.iter().find(|r| &r.id == want)).or_else(|| revisions.first());
 
-    let list: String = revisions
-        .iter()
-        .map(|r| row(base, &id, r, &timezone, selected.is_some_and(|s| s.id == r.id), false))
-        .collect();
+    let list: String =
+        revisions.iter().map(|r| row(base, &id, r, &timezone, selected.is_some_and(|s| s.id == r.id), false)).collect();
 
     let post_title = post.title.as_deref().map(str::trim).filter(|t| !t.is_empty()).unwrap_or("(untitled)");
 
@@ -222,15 +214,9 @@ pub async fn history_page(
                 .feature_image
                 .as_deref()
                 .filter(|i| !i.is_empty())
-                .map(|i| {
-                    format!(
-                        r#"<img class="ph-image" src="{}" alt="">"#,
-                        esc(&vuuut_core::url::base_asset(i))
-                    )
-                })
+                .map(|i| format!(r#"<img class="ph-image" src="{}" alt="">"#, esc(&vuuut_core::url::base_asset(i))))
                 .unwrap_or_default();
-            let revision_title =
-                r.title.as_deref().map(str::trim).filter(|t| !t.is_empty()).unwrap_or("(untitled)");
+            let revision_title = r.title.as_deref().map(str::trim).filter(|t| !t.is_empty()).unwrap_or("(untitled)");
             format!(
                 r#"<div class="card padded ph-detail">
 <div class="ph-detail-head">
@@ -337,8 +323,7 @@ pub async fn restore(
             return flash_to_editor(base, &id, "error", "That version no longer exists.");
         };
         let current = repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
-        let mut current_authors: Vec<String> =
-            current.authors_for(&post.id).into_iter().map(|a| a.id).collect();
+        let mut current_authors: Vec<String> = current.authors_for(&post.id).into_iter().map(|a| a.id).collect();
         let mut snapshot_authors = snapshot.author_ids.clone();
         current_authors.sort();
         snapshot_authors.sort();
@@ -417,10 +402,18 @@ mod tests {
     fn a_version_with_no_title_is_still_listed() {
         // A draft saved before it was titled is exactly the version somebody
         // wants back, so it cannot be dropped for having no title.
-        let html = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", None, None), "Etc/UTC", false, false);
+        let html =
+            row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", None, None), "Etc/UTC", false, false);
         assert!(html.contains("(untitled)"), "{html}");
         // An empty-string title reads the same as none.
-        let html = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("  "), None), "Etc/UTC", false, false);
+        let html = row(
+            "/vuuut/posts/",
+            "6553f7a1b2c3d4e5f6a7b8c9",
+            &revision("r1", Some("  "), None),
+            "Etc/UTC",
+            false,
+            false,
+        );
         assert!(html.contains("(untitled)"), "{html}");
     }
 
@@ -429,9 +422,23 @@ mod tests {
         // The scheduler has no human behind it, and revisions written before
         // `author_id` was bound have none either. "Unknown" would read as a
         // fault; saying nothing reads as what it is.
-        let html = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("A post"), None), "Etc/UTC", false, false);
+        let html = row(
+            "/vuuut/posts/",
+            "6553f7a1b2c3d4e5f6a7b8c9",
+            &revision("r1", Some("A post"), None),
+            "Etc/UTC",
+            false,
+            false,
+        );
         assert!(!html.to_lowercase().contains("unknown"), "{html}");
-        let with = row("/vuuut/posts/", "6553f7a1b2c3d4e5f6a7b8c9", &revision("r1", Some("A post"), Some("Ada")), "Etc/UTC", false, false);
+        let with = row(
+            "/vuuut/posts/",
+            "6553f7a1b2c3d4e5f6a7b8c9",
+            &revision("r1", Some("A post"), Some("Ada")),
+            "Etc/UTC",
+            false,
+            false,
+        );
         assert!(with.contains("Ada"), "{with}");
     }
 

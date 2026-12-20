@@ -92,11 +92,34 @@ pub const SETTING_NOTIFY_EMAIL: &str = "forums_notify_email";
 pub const DEFAULT_BASE: &str = "forums";
 pub const DEFAULT_TITLE: &str = "Forums";
 /// Usernames nobody may take: the board's own pages and staff-sounding names.
-pub const RESERVED_USERNAMES: &[&str] = &["admin", "administrator", "moderator", "mod", "mods", "staff", "support", "help", "system", "root", "owner", "team", "everyone", "here", "all", "me", "new", "guest", "anonymous", "forums", "forum"];
+pub const RESERVED_USERNAMES: &[&str] = &[
+    "admin",
+    "administrator",
+    "moderator",
+    "mod",
+    "mods",
+    "staff",
+    "support",
+    "help",
+    "system",
+    "root",
+    "owner",
+    "team",
+    "everyone",
+    "here",
+    "all",
+    "me",
+    "new",
+    "guest",
+    "anonymous",
+    "forums",
+    "forum",
+];
 /// Forum and topic addresses that are the board's own pages.
 pub const RESERVED_SLUGS: &[&str] = &["new", "assets", "latest", "search", "rss", "watch"];
 /// The edit windows Settings offers, in minutes (0 = no limit).
-pub const EDIT_WINDOWS: &[(i64, &str)] = &[(0, "Any time"), (5, "5 minutes"), (15, "15 minutes"), (60, "An hour"), (1440, "A day"), (10080, "A week")];
+pub const EDIT_WINDOWS: &[(i64, &str)] =
+    &[(0, "Any time"), (5, "5 minutes"), (15, "15 minutes"), (60, "An hour"), (1440, "A day"), (10080, "A week")];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paths {
@@ -119,7 +142,24 @@ impl Paths {
             return Some(Self::default());
         }
         let clean = crate::ecom::clean_address(b)?;
-        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "podcast" | "portfolio" | "book" | "events" | "community" | "network" | "tag" | "author" | "p" | "members" | "search" | "rss") {
+        if matches!(
+            clean.split('/').next().unwrap_or_default(),
+            "shop"
+                | "directory"
+                | "courses"
+                | "podcast"
+                | "portfolio"
+                | "book"
+                | "events"
+                | "community"
+                | "network"
+                | "tag"
+                | "author"
+                | "p"
+                | "members"
+                | "search"
+                | "rss"
+        ) {
             return None;
         }
         Some(Paths { base: clean })
@@ -183,13 +223,24 @@ impl Settings {
             _ => d,
         };
         let title = clean(&raw(SETTING_TITLE).unwrap_or_default(), 80);
-        let window = raw(SETTING_EDIT_WINDOW).and_then(|v| v.parse::<i64>().ok()).filter(|w| EDIT_WINDOWS.iter().any(|(m, _)| m == w)).unwrap_or(0);
+        let window = raw(SETTING_EDIT_WINDOW)
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|w| EDIT_WINDOWS.iter().any(|(m, _)| m == w))
+            .unwrap_or(0);
         Settings {
             enabled: flag(SETTING_ENABLED, false),
             title: if title.is_empty() { DEFAULT_TITLE.into() } else { title },
             intro: clean(&raw(SETTING_INTRO).unwrap_or_default(), 400),
-            visibility: if raw(SETTING_VISIBILITY).as_deref() == Some("members") { "members".into() } else { "public".into() },
-            who_can_post: if raw(SETTING_WHO_CAN_POST).as_deref() == Some("paid") { "paid".into() } else { "members".into() },
+            visibility: if raw(SETTING_VISIBILITY).as_deref() == Some("members") {
+                "members".into()
+            } else {
+                "public".into()
+            },
+            who_can_post: if raw(SETTING_WHO_CAN_POST).as_deref() == Some("paid") {
+                "paid".into()
+            } else {
+                "members".into()
+            },
             moderation: Moderation::from_key(&raw(SETTING_MODERATION).unwrap_or_default()),
             edit_window: window,
             per_page: raw(SETTING_PER_PAGE).and_then(|v| v.parse::<i64>().ok()).unwrap_or(20).clamp(10, 50),
@@ -222,7 +273,12 @@ pub struct Viewer {
 
 impl Viewer {
     pub fn new(member_status: Option<&str>, moderator: bool, suspended: bool) -> Viewer {
-        Viewer { member: member_status.is_some(), paid: matches!(member_status, Some("paid" | "comped")), moderator, suspended }
+        Viewer {
+            member: member_status.is_some(),
+            paid: matches!(member_status, Some("paid" | "comped")),
+            moderator,
+            suspended,
+        }
     }
 }
 
@@ -262,7 +318,11 @@ impl PostAccess {
 }
 
 /// Is a post still inside its author's edit window?
-pub fn within_edit_window(created: chrono::DateTime<chrono::Utc>, now: chrono::DateTime<chrono::Utc>, window_minutes: i64) -> bool {
+pub fn within_edit_window(
+    created: chrono::DateTime<chrono::Utc>,
+    now: chrono::DateTime<chrono::Utc>,
+    window_minutes: i64,
+) -> bool {
     window_minutes <= 0 || (now - created).num_minutes() < window_minutes
 }
 
@@ -283,7 +343,13 @@ pub fn rank(posts: i64) -> &'static str {
 
 /// A username as typed: `@Ada_Lovelace` → `ada_lovelace`.
 pub fn normalize_username(raw: &str) -> String {
-    raw.trim().trim_start_matches('@').to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(30).collect()
+    raw.trim()
+        .trim_start_matches('@')
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .take(30)
+        .collect()
 }
 
 pub fn username_problem(u: &str) -> Option<&'static str> {
@@ -301,7 +367,11 @@ pub fn username_problem(u: &str) -> Option<&'static str> {
 
 /// A username suggestion from a name or an email.
 pub fn suggest_username(name: &str, email: &str) -> String {
-    let from_name: String = crate::site_search::normalize(name).chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_lowercase();
+    let from_name: String = crate::site_search::normalize(name)
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect::<String>()
+        .to_lowercase();
     let from_email = normalize_username(email.split('@').next().unwrap_or(""));
     let mut u = if from_name.len() >= 3 { from_name } else { from_email };
     if !u.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
@@ -311,7 +381,11 @@ pub fn suggest_username(name: &str, email: &str) -> String {
         u.push('x');
     }
     let u: String = u.chars().take(24).collect();
-    if RESERVED_USERNAMES.contains(&u.as_str()) { format!("{u}1") } else { u }
+    if RESERVED_USERNAMES.contains(&u.as_str()) {
+        format!("{u}1")
+    } else {
+        u
+    }
 }
 
 /// A post as typed: control characters dropped, bounded, not empty, and
@@ -363,7 +437,11 @@ pub fn parse_tags(raw: &str) -> Vec<String> {
 
 /// Tags as stored: `,a,b,` so one can be found with `LIKE '%,a,%'`.
 pub fn tags_to_db(tags: &[String]) -> String {
-    if tags.is_empty() { String::new() } else { format!(",{},", tags.join(",")) }
+    if tags.is_empty() {
+        String::new()
+    } else {
+        format!(",{},", tags.join(","))
+    }
 }
 
 pub fn tags_from_db(raw: &str) -> Vec<String> {
@@ -397,7 +475,8 @@ impl ForumInput {
         }
         let slug = slugify(get("slug"));
         let tint = get("tint");
-        let icon: String = clean(get("icon"), 16).chars().filter(|c| !c.is_ascii_punctuation() || *c == '#').take(4).collect();
+        let icon: String =
+            clean(get("icon"), 16).chars().filter(|c| !c.is_ascii_punctuation() || *c == '#').take(4).collect();
         Ok(ForumInput {
             kind: if get("kind") == "category" { "category".into() } else { "forum".into() },
             slug: if slug.is_empty() { slugify(&name) } else { slug },
@@ -426,7 +505,11 @@ pub struct TopicInput {
 impl TopicInput {
     pub fn from_form(form: &HashMap<String, String>, blocked: &[String]) -> Result<TopicInput, String> {
         let get = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
-        Ok(TopicInput { title: clean_title(get("title"), blocked)?, body: clean_body(get("body"), blocked)?, tags: parse_tags(get("tags")) })
+        Ok(TopicInput {
+            title: clean_title(get("title"), blocked)?,
+            body: clean_body(get("body"), blocked)?,
+            tags: parse_tags(get("tags")),
+        })
     }
 }
 
@@ -536,7 +619,9 @@ pub fn mentions(text: &str) -> Vec<String> {
 /// inside code and existing links.
 pub fn render_markdown(text: &str, is_user: impl Fn(&str) -> bool, user_url: impl Fn(&str) -> String) -> String {
     let html = markdown_to_html(text, &options());
-    let html = html.replace("<a href=\"", "<a rel=\"nofollow ugc noopener\" href=\"").replace("<img src=\"", "<img loading=\"lazy\" src=\"");
+    let html = html
+        .replace("<a href=\"", "<a rel=\"nofollow ugc noopener\" href=\"")
+        .replace("<img src=\"", "<img loading=\"lazy\" src=\"");
     // Walk the HTML: tags are copied; text outside <code>, <pre> and <a>
     // has its @mentions linked.
     let mut out = String::with_capacity(html.len() + 64);
@@ -547,9 +632,19 @@ pub fn render_markdown(text: &str, is_user: impl Fn(&str) -> bool, user_url: imp
             Some(0) => {
                 let end = rest.find('>').map(|e| e + 1).unwrap_or(rest.len());
                 let tag = &rest[..end];
-                let name: String = tag.trim_start_matches('<').trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+                let name: String = tag
+                    .trim_start_matches('<')
+                    .trim_start_matches('/')
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric())
+                    .collect::<String>()
+                    .to_ascii_lowercase();
                 if matches!(name.as_str(), "code" | "pre" | "a") {
-                    if tag.starts_with("</") { skip -= 1 } else { skip += 1 }
+                    if tag.starts_with("</") {
+                        skip -= 1
+                    } else {
+                        skip += 1
+                    }
                 }
                 out.push_str(tag);
                 rest = &rest[end..];
@@ -564,7 +659,11 @@ pub fn render_markdown(text: &str, is_user: impl Fn(&str) -> bool, user_url: imp
                     for (s, e, name) in scan_mentions(segment) {
                         if is_user(&name) {
                             out.push_str(&segment[last..s]);
-                            out.push_str(&format!(r#"<a class="vq-mention" href="{}">@{}</a>"#, esc(&user_url(&name)), &segment[s + 1..e]));
+                            out.push_str(&format!(
+                                r#"<a class="vq-mention" href="{}">@{}</a>"#,
+                                esc(&user_url(&name)),
+                                &segment[s + 1..e]
+                            ));
                             last = e;
                         }
                     }
@@ -586,7 +685,11 @@ pub fn plain_text(text: &str) -> String {
 
 pub fn excerpt(text: &str, n: usize) -> String {
     let flat = plain_text(text);
-    if flat.chars().count() > n { format!("{}…", flat.chars().take(n).collect::<String>().trim_end()) } else { flat }
+    if flat.chars().count() > n {
+        format!("{}…", flat.chars().take(n).collect::<String>().trim_end())
+    } else {
+        flat
+    }
 }
 
 /// The Markdown a "Quote" button starts a reply with.
@@ -674,7 +777,11 @@ mod tests {
     #[test]
     fn usernames_access_and_moderation() {
         assert_eq!(normalize_username("@Ada.Love_lace!"), "adalove_lace");
-        assert!(username_problem("ab").is_some() && username_problem("9x9").is_some() && username_problem("admin").is_some());
+        assert!(
+            username_problem("ab").is_some()
+                && username_problem("9x9").is_some()
+                && username_problem("admin").is_some()
+        );
         assert!(username_problem("ada").is_none());
         assert_eq!(suggest_username("Zoë Ångström", "z@x.io"), "zoeangstrom");
         assert_eq!(suggest_username("", "42@x.io"), "m42");
@@ -684,24 +791,53 @@ mod tests {
         let suspended = Viewer::new(Some("paid"), false, true);
         let moderator = Viewer::new(Some("free"), true, false);
         assert!(Access::Everyone.allows(&guest) && !Access::Members.allows(&guest) && Access::Members.allows(&free));
-        assert!(!Access::Paid.allows(&free) && Access::Paid.allows(&paid) && Access::Moderators.allows(&moderator) && !Access::Moderators.allows(&paid));
-        assert!(!PostAccess::Members.allows(&guest) && PostAccess::Members.allows(&free) && !PostAccess::Members.allows(&suspended));
+        assert!(
+            !Access::Paid.allows(&free)
+                && Access::Paid.allows(&paid)
+                && Access::Moderators.allows(&moderator)
+                && !Access::Moderators.allows(&paid)
+        );
+        assert!(
+            !PostAccess::Members.allows(&guest)
+                && PostAccess::Members.allows(&free)
+                && !PostAccess::Members.allows(&suspended)
+        );
         assert!(!PostAccess::Moderators.allows(&paid) && PostAccess::Moderators.allows(&moderator));
-        assert!(holds(Moderation::NewMembers, ForumModeration::Inherit, 2) && !holds(Moderation::NewMembers, ForumModeration::Inherit, 3));
+        assert!(
+            holds(Moderation::NewMembers, ForumModeration::Inherit, 2)
+                && !holds(Moderation::NewMembers, ForumModeration::Inherit, 3)
+        );
         assert!(holds(Moderation::Off, ForumModeration::All, 99) && !holds(Moderation::All, ForumModeration::Off, 0));
         let now = Utc::now();
         assert!(within_edit_window(now - Duration::days(400), now, 0));
-        assert!(within_edit_window(now - Duration::minutes(4), now, 5) && !within_edit_window(now - Duration::minutes(6), now, 5));
+        assert!(
+            within_edit_window(now - Duration::minutes(4), now, 5)
+                && !within_edit_window(now - Duration::minutes(6), now, 5)
+        );
         assert_eq!((rank(0), rank(10), rank(1500)), ("New member", "Member", "Legend"));
     }
 
     #[test]
     fn forms_settings_paths_and_paging() {
-        let f = ForumInput::from_form(&form(&[("name", "Help & Support"), ("read_access", "sideways"), ("tint", "neon"), ("position", "x"), ("icon", "💬<b>")])).unwrap();
-        assert_eq!((f.slug.as_str(), f.read_access.as_str(), f.tint.as_str(), f.position, f.kind.as_str()), ("help-support", "everyone", "blue", 0, "forum"));
+        let f = ForumInput::from_form(&form(&[
+            ("name", "Help & Support"),
+            ("read_access", "sideways"),
+            ("tint", "neon"),
+            ("position", "x"),
+            ("icon", "💬<b>"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (f.slug.as_str(), f.read_access.as_str(), f.tint.as_str(), f.position, f.kind.as_str()),
+            ("help-support", "everyone", "blue", 0, "forum")
+        );
         assert!(!f.icon.contains('<'));
         assert!(ForumInput::from_form(&form(&[("name", "x")])).is_err());
-        let t = TopicInput::from_form(&form(&[("title", "Getting started"), ("body", "Where do I begin?"), ("tags", "intro")]), &[]).unwrap();
+        let t = TopicInput::from_form(
+            &form(&[("title", "Getting started"), ("body", "Where do I begin?"), ("tags", "intro")]),
+            &[],
+        )
+        .unwrap();
         assert_eq!(t.tags, vec!["intro"]);
         let s = Settings::read(|k| match k {
             SETTING_MODERATION => Some("new".into()),
@@ -709,7 +845,10 @@ mod tests {
             SETTING_PER_PAGE => Some("500".into()),
             _ => None,
         });
-        assert_eq!((s.moderation, s.edit_window, s.per_page, s.title.as_str()), (Moderation::NewMembers, 0, 50, "Forums"));
+        assert_eq!(
+            (s.moderation, s.edit_window, s.per_page, s.title.as_str()),
+            (Moderation::NewMembers, 0, 50, "Forums")
+        );
         assert_eq!(Paths::new("community/board").map(|p| p.base), None);
         let p = Paths::new("discuss").unwrap();
         assert_eq!(p.public_path("/forums/t/x/"), "/discuss/t/x/");

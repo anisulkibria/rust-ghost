@@ -65,7 +65,14 @@ pub fn deadline_words(deadline: &str) -> (&'static str, &'static str) {
     (d.2, d.3)
 }
 pub const TINTS: &[(&str, &str)] = &[
-    ("blue", "Blue"), ("green", "Green"), ("amber", "Amber"), ("red", "Red"), ("purple", "Purple"), ("teal", "Teal"), ("pink", "Pink"), ("slate", "Slate"),
+    ("blue", "Blue"),
+    ("green", "Green"),
+    ("amber", "Amber"),
+    ("red", "Red"),
+    ("purple", "Purple"),
+    ("teal", "Teal"),
+    ("pink", "Pink"),
+    ("slate", "Slate"),
 ];
 
 /// The label of `key` in `list`, or empty.
@@ -140,9 +147,48 @@ impl Board {
 /// First segments a board may not take: the server's own roots and the
 /// other tools'.
 const TAKEN_ROOTS: &[&str] = &[
-    "ghost", "vuuut", "members", "content", "assets", "public", "shop", "directory", "courses", "book", "properties", "events", "community",
-    "network", "forums", "podcast", "portfolio", "jobs", "institute", "affiliates", "tag", "author", "page", "search", "polls", "tables", "reviews", "calendars", "maps",
-    "sliders", "forms", "p", "rss", "notice-boards", "unsubscribe", "webmentions", "cookies", "support", "ads", "popups", "go", "email",
+    "ghost",
+    "vuuut",
+    "members",
+    "content",
+    "assets",
+    "public",
+    "shop",
+    "directory",
+    "courses",
+    "book",
+    "properties",
+    "events",
+    "community",
+    "network",
+    "forums",
+    "podcast",
+    "portfolio",
+    "jobs",
+    "institute",
+    "affiliates",
+    "tag",
+    "author",
+    "page",
+    "search",
+    "polls",
+    "tables",
+    "reviews",
+    "calendars",
+    "maps",
+    "sliders",
+    "forms",
+    "p",
+    "rss",
+    "notice-boards",
+    "unsubscribe",
+    "webmentions",
+    "cookies",
+    "support",
+    "ads",
+    "popups",
+    "go",
+    "email",
 ];
 
 /// A board's address from what was typed: one to three lowercase segments,
@@ -255,7 +301,13 @@ pub const FILE_TYPES: &[(&str, &str, &str)] = &[
 
 /// The families, as the list's "File type" filter offers them.
 pub const FAMILIES: &[(&str, &str)] = &[
-    ("pdf", "PDF"), ("doc", "Documents"), ("sheet", "Spreadsheets"), ("slides", "Presentations"), ("image", "Images"), ("archive", "ZIP archives"), ("text", "Text"),
+    ("pdf", "PDF"),
+    ("doc", "Documents"),
+    ("sheet", "Spreadsheets"),
+    ("slides", "Presentations"),
+    ("image", "Images"),
+    ("archive", "ZIP archives"),
+    ("text", "Text"),
 ];
 
 /// `(family, label)` for an extension, when it is allowed.
@@ -266,7 +318,10 @@ pub fn file_kind(ext: &str) -> Option<(&'static str, &'static str)> {
 
 /// The lowercase extension of a filename, or empty.
 pub fn extension(name: &str) -> String {
-    name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).filter(|e| e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric())).unwrap_or_default()
+    name.rsplit_once('.')
+        .map(|(_, e)| e.to_ascii_lowercase())
+        .filter(|e| e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric()))
+        .unwrap_or_default()
 }
 
 /// The `accept` attribute for the editor's file picker.
@@ -283,7 +338,11 @@ pub fn display_name(given: &str, filename: &str) -> String {
     }
     let stem = filename.rsplit_once('.').map(|(s, _)| s).unwrap_or(filename);
     let tidy = clean(&stem.replace(['_', '-'], " "), 160);
-    if tidy.is_empty() { "Download".into() } else { tidy }
+    if tidy.is_empty() {
+        "Download".into()
+    } else {
+        tidy
+    }
 }
 
 /// The filename a download is saved as: the visitor-facing name, slugged,
@@ -291,7 +350,11 @@ pub fn display_name(given: &str, filename: &str) -> String {
 pub fn download_filename(name: &str, ext: &str) -> String {
     let stem = slugify(name);
     let stem = if stem.is_empty() { "download".to_string() } else { stem.chars().take(80).collect() };
-    if ext.is_empty() { stem } else { format!("{stem}.{ext}") }
+    if ext.is_empty() {
+        stem
+    } else {
+        format!("{stem}.{ext}")
+    }
 }
 
 /// "240 KB", "1.4 MB".
@@ -303,7 +366,11 @@ pub fn human_size(bytes: i64) -> String {
         format!("{:.0} KB", (b / 1024.0).max(1.0))
     } else if b < 1024.0 * 1024.0 * 1024.0 {
         let mb = b / 1024.0 / 1024.0;
-        if mb < 10.0 { format!("{mb:.1} MB") } else { format!("{mb:.0} MB") }
+        if mb < 10.0 {
+            format!("{mb:.1} MB")
+        } else {
+            format!("{mb:.0} MB")
+        }
     } else {
         format!("{:.1} GB", b / 1024.0 / 1024.0 / 1024.0)
     }
@@ -316,7 +383,11 @@ pub fn human_size(bytes: i64) -> String {
 /// `YYYY-MM-DD`, a real day, or empty.
 pub fn date_or_empty(raw: &str) -> String {
     let v = raw.trim();
-    if v.len() == 10 && chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d").is_ok() { v.to_string() } else { String::new() }
+    if v.len() == 10 && chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d").is_ok() {
+        v.to_string()
+    } else {
+        String::new()
+    }
 }
 
 /// A slug for a notice: the wanted one or the title's, never a reserved one.
@@ -335,7 +406,9 @@ pub fn base_slug(wanted: &str, title: &str) -> String {
 
 /// "14 December 2026".
 pub fn human_date(day: &str) -> String {
-    chrono::NaiveDate::parse_from_str(day.get(..10).unwrap_or(day), "%Y-%m-%d").map(|d| d.format("%-d %B %Y").to_string()).unwrap_or_default()
+    chrono::NaiveDate::parse_from_str(day.get(..10).unwrap_or(day), "%Y-%m-%d")
+        .map(|d| d.format("%-d %B %Y").to_string())
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -397,7 +470,11 @@ impl Filters {
             put("page", &page.to_string());
         }
         let q = parts.join("&");
-        if q.is_empty() { q } else { format!("?{q}") }
+        if q.is_empty() {
+            q
+        } else {
+            format!("?{q}")
+        }
     }
 }
 
@@ -479,8 +556,13 @@ pub fn sample_pdf(org: &str, title: &str, meta: &str, body: &str) -> Vec<u8> {
 
 /// A CSV with a header row; cells are quoted when they need to be.
 pub fn sample_csv(rows: &[&[&str]]) -> Vec<u8> {
-    let cell = |c: &str| if c.contains([',', '"', '\n']) { format!("\"{}\"", c.replace('"', "\"\"")) } else { c.to_string() };
-    rows.iter().map(|r| r.iter().map(|c| cell(c)).collect::<Vec<_>>().join(",")).collect::<Vec<_>>().join("\r\n").into_bytes()
+    let cell =
+        |c: &str| if c.contains([',', '"', '\n']) { format!("\"{}\"", c.replace('"', "\"\"")) } else { c.to_string() };
+    rows.iter()
+        .map(|r| r.iter().map(|c| cell(c)).collect::<Vec<_>>().join(","))
+        .collect::<Vec<_>>()
+        .join("\r\n")
+        .into_bytes()
 }
 
 /// A small RTF document (opens in Word, Pages and LibreOffice): a title and
@@ -514,7 +596,11 @@ mod tests {
         assert_eq!(phase("draft", "2026-12-01 08:00:00", "", now), Phase::Draft);
         assert_eq!(phase("published", "2026-12-12 08:00:00", "", now), Phase::Scheduled);
         assert_eq!(phase("published", "2026-12-01 08:00:00", "", now), Phase::Live);
-        assert_eq!(phase("published", "2026-12-01 08:00:00", "2026-12-11", now), Phase::Live, "live through its last day");
+        assert_eq!(
+            phase("published", "2026-12-01 08:00:00", "2026-12-11", now),
+            Phase::Live,
+            "live through its last day"
+        );
         assert_eq!(phase("published", "2026-12-01 08:00:00", "2026-12-10", now), Phase::Archived);
     }
 
@@ -552,7 +638,9 @@ mod tests {
 
     #[test]
     fn filters_round_trip_through_the_query() {
-        let q: std::collections::HashMap<&str, &str> = [("q", "fees"), ("category", "Exams"), ("year", "2026"), ("type", "pdf"), ("archive", "1"), ("page", "2")].into();
+        let q: std::collections::HashMap<&str, &str> =
+            [("q", "fees"), ("category", "Exams"), ("year", "2026"), ("type", "pdf"), ("archive", "1"), ("page", "2")]
+                .into();
         let f = Filters::read(|k| q.get(k).map(|v| v.to_string()));
         assert_eq!(f.category, "exams");
         assert_eq!(f.query(3), "?q=fees&category=exams&year=2026&type=pdf&archive=1&page=3");
@@ -567,7 +655,10 @@ mod tests {
         let text = String::from_utf8_lossy(&pdf);
         assert!(text.starts_with("%PDF-1.4") && text.trim_end().ends_with("%%EOF"));
         assert!(text.contains("Fee schedule \\(2027\\)"));
-        assert_eq!(String::from_utf8(sample_csv(&[&["Name", "Note"], &["A, B", "x"]])).unwrap(), "Name,Note\r\n\"A, B\",x");
+        assert_eq!(
+            String::from_utf8(sample_csv(&[&["Name", "Note"], &["A, B", "x"]])).unwrap(),
+            "Name,Note\r\n\"A, B\",x"
+        );
         assert!(String::from_utf8(sample_rtf("Form", &["Name: ____"])).unwrap().starts_with("{\\rtf1"));
     }
 }

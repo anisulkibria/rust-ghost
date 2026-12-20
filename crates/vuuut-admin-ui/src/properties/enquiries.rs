@@ -6,7 +6,12 @@
 
 use super::*;
 
-pub(crate) async fn enquiry_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn enquiry_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -32,12 +37,15 @@ pub(crate) async fn enquiry_page(State(state): State<AppState>, headers: HeaderM
         facts.push(("Phone", e.phone.clone()));
     }
     if e.kind == "viewing" {
-        facts.push(("Viewing", match (e.preferred_date.as_str(), e.preferred_time.as_str()) {
-            ("", "any" | "") => "Any time".into(),
-            ("", t) => format!("Any day, {t}"),
-            (d, "any" | "") => d.into(),
-            (d, t) => format!("{d}, {t}"),
-        }));
+        facts.push((
+            "Viewing",
+            match (e.preferred_date.as_str(), e.preferred_time.as_str()) {
+                ("", "any" | "") => "Any time".into(),
+                ("", t) => format!("Any day, {t}"),
+                (d, "any" | "") => d.into(),
+                (d, t) => format!("{d}, {t}"),
+            },
+        ));
     }
     if let Some(a) = &agent {
         facts.push(("Agent", a.name.clone()));
@@ -55,12 +63,19 @@ pub(crate) async fn enquiry_page(State(state): State<AppState>, headers: HeaderM
     } else {
         String::new()
     };
-    let tel = if e.phone.chars().all(|c| c.is_ascii_digit() || matches!(c, ' ' | '+' | '-' | '(' | ')' | '.')) && !e.phone.is_empty() {
+    let tel = if e.phone.chars().all(|c| c.is_ascii_digit() || matches!(c, ' ' | '+' | '-' | '(' | ')' | '.'))
+        && !e.phone.is_empty()
+    {
         format!(r#"<a class="btn tonal" href="tel:{}">Call</a>"#, esc(&e.phone.replace(' ', "")))
     } else {
         String::new()
     };
-    let status_opts: String = rules::ENQUIRY_STATUSES.iter().map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == e.status { " selected" } else { "" })).collect();
+    let status_opts: String = rules::ENQUIRY_STATUSES
+        .iter()
+        .map(|(k, l)| {
+            format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == e.status { " selected" } else { "" })
+        })
+        .collect();
     let prop_card = match &property {
         Some(p) => format!(
             r#"<div class="section">Property</div><div class="card rows">{}</div>"#,
@@ -88,14 +103,19 @@ pub(crate) async fn enquiry_page(State(state): State<AppState>, headers: HeaderM
         banner = flash_banner(&q),
         kind = esc(rules::EnquiryKind::from_key(&e.kind).label()),
         facts = facts.iter().map(|(k, v)| format!("<dt>{k}</dt><dd>{}</dd>", esc(v))).collect::<String>(),
-        message = if e.message.is_empty() { String::new() } else { format!(r#"<blockquote class="pr-message">{}</blockquote>"#, esc(&e.message)) },
+        message = if e.message.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<blockquote class="pr-message">{}</blockquote>"#, esc(&e.message))
+        },
         id = esc(&e.id),
         caret = SELECT_CARET,
         note = esc(&e.note),
         del = svg("delete"),
         check = svg("check"),
     );
-    page_for_role(actor.role, &format!("Enquiry from {}", e.name), "tools", Some(&actor.user), &body, true).into_response()
+    page_for_role(actor.role, &format!("Enquiry from {}", e.name), "tools", Some(&actor.user), &body, true)
+        .into_response()
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -105,7 +125,12 @@ pub(crate) struct EnquiryForm {
     note: String,
 }
 
-pub(crate) async fn enquiry_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<EnquiryForm>) -> Response {
+pub(crate) async fn enquiry_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<EnquiryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -119,7 +144,11 @@ pub(crate) async fn enquiry_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn enquiry_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn enquiry_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -139,19 +168,45 @@ pub(crate) async fn enquiries_csv(State(state): State<AppState>, headers: Header
     }
     let mut rows = Vec::new();
     for status in rules::ENQUIRY_STATUSES.iter().map(|s| s.0) {
-        rows.extend(repo::browse_enquiries(&state.db, &repo::EnquiryQuery { status: Some(status), limit: 5000, ..Default::default() }).await.0);
+        rows.extend(
+            repo::browse_enquiries(
+                &state.db,
+                &repo::EnquiryQuery { status: Some(status), limit: 5000, ..Default::default() },
+            )
+            .await
+            .0,
+        );
     }
     rows.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
-    let mut out = String::from("received,kind,status,name,email,phone,property,preferred_date,preferred_time,message,note\n");
+    let mut out =
+        String::from("received,kind,status,name,email,phone,property,preferred_date,preferred_time,message,note\n");
     for e in &rows {
-        out.push_str(&[cell(&e.created_at), cell(&e.kind), cell(&e.status), cell(&e.name), cell(&e.email), cell(&e.phone), cell(&e.property_title), cell(&e.preferred_date), cell(&e.preferred_time), cell(&e.message), cell(&e.note)].join(","));
+        out.push_str(
+            &[
+                cell(&e.created_at),
+                cell(&e.kind),
+                cell(&e.status),
+                cell(&e.name),
+                cell(&e.email),
+                cell(&e.phone),
+                cell(&e.property_title),
+                cell(&e.preferred_date),
+                cell(&e.preferred_time),
+                cell(&e.message),
+                cell(&e.note),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     (
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"property-enquiries-{}.csv\"", crate::export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"property-enquiries-{}.csv\"", crate::export_date_stamp()),
+            ),
         ],
         out,
     )

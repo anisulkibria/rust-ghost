@@ -39,13 +39,8 @@ const FIREWALL_PATH: &str = "/vuuut/security/firewall/";
 
 /// How long a temporary rule lasts. Offered values only; a rule with an
 /// expiry nobody chose is a rule that lifts at a time nobody expects.
-const DURATIONS: &[(&str, &str)] = &[
-    ("0", "Until I remove it"),
-    ("1", "1 hour"),
-    ("24", "24 hours"),
-    ("168", "7 days"),
-    ("720", "30 days"),
-];
+const DURATIONS: &[(&str, &str)] =
+    &[("0", "Until I remove it"), ("1", "1 hour"), ("24", "24 hours"), ("168", "7 days"), ("720", "30 days")];
 
 /// The caller's own address, as the firewall will see it on their next
 /// request.
@@ -98,7 +93,13 @@ pub async fn firewall_page(
 <div class="trailing"><form method="post" action="{path}delete/" style="margin:0">
 <input type="hidden" name="id" value="{id}">
 <button class="btn text{danger}" type="submit">Remove</button></form></div></div>"#,
-                tint = if broken || expired { "slate" } else if allow { "green" } else { "red" },
+                tint = if broken || expired {
+                    "slate"
+                } else if allow {
+                    "green"
+                } else {
+                    "red"
+                },
                 icon = svg(if allow { "check" } else { "lock" }),
                 // Struck through when the pattern will not parse: the rule is
                 // in the table and is not in force, and that belongs on the
@@ -121,19 +122,13 @@ pub async fn firewall_page(
                     b = if broken { r#" <span class="chip error">unreadable</span>"# } else { "" },
                 ),
                 what = if allow { "Always let through" } else { "Refuse" },
-                size = esc(
-                    &vuuut_core::firewall::Pattern::parse(&r.pattern)
-                        .map(|p| p.size_label())
-                        .unwrap_or_else(|| "cannot be read".into())
-                ),
+                size = esc(&vuuut_core::firewall::Pattern::parse(&r.pattern)
+                    .map(|p| p.size_label())
+                    .unwrap_or_else(|| "cannot be read".into())),
                 added = esc(&when(&r.created_at, &timezone)),
                 // A note is somebody's own words about a person. Escaped like
                 // everything else.
-                note = if r.note.is_empty() {
-                    String::new()
-                } else {
-                    format!(" · {}", esc(&r.note))
-                },
+                note = if r.note.is_empty() { String::new() } else { format!(" · {}", esc(&r.note)) },
                 hits = if r.hits > 0 {
                     format!(
                         " · {} {}",
@@ -304,9 +299,8 @@ pub(crate) async fn firewall_add(
         .unwrap_or(0);
     // Computed here, not in SQL: `datetime('now', ?)` with a bound modifier
     // does not work on MySQL through the Any driver.
-    let expires_at = (hours > 0).then(|| {
-        vuuut_core::dates::to_db_string(&(chrono::Utc::now() + chrono::Duration::hours(hours)))
-    });
+    let expires_at =
+        (hours > 0).then(|| vuuut_core::dates::to_db_string(&(chrono::Utc::now() + chrono::Duration::hours(hours))));
 
     let existing = match fw_repo::all(&state.db).await {
         Ok(r) => r,
@@ -319,16 +313,9 @@ pub(crate) async fn firewall_add(
             "This site already has as many firewall rules as it can hold. Remove some first.",
         );
     }
-    let live: Vec<vuuut_core::firewall::Rule> =
-        existing.iter().filter_map(|r| r.as_rule()).collect();
+    let live: Vec<vuuut_core::firewall::Rule> = existing.iter().filter_map(|r| r.as_rule()).collect();
 
-    let candidate = vuuut_core::firewall::Rule {
-        id: "candidate".into(),
-        action,
-        scope,
-        pattern,
-        note: String::new(),
-    };
+    let candidate = vuuut_core::firewall::Rule { id: "candidate".into(), action, scope, pattern, note: String::new() };
     if let Some(mine) = my_ip(&state, &headers, peer) {
         if let Some(lost) = vuuut_core::firewall::would_lock_out(&live, &candidate, mine) {
             return flash_to(
@@ -401,8 +388,7 @@ pub(crate) async fn firewall_delete(
         Ok(r) => r,
         Err(e) => return server_error(&e),
     };
-    let live: Vec<vuuut_core::firewall::Rule> =
-        existing.iter().filter_map(|r| r.as_rule()).collect();
+    let live: Vec<vuuut_core::firewall::Rule> = existing.iter().filter_map(|r| r.as_rule()).collect();
     if let Some(mine) = my_ip(&state, &headers, peer) {
         if vuuut_core::firewall::removal_would_lock_out(&live, id, mine).is_some() {
             return flash_to(
@@ -481,12 +467,9 @@ pub(crate) async fn firewall_toggle(
             Ok(r) => r,
             Err(e) => return server_error(&e),
         };
-        let live: Vec<vuuut_core::firewall::Rule> =
-            existing.iter().filter_map(|r| r.as_rule()).collect();
+        let live: Vec<vuuut_core::firewall::Rule> = existing.iter().filter_map(|r| r.as_rule()).collect();
         if let Some(mine) = my_ip(&state, &headers, peer) {
-            for surface in
-                [vuuut_core::firewall::Surface::Admin, vuuut_core::firewall::Surface::Public]
-            {
+            for surface in [vuuut_core::firewall::Surface::Admin, vuuut_core::firewall::Surface::Public] {
                 if vuuut_core::firewall::decide(&live, mine, surface).is_block() {
                     return flash_to(
                         FIREWALL_PATH,

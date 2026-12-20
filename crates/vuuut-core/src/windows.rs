@@ -16,8 +16,7 @@
 //! constant beside `OFFERED` rather than its own reducer.
 
 /// The windows offered, as `(query value, days, label)`.
-pub const OFFERED: &[(&str, i64, &str)] =
-    &[("7", 7, "7 days"), ("30", 30, "30 days"), ("90", 90, "90 days")];
+pub const OFFERED: &[(&str, i64, &str)] = &[("7", 7, "7 days"), ("30", 30, "30 days"), ("90", 90, "90 days")];
 
 /// How many days a window the `?days=` parameter asks for.
 ///
@@ -26,9 +25,7 @@ pub const OFFERED: &[(&str, i64, &str)] =
 /// the raw string is matched against [`OFFERED`], so there is no arithmetic to
 /// overflow and no way to ask for a window the screen cannot draw.
 pub fn days(raw: Option<&str>) -> i64 {
-    raw.and_then(|v| OFFERED.iter().find(|(key, _, _)| *key == v.trim()))
-        .map(|(_, days, _)| *days)
-        .unwrap_or(30)
+    raw.and_then(|v| OFFERED.iter().find(|(key, _, _)| *key == v.trim())).map(|(_, days, _)| *days).unwrap_or(30)
 }
 
 /// The query value for a window, for building a segmented bar's links.

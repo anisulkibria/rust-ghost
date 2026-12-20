@@ -1,9 +1,9 @@
 //! Server-side member queries shared by the Admin API and member list.
 use super::{dberr, posts::push_clause_with_binds};
-use vuuut_core::Result;
-use serde::Serialize;
 use crate::Db;
+use serde::Serialize;
 use sqlx::{Any, QueryBuilder};
+use vuuut_core::Result;
 #[derive(Serialize)]
 pub struct Member {
     pub id: String,
@@ -49,12 +49,7 @@ impl<'r> sqlx::FromRow<'r, sqlx::any::AnyRow> for Member {
     }
 }
 const COLS:&str="id,uuid,name,email,status,note,email_disabled,email_count,email_opened_count,email_open_rate,created_at,updated_at,last_seen_at";
-pub async fn browse(
-    pool: &Db,
-    filter: Option<&str>,
-    limit: i64,
-    page: i64,
-) -> Result<(Vec<Member>, i64)> {
+pub async fn browse(pool: &Db, filter: Option<&str>, limit: i64, page: i64) -> Result<(Vec<Member>, i64)> {
     let compiled = filter
         .filter(|s| !s.is_empty())
         .map(vuuut_nql::parse)
@@ -66,11 +61,7 @@ pub async fn browse(
         count.push(" WHERE ");
         push_clause_with_binds(&mut count, &sql.clause, &sql.binds);
     }
-    let total: i64 = count
-        .build_query_scalar()
-        .fetch_one(pool)
-        .await
-        .map_err(dberr)?;
+    let total: i64 = count.build_query_scalar().fetch_one(pool).await.map_err(dberr)?;
     let mut query = QueryBuilder::<Any>::new(format!("SELECT {COLS} FROM members"));
     if let Some(sql) = compiled {
         query.push(" WHERE ");
@@ -84,17 +75,9 @@ pub async fn browse(
             .push(" OFFSET ")
             .push_bind((page.max(1) - 1) * limit.clamp(1, 1000));
     }
-    let rows = query
-        .build_query_as()
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    let rows = query.build_query_as().fetch_all(pool).await.map_err(dberr)?;
     Ok((rows, total))
 }
 pub async fn find(pool: &Db, id: &str) -> Result<Option<Member>> {
-    sqlx::query_as(&format!("SELECT {COLS} FROM members WHERE id=?"))
-        .bind(id)
-        .fetch_optional(pool)
-        .await
-        .map_err(dberr)
+    sqlx::query_as(&format!("SELECT {COLS} FROM members WHERE id=?")).bind(id).fetch_optional(pool).await.map_err(dberr)
 }

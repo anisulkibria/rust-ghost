@@ -120,7 +120,9 @@ pub(crate) fn chart(rows: &[(String, i64, i64)], days: i64) -> String {
     let line: String = all
         .iter()
         .enumerate()
-        .map(|(i, r)| format!("{:.1},{:.1}", i as f64 * step + step / 2.0, h - (r.2 as f64 / max_c as f64) * (h - 20.0)))
+        .map(|(i, r)| {
+            format!("{:.1},{:.1}", i as f64 * step + step / 2.0, h - (r.2 as f64 / max_c as f64) * (h - 20.0))
+        })
         .collect::<Vec<_>>()
         .join(" ");
     let total_i: i64 = all.iter().map(|r| r.1).sum();
@@ -148,14 +150,17 @@ pub(crate) async fn ads_page(
     let site = vuuut_api::ads::settings(&state);
     let ads = repo::list(&state.db).await.unwrap_or_default();
     let now = vuuut_core::dates::now_db();
-    let running = ads.iter().filter(|a| rules::running(&vuuut_api::ads::rule_of(a, &a.rule_list()), &now).is_ok()).count();
+    let running =
+        ads.iter().filter(|a| rules::running(&vuuut_api::ads::rule_of(a, &a.rule_list()), &now).is_ok()).count();
     let since = day_ago(29);
     let daily = repo::daily(&state.db, &since, None).await.unwrap_or_default();
     let per_ad = repo::totals_since(&state.db, &since).await.unwrap_or_default();
     let (imp, clk): (i64, i64) = daily.iter().fold((0, 0), |(i, c), r| (i + r.1, c + r.2));
     let revenue: i64 = per_ad
         .iter()
-        .filter_map(|(id, i, c)| ads.iter().find(|a| &a.id == id).map(|a| rules::revenue_cents(*i, *c, a.cpm_cents, a.cpc_cents)))
+        .filter_map(|(id, i, c)| {
+            ads.iter().find(|a| &a.id == id).map(|a| rules::revenue_cents(*i, *c, a.cpm_cents, a.cpc_cents))
+        })
         .sum();
 
     let off = if site.enabled {
@@ -170,10 +175,8 @@ pub(crate) async fn ads_page(
         )
     };
 
-    let mut top: Vec<(&repo::Ad, i64, i64)> = per_ad
-        .iter()
-        .filter_map(|(id, i, c)| ads.iter().find(|a| &a.id == id).map(|a| (a, *i, *c)))
-        .collect();
+    let mut top: Vec<(&repo::Ad, i64, i64)> =
+        per_ad.iter().filter_map(|(id, i, c)| ads.iter().find(|a| &a.id == id).map(|a| (a, *i, *c))).collect();
     top.sort_by(|a, b| b.1.cmp(&a.1));
     let top_rows: String = top
         .iter()
@@ -196,7 +199,11 @@ pub(crate) async fn ads_page(
     let top_block = if top_rows.is_empty() {
         format!(
             r#"<div class="card padded" style="text-align:center"><p class="muted" style="margin:8px 0 14px">{}</p><a class="btn" href="{PATH}new/">{} Create an ad</a></div>"#,
-            if ads.is_empty() { "No ads yet. Start with an image banner at the end of every post." } else { "Nothing has been seen in the last 30 days." },
+            if ads.is_empty() {
+                "No ads yet. Start with an image banner at the end of every post."
+            } else {
+                "Nothing has been seen in the last 30 days."
+            },
             svg("add"),
         )
     } else {
@@ -264,7 +271,8 @@ pub(crate) async fn list_page(
         Err(r) => return r,
     };
     let ads = repo::list(&state.db).await.unwrap_or_default();
-    let names: HashMap<String, String> = repo::advertisers(&state.db).await.unwrap_or_default().into_iter().map(|a| (a.id, a.name)).collect();
+    let names: HashMap<String, String> =
+        repo::advertisers(&state.db).await.unwrap_or_default().into_iter().map(|a| (a.id, a.name)).collect();
     let now = vuuut_core::dates::now_db();
     let rows: String = ads
         .iter()
@@ -405,14 +413,30 @@ pub(crate) async fn edit_page(
     editor(&state, &actor, ad, false, &q).await
 }
 
-fn options<T: Copy + PartialEq>(all: &[T], current: T, key: impl Fn(T) -> &'static str, label: impl Fn(T) -> &'static str) -> String {
+fn options<T: Copy + PartialEq>(
+    all: &[T],
+    current: T,
+    key: impl Fn(T) -> &'static str,
+    label: impl Fn(T) -> &'static str,
+) -> String {
     all.iter()
-        .map(|v| format!(r#"<option value="{}"{}>{}</option>"#, key(*v), if *v == current { " selected" } else { "" }, esc(label(*v))))
+        .map(|v| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                key(*v),
+                if *v == current { " selected" } else { "" },
+                esc(label(*v))
+            )
+        })
         .collect()
 }
 
 fn select(name: &str, label: &str, opts: &str) -> String {
-    format!(r#"<label class="field fixed"><select name="{name}">{opts}</select><span>{label}</span>{caret}</label>"#, label = esc(label), caret = SELECT_CARET)
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{opts}</select><span>{label}</span>{caret}</label>"#,
+        label = esc(label),
+        caret = SELECT_CARET
+    )
 }
 
 fn input(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
@@ -424,7 +448,11 @@ fn input(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> Strin
 }
 
 fn cents(c: i64) -> String {
-    if c == 0 { String::new() } else { format!("{}.{:02}", c / 100, c % 100) }
+    if c == 0 {
+        String::new()
+    } else {
+        format!("{}.{:02}", c / 100, c % 100)
+    }
 }
 
 async fn editor(state: &AppState, actor: &Actor, ad: repo::Ad, new: bool, q: &HashMap<String, String>) -> Response {
@@ -479,10 +507,28 @@ async fn editor(state: &AppState, actor: &Actor, ad: repo::Ad, new: bool, q: &Ha
         format!(
             r#"<div class="section">How it has done</div>
 <div class="ad-tiles">{a}{b}{c}{d}</div><div style="margin-top:12px">{chart}</div>"#,
-            a = tile("Impressions", &ad.impressions.to_string(), if ad.max_impressions > 0 { "of the cap" } else { "All time" }, "eye", "blue"),
+            a = tile(
+                "Impressions",
+                &ad.impressions.to_string(),
+                if ad.max_impressions > 0 { "of the cap" } else { "All time" },
+                "eye",
+                "blue"
+            ),
             b = tile("Clicks", &ad.clicks.to_string(), "All time", "trending", "purple"),
-            c = tile("Click-through", &pct(rules::ctr(ad.impressions, ad.clicks)), "Clicks per impression", "chart", "green"),
-            d = tile("Earned", &rules::money(rules::revenue_cents(ad.impressions, ad.clicks, ad.cpm_cents, ad.cpc_cents)), "At this ad's prices", "chart", "amber"),
+            c = tile(
+                "Click-through",
+                &pct(rules::ctr(ad.impressions, ad.clicks)),
+                "Clicks per impression",
+                "chart",
+                "green"
+            ),
+            d = tile(
+                "Earned",
+                &rules::money(rules::revenue_cents(ad.impressions, ad.clicks, ad.cpm_cents, ad.cpc_cents)),
+                "At this ad's prices",
+                "chart",
+                "amber"
+            ),
             chart = chart(&daily, 30),
         )
     };
@@ -503,9 +549,15 @@ async fn editor(state: &AppState, actor: &Actor, ad: repo::Ad, new: bool, q: &Ha
         keep = if new { "draft" } else { status.key() },
         check = svg("check"),
         publish = if status == Status::Live {
-            format!(r#"<button class="btn tonal" type="submit" form="ad-form" name="status" value="paused">{} Pause</button>"#, svg("hide"))
+            format!(
+                r#"<button class="btn tonal" type="submit" form="ad-form" name="status" value="paused">{} Pause</button>"#,
+                svg("hide")
+            )
         } else {
-            format!(r#"<button class="btn" type="submit" form="ad-form" name="status" value="live">{} Go live</button>"#, svg("eye"))
+            format!(
+                r#"<button class="btn" type="submit" form="ad-form" name="status" value="live">{} Go live</button>"#,
+                svg("eye")
+            )
         },
     );
 
@@ -638,7 +690,11 @@ pub(crate) async fn create(
         Err(message) => return flash_to(&format!("{PATH}new/"), "error", &message),
     };
     match repo::insert(&state.db, &input).await {
-        Ok(id) => flash_to(&format!("{PATH}{id}/"), "ok", if input.status == Status::Live { "Ad created and live." } else { "Ad saved as a draft." }),
+        Ok(id) => flash_to(
+            &format!("{PATH}{id}/"),
+            "ok",
+            if input.status == Status::Live { "Ad created and live." } else { "Ad saved as a draft." },
+        ),
         Err(e) => {
             tracing::error!("ads: creating an ad failed: {}", e.message());
             flash_to(&format!("{PATH}new/"), "error", "The ad could not be created — check the logs.")
@@ -664,11 +720,15 @@ pub(crate) async fn save(
         Err(message) => return flash_to(&back, "error", &message),
     };
     match repo::update(&state.db, &id, &input).await {
-        Ok(()) => flash_to(&back, "ok", match input.status {
-            Status::Live => "Saved — the ad is live.",
-            Status::Paused => "Saved — the ad is paused.",
-            Status::Draft => "Saved as a draft.",
-        }),
+        Ok(()) => flash_to(
+            &back,
+            "ok",
+            match input.status {
+                Status::Live => "Saved — the ad is live.",
+                Status::Paused => "Saved — the ad is paused.",
+                Status::Draft => "Saved as a draft.",
+            },
+        ),
         Err(e) => {
             tracing::error!("ads: saving {id} failed: {}", e.message());
             flash_to(&back, "error", "The ad could not be saved — check the logs.")
@@ -763,23 +823,27 @@ pub(crate) async fn report_csv(State(state): State<AppState>, headers: HeaderMap
         return r;
     }
     let ads = repo::list(&state.db).await.unwrap_or_default();
-    let names: HashMap<String, String> = repo::advertisers(&state.db).await.unwrap_or_default().into_iter().map(|a| (a.id, a.name)).collect();
+    let names: HashMap<String, String> =
+        repo::advertisers(&state.db).await.unwrap_or_default().into_iter().map(|a| (a.id, a.name)).collect();
     let mut out = String::from("ad,advertiser,status,kind,placement,impressions,clicks,ctr_percent,cpm,cpc,earned\n");
     for a in &ads {
         let who = a.advertiser_id.as_ref().and_then(|id| names.get(id)).cloned().unwrap_or_else(|| "House ad".into());
-        out.push_str(&[
-            cell(&a.name),
-            cell(&who),
-            cell(&a.status),
-            cell(&a.kind),
-            cell(&placement_line(a)),
-            cell(&a.impressions.to_string()),
-            cell(&a.clicks.to_string()),
-            cell(&rules::ctr(a.impressions, a.clicks).map(|r| format!("{r:.2}")).unwrap_or_default()),
-            cell(&rules::money(a.cpm_cents)),
-            cell(&rules::money(a.cpc_cents)),
-            cell(&rules::money(rules::revenue_cents(a.impressions, a.clicks, a.cpm_cents, a.cpc_cents))),
-        ].join(","));
+        out.push_str(
+            &[
+                cell(&a.name),
+                cell(&who),
+                cell(&a.status),
+                cell(&a.kind),
+                cell(&placement_line(a)),
+                cell(&a.impressions.to_string()),
+                cell(&a.clicks.to_string()),
+                cell(&rules::ctr(a.impressions, a.clicks).map(|r| format!("{r:.2}")).unwrap_or_default()),
+                cell(&rules::money(a.cpm_cents)),
+                cell(&rules::money(a.cpc_cents)),
+                cell(&rules::money(rules::revenue_cents(a.impressions, a.clicks, a.cpm_cents, a.cpc_cents))),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     csv_response(out, &format!("ads-{}.csv", crate::export_date_stamp()))

@@ -4,7 +4,11 @@
 use super::episodes::{card, check, field, media_box, select, textarea};
 use super::*;
 
-pub(crate) async fn shows_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn shows_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -17,8 +21,13 @@ pub(crate) async fn shows_page(State(state): State<AppState>, headers: HeaderMap
         let (live, drafts, sched) = counts.get(&sh.id).copied().unwrap_or((0, 0, 0));
         let findings = rules::check(&facts(&state, sh).await);
         let blocking = findings.iter().filter(|(l, _)| *l == rules::Level::Blocking).count();
-        let feed = vuuut_core::url::absolute(&state.site_url(), &public_href(&s, &format!("/podcast/{}/feed.xml", sh.slug)));
-        let (chip, label) = match sh.status.as_str() { "active" => ("published", "Live"), "hidden" => ("tonal", "Hidden"), _ => ("draft", "Draft") };
+        let feed =
+            vuuut_core::url::absolute(&state.site_url(), &public_href(&s, &format!("/podcast/{}/feed.xml", sh.slug)));
+        let (chip, label) = match sh.status.as_str() {
+            "active" => ("published", "Live"),
+            "hidden" => ("tonal", "Hidden"),
+            _ => ("draft", "Draft"),
+        };
         rows.push_str(&format!(
             r#"<div class="row dr-listing">{thumb}<div class="body"><span class="title"><a href="{SHOWS}{id}/">{t}</a> <span class="chip {chip}">{label}</span>{warn}</span>
 <span class="detail">{live} published · {drafts} draft{dpl} · {sched} scheduled{cat}</span><span class="detail pc-feed"><code>{feed}</code> <button class="btn text small" type="button" data-pc-copy="{feed}">Copy feed</button></span></div>
@@ -60,7 +69,11 @@ pub(crate) async fn shows_page(State(state): State<AppState>, headers: HeaderMap
     .into_response()
 }
 
-pub(crate) async fn show_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn show_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -68,12 +81,19 @@ pub(crate) async fn show_new(State(state): State<AppState>, headers: HeaderMap, 
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn show_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn show_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(sh) = repo::find_show(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That show could not be found.") };
+    let Some(sh) = repo::find_show(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That show could not be found.");
+    };
     editor(&state, &actor, Some(sh), &q).await
 }
 
@@ -86,12 +106,39 @@ fn get_listed(site_url: &str, feed: Option<&str>, links: &[(String, String)]) ->
         let index = *k == "podcastindex";
         let label = if index { "Podcast Index" } else { rules::platform_label(k) };
         let cur = links.iter().find(|(x, _)| x == k).map(|(_, u)| u.as_str()).unwrap_or("");
-        let status = if index { String::new() } else if cur.is_empty() { r#"<span class="pc-dir-st">Not listed yet</span>"#.to_string() } else { format!(r#"<a class="pc-dir-st on" href="{}" target="_blank" rel="noopener">Listed</a>"#, esc(cur)) };
-        let go = if submit.is_empty() || feed.is_none() { String::new() } else { format!(r#"<a class="btn tonal small" href="{}" target="_blank" rel="noopener">Submit the feed ↗</a>"#, esc(submit)) };
-        let input = if index { String::new() } else { format!(r#"<input class="ec-in" type="url" name="link_{k}" value="{v}" maxlength="500" placeholder="The show's page on {l}, once it is listed" aria-label="{l} page">"#, v = esc(cur), l = esc(label)) };
-        format!(r#"<div class="pc-dir"><div class="pc-dir-head"><b>{l}</b>{status}{go}</div><p class="muted">{h}</p>{input}</div>"#, l = esc(label), h = esc(how))
+        let status = if index {
+            String::new()
+        } else if cur.is_empty() {
+            r#"<span class="pc-dir-st">Not listed yet</span>"#.to_string()
+        } else {
+            format!(r#"<a class="pc-dir-st on" href="{}" target="_blank" rel="noopener">Listed</a>"#, esc(cur))
+        };
+        let go = if submit.is_empty() || feed.is_none() {
+            String::new()
+        } else {
+            format!(
+                r#"<a class="btn tonal small" href="{}" target="_blank" rel="noopener">Submit the feed ↗</a>"#,
+                esc(submit)
+            )
+        };
+        let input = if index {
+            String::new()
+        } else {
+            format!(
+                r#"<input class="ec-in" type="url" name="link_{k}" value="{v}" maxlength="500" placeholder="The show's page on {l}, once it is listed" aria-label="{l} page">"#,
+                v = esc(cur),
+                l = esc(label)
+            )
+        };
+        format!(
+            r#"<div class="pc-dir"><div class="pc-dir-head"><b>{l}</b>{status}{go}</div><p class="muted">{h}</p>{input}</div>"#,
+            l = esc(label),
+            h = esc(how)
+        )
     };
-    let (main, more): (Vec<_>, Vec<_>) = rules::DIRECTORIES.iter().partition(|(k, _, _)| matches!(*k, "apple" | "spotify" | "youtube" | "amazon" | "podcastindex"));
+    let (main, more): (Vec<_>, Vec<_>) = rules::DIRECTORIES
+        .iter()
+        .partition(|(k, _, _)| matches!(*k, "apple" | "spotify" | "youtube" | "amazon" | "podcastindex"));
     let listed = rules::PLATFORMS.iter().filter(|(k, _)| links.iter().any(|(x, u)| x == k && !u.is_empty())).count();
     let top = match feed {
         Some(f) => format!(
@@ -114,13 +161,20 @@ async fn editor(state: &AppState, actor: &Actor, sh: Option<repo::Show>, q: &Has
     let s = podcast_settings(state);
     let get = |f: fn(&repo::Show) -> &str| sh.as_ref().map(f).unwrap_or("").to_string();
     let num = |f: fn(&repo::Show) -> i64, d: i64| sh.as_ref().map(f).unwrap_or(d);
-    let action = match &sh { Some(x) => format!("{SHOWS}{}/", esc(&x.id)), None => format!("{SHOWS}new/") };
+    let action = match &sh {
+        Some(x) => format!("{SHOWS}{}/", esc(&x.id)),
+        None => format!("{SHOWS}new/"),
+    };
     let site_title = state.settings.get_str("title").unwrap_or_default();
-    let cats: Vec<(String, String)> = std::iter::once((String::new(), "Choose…".to_string())).chain(rules::category_options()).collect();
+    let cats: Vec<(String, String)> =
+        std::iter::once((String::new(), "Choose…".to_string())).chain(rules::category_options()).collect();
     let langs: Vec<(String, String)> = rules::LANGUAGES.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect();
     let links = sh.as_ref().map(|x| x.links()).unwrap_or_default();
     let people = repo::people(&state.db).await;
-    let hosts: Vec<(String, String)> = match &sh { Some(x) => repo::credits(&state.db, "show", &x.id).await.into_iter().map(|(p, r)| (p.id, r)).collect(), None => Vec::new() };
+    let hosts: Vec<(String, String)> = match &sh {
+        Some(x) => repo::credits(&state.db, "show", &x.id).await.into_iter().map(|(p, r)| (p.id, r)).collect(),
+        None => Vec::new(),
+    };
     let host_roles: Vec<(String, String)> = rules::Role::options().into_iter().filter(|(k, _)| k != "guest").collect();
     let hosts_card = if people.is_empty() {
         r#"<p class="muted" style="margin:0">Add the hosts under <a href="/vuuut/podcast/people/new/">Hosts &amp; guests</a> first, then tick them here.</p>"#.to_string()
@@ -133,62 +187,206 @@ async fn editor(state: &AppState, actor: &Actor, sh: Option<repo::Show>, q: &Has
                 img = if p.photo.is_empty() { format!(r#"<i class="pc-face">{}</i>"#, esc(&p.initials())) } else { format!(r#"<img class="pc-face" src="{}" alt="">"#, esc(&p.photo)) }, n = esc(&p.name))
         }).collect::<String>())
     };
-    let feed = sh.as_ref().map(|x| vuuut_core::url::absolute(&state.site_url(), &public_href(&s, &format!("/podcast/{}/feed.xml", x.slug))));
-    let tints: Vec<(String, String)> = rules::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
+    let feed = sh.as_ref().map(|x| {
+        vuuut_core::url::absolute(&state.site_url(), &public_href(&s, &format!("/podcast/{}/feed.xml", x.slug)))
+    });
+    let tints: Vec<(String, String)> =
+        rules::TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}{subtitle}{desc}</section>
 {directory}{owner}{listen}{advanced}{seo}"#,
         title = field("title", "Show name", &get(|x| &x.title), "text", r#" required maxlength="160" id="ec-title""#),
         subtitle = field("subtitle", "Tagline", &get(|x| &x.subtitle), "text", r#" maxlength="255""#),
-        desc = textarea("description", "Description — what the show is about, who it's for, how often it comes out", &get(|x| &x.description), 6, r#" maxlength="4000""#),
-        directory = card("Podcast directories", "library", "blue", &format!(
-            r#"<div class="ec-grid2">{c1}{c2}</div><div class="ec-grid2">{lang}{kind}</div>{explicit}
+        desc = textarea(
+            "description",
+            "Description — what the show is about, who it's for, how often it comes out",
+            &get(|x| &x.description),
+            6,
+            r#" maxlength="4000""#
+        ),
+        directory = card(
+            "Podcast directories",
+            "library",
+            "blue",
+            &format!(
+                r#"<div class="ec-grid2">{c1}{c2}</div><div class="ec-grid2">{lang}{kind}</div>{explicit}
 <p class="muted ec-hint">Apple Podcasts and Spotify file the show by these. Serial shows are listened to in order (a story, a course); episodic ones newest first.</p>"#,
-            c1 = select("category", "Category", &cats, &get(|x| &x.category)),
-            c2 = select("category2", "Second category (optional)", &cats, &get(|x| &x.category2)),
-            lang = select("language", "Language", &langs, sh.as_ref().map(|x| x.language.as_str()).unwrap_or("en")),
-            kind = select("show_type", "Type", &rules::ShowType::options(), sh.as_ref().map(|x| x.show_type.as_str()).unwrap_or("episodic")),
-            explicit = check("explicit", "1", "Contains explicit content", num(|x| x.explicit, 0) != 0),
-        ), "pc-dir"),
-        owner = card("Author & owner", "person", "purple", &format!(
-            r#"{author}<div class="ec-grid2">{on}{oe}</div>{copy}<p class="muted ec-hint">The owner's email is in the feed so directories can confirm the show is yours; it isn't shown on the site.</p>"#,
-            author = field("author", "Author or network (shown under the title in apps)", &{ let a = get(|x| &x.author); if a.is_empty() && sh.is_none() { site_title.clone() } else { a } }, "text", r#" maxlength="160""#),
-            on = field("owner_name", "Owner name", &get(|x| &x.owner_name), "text", r#" maxlength="160""#),
-            oe = field("owner_email", "Owner email", &get(|x| &x.owner_email), "email", r#" maxlength="191""#),
-            copy = field("copyright", "Copyright line", &get(|x| &x.copyright), "text", r#" maxlength="200" placeholder="© 2026 …""#),
-        ), "pc-owner"),
-        listen = card("Get listed in podcast apps", "link", "green", &get_listed(&state.site_url(), feed.as_deref(), &links), "pc-links"),
-        advanced = card("Support & Podcasting 2.0", "heart", "red", &format!(
-            r#"<div class="ec-grid2">{fu}{fl}</div>{locked}{complete}{nf}<p class="muted ec-hint">The support link appears on the site and as podcast:funding in apps like Fountain and Podverse. Locking stops other hosts importing your feed. Set a new feed address only when moving the show away from this site.</p>{guid}"#,
-            fu = field("funding_url", "Support link (Patreon, Ko-fi, membership…)", &get(|x| &x.funding_url), "url", r#" maxlength="500""#),
-            fl = field("funding_label", "Button text", &get(|x| &x.funding_label), "text", r#" maxlength="80" placeholder="Support the show""#),
-            locked = check("locked", "1", "Lock the feed (podcast:locked)", num(|x| x.locked, 0) != 0),
-            complete = check("complete", "1", "The show has ended — no more episodes", num(|x| x.complete, 0) != 0),
-            nf = field("new_feed_url", "Moved to a new feed address", &get(|x| &x.new_feed_url), "url", r#" maxlength="500""#),
-            guid = sh.as_ref().map(|x| format!(r#"<p class="muted ec-hint">Podcast GUID: <code>{}</code></p>"#, esc(&x.guid))).unwrap_or_default(),
-        ), "pc-adv"),
-        seo = card("Search engine listing", "search", "slate", &format!(
-            "{}{}{}",
-            field("seo_title", "Page title", &get(|x| &x.seo_title), "text", r#" maxlength="70""#),
-            textarea("seo_description", "Meta description", &get(|x| &x.seo_description), 2, r#" maxlength="320""#),
-            field("slug", "Address on the site", &get(|x| &x.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#),
-        ), "pc-seo"),
+                c1 = select("category", "Category", &cats, &get(|x| &x.category)),
+                c2 = select("category2", "Second category (optional)", &cats, &get(|x| &x.category2)),
+                lang = select("language", "Language", &langs, sh.as_ref().map(|x| x.language.as_str()).unwrap_or("en")),
+                kind = select(
+                    "show_type",
+                    "Type",
+                    &rules::ShowType::options(),
+                    sh.as_ref().map(|x| x.show_type.as_str()).unwrap_or("episodic")
+                ),
+                explicit = check("explicit", "1", "Contains explicit content", num(|x| x.explicit, 0) != 0),
+            ),
+            "pc-dir"
+        ),
+        owner = card(
+            "Author & owner",
+            "person",
+            "purple",
+            &format!(
+                r#"{author}<div class="ec-grid2">{on}{oe}</div>{copy}<p class="muted ec-hint">The owner's email is in the feed so directories can confirm the show is yours; it isn't shown on the site.</p>"#,
+                author = field(
+                    "author",
+                    "Author or network (shown under the title in apps)",
+                    &{
+                        let a = get(|x| &x.author);
+                        if a.is_empty() && sh.is_none() {
+                            site_title.clone()
+                        } else {
+                            a
+                        }
+                    },
+                    "text",
+                    r#" maxlength="160""#
+                ),
+                on = field("owner_name", "Owner name", &get(|x| &x.owner_name), "text", r#" maxlength="160""#),
+                oe = field("owner_email", "Owner email", &get(|x| &x.owner_email), "email", r#" maxlength="191""#),
+                copy = field(
+                    "copyright",
+                    "Copyright line",
+                    &get(|x| &x.copyright),
+                    "text",
+                    r#" maxlength="200" placeholder="© 2026 …""#
+                ),
+            ),
+            "pc-owner"
+        ),
+        listen = card(
+            "Get listed in podcast apps",
+            "link",
+            "green",
+            &get_listed(&state.site_url(), feed.as_deref(), &links),
+            "pc-links"
+        ),
+        advanced = card(
+            "Support & Podcasting 2.0",
+            "heart",
+            "red",
+            &format!(
+                r#"<div class="ec-grid2">{fu}{fl}</div>{locked}{complete}{nf}<p class="muted ec-hint">The support link appears on the site and as podcast:funding in apps like Fountain and Podverse. Locking stops other hosts importing your feed. Set a new feed address only when moving the show away from this site.</p>{guid}"#,
+                fu = field(
+                    "funding_url",
+                    "Support link (Patreon, Ko-fi, membership…)",
+                    &get(|x| &x.funding_url),
+                    "url",
+                    r#" maxlength="500""#
+                ),
+                fl = field(
+                    "funding_label",
+                    "Button text",
+                    &get(|x| &x.funding_label),
+                    "text",
+                    r#" maxlength="80" placeholder="Support the show""#
+                ),
+                locked = check("locked", "1", "Lock the feed (podcast:locked)", num(|x| x.locked, 0) != 0),
+                complete = check("complete", "1", "The show has ended — no more episodes", num(|x| x.complete, 0) != 0),
+                nf = field(
+                    "new_feed_url",
+                    "Moved to a new feed address",
+                    &get(|x| &x.new_feed_url),
+                    "url",
+                    r#" maxlength="500""#
+                ),
+                guid = sh
+                    .as_ref()
+                    .map(|x| format!(r#"<p class="muted ec-hint">Podcast GUID: <code>{}</code></p>"#, esc(&x.guid)))
+                    .unwrap_or_default(),
+            ),
+            "pc-adv"
+        ),
+        seo = card(
+            "Search engine listing",
+            "search",
+            "slate",
+            &format!(
+                "{}{}{}",
+                field("seo_title", "Page title", &get(|x| &x.seo_title), "text", r#" maxlength="70""#),
+                textarea("seo_description", "Meta description", &get(|x| &x.seo_description), 2, r#" maxlength="320""#),
+                field(
+                    "slug",
+                    "Address on the site",
+                    &get(|x| &x.slug),
+                    "text",
+                    r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#
+                ),
+            ),
+            "pc-seo"
+        ),
     );
-    let findings = match &sh { Some(x) => Some(rules::check(&facts(state, x).await)), None => None };
+    let findings = match &sh {
+        Some(x) => Some(rules::check(&facts(state, x).await)),
+        None => None,
+    };
     let side = format!(
         "{status}{art}{hosts}{reviews}{feed}{del}",
-        reviews = crate::reviews::about_card(state, "show", sh.as_ref().map(|x| x.id.as_str()), &sh.as_ref().map(|x| format!("/vuuut/podcast/shows/{}/", x.id)).unwrap_or_default()).await,
-        status = card("Status", "eye", "green", &format!("{}{}{}",
-            select("status", "Status", &rules::ShowStatus::options(), sh.as_ref().map(|x| x.status.as_str()).unwrap_or("active")),
-            select("tint", "Colour", &tints, sh.as_ref().map(|x| x.tint.as_str()).unwrap_or("purple")),
-            field("sort_order", "Order on the podcast page", &num(|x| x.sort_order, 0).to_string(), "number", r#" min="0" max="9999""#)), "pc-status"),
-        art = card("Artwork", "image", "pink", &format!(r#"{}<p class="muted ec-hint">Square JPG or PNG, 1400–3000 px. Apps show it everywhere the show appears.</p>"#, media_box(&get(|x| &x.artwork), "Artwork")), "pc-art"),
+        reviews = crate::reviews::about_card(
+            state,
+            "show",
+            sh.as_ref().map(|x| x.id.as_str()),
+            &sh.as_ref().map(|x| format!("/vuuut/podcast/shows/{}/", x.id)).unwrap_or_default()
+        )
+        .await,
+        status = card(
+            "Status",
+            "eye",
+            "green",
+            &format!(
+                "{}{}{}",
+                select(
+                    "status",
+                    "Status",
+                    &rules::ShowStatus::options(),
+                    sh.as_ref().map(|x| x.status.as_str()).unwrap_or("active")
+                ),
+                select("tint", "Colour", &tints, sh.as_ref().map(|x| x.tint.as_str()).unwrap_or("purple")),
+                field(
+                    "sort_order",
+                    "Order on the podcast page",
+                    &num(|x| x.sort_order, 0).to_string(),
+                    "number",
+                    r#" min="0" max="9999""#
+                )
+            ),
+            "pc-status"
+        ),
+        art = card(
+            "Artwork",
+            "image",
+            "pink",
+            &format!(
+                r#"{}<p class="muted ec-hint">Square JPG or PNG, 1400–3000 px. Apps show it everywhere the show appears.</p>"#,
+                media_box(&get(|x| &x.artwork), "Artwork")
+            ),
+            "pc-art"
+        ),
         hosts = card("Hosts", "group", "purple", &hosts_card, "pc-hosts"),
         feed = match (&feed, &findings) {
-            (Some(f), Some(list)) => card("RSS feed", "link", "amber", &format!(r#"<p class="pc-feed"><code>{f}</code></p><button class="btn tonal small" type="button" data-pc-copy="{f}">Copy feed address</button>{check}<p class="muted ec-hint">Where to submit it: <a href='#pc-links'>Get listed in podcast apps</a>.</p>"#, f = esc(f), check = check_html(list)), "pc-feed"),
+            (Some(f), Some(list)) => card(
+                "RSS feed",
+                "link",
+                "amber",
+                &format!(
+                    r#"<p class="pc-feed"><code>{f}</code></p><button class="btn tonal small" type="button" data-pc-copy="{f}">Copy feed address</button>{check}<p class="muted ec-hint">Where to submit it: <a href='#pc-links'>Get listed in podcast apps</a>.</p>"#,
+                    f = esc(f),
+                    check = check_html(list)
+                ),
+                "pc-feed"
+            ),
             _ => String::new(),
         },
-        del = if sh.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pc-delete">{} Delete show</button></div></section>"#, svg("delete")) } else { String::new() },
+        del = if sh.is_some() {
+            format!(
+                r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pc-delete">{} Delete show</button></div></section>"#,
+                svg("delete")
+            )
+        } else {
+            String::new()
+        },
     );
     let heading = sh.as_ref().map(|x| x.title.clone()).unwrap_or_else(|| "New show".into());
     let body = format!(
@@ -208,17 +406,23 @@ async fn editor(state: &AppState, actor: &Actor, sh: Option<repo::Show>, q: &Has
         del = sh.as_ref().map(|x| format!(r#"<form method="post" action="{SHOWS}{}/delete/" id="pc-delete" data-confirm="Delete “{}” and all its episodes?|The page and the feed go too. Subscribers stop getting episodes. This cannot be undone.">"#, esc(&x.id), esc(&x.title)) + "</form>").unwrap_or_default(),
         hash = super::episodes::editor_script_hash(),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules::ShowInput, String> {
     let people = repo::people(&state.db).await;
-    let mut all: Vec<(String, String)> = pairs.iter().filter(|(k, _)| k != "image" && k != "artwork").cloned().collect();
+    let mut all: Vec<(String, String)> =
+        pairs.iter().filter(|(k, _)| k != "image" && k != "artwork").cloned().collect();
     all.push(("artwork".into(), pairs.iter().find(|(k, _)| k == "image").map(|(_, v)| v.clone()).unwrap_or_default()));
     rules::ShowInput::from_form(&all, |id| people.iter().any(|p| p.id == id))
 }
 
-pub(crate) async fn show_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn show_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -232,7 +436,12 @@ pub(crate) async fn show_create(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn show_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn show_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -267,7 +476,11 @@ pub(crate) struct ImportForm {
     into: String,
 }
 
-pub(crate) async fn show_import(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<ImportForm>) -> Response {
+pub(crate) async fn show_import(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<ImportForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -277,7 +490,20 @@ pub(crate) async fn show_import(State(state): State<AppState>, headers: HeaderMa
     }
     let into = (!f.into.is_empty() && vuuut_core::ids::is_objectid(&f.into)).then_some(f.into.as_str());
     match vuuut_api::podcast::import_feed(&state, &url, into).await {
-        Ok(done) => flash_to(&format!("{SHOWS}{}/", done.show_id), "ok", &format!("Imported {} episode{}{}.", done.added, if done.added == 1 { "" } else { "s" }, if done.skipped > 0 { format!(" ({} already here or without audio)", done.skipped) } else { String::new() })),
+        Ok(done) => flash_to(
+            &format!("{SHOWS}{}/", done.show_id),
+            "ok",
+            &format!(
+                "Imported {} episode{}{}.",
+                done.added,
+                if done.added == 1 { "" } else { "s" },
+                if done.skipped > 0 {
+                    format!(" ({} already here or without audio)", done.skipped)
+                } else {
+                    String::new()
+                }
+            ),
+        ),
         Err(m) => flash_to(SHOWS, "error", &m),
     }
 }

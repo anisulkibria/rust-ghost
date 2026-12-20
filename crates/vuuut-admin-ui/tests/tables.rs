@@ -1,9 +1,3 @@
-
-
-
-
-
-
 //! Tools → Tables end to end: a table made from a template, saved through the
 //! editor form, shown on the site through its placeholder, downloaded as CSV,
 //! and gone again once it is a draft.
@@ -110,8 +104,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Builder test")),
@@ -123,8 +116,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -144,9 +136,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -181,8 +171,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -203,8 +192,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -213,18 +201,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
-
-
 
 struct Site {
     status: StatusCode,
@@ -269,7 +248,15 @@ async fn a_table_is_built_saved_shown_downloaded_and_hidden() {
     assert!(new.body.contains("Plan comparison"), "the templates are offered");
 
     // a write from elsewhere is refused
-    let foreign = send(&f.state, "POST", "/tables/new/", Some(&owner), Some("https://evil.test"), Some(&[("name", "X"), ("template", "pricing")])).await;
+    let foreign = send(
+        &f.state,
+        "POST",
+        "/tables/new/",
+        Some(&owner),
+        Some("https://evil.test"),
+        Some(&[("name", "X"), ("template", "pricing")]),
+    )
+    .await;
     assert_ne!(foreign.status, StatusCode::SEE_OTHER);
 
     let made = post(&f.state, "/tables/new/", &owner, &[("name", "Plans"), ("template", "pricing")]).await;
@@ -295,17 +282,35 @@ async fn a_table_is_built_saved_shown_downloaded_and_hidden() {
         "responsive": {"mode": "stack"}
     })
     .to_string();
-    let saved = post(&f.state, &format!("/tables/{id}/"), &owner, &[("name", "Plans"), ("slug", "plans"), ("status", "active"), ("data", &doc)]).await;
+    let saved = post(
+        &f.state,
+        &format!("/tables/{id}/"),
+        &owner,
+        &[("name", "Plans"), ("slug", "plans"), ("status", "active"), ("data", &doc)],
+    )
+    .await;
     assert_eq!(saved.status, StatusCode::SEE_OTHER);
     assert!(saved.flash().starts_with("Saved"), "{}", saved.flash());
 
     // the preview is drawn by the site's renderer
     let preview = post(&f.state, &format!("/tables/{id}/preview/"), &owner, &[("name", "Plans"), ("data", &doc)]).await;
     assert_eq!(preview.status, StatusCode::OK);
-    assert!(preview.body.contains("vtb-r-stack") || preview.body.contains("vtb-r"), "{}", &preview.body[..preview.body.len().min(400)]);
+    assert!(
+        preview.body.contains("vtb-r-stack") || preview.body.contains("vtb-r"),
+        "{}",
+        &preview.body[..preview.body.len().min(400)]
+    );
 
     // a post holding the placeholder shows the table
-    f.post("pricing-page", "Pricing", r#"</p><div class="kg-card kg-table-card" data-table="plans"></div><p>"#, "page", "public", &[]).await;
+    f.post(
+        "pricing-page",
+        "Pricing",
+        r#"</p><div class="kg-card kg-table-card" data-table="plans"></div><p>"#,
+        "page",
+        "public",
+        &[],
+    )
+    .await;
     let page = site(&f.state, "GET", "/pricing-page/", None).await;
     assert_eq!(page.status, StatusCode::OK);
     assert!(page.body.contains("class=\"vtb "), "the table is drawn");
@@ -329,7 +334,13 @@ async fn a_table_is_built_saved_shown_downloaded_and_hidden() {
     assert!(json_export.body.contains("\"columns\""));
 
     // a draft shows nowhere
-    post(&f.state, &format!("/tables/{id}/"), &owner, &[("name", "Plans"), ("slug", "plans"), ("status", "draft"), ("data", &doc)]).await;
+    post(
+        &f.state,
+        &format!("/tables/{id}/"),
+        &owner,
+        &[("name", "Plans"), ("slug", "plans"), ("status", "draft"), ("data", &doc)],
+    )
+    .await;
     let page = site(&f.state, "GET", "/pricing-page/", None).await;
     assert!(!page.body.contains("class=\"vtb "), "a draft table is not drawn");
     assert_eq!(site(&f.state, "GET", "/tables/plans.csv", None).await.status, StatusCode::NOT_FOUND);

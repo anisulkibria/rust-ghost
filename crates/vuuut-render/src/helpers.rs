@@ -1,35 +1,32 @@
 //! Ghost Handlebars helpers. Each helper mirrors the semantics of its
 //! counterpart in ghost/core/core/frontend/helpers/*.
-use handlebars::{
-    Context, Handlebars, Helper, HelperDef, HelperResult, Output, RenderContext,
-    Renderable,
-};
+use handlebars::{Context, Handlebars, Helper, HelperDef, HelperResult, Output, RenderContext, Renderable};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::util::{current_resource, current_value, root_get, write_out};
 
+mod blocks;
 mod content;
-mod images;
 mod date;
+mod head;
+mod images;
 mod logic;
+mod members;
+mod misc;
 mod navigation;
 mod text;
-mod head;
-mod misc;
-mod members;
-mod blocks;
+pub use blocks::*;
 pub use content::*;
-pub use images::*;
 pub use date::*;
+pub use head::*;
+pub use images::*;
 pub use logic::*;
+pub use members::*;
+pub use misc::*;
 pub use navigation::*;
 pub use text::*;
-pub use head::*;
-pub use misc::*;
-pub use members::*;
-pub use blocks::*;
 
 // ---------------------------------------------------------------------------
 // shared predicates — ports of frontend/services/data/checks.js and
@@ -71,9 +68,7 @@ fn visibility_keeps(item: &Value, visibility: Option<&str>) -> bool {
 /// so both `limit=3` and `limit="3"` work and 0/garbage means "unset".
 fn hash_count(h: &Helper<'_>, key: &str) -> Option<usize> {
     let v = h.hash_get(key)?.value();
-    let n = v
-        .as_i64()
-        .or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))?;
+    let n = v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))?;
     (n > 0).then_some(n as usize)
 }
 
@@ -125,7 +120,6 @@ pub struct HelperDeps {
 // ---------------------------------------------------------------------------
 // registration
 // ---------------------------------------------------------------------------
-
 
 /// Register the Ghost helper set onto a registry.
 pub fn register_all(
@@ -213,10 +207,7 @@ pub fn register_all(
     hb.register_helper("cancel_link", Box::new(CancelLink));
     hb.register_helper("recommendations", Box::new(Recommendations::new(deps.clone())));
     hb.register_helper("content_api_url", Box::new(ContentApi { is_url: true, key: String::new() }));
-    hb.register_helper(
-        "content_api_key",
-        Box::new(ContentApi { is_url: false, key: deps.content_api_key.clone() }),
-    );
+    hb.register_helper("content_api_key", Box::new(ContentApi { is_url: false, key: deps.content_api_key.clone() }));
 
     // asset helper needs theme state
     hb.register_helper(

@@ -1,11 +1,15 @@
 //! Settings repository rows (cache lives in settings_cache.rs).
-use vuuut_core::{dates, ids, models::Setting, Result};
 use crate::Db;
+use vuuut_core::{dates, ids, models::Setting, Result};
 
 pub async fn all(pool: &Db) -> Result<Vec<Setting>> {
-    let rows = sqlx::query_as::<_, (String, String, String, Option<crate::types::Text>, Option<String>, Option<String>, Option<String>)>(
-        &format!("SELECT id, `group`, `key`, value, type, flags, created_at FROM ({}) s", crate::settings_store::READ_ALL),
-    )
+    let rows = sqlx::query_as::<
+        _,
+        (String, String, String, Option<crate::types::Text>, Option<String>, Option<String>, Option<String>),
+    >(&format!(
+        "SELECT id, `group`, `key`, value, type, flags, created_at FROM ({}) s",
+        crate::settings_store::READ_ALL
+    ))
     .fetch_all(pool)
     .await
     .map_err(super::dberr)?;

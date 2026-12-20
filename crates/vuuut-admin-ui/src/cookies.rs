@@ -129,7 +129,9 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
         }
     };
 
-    for (key, label) in [("codeinjection_head", "Site header code injection"), ("codeinjection_foot", "Site footer code injection")] {
+    for (key, label) in
+        [("codeinjection_head", "Site header code injection"), ("codeinjection_foot", "Site footer code injection")]
+    {
         if let Some(code) = state.settings.get_str(key).filter(|c| !c.trim().is_empty()) {
             add(&code, Place { label: label.into(), href: Some("/vuuut/settings/advanced/".into()) });
         }
@@ -138,10 +140,14 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
     let posts = repo::scannable(&state.db, MAX_POSTS).await.unwrap_or_default();
     for p in &posts {
         let kind = if p.kind == "page" { "Page" } else { "Post" };
-        add(&p.markup, Place {
-            label: format!("{kind}: {}", p.title),
-            href: vuuut_core::ids::is_objectid(&p.id).then(|| format!("/vuuut/{}s/{}/", if p.kind == "page" { "page" } else { "post" }, p.id)),
-        });
+        add(
+            &p.markup,
+            Place {
+                label: format!("{kind}: {}", p.title),
+                href: vuuut_core::ids::is_objectid(&p.id)
+                    .then(|| format!("/vuuut/{}s/{}/", if p.kind == "page" { "page" } else { "post" }, p.id)),
+            },
+        );
     }
 
     // The active theme's templates, read from disk. Bounded by count and
@@ -159,11 +165,18 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
                 let name = entry.file_name().to_string_lossy().to_string();
                 if meta.is_dir() && !name.starts_with('.') && name != "node_modules" {
                     stack.push(path);
-                } else if meta.is_file() && name.ends_with(".hbs") && meta.len() <= MAX_TEMPLATE_BYTES && templates < MAX_TEMPLATES {
+                } else if meta.is_file()
+                    && name.ends_with(".hbs")
+                    && meta.len() <= MAX_TEMPLATE_BYTES
+                    && templates < MAX_TEMPLATES
+                {
                     templates += 1;
                     if let Ok(source) = std::fs::read_to_string(&path) {
                         let rel = path.strip_prefix(&root).map(|p| p.display().to_string()).unwrap_or(name);
-                        add(&source, Place { label: format!("Theme “{theme}”: {rel}"), href: Some("/vuuut/themes/".into()) });
+                        add(
+                            &source,
+                            Place { label: format!("Theme “{theme}”: {rel}"), href: Some("/vuuut/themes/".into()) },
+                        );
                     }
                 }
             }
@@ -185,9 +198,10 @@ fn undeclared<'a>(found: &'a [Found], declared: &[repo::Declaration]) -> Vec<&'a
         .iter()
         .filter(|f| !f.tracker.cookieless && !f.tracker.cookies.is_empty())
         .filter(|f| {
-            !f.tracker.cookies.iter().any(|(name, _, _)| {
-                declared.iter().any(|d| d.name == *name || d.tracker_key == f.tracker.key)
-            })
+            !f.tracker
+                .cookies
+                .iter()
+                .any(|(name, _, _)| declared.iter().any(|d| d.name == *name || d.tracker_key == f.tracker.key))
         })
         .collect()
 }
@@ -320,9 +334,14 @@ pub(crate) async fn cookies_page(
         line = esc(&match (site.enabled, held, loose) {
             (true, h, 0) if h > 0 => format!("{} held back until a visitor says yes.", countable(h as i64, "tracker")),
             (true, _, l) if l > 0 => format!("{} still load before anyone agrees.", countable(l as i64, "tracker")),
-            (true, _, _) => "No third-party trackers found. The banner still lets visitors see what the site stores.".to_string(),
-            (false, _, l) if l > 0 => format!("{} load for every visitor. Switch the banner on and they wait for consent.", countable(l as i64, "tracker")),
-            (false, _, _) => "Nothing here needs consent yet. Switch it on if you add analytics, ads or embeds.".to_string(),
+            (true, _, _) =>
+                "No third-party trackers found. The banner still lets visitors see what the site stores.".to_string(),
+            (false, _, l) if l > 0 => format!(
+                "{} load for every visitor. Switch the banner on and they wait for consent.",
+                countable(l as i64, "tracker")
+            ),
+            (false, _, _) =>
+                "Nothing here needs consent yet. Switch it on if you add analytics, ads or embeds.".to_string(),
         }),
         toggle = format!(
             r#"<form method="post" action="{PATH}switch/"><input type="hidden" name="on" value="{v}"><button class="btn{cls}" type="submit"{confirm}>{ic} {label}</button></form>"#,
@@ -374,7 +393,11 @@ pub(crate) async fn cookies_page(
             "Trackers found",
             &scan.found.len().to_string(),
             &match (scan.found.len(), loose) {
-                (0, _) => format!("Across {} and {}", countable(scan.posts as i64, "post"), countable(scan.templates as i64, "template")),
+                (0, _) => format!(
+                    "Across {} and {}",
+                    countable(scan.posts as i64, "post"),
+                    countable(scan.templates as i64, "template")
+                ),
                 (_, 0) => "None loads before consent".to_string(),
                 (_, l) => format!("{l} load before consent"),
             },
@@ -397,7 +420,10 @@ pub(crate) async fn cookies_page(
             }),
         )
     } else {
-        format!(r#"<div class="card rows rise" style="--i:4">{}</div>"#, report.iter().map(finding_row).collect::<String>())
+        format!(
+            r#"<div class="card rows rise" style="--i:4">{}</div>"#,
+            report.iter().map(finding_row).collect::<String>()
+        )
     };
 
     // ---- consent by category ----
@@ -557,8 +583,12 @@ fn finding_row(f: &rules::Finding) -> String {
 /// stylesheet, under the site's theme), so it is labelled as a preview.
 fn banner_preview(site: &Settings) -> String {
     let buttons = match site.mode {
-        Mode::OptIn => r#"<span class="ck-pv-btn text">Choose</span><span class="ck-pv-btn tonal">Reject all</span><span class="ck-pv-btn tonal">Accept all</span>"#,
-        Mode::OptOut => r#"<span class="ck-pv-btn text">Do not sell or share</span><span class="ck-pv-btn tonal">Choose</span><span class="ck-pv-btn filled">OK</span>"#,
+        Mode::OptIn => {
+            r#"<span class="ck-pv-btn text">Choose</span><span class="ck-pv-btn tonal">Reject all</span><span class="ck-pv-btn tonal">Accept all</span>"#
+        }
+        Mode::OptOut => {
+            r#"<span class="ck-pv-btn text">Do not sell or share</span><span class="ck-pv-btn tonal">Choose</span><span class="ck-pv-btn filled">OK</span>"#
+        }
         Mode::Notice => r#"<span class="ck-pv-btn text">Settings</span><span class="ck-pv-btn filled">OK</span>"#,
     };
     format!(
@@ -649,7 +679,14 @@ pub(crate) async fn declarations_page(
 
     let categories: String = Category::ALL
         .into_iter()
-        .map(|c| format!(r#"<option value="{}"{}>{}</option>"#, c.key(), if c == Category::Analytics { " selected" } else { "" }, esc(c.label())))
+        .map(|c| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                c.key(),
+                if c == Category::Analytics { " selected" } else { "" },
+                esc(c.label())
+            )
+        })
         .collect();
     let add = format!(
         r#"<div class="section">Add a cookie</div>
@@ -701,7 +738,8 @@ fn cookie_row(name: &str, provider: &str, duration: &str, purpose: &str, c: Cate
         ),
         _ => r#"<span class="chip tonal">Built in</span>"#.to_string(),
     };
-    let meta = [provider, duration].iter().filter(|s| !s.trim().is_empty()).map(|s| esc(s)).collect::<Vec<_>>().join(" · ");
+    let meta =
+        [provider, duration].iter().filter(|s| !s.trim().is_empty()).map(|s| esc(s)).collect::<Vec<_>>().join(" · ");
     format!(
         r#"<div class="row"><span class="ic tint-{tint}">{ic}</span>
 <div class="body"><span class="title"><code class="ck-name">{name}</code></span>
@@ -877,7 +915,8 @@ pub(crate) async fn log_page(
             r#"<div class="card padded rise" style="--i:3;text-align:center"><p class="muted" style="margin:10px 0">{}</p></div>"#,
             esc(match (search.is_empty(), site.enabled, site.log) {
                 (false, _, _) => "No record starts with that consent id.",
-                (true, false, _) => "Nothing recorded yet. Records appear once the banner is on and visitors answer it.",
+                (true, false, _) =>
+                    "Nothing recorded yet. Records appear once the banner is on and visitors answer it.",
                 (true, true, false) => "Recording is switched off in Cookie settings.",
                 (true, true, true) => "Nobody has answered the banner yet.",
             }),
@@ -956,15 +995,18 @@ fn csv(rows: &[repo::Consent]) -> String {
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
     let mut out = String::from("consent_id,action,categories,revision,gpc,page,recorded_at_utc\n");
     for r in rows {
-        out.push_str(&[
-            cell(&r.consent_id),
-            cell(&r.action),
-            cell(&r.categories),
-            cell(&r.revision.to_string()),
-            cell(if r.gpc != 0 { "yes" } else { "no" }),
-            cell(&r.page),
-            cell(&r.created_at),
-        ].join(","));
+        out.push_str(
+            &[
+                cell(&r.consent_id),
+                cell(&r.action),
+                cell(&r.categories),
+                cell(&r.revision.to_string()),
+                cell(if r.gpc != 0 { "yes" } else { "no" }),
+                cell(&r.page),
+                cell(&r.created_at),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     out
@@ -999,7 +1041,14 @@ fn checkbox(name: &str, on: bool) -> String {
 fn picker(name: &str, label: &str, options: &[(String, String)], current: &str) -> String {
     let opts: String = options
         .iter()
-        .map(|(v, t)| format!(r#"<option value="{v}"{sel}>{t}</option>"#, v = esc(v), sel = if v == current { " selected" } else { "" }, t = esc(t)))
+        .map(|(v, t)| {
+            format!(
+                r#"<option value="{v}"{sel}>{t}</option>"#,
+                v = esc(v),
+                sel = if v == current { " selected" } else { "" },
+                t = esc(t)
+            )
+        })
         .collect();
     format!(
         r#"<label class="field fixed" style="margin:0"><select name="{name}">{opts}</select><span>{label}</span>{caret}</label>"#,
@@ -1038,11 +1087,34 @@ pub(crate) async fn cookies_settings_page(
     let layouts: Vec<(String, String)> = Layout::ALL.iter().map(|l| (l.key().into(), l.label().into())).collect();
     let expiry: Vec<(String, String)> = rules::EXPIRY_MONTHS
         .iter()
-        .map(|m| (m.to_string(), format!("{m} months{}", match m { 6 => " (CNIL)", 13 => " (the most allowed)", _ => "" })))
+        .map(|m| {
+            (
+                m.to_string(),
+                format!(
+                    "{m} months{}",
+                    match m {
+                        6 => " (CNIL)",
+                        13 => " (the most allowed)",
+                        _ => "",
+                    }
+                ),
+            )
+        })
         .collect();
     let retention: Vec<(String, String)> = rules::LOG_DAYS
         .iter()
-        .map(|d| (d.to_string(), match d { 90 => "3 months".into(), 180 => "6 months".into(), 365 => "1 year".into(), 730 => "2 years".into(), _ => "5 years".into() }))
+        .map(|d| {
+            (
+                d.to_string(),
+                match d {
+                    90 => "3 months".into(),
+                    180 => "6 months".into(),
+                    365 => "1 year".into(),
+                    730 => "2 years".into(),
+                    _ => "5 years".into(),
+                },
+            )
+        })
         .collect();
 
     page_for_role(
@@ -1175,16 +1247,22 @@ pub(crate) async fn cookies_settings_save(
     }
     let raw_policy = form.get(rules::SETTING_POLICY_URL).map(String::as_str).unwrap_or("");
     let Some(policy) = rules::policy_url(raw_policy) else {
-        return settings_flash("cookies", "error", "The privacy policy link must be a path on this site or an http(s) address.");
+        return settings_flash(
+            "cookies",
+            "error",
+            "The privacy policy link must be a path on this site or an http(s) address.",
+        );
     };
     // Normalised through the same reader the public side uses, so what is
     // stored is exactly what will be applied: an unoffered mode reads as the
     // default, a checkbox is present or absent.
     let flag = |key: &str| form.get(key).is_some_and(|v| v == "1");
     let s = Settings::read(|key| match key {
-        rules::SETTING_ENABLED | rules::SETTING_HONOUR_GPC | rules::SETTING_BLOCK_EMBEDS | rules::SETTING_REOPEN | rules::SETTING_LOG => {
-            Some(flag(key).to_string())
-        }
+        rules::SETTING_ENABLED
+        | rules::SETTING_HONOUR_GPC
+        | rules::SETTING_BLOCK_EMBEDS
+        | rules::SETTING_REOPEN
+        | rules::SETTING_LOG => Some(flag(key).to_string()),
         _ => form.get(key).cloned(),
     });
     // The copy is stored as typed (cleaned), not with the default filled in,
@@ -1231,8 +1309,15 @@ mod tests {
     fn a_tracker_counts_as_declared_once_any_of_its_cookies_is() {
         let f = vec![found("google_analytics"), found("plausible"), found("google_tag_manager"), found("meta_pixel")];
         let declared = vec![repo::Declaration {
-            id: "a".into(), name: "_ga".into(), provider: "".into(), category: "analytics".into(),
-            duration: "".into(), purpose: "".into(), tracker_key: "".into(), created_at: "".into(), updated_at: "".into(),
+            id: "a".into(),
+            name: "_ga".into(),
+            provider: "".into(),
+            category: "analytics".into(),
+            duration: "".into(),
+            purpose: "".into(),
+            tracker_key: "".into(),
+            created_at: "".into(),
+            updated_at: "".into(),
         }];
         let missing: Vec<&str> = undeclared(&f, &declared).iter().map(|f| f.tracker.key).collect();
         // Plausible is cookieless and Tag Manager sets nothing of its own.
@@ -1260,8 +1345,14 @@ mod tests {
     #[test]
     fn the_export_defuses_formulas_and_quotes_commas() {
         let rows = vec![repo::Consent {
-            id: "x".into(), consent_id: "=HYPERLINK(\"evil\")".into(), action: "custom".into(),
-            categories: "necessary,analytics".into(), revision: 2, gpc: 1, page: "/a,b/".into(), created_at: "2026-11-21 10:00:00".into(),
+            id: "x".into(),
+            consent_id: "=HYPERLINK(\"evil\")".into(),
+            action: "custom".into(),
+            categories: "necessary,analytics".into(),
+            revision: 2,
+            gpc: 1,
+            page: "/a,b/".into(),
+            created_at: "2026-11-21 10:00:00".into(),
         }];
         let out = csv(&rows);
         let line = out.lines().nth(1).unwrap();

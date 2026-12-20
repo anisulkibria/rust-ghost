@@ -5,9 +5,9 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
+use serde_json::{json, Value};
 use vuuut_core::models::{Post, User};
 use vuuut_db::repos;
-use serde_json::{json, Value};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Role {
@@ -26,12 +26,7 @@ pub async fn role(state: &AppState, user: &User) -> Result<Role, Response> {
     if user.status.as_deref() != Some("active") {
         return Err(denied());
     }
-    match repos::users::role_name(&state.db, &user.id)
-        .await
-        .ok()
-        .flatten()
-        .as_deref()
-    {
+    match repos::users::role_name(&state.db, &user.id).await.ok().flatten().as_deref() {
         Some("Owner") => Ok(Role::Owner),
         Some("Administrator") => Ok(Role::Administrator),
         Some("Editor" | "Super Editor") => Ok(Role::Editor),
@@ -41,13 +36,14 @@ pub async fn role(state: &AppState, user: &User) -> Result<Role, Response> {
     }
 }
 
-pub async fn require(
-    state: &AppState,
-    headers: &HeaderMap,
-    minimum: Role,
-) -> Result<User, Response> {
-    let user = crate::admin::current_user(state, headers).await.ok_or_else(||
-        (StatusCode::UNAUTHORIZED, Json(json!({"errors":[{"message":"Authentication required","errorType":"NoPermissionError"}]}))).into_response())?;
+pub async fn require(state: &AppState, headers: &HeaderMap, minimum: Role) -> Result<User, Response> {
+    let user = crate::admin::current_user(state, headers).await.ok_or_else(|| {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"errors":[{"message":"Authentication required","errorType":"NoPermissionError"}]})),
+        )
+            .into_response()
+    })?;
     if role(state, &user).await? < minimum {
         return Err(denied());
     }
@@ -58,26 +54,21 @@ pub async fn post_access(state: &AppState, user: &User, post: &Post) -> Result<(
     if role(state, user).await? >= Role::Editor {
         return Ok(());
     }
-    let owns: bool = sqlx::query_scalar::<_, i64>(
-        "SELECT EXISTS(SELECT 1 FROM posts_authors WHERE post_id = ? AND author_id = ?)",
-    )
-    .bind(&post.id)
-    .bind(&user.id)
-    .fetch_one(&state.db)
-    .await
-    .unwrap_or(0) != 0;
+    let owns: bool =
+        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM posts_authors WHERE post_id = ? AND author_id = ?)")
+            .bind(&post.id)
+            .bind(&user.id)
+            .fetch_one(&state.db)
+            .await
+            .unwrap_or(0)
+            != 0;
     if !owns {
         return Err(denied());
     }
     Ok(())
 }
 
-pub async fn post_input(
-    state: &AppState,
-    user: &User,
-    input: &Value,
-    existing: Option<&Post>,
-) -> Result<(), Response> {
+pub async fn post_input(state: &AppState, user: &User, input: &Value, existing: Option<&Post>) -> Result<(), Response> {
     let role = role(state, user).await?;
     if role == Role::Contributor {
         let status = input
@@ -94,10 +85,7 @@ pub async fn post_input(
             let Some(authors) = authors.as_array() else {
                 return Err(denied());
             };
-            let requested: Vec<_> = authors
-                .iter()
-                .filter_map(|a| a.get("id").and_then(Value::as_str))
-                .collect();
+            let requested: Vec<_> = authors.iter().filter_map(|a| a.get("id").and_then(Value::as_str)).collect();
             let current = if let Some(post) = existing {
                 sqlx::query_scalar::<_, String>(
                     "SELECT author_id FROM posts_authors WHERE post_id = ? ORDER BY sort_order",
@@ -109,9 +97,7 @@ pub async fn post_input(
             } else {
                 vec![user.id.clone()]
             };
-            if requested.len() != authors.len()
-                || requested != current.iter().map(String::as_str).collect::<Vec<_>>()
-            {
+            if requested.len() != authors.len() || requested != current.iter().map(String::as_str).collect::<Vec<_>>() {
                 return Err(denied());
             }
         }
@@ -133,12 +119,7 @@ pub async fn post_input(
     Ok(())
 }
 
-pub async fn edit_user(
-    state: &AppState,
-    actor: &User,
-    target: &User,
-    input: &Value,
-) -> Result<(), Response> {
+pub async fn edit_user(state: &AppState, actor: &User, target: &User, input: &Value) -> Result<(), Response> {
     let actor_role = role(state, actor).await?;
     let target_role = role(state, target).await?;
     if actor.id != target.id
@@ -148,8 +129,7 @@ pub async fn edit_user(
     {
         return Err(denied());
     }
-    if input.get("roles").is_some() || (input.get("status").is_some() && actor_role < Role::Editor)
-    {
+    if input.get("roles").is_some() || (input.get("status").is_some() && actor_role < Role::Editor) {
         return Err(denied());
     }
     Ok(())

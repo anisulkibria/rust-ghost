@@ -19,9 +19,30 @@ const CALS: &[(&str, &str, &str)] = &[
 ];
 
 const VENUES: &[(&str, &str, &str, &str, i64, &str)] = &[
-    ("The Glasshouse", "14 Willow Lane", "Bath", "United Kingdom", 120, "Step-free entrance on Willow Lane. The nearest car park is Charlotte Street, a five-minute walk."),
-    ("Northside Community Hall", "2 Mill Street", "Bristol", "United Kingdom", 60, "Bike racks at the front; tea and coffee are always on."),
-    ("Riverside Park", "Riverside Walk", "Bath", "United Kingdom", 0, "Meet by the bandstand. In heavy rain we'll post any change on this page."),
+    (
+        "The Glasshouse",
+        "14 Willow Lane",
+        "Bath",
+        "United Kingdom",
+        120,
+        "Step-free entrance on Willow Lane. The nearest car park is Charlotte Street, a five-minute walk.",
+    ),
+    (
+        "Northside Community Hall",
+        "2 Mill Street",
+        "Bristol",
+        "United Kingdom",
+        60,
+        "Bike racks at the front; tea and coffee are always on.",
+    ),
+    (
+        "Riverside Park",
+        "Riverside Walk",
+        "Bath",
+        "United Kingdom",
+        0,
+        "Meet by the bandstand. In heavy rain we'll post any change on this page.",
+    ),
 ];
 
 /// Where each sample venue sits, so its page can show a map (Tools → Maps).
@@ -118,8 +139,14 @@ const EVENTS: &[Ev] = &[
         body: &[P("Draft — dates to confirm.")] },
 ];
 
-const FIRST: &[&str] = &["Ada", "Ben", "Chloe", "Dev", "Ella", "Femi", "Grace", "Hugo", "Isla", "Jon", "Kara", "Leo", "Maya", "Nia", "Owen", "Priya", "Quinn", "Ravi", "Sara", "Tom", "Uma", "Vic", "Will", "Yara", "Zoe"];
-const LAST: &[&str] = &["Adams", "Brook", "Chen", "Diaz", "Evans", "Frost", "Gill", "Hart", "Iqbal", "Jones", "Khan", "Lowe", "Morgan", "Novak", "Okafor", "Patel", "Reid", "Shaw", "Turner", "Vance", "Walsh", "Young"];
+const FIRST: &[&str] = &[
+    "Ada", "Ben", "Chloe", "Dev", "Ella", "Femi", "Grace", "Hugo", "Isla", "Jon", "Kara", "Leo", "Maya", "Nia", "Owen",
+    "Priya", "Quinn", "Ravi", "Sara", "Tom", "Uma", "Vic", "Will", "Yara", "Zoe",
+];
+const LAST: &[&str] = &[
+    "Adams", "Brook", "Chen", "Diaz", "Evans", "Frost", "Gill", "Hart", "Iqbal", "Jones", "Khan", "Lowe", "Morgan",
+    "Novak", "Okafor", "Patel", "Reid", "Shaw", "Turner", "Vance", "Walsh", "Young",
+];
 
 pub(crate) async fn events_sample_load(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
@@ -146,7 +173,11 @@ pub async fn seed_sample_events(db: &vuuut_db::Db, settings: &vuuut_db::Settings
 
 /// Creates whatever of the sample is missing (matched by slug) and switches
 /// the events page on. Returns how many events it made.
-pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, site_tz: &str) -> vuuut_core::Result<usize> {
+pub async fn load_sample(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    site_tz: &str,
+) -> vuuut_core::Result<usize> {
     load_programme(db, settings, site_tz, &GENERAL).await
 }
 
@@ -154,7 +185,10 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, 
 /// programme — lectures, open days, a concert, a study fair, a weekly
 /// research seminar and last term's graduation — instead of the arts and
 /// community sample. Nothing is loaded when the site already has events.
-pub async fn seed_university_events(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+pub async fn seed_university_events(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+) -> vuuut_core::Result<usize> {
     if !repo::events(db, false).await.is_empty() {
         return Ok(0);
     }
@@ -342,7 +376,6 @@ const CITY: Programme = Programme {
     intro: "Council meetings, public hearings, health camps and community events in the district. Most are free and open to everyone.",
 };
 
-
 /// `events-ngo` in a theme demo (Groundswell): a charity's calendar — a
 /// charity run, volunteer days, a donor open day, an online report launch
 /// and a Victory Day relief-packing drive. Nothing is loaded when the site
@@ -393,8 +426,12 @@ const NGO: Programme = Programme {
     intro: "Volunteer days, fundraisers and briefings. Come along, bring friends, and see where your support goes.",
 };
 
-
-async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, site_tz: &str, prog: &Programme) -> vuuut_core::Result<usize> {
+async fn load_programme(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    site_tz: &str,
+    prog: &Programme,
+) -> vuuut_core::Result<usize> {
     let tz: chrono_tz::Tz = site_tz.trim().trim_matches('"').parse().unwrap_or(chrono_tz::UTC);
     let mut cal_ids = Vec::new();
     for (i, (name, tint, desc)) in prog.cals.iter().enumerate() {
@@ -410,7 +447,25 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
         let slug = vuuut_core::directory::slugify(name);
         let id = match repo::venue_by_slug(db, &slug).await {
             Some(v) => v.id,
-            None => repo::save_venue(db, None, &repo::VenueInput { name: name.to_string(), slug, address: address.to_string(), city: city.to_string(), country: country.to_string(), capacity: *cap, notes: notes.to_string(), latitude: venue_coords(name).0.to_string(), longitude: venue_coords(name).1.to_string(), ..Default::default() }).await?,
+            None => {
+                repo::save_venue(
+                    db,
+                    None,
+                    &repo::VenueInput {
+                        name: name.to_string(),
+                        slug,
+                        address: address.to_string(),
+                        city: city.to_string(),
+                        country: country.to_string(),
+                        capacity: *cap,
+                        notes: notes.to_string(),
+                        latitude: venue_coords(name).0.to_string(),
+                        longitude: venue_coords(name).1.to_string(),
+                        ..Default::default()
+                    },
+                )
+                .await?
+            }
         };
         venue_ids.push(id);
     }
@@ -426,8 +481,13 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
         // Research Seminar") starts on the next such day.
         let mut day = today + Duration::days(ev.day);
         let named = [
-            ("Monday", chrono::Weekday::Mon), ("Tuesday", chrono::Weekday::Tue), ("Wednesday", chrono::Weekday::Wed),
-            ("Thursday", chrono::Weekday::Thu), ("Friday", chrono::Weekday::Fri), ("Saturday", chrono::Weekday::Sat), ("Sunday", chrono::Weekday::Sun),
+            ("Monday", chrono::Weekday::Mon),
+            ("Tuesday", chrono::Weekday::Tue),
+            ("Wednesday", chrono::Weekday::Wed),
+            ("Thursday", chrono::Weekday::Thu),
+            ("Friday", chrono::Weekday::Fri),
+            ("Saturday", chrono::Weekday::Sat),
+            ("Sunday", chrono::Weekday::Sun),
         ];
         if let Some((_, wd)) = named.iter().find(|(n, _)| ev.title.starts_with(n)) {
             while day.weekday() != *wd {
@@ -436,7 +496,13 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
         }
         let start_local = day.and_hms_opt(ev.at.0, ev.at.1, 0).unwrap_or_default();
         let (starts_at, ends_at) = if ev.all_day_days > 0 {
-            (rules::local_to_utc(tz, day.and_hms_opt(0, 0, 0).unwrap_or_default()), rules::local_to_utc(tz, (day + Duration::days(ev.all_day_days)).and_hms_opt(0, 0, 0).unwrap_or_default()))
+            (
+                rules::local_to_utc(tz, day.and_hms_opt(0, 0, 0).unwrap_or_default()),
+                rules::local_to_utc(
+                    tz,
+                    (day + Duration::days(ev.all_day_days)).and_hms_opt(0, 0, 0).unwrap_or_default(),
+                ),
+            )
         } else {
             let s = rules::local_to_utc(tz, start_local);
             (s, s + Duration::minutes(ev.minutes))
@@ -457,11 +523,17 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
             ends_at,
             all_day: ev.all_day_days > 0,
             timezone: String::new(),
-            recurrence: ev.repeat.and_then(|(f, i, c)| rules::Recurrence { freq: f.into(), interval: i, days: vec![], until: None, count: c }.normalized()),
+            recurrence: ev.repeat.and_then(|(f, i, c)| {
+                rules::Recurrence { freq: f.into(), interval: i, days: vec![], until: None, count: c }.normalized()
+            }),
             exdates: Vec::new(),
             mode: ev.mode.into(),
             location: String::new(),
-            online_url: if ev.mode == "in_person" { String::new() } else { "https://meet.example.com/vuuut-sample".into() },
+            online_url: if ev.mode == "in_person" {
+                String::new()
+            } else {
+                "https://meet.example.com/vuuut-sample".into()
+            },
             registration: ev.registration.into(),
             external_url: String::new(),
             capacity: ev.capacity,
@@ -470,7 +542,15 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
             max_per_order: 4,
             reg_opens_at: None,
             reg_closes_at: None,
-            questions: if ev.registration == "tickets" { vec![rules::Question { label: "Any dietary needs or access requirements?".into(), kind: "long".into(), required: false }] } else { Vec::new() },
+            questions: if ev.registration == "tickets" {
+                vec![rules::Question {
+                    label: "Any dietary needs or access requirements?".into(),
+                    kind: "long".into(),
+                    required: false,
+                }]
+            } else {
+                Vec::new()
+            },
             organizer_name: ev.organizer.into(),
             organizer_email: String::new(),
             status: ev.status.into(),
@@ -478,14 +558,18 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
             featured: ev.featured,
             seo_title: String::new(),
             seo_description: ev.summary.into(),
-            tickets: ev.tickets.iter().map(|(name, price, qty, desc)| rules::TicketRow {
-                name: name.to_string(),
-                description: desc.to_string(),
-                price_cents: *price,
-                quantity: *qty,
-                sales_end: if name.starts_with("Early") { Some(starts_at - Duration::days(14)) } else { None },
-                ..Default::default()
-            }).collect(),
+            tickets: ev
+                .tickets
+                .iter()
+                .map(|(name, price, qty, desc)| rules::TicketRow {
+                    name: name.to_string(),
+                    description: desc.to_string(),
+                    price_cents: *price,
+                    quantity: *qty,
+                    sales_end: if name.starts_with("Early") { Some(starts_at - Duration::days(14)) } else { None },
+                    ..Default::default()
+                })
+                .collect(),
         };
         let id = repo::save_event(db, None, &input).await?;
         made += 1;
@@ -494,7 +578,11 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
         }
         // Attendees, on the first session that has not ended (or the only one).
         let Some(e) = repo::find_event(db, &id).await else { continue };
-        let session = e.next_session(tz, Utc::now()).or_else(|| e.session_at(tz, e.start())).map(|o| o.start).unwrap_or(starts_at);
+        let session = e
+            .next_session(tz, Utc::now())
+            .or_else(|| e.session_at(tz, e.start()))
+            .map(|o| o.start)
+            .unwrap_or(starts_at);
         let tickets = repo::tickets(db, &id).await;
         for (count, places, status) in ev.attendees {
             for _ in 0..*count {
@@ -504,23 +592,37 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
                 let name = format!("{first} {last}");
                 let email = format!("{}.{}{}@example.com", first.to_lowercase(), last.to_lowercase(), seq);
                 let line = match tickets.get(seq % 4 / 3).or_else(|| tickets.first()) {
-                    Some(t) => repo::Line { ticket_id: t.id.clone(), name: t.name.clone(), quantity: *places, price_cents: t.price_cents },
+                    Some(t) => repo::Line {
+                        ticket_id: t.id.clone(),
+                        name: t.name.clone(),
+                        quantity: *places,
+                        price_cents: t.price_cents,
+                    },
                     None => repo::Line { quantity: *places, ..Default::default() },
                 };
                 let paid = line.price_cents > 0 && *status == "confirmed";
-                let r = repo::insert_registration(db, &repo::NewRegistration {
-                    event_id: &id,
-                    occurrence: session,
-                    lines: std::slice::from_ref(&line),
-                    name: &name,
-                    email: &email,
-                    phone: "",
-                    answers: &[],
-                    status,
-                    payment_status: if paid { "paid" } else if line.price_cents > 0 { "unpaid" } else { "none" },
-                    member_id: None,
-                    source: "site",
-                })
+                let r = repo::insert_registration(
+                    db,
+                    &repo::NewRegistration {
+                        event_id: &id,
+                        occurrence: session,
+                        lines: std::slice::from_ref(&line),
+                        name: &name,
+                        email: &email,
+                        phone: "",
+                        answers: &[],
+                        status,
+                        payment_status: if paid {
+                            "paid"
+                        } else if line.price_cents > 0 {
+                            "unpaid"
+                        } else {
+                            "none"
+                        },
+                        member_id: None,
+                        source: "site",
+                    },
+                )
                 .await?;
                 // The past event: most people came.
                 if session < Utc::now() && seq % 5 != 0 {
@@ -529,10 +631,15 @@ async fn load_programme(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, s
             }
         }
     }
-    settings.set_many(db, &[
-        (rules::SETTING_ENABLED, serde_json::json!(true)),
-        (rules::SETTING_TITLE, serde_json::json!(prog.title)),
-        (rules::SETTING_INTRO, serde_json::json!(prog.intro)),
-    ]).await?;
+    settings
+        .set_many(
+            db,
+            &[
+                (rules::SETTING_ENABLED, serde_json::json!(true)),
+                (rules::SETTING_TITLE, serde_json::json!(prog.title)),
+                (rules::SETTING_INTRO, serde_json::json!(prog.intro)),
+            ],
+        )
+        .await?;
     Ok(made)
 }

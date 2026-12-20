@@ -2,9 +2,9 @@
 //! advanced) is added around it by `render::widget`.
 
 use super::dynamic;
+use super::esc;
 use super::icons::{brand, icon_or_text, icon_svg, social_svg};
 use super::render::{b, colour, css_url, href, n, paragraphs, px, s, text, R};
-use super::esc;
 use serde_json::Value;
 
 /// Where a widget's typography applies, below the widget itself.
@@ -73,19 +73,31 @@ fn link_open(href_: &str, new_tab: bool, class: &str, extra: &str) -> String {
 
 pub fn youtube_id(url: &str) -> Option<String> {
     let u = url.trim();
-    let rest = ["https://www.youtube.com/", "https://youtube.com/", "https://m.youtube.com/", "https://youtu.be/", "https://www.youtube-nocookie.com/"]
-        .iter()
-        .find_map(|p| u.strip_prefix(p).map(|r| (*p, r)))?;
+    let rest = [
+        "https://www.youtube.com/",
+        "https://youtube.com/",
+        "https://m.youtube.com/",
+        "https://youtu.be/",
+        "https://www.youtube-nocookie.com/",
+    ]
+    .iter()
+    .find_map(|p| u.strip_prefix(p).map(|r| (*p, r)))?;
     let candidate = if rest.0.contains("youtu.be") {
         rest.1.split(['?', '&', '/', '#']).next()?.to_string()
     } else if let Some(q) = rest.1.strip_prefix("watch?") {
         q.split('&').find_map(|kv| kv.strip_prefix("v="))?.to_string()
-    } else if let Some(p) = rest.1.strip_prefix("embed/").or_else(|| rest.1.strip_prefix("shorts/")).or_else(|| rest.1.strip_prefix("live/")) {
+    } else if let Some(p) = rest
+        .1
+        .strip_prefix("embed/")
+        .or_else(|| rest.1.strip_prefix("shorts/"))
+        .or_else(|| rest.1.strip_prefix("live/"))
+    {
         p.split(['?', '&', '/', '#']).next()?.to_string()
     } else {
         return None;
     };
-    (candidate.len() == 11 && candidate.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')).then_some(candidate)
+    (candidate.len() == 11 && candidate.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+        .then_some(candidate)
 }
 
 pub fn vimeo_id(url: &str) -> Option<String> {
@@ -193,7 +205,12 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             };
             let hs = format!("{sel} .vb-h");
             align_rules(r, m, &hs);
-            r.resp(m, "size", &hs, |v| v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:min({n}px,calc({n}px * .55 + 2.2vw));")).unwrap_or_default());
+            r.resp(m, "size", &hs, |v| {
+                v.as_i64()
+                    .filter(|n| *n > 0)
+                    .map(|n| format!("font-size:min({n}px,calc({n}px * .55 + 2.2vw));"))
+                    .unwrap_or_default()
+            });
             let mut d = String::new();
             if !s(m, "weight").is_empty() {
                 d.push_str(&format!("font-weight:{};", s(m, "weight")));
@@ -211,7 +228,9 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 None => t,
             };
             let subtitle = s(m, "subtitle");
-            let subtitle = if subtitle.is_empty() { String::new() } else {
+            let subtitle = if subtitle.is_empty() {
+                String::new()
+            } else {
                 align_rules(r, m, &format!("{sel} .vb-h-subtitle"));
                 format!(r#"<p class="vb-h-subtitle">{}</p>"#, text(subtitle))
             };
@@ -220,8 +239,12 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         "text" => {
             let ts = format!("{sel} .vb-text");
             align_rules(r, m, &ts);
-            r.resp(m, "size", &ts, |v| v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:{n}px;")).unwrap_or_default());
-            r.resp(m, "columns", &ts, |v| v.as_i64().map(|c| format!("columns:{c};column-gap:32px;")).unwrap_or_default());
+            r.resp(m, "size", &ts, |v| {
+                v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:{n}px;")).unwrap_or_default()
+            });
+            r.resp(m, "columns", &ts, |v| {
+                v.as_i64().map(|c| format!("columns:{c};column-gap:32px;")).unwrap_or_default()
+            });
             if let Some(c) = colour(m, "colour") {
                 r.rule("", &ts, &format!("color:{c};"));
             }
@@ -233,16 +256,26 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             if let Some(c) = colour(m, "colour") {
                 r.rule("", sel, &format!("color:{c};"));
             }
-            let words: String = m["items"].as_array().into_iter().flatten()
-                .map(|item| format!("<span>{}</span>", text(s(item, "text")))).collect();
-            format!(r#"<div class="vb-marquee"><div class="vb-marquee-track"><div>{words}</div><div aria-hidden="true">{words}</div></div></div>"#)
+            let words: String = m["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|item| format!("<span>{}</span>", text(s(item, "text"))))
+                .collect();
+            format!(
+                r#"<div class="vb-marquee"><div class="vb-marquee-track"><div>{words}</div><div aria-hidden="true">{words}</div></div></div>"#
+            )
         }
         "image" => {
             let Some(src) = m["src"].as_str() else { return empty("Image") };
             let is = format!("{sel} img");
             r.resp(m, "width", &is, |v| v.as_i64().map(|w| format!("width:{w}%;")).unwrap_or_default());
-            r.resp(m, "max_h", &is, |v| v.as_i64().filter(|h| *h > 0).map(|h| format!("max-height:{h}px;width:auto;")).unwrap_or_default());
-            r.resp(m, "align", &format!("{sel} .vb-img"), |v| v.as_str().map(|a| format!("text-align:{a};")).unwrap_or_default());
+            r.resp(m, "max_h", &is, |v| {
+                v.as_i64().filter(|h| *h > 0).map(|h| format!("max-height:{h}px;width:auto;")).unwrap_or_default()
+            });
+            r.resp(m, "align", &format!("{sel} .vb-img"), |v| {
+                v.as_str().map(|a| format!("text-align:{a};")).unwrap_or_default()
+            });
             let mut d = String::new();
             if let Some(rad) = n(m, "radius") {
                 d.push_str(&format!("border-radius:{rad}px;"));
@@ -270,7 +303,13 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 "" => String::new(),
                 c => format!("<figcaption>{}</figcaption>", text(c)),
             };
-            format!(r#"<figure class="vb-img vb-ih-{}">{img}{cap}</figure>"#, match s(m, "hover") { "" => "none", h => h })
+            format!(
+                r#"<figure class="vb-img vb-ih-{}">{img}{cap}</figure>"#,
+                match s(m, "hover") {
+                    "" => "none",
+                    h => h,
+                }
+            )
         }
         "feature" => {
             let mut ic = String::new();
@@ -282,7 +321,11 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             }
             let isel = format!("{sel} .vb-icon");
             r.rule("", &isel, &ic);
-            r.resp(m, "icon_size", &isel, |v| v.as_i64().map(|z| format!("font-size:{}px;width:{}px;height:{}px;", z, z * 2, z * 2)).unwrap_or_default());
+            r.resp(m, "icon_size", &isel, |v| {
+                v.as_i64()
+                    .map(|z| format!("font-size:{}px;width:{}px;height:{}px;", z, z * 2, z * 2))
+                    .unwrap_or_default()
+            });
             if let Some(c) = colour(m, "title_colour") {
                 r.rule("", &format!("{sel} h3"), &format!("color:{c};"));
             }
@@ -304,14 +347,23 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             };
             format!(
                 r#"<div class="vb-feature vb-feature-{layout}"><span class="vb-icon vb-shape-{shape}">{icon}</span><div class="vb-feature-body">{title}{body}</div></div>"#,
-                layout = match s(m, "layout") { "left" => "left", "right" => "right", _ => "top" },
-                shape = match s(m, "icon_shape") { "" => "square", x => x },
+                layout = match s(m, "layout") {
+                    "left" => "left",
+                    "right" => "right",
+                    _ => "top",
+                },
+                shape = match s(m, "icon_shape") {
+                    "" => "square",
+                    x => x,
+                },
                 body = paragraphs(s(m, "text")),
             )
         }
         "image-box" => {
             align_rules(r, m, &format!("{sel} .vb-feature"));
-            r.resp(m, "img_w", &format!("{sel} .vb-ib-img"), |v| v.as_i64().map(|w| format!("width:{w}%;")).unwrap_or_default());
+            r.resp(m, "img_w", &format!("{sel} .vb-ib-img"), |v| {
+                v.as_i64().map(|w| format!("width:{w}%;")).unwrap_or_default()
+            });
             r.resp(m, "layout", &format!("{sel} .vb-feature"), |v| match v.as_str() {
                 Some("left") => "flex-direction:row;text-align:left;".into(),
                 Some("right") => "flex-direction:row-reverse;text-align:right;".into(),
@@ -321,7 +373,16 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             if let Some(rad) = n(m, "radius") {
                 r.rule("", &format!("{sel} .vb-ib-img img"), &format!("border-radius:{rad}px;"));
             }
-            let img = m["src"].as_str().map(|u| format!(r#"<span class="vb-ib-img"><img src="{}" alt="{}" loading="lazy"></span>"#, href(u), esc(s(m, "alt")))).unwrap_or_default();
+            let img = m["src"]
+                .as_str()
+                .map(|u| {
+                    format!(
+                        r#"<span class="vb-ib-img"><img src="{}" alt="{}" loading="lazy"></span>"#,
+                        href(u),
+                        esc(s(m, "alt"))
+                    )
+                })
+                .unwrap_or_default();
             let title = match (s(m, "title"), m["link"].as_str()) {
                 ("", _) => String::new(),
                 (t, Some(l)) => format!("<h3>{}{}</a></h3>", link_open(l, false, "vb-hlink", ""), text(t)),
@@ -329,7 +390,11 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             };
             format!(
                 r#"<div class="vb-feature vb-feature-{layout} vb-imagebox">{img}<div class="vb-feature-body">{title}{body}</div></div>"#,
-                layout = match s(m, "layout") { "left" => "left", "right" => "right", _ => "top" },
+                layout = match s(m, "layout") {
+                    "left" => "left",
+                    "right" => "right",
+                    _ => "top",
+                },
                 body = paragraphs(s(m, "text")),
             )
         }
@@ -344,13 +409,32 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 None => d.push_str("background:none;"),
             }
             r.rule("", &isel, &d);
-            r.resp(m, "size", &isel, |v| v.as_i64().map(|z| if s(m, "shape") == "none" || s(m, "shape").is_empty() { format!("font-size:{z}px;width:auto;height:auto;") } else { format!("font-size:{z}px;width:{}px;height:{}px;", z * 2, z * 2) }).unwrap_or_default());
+            r.resp(m, "size", &isel, |v| {
+                v.as_i64()
+                    .map(|z| {
+                        if s(m, "shape") == "none" || s(m, "shape").is_empty() {
+                            format!("font-size:{z}px;width:auto;height:auto;")
+                        } else {
+                            format!("font-size:{z}px;width:{}px;height:{}px;", z * 2, z * 2)
+                        }
+                    })
+                    .unwrap_or_default()
+            });
             if let Some(c) = colour(m, "hover_colour") {
                 r.rule("", &format!("{isel}:hover"), &format!("color:{c};"));
             }
             align_rules(r, m, &format!("{sel} .vb-icon-wrap"));
-            let icon = icon_or_text(match s(m, "icon") { "" => "star", i => i });
-            let inner = format!(r#"<span class="vb-icon vb-shape-{}">{icon}</span>"#, match s(m, "shape") { "" => "none", x => x });
+            let icon = icon_or_text(match s(m, "icon") {
+                "" => "star",
+                i => i,
+            });
+            let inner = format!(
+                r#"<span class="vb-icon vb-shape-{}">{icon}</span>"#,
+                match s(m, "shape") {
+                    "" => "none",
+                    x => x,
+                }
+            );
             let inner = match m["link"].as_str() {
                 Some(l) => format!("{}{inner}</a>", link_open(l, false, "vb-icon-link", "")),
                 None => inner,
@@ -358,14 +442,19 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             format!(r#"<div class="vb-icon-wrap">{inner}</div>"#)
         }
         "list" => {
-            let icon = match s(m, "icon") { "" => "check", i => i };
+            let icon = match s(m, "icon") {
+                "" => "check",
+                i => i,
+            };
             let mut d = String::new();
             if let Some(c) = colour(m, "icon_colour") {
                 d.push_str(&format!("--vb-ic:{c};"));
             }
             let lsel = format!("{sel} .vb-list");
             r.rule("", &lsel, &d);
-            r.resp(m, "size", &lsel, |v| v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:{n}px;")).unwrap_or_default());
+            r.resp(m, "size", &lsel, |v| {
+                v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:{n}px;")).unwrap_or_default()
+            });
             r.resp(m, "gap", &lsel, |v| format!("gap:{};", px(v)));
             let tag = if icon == "number" { "ol" } else { "ul" };
             let items: String = m["items"]
@@ -403,7 +492,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             let line = format!(
                 "border-top:{}px {} {};",
                 n(m, "thickness").unwrap_or(1),
-                match s(m, "style") { "" => "solid", v => v },
+                match s(m, "style") {
+                    "" => "solid",
+                    v => v,
+                },
                 colour(m, "colour").unwrap_or_else(|| "color-mix(in srgb,currentColor 25%,transparent)".into()),
             );
             let dsel = format!("{sel} .vb-divider");
@@ -418,7 +510,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             r.rule("", &dsel, margin);
             match s(m, "text") {
                 "" => r#"<div class="vb-divider" role="separator"></div>"#.into(),
-                t => format!(r#"<div class="vb-divider vb-divider-text" role="separator"><span>{}</span></div>"#, text(t)),
+                t => format!(
+                    r#"<div class="vb-divider vb-divider-text" role="separator"><span>{}</span></div>"#,
+                    text(t)
+                ),
             }
         }
         "anchor" => format!(r#"<span class="vb-anchor" id="{}"></span>"#, esc(s(m, "id"))),
@@ -439,9 +534,19 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             if let Some(rad) = n(m, "radius") {
                 r.rule("", &format!("{sel} .vb-video"), &format!("border-radius:{rad}px;"));
             }
-            let ratio = match s(m, "ratio") { "" => "16/9", x => x };
+            let ratio = match s(m, "ratio") {
+                "" => "16/9",
+                x => x,
+            };
             let controls = s(m, "controls") != "off";
-            let body = match embed_src(url, b(m, "autoplay") || m["poster"].is_string(), b(m, "autoplay"), b(m, "loop"), controls, n(m, "start").unwrap_or(0)) {
+            let body = match embed_src(
+                url,
+                b(m, "autoplay") || m["poster"].is_string(),
+                b(m, "autoplay"),
+                b(m, "loop"),
+                controls,
+                n(m, "start").unwrap_or(0),
+            ) {
                 Some(src) => {
                     if let (Some(p), false) = (m["poster"].as_str(), b(m, "autoplay")) {
                         r.uses_runtime = true;
@@ -451,7 +556,9 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                             icon_svg("play").unwrap_or_default()
                         )
                     } else {
-                        format!(r#"<iframe src="{src}" title="Video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>"#)
+                        format!(
+                            r#"<iframe src="{src}" title="Video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>"#
+                        )
                     }
                 }
                 None => format!(
@@ -471,19 +578,31 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             if url.is_empty() {
                 return empty("Audio");
             }
-            let title = match s(m, "title") { "" => String::new(), t => format!(r#"<p class="vb-audio-title">{}</p>"#, text(t)) };
+            let title = match s(m, "title") {
+                "" => String::new(),
+                t => format!(r#"<p class="vb-audio-title">{}</p>"#, text(t)),
+            };
             if url.starts_with("https://soundcloud.com/") {
-                format!(r#"{title}<iframe class="vb-audio-embed" height="166" src="https://w.soundcloud.com/player/?url={}&amp;color=%231f4e79" title="SoundCloud" loading="lazy" allow="autoplay"></iframe>"#, percent(url))
+                format!(
+                    r#"{title}<iframe class="vb-audio-embed" height="166" src="https://w.soundcloud.com/player/?url={}&amp;color=%231f4e79" title="SoundCloud" loading="lazy" allow="autoplay"></iframe>"#,
+                    percent(url)
+                )
             } else if let Some(rest) = url.strip_prefix("https://open.spotify.com/") {
                 let path: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '/').collect();
-                format!(r#"{title}<iframe class="vb-audio-embed" height="152" src="https://open.spotify.com/embed/{path}" title="Spotify" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>"#)
+                format!(
+                    r#"{title}<iframe class="vb-audio-embed" height="152" src="https://open.spotify.com/embed/{path}" title="Spotify" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>"#
+                )
             } else {
                 format!(r#"{title}<audio controls preload="metadata" src="{}"></audio>"#, href(url))
             }
         }
         "gallery" => {
             let gsel = format!("{sel} .vb-gallery");
-            r.rule("", &gsel, &format!("--vb-gc:{};--vb-gg:{}px;", n(m, "columns").unwrap_or(3), n(m, "gap").unwrap_or(12)));
+            r.rule(
+                "",
+                &gsel,
+                &format!("--vb-gc:{};--vb-gg:{}px;", n(m, "columns").unwrap_or(3), n(m, "gap").unwrap_or(12)),
+            );
             r.resp(m, "columns", &gsel, |v| v.as_i64().map(|c| format!("--vb-gc:{c};")).unwrap_or_default());
             r.resp(m, "gap", &gsel, |v| v.as_i64().map(|g| format!("--vb-gg:{g}px;")).unwrap_or_default());
             let mut d = String::new();
@@ -506,10 +625,23 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 .flatten()
                 .filter_map(|i| i["src"].as_str().map(|src| (src, i)))
                 .map(|(src, i)| {
-                    let img = format!(r#"<img src="{}" alt="{}" loading="lazy" decoding="async">"#, href(src), esc(s(i, "alt")));
-                    let cap = if caps && !s(i, "caption").is_empty() { format!("<figcaption>{}</figcaption>", text(s(i, "caption"))) } else { String::new() };
+                    let img = format!(
+                        r#"<img src="{}" alt="{}" loading="lazy" decoding="async">"#,
+                        href(src),
+                        esc(s(i, "alt"))
+                    );
+                    let cap = if caps && !s(i, "caption").is_empty() {
+                        format!("<figcaption>{}</figcaption>", text(s(i, "caption")))
+                    } else {
+                        String::new()
+                    };
                     let link = if lb {
-                        format!(r#"<a href="{}" data-vb-lightbox="{}" data-caption="{}">{img}</a>"#, href(src), esc(id), esc(s(i, "caption")))
+                        format!(
+                            r#"<a href="{}" data-vb-lightbox="{}" data-caption="{}">{img}</a>"#,
+                            href(src),
+                            esc(id),
+                            esc(s(i, "caption"))
+                        )
                     } else if let Some(l) = i["link"].as_str() {
                         format!("{}{img}</a>", link_open(l, false, "", ""))
                     } else {
@@ -523,8 +655,14 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             }
             format!(
                 r#"<div class="vb-gallery vb-gl-{} vb-gh-{}">{imgs}</div>"#,
-                match s(m, "layout") { "" => "grid", x => x },
-                match s(m, "hover") { "" => "none", x => x }
+                match s(m, "layout") {
+                    "" => "grid",
+                    x => x,
+                },
+                match s(m, "hover") {
+                    "" => "none",
+                    x => x,
+                }
             )
         }
         "carousel" => {
@@ -545,15 +683,28 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 .flatten()
                 .filter_map(|i| i["src"].as_str().map(|src| (src, i)))
                 .map(|(src, i)| {
-                    let img = format!(r#"<img src="{}" alt="{}" loading="lazy" decoding="async">"#, href(src), esc(s(i, "alt")));
+                    let img = format!(
+                        r#"<img src="{}" alt="{}" loading="lazy" decoding="async">"#,
+                        href(src),
+                        esc(s(i, "alt"))
+                    );
                     let inner = if lb {
-                        format!(r#"<a href="{}" data-vb-lightbox="{}" data-caption="{}">{img}</a>"#, href(src), esc(id), esc(s(i, "caption")))
+                        format!(
+                            r#"<a href="{}" data-vb-lightbox="{}" data-caption="{}">{img}</a>"#,
+                            href(src),
+                            esc(id),
+                            esc(s(i, "caption"))
+                        )
                     } else if let Some(l) = i["link"].as_str() {
                         format!("{}{img}</a>", link_open(l, false, "", ""))
                     } else {
                         img
                     };
-                    let cap = if b(m, "captions") && !s(i, "caption").is_empty() { format!("<figcaption>{}</figcaption>", text(s(i, "caption"))) } else { String::new() };
+                    let cap = if b(m, "captions") && !s(i, "caption").is_empty() {
+                        format!("<figcaption>{}</figcaption>", text(s(i, "caption")))
+                    } else {
+                        String::new()
+                    };
                     format!(r#"<figure class="vb-slide">{inner}{cap}</figure>"#)
                 })
                 .collect();
@@ -565,10 +716,13 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         "slides" => {
             if let Some(columns) = w["cols"].as_array().filter(|cols| !cols.is_empty()) {
                 let attrs = carousel_attrs(m, r, &format!("{sel} .vb-carousel"), 1);
-                let slides: String = columns.iter().map(|col| {
-                    format!(r#"<div class="vb-slide">{}</div>"#, super::render::column(r, col))
-                }).collect();
-                return format!(r#"<div class="vb-carousel vb-linked-carousel"{attrs}><div class="vb-track">{slides}</div></div>"#);
+                let slides: String = columns
+                    .iter()
+                    .map(|col| format!(r#"<div class="vb-slide">{}</div>"#, super::render::column(r, col)))
+                    .collect();
+                return format!(
+                    r#"<div class="vb-carousel vb-linked-carousel"{attrs}><div class="vb-track">{slides}</div></div>"#
+                );
             }
             let csel = format!("{sel} .vb-carousel");
             let attrs = carousel_attrs(m, r, &csel, 1);
@@ -580,7 +734,15 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             if let Some(c) = colour(m, "text_colour") {
                 r.rule("", &format!("{sel} .vb-slide"), &format!("color:{c};"));
             }
-            let overlay = colour(m, "overlay").map(|c| format!(r#"<span class="vb-overlay" style="background:{};opacity:{}"></span>"#, esc(&c), n(m, "overlay_opacity").unwrap_or(40) as f64 / 100.0)).unwrap_or_default();
+            let overlay = colour(m, "overlay")
+                .map(|c| {
+                    format!(
+                        r#"<span class="vb-overlay" style="background:{};opacity:{}"></span>"#,
+                        esc(&c),
+                        n(m, "overlay_opacity").unwrap_or(40) as f64 / 100.0
+                    )
+                })
+                .unwrap_or_default();
             let kb = b(m, "kenburns");
             let slides: String = m["items"]
                 .as_array()
@@ -609,7 +771,8 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         }
         "playlist" => {
             r.uses_runtime = true;
-            let items: Vec<&Value> = m["items"].as_array().into_iter().flatten().filter(|i| i["url"].is_string()).collect();
+            let items: Vec<&Value> =
+                m["items"].as_array().into_iter().flatten().filter(|i| i["url"].is_string()).collect();
             let Some(first) = items.first() else { return empty("Playlist") };
             let src = |u: &str| embed_src(u, false, false, false, true, 0).unwrap_or_else(|| href(u));
             let list: String = items
@@ -628,27 +791,40 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 .collect();
             let first_src = src(s(first, "url"));
             let player = if embed_src(s(first, "url"), false, false, false, true, 0).is_some() {
-                format!(r#"<iframe src="{first_src}" title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>"#)
+                format!(
+                    r#"<iframe src="{first_src}" title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>"#
+                )
             } else {
                 format!(r#"<video src="{first_src}" controls playsinline></video>"#)
             };
             format!(
                 r#"<div class="vb-playlist vb-pl-{lay}"><div class="vb-video vb-pl-player" style="aspect-ratio:16/9">{player}</div><div class="vb-pl-list">{title}{list}</div></div>"#,
                 lay = if s(m, "layout") == "below" { "below" } else { "side" },
-                title = match s(m, "title") { "" => String::new(), t => format!(r#"<p class="vb-pl-title">{}</p>"#, text(t)) },
+                title = match s(m, "title") {
+                    "" => String::new(),
+                    t => format!(r#"<p class="vb-pl-title">{}</p>"#, text(t)),
+                },
             )
         }
         "lottie" => {
             let Some(u) = m["url"].as_str() else { return empty("Lottie") };
             r.uses_runtime = true;
-            r.resp(m, "width", &format!("{sel} .vb-lottie"), |v| v.as_i64().map(|w| format!("width:{w}%;")).unwrap_or_default());
+            r.resp(m, "width", &format!("{sel} .vb-lottie"), |v| {
+                v.as_i64().map(|w| format!("width:{w}%;")).unwrap_or_default()
+            });
             format!(
                 r#"<div class="vb-lottie-wrap vb-al-{al}"><div class="vb-lottie" data-vb-lottie="{}" data-trigger="{}" data-loop="{}" data-speed="{}"></div></div>"#,
                 href(u),
-                match s(m, "trigger") { "" => "view", t => t },
+                match s(m, "trigger") {
+                    "" => "view",
+                    t => t,
+                },
                 b(m, "loop"),
                 n(m, "speed").unwrap_or(10) as f64 / 10.0,
-                al = match s(m, "align") { "" => "center", a => a },
+                al = match s(m, "align") {
+                    "" => "center",
+                    a => a,
+                },
             )
         }
         "map" => {
@@ -683,7 +859,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             format!(
                 r#"<iframe class="vb-embed" src="{}" title="{}" loading="lazy" style="height:420px" allow="clipboard-write; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>"#,
                 esc(u),
-                esc(match s(m, "title") { "" => "Embedded content", t => t })
+                esc(match s(m, "title") {
+                    "" => "Embedded content",
+                    t => t,
+                })
             )
         }
         "hotspot" => {
@@ -721,8 +900,18 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         }
         "testimonial" => {
             let st = n(m, "stars").unwrap_or(0);
-            let stars_html = if st > 0 { format!(r#"<div class="vb-stars" aria-label="{st} out of 5">{}</div>"#, icon_svg("star").unwrap_or_default().repeat(st as usize)) } else { String::new() };
-            let avatar = m["avatar"].as_str().map(|a| format!(r#"<img src="{}" alt="" loading="lazy">"#, href(a))).unwrap_or_default();
+            let stars_html = if st > 0 {
+                format!(
+                    r#"<div class="vb-stars" aria-label="{st} out of 5">{}</div>"#,
+                    icon_svg("star").unwrap_or_default().repeat(st as usize)
+                )
+            } else {
+                String::new()
+            };
+            let avatar = m["avatar"]
+                .as_str()
+                .map(|a| format!(r#"<img src="{}" alt="" loading="lazy">"#, href(a)))
+                .unwrap_or_default();
             let role = match s(m, "role") {
                 "" => String::new(),
                 x => format!("<small>{}</small>", text(x)),
@@ -740,7 +929,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             if let Some(c) = colour(m, "card_bg") {
                 r.rule("", &format!("{sel} .vb-tcard"), &format!("background:{c};"));
             }
-            let skin = match s(m, "skin") { "" => "card", x => x };
+            let skin = match s(m, "skin") {
+                "" => "card",
+                x => x,
+            };
             let slides: String = m["items"]
                 .as_array()
                 .into_iter()
@@ -784,14 +976,25 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 .collect();
             let schema = if b(m, "schema") && !r.ctx.editing {
                 let qa: Vec<Value> = items.iter().map(|it| serde_json::json!({"@type": "Question", "name": s(it, "q"), "acceptedAnswer": {"@type": "Answer", "text": s(it, "a")}})).collect();
-                format!(r#"<script type="application/ld+json">{}</script>"#, serde_json::json!({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": qa}).to_string().replace("</", "<\\/"))
+                format!(
+                    r#"<script type="application/ld+json">{}</script>"#,
+                    serde_json::json!({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": qa})
+                        .to_string()
+                        .replace("</", "<\\/")
+                )
             } else {
                 String::new()
             };
             format!(
                 r#"<div class="vb-acc vb-acc-{skin} vb-acc-ic-{ic}">{html}</div>{schema}"#,
-                skin = match s(m, "skin") { "" => "lines", x => x },
-                ic = match s(m, "icon") { "" => "plus", x => x },
+                skin = match s(m, "skin") {
+                    "" => "lines",
+                    x => x,
+                },
+                ic = match s(m, "icon") {
+                    "" => "plus",
+                    x => x,
+                },
             )
         }
         "tabs" => {
@@ -830,8 +1033,14 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             format!(
                 r#"<div class="vb-tabs vb-tabs-{lay} vb-tabs-{skin} vb-tabs-al-{al}" data-vb-tabs><div class="vb-tab-list" role="tablist">{buttons}</div><div class="vb-tab-panels">{panels}</div></div>"#,
                 lay = if s(m, "layout") == "left" { "left" } else { "top" },
-                skin = match s(m, "skin") { "" => "underline", x => x },
-                al = match s(m, "align") { "" => "left", x => x },
+                skin = match s(m, "skin") {
+                    "" => "underline",
+                    x => x,
+                },
+                al = match s(m, "align") {
+                    "" => "left",
+                    x => x,
+                },
             )
         }
         "stat" => {
@@ -839,12 +1048,22 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             if let Some(c) = colour(m, "colour") {
                 r.rule("", &nsel, &format!("color:{c};"));
             }
-            r.resp(m, "size", &nsel, |v| v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:min({n}px,calc({n}px * .55 + 2.2vw));")).unwrap_or_default());
+            r.resp(m, "size", &nsel, |v| {
+                v.as_i64()
+                    .filter(|n| *n > 0)
+                    .map(|n| format!("font-size:min({n}px,calc({n}px * .55 + 2.2vw));"))
+                    .unwrap_or_default()
+            });
             align_rules(r, m, &format!("{sel} .vb-stat"));
             let number = s(m, "number");
             let count = if b(m, "animate") && number.trim().parse::<f64>().is_ok() {
                 r.uses_runtime = true;
-                format!(r#" data-vb-count="{}" data-duration="{}" data-sep="{}""#, esc(number.trim()), n(m, "duration").unwrap_or(1600), b(m, "separator"))
+                format!(
+                    r#" data-vb-count="{}" data-duration="{}" data-sep="{}""#,
+                    esc(number.trim()),
+                    n(m, "duration").unwrap_or(1600),
+                    b(m, "separator")
+                )
             } else {
                 String::new()
             };
@@ -902,14 +1121,20 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             format!(
                 r#"<div class="vb-rating" role="img" aria-label="{val} out of {max}">{}{label}</div>{schema}"#,
                 stars(val, max, if s(m, "icon") == "heart" { "heart" } else { "star" }),
-                label = match s(m, "label") { "" => String::new(), l => format!(r#"<span class="vb-rating-l">{}</span>"#, text(l)) },
+                label = match s(m, "label") {
+                    "" => String::new(),
+                    l => format!(r#"<span class="vb-rating-l">{}</span>"#, text(l)),
+                },
             )
         }
         "alert" => {
             if b(m, "dismiss") {
                 r.uses_runtime = true;
             }
-            let kind = match s(m, "kind") { "" => "info", k => k };
+            let kind = match s(m, "kind") {
+                "" => "info",
+                k => k,
+            };
             let icon = match kind {
                 "success" => "check",
                 "warning" | "danger" => "warning",
@@ -919,9 +1144,19 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 r#"<div class="vb-alert vb-alert-{kind}" role="{role}"><i class="vb-alert-ic">{ic}</i><div>{t}{p}</div>{x}</div>"#,
                 role = if kind == "danger" { "alert" } else { "status" },
                 ic = icon_svg(icon).unwrap_or_default(),
-                t = match s(m, "title") { "" => String::new(), t => format!("<b>{}</b>", text(t)) },
+                t = match s(m, "title") {
+                    "" => String::new(),
+                    t => format!("<b>{}</b>", text(t)),
+                },
                 p = paragraphs(s(m, "text")),
-                x = if b(m, "dismiss") { format!(r#"<button type="button" class="vb-alert-x" aria-label="Dismiss">{}</button>"#, icon_svg("x").unwrap_or_default()) } else { String::new() },
+                x = if b(m, "dismiss") {
+                    format!(
+                        r#"<button type="button" class="vb-alert-x" aria-label="Dismiss">{}</button>"#,
+                        icon_svg("x").unwrap_or_default()
+                    )
+                } else {
+                    String::new()
+                },
             )
         }
         "pricing" => {
@@ -932,26 +1167,52 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|i| format!(r#"<li><i class="vb-li-ic">{}</i><span>{}</span></li>"#, icon_svg("check").unwrap_or_default(), text(s(i, "text"))))
+                .map(|i| {
+                    format!(
+                        r#"<li><i class="vb-li-ic">{}</i><span>{}</span></li>"#,
+                        icon_svg("check").unwrap_or_default(),
+                        text(s(i, "text"))
+                    )
+                })
                 .collect();
             let button = match s(m, "button") {
                 "" => String::new(),
                 t => format!(
                     "{}{}</a>",
-                    link_open(m["href"].as_str().unwrap_or("#"), false, &format!("vb-btn vb-btn-m {}", if b(m, "featured") { "vb-btn-filled" } else { "vb-btn-outline" }), ""),
+                    link_open(
+                        m["href"].as_str().unwrap_or("#"),
+                        false,
+                        &format!(
+                            "vb-btn vb-btn-m {}",
+                            if b(m, "featured") { "vb-btn-filled" } else { "vb-btn-outline" }
+                        ),
+                        ""
+                    ),
                     text(t)
                 ),
             };
             format!(
                 r#"<div class="vb-price{feat}">{badge}<h3>{title}</h3><div class="vb-price-amt">{old}<b>{price}</b><span>{period}</span></div>{note}<ul class="vb-list vb-list-check">{items}</ul>{button}{foot}</div>"#,
                 feat = if b(m, "featured") { " vb-price-feat" } else { "" },
-                badge = match s(m, "badge") { "" => String::new(), t => format!(r#"<span class="vb-badge">{}</span>"#, text(t)) },
+                badge = match s(m, "badge") {
+                    "" => String::new(),
+                    t => format!(r#"<span class="vb-badge">{}</span>"#, text(t)),
+                },
                 title = text(s(m, "title")),
-                old = match s(m, "old_price") { "" => String::new(), t => format!("<s>{}</s> ", esc(t)) },
+                old = match s(m, "old_price") {
+                    "" => String::new(),
+                    t => format!("<s>{}</s> ", esc(t)),
+                },
                 price = esc(s(m, "price")),
                 period = esc(s(m, "period")),
-                note = match s(m, "note") { "" => String::new(), t => format!(r#"<p class="vb-price-note">{}</p>"#, text(t)) },
-                foot = match s(m, "footer") { "" => String::new(), t => format!(r#"<p class="vb-price-foot">{}</p>"#, text(t)) },
+                note = match s(m, "note") {
+                    "" => String::new(),
+                    t => format!(r#"<p class="vb-price-note">{}</p>"#, text(t)),
+                },
+                foot = match s(m, "footer") {
+                    "" => String::new(),
+                    t => format!(r#"<p class="vb-price-foot">{}</p>"#, text(t)),
+                },
             )
         }
         "price-list" => {
@@ -975,7 +1236,13 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                     )
                 })
                 .collect();
-            format!(r#"<ul class="vb-pricelist vb-lead-{}">{items}</ul>"#, match s(m, "leader") { "" => "dotted", x => x })
+            format!(
+                r#"<ul class="vb-pricelist vb-lead-{}">{items}</ul>"#,
+                match s(m, "leader") {
+                    "" => "dotted",
+                    x => x,
+                }
+            )
         }
         "flipbox" => {
             let fsel = format!("{sel} .vb-flip");
@@ -989,18 +1256,44 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             }
             r.rule("", &fsel, &d);
             let bg = |k: &str| colour(m, k).map(|c| format!("background-color:{c};")).unwrap_or_default();
-            let front_img = m["front_image"].as_str().map(|u| format!("background-image:url('{}');background-size:cover;background-position:center;", css_url(&href(u)))).unwrap_or_default();
+            let front_img = m["front_image"]
+                .as_str()
+                .map(|u| {
+                    format!(
+                        "background-image:url('{}');background-size:cover;background-position:center;",
+                        css_url(&href(u))
+                    )
+                })
+                .unwrap_or_default();
             let btn = match s(m, "back_button") {
                 "" => String::new(),
-                t => format!("{}{}</a>", link_open(m["back_href"].as_str().unwrap_or("#"), false, "vb-btn vb-btn-outline vb-btn-m", r#" style="--vb-bc:currentColor;--vb-bt:currentColor""#), text(t)),
+                t => format!(
+                    "{}{}</a>",
+                    link_open(
+                        m["back_href"].as_str().unwrap_or("#"),
+                        false,
+                        "vb-btn vb-btn-outline vb-btn-m",
+                        r#" style="--vb-bc:currentColor;--vb-bt:currentColor""#
+                    ),
+                    text(t)
+                ),
             };
             format!(
                 r#"<div class="vb-flip vb-flip-{fx} vb-flip-{dir}" tabindex="0"><div class="vb-flip-in"><div class="vb-flip-front" style="{fbg}"><span class="vb-flip-ic">{ic}</span><h3>{ft}</h3>{fp}</div><div class="vb-flip-back" style="{bbg}"><h3>{bt}</h3>{bp}{btn}</div></div></div>"#,
-                fx = match s(m, "effect") { "" => "flip", x => x },
-                dir = match s(m, "direction") { "" => "left", x => x },
+                fx = match s(m, "effect") {
+                    "" => "flip",
+                    x => x,
+                },
+                dir = match s(m, "direction") {
+                    "" => "left",
+                    x => x,
+                },
                 fbg = esc(&format!("{}{front_img}", bg("front_bg"))),
                 bbg = esc(&bg("back_bg")),
-                ic = match s(m, "front_icon") { "" => String::new(), i => icon_or_text(i) },
+                ic = match s(m, "front_icon") {
+                    "" => String::new(),
+                    i => icon_or_text(i),
+                },
                 ft = text(s(m, "front_title")),
                 fp = paragraphs(s(m, "front_text")),
                 bt = text(s(m, "back_title")),
@@ -1021,28 +1314,68 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 d.push_str(&format!("--vb-cta-bg:{c};"));
             }
             r.rule("", &csel, &d);
-            let img = m["image"].as_str().map(|u| format!(r#"<div class="vb-cta-img" style="background-image:url('{}')"></div>"#, esc(&css_url(&href(u))))).unwrap_or_default();
-            let overlay = colour(m, "overlay").map(|c| format!(r#"<span class="vb-overlay" style="background:{};opacity:{}"></span>"#, esc(&c), n(m, "overlay_opacity").unwrap_or(50) as f64 / 100.0)).unwrap_or_default();
+            let img = m["image"]
+                .as_str()
+                .map(|u| {
+                    format!(
+                        r#"<div class="vb-cta-img" style="background-image:url('{}')"></div>"#,
+                        esc(&css_url(&href(u)))
+                    )
+                })
+                .unwrap_or_default();
+            let overlay = colour(m, "overlay")
+                .map(|c| {
+                    format!(
+                        r#"<span class="vb-overlay" style="background:{};opacity:{}"></span>"#,
+                        esc(&c),
+                        n(m, "overlay_opacity").unwrap_or(50) as f64 / 100.0
+                    )
+                })
+                .unwrap_or_default();
             let btn = match s(m, "button") {
                 "" => String::new(),
-                t => format!("{}{}</a>", link_open(m["href"].as_str().unwrap_or("#"), false, "vb-btn vb-btn-filled vb-btn-l", ""), text(t)),
+                t => format!(
+                    "{}{}</a>",
+                    link_open(m["href"].as_str().unwrap_or("#"), false, "vb-btn vb-btn-filled vb-btn-l", ""),
+                    text(t)
+                ),
             };
             format!(
                 r#"<div class="vb-cta vb-cta-{lay} vb-cta-h-{hv} vb-al-{al}">{ribbon}<div class="vb-cta-media">{img}{ov}</div><div class="vb-cta-body"><h3 class="vb-h">{t}</h3>{p}{btn}</div></div>"#,
-                lay = match s(m, "layout") { "" => "cover", x => x },
-                hv = match s(m, "hover") { "" => "zoom", x => x },
-                al = match s(m, "align") { "" => "center", x => x },
-                ribbon = match s(m, "ribbon") { "" => String::new(), t => format!(r#"<span class="vb-ribbon">{}</span>"#, text(t)) },
+                lay = match s(m, "layout") {
+                    "" => "cover",
+                    x => x,
+                },
+                hv = match s(m, "hover") {
+                    "" => "zoom",
+                    x => x,
+                },
+                al = match s(m, "align") {
+                    "" => "center",
+                    x => x,
+                },
+                ribbon = match s(m, "ribbon") {
+                    "" => String::new(),
+                    t => format!(r#"<span class="vb-ribbon">{}</span>"#, text(t)),
+                },
                 ov = if s(m, "layout").is_empty() || s(m, "layout") == "cover" { overlay } else { String::new() },
                 t = text(s(m, "title")),
                 p = paragraphs(s(m, "text")),
             )
         }
         "animated-heading" => {
-            let tag = match s(m, "tag") { "" => "h2", t => t };
+            let tag = match s(m, "tag") {
+                "" => "h2",
+                t => t,
+            };
             let hs = format!("{sel} .vb-ah");
             align_rules(r, m, &hs);
-            r.resp(m, "size", &hs, |v| v.as_i64().filter(|n| *n > 0).map(|n| format!("font-size:min({n}px,calc({n}px * .55 + 2.2vw));")).unwrap_or_default());
+            r.resp(m, "size", &hs, |v| {
+                v.as_i64()
+                    .filter(|n| *n > 0)
+                    .map(|n| format!("font-size:min({n}px,calc({n}px * .55 + 2.2vw));"))
+                    .unwrap_or_default()
+            });
             if let Some(c) = colour(m, "colour") {
                 r.rule("", &hs, &format!("color:{c};"));
             }
@@ -1053,15 +1386,26 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 r.rule("", &hs, &format!("--vb-shape:{c};"));
             }
             let words: Vec<&str> = s(m, "words").lines().map(str::trim).filter(|w| !w.is_empty()).collect();
-            let style = match s(m, "style") { "" => "rotate", x => x };
+            let style = match s(m, "style") {
+                "" => "rotate",
+                x => x,
+            };
             let inner = if style == "highlight" {
                 let path = match s(m, "shape") {
-                    "circle" => r#"<path d="M325,18C228.7-0.6,31.2-1.6,23.1,25.8c-14.1,47.8,180.2,60.7,280.9,47.2c61-8.2,180-46.3,93-63.7c-83.6-16.7-222.5,5-273.3,14.2"/>"#,
-                    "curly" => r#"<path d="M3,146.1c17.1-8.8,33.5-17.8,51.4-17.8c15.6,0,17.1,18.1,30.2,18.1c22.9,0,36-18.6,53.9-18.6 c17.1,0,21.3,18.5,37.5,18.5c21.3,0,31.8-18.6,49-18.6c22.1,0,18.8,18.8,36.8,18.8c18.8,0,37.5-18.6,49-18.6c20.4,0,17.1,19,36.8,19 c22.9,0,36.8-20.6,54.7-18.6c17.7,1.4,7.1,19.5,33.5,18.8c17.1,0,47.2-6.5,61.1-15.6"/>"#,
-                    "double" => r#"<path d="M8.4,143.1c14.2-8,97.6-8.8,200.6-9.2c122.3-0.4,287.5,7.2,287.5,7.2"/><path d="M8,19.4c72.3-5.3,162-7.8,216-7.8c54,0,136.2,0,267,7.8"/>"#,
+                    "circle" => {
+                        r#"<path d="M325,18C228.7-0.6,31.2-1.6,23.1,25.8c-14.1,47.8,180.2,60.7,280.9,47.2c61-8.2,180-46.3,93-63.7c-83.6-16.7-222.5,5-273.3,14.2"/>"#
+                    }
+                    "curly" => {
+                        r#"<path d="M3,146.1c17.1-8.8,33.5-17.8,51.4-17.8c15.6,0,17.1,18.1,30.2,18.1c22.9,0,36-18.6,53.9-18.6 c17.1,0,21.3,18.5,37.5,18.5c21.3,0,31.8-18.6,49-18.6c22.1,0,18.8,18.8,36.8,18.8c18.8,0,37.5-18.6,49-18.6c20.4,0,17.1,19,36.8,19 c22.9,0,36.8-20.6,54.7-18.6c17.7,1.4,7.1,19.5,33.5,18.8c17.1,0,47.2-6.5,61.1-15.6"/>"#
+                    }
+                    "double" => {
+                        r#"<path d="M8.4,143.1c14.2-8,97.6-8.8,200.6-9.2c122.3-0.4,287.5,7.2,287.5,7.2"/><path d="M8,19.4c72.3-5.3,162-7.8,216-7.8c54,0,136.2,0,267,7.8"/>"#
+                    }
                     "strike" => r#"<path d="M3,75h493.5"/>"#,
                     "marker" => r#"<path d="M3,120 C150,110 350,130 497,118" stroke-width="40" opacity=".35"/>"#,
-                    "x" => r#"<path d="M497.4,23.9C301.6,40,155.9,80.6,4,144.4"/><path d="M14.1,27.6c204.5,20.3,393.8,74,467.3,111.7"/>"#,
+                    "x" => {
+                        r#"<path d="M497.4,23.9C301.6,40,155.9,80.6,4,144.4"/><path d="M14.1,27.6c204.5,20.3,393.8,74,467.3,111.7"/>"#
+                    }
                     _ => r#"<path d="M7.7,145.6C109,125,299.9,116.2,401,121.3c42.1,2.2,87.6,11.8,87.3,25.7"/>"#,
                 };
                 format!(
@@ -1070,13 +1414,28 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 )
             } else {
                 r.uses_runtime = true;
-                let ws: String = words.iter().enumerate().map(|(i, w)| format!(r#"<span class="vb-aw{}">{}</span>"#, if i == 0 { " on" } else { "" }, text(w))).collect();
-                format!(r#"<span class="vb-aw-rot" data-vb-rotate="{style}" data-speed="{}">{ws}</span>"#, n(m, "speed").unwrap_or(3) * 1000)
+                let ws: String = words
+                    .iter()
+                    .enumerate()
+                    .map(|(i, w)| {
+                        format!(r#"<span class="vb-aw{}">{}</span>"#, if i == 0 { " on" } else { "" }, text(w))
+                    })
+                    .collect();
+                format!(
+                    r#"<span class="vb-aw-rot" data-vb-rotate="{style}" data-speed="{}">{ws}</span>"#,
+                    n(m, "speed").unwrap_or(3) * 1000
+                )
             };
             let body = format!(
                 r#"{}{inner}{}"#,
-                match s(m, "before") { "" => String::new(), t => format!("{} ", text(t)) },
-                match s(m, "after") { "" => String::new(), t => format!(" {}", text(t)) },
+                match s(m, "before") {
+                    "" => String::new(),
+                    t => format!("{} ", text(t)),
+                },
+                match s(m, "after") {
+                    "" => String::new(),
+                    t => format!(" {}", text(t)),
+                },
             );
             let body = match m["link"].as_str() {
                 Some(l) => format!("{}{body}</a>", link_open(l, false, "vb-hlink", "")),
@@ -1094,13 +1453,31 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 d.push_str(&format!("--vb-cd-fg:{c};"));
             }
             r.rule("", sel, &d);
-            let parts: Vec<(&str, &str)> = if s(m, "show_days") == "off" { vec![("h", "Hours"), ("m", "Minutes"), ("s", "Seconds")] } else { vec![("d", "Days"), ("h", "Hours"), ("m", "Minutes"), ("s", "Seconds")] };
+            let parts: Vec<(&str, &str)> = if s(m, "show_days") == "off" {
+                vec![("h", "Hours"), ("m", "Minutes"), ("s", "Seconds")]
+            } else {
+                vec![("d", "Days"), ("h", "Hours"), ("m", "Minutes"), ("s", "Seconds")]
+            };
             let labels = m["labels"].as_bool().unwrap_or(true);
-            let boxes: String = parts.iter().map(|(k, l)| format!(r#"<span class="vb-cd-u"><b data-u="{k}">00</b>{}</span>"#, if labels { format!("<small>{l}</small>") } else { String::new() })).collect();
+            let boxes: String = parts
+                .iter()
+                .map(|(k, l)| {
+                    format!(
+                        r#"<span class="vb-cd-u"><b data-u="{k}">00</b>{}</span>"#,
+                        if labels { format!("<small>{l}</small>") } else { String::new() }
+                    )
+                })
+                .collect();
             format!(
                 r#"<div class="vb-countdown vb-cd-{style} vb-al-{al}" data-vb-countdown data-until="{until}" data-evergreen="{ever}" data-id="{id}" data-expired-href="{eh}"><div class="vb-cd-units">{boxes}</div><p class="vb-cd-done" hidden>{done}</p></div>"#,
-                style = match s(m, "style") { "" => "boxes", x => x },
-                al = match s(m, "align") { "" => "center", x => x },
+                style = match s(m, "style") {
+                    "" => "boxes",
+                    x => x,
+                },
+                al = match s(m, "align") {
+                    "" => "center",
+                    x => x,
+                },
                 until = esc(s(m, "until")),
                 ever = if s(m, "mode") == "evergreen" { n(m, "hours").unwrap_or(24) } else { 0 },
                 id = esc(id),
@@ -1119,22 +1496,53 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 "h1h6" => "h1,h2,h3,h4,h5,h6",
                 _ => "h2,h3",
             };
-            let title = match s(m, "title") { "" => "Contents", t => t };
+            let title = match s(m, "title") {
+                "" => "Contents",
+                t => t,
+            };
             let head = if b(m, "collapsible") {
-                format!(r#"<details class="vb-toc-d"{}><summary class="vb-toc-title">{}</summary><nav class="vb-toc-nav"></nav></details>"#, if b(m, "collapsed") { "" } else { " open" }, text(title))
+                format!(
+                    r#"<details class="vb-toc-d"{}><summary class="vb-toc-title">{}</summary><nav class="vb-toc-nav"></nav></details>"#,
+                    if b(m, "collapsed") { "" } else { " open" },
+                    text(title)
+                )
             } else {
                 format!(r#"<p class="vb-toc-title">{}</p><nav class="vb-toc-nav"></nav>"#, text(title))
             };
-            format!(r#"<div class="vb-toc{box_}{num}" data-vb-toc="{levels}">{head}</div>"#, box_ = if b(m, "box") { " vb-toc-box" } else { "" }, num = if b(m, "numbered") { " vb-toc-num" } else { "" })
+            format!(
+                r#"<div class="vb-toc{box_}{num}" data-vb-toc="{levels}">{head}</div>"#,
+                box_ = if b(m, "box") { " vb-toc-box" } else { "" },
+                num = if b(m, "numbered") { " vb-toc-num" } else { "" }
+            )
         }
         "share" => {
             r.uses_runtime = true;
-            let colours = match s(m, "colours") { "" => "brand", x => x };
+            let colours = match s(m, "colours") {
+                "" => "brand",
+                x => x,
+            };
             if let Some(c) = colour(m, "colour") {
                 r.rule("", sel, &format!("--vb-sh:{c};"));
             }
-            r.resp(m, "align", &format!("{sel} .vb-share"), |v| v.as_str().map(|a| format!("justify-content:{};", match a { "center" => "center", "right" => "flex-end", "justify" => "stretch", _ => "flex-start" })).unwrap_or_default());
-            let view = match s(m, "view") { "" => "both", x => x };
+            r.resp(m, "align", &format!("{sel} .vb-share"), |v| {
+                v.as_str()
+                    .map(|a| {
+                        format!(
+                            "justify-content:{};",
+                            match a {
+                                "center" => "center",
+                                "right" => "flex-end",
+                                "justify" => "stretch",
+                                _ => "flex-start",
+                            }
+                        )
+                    })
+                    .unwrap_or_default()
+            });
+            let view = match s(m, "view") {
+                "" => "both",
+                x => x,
+            };
             let items: String = m["items"]
                 .as_array()
                 .into_iter()
@@ -1152,13 +1560,32 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                     )
                 })
                 .collect();
-            format!(r#"<div class="vb-share vb-share-{} vb-sh-{colours} vb-sh-{view}">{items}</div>"#, match s(m, "shape") { "" => "rounded", x => x })
+            format!(
+                r#"<div class="vb-share vb-share-{} vb-sh-{colours} vb-sh-{view}">{items}</div>"#,
+                match s(m, "shape") {
+                    "" => "rounded",
+                    x => x,
+                }
+            )
         }
         "social" => {
             let ssel = format!("{sel} .vb-social");
             r.rule("", &ssel, &format!("--vb-ss:{}px;", n(m, "size").unwrap_or(24)));
             r.resp(m, "size", &ssel, |v| format!("--vb-ss:{};", px(v)));
-            r.resp(m, "align", &ssel, |v| v.as_str().map(|a| format!("justify-content:{};", match a { "center" => "center", "right" => "flex-end", _ => "flex-start" })).unwrap_or_default());
+            r.resp(m, "align", &ssel, |v| {
+                v.as_str()
+                    .map(|a| {
+                        format!(
+                            "justify-content:{};",
+                            match a {
+                                "center" => "center",
+                                "right" => "flex-end",
+                                _ => "flex-start",
+                            }
+                        )
+                    })
+                    .unwrap_or_default()
+            });
             if let Some(c) = colour(m, "colour") {
                 r.rule("", &ssel, &format!("color:{c};"));
             }
@@ -1186,16 +1613,26 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             }
             let tweet = if b(m, "tweet") {
                 let t = format!("“{}” — {}", s(m, "quote"), s(m, "author"));
-                format!(r#"<a class="vb-bq-tweet" href="https://x.com/intent/post?text={}" target="_blank" rel="noopener nofollow">{} Share</a>"#, percent(&t), social_svg("x"))
+                format!(
+                    r#"<a class="vb-bq-tweet" href="https://x.com/intent/post?text={}" target="_blank" rel="noopener nofollow">{} Share</a>"#,
+                    percent(&t),
+                    social_svg("x")
+                )
             } else {
                 String::new()
             };
             format!(
                 r#"<figure class="vb-bq vb-bq-{skin}{al}"><blockquote>{q}</blockquote>{a}{tweet}</figure>"#,
-                skin = match s(m, "skin") { "" => "border", x => x },
+                skin = match s(m, "skin") {
+                    "" => "border",
+                    x => x,
+                },
                 al = align_class(m),
                 q = text(s(m, "quote")),
-                a = match s(m, "author") { "" => String::new(), a => format!("<figcaption>— {}</figcaption>", text(a)) },
+                a = match s(m, "author") {
+                    "" => String::new(),
+                    a => format!("<figcaption>— {}</figcaption>", text(a)),
+                },
             )
         }
         "code" => {
@@ -1213,7 +1650,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             };
             format!(
                 r#"<div class="vb-code vb-code-{th}"><div class="vb-code-bar"><span>{lang}</span>{copy}</div><pre><code class="language-{lang}">{body}</code></pre></div>"#,
-                th = match s(m, "theme") { "" => "dark", x => x },
+                th = match s(m, "theme") {
+                    "" => "dark",
+                    x => x,
+                },
                 lang = esc(s(m, "language")),
                 copy = if b(m, "copy") { r#"<button type="button" class="vb-copy">Copy</button>"# } else { "" },
             )
@@ -1242,7 +1682,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 Some(l) => format!(r#"<a href="{}">{body}</a>"#, href(l)),
                 None => body,
             };
-            format!(r#"<svg class="vb-tpath" viewBox="0 0 500 {}" aria-label="{t}"><path id="{pid}" d="{path}" fill="none"/>{body}</svg>"#, if s(m, "path") == "circle" { 500 } else { 300 })
+            format!(
+                r#"<svg class="vb-tpath" viewBox="0 0 500 {}" aria-label="{t}"><path id="{pid}" d="{path}" fill="none"/>{body}</svg>"#,
+                if s(m, "path") == "circle" { 500 } else { 300 }
+            )
         }
         "progress-tracker" => {
             r.uses_runtime = true;
@@ -1255,10 +1698,19 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 format!(
                     r#"<div class="vb-ptrack vb-pt-circle vb-pt-{pos}" data-vb-progress><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke-width="3" class="vb-pt-bg"/><circle cx="18" cy="18" r="16" fill="none" stroke-width="3" class="vb-pt-fg" pathLength="100"/></svg>{}</div>"#,
                     if b(m, "percent") { "<b>0%</b>" } else { "" },
-                    pos = match s(m, "position") { "" => "top", x => x },
+                    pos = match s(m, "position") {
+                        "" => "top",
+                        x => x,
+                    },
                 )
             } else {
-                format!(r#"<div class="vb-ptrack vb-pt-bar vb-pt-{}" data-vb-progress><i></i></div>"#, match s(m, "position") { "" => "top", x => x })
+                format!(
+                    r#"<div class="vb-ptrack vb-pt-bar vb-pt-{}" data-vb-progress><i></i></div>"#,
+                    match s(m, "position") {
+                        "" => "top",
+                        x => x,
+                    }
+                )
             }
         }
         "off-canvas" => {
@@ -1271,26 +1723,45 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             let content = match m["template"].as_str().and_then(|t| r.ctx.templates.get(t)).cloned() {
                 Some(l) if r.depth < 2 => {
                     r.depth += 1;
-                    let html = super::render::sections_html(r, l["sections"].as_array().map(Vec::as_slice).unwrap_or(&[]));
+                    let html =
+                        super::render::sections_html(r, l["sections"].as_array().map(Vec::as_slice).unwrap_or(&[]));
                     r.depth -= 1;
                     html
                 }
-                _ => format!(r#"<div class="vb-text">{}</div>"#, dynamic::mark_tags(&crate::comments::sanitize_rich_html(s(m, "html")))),
+                _ => format!(
+                    r#"<div class="vb-text">{}</div>"#,
+                    dynamic::mark_tags(&crate::comments::sanitize_rich_html(s(m, "html")))
+                ),
             };
-            let icon = match s(m, "icon") { "" => icon_svg("menu").unwrap_or_default(), i => icon_or_text(i) };
+            let icon = match s(m, "icon") {
+                "" => icon_svg("menu").unwrap_or_default(),
+                i => icon_or_text(i),
+            };
             format!(
                 r#"<button type="button" class="vb-btn vb-btn-soft vb-btn-m vb-oc-open" aria-expanded="false" aria-controls="oc-{id}">{icon}<span>{label}</span></button><div class="vb-oc vb-oc-{side}{ov}" id="oc-{id}" hidden><div class="vb-oc-panel" role="dialog" aria-modal="true"><button type="button" class="vb-oc-x" aria-label="Close">{x}</button>{content}</div></div>"#,
                 id = esc(id),
                 label = text(s(m, "button")),
-                side = match s(m, "side") { "" => "right", x => x },
+                side = match s(m, "side") {
+                    "" => "right",
+                    x => x,
+                },
                 ov = if m["overlay"].as_bool().unwrap_or(true) { " vb-oc-dim" } else { "" },
                 x = icon_svg("x").unwrap_or_default(),
             )
         }
         "pay-button" => {
-            let provider = match s(m, "provider") { "" => "stripe", p => p };
+            let provider = match s(m, "provider") {
+                "" => "stripe",
+                p => p,
+            };
             let link = if provider == "portal" {
-                format!("#/portal/{}", match s(m, "plan") { "" => "signup", p => p })
+                format!(
+                    "#/portal/{}",
+                    match s(m, "plan") {
+                        "" => "signup",
+                        p => p,
+                    }
+                )
             } else {
                 m["href"].as_str().unwrap_or("#").to_string()
             };
@@ -1308,9 +1779,18 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 r#"<div class="vb-btns vb-al-{al}"><a class="vb-btn vb-btn-filled vb-btn-l vb-pay vb-pay-{provider}" href="{}"{}>{mark}<span>{}</span>{price}</a></div>"#,
                 href(&link),
                 if provider == "portal" { "" } else { r#" target="_blank" rel="noopener""# },
-                text(match s(m, "text") { "" => "Buy now", t => t }),
-                al = match s(m, "align") { "" => "left", x => x },
-                price = match s(m, "price") { "" => String::new(), p => format!("<b>{}</b>", esc(p)) },
+                text(match s(m, "text") {
+                    "" => "Buy now",
+                    t => t,
+                }),
+                al = match s(m, "align") {
+                    "" => "left",
+                    x => x,
+                },
+                price = match s(m, "price") {
+                    "" => String::new(),
+                    p => format!("<b>{}</b>", esc(p)),
+                },
             )
         }
         "form" => match m["form"].as_str() {
@@ -1318,7 +1798,9 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             None if w["vbuilder"]["source"]["widgetType"] == "form" => super::vbuilder::style::form(r, w, sel),
             // resolved to the form's own placeholder at request time
             // (vuuut-front's builder_site::expand), or nothing if none has it
-            None if !s(m, "form_name").trim().is_empty() => format!(r#"<div class="vb-form-byname" data-form-name="{}"></div>"#, esc(s(m, "form_name").trim())),
+            None if !s(m, "form_name").trim().is_empty() => {
+                format!(r#"<div class="vb-form-byname" data-form-name="{}"></div>"#, esc(s(m, "form_name").trim()))
+            }
             None => empty("Form"),
         },
         // The placeholder the Slider card leaves too, swapped for the slider at
@@ -1342,7 +1824,8 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         // Tools → Reviews / Calendars: placeholders, swapped by
         // `vuuut_front::{reviews, calendars}::expand_html` like the poll's.
         "reviews" => {
-            let num = |k: &str, d: i64| m[k].as_i64().or_else(|| m[k].as_str().and_then(|v| v.parse().ok())).unwrap_or(d);
+            let num =
+                |k: &str, d: i64| m[k].as_i64().or_else(|| m[k].as_str().and_then(|v| v.parse().ok())).unwrap_or(d);
             crate::reviews::placeholder(&crate::reviews::Embed {
                 of: m["of"].as_str().unwrap_or("site").to_string(),
                 layout: m["layout"].as_str().unwrap_or("grid").to_string(),
@@ -1352,7 +1835,10 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                 form: m["form"].as_bool().unwrap_or(false),
             })
         }
-        "calendar" => match m["calendar"].as_str().and_then(|c| crate::calendars::placeholder(c, m["view"].as_str().unwrap_or("default"))) {
+        "calendar" => match m["calendar"]
+            .as_str()
+            .and_then(|c| crate::calendars::placeholder(c, m["view"].as_str().unwrap_or("default")))
+        {
             Some(html) => html,
             None => empty("Calendar"),
         },
@@ -1363,24 +1849,65 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             format!(
                 r#"<form class="vb-signup vb-su-{lay} vb-al-{al}" data-members-form="subscribe">{name}<div class="vb-su-row"><input type="email" required data-members-email placeholder="{ph}" aria-label="Email address"><button class="vb-btn vb-btn-filled vb-btn-m" type="submit"><span class="vb-su-label">{btn}</span></button></div><p class="vb-su-ok">{ok}</p><p class="vb-su-err">Something went wrong. Please try again.</p>{note}</form>"#,
                 lay = if s(m, "layout") == "stacked" { "stacked" } else { "inline" },
-                al = match s(m, "align") { "" => "left", x => x },
-                name = if b(m, "name") { r#"<input type="text" data-members-name placeholder="Your name" aria-label="Name">"# } else { "" },
-                ph = esc(match s(m, "placeholder") { "" => "Your email address", p => p }),
-                btn = text(match s(m, "button") { "" => "Subscribe", t => t }),
-                ok = text(match s(m, "success") { "" => "Check your inbox to confirm.", t => t }),
-                note = match s(m, "note") { "" => String::new(), t => format!(r#"<small class="vb-su-note">{}</small>"#, text(t)) },
+                al = match s(m, "align") {
+                    "" => "left",
+                    x => x,
+                },
+                name = if b(m, "name") {
+                    r#"<input type="text" data-members-name placeholder="Your name" aria-label="Name">"#
+                } else {
+                    ""
+                },
+                ph = esc(match s(m, "placeholder") {
+                    "" => "Your email address",
+                    p => p,
+                }),
+                btn = text(match s(m, "button") {
+                    "" => "Subscribe",
+                    t => t,
+                }),
+                ok = text(match s(m, "success") {
+                    "" => "Check your inbox to confirm.",
+                    t => t,
+                }),
+                note = match s(m, "note") {
+                    "" => String::new(),
+                    t => format!(r#"<small class="vb-su-note">{}</small>"#, text(t)),
+                },
             )
         }
         "search" => {
-            let style = match s(m, "style") { "" => "field", x => x };
-            let ph = esc(match s(m, "placeholder") { "" => "Search…", p => p });
+            let style = match s(m, "style") {
+                "" => "field",
+                x => x,
+            };
+            let ph = esc(match s(m, "placeholder") {
+                "" => "Search…",
+                p => p,
+            });
             let ic = icon_svg("search").unwrap_or_default();
             let inner = match style {
-                "icon" => format!(r#"<button type="button" class="vb-search-icon" data-ghost-search aria-label="Search">{ic}</button>"#),
-                "button" => format!(r#"<button type="button" class="vb-btn vb-btn-outline vb-btn-m" data-ghost-search>{ic}<span>{}</span></button>"#, text(match s(m, "label") { "" => "Search", l => l })),
-                _ => format!(r#"<button type="button" class="vb-search-field" data-ghost-search>{ic}<span>{ph}</span></button>"#),
+                "icon" => format!(
+                    r#"<button type="button" class="vb-search-icon" data-ghost-search aria-label="Search">{ic}</button>"#
+                ),
+                "button" => format!(
+                    r#"<button type="button" class="vb-btn vb-btn-outline vb-btn-m" data-ghost-search>{ic}<span>{}</span></button>"#,
+                    text(match s(m, "label") {
+                        "" => "Search",
+                        l => l,
+                    })
+                ),
+                _ => format!(
+                    r#"<button type="button" class="vb-search-field" data-ghost-search>{ic}<span>{ph}</span></button>"#
+                ),
             };
-            format!(r#"<div class="vb-search vb-al-{}">{inner}</div>"#, match s(m, "align") { "" => "left", x => x })
+            format!(
+                r#"<div class="vb-search vb-al-{}">{inner}</div>"#,
+                match s(m, "align") {
+                    "" => "left",
+                    x => x,
+                }
+            )
         }
         "nav-menu" => {
             let msel = format!("{sel} .vb-menu");
@@ -1396,18 +1923,38 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             }
             r.rule("", &msel, &d);
             r.resp(m, "gap", &format!("{msel} ul"), |v| format!("gap:{};", px(v)));
-            r.resp(m, "align", &format!("{msel} ul"), |v| v.as_str().map(|a| format!("justify-content:{};", match a { "center" => "center", "right" => "flex-end", "justify" => "space-between", _ => "flex-start" })).unwrap_or_default());
+            r.resp(m, "align", &format!("{msel} ul"), |v| {
+                v.as_str()
+                    .map(|a| {
+                        format!(
+                            "justify-content:{};",
+                            match a {
+                                "center" => "center",
+                                "right" => "flex-end",
+                                "justify" => "space-between",
+                                _ => "flex-start",
+                            }
+                        )
+                    })
+                    .unwrap_or_default()
+            });
             r.uses_runtime = true;
             dynamic::dyn_marker(kind, id, m)
         }
         "site-logo" => {
             r.resp(m, "height", &format!("{sel} .vb-logo img"), |v| format!("height:{};", px(v)));
-            r.resp(m, "align", &format!("{sel} .vb-logo"), |v| v.as_str().map(|a| format!("text-align:{a};")).unwrap_or_default());
+            r.resp(m, "align", &format!("{sel} .vb-logo"), |v| {
+                v.as_str().map(|a| format!("text-align:{a};")).unwrap_or_default()
+            });
             dynamic::dyn_marker(kind, id, m)
         }
         "posts" => {
             let gsel = format!("{sel} .vb-posts");
-            r.rule("", &gsel, &format!("--vb-gc:{};--vb-gg:{}px;", n(m, "columns").unwrap_or(3), n(m, "gap").unwrap_or(24)));
+            r.rule(
+                "",
+                &gsel,
+                &format!("--vb-gc:{};--vb-gg:{}px;", n(m, "columns").unwrap_or(3), n(m, "gap").unwrap_or(24)),
+            );
             r.resp(m, "columns", &gsel, |v| v.as_i64().map(|c| format!("--vb-gc:{c};")).unwrap_or_default());
             match s(m, "ratio") {
                 "" | "auto" => r.rule("", &format!("{gsel} .vb-pc-img"), "aspect-ratio:16/10;"),
@@ -1421,7 +1968,11 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
         "products" | "directory-listings" => {
             let count = m["ids"].as_array().map_or(0, Vec::len);
             if count == 0 {
-                return if r.ctx.editing { empty(if kind == "products" { "Choose shop products" } else { "Choose directory listings" }) } else { String::new() };
+                return if r.ctx.editing {
+                    empty(if kind == "products" { "Choose shop products" } else { "Choose directory listings" })
+                } else {
+                    String::new()
+                };
             }
             let grid = format!("{sel} .vb-catalogue");
             let desktop = n(m, "columns").unwrap_or(3).min(count as i64);
@@ -1437,7 +1988,8 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             }
             dynamic::dyn_marker(kind, id, &settings)
         }
-        "theme-block" | "login" | "breadcrumbs" | "author-box" | "post-nav" | "post-info" | "post-content" | "sitemap" => dynamic::dyn_marker(kind, id, m),
+        "theme-block" | "login" | "breadcrumbs" | "author-box" | "post-nav" | "post-info" | "post-content"
+        | "sitemap" => dynamic::dyn_marker(kind, id, m),
         "template" => match m["ref"].as_str().and_then(|t| r.ctx.templates.get(t)).cloned() {
             Some(l) if r.depth < 2 => {
                 r.depth += 1;
@@ -1485,10 +2037,25 @@ fn button(r: &mut R, m: &Value, sel: &str, widget: &Value) -> String {
             })
             .unwrap_or_default()
     });
-    let kind = match s(m, "style") { "" => "filled", k => k };
-    let size = match s(m, "size") { "" => "m", k => k };
-    let icon = match s(m, "icon") { "" => String::new(), i => format!("<i>{}</i>", icon_or_text(i)) };
-    let label = format!("<span>{}</span>", text(match s(m, "text") { "" => "Click here", t => t }));
+    let kind = match s(m, "style") {
+        "" => "filled",
+        k => k,
+    };
+    let size = match s(m, "size") {
+        "" => "m",
+        k => k,
+    };
+    let icon = match s(m, "icon") {
+        "" => String::new(),
+        i => format!("<i>{}</i>", icon_or_text(i)),
+    };
+    let label = format!(
+        "<span>{}</span>",
+        text(match s(m, "text") {
+            "" => "Click here",
+            t => t,
+        })
+    );
     let content = if s(m, "icon_pos") == "after" { format!("{label}{icon}") } else { format!("{icon}{label}") };
     let rel = match (b(m, "new_tab"), b(m, "nofollow")) {
         (true, true) => r#" target="_blank" rel="noopener nofollow""#,
@@ -1499,17 +2066,24 @@ fn button(r: &mut R, m: &Value, sel: &str, widget: &Value) -> String {
     let link = m["href"].as_str().unwrap_or("#");
     let popup = m["video_popup"].as_bool().unwrap_or(widget["vbuilder"]["source"]["widgetType"] == "jkit_video_button");
     let dialog = if popup {
-        embed_src(link, true, false, false, true, 0).map(|url| {
-            r.uses_runtime = true;
-            format!(r#" data-vb-video-dialog="{url}" aria-haspopup="dialog""#)
-        }).unwrap_or_default()
+        embed_src(link, true, false, false, true, 0)
+            .map(|url| {
+                r.uses_runtime = true;
+                format!(r#" data-vb-video-dialog="{url}" aria-haspopup="dialog""#)
+            })
+            .unwrap_or_default()
     } else {
         String::new()
     };
-    let mut html = format!(r#"<a class="vb-btn vb-btn-{kind} vb-btn-{size}" href="{}"{rel}{dialog}>{content}</a>"#, href(link));
+    let mut html =
+        format!(r#"<a class="vb-btn vb-btn-{kind} vb-btn-{size}" href="{}"{rel}{dialog}>{content}</a>"#, href(link));
     if !s(m, "text2").is_empty() {
         let c2 = colour(m, "colour").map(|c| format!(r#" style="--vb-bc:{}""#, esc(&c))).unwrap_or_default();
-        html.push_str(&format!(r#"<a class="vb-btn vb-btn-outline vb-btn-{size}" href="{}"{rel}{c2}><span>{}</span></a>"#, href(m["href2"].as_str().unwrap_or("#")), text(s(m, "text2"))));
+        html.push_str(&format!(
+            r#"<a class="vb-btn vb-btn-outline vb-btn-{size}" href="{}"{rel}{c2}><span>{}</span></a>"#,
+            href(m["href2"].as_str().unwrap_or("#")),
+            text(s(m, "text2"))
+        ));
     }
     format!(r#"<div class="vb-btns{}">{html}</div>"#, if s(m, "align") == "full" { " vb-al-full" } else { "" })
 }

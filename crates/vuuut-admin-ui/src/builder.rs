@@ -71,7 +71,11 @@ pub(crate) fn role_may_build(s: &Settings, role: Role) -> bool {
 /// What the post editor shows for the builder: the link, and whether a
 /// layout is live on this post. `None` when the builder is off, does not
 /// allow this kind of post, or this person may not use it.
-pub(crate) async fn editor_link(state: &AppState, role: Role, post: &vuuut_core::models::Post) -> Option<(String, bool)> {
+pub(crate) async fn editor_link(
+    state: &AppState,
+    role: Role,
+    post: &vuuut_core::models::Post,
+) -> Option<(String, bool)> {
     let s = builder_settings(state);
     if !s.allows(&post.post_type) || !role_may_build(&s, role) {
         return None;
@@ -88,7 +92,11 @@ fn valid_id(id: &str) -> bool {
 
 fn tabs(active: &str) -> String {
     let tab = |key: &str, label: &str, href: &str| {
-        format!(r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#, on = if key == active { " on" } else { "" }, label = esc(label))
+        format!(
+            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
+            on = if key == active { " on" } else { "" },
+            label = esc(label)
+        )
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}</div>"#,
@@ -117,7 +125,11 @@ fn when(at: &str) -> String {
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn builder_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn builder_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -199,7 +211,14 @@ pub(crate) async fn builder_page(State(state): State<AppState>, headers: HeaderM
     };
     let options: String = candidates
         .iter()
-        .map(|(id, title, t)| format!(r#"<option value="{}">{} — {}</option>"#, esc(id), esc(title), if t == "page" { "page" } else { "post" }))
+        .map(|(id, title, t)| {
+            format!(
+                r#"<option value="{}">{} — {}</option>"#,
+                esc(id),
+                esc(title),
+                if t == "page" { "page" } else { "post" }
+            )
+        })
         .collect();
 
     page_for_role(
@@ -270,7 +289,11 @@ pub(crate) struct NewPage {
 }
 
 /// Create a draft page and open it in the builder.
-pub(crate) async fn builder_new(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<NewPage>) -> Response {
+pub(crate) async fn builder_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<NewPage>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -282,7 +305,13 @@ pub(crate) async fn builder_new(State(state): State<AppState>, headers: HeaderMa
     create_draft(&state, &actor, title, rules::blank(), &[]).await
 }
 
-async fn create_draft(state: &AppState, actor: &Actor, title: String, layout: serde_json::Value, warnings: &[String]) -> Response {
+async fn create_draft(
+    state: &AppState,
+    actor: &Actor,
+    title: String,
+    layout: serde_json::Value,
+    warnings: &[String],
+) -> Response {
     let new = vuuut_db::repos::posts::NewPost {
         title,
         post_type: "page".into(),
@@ -339,7 +368,11 @@ fn layout_title(theme: &str, file: &str) -> String {
     let stem = file.trim_end_matches(".json");
     let rest = stem.strip_prefix(theme).unwrap_or(stem).trim_matches(|c| c == '-' || c == '_');
     let words = |s: &str| s.split(['-', '_']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
-    if rest.is_empty() { capitalise(&words(theme)) } else { format!("{} {}", capitalise(&words(theme)), words(rest)) }
+    if rest.is_empty() {
+        capitalise(&words(theme))
+    } else {
+        format!("{} {}", capitalise(&words(theme)), words(rest))
+    }
 }
 
 /// The active theme's page-builder blocks (`builder/NAME.hbs`) for the Theme
@@ -364,7 +397,12 @@ async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::V
     // for another theme still lists, picks and draws its blocks (the server
     // draws them with the theme that owns them)
     let mut themes: Vec<String> = std::fs::read_dir(state.config.themes_dir())
-        .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| safe_name(n) && n != &active).collect())
+        .map(|d| {
+            d.flatten()
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .filter(|n| safe_name(n) && n != &active)
+                .collect()
+        })
         .unwrap_or_default();
     themes.sort();
     if safe_name(&active) {
@@ -393,10 +431,18 @@ async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::V
         let uses = |k: &str| block_paths(&src, "image").contains(&k.to_string());
         let main_photo = uses("image");
         let mut fields: Vec<&str> = Vec::new();
-        if main_photo { fields.push("image"); }
-        if uses("image_2") { fields.push("image_2"); }
-        if uses("image_3") { fields.push("image_3"); }
-        if !fields.is_empty() { fields.push("alt"); }
+        if main_photo {
+            fields.push("image");
+        }
+        if uses("image_2") {
+            fields.push("image_2");
+        }
+        if uses("image_3") {
+            fields.push("image_3");
+        }
+        if !fields.is_empty() {
+            fields.push("alt");
+        }
         let about = src
             .trim_start()
             .strip_prefix("{{!--")
@@ -409,7 +455,10 @@ async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::V
         // or the one its opening comment names on a `Pick:` line
         let mut of = String::new();
         let mut default = String::new();
-        let named: Option<String> = src.split("--}}").next().and_then(|c| c.lines().find_map(|l| l.trim().strip_prefix("Pick:").map(|r| r.trim().to_string())));
+        let named: Option<String> = src
+            .split("--}}")
+            .next()
+            .and_then(|c| c.lines().find_map(|l| l.trim().strip_prefix("Pick:").map(|r| r.trim().to_string())));
         for (i, _) in src.match_indices("{{#get \"") {
             let tag = src[i..].split("}}").next().unwrap_or("");
             let res: String = tag[8..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
@@ -426,7 +475,12 @@ async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::V
             }
         }
         // the template's own pointer to the field that holds its content
-        let edit: Vec<String> = src.trim_start().strip_prefix("{{!--").and_then(|c| c.split("--}}").next()).map(|c| c.lines().filter_map(|l| l.trim().strip_prefix("Edit:").map(|e| e.trim().to_string())).collect()).unwrap_or_default();
+        let edit: Vec<String> = src
+            .trim_start()
+            .strip_prefix("{{!--")
+            .and_then(|c| c.split("--}}").next())
+            .map(|c| c.lines().filter_map(|l| l.trim().strip_prefix("Edit:").map(|e| e.trim().to_string())).collect())
+            .unwrap_or_default();
         // where its content is edited: every `{{#get "resource"}}` it reads
         let mut sources: Vec<serde_json::Value> = Vec::new();
         for (i, _) in src.match_indices("#get \"") {
@@ -449,14 +503,29 @@ async fn theme_items(state: &AppState, resource: &str) -> Option<Vec<(String, St
     use vuuut_db::repos::{booking, portfolio};
     let db = &state.db;
     Some(match resource {
-        "projects" => portfolio::projects(db, &portfolio::ProjectQuery { listed: true, limit: 1000, ..Default::default() }).await.0.into_iter().map(|p| (p.id, p.title)).collect(),
+        "projects" => {
+            portfolio::projects(db, &portfolio::ProjectQuery { listed: true, limit: 1000, ..Default::default() })
+                .await
+                .0
+                .into_iter()
+                .map(|p| (p.id, p.title))
+                .collect()
+        }
         "project_categories" => portfolio::categories(db).await.into_iter().map(|c| (c.id, c.name)).collect(),
         "portfolio_services" => portfolio::services(db, true).await.into_iter().map(|v| (v.id, v.name)).collect(),
-        "team_members" => portfolio::team(db, true).await.into_iter().map(|m| (m.id, if m.role.is_empty() { m.name } else { format!("{} — {}", m.name, m.role) })).collect(),
+        "team_members" => portfolio::team(db, true)
+            .await
+            .into_iter()
+            .map(|m| (m.id, if m.role.is_empty() { m.name } else { format!("{} — {}", m.name, m.role) }))
+            .collect(),
         "testimonials" => portfolio::testimonials(db).await.into_iter().map(|t| (t.id, t.author)).collect(),
         "clients" => portfolio::clients(db).await.into_iter().map(|c| (c.id, c.name)).collect(),
         "services" => booking::services(db, true).await.into_iter().map(|v| (v.id, v.name)).collect(),
-        "booking_staff" => booking::staff(db, true).await.into_iter().map(|p| (p.id, if p.title.is_empty() { p.name } else { format!("{} — {}", p.name, p.title) })).collect(),
+        "booking_staff" => booking::staff(db, true)
+            .await
+            .into_iter()
+            .map(|p| (p.id, if p.title.is_empty() { p.name } else { format!("{} — {}", p.name, p.title) }))
+            .collect(),
         "service_categories" => booking::categories(db).await.into_iter().map(|c| (c.id, c.name)).collect(),
         _ => return None,
     })
@@ -466,7 +535,8 @@ async fn theme_items(state: &AppState, resource: &str) -> Option<Vec<(String, St
 /// own `filter` and `limit` (e.g. `featured:true` + `4` → "the first 4
 /// featured").
 fn default_choice(tag: &str, noun: &str) -> String {
-    let attr = |k: &str| tag.split(&format!("{k}=\"")).nth(1).and_then(|r| r.split('"').next()).unwrap_or("").to_string();
+    let attr =
+        |k: &str| tag.split(&format!("{k}=\"")).nth(1).and_then(|r| r.split('"').next()).unwrap_or("").to_string();
     let limit = attr("limit");
     let filter = attr("filter");
     let mut words = match limit.as_str() {
@@ -598,7 +668,11 @@ pub(crate) struct ThemeLayoutForm {
 }
 
 /// One-click import of a layout file shipped in an installed theme.
-pub(crate) async fn builder_theme_layout(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ThemeLayoutForm>) -> Response {
+pub(crate) async fn builder_theme_layout(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ThemeLayoutForm>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, true).await {
         Ok(actor) => actor,
         Err(response) => return response,
@@ -620,14 +694,19 @@ pub(crate) async fn builder_theme_layout(State(state): State<AppState>, headers:
         return flash_to(BASE, "error", "That layout file is not valid JSON.");
     };
     match vbuilder::import_layout_with_links(&document, None, None, &[]) {
-        Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) =>
-            create_draft(&state, &actor, layout_title(&form.theme, &form.file), import.layout, &import.warnings).await,
+        Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) => {
+            create_draft(&state, &actor, layout_title(&form.theme, &form.file), import.layout, &import.warnings).await
+        }
         Ok(_) => flash_to(BASE, "error", "The file has no sections."),
         Err(error) => flash_to(BASE, "error", &error),
     }
 }
 
-pub(crate) async fn builder_import(State(state): State<AppState>, headers: HeaderMap, form: axum::extract::Multipart) -> Response {
+pub(crate) async fn builder_import(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    form: axum::extract::Multipart,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, true).await {
         Ok(actor) => actor,
         Err(response) => return response,
@@ -639,9 +718,15 @@ pub(crate) async fn builder_import(State(state): State<AppState>, headers: Heade
         Ok(files) => files,
         Err(error) => return flash_to(BASE, "error", error),
     };
-    match vbuilder::import_layout_with_links(&upload.document, upload.companion.as_deref(), upload.kit.as_ref(), &upload.linked) {
-        Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) =>
-            create_draft(&state, &actor, import.title, import.layout, &import.warnings).await,
+    match vbuilder::import_layout_with_links(
+        &upload.document,
+        upload.companion.as_deref(),
+        upload.kit.as_ref(),
+        &upload.linked,
+    ) {
+        Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) => {
+            create_draft(&state, &actor, import.title, import.layout, &import.warnings).await
+        }
         Ok(_) => flash_to(BASE, "error", "The file has no sections."),
         Err(error) => flash_to(BASE, "error", &error),
     }
@@ -654,7 +739,11 @@ async fn read_upload_field(
 ) -> Result<Vec<u8>, &'static str> {
     let mut bytes = Vec::new();
     while let Some(chunk) = field.chunk().await.map_err(|error| {
-        if error.status() == StatusCode::PAYLOAD_TOO_LARGE { too_large } else { "The uploaded file could not be read." }
+        if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            too_large
+        } else {
+            "The uploaded file could not be read."
+        }
     })? {
         if chunk.len() > max - bytes.len() {
             return Err(too_large);
@@ -685,41 +774,59 @@ async fn read_layout_upload(mut form: axum::extract::Multipart) -> Result<Layout
         };
         match field.name() {
             Some("layout") if layout.is_none() => {
-                let bytes = read_upload_field(field, vbuilder::MAX_UPLOAD_BYTES, "The layout JSON file exceeds 64 MiB.").await?;
+                let bytes =
+                    read_upload_field(field, vbuilder::MAX_UPLOAD_BYTES, "The layout JSON file exceeds 64 MiB.")
+                        .await?;
                 let json = bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(&bytes);
                 layout = Some(serde_json::from_slice(json).map_err(|_| "The file does not contain valid JSON.")?);
             }
             Some("companion") if companion.is_none() => {
-                let bytes = read_upload_field(field, vbuilder::MAX_COMPANION_BYTES, "The companion HTML file exceeds 1 MB.").await?;
+                let bytes =
+                    read_upload_field(field, vbuilder::MAX_COMPANION_BYTES, "The companion HTML file exceeds 1 MB.")
+                        .await?;
                 if !bytes.is_empty() {
                     companion = Some(String::from_utf8(bytes).map_err(|_| "Choose a UTF-8 companion HTML file.")?);
                 }
             }
             Some("kitSettings") if kit.is_none() => {
-                let bytes = read_upload_field(field, vbuilder::MAX_KIT_SETTINGS_BYTES, "The kit settings file exceeds 1 MB.").await?;
+                let bytes =
+                    read_upload_field(field, vbuilder::MAX_KIT_SETTINGS_BYTES, "The kit settings file exceeds 1 MB.")
+                        .await?;
                 if !bytes.is_empty() {
                     let json = bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(&bytes);
-                    kit = Some(serde_json::from_slice(json).map_err(|_| "The kit settings file does not contain valid JSON.")?);
+                    kit = Some(
+                        serde_json::from_slice(json)
+                            .map_err(|_| "The kit settings file does not contain valid JSON.")?,
+                    );
                 }
             }
             Some("linkedTemplate") => {
-                let bytes = read_upload_field(field, remaining_linked_bytes, "Linked carousel files exceed 8 MiB in total.").await?;
+                let bytes =
+                    read_upload_field(field, remaining_linked_bytes, "Linked carousel files exceed 8 MiB in total.")
+                        .await?;
                 if !bytes.is_empty() {
                     if linked.len() >= vbuilder::MAX_LINKED_FILES {
                         return Err("Choose at most 12 linked carousel files.");
                     }
                     remaining_linked_bytes -= bytes.len();
                     let json = bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(&bytes);
-                    linked.push(serde_json::from_slice(json).map_err(|_| "A linked carousel file does not contain valid JSON.")?);
+                    linked.push(
+                        serde_json::from_slice(json)
+                            .map_err(|_| "A linked carousel file does not contain valid JSON.")?,
+                    );
                 }
             }
             _ => {}
         }
     }
-    Ok(LayoutUpload {document: layout.ok_or("Choose a layout JSON file.")?, companion, kit, linked})
+    Ok(LayoutUpload { document: layout.ok_or("Choose a layout JSON file.")?, companion, kit, linked })
 }
 
-pub(crate) async fn builder_export(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn builder_export(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(response) = guard(&state, &headers, Role::Administrator, false).await {
         return response;
     }
@@ -741,12 +848,22 @@ pub(crate) async fn builder_export(State(state): State<AppState>, headers: Heade
     let filename: String = vuuut_core::ecom::safe_filename(title).chars().take(175).collect();
     let disposition = vuuut_core::ecom::content_disposition(&format!("{filename}.json"));
     let body = serde_json::to_string_pretty(&export.document).unwrap_or_else(|_| export.document.to_string());
-    ([(axum::http::header::CONTENT_TYPE, "application/json".to_owned()),
-      (axum::http::header::CONTENT_DISPOSITION, disposition),
-      (axum::http::header::CACHE_CONTROL, "private, no-store".to_owned())], body).into_response()
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, "application/json".to_owned()),
+            (axum::http::header::CONTENT_DISPOSITION, disposition),
+            (axum::http::header::CACHE_CONTROL, "private, no-store".to_owned()),
+        ],
+        body,
+    )
+        .into_response()
 }
 
-pub(crate) async fn builder_open(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn builder_open(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, false).await {
         return r;
     }
@@ -762,7 +879,12 @@ pub(crate) struct ActiveForm {
     active: String,
 }
 
-pub(crate) async fn builder_active(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<ActiveForm>) -> Response {
+pub(crate) async fn builder_active(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<ActiveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -771,12 +893,24 @@ pub(crate) async fn builder_active(State(state): State<AppState>, headers: Heade
     }
     let on = form.active == "1";
     match repo::set_active(&state.db, &id, on).await {
-        Ok(true) => crate::tools::tool_saved(&state, BASE, if on { "Layout switched on — the page is drawn from it." } else { "Layout switched off — the page shows its own content." }),
+        Ok(true) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            if on {
+                "Layout switched on — the page is drawn from it."
+            } else {
+                "Layout switched off — the page shows its own content."
+            },
+        ),
         _ => flash_to(BASE, "error", "That layout does not exist."),
     }
 }
 
-pub(crate) async fn builder_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn builder_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -813,13 +947,21 @@ fn kind_icon(kind: &str) -> (&'static str, &'static str) {
 }
 
 fn template_row(t: &repo::Template, theme: bool) -> String {
-    let (sections, widgets) = serde_json::from_str::<serde_json::Value>(&t.data).map(|v| rules::counts(&v)).unwrap_or((0, 0));
+    let (sections, widgets) =
+        serde_json::from_str::<serde_json::Value>(&t.data).map(|v| rules::counts(&v)).unwrap_or((0, 0));
     let (icon, tint) = kind_icon(&t.kind);
-    let opts = rules::parts::PartOptions::from_value(&serde_json::from_str(&t.options).unwrap_or(serde_json::json!({})));
+    let opts =
+        rules::parts::PartOptions::from_value(&serde_json::from_str(&t.options).unwrap_or(serde_json::json!({})));
     let detail = if theme {
         format!("{} · saved {}", esc(&opts.summary(&t.kind)), esc(&when(&t.updated_at)))
     } else {
-        format!("{} · {} · {} · saved {}", kind_label(&t.kind), countable(sections as i64, "section"), countable(widgets as i64, "widget"), esc(&when(&t.created_at)))
+        format!(
+            "{} · {} · {} · saved {}",
+            kind_label(&t.kind),
+            countable(sections as i64, "section"),
+            countable(widgets as i64, "widget"),
+            esc(&when(&t.created_at))
+        )
     };
     let toggle = if theme {
         format!(
@@ -839,7 +981,15 @@ fn template_row(t: &repo::Template, theme: bool) -> String {
         ic = svg(icon),
         id = esc(&t.id),
         name = esc(&t.name),
-        chip = if theme { format!(r#" <span class="chip {}">{}</span>"#, if t.active { "published" } else { "draft" }, if t.active { "On" } else { "Off" }) } else { format!(r#" <span class="chip tonal">{}</span>"#, kind_label(&t.kind)) },
+        chip = if theme {
+            format!(
+                r#" <span class="chip {}">{}</span>"#,
+                if t.active { "published" } else { "draft" },
+                if t.active { "On" } else { "Off" }
+            )
+        } else {
+            format!(r#" <span class="chip tonal">{}</span>"#, kind_label(&t.kind))
+        },
         pen = svg("edit"),
         del = svg("delete"),
     )
@@ -855,12 +1005,21 @@ fn new_form(kinds: &[(&str, &str)], label: &str) -> String {
     )
 }
 
-pub(crate) async fn templates_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn templates_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let templates: Vec<repo::Template> = repo::templates(&state.db).await.unwrap_or_default().into_iter().filter(|t| !rules::is_theme_part(&t.kind) && !rules::is_site_page(&t.kind)).collect();
+    let templates: Vec<repo::Template> = repo::templates(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|t| !rules::is_theme_part(&t.kind) && !rules::is_site_page(&t.kind))
+        .collect();
     let rows: String = templates.iter().map(|t| template_row(t, false)).collect();
     let body = if templates.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">No saved templates yet. In the editor, right-click a section and choose <b>Save as template</b>, a widget for <b>Save as global widget</b>, or save a whole page from the Page panel.</p></div>"#.to_string()
@@ -887,15 +1046,28 @@ pub(crate) async fn templates_page(State(state): State<AppState>, headers: Heade
     .into_response()
 }
 
-pub(crate) async fn theme_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn theme_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let parts: Vec<repo::Template> = repo::templates(&state.db).await.unwrap_or_default().into_iter().filter(|t| rules::is_theme_part(&t.kind)).collect();
+    let parts: Vec<repo::Template> = repo::templates(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|t| rules::is_theme_part(&t.kind))
+        .collect();
     let group = |kind: &str, title: &str, blurb: &str| {
         let rows: String = parts.iter().filter(|t| t.kind == kind).map(|t| template_row(t, true)).collect();
-        let body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0">{}</p></div>"#, esc(blurb)) } else { format!(r#"<div class="card rows">{rows}</div>"#) };
+        let body = if rows.is_empty() {
+            format!(r#"<div class="card padded"><p class="muted" style="margin:0">{}</p></div>"#, esc(blurb))
+        } else {
+            format!(r#"<div class="card rows">{rows}</div>"#)
+        };
         format!(r#"<div class="section">{}</div>{body}"#, esc(title))
     };
     let ms = vuuut_core::maintenance::Settings::read(|k| state.settings.get_str(k));
@@ -943,13 +1115,18 @@ pub(crate) struct NewTemplate {
     name: String,
 }
 
-pub(crate) async fn template_new(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<NewTemplate>) -> Response {
+pub(crate) async fn template_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<NewTemplate>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, true).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     // Maintenance pages are made from Tools → Maintenance & Coming soon.
-    let Some((kind, label)) = rules::TEMPLATE_KINDS.iter().find(|(k, _)| *k == form.kind && !rules::is_site_page(k)) else {
+    let Some((kind, label)) = rules::TEMPLATE_KINDS.iter().find(|(k, _)| *k == form.kind && !rules::is_site_page(k))
+    else {
         return flash_to(TEMPLATES, "error", "Choose what to create.");
     };
     let back = if rules::is_theme_part(kind) { THEME } else { TEMPLATES };
@@ -957,7 +1134,9 @@ pub(crate) async fn template_new(State(state): State<AppState>, headers: HeaderM
     let name = if name.is_empty() { label.to_string() } else { name };
     let layout = rules::normalise(&rules::starter_for(kind)).unwrap_or_else(|_| rules::blank());
     let opts = rules::parts::PartOptions::from_value(&serde_json::json!({"post_types": "post"})).to_value().to_string();
-    match repo::create_template_full(&state.db, &name, kind, &layout.to_string(), &opts, "", false, &actor.user.id).await {
+    match repo::create_template_full(&state.db, &name, kind, &layout.to_string(), &opts, "", false, &actor.user.id)
+        .await
+    {
         Ok(id) => {
             let templates = repo::templates_map(&state.db).await;
             let html = draw(&state, &layout, &id, &templates);
@@ -971,7 +1150,12 @@ pub(crate) async fn template_new(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn template_active(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<ActiveForm>) -> Response {
+pub(crate) async fn template_active(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<ActiveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -979,7 +1163,11 @@ pub(crate) async fn template_active(State(state): State<AppState>, headers: Head
         return flash_to(THEME, "error", "That part does not exist.");
     }
     match repo::set_template_active(&state.db, &id, form.active == "1").await {
-        Ok(true) => crate::tools::tool_saved(&state, THEME, if form.active == "1" { "Switched on — it shows on the site now." } else { "Switched off." }),
+        Ok(true) => crate::tools::tool_saved(
+            &state,
+            THEME,
+            if form.active == "1" { "Switched on — it shows on the site now." } else { "Switched off." },
+        ),
         _ => flash_to(THEME, "error", "That part does not exist."),
     }
 }
@@ -990,7 +1178,12 @@ pub(crate) struct RenameForm {
     name: String,
 }
 
-pub(crate) async fn template_rename(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<RenameForm>) -> Response {
+pub(crate) async fn template_rename(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<RenameForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -1004,7 +1197,11 @@ pub(crate) async fn template_rename(State(state): State<AppState>, headers: Head
     }
 }
 
-pub(crate) async fn template_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn template_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -1030,7 +1227,10 @@ pub(crate) async fn template_delete(State(state): State<AppState>, headers: Head
 // ---------------------------------------------------------------------------
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn setting_row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -1045,32 +1245,76 @@ fn setting_row(icon: &str, tint: &str, title: &str, detail: &str, control: &str)
 }
 
 fn select(name: &str, label: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{}"{s}>{}</option>"#, esc(v), esc(l), s = if v == current { " selected" } else { "" })).collect();
-    format!(r#"<label class="field fixed" style="margin:0"><select name="{name}">{o}</select><span>{label}</span>{caret}</label>"#, label = esc(label), caret = SELECT_CARET)
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{}"{s}>{}</option>"#,
+                esc(v),
+                esc(l),
+                s = if v == current { " selected" } else { "" }
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed" style="margin:0"><select name="{name}">{o}</select><span>{label}</span>{caret}</label>"#,
+        label = esc(label),
+        caret = SELECT_CARET
+    )
 }
 
 fn text_input(name: &str, label: &str, value: &str, placeholder: &str) -> String {
-    format!(r#"<label class="field" style="margin:0;min-width:300px"><input name="{name}" value="{}" placeholder="{}" maxlength="400"><span>{}</span></label>"#, esc(value), esc(placeholder), esc(label))
+    format!(
+        r#"<label class="field" style="margin:0;min-width:300px"><input name="{name}" value="{}" placeholder="{}" maxlength="400"><span>{}</span></label>"#,
+        esc(value),
+        esc(placeholder),
+        esc(label)
+    )
 }
 
-pub(crate) async fn settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = builder_settings(&state);
-    let px = |list: &[u32], unit: &str| -> Vec<(String, String)> { list.iter().map(|n| (n.to_string(), format!("{n}{unit}"))).collect() };
-    let radii: Vec<(String, String)> = rules::RADII.iter().map(|n| (n.to_string(), match n { 0 => "Square".to_string(), 999 => "Pill".to_string(), n => format!("{n}px") })).collect();
+    let px = |list: &[u32], unit: &str| -> Vec<(String, String)> {
+        list.iter().map(|n| (n.to_string(), format!("{n}{unit}"))).collect()
+    };
+    let radii: Vec<(String, String)> = rules::RADII
+        .iter()
+        .map(|n| {
+            (
+                n.to_string(),
+                match n {
+                    0 => "Square".to_string(),
+                    999 => "Pill".to_string(),
+                    n => format!("{n}px"),
+                },
+            )
+        })
+        .collect();
     let fonts: Vec<(String, String)> = rules::FONTS.iter().map(|f| (f.0.to_string(), f.1.to_string())).collect();
     let homepage = state.settings.get_str(rules::SETTING_HOMEPAGE).unwrap_or_default();
     let mut home_options = vec![(String::new(), "Default homepage".to_string())];
-    home_options.extend(sqlx::query_as::<_, (String, Option<String>, Option<String>, String)>(
-        "SELECT id, title, slug, status FROM posts WHERE type = 'page' ORDER BY title, id",
-    ).fetch_all(&state.db).await.unwrap_or_default().into_iter().map(|(id, title, slug, status)| {
-        let title = title.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| "Untitled".into());
-        let state = if status == "published" { String::new() } else { format!(" · {}", capitalise(&status)) };
-        (id, format!("{title} (/{}/){state}", slug.unwrap_or_default()))
-    }));
+    home_options.extend(
+        sqlx::query_as::<_, (String, Option<String>, Option<String>, String)>(
+            "SELECT id, title, slug, status FROM posts WHERE type = 'page' ORDER BY title, id",
+        )
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(id, title, slug, status)| {
+            let title = title.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| "Untitled".into());
+            let state = if status == "published" { String::new() } else { format!(" · {}", capitalise(&status)) };
+            (id, format!("{title} (/{}/){state}", slug.unwrap_or_default()))
+        }),
+    );
     if !home_options.iter().any(|(id, _)| id == &homepage) {
         home_options.push((homepage.clone(), "Unavailable page (using the default homepage)".into()));
     }
@@ -1140,7 +1384,11 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
     .into_response()
 }
 
-pub(crate) async fn settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -1148,7 +1396,10 @@ pub(crate) async fn settings_save(State(state): State<AppState>, headers: Header
     let homepage = form.get(rules::SETTING_HOMEPAGE).map(String::as_str).unwrap_or(&current);
     if !homepage.is_empty() && homepage != current {
         let eligible = valid_id(homepage)
-            && vuuut_db::repos::posts::find_by_id(&state.db, homepage).await.ok().flatten()
+            && vuuut_db::repos::posts::find_by_id(&state.db, homepage)
+                .await
+                .ok()
+                .flatten()
                 .is_some_and(|p| p.post_type == "page");
         if !eligible {
             return flash_to(SETTINGS, "error", "Choose an existing page for the homepage.");
@@ -1160,7 +1411,9 @@ pub(crate) async fn settings_save(State(state): State<AppState>, headers: Header
             if i == 0 && flag("palette_accent") {
                 String::new()
             } else {
-                form.get(&format!("palette_{i}")).and_then(|v| rules::hex_colour(v)).unwrap_or_else(|| rules::DEFAULT_PALETTE[i].to_string())
+                form.get(&format!("palette_{i}"))
+                    .and_then(|v| rules::hex_colour(v))
+                    .unwrap_or_else(|| rules::DEFAULT_PALETTE[i].to_string())
             }
         })
         .collect();
@@ -1171,7 +1424,10 @@ pub(crate) async fn settings_save(State(state): State<AppState>, headers: Header
     });
     let writes = [
         (rules::SETTING_ENABLED, serde_json::json!(s.enabled)),
-        (rules::SETTING_POST_TYPES, serde_json::json!(if s.post_types == rules::PostTypes::Pages { "pages" } else { "all" })),
+        (
+            rules::SETTING_POST_TYPES,
+            serde_json::json!(if s.post_types == rules::PostTypes::Pages { "pages" } else { "all" }),
+        ),
         (rules::SETTING_WHO, serde_json::json!(s.who.key())),
         (rules::SETTING_WIDTH, serde_json::json!(s.width)),
         (rules::SETTING_SPACE, serde_json::json!(s.space)),
@@ -1197,7 +1453,12 @@ pub(crate) async fn settings_save(State(state): State<AppState>, headers: Header
 
 /// Draw a layout for the site (not the editor), with every template
 /// available to the Template, Global and Off-canvas widgets.
-pub(crate) fn draw(state: &AppState, layout: &serde_json::Value, scope: &str, templates: &HashMap<String, serde_json::Value>) -> String {
+pub(crate) fn draw(
+    state: &AppState,
+    layout: &serde_json::Value,
+    scope: &str,
+    templates: &HashMap<String, serde_json::Value>,
+) -> String {
     let s = builder_settings(state);
     rules::render_with(layout, &rules::Ctx { settings: &s, scope, editing: false, templates })
 }
@@ -1250,16 +1511,29 @@ pub(crate) async fn rerender_all(state: &AppState) {
 
 /// Everything the editor needs before it may act on a post: a session, the
 /// right to edit this post, and the builder's own settings allowing it.
-async fn editor_guard(state: &AppState, headers: &HeaderMap, id: &str, writes: bool) -> Result<(Actor, vuuut_core::models::Post), Response> {
+async fn editor_guard(
+    state: &AppState,
+    headers: &HeaderMap,
+    id: &str,
+    writes: bool,
+) -> Result<(Actor, vuuut_core::models::Post), Response> {
     let actor = require_actor(state, headers).await?;
     if writes && !vuuut_api::forms::same_origin(headers, &state.site_url()) {
         return Err(json_error(StatusCode::FORBIDDEN, "This request did not come from the admin."));
     }
     if !valid_id(id) || !may_edit_post(state, &actor, id).await {
-        return Err(if writes { json_error(StatusCode::FORBIDDEN, "You cannot edit this page.") } else { forbidden_page(&actor, Role::Editor) });
+        return Err(if writes {
+            json_error(StatusCode::FORBIDDEN, "You cannot edit this page.")
+        } else {
+            forbidden_page(&actor, Role::Editor)
+        });
     }
     let Some(post) = vuuut_db::repos::posts::find_by_id(&state.db, id).await.ok().flatten() else {
-        return Err(if writes { json_error(StatusCode::NOT_FOUND, "This page no longer exists.") } else { (StatusCode::NOT_FOUND, "not found").into_response() });
+        return Err(if writes {
+            json_error(StatusCode::NOT_FOUND, "This page no longer exists.")
+        } else {
+            (StatusCode::NOT_FOUND, "not found").into_response()
+        });
     };
     let s = builder_settings(state);
     if !s.allows(&post.post_type) || !role_may_build(&s, actor.role) {
@@ -1270,20 +1544,39 @@ async fn editor_guard(state: &AppState, headers: &HeaderMap, id: &str, writes: b
         } else {
             "Your role cannot use the page builder on this site."
         };
-        return Err(if writes { json_error(StatusCode::FORBIDDEN, msg) } else { flash_to(&format!("/vuuut/posts/{}/", esc(id)), "error", msg) });
+        return Err(if writes {
+            json_error(StatusCode::FORBIDDEN, msg)
+        } else {
+            flash_to(&format!("/vuuut/posts/{}/", esc(id)), "error", msg)
+        });
     }
     Ok((actor, post))
 }
 
 /// Templates are site-wide: Administrator, and origin-checked for writes.
-async fn template_guard(state: &AppState, headers: &HeaderMap, id: &str, writes: bool) -> Result<(Actor, repo::Template), Response> {
-    let actor = guard(state, headers, Role::Administrator, writes).await.map_err(|r| if writes { json_error(StatusCode::FORBIDDEN, "Not allowed.") } else { r })?;
+async fn template_guard(
+    state: &AppState,
+    headers: &HeaderMap,
+    id: &str,
+    writes: bool,
+) -> Result<(Actor, repo::Template), Response> {
+    let actor = guard(state, headers, Role::Administrator, writes).await.map_err(|r| {
+        if writes {
+            json_error(StatusCode::FORBIDDEN, "Not allowed.")
+        } else {
+            r
+        }
+    })?;
     if !valid_id(id) {
         return Err(json_error(StatusCode::NOT_FOUND, "No such template."));
     }
     match repo::template(&state.db, id).await.ok().flatten() {
         Some(t) => Ok((actor, t)),
-        None => Err(if writes { json_error(StatusCode::NOT_FOUND, "No such template.") } else { flash_to(TEMPLATES, "error", "That template does not exist.") }),
+        None => Err(if writes {
+            json_error(StatusCode::NOT_FOUND, "No such template.")
+        } else {
+            flash_to(TEMPLATES, "error", "That template does not exist.")
+        }),
     }
 }
 
@@ -1306,12 +1599,14 @@ fn templates_json(list: &[repo::Template]) -> serde_json::Value {
 }
 
 fn editor_js_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/builder-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/builder-editor.js")));
     &HASH
 }
 
 fn editor_css_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(crate::assets::BUILDER_EDITOR_CSS));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(crate::assets::BUILDER_EDITOR_CSS));
     &HASH
 }
 
@@ -1319,12 +1614,44 @@ fn editor_css_hash() -> &'static str {
 async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_json::Value {
     let s = builder_settings(state);
     let templates = repo::templates(&state.db).await.unwrap_or_default();
-    let forms: Vec<serde_json::Value> = vuuut_db::repos::forms::list(&state.db).await.unwrap_or_default().into_iter().map(|f| serde_json::json!([f.id, f.name])).collect();
-    let tables: Vec<serde_json::Value> = vuuut_db::repos::tables::names(&state.db).await.unwrap_or_default().into_iter().map(|(id, _, name, active, _, _)| serde_json::json!([id, if active { name } else { format!("{name} (draft)") }])).collect();
-    let polls: Vec<serde_json::Value> = vuuut_db::repos::polls::list(&state.db).await.unwrap_or_default().into_iter().map(|p| serde_json::json!([p.id, if p.status == "draft" { format!("{} (draft)", p.name) } else { p.name }])).collect();
-    let calendars: Vec<serde_json::Value> = vuuut_db::repos::calendars::list(&state.db).await.unwrap_or_default().into_iter().map(|c| serde_json::json!([c.id, c.name])).collect();
-    let maps: Vec<serde_json::Value> = vuuut_db::repos::maps::list(&state.db).await.unwrap_or_default().into_iter().map(|m| serde_json::json!([m.id, if m.is_active() { m.name } else { format!("{} (draft)", m.name) }])).collect();
-    let sliders: Vec<serde_json::Value> = vuuut_db::repos::sliders::list(&state.db).await.unwrap_or_default().into_iter().map(|s| serde_json::json!([s.id, if s.is_active() { s.name } else { format!("{} (draft)", s.name) }])).collect();
+    let forms: Vec<serde_json::Value> = vuuut_db::repos::forms::list(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|f| serde_json::json!([f.id, f.name]))
+        .collect();
+    let tables: Vec<serde_json::Value> = vuuut_db::repos::tables::names(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(id, _, name, active, _, _)| {
+            serde_json::json!([id, if active { name } else { format!("{name} (draft)") }])
+        })
+        .collect();
+    let polls: Vec<serde_json::Value> = vuuut_db::repos::polls::list(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| serde_json::json!([p.id, if p.status == "draft" { format!("{} (draft)", p.name) } else { p.name }]))
+        .collect();
+    let calendars: Vec<serde_json::Value> = vuuut_db::repos::calendars::list(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|c| serde_json::json!([c.id, c.name]))
+        .collect();
+    let maps: Vec<serde_json::Value> = vuuut_db::repos::maps::list(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|m| serde_json::json!([m.id, if m.is_active() { m.name } else { format!("{} (draft)", m.name) }]))
+        .collect();
+    let sliders: Vec<serde_json::Value> = vuuut_db::repos::sliders::list(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| serde_json::json!([s.id, if s.is_active() { s.name } else { format!("{} (draft)", s.name) }]))
+        .collect();
     serde_json::json!({
         "canvasUrl": canvas_uuid.map(|u| vuuut_core::url::base(&format!("/p/{u}/?vb=canvas"))).unwrap_or_default(),
         "cssUrl": format!("{}?v={}", vuuut_core::url::base("/public/vuuut-builder.css"), crate::asset_hash(rules::CSS)),
@@ -1382,19 +1709,37 @@ fn editor_shell(title: &str, back: &str, boot: &serde_json::Value) -> Response {
     .into_response()
 }
 
-pub(crate) async fn editor_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(query): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn editor_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Response {
     let (_actor, post) = match editor_guard(&state, &headers, &id, false).await {
         Ok(x) => x,
         Err(r) => return r,
     };
     let existing = repo::get(&state.db, &post.id).await.ok().flatten();
     let (layout, active, saved_at) = match &existing {
-        Some(l) => (serde_json::from_str::<serde_json::Value>(&l.data).ok().and_then(|v| rules::normalise(&v).ok()).unwrap_or_else(rules::blank), l.active, l.updated_at.clone()),
-        None => (rules::normalise(&rules::starter(post.title.as_deref().unwrap_or(""), post.html.as_deref().unwrap_or(""))).unwrap_or_else(|_| rules::blank()), true, String::new()),
+        Some(l) => (
+            serde_json::from_str::<serde_json::Value>(&l.data)
+                .ok()
+                .and_then(|v| rules::normalise(&v).ok())
+                .unwrap_or_else(rules::blank),
+            l.active,
+            l.updated_at.clone(),
+        ),
+        None => (
+            rules::normalise(&rules::starter(post.title.as_deref().unwrap_or(""), post.html.as_deref().unwrap_or("")))
+                .unwrap_or_else(|_| rules::blank()),
+            true,
+            String::new(),
+        ),
     };
     let base = format!("/vuuut/posts/{}/builder/", post.id);
     let uuid = post.uuid.clone().unwrap_or_default();
-    let view_url = if post.status == "published" { crate::languages::public_url(&state, &post).await } else { String::new() };
+    let view_url =
+        if post.status == "published" { crate::languages::public_url(&state, &post).await } else { String::new() };
     let mut boot = boot_common(&state, (!uuid.is_empty()).then(|| uuid.clone())).await;
     let extra = serde_json::json!({
         "target": {"kind": "post"},
@@ -1407,7 +1752,11 @@ pub(crate) async fn editor_page(State(state): State<AppState>, headers: HeaderMa
         "endpoints": {"save": format!("{base}save/"), "render": format!("{base}render/"), "import": format!("{base}import/"), "interchange": format!("{base}interchange/"), "catalogue": format!("{base}catalogue/"), "revisions": format!("{base}revisions/"), "templates": format!("{base}templates/")},
     });
     merge(&mut boot, extra);
-    editor_shell(&format!("Design · {}", post.title.as_deref().unwrap_or("Untitled")), &format!("/vuuut/posts/{}/", post.id), &boot)
+    editor_shell(
+        &format!("Design · {}", post.title.as_deref().unwrap_or("Untitled")),
+        &format!("/vuuut/posts/{}/", post.id),
+        &boot,
+    )
 }
 
 fn merge(a: &mut serde_json::Value, b: serde_json::Value) {
@@ -1419,20 +1768,29 @@ fn merge(a: &mut serde_json::Value, b: serde_json::Value) {
 /// A recent published entry whose preview hosts a template's canvas, so a
 /// header or popup is designed inside the real theme.
 async fn host_uuid(state: &AppState) -> Option<String> {
-    sqlx::query_scalar::<_, Option<String>>("SELECT uuid FROM posts WHERE status = 'published' AND type = 'page' ORDER BY published_at DESC LIMIT 1")
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten()
-        .flatten()
+    sqlx::query_scalar::<_, Option<String>>(
+        "SELECT uuid FROM posts WHERE status = 'published' AND type = 'page' ORDER BY published_at DESC LIMIT 1",
+    )
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten()
+    .flatten()
 }
 
-pub(crate) async fn template_editor(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn template_editor(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let (_actor, t) = match template_guard(&state, &headers, &id, false).await {
         Ok(x) => x,
         Err(r) => return r,
     };
-    let layout = serde_json::from_str::<serde_json::Value>(&t.data).ok().and_then(|v| rules::normalise(&v).ok()).unwrap_or_else(rules::blank);
+    let layout = serde_json::from_str::<serde_json::Value>(&t.data)
+        .ok()
+        .and_then(|v| rules::normalise(&v).ok())
+        .unwrap_or_else(rules::blank);
     let site_page = rules::is_site_page(&t.kind);
     let mut boot = boot_common(&state, host_uuid(&state).await).await;
     if site_page {
@@ -1440,9 +1798,16 @@ pub(crate) async fn template_editor(State(state): State<AppState>, headers: Head
         // its canvas is the bare page it will be.
         boot["canvasUrl"] = serde_json::json!(format!("{}canvas/{}/", crate::maintenance::BASE, t.id));
     }
-    let opts = rules::parts::PartOptions::from_value(&serde_json::from_str(&t.options).unwrap_or(serde_json::json!({})));
+    let opts =
+        rules::parts::PartOptions::from_value(&serde_json::from_str(&t.options).unwrap_or(serde_json::json!({})));
     let base = format!("{TEMPLATES}{}/", t.id);
-    let back = if rules::is_theme_part(&t.kind) { THEME } else if site_page { crate::maintenance::BASE } else { TEMPLATES };
+    let back = if rules::is_theme_part(&t.kind) {
+        THEME
+    } else if site_page {
+        crate::maintenance::BASE
+    } else {
+        TEMPLATES
+    };
     let extra = serde_json::json!({
         "target": {"kind": "template", "id": t.id, "templateKind": t.kind, "kindLabel": kind_label(&t.kind), "name": t.name, "options": opts.to_value(), "theme": rules::is_theme_part(&t.kind),
             "triggers": rules::parts::TRIGGERS, "freqs": rules::parts::FREQS, "positions": rules::parts::POSITIONS, "back": back},
@@ -1462,14 +1827,24 @@ pub(crate) struct CatalogueQuery {
     selected: Option<String>,
 }
 
-pub(crate) async fn editor_catalogue(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(query): Query<CatalogueQuery>) -> Response {
+pub(crate) async fn editor_catalogue(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(query): Query<CatalogueQuery>,
+) -> Response {
     if let Err(response) = editor_guard(&state, &headers, &id, false).await {
         return response;
     }
     catalogue(&state, query).await
 }
 
-pub(crate) async fn template_catalogue(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(query): Query<CatalogueQuery>) -> Response {
+pub(crate) async fn template_catalogue(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(query): Query<CatalogueQuery>,
+) -> Response {
     if let Err(response) = template_guard(&state, &headers, &id, false).await {
         return response;
     }
@@ -1481,22 +1856,37 @@ async fn catalogue(state: &AppState, query: CatalogueQuery) -> Response {
 
     const PAGE_SIZE: i64 = 20;
     let search: String = query.search.as_deref().unwrap_or("").chars().take(100).collect();
-    let terms: Vec<_> = search.split_whitespace()
+    let terms: Vec<_> = search
+        .split_whitespace()
         .map(|word| word.to_lowercase().replace(['%', '_'], ""))
-        .filter(|word| !word.is_empty()).take(8).collect();
+        .filter(|word| !word.is_empty())
+        .take(8)
+        .collect();
     let offset = query.offset.unwrap_or_default().max(0);
     let now = vuuut_core::dates::now_db();
-    let selected = query.selected.map(|ids| ids.split(',').filter(|id| valid_id(id))
-        .take(rules::spec::MAX_CATALOGUE_ITEMS).map(String::from).collect::<Vec<_>>());
+    let selected = query.selected.map(|ids| {
+        ids.split(',')
+            .filter(|id| valid_id(id))
+            .take(rules::spec::MAX_CATALOGUE_ITEMS)
+            .map(String::from)
+            .collect::<Vec<_>>()
+    });
 
     if let Some(all) = theme_items(state, &query.kind).await {
         // a Theme block's resource: small lists, so search and page in memory
         let items: Vec<(String, String)> = match selected.as_deref() {
             Some(ids) => ids.iter().filter_map(|id| all.iter().find(|(i, _)| i == id).cloned()).collect(),
-            None => all.into_iter().filter(|(_, label)| terms.iter().all(|t| label.to_lowercase().contains(t.as_str()))).collect(),
+            None => all
+                .into_iter()
+                .filter(|(_, label)| terms.iter().all(|t| label.to_lowercase().contains(t.as_str())))
+                .collect(),
         };
         let total = items.len() as i64;
-        let page: Vec<_> = if selected.is_some() { items } else { items.into_iter().skip(offset as usize).take(PAGE_SIZE as usize).collect() };
+        let page: Vec<_> = if selected.is_some() {
+            items
+        } else {
+            items.into_iter().skip(offset as usize).take(PAGE_SIZE as usize).collect()
+        };
         return axum::Json(serde_json::json!({"items": page, "next": (selected.is_none() && offset.saturating_add(PAGE_SIZE) < total).then(|| offset + PAGE_SIZE), "pageSize": PAGE_SIZE})).into_response();
     }
     let result = match (query.kind.as_str(), selected.as_deref()) {
@@ -1509,16 +1899,29 @@ async fn catalogue(state: &AppState, query: CatalogueQuery) -> Response {
             Ok((rows.into_iter().map(|l| (l.id, l.title)).collect(), 0))
         }
         ("products", None) => {
-            let browse = ecom::ProductBrowse { terms: &terms, status: Some("active"), sort: "title", limit: PAGE_SIZE, offset, ..Default::default() };
-            ecom::browse_products(&state.db, &browse).await.map(|(rows, total)| {
-                (rows.into_iter().map(|p| (p.id, p.title)).collect(), total)
-            })
+            let browse = ecom::ProductBrowse {
+                terms: &terms,
+                status: Some("active"),
+                sort: "title",
+                limit: PAGE_SIZE,
+                offset,
+                ..Default::default()
+            };
+            ecom::browse_products(&state.db, &browse)
+                .await
+                .map(|(rows, total)| (rows.into_iter().map(|p| (p.id, p.title)).collect(), total))
         }
         ("directory", None) => {
-            let browse = directory::Browse { terms: &terms, visible_at: Some(&now), limit: PAGE_SIZE, offset, ..Default::default() };
-            directory::browse(&state.db, &browse).await.map(|(rows, total)| {
-                (rows.into_iter().map(|l| (l.id, l.title)).collect(), total)
-            })
+            let browse = directory::Browse {
+                terms: &terms,
+                visible_at: Some(&now),
+                limit: PAGE_SIZE,
+                offset,
+                ..Default::default()
+            };
+            directory::browse(&state.db, &browse)
+                .await
+                .map(|(rows, total)| (rows.into_iter().map(|l| (l.id, l.title)).collect(), total))
         }
         _ => return json_error(StatusCode::BAD_REQUEST, "Unknown catalogue."),
     };
@@ -1531,14 +1934,24 @@ async fn catalogue(state: &AppState, query: CatalogueQuery) -> Response {
     }
 }
 
-async fn export_layout(state: &AppState, value: &serde_json::Value, title: &str, kind: &str) -> Result<vbuilder::Export, String> {
+async fn export_layout(
+    state: &AppState,
+    value: &serde_json::Value,
+    title: &str,
+    kind: &str,
+) -> Result<vbuilder::Export, String> {
     let layout = rules::normalise(value)?;
     let settings = builder_settings(state);
     let templates = repo::templates_map(&state.db).await;
     vbuilder::export(&layout, title, kind, &settings, &state.site_url(), &templates)
 }
 
-pub(crate) async fn editor_interchange(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
+pub(crate) async fn editor_interchange(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: String,
+) -> Response {
     let (_, post) = match editor_guard(&state, &headers, &id, true).await {
         Ok(value) => value,
         Err(response) => return response,
@@ -1546,7 +1959,12 @@ pub(crate) async fn editor_interchange(State(state): State<AppState>, headers: H
     interchange(&state, &body, post.title.as_deref().unwrap_or("Layout"), "page").await
 }
 
-pub(crate) async fn template_interchange(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
+pub(crate) async fn template_interchange(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: String,
+) -> Response {
     let (_, template) = match template_guard(&state, &headers, &id, true).await {
         Ok(value) => value,
         Err(response) => return response,
@@ -1554,14 +1972,24 @@ pub(crate) async fn template_interchange(State(state): State<AppState>, headers:
     interchange(&state, &body, &template.name, &template.kind).await
 }
 
-pub(crate) async fn editor_upload(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, form: axum::extract::Multipart) -> Response {
+pub(crate) async fn editor_upload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    form: axum::extract::Multipart,
+) -> Response {
     if let Err(response) = editor_guard(&state, &headers, &id, true).await {
         return response;
     }
     upload_layout(form).await
 }
 
-pub(crate) async fn template_upload(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, form: axum::extract::Multipart) -> Response {
+pub(crate) async fn template_upload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    form: axum::extract::Multipart,
+) -> Response {
     if let Err(response) = template_guard(&state, &headers, &id, true).await {
         return response;
     }
@@ -1579,10 +2007,17 @@ async fn upload_layout(form: axum::extract::Multipart) -> Response {
     }
 }
 
-fn interchange_import(document: &serde_json::Value, companion: Option<&str>, kit: Option<&serde_json::Value>, linked: &[serde_json::Value]) -> Result<serde_json::Value, String> {
-    vbuilder::import_layout_with_links(document, companion, kit, linked).map(|result| serde_json::json!({
-        "layout": result.layout, "warnings": result.warnings, "vbuilder": document.get("content").is_some(),
-    }))
+fn interchange_import(
+    document: &serde_json::Value,
+    companion: Option<&str>,
+    kit: Option<&serde_json::Value>,
+    linked: &[serde_json::Value],
+) -> Result<serde_json::Value, String> {
+    vbuilder::import_layout_with_links(document, companion, kit, linked).map(|result| {
+        serde_json::json!({
+            "layout": result.layout, "warnings": result.warnings, "vbuilder": document.get("content").is_some(),
+        })
+    })
 }
 
 async fn interchange(state: &AppState, body: &str, title: &str, kind: &str) -> Response {
@@ -1606,9 +2041,11 @@ async fn interchange(state: &AppState, body: &str, title: &str, kind: &str) -> R
         }
         let export_title = input["title"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or(title);
         let export_title: String = export_title.trim().chars().take(200).collect();
-        export_layout(state, &input["export"], &export_title, kind).await.map(|result| serde_json::json!({
-            "document": result.document, "warnings": result.warnings,
-        }))
+        export_layout(state, &input["export"], &export_title, kind).await.map(|result| {
+            serde_json::json!({
+                "document": result.document, "warnings": result.warnings,
+            })
+        })
     };
     match response {
         Ok(value) => axum::Json(value).into_response(),
@@ -1618,9 +2055,13 @@ async fn interchange(state: &AppState, body: &str, title: &str, kind: &str) -> R
 
 fn parse_layout(body: &str) -> Result<(serde_json::Value, serde_json::Value), Response> {
     if body.len() > rules::spec::MAX_LAYOUT_BODY {
-        return Err(json_error(StatusCode::PAYLOAD_TOO_LARGE, "The editable layout exceeds 12 MiB. Split the layout into smaller pages."));
+        return Err(json_error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "The editable layout exceeds 12 MiB. Split the layout into smaller pages.",
+        ));
     }
-    let input: serde_json::Value = serde_json::from_str(body).map_err(|_| json_error(StatusCode::BAD_REQUEST, "The layout could not be read."))?;
+    let input: serde_json::Value =
+        serde_json::from_str(body).map_err(|_| json_error(StatusCode::BAD_REQUEST, "The layout could not be read."))?;
     let layout = rules::normalise(&input["layout"]).map_err(|m| json_error(StatusCode::UNPROCESSABLE_ENTITY, &m))?;
     rules::spec::check_layout_size(&layout).map_err(|m| json_error(StatusCode::PAYLOAD_TOO_LARGE, &m))?;
     Ok((input, layout))
@@ -1628,7 +2069,12 @@ fn parse_layout(body: &str) -> Result<(serde_json::Value, serde_json::Value), Re
 
 /// The canvas: the layout drawn for the editor and expanded as the site
 /// would, for this post.
-pub(crate) async fn editor_render(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
+pub(crate) async fn editor_render(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: String,
+) -> Response {
     let (_, post) = match editor_guard(&state, &headers, &id, true).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -1645,7 +2091,12 @@ pub(crate) async fn editor_render(State(state): State<AppState>, headers: Header
     canvas_html(&state, &layout, &post.id, Some(&pj), post.html.as_deref()).await
 }
 
-pub(crate) async fn template_render(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
+pub(crate) async fn template_render(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: String,
+) -> Response {
     let (_, t) = match template_guard(&state, &headers, &id, true).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -1657,16 +2108,35 @@ pub(crate) async fn template_render(State(state): State<AppState>, headers: Head
     canvas_html(&state, &layout, &t.id, None, None).await
 }
 
-async fn canvas_html(state: &AppState, layout: &serde_json::Value, scope: &str, post: Option<&serde_json::Value>, original: Option<&str>) -> Response {
+async fn canvas_html(
+    state: &AppState,
+    layout: &serde_json::Value,
+    scope: &str,
+    post: Option<&serde_json::Value>,
+    original: Option<&str>,
+) -> Response {
     let s = builder_settings(state);
     let templates = repo::templates_map(&state.db).await;
     let html = rules::render_with(layout, &rules::Ctx { settings: &s, scope, editing: true, templates: &templates });
-    let html = vuuut_front::builder_site::expand(state, &html, post, original.or(Some("<p>The post's own content appears here.</p>")), &serde_json::Value::Null, "/").await;
+    let html = vuuut_front::builder_site::expand(
+        state,
+        &html,
+        post,
+        original.or(Some("<p>The post's own content appears here.</p>")),
+        &serde_json::Value::Null,
+        "/",
+    )
+    .await;
     axum::Json(serde_json::json!({"html": html})).into_response()
 }
 
 /// Save a layout. Body: `{"layout": {...}, "active": bool, "showTitle": bool?}`.
-pub(crate) async fn editor_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
+pub(crate) async fn editor_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: String,
+) -> Response {
     let (actor, post) = match editor_guard(&state, &headers, &id, true).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -1684,17 +2154,26 @@ pub(crate) async fn editor_save(State(state): State<AppState>, headers: HeaderMa
     }
     if let Some(show) = input["showTitle"].as_bool() {
         if show != post.show_title_and_feature_image {
-            let changes = vuuut_db::repos::posts::PostChanges { show_title_and_feature_image: Some(show), ..Default::default() };
+            let changes =
+                vuuut_db::repos::posts::PostChanges { show_title_and_feature_image: Some(show), ..Default::default() };
             if let Err(e) = vuuut_db::repos::posts::update(&state.db, &post.id, &changes).await {
                 tracing::error!("builder: title switch failed: {}", e.message());
             }
         }
     }
-    axum::Json(serde_json::json!({"ok": true, "savedAt": vuuut_core::dates::now_db(), "layout": layout, "active": active})).into_response()
+    axum::Json(
+        serde_json::json!({"ok": true, "savedAt": vuuut_core::dates::now_db(), "layout": layout, "active": active}),
+    )
+    .into_response()
 }
 
 /// Save a template from its own editor. Body adds `name`, `options`.
-pub(crate) async fn template_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
+pub(crate) async fn template_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: String,
+) -> Response {
     let (_, t) = match template_guard(&state, &headers, &id, true).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -1726,23 +2205,39 @@ pub(crate) async fn template_save(State(state): State<AppState>, headers: Header
     if !rules::is_theme_part(&t.kind) {
         rerender_all(&state).await;
     }
-    axum::Json(serde_json::json!({"ok": true, "savedAt": vuuut_core::dates::now_db(), "layout": layout, "active": active})).into_response()
+    axum::Json(
+        serde_json::json!({"ok": true, "savedAt": vuuut_core::dates::now_db(), "layout": layout, "active": active}),
+    )
+    .into_response()
 }
 
-pub(crate) async fn editor_revisions(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn editor_revisions(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let (_, post) = match editor_guard(&state, &headers, &id, false).await {
         Ok(x) => x,
         Err(r) => return r,
     };
     let list = repo::revisions(&state.db, &post.id).await.unwrap_or_default();
-    let names: HashMap<String, String> = sqlx::query_as::<_, (String, String)>("SELECT id, name FROM users").fetch_all(&state.db).await.unwrap_or_default().into_iter().collect();
+    let names: HashMap<String, String> = sqlx::query_as::<_, (String, String)>("SELECT id, name FROM users")
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
     axum::Json(serde_json::json!({
         "revisions": list.iter().map(|r| serde_json::json!({"id": r.id, "at": r.created_at, "by": names.get(&r.created_by).cloned().unwrap_or_default()})).collect::<Vec<_>>()
     }))
     .into_response()
 }
 
-pub(crate) async fn editor_revision(State(state): State<AppState>, headers: HeaderMap, Path((id, rid)): Path<(String, String)>) -> Response {
+pub(crate) async fn editor_revision(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, rid)): Path<(String, String)>,
+) -> Response {
     let (_, post) = match editor_guard(&state, &headers, &id, false).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -1750,15 +2245,26 @@ pub(crate) async fn editor_revision(State(state): State<AppState>, headers: Head
     if !valid_id(&rid) {
         return json_error(StatusCode::NOT_FOUND, "No such version.");
     }
-    match repo::revision(&state.db, &post.id, &rid).await.ok().flatten().and_then(|d| serde_json::from_str::<serde_json::Value>(&d).ok()) {
-        Some(v) => axum::Json(serde_json::json!({"layout": rules::normalise(&v).unwrap_or_else(|_| rules::blank())})).into_response(),
+    match repo::revision(&state.db, &post.id, &rid)
+        .await
+        .ok()
+        .flatten()
+        .and_then(|d| serde_json::from_str::<serde_json::Value>(&d).ok())
+    {
+        Some(v) => axum::Json(serde_json::json!({"layout": rules::normalise(&v).unwrap_or_else(|_| rules::blank())}))
+            .into_response(),
         None => json_error(StatusCode::NOT_FOUND, "No such version."),
     }
 }
 
 /// Save a section, page or widget as a template from the post editor.
 /// Body: `{"name": "...", "kind": "section"|"page"|"widget", "data": <layout>}`.
-pub(crate) async fn editor_template_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, body: String) -> Response {
+pub(crate) async fn editor_template_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    body: String,
+) -> Response {
     let (actor, _) = match editor_guard(&state, &headers, &id, true).await {
         Ok(x) => x,
         Err(r) => return r,

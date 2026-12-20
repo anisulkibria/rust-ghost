@@ -16,24 +16,54 @@ use super::*;
 use vuuut_core::jobs::{ApplyMethod, Workplace};
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn area(name: &str, label: &str, value: &str, rows: u8, extra: &str) -> String {
-    format!(r#"<label class="field"><textarea name="{name}" rows="{rows}" placeholder=" "{extra}>{v}</textarea><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><textarea name="{name}" rows="{rows}" placeholder=" "{extra}>{v}</textarea><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn card(title: &str, icon: &str, tint: &str, body: &str, id: &str) -> String {
-    format!(r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#, ic = svg(icon), t = esc(title))
+    format!(
+        r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#,
+        ic = svg(icon),
+        t = esc(title)
+    )
 }
 
 fn check(name: &str, value: &str, label: &str, on: bool) -> String {
-    format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#, v = esc(value), c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#,
+        v = esc(value),
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 fn select(name: &str, label: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l))).collect();
-    format!(r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
 fn money(cents: i64) -> String {
@@ -46,7 +76,11 @@ fn money(cents: i64) -> String {
     }
 }
 
-pub(crate) async fn listing_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listing_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -54,7 +88,12 @@ pub(crate) async fn listing_new(State(state): State<AppState>, headers: HeaderMa
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn listing_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listing_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -83,11 +122,16 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         None => format!("{LISTINGS}new/"),
     };
     // A company can be preselected from its page: /listings/new/?company=…
-    let preset_company = q.get("company").filter(|c| companies.iter().any(|x| &x.id == *c)).cloned().unwrap_or_default();
+    let preset_company =
+        q.get("company").filter(|c| companies.iter().any(|x| &x.id == *c)).cloned().unwrap_or_default();
 
     let lexical = get(|j| &j.description_lexical);
     let legacy_html = j.as_ref().map(|j| j.description_markup()).unwrap_or_default();
-    let initial = if !lexical.trim().is_empty() { Some(lexical) } else { vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy_html)) };
+    let initial = if !lexical.trim().is_empty() {
+        Some(lexical)
+    } else {
+        vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy_html))
+    };
     let initial = initial.map(|x| vuuut_core::url::base_assets(&vuuut_core::url::unbase_assets(&x)));
     let config = serde_json::json!({
         "lexical": initial,
@@ -113,9 +157,13 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         r#"<div class="ec-sublabel">Job type</div><div class="dr-checks jb-checks">{types}</div>
 <div class="ec-sublabel">Where the work is done</div><div class="pr-kinds jb-kinds">{workplaces}</div>
 <div class="ec-grid2">{level}{positions}</div>"#,
-        types = rules::JOB_TYPES.iter().map(|t| check("job_type", t.0, t.1, chosen_types.contains(&t.0))).collect::<String>(),
+        types = rules::JOB_TYPES
+            .iter()
+            .map(|t| check("job_type", t.0, t.1, chosen_types.contains(&t.0)))
+            .collect::<String>(),
         level = select("experience", "Level", &levels, &get(|j| &j.experience)),
-        positions = field("positions", "Openings", &n(|j| j.positions).max(1).to_string(), "number", r#" min="1" max="999""#),
+        positions =
+            field("positions", "Openings", &n(|j| j.positions).max(1).to_string(), "number", r#" min="1" max="999""#),
     );
 
     let location = format!(
@@ -125,24 +173,50 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         city = field("city", "City", &get(|j| &j.city), "text", r#" maxlength="80""#),
         region = field("region", "State / region", &get(|j| &j.region), "text", r#" maxlength="80""#),
         country = field("country", "Country", &get(|j| &j.country), "text", r#" maxlength="60""#),
-        remote = field("remote_region", "Remote from — e.g. Europe, US time zones, anywhere", &get(|j| &j.remote_region), "text", r#" maxlength="120""#),
+        remote = field(
+            "remote_region",
+            "Remote from — e.g. Europe, US time zones, anywhere",
+            &get(|j| &j.remote_region),
+            "text",
+            r#" maxlength="120""#
+        ),
     );
 
-    let periods: Vec<(String, String)> = rules::SALARY_PERIODS.iter().map(|p| (p.0.to_string(), format!("Per {}", p.0))).collect();
+    let periods: Vec<(String, String)> =
+        rules::SALARY_PERIODS.iter().map(|p| (p.0.to_string(), format!("Per {}", p.0))).collect();
     let salary = format!(
         r#"<div class="pr-grid3">{min}{max}{period}</div>{hidden}
 <p class="muted ec-hint">In {cur} (set in Payments). Give a range, a floor or a ceiling — or leave both blank. Listings with a salary get more applications, and Google for Jobs shows it.</p>"#,
         min = field("salary_min", "From", &money(n(|j| j.salary_min_cents)), "text", r#" inputmode="decimal""#),
         max = field("salary_max", "To", &money(n(|j| j.salary_max_cents)), "text", r#" inputmode="decimal""#),
-        period = select("salary_period", "Per", &periods, &{ let p = get(|j| &j.salary_period); if p.is_empty() { "year".into() } else { p } }),
+        period = select("salary_period", "Per", &periods, &{
+            let p = get(|j| &j.salary_period);
+            if p.is_empty() {
+                "year".into()
+            } else {
+                p
+            }
+        }),
         hidden = check("salary_hidden", "1", "Don't show the salary on the site", n(|j| j.salary_hidden) != 0),
         cur = esc(&s.currency),
     );
 
     let skills = format!(
         "{skills}{benefits}",
-        skills = field("skills", "Skills — comma-separated (e.g. interface design, user research, prototyping)", &get(|j| &j.skills), "text", r#" maxlength="400""#),
-        benefits = area("benefits", "Benefits — one per line (e.g. 30 days' holiday, Private health cover)", &get(|j| &j.benefits), 4, r#" maxlength="4000""#),
+        skills = field(
+            "skills",
+            "Skills — comma-separated (e.g. interface design, user research, prototyping)",
+            &get(|j| &j.skills),
+            "text",
+            r#" maxlength="400""#
+        ),
+        benefits = area(
+            "benefits",
+            "Benefits — one per line (e.g. 30 days' holiday, Private health cover)",
+            &get(|j| &j.benefits),
+            4,
+            r#" maxlength="4000""#
+        ),
     );
 
     let methods: String = ApplyMethod::ALL
@@ -153,9 +227,17 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         r#"<div class="jb-methods">{methods}</div>
 <div class="jb-only-email">{email}</div><div class="jb-only-url">{url}</div>
 <div class="jb-only-form">{questions}<p class="muted ec-hint">Up to {max} questions, one per line. Candidates must answer each; their answers sit beside their CV in Applications.{cv}</p></div>"#,
-        email = field("apply_email", "Email applications go to", &get(|j| &j.apply_email), "email", r#" maxlength="191""#),
-        url = field("apply_url", "Application page on your site", &get(|j| &j.apply_url), "url", r#" maxlength="500" placeholder="https://""#),
-        questions = area("questions", "Screening questions — one per line", &get(|j| &j.questions), 4, r#" maxlength="4000""#),
+        email =
+            field("apply_email", "Email applications go to", &get(|j| &j.apply_email), "email", r#" maxlength="191""#),
+        url = field(
+            "apply_url",
+            "Application page on your site",
+            &get(|j| &j.apply_url),
+            "url",
+            r#" maxlength="500" placeholder="https://""#
+        ),
+        questions =
+            area("questions", "Screening questions — one per line", &get(|j| &j.questions), 4, r#" maxlength="4000""#),
         max = rules::MAX_QUESTIONS,
         cv = match s.resume {
             rules::ResumeMode::Required => " A CV is required (Settings).",
@@ -170,17 +252,54 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         site = esc(state.site_url().trim_end_matches('/')),
         prefix = esc(&s.paths.public_path("/jobs/")),
         slug = esc(&get(|j| &j.slug)),
-        st = esc(&{ let t = get(|j| &j.seo_title); if t.is_empty() { get(|j| &j.title) } else { t } }),
-        sd = esc(&{ let d = get(|j| &j.seo_description); if d.is_empty() { get(|j| &j.summary) } else { d } }),
+        st = esc(&{
+            let t = get(|j| &j.seo_title);
+            if t.is_empty() {
+                get(|j| &j.title)
+            } else {
+                t
+            }
+        }),
+        sd = esc(&{
+            let d = get(|j| &j.seo_description);
+            if d.is_empty() {
+                get(|j| &j.summary)
+            } else {
+                d
+            }
+        }),
         t = field("seo_title", "Page title", &get(|j| &j.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = area("seo_description", "Meta description", &get(|j| &j.seo_description), 2, r#" maxlength="320" id="ec-seo-desc""#),
-        h = field("slug", "Address on the site", &get(|j| &j.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#),
+        d = area(
+            "seo_description",
+            "Meta description",
+            &get(|j| &j.seo_description),
+            2,
+            r#" maxlength="320" id="ec-seo-desc""#
+        ),
+        h = field(
+            "slug",
+            "Address on the site",
+            &get(|j| &j.slug),
+            "text",
+            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+        ),
         kw = field("keywords", "Keywords for search (not shown)", &get(|j| &j.keywords), "text", r#" maxlength="200""#),
     );
 
     // Side: status and dates.
-    let status_opts: Vec<(String, String)> = Status::ALL.iter().map(|x| (x.key().to_string(), x.label().to_string())).collect();
-    let view = j.as_ref().filter(|j| j.is_live(&today) && s.enabled).map(|j| format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#, public_href(&s, &format!("/jobs/{}/", j.slug)), svg("open"))).unwrap_or_default();
+    let status_opts: Vec<(String, String)> =
+        Status::ALL.iter().map(|x| (x.key().to_string(), x.label().to_string())).collect();
+    let view = j
+        .as_ref()
+        .filter(|j| j.is_live(&today) && s.enabled)
+        .map(|j| {
+            format!(
+                r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#,
+                public_href(&s, &format!("/jobs/{}/", j.slug)),
+                svg("open")
+            )
+        })
+        .unwrap_or_default();
     let expired_note = j.as_ref().filter(|j| j.is_published() && j.is_expired(&today)).map(|_| {
         r#"<div class="banner warn" style="margin:0 0 12px">This job has expired and is off the board. Set a new expiry date, or use Renew.</div>"#.to_string()
     }).unwrap_or_default();
@@ -192,64 +311,133 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         Some(job) if job.is_published() => format!(
             r#"<div class="jb-quick"><button class="btn tonal small" type="submit" form="jb-filled">{}</button>{renew}</div>"#,
             if job.is_filled() { "Reopen" } else { "Mark as filled" },
-            renew = if job.is_expired(&today) || job.expires_at.as_str() <= rules::date_after(&today, 7).as_str() && !job.expires_at.is_empty() { r#"<button class="btn tonal small" type="submit" form="jb-renew">Renew</button>"# } else { "" },
+            renew = if job.is_expired(&today)
+                || job.expires_at.as_str() <= rules::date_after(&today, 7).as_str() && !job.expires_at.is_empty()
+            {
+                r#"<button class="btn tonal small" type="submit" form="jb-renew">Renew</button>"#
+            } else {
+                ""
+            },
         ),
         _ => String::new(),
     };
-    let status_card = card("Status", "eye", "green", &format!(
-        r#"{chips}{expired_note}{sel}{deadline}{expires}<p class="muted ec-hint">Applications close after the closing date; the job leaves the board after the expiry date. Blank expiry: {days} days from today.</p>{feat}{filled}{quick}{view}"#,
-        chips = j.as_ref().map(|job| { let (k, l) = status_chip(job, &today); format!(r#"<p style="margin:0 0 10px"><span class="chip {k}">{l}</span></p>"#) }).unwrap_or_default(),
-        sel = select("status", "Status", &status_opts, status.key()),
-        deadline = field("deadline", "Closing date for applications", &get(|j| &j.deadline), "date", ""),
-        expires = field("expires_at", "Listing expires", &get(|j| &j.expires_at), "date", ""),
-        days = if s.duration_days > 0 { s.duration_days } else { rules::DEFAULT_DURATION },
-        feat = check("featured", "1", "Featured — shown first and highlighted", n(|j| j.featured) != 0),
-        filled = check("filled", "1", "Position filled — stays listed, marked filled, closed to applications", n(|j| j.filled) != 0),
-    ), "jb-status");
+    let status_card = card(
+        "Status",
+        "eye",
+        "green",
+        &format!(
+            r#"{chips}{expired_note}{sel}{deadline}{expires}<p class="muted ec-hint">Applications close after the closing date; the job leaves the board after the expiry date. Blank expiry: {days} days from today.</p>{feat}{filled}{quick}{view}"#,
+            chips = j
+                .as_ref()
+                .map(|job| {
+                    let (k, l) = status_chip(job, &today);
+                    format!(r#"<p style="margin:0 0 10px"><span class="chip {k}">{l}</span></p>"#)
+                })
+                .unwrap_or_default(),
+            sel = select("status", "Status", &status_opts, status.key()),
+            deadline = field("deadline", "Closing date for applications", &get(|j| &j.deadline), "date", ""),
+            expires = field("expires_at", "Listing expires", &get(|j| &j.expires_at), "date", ""),
+            days = if s.duration_days > 0 { s.duration_days } else { rules::DEFAULT_DURATION },
+            feat = check("featured", "1", "Featured — shown first and highlighted", n(|j| j.featured) != 0),
+            filled = check(
+                "filled",
+                "1",
+                "Position filled — stays listed, marked filled, closed to applications",
+                n(|j| j.filled) != 0
+            ),
+        ),
+        "jb-status",
+    );
 
     // Side: organisation.
     let mut company_opts = vec![(String::new(), "No company".to_string())];
-    company_opts.extend(companies.iter().map(|c| (c.id.clone(), match c.status.as_str() { "active" => c.name.clone(), st => format!("{} ({st})", c.name) })));
+    company_opts.extend(companies.iter().map(|c| {
+        (
+            c.id.clone(),
+            match c.status.as_str() {
+                "active" => c.name.clone(),
+                st => format!("{} ({st})", c.name),
+            },
+        )
+    }));
     let mut cat_opts = vec![(String::new(), "No category".to_string())];
     cat_opts.extend(categories.iter().map(|c| (c.id.clone(), c.name.clone())));
-    let org = card("Organisation", "folder", "blue", &format!(
-        "{c}{k}{links}",
-        c = select("company_id", "Company", &company_opts, &{ let c = get(|j| j.company_id.as_deref().unwrap_or("")); if c.is_empty() { preset_company.clone() } else { c } }),
-        k = select("category_id", "Category", &cat_opts, &get(|j| j.category_id.as_deref().unwrap_or(""))),
-        links = if companies.is_empty() {
-            format!(r#"<p class="muted ec-hint"><a href="{COMPANIES}new/">Add a company</a> to show its logo and send it applications.</p>"#)
-        } else if actor.role.is_admin() && categories.is_empty() {
-            r#"<p class="muted ec-hint"><a href="/vuuut/jobs/categories/">Add categories</a> — Engineering, Design, Sales… — to group jobs.</p>"#.to_string()
-        } else {
-            String::new()
-        },
-    ), "jb-org");
+    let org = card(
+        "Organisation",
+        "folder",
+        "blue",
+        &format!(
+            "{c}{k}{links}",
+            c = select("company_id", "Company", &company_opts, &{
+                let c = get(|j| j.company_id.as_deref().unwrap_or(""));
+                if c.is_empty() {
+                    preset_company.clone()
+                } else {
+                    c
+                }
+            }),
+            k = select("category_id", "Category", &cat_opts, &get(|j| j.category_id.as_deref().unwrap_or(""))),
+            links = if companies.is_empty() {
+                format!(
+                    r#"<p class="muted ec-hint"><a href="{COMPANIES}new/">Add a company</a> to show its logo and send it applications.</p>"#
+                )
+            } else if actor.role.is_admin() && categories.is_empty() {
+                r#"<p class="muted ec-hint"><a href="/vuuut/jobs/categories/">Add categories</a> — Engineering, Design, Sales… — to group jobs.</p>"#.to_string()
+            } else {
+                String::new()
+            },
+        ),
+        "jb-org",
+    );
 
     let submitter = match &j {
-        Some(job) if !job.submitter_email.is_empty() => card("Sent in from the site", "person", "amber", &format!(
-            r#"<p style="margin:0">{name}<br><a href="mailto:{email}">{email}</a></p><p class="muted ec-hint">Sent {when}.</p>
+        Some(job) if !job.submitter_email.is_empty() => card(
+            "Sent in from the site",
+            "person",
+            "amber",
+            &format!(
+                r#"<p style="margin:0">{name}<br><a href="mailto:{email}">{email}</a></p><p class="muted ec-hint">Sent {when}.</p>
 <input type="hidden" name="submitter_name" value="{name}"><input type="hidden" name="submitter_email" value="{email}">"#,
-            name = esc(&job.submitter_name),
-            email = esc(&job.submitter_email),
-            when = date(&job.created_at),
-        ), "jb-submitter"),
+                name = esc(&job.submitter_name),
+                email = esc(&job.submitter_email),
+                when = date(&job.created_at),
+            ),
+            "jb-submitter",
+        ),
         _ => String::new(),
     };
 
     let numbers = match &j {
         Some(job) => {
             let counts = repo::application_counts(&state.db, Some(&job.id)).await;
-            let stages: String = rules::STAGES.iter().filter_map(|(k, l, _)| counts.get(*k).filter(|n| **n > 0).map(|n| format!(r#"<a class="chip" href="{APPLICATIONS}?job={id}&amp;status={k}">{l} <b>{n}</b></a>"#, id = esc(&job.id)))).collect();
-            card("Numbers", "chart", "green", &format!(
-                r#"<div class="ec-kpis lm-kpis"><div><b>{views}</b><span class="muted">page views</span></div><div><b>{apps}</b><span class="muted">applications</span></div></div>
+            let stages: String = rules::STAGES
+                .iter()
+                .filter_map(|(k, l, _)| {
+                    counts.get(*k).filter(|n| **n > 0).map(|n| {
+                        format!(
+                            r#"<a class="chip" href="{APPLICATIONS}?job={id}&amp;status={k}">{l} <b>{n}</b></a>"#,
+                            id = esc(&job.id)
+                        )
+                    })
+                })
+                .collect();
+            card(
+                "Numbers",
+                "chart",
+                "green",
+                &format!(
+                    r#"<div class="ec-kpis lm-kpis"><div><b>{views}</b><span class="muted">page views</span></div><div><b>{apps}</b><span class="muted">applications</span></div></div>
 <div class="pr-chips" style="margin-top:10px">{stages}</div>
 <p class="muted ec-hint"><a href="{APPLICATIONS}?job={id}&amp;view=board">Open the pipeline</a> · created {created}{published}</p>"#,
-                views = job.views,
-                apps = job.applications,
-                id = esc(&job.id),
-                created = date(&job.created_at),
-                published = job.published_at.as_deref().map(|p| format!(" · published {}", date(p))).unwrap_or_default(),
-            ), "jb-numbers")
+                    views = job.views,
+                    apps = job.applications,
+                    id = esc(&job.id),
+                    created = date(&job.created_at),
+                    published =
+                        job.published_at.as_deref().map(|p| format!(" · published {}", date(p))).unwrap_or_default(),
+                ),
+                "jb-numbers",
+            )
         }
         None => String::new(),
     };
@@ -270,8 +458,20 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
 <div id="ec-desc-fallback"><label class="field"><textarea name="description" rows="10" placeholder=" " maxlength="20000">{plain}</textarea><span>Description (plain text)</span></label></div>
 </section>
 {role}{location}{salary}{skills}{apply}{seo}"#,
-        title = field("title", "Job title — e.g. Senior product designer", &get(|j| &j.title), "text", r#" required maxlength="160" id="ec-title""#),
-        summary = field("summary", "One line for lists and search results", &get(|j| &j.summary), "text", r#" maxlength="300""#),
+        title = field(
+            "title",
+            "Job title — e.g. Senior product designer",
+            &get(|j| &j.title),
+            "text",
+            r#" required maxlength="160" id="ec-title""#
+        ),
+        summary = field(
+            "summary",
+            "One line for lists and search results",
+            &get(|j| &j.summary),
+            "text",
+            r#" maxlength="300""#
+        ),
         config = esc(&config.to_string()),
         plain = esc(&get(|j| &j.description)),
         role = card("The role", "work", "blue", &role, "jb-role"),
@@ -300,7 +500,11 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
     let heading = j.as_ref().map(|j| j.title.clone()).unwrap_or_else(|| "New job".into());
     let sub = match &j {
         Some(job) => [
-            job.company_id.as_deref().and_then(|id| companies.iter().find(|c| c.id == id)).map(|c| c.name.clone()).unwrap_or_default(),
+            job.company_id
+                .as_deref()
+                .and_then(|id| companies.iter().find(|c| c.id == id))
+                .map(|c| c.name.clone())
+                .unwrap_or_default(),
             job.location_label(),
             job.salary_short(&s.currency),
         ]
@@ -336,11 +540,13 @@ async fn editor(state: &AppState, actor: &Actor, j: Option<repo::Job>, q: &HashM
         hash = editor_script_hash(),
         ecom = crate::asset_hash(crate::assets::ECOM_EDITOR_JS),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 pub(crate) fn editor_script_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/jobs-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/jobs-editor.js")));
     &HASH
 }
 
@@ -377,7 +583,11 @@ async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules
     Ok(input)
 }
 
-pub(crate) async fn listing_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn listing_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -386,7 +596,11 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
         Err(m) => return flash_to(&format!("{LISTINGS}new/"), "error", &m),
     };
     match repo::insert(&state.db, &input).await {
-        Ok(id) => flash_to(&format!("{LISTINGS}{id}/"), "ok", if input.status == "published" { "Job created and published." } else { "Job created as a draft." }),
+        Ok(id) => flash_to(
+            &format!("{LISTINGS}{id}/"),
+            "ok",
+            if input.status == "published" { "Job created and published." } else { "Job created as a draft." },
+        ),
         Err(e) => {
             tracing::error!("jobs: creating a job failed: {}", e.message());
             flash_to(&format!("{LISTINGS}new/"), "error", "The job could not be saved.")
@@ -394,7 +608,12 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn listing_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -421,7 +640,11 @@ pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn listing_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn listing_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -434,7 +657,11 @@ pub(crate) async fn listing_delete(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn listing_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn listing_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -442,7 +669,9 @@ pub(crate) async fn listing_duplicate(State(state): State<AppState>, headers: He
         return flash_to(LISTINGS, "error", "That job could not be found.");
     }
     let s = job_settings(&state);
-    match repo::duplicate(&state.db, &id, if s.duration_days > 0 { s.duration_days } else { rules::DEFAULT_DURATION }).await {
+    match repo::duplicate(&state.db, &id, if s.duration_days > 0 { s.duration_days } else { rules::DEFAULT_DURATION })
+        .await
+    {
         Ok(Some(new_id)) => flash_to(&format!("{LISTINGS}{new_id}/"), "ok", "Duplicated as a draft."),
         _ => flash_to(&format!("{LISTINGS}{id}/"), "error", "That could not be duplicated."),
     }

@@ -128,7 +128,12 @@ impl Settings {
 pub fn parse_paths(raw: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for l in raw.replace("\\n", "\n").lines().map(str::trim) {
-        if l.starts_with('/') && !l.starts_with("//") && l.len() <= 200 && !l.contains(char::is_whitespace) && !out.iter().any(|o| o == l) {
+        if l.starts_with('/')
+            && !l.starts_with("//")
+            && l.len() <= 200
+            && !l.contains(char::is_whitespace)
+            && !out.iter().any(|o| o == l)
+        {
             out.push(l.to_string());
         }
         if out.len() == 50 {
@@ -205,32 +210,60 @@ impl Bypass {
 // `vuuut-cart`: a visitor with a cart sees its count on every store page.
 /// `vuuut-portfolio-unlock` opens password-protected case studies, so a page
 /// read with it must never be stored and served to somebody without it.
-pub const PERSONAL_COOKIES: [&str; 7] = ["vuuut-members-ssr", "vuuut-admin-session", "vuuut-private", "ghost-members-ssr", "ghost-admin-api-session", "vuuut-cart", "vuuut-portfolio-unlock"];
+pub const PERSONAL_COOKIES: [&str; 7] = [
+    "vuuut-members-ssr",
+    "vuuut-admin-session",
+    "vuuut-private",
+    "ghost-members-ssr",
+    "ghost-admin-api-session",
+    "vuuut-cart",
+    "vuuut-portfolio-unlock",
+];
 
 /// Parameters that only say where a reader came from.
 fn tracking(param: &str) -> bool {
-    param.starts_with("utm_") || matches!(param, "fbclid" | "gclid" | "dclid" | "msclkid" | "mc_cid" | "mc_eid" | "ref" | "_ga")
+    param.starts_with("utm_")
+        || matches!(param, "fbclid" | "gclid" | "dclid" | "msclkid" | "mc_cid" | "mc_eid" | "ref" | "_ga")
 }
 
 /// Paths that are never pages: the admin, APIs, previews, members, feeds of
 /// per-request data.
 fn system(path: &str) -> bool {
     const PREFIXES: [&str; 32] = [
-        "/vuuut", "/members/", "/p/", "/.ghost/", "/.well-known/", "/webmentions/",
-        "/cookies/api/", "/search/api/", "/ads/api/", "/popups/api/", "/support/api/", "/forms/", "/unsubscribe",
+        "/vuuut",
+        "/members/",
+        "/p/",
+        "/.ghost/",
+        "/.well-known/",
+        "/webmentions/",
+        "/cookies/api/",
+        "/search/api/",
+        "/ads/api/",
+        "/popups/api/",
+        "/support/api/",
+        "/forms/",
+        "/unsubscribe",
         // A poll's per-visitor state and its votes.
         "/polls/api/",
         // A visitor's review on its way in.
         "/reviews/api/",
         // The store's personal pages: a cart, a checkout, one buyer's order.
-        "/shop/cart/", "/shop/checkout/", "/shop/orders/", "/shop/account/", "/shop/downloads/", "/shop/dashboard/",
+        "/shop/cart/",
+        "/shop/checkout/",
+        "/shop/orders/",
+        "/shop/account/",
+        "/shop/downloads/",
+        "/shop/dashboard/",
         // A member's private podcast feed, and the download counter.
-        "/podcast/private/", "/podcast/play/",
+        "/podcast/private/",
+        "/podcast/play/",
         // An event attendee's own registration, and the return from Stripe.
-        "/events/r/", "/events/paid/",
+        "/events/r/",
+        "/events/paid/",
         // The community is personal from top to bottom (`/network` is its
         // default public address; `/community` the routes and old links).
-        "/community", "/network",
+        "/community",
+        "/network",
         // So are the forums: unread marks, drafts, moderators' tools.
         "/forums",
         // Property pages count views for IDX sign-in and show your favourites.
@@ -291,7 +324,13 @@ pub fn request_key(
 }
 
 /// Whether a rendered response may be stored.
-pub fn response_storable(status: u16, content_type: &str, cache_control: &str, sets_cookie: bool, body: &[u8]) -> Result<(), Bypass> {
+pub fn response_storable(
+    status: u16,
+    content_type: &str,
+    cache_control: &str,
+    sets_cookie: bool,
+    body: &[u8],
+) -> Result<(), Bypass> {
     if status != 200 {
         return Err(Bypass::Status);
     }
@@ -416,10 +455,7 @@ pub fn speculation_rules(mode: Speculation) -> Option<String> {
 }
 
 pub fn preconnect(origins: &[String]) -> String {
-    origins
-        .iter()
-        .map(|o| format!(r#"<link rel="preconnect" href="{o}" crossorigin>"#))
-        .collect()
+    origins.iter().map(|o| format!(r#"<link rel="preconnect" href="{o}" crossorigin>"#)).collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -551,23 +587,45 @@ pub fn audit(i: &Inputs) -> Vec<Finding> {
             add(Level::Important, "Scripts block the first paint", format!("{} script(s) in the home page's <head> load before anything is drawn. Add defer or async in the theme or Code injection.", h.blocking_scripts));
         }
         if h.images_without_size > 0 {
-            add(Level::Suggestion, "Images without a size", format!("{} of {} images on the home page have no width and height, so the page jumps as they load.", h.images_without_size, h.images));
+            add(
+                Level::Suggestion,
+                "Images without a size",
+                format!(
+                    "{} of {} images on the home page have no width and height, so the page jumps as they load.",
+                    h.images_without_size, h.images
+                ),
+            );
         }
         if h.bytes > 400_000 {
-            add(Level::Suggestion, "A heavy home page", format!("The home page's HTML is {} KB. Fewer posts per page or shorter excerpts would help.", h.bytes / 1024));
+            add(
+                Level::Suggestion,
+                "A heavy home page",
+                format!(
+                    "The home page's HTML is {} KB. Fewer posts per page or shorter excerpts would help.",
+                    h.bytes / 1024
+                ),
+            );
         }
         if h.third_party.len() > 3 {
             add(Level::Suggestion, "Many outside hosts", format!("The home page loads from {} other hosts ({}). Each costs a connection; preconnect to the ones you keep.", h.third_party.len(), h.third_party.join(", ")));
         }
     }
     if !s.lazy_images {
-        add(Level::Suggestion, "Lazy-load images in posts", "Images further down a post load only as the reader scrolls to them.".into());
+        add(
+            Level::Suggestion,
+            "Lazy-load images in posts",
+            "Images further down a post load only as the reader scrolls to them.".into(),
+        );
     }
     if s.speculation == Speculation::Off {
         add(Level::Suggestion, "Open the next page before the click", "Speculation rules let Chrome and Edge prerender a link the reader is about to open, so it appears instantly.".into());
     }
     if !i.images_optimized {
-        add(Level::Suggestion, "Optimise uploaded images", "Media → Image settings can resize and recompress images as they are uploaded.".into());
+        add(
+            Level::Suggestion,
+            "Optimise uploaded images",
+            "Media → Image settings can resize and recompress images as they are uploaded.".into(),
+        );
     }
     if s.cdn_ttl > 0 && !i.cdn_connected {
         add(Level::Important, "A CDN caches pages it is never told to forget", format!("Pages are marked cacheable by a CDN for {} seconds, but no CDN is connected for purging, so an edit can take that long to show.", s.cdn_ttl));
@@ -609,9 +667,16 @@ mod tests {
         assert_eq!(request_key(&s, false, "GET", "/hello/", None, ""), Ok("/hello/".into()));
         assert_eq!(request_key(&s, false, "POST", "/hello/", None, ""), Err(Bypass::Method));
         assert_eq!(request_key(&s, true, "GET", "/hello/", None, ""), Err(Bypass::Private));
-        assert_eq!(request_key(&s, false, "GET", "/hello/", None, "theme=dark; vuuut-members-ssr=abc"), Err(Bypass::SignedIn));
+        assert_eq!(
+            request_key(&s, false, "GET", "/hello/", None, "theme=dark; vuuut-members-ssr=abc"),
+            Err(Bypass::SignedIn)
+        );
         assert_eq!(request_key(&s, false, "GET", "/hello/", None, "vuuut-members-ssr.sig=x"), Err(Bypass::SignedIn));
-        assert_eq!(request_key(&s, false, "GET", "/hello/", None, "vuuut_consent=x"), Ok("/hello/".into()), "the consent cookie is not personal");
+        assert_eq!(
+            request_key(&s, false, "GET", "/hello/", None, "vuuut_consent=x"),
+            Ok("/hello/".into()),
+            "the consent cookie is not personal"
+        );
         for path in ["/vuuut/", "/members/api/member/", "/p/uuid/", "/search/api/", "/ads/api/events/"] {
             assert_eq!(request_key(&s, false, "GET", path, None, ""), Err(Bypass::System), "{path}");
         }
@@ -640,7 +705,10 @@ mod tests {
         assert_eq!(response_storable(200, "application/json", "", false, b"{}"), Err(Bypass::NotHtml));
         assert_eq!(response_storable(200, "text/html", "private, no-store", false, b""), Err(Bypass::NoStore));
         assert_eq!(response_storable(200, "text/html", "", true, b""), Err(Bypass::SetsCookie));
-        assert_eq!(response_storable(200, "text/html", "", false, br#"<input name="_token" value="1.a.b">"#), Err(Bypass::Form));
+        assert_eq!(
+            response_storable(200, "text/html", "", false, br#"<input name="_token" value="1.a.b">"#),
+            Err(Bypass::Form)
+        );
     }
 
     #[test]
@@ -654,14 +722,17 @@ mod tests {
         assert_eq!(cache_control(&s), "public, max-age=60, s-maxage=3600, stale-while-revalidate=3600");
         let t = etag(b"hello");
         assert!(t.starts_with("W/\""));
-        assert!(etag_matches(&t, &t) && etag_matches(&t.replace("W/", ""), &t) && etag_matches("\"x\", *", &t) == false);
+        assert!(
+            etag_matches(&t, &t) && etag_matches(&t.replace("W/", ""), &t) && etag_matches("\"x\", *", &t) == false
+        );
         assert!(etag_matches("*", &t));
         assert_ne!(etag(b"hello"), etag(b"hello!"));
     }
 
     #[test]
     fn lazy_loading_spares_the_first_image_and_existing_choices() {
-        let html = r#"<img src="a.jpg"><p>x</p><img src="b.jpg"><img loading="eager" src="c.jpg"><img src="d.jpg" /><imgx>"#;
+        let html =
+            r#"<img src="a.jpg"><p>x</p><img src="b.jpg"><img loading="eager" src="c.jpg"><img src="d.jpg" /><imgx>"#;
         assert_eq!(
             lazy_images(html),
             r#"<img src="a.jpg"><p>x</p><img src="b.jpg" loading="lazy" decoding="async"><img loading="eager" src="c.jpg"><img src="d.jpg" loading="lazy" decoding="async" /><imgx>"#
@@ -682,7 +753,10 @@ mod tests {
         let html = r#"<head><script src="https://cdn.x.com/a.js"></script><script defer src="/b.js"></script>
 <link rel="stylesheet" href="https://fonts.example.com/c.css"></head><body><img src="a" width="1" height="1"><img src="b" loading="lazy"></body>"#;
         let f = page_facts(html, "site.example");
-        assert_eq!((f.blocking_scripts, f.stylesheets, f.images, f.images_without_size, f.images_not_lazy), (1, 1, 2, 1, 1));
+        assert_eq!(
+            (f.blocking_scripts, f.stylesheets, f.images, f.images_without_size, f.images_not_lazy),
+            (1, 1, 2, 1, 1)
+        );
         assert_eq!(f.third_party, ["cdn.x.com", "fonts.example.com"]);
     }
 

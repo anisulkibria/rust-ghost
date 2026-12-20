@@ -10,9 +10,9 @@ use axum::{
     routing::{delete, get},
     Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use vuuut_core::{dates, ids, Result, VuuutError};
 fn db(e: sqlx::Error) -> VuuutError {
     VuuutError::Db(e.to_string())
 }
@@ -20,20 +20,13 @@ pub fn router() -> Router<AppState> {
     let mut r = Router::new();
     for s in ["", "/"] {
         r = r
-            .route(
-                &format!("/emails/{{id}}/analytics{s}"),
-                get(status).put(schedule),
-            )
+            .route(&format!("/emails/{{id}}/analytics{s}"), get(status).put(schedule))
             .route(&format!("/emails/analytics{s}"), delete(cancel))
             .route(&format!("/tinybird/token{s}"), get(tinybird_token));
     }
     r
 }
-async fn status(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(_id): Path<String>,
-) -> Response {
+async fn status(State(state): State<AppState>, headers: HeaderMap, Path(_id): Path<String>) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
         return r;
     }
@@ -65,10 +58,7 @@ async fn schedule(
         .and_then(|v| dates::from_api_string(v))
         .or_else(|| dates::from_db_string(&created))
         .unwrap_or(now - chrono::Duration::days(7));
-    let end = q
-        .get("end")
-        .and_then(|v| dates::from_api_string(v))
-        .unwrap_or(now);
+    let end = q.get("end").and_then(|v| dates::from_api_string(v)).unwrap_or(now);
     if start >= end || end > now || end - start > chrono::Duration::days(365) {
         return (
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -76,24 +66,18 @@ async fn schedule(
         )
             .into_response();
     }
-    let cfg = vuuut_mail::MailConfig::from_settings(
-        &state.settings,
-        &state.settings.site_name(),
-        &state.site_url(),
-    );
+    let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &state.settings.site_name(), &state.site_url());
     if vuuut_mail::MailgunConfig::from_settings(&state.settings, &cfg).is_none() {
         return (StatusCode::CONFLICT,Json(json!({"errors":[{"message":"Mailgun is required to resync provider events. Local tracking is already recorded."}]}))).into_response();
     }
-    match sqlx::query(
-        "INSERT INTO analytics_jobs(id,email_id,begin_at,end_at,updated_at) VALUES(?,?,?,?,?)",
-    )
-    .bind(ids::new_id())
-    .bind(&id)
-    .bind(start.timestamp().to_string())
-    .bind(end.timestamp().to_string())
-    .bind(dates::now_db())
-    .execute(&state.db)
-    .await
+    match sqlx::query("INSERT INTO analytics_jobs(id,email_id,begin_at,end_at,updated_at) VALUES(?,?,?,?,?)")
+        .bind(ids::new_id())
+        .bind(&id)
+        .bind(start.timestamp().to_string())
+        .bind(end.timestamp().to_string())
+        .bind(dates::now_db())
+        .execute(&state.db)
+        .await
     {
         Ok(_) => status(State(state), headers, Path(id)).await,
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -103,7 +87,14 @@ async fn cancel(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
         return r;
     }
-    match sqlx::query("UPDATE analytics_jobs SET status='cancelled',updated_at=? WHERE status IN ('pending','running')").bind(dates::now_db()).execute(&state.db).await{Ok(_)=>StatusCode::NO_CONTENT.into_response(),Err(_)=>StatusCode::INTERNAL_SERVER_ERROR.into_response()}
+    match sqlx::query("UPDATE analytics_jobs SET status='cancelled',updated_at=? WHERE status IN ('pending','running')")
+        .bind(dates::now_db())
+        .execute(&state.db)
+        .await
+    {
+        Ok(_) => StatusCode::NO_CONTENT.into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
 }
 async fn tinybird_token(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
@@ -116,9 +107,7 @@ async fn tinybird_token(State(state): State<AppState>, headers: HeaderMap) -> Re
     (
         [("cache-control", "private,no-store")],
         Json(match (token, exp) {
-            (Some(token), Some(exp))
-                if dates::from_api_string(exp).is_some_and(|t| t > chrono::Utc::now()) =>
-            {
+            (Some(token), Some(exp)) if dates::from_api_string(exp).is_some_and(|t| t > chrono::Utc::now()) => {
                 json!({"token":token,"exp":exp})
             }
             _ => Value::Null,
@@ -137,11 +126,7 @@ pub fn spawn(state: AppState) {
     });
 }
 pub async fn poll(state: &AppState) -> Result<()> {
-    let cfg = vuuut_mail::MailConfig::from_settings(
-        &state.settings,
-        &state.settings.site_name(),
-        &state.site_url(),
-    );
+    let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &state.settings.site_name(), &state.site_url());
     let Some(mg) = vuuut_mail::MailgunConfig::from_settings(&state.settings, &cfg) else {
         return Ok(());
     };
@@ -199,7 +184,15 @@ pub async fn poll(state: &AppState) -> Result<()> {
             sqlx::query("UPDATE analytics_jobs SET status=?,cursor=?,error=NULL,updated_at=?,attempts=0 WHERE id=? AND status='running'").bind(if next.is_some(){"pending"}else{"completed"}).bind(next).bind(dates::now_db()).bind(id).execute(&state.db).await.map_err(db)?;
         }
         Err(e) => {
-            sqlx::query("UPDATE analytics_jobs SET status='failed',error=?,updated_at=? WHERE id=? AND status='running'").bind(e.message()).bind(dates::now_db()).bind(id).execute(&state.db).await.map_err(db)?;
+            sqlx::query(
+                "UPDATE analytics_jobs SET status='failed',error=?,updated_at=? WHERE id=? AND status='running'",
+            )
+            .bind(e.message())
+            .bind(dates::now_db())
+            .bind(id)
+            .execute(&state.db)
+            .await
+            .map_err(db)?;
         }
     }
     Ok(())
@@ -229,27 +222,13 @@ async fn reconcile(
         .map_err(|e| VuuutError::Internal(e.to_string()))?;
     let mut request = client.get(url).basic_auth("api", Some(&mg.api_key));
     if cursor.is_none() {
-        request = request.query(&[
-            ("begin", begin),
-            ("end", end),
-            ("ascending", "yes"),
-            ("limit", "300"),
-        ]);
+        request = request.query(&[("begin", begin), ("end", end), ("ascending", "yes"), ("limit", "300")]);
     }
-    let response = request
-        .send()
-        .await
-        .map_err(|e| VuuutError::EmailError(e.to_string()))?;
+    let response = request.send().await.map_err(|e| VuuutError::EmailError(e.to_string()))?;
     if !response.status().is_success() {
-        return Err(VuuutError::EmailError(format!(
-            "Provider analytics returned {}",
-            response.status()
-        )));
+        return Err(VuuutError::EmailError(format!("Provider analytics returned {}", response.status())));
     }
-    let value: Value = response
-        .json()
-        .await
-        .map_err(|e| VuuutError::EmailError(e.to_string()))?;
+    let value: Value = response.json().await.map_err(|e| VuuutError::EmailError(e.to_string()))?;
     let items = value["items"].as_array().cloned().unwrap_or_default();
     for event in &items {
         let provider = event
@@ -257,22 +236,21 @@ async fn reconcile(
             .and_then(Value::as_str)
             .unwrap_or("")
             .trim_matches(|c| c == '<' || c == '>');
-        let belongs: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM email_recipients WHERE email_id=? AND mailgun_message_id=?)").bind(email).bind(provider).fetch_one(&state.db).await.map_err(db)? != 0;
+        let belongs: bool = sqlx::query_scalar::<_, i64>(
+            "SELECT EXISTS(SELECT 1 FROM email_recipients WHERE email_id=? AND mailgun_message_id=?)",
+        )
+        .bind(email)
+        .bind(provider)
+        .fetch_one(&state.db)
+        .await
+        .map_err(db)?
+            != 0;
         if belongs {
             let response = crate::newsletters::events::ingest_provider_event(state, event).await;
             if !response.status().is_success() {
-                return Err(VuuutError::EmailError(
-                    "Could not store provider event".into(),
-                ));
+                return Err(VuuutError::EmailError("Could not store provider event".into()));
             }
         }
     }
-    Ok(if items.is_empty() {
-        None
-    } else {
-        value
-            .pointer("/paging/next")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-    })
+    Ok(if items.is_empty() { None } else { value.pointer("/paging/next").and_then(Value::as_str).map(str::to_owned) })
 }

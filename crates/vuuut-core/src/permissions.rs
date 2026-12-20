@@ -161,14 +161,8 @@ impl Content {
     }
 
     /// Every rung, in the order the editor offers them.
-    pub const LADDER: &'static [Content] = &[
-        Content::None,
-        Content::ViewOwn,
-        Content::ViewAll,
-        Content::DraftOwn,
-        Content::EditOwn,
-        Content::EditAll,
-    ];
+    pub const LADDER: &'static [Content] =
+        &[Content::None, Content::ViewOwn, Content::ViewAll, Content::DraftOwn, Content::EditOwn, Content::EditAll];
 
     /// Whether the list is offered in the rail at all.
     pub fn may_read(self) -> bool {
@@ -283,17 +277,11 @@ impl Rules {
         let Some(Value::Object(map)) = value else {
             return Rules { default: fallback, by_key: BTreeMap::new() };
         };
-        let default = map
-            .get(DEFAULT_KEY)
-            .and_then(Value::as_str)
-            .map(Access::from_name)
-            .unwrap_or(fallback);
+        let default = map.get(DEFAULT_KEY).and_then(Value::as_str).map(Access::from_name).unwrap_or(fallback);
         let by_key = map
             .iter()
             .filter(|(key, _)| key.as_str() != DEFAULT_KEY)
-            .filter_map(|(key, value)| {
-                value.as_str().map(|name| (key.clone(), Access::from_name(name)))
-            })
+            .filter_map(|(key, value)| value.as_str().map(|name| (key.clone(), Access::from_name(name))))
             .filter(|(_, access)| *access != default)
             .collect();
         Rules { default, by_key }
@@ -369,32 +357,22 @@ impl Grants {
             settings,
             posts: level("posts", defaults.posts),
             pages: level("pages", defaults.pages),
-            tags: map
-                .get("tags")
-                .and_then(Value::as_str)
-                .map(Tags::from_name)
-                .unwrap_or(defaults.tags),
+            tags: map.get("tags").and_then(Value::as_str).map(Tags::from_name).unwrap_or(defaults.tags),
         }
     }
 }
 
 /// The keys that were Modules until they became Tools on 2026-11-21. Only
 /// [`Grants::from_json`] reads it, to carry a pre-merge grant across.
-pub const FORMER_MODULES: &[&str] = &[
-    "analytics", "cookies", "forms", "languages", "media", "memberships", "newsletters", "popups",
-    "security", "seo",
-];
+pub const FORMER_MODULES: &[&str] =
+    &["analytics", "cookies", "forms", "languages", "media", "memberships", "newsletters", "popups", "security", "seo"];
 
 /// Tools folded into another in 2026-12: the old key and the tool that now
 /// holds it. A grant saved under the old key is read as a grant of the new
 /// one — unless the new key has its own — so merging two cards never
 /// silently takes away access somebody was given.
-pub const MERGED_TOOLS: &[(&str, &str)] = &[
-    ("redirects", "routes"),
-    ("automations", "crm"),
-    ("growth", "social"),
-    ("migrations", "backups"),
-];
+pub const MERGED_TOOLS: &[(&str, &str)] =
+    &[("redirects", "routes"), ("automations", "crm"), ("growth", "social"), ("migrations", "backups")];
 
 /// Move grants saved under a merged tool's old key onto the tool it joined.
 pub fn carry_merged(map: &mut BTreeMap<String, Access>) {
@@ -590,7 +568,8 @@ impl Grants {
 }
 
 /// Built-in role names, lowercased, plus "owner": no custom role may take one.
-const RESERVED_ROLE_SLUGS: &[&str] = &["owner", "administrator", "editor", "author", "contributor", "super-editor", "new"];
+const RESERVED_ROLE_SLUGS: &[&str] =
+    &["owner", "administrator", "editor", "author", "contributor", "super-editor", "new"];
 
 /// A custom role's slug: 2–40 of `[a-z0-9-]`, never a built-in name.
 pub fn role_slug(raw: &str) -> Option<String> {
@@ -636,19 +615,31 @@ pub struct RoleInput {
 impl RoleInput {
     pub fn from_form(get: impl Fn(&str) -> Option<String>) -> Result<RoleInput, String> {
         let g = |k: &str| get(k).unwrap_or_default();
-        let name: String = g("name").trim().chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
+        let name: String =
+            g("name").trim().chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
         if name.chars().count() < 2 {
             return Err("Give the role a name of at least two characters.".into());
         }
         let wanted = g("slug");
-        let slug = role_slug(if wanted.trim().is_empty() { &name } else { &wanted }).ok_or("That name is taken by a built-in role — choose another.")?;
+        let slug = role_slug(if wanted.trim().is_empty() { &name } else { &wanted })
+            .ok_or("That name is taken by a built-in role — choose another.")?;
         let base = g("base");
-        let base = EDITABLE_ROLES.iter().find(|r| **r == base.trim()).ok_or("Choose the built-in role this one is based on.")?;
+        let base = EDITABLE_ROLES
+            .iter()
+            .find(|r| **r == base.trim())
+            .ok_or("Choose the built-in role this one is based on.")?;
         let color = g("color");
         Ok(RoleInput {
             name,
             slug,
-            description: g("description").trim().chars().filter(|c| !c.is_control()).take(300).collect::<String>().trim().to_string(),
+            description: g("description")
+                .trim()
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(300)
+                .collect::<String>()
+                .trim()
+                .to_string(),
             base: base.to_string(),
             color: ROLE_COLORS.iter().find(|c| **c == color.trim()).unwrap_or(&"blue").to_string(),
         })
@@ -667,15 +658,25 @@ pub struct Overrides {
 
 impl Overrides {
     pub fn is_empty(&self) -> bool {
-        self.tools.is_empty() && self.settings.is_empty() && self.posts.is_none() && self.pages.is_none() && self.tags.is_none()
+        self.tools.is_empty()
+            && self.settings.is_empty()
+            && self.posts.is_none()
+            && self.pages.is_none()
+            && self.tags.is_none()
     }
 
     pub fn count(&self) -> usize {
-        self.tools.len() + self.settings.len() + usize::from(self.posts.is_some()) + usize::from(self.pages.is_some()) + usize::from(self.tags.is_some())
+        self.tools.len()
+            + self.settings.len()
+            + usize::from(self.posts.is_some())
+            + usize::from(self.pages.is_some())
+            + usize::from(self.tags.is_some())
     }
 
     pub fn to_value(&self) -> Value {
-        let map = |m: &BTreeMap<String, Access>| Value::Object(m.iter().map(|(k, v)| (k.clone(), Value::String(v.name().into()))).collect());
+        let map = |m: &BTreeMap<String, Access>| {
+            Value::Object(m.iter().map(|(k, v)| (k.clone(), Value::String(v.name().into()))).collect())
+        };
         serde_json::json!({
             "tools": map(&self.tools),
             "settings": map(&self.settings),
@@ -713,7 +714,12 @@ impl Overrides {
                 })
                 .unwrap_or_default()
         };
-        let content = |k: &str| map.get(k).and_then(Value::as_str).filter(|n| Content::LADDER.iter().any(|c| c.name() == *n)).map(Content::from_name);
+        let content = |k: &str| {
+            map.get(k)
+                .and_then(Value::as_str)
+                .filter(|n| Content::LADDER.iter().any(|c| c.name() == *n))
+                .map(Content::from_name)
+        };
         let mut tools = rules("tools");
         carry_merged(&mut tools);
         let mut settings = rules("settings");
@@ -723,7 +729,11 @@ impl Overrides {
             settings,
             posts: content("posts"),
             pages: content("pages"),
-            tags: map.get("tags").and_then(Value::as_str).filter(|n| matches!(*n, "none" | "view" | "manage")).map(Tags::from_name),
+            tags: map
+                .get("tags")
+                .and_then(Value::as_str)
+                .filter(|n| matches!(*n, "none" | "view" | "manage"))
+                .map(Tags::from_name),
         }
     }
 
@@ -750,7 +760,10 @@ impl Overrides {
 
 /// A grantable key: what a tool key, settings slug or module slug looks like.
 pub fn valid_key(k: &str) -> bool {
-    !k.is_empty() && k.len() <= 60 && k != DEFAULT_KEY && k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+    !k.is_empty()
+        && k.len() <= 60
+        && k != DEFAULT_KEY
+        && k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
 }
 
 #[cfg(test)]
@@ -775,10 +788,17 @@ mod merged_tests {
 pub enum RoleSource {
     Owner,
     BuiltIn(String),
-    Custom { slug: String, name: String, base: String },
+    Custom {
+        slug: String,
+        name: String,
+        base: String,
+    },
     /// They hold a custom role whose base is not their built-in role any
     /// more; it is ignored and the built-in role applies.
-    Stale { slug: String, builtin: String },
+    Stale {
+        slug: String,
+        builtin: String,
+    },
 }
 
 /// Where one answer came from.
@@ -791,13 +811,22 @@ pub enum Source {
 /// A person's effective grants: their role (the custom one, if they hold one
 /// that is still built on their built-in role), then their overrides. The
 /// Owner is everything, always, and overrides cannot touch them.
-pub fn effective(stored: Option<&Value>, builtin: &str, custom: Option<&CustomRole>, overrides: &Overrides) -> (Grants, RoleSource) {
+pub fn effective(
+    stored: Option<&Value>,
+    builtin: &str,
+    custom: Option<&CustomRole>,
+    overrides: &Overrides,
+) -> (Grants, RoleSource) {
     if builtin == "Owner" {
         return (Grants::owner(), RoleSource::Owner);
     }
     let (base, source) = match custom {
-        Some(c) if c.base == builtin => (c.grants.clone(), RoleSource::Custom { slug: c.slug.clone(), name: c.name.clone(), base: c.base.clone() }),
-        Some(c) => (for_role(stored, builtin), RoleSource::Stale { slug: c.slug.clone(), builtin: builtin.to_string() }),
+        Some(c) if c.base == builtin => {
+            (c.grants.clone(), RoleSource::Custom { slug: c.slug.clone(), name: c.name.clone(), base: c.base.clone() })
+        }
+        Some(c) => {
+            (for_role(stored, builtin), RoleSource::Stale { slug: c.slug.clone(), builtin: builtin.to_string() })
+        }
         None => (for_role(stored, builtin), RoleSource::BuiltIn(builtin.to_string())),
     };
     (overrides.apply(base), source)
@@ -809,7 +838,11 @@ pub fn source_of(overrides: &Overrides, family: &str, key: &str) -> Source {
         "settings" => &overrides.settings,
         _ => &overrides.tools,
     };
-    if set.contains_key(key) { Source::Override } else { Source::Role }
+    if set.contains_key(key) {
+        Source::Override
+    } else {
+        Source::Role
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -821,7 +854,12 @@ pub const EXPORT_FORMAT: &str = "vuuut-roles";
 /// Everything this module stores, as one JSON document. Assignments and
 /// overrides name users by email, so a backup can be restored onto another
 /// site where the same people have different ids.
-pub fn export(builtin: &BTreeMap<String, Grants>, custom: &[CustomRole], assignments: &[(String, String)], overrides: &[(String, Overrides)]) -> Value {
+pub fn export(
+    builtin: &BTreeMap<String, Grants>,
+    custom: &[CustomRole],
+    assignments: &[(String, String)],
+    overrides: &[(String, Overrides)],
+) -> Value {
     serde_json::json!({
         "format": EXPORT_FORMAT,
         "version": 1,
@@ -857,11 +895,22 @@ pub fn import(doc: &Value) -> Result<Import, String> {
             continue;
         }
         seen.push(input.slug.clone());
-        out.custom.push(CustomRole { grants: Grants::from_value(c.get("grants"), &defaults(&input.base)), slug: input.slug, name: input.name, description: input.description, base: input.base, color: input.color });
+        out.custom.push(CustomRole {
+            grants: Grants::from_value(c.get("grants"), &defaults(&input.base)),
+            slug: input.slug,
+            name: input.name,
+            description: input.description,
+            base: input.base,
+            color: input.color,
+        });
     }
-    let email_ok = |e: &str| e.contains('@') && e.len() <= 191 && !e.chars().any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '"'));
+    let email_ok = |e: &str| {
+        e.contains('@') && e.len() <= 191 && !e.chars().any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '"'))
+    };
     for a in doc.get("assignments").and_then(Value::as_array).into_iter().flatten().take(5000) {
-        if let (Some(email), Some(role)) = (a.get("email").and_then(Value::as_str), a.get("role").and_then(Value::as_str)) {
+        if let (Some(email), Some(role)) =
+            (a.get("email").and_then(Value::as_str), a.get("role").and_then(Value::as_str))
+        {
             if email_ok(email) && seen.iter().any(|s| s == role) {
                 out.assignments.push((email.to_lowercase(), role.to_string()));
             }
@@ -886,7 +935,14 @@ mod custom_tests {
         let mut g = defaults("Editor");
         g.tools.set("ecom", Access::Edit);
         g.tags = Tags::View;
-        CustomRole { slug: "shop-manager".into(), name: "Shop manager".into(), description: String::new(), base: base.into(), color: "green".into(), grants: g }
+        CustomRole {
+            slug: "shop-manager".into(),
+            name: "Shop manager".into(),
+            description: String::new(),
+            base: base.into(),
+            color: "green".into(),
+            grants: g,
+        }
     }
 
     #[test]
@@ -922,14 +978,29 @@ mod custom_tests {
         assert_eq!(o.tools.len(), 1);
         assert_eq!(o.tools.get("routes"), Some(&Access::View), "redirects joined routes");
         assert_eq!((o.posts, o.tags), (None, Some(Tags::Manage)));
-        assert_eq!(Overrides::from_value(Some(&Value::String(o.to_value().to_string()))), o, "round-trips through its stored form");
+        assert_eq!(
+            Overrides::from_value(Some(&Value::String(o.to_value().to_string()))),
+            o,
+            "round-trips through its stored form"
+        );
     }
 
     #[test]
     fn role_slugs_never_take_a_built_in_name() {
         assert_eq!(role_slug("Shop Manager!").as_deref(), Some("shop-manager"));
         assert!(role_slug("Editor").is_none() && role_slug("OWNER").is_none() && role_slug("x").is_none());
-        assert!(RoleInput::from_form(|k| Some(match k { "name" => "SEO", "base" => "Owner", _ => "" }.to_string())).is_err(), "never based on the Owner");
+        assert!(
+            RoleInput::from_form(|k| Some(
+                match k {
+                    "name" => "SEO",
+                    "base" => "Owner",
+                    _ => "",
+                }
+                .to_string()
+            ))
+            .is_err(),
+            "never based on the Owner"
+        );
     }
 
     #[test]

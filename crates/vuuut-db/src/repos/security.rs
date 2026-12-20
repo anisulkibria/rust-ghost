@@ -150,11 +150,8 @@ pub async fn sessions(db: &Db, limit: i64) -> Result<Vec<Session>> {
 /// Drop one session. Returns whether a row was actually removed, so the
 /// screen can say "revoked" rather than "revoked" over nothing.
 pub async fn revoke_session(db: &Db, session_id: &str) -> Result<bool> {
-    let done = sqlx::query("DELETE FROM sessions WHERE session_id = ?")
-        .bind(session_id)
-        .execute(db)
-        .await
-        .map_err(dberr)?;
+    let done =
+        sqlx::query("DELETE FROM sessions WHERE session_id = ?").bind(session_id).execute(db).await.map_err(dberr)?;
     Ok(done.rows_affected() > 0)
 }
 
@@ -166,11 +163,13 @@ pub async fn revoke_session(db: &Db, session_id: &str) -> Result<bool> {
 /// this returns the count, which the flash message says out loud.
 pub async fn revoke_sessions_for_user(db: &Db, user_id: &str, keep: Option<&str>) -> Result<u64> {
     let done = match keep {
-        Some(keep) => sqlx::query("DELETE FROM sessions WHERE user_id = ? AND session_id <> ?")
-            .bind(user_id)
-            .bind(keep)
-            .execute(db)
-            .await,
+        Some(keep) => {
+            sqlx::query("DELETE FROM sessions WHERE user_id = ? AND session_id <> ?")
+                .bind(user_id)
+                .bind(keep)
+                .execute(db)
+                .await
+        }
         None => sqlx::query("DELETE FROM sessions WHERE user_id = ?").bind(user_id).execute(db).await,
     }
     .map_err(dberr)?;
@@ -181,9 +180,7 @@ pub async fn revoke_sessions_for_user(db: &Db, user_id: &str, keep: Option<&str>
 /// button, across all staff.
 pub async fn revoke_all_sessions(db: &Db, keep: Option<&str>) -> Result<u64> {
     let done = match keep {
-        Some(keep) => {
-            sqlx::query("DELETE FROM sessions WHERE session_id <> ?").bind(keep).execute(db).await
-        }
+        Some(keep) => sqlx::query("DELETE FROM sessions WHERE session_id <> ?").bind(keep).execute(db).await,
         None => sqlx::query("DELETE FROM sessions").execute(db).await,
     }
     .map_err(dberr)?;
@@ -219,11 +216,8 @@ pub async fn expire_sessions(db: &Db, max_age_secs: i64, idle_secs: i64) -> Resu
 
     if max_age_secs > 0 {
         let cutoff = dates::to_db_string(&(now - chrono::Duration::seconds(max_age_secs)));
-        let done = sqlx::query("DELETE FROM sessions WHERE created_at < ?")
-            .bind(&cutoff)
-            .execute(db)
-            .await
-            .map_err(dberr)?;
+        let done =
+            sqlx::query("DELETE FROM sessions WHERE created_at < ?").bind(&cutoff).execute(db).await.map_err(dberr)?;
         removed += done.rows_affected();
     }
 
@@ -279,8 +273,7 @@ pub async fn stale_session_count(db: &Db, max_age_secs: i64) -> Result<i64> {
     if max_age_secs <= 0 {
         return Ok(0);
     }
-    let cutoff =
-        dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::seconds(max_age_secs)));
+    let cutoff = dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::seconds(max_age_secs)));
     sqlx::query_scalar("SELECT COUNT(*) FROM sessions WHERE created_at < ?")
         .bind(&cutoff)
         .fetch_one(db)
@@ -395,11 +388,7 @@ pub async fn lockout_count(db: &Db) -> Result<i64> {
 /// Clear one lockout, for the administrator who has just locked themselves
 /// out and is reading this page from another machine.
 pub async fn clear_lockout(db: &Db, key: &str) -> Result<bool> {
-    let done = sqlx::query("DELETE FROM brute WHERE `key` = ?")
-        .bind(key)
-        .execute(db)
-        .await
-        .map_err(dberr)?;
+    let done = sqlx::query("DELETE FROM brute WHERE `key` = ?").bind(key).execute(db).await.map_err(dberr)?;
     Ok(done.rows_affected() > 0)
 }
 
@@ -437,9 +426,8 @@ pub struct Counts {
 /// `max_age_secs` is passed in rather than read here because the setting is
 /// the admin's to know about and the repo's job is only to count against it.
 pub async fn counts(db: &Db, max_age_secs: i64) -> Result<Counts> {
-    let scalar = |sql: &'static str| async move {
-        sqlx::query_scalar::<_, i64>(sql).fetch_one(db).await.map_err(dberr)
-    };
+    let scalar =
+        |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(db).await.map_err(dberr) };
 
     // Expiry is milliseconds since the epoch in `invites`, matching Ghost.
     let now_ms = chrono::Utc::now().timestamp_millis();
@@ -564,14 +552,9 @@ mod tests {
 
     #[test]
     fn a_lockout_key_is_read_for_what_it_protects() {
-        let of = |key: &str| Lockout {
-            key: key.into(),
-            count: None,
-            last_request: None,
-            first_request: None,
-            lifetime: None,
-        }
-        .kind();
+        let of = |key: &str| {
+            Lockout { key: key.into(), count: None, last_request: None, first_request: None, lifetime: None }.kind()
+        };
         assert_eq!(of("user_login:203.0.113.4"), "Staff sign-in");
         assert_eq!(of("user_verification:203.0.113.4"), "Two-factor code");
         assert_eq!(of("private_block:203.0.113.4"), "Site access code");

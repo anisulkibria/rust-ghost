@@ -49,7 +49,8 @@ pub const DEFAULT_TITLE: &str = "Properties";
 pub const DEFAULT_BASE: &str = "properties";
 pub const DEFAULT_PER_PAGE: i64 = 12;
 /// The catalogue's own addresses; never a property's slug.
-pub const RESERVED_SLUGS: &[&str] = &["assets", "type", "agent", "agents", "saved", "compare", "search", "map", "city", "enquire"];
+pub const RESERVED_SLUGS: &[&str] =
+    &["assets", "type", "agent", "agents", "saved", "compare", "search", "map", "city", "enquire"];
 
 pub const MAX_TITLE: usize = 160;
 pub const MAX_SUMMARY: usize = 300;
@@ -129,7 +130,11 @@ impl AreaUnit {
         }
     }
     pub fn from_key(k: &str) -> AreaUnit {
-        if k.trim().trim_matches('"') == "sqft" { AreaUnit::SqFt } else { AreaUnit::SqM }
+        if k.trim().trim_matches('"') == "sqft" {
+            AreaUnit::SqFt
+        } else {
+            AreaUnit::SqM
+        }
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -185,7 +190,9 @@ impl Settings {
             Some("false") | Some("0") => false,
             _ => d,
         };
-        let num = |k: &str, d: i64, lo: i64, hi: i64| raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d);
+        let num = |k: &str, d: i64, lo: i64, hi: i64| {
+            raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d)
+        };
         let title = clean(&raw(SETTING_TITLE).unwrap_or_default(), 60);
         Settings {
             enabled: flag(SETTING_ENABLED, false),
@@ -211,15 +218,27 @@ impl Settings {
 pub fn parse_rate(raw: &str) -> Option<i64> {
     let v = raw.trim().trim_end_matches('%').trim();
     let (whole, frac) = v.split_once('.').unwrap_or((v, ""));
-    if whole.is_empty() || !whole.chars().all(|c| c.is_ascii_digit()) || !frac.chars().all(|c| c.is_ascii_digit()) || frac.len() > 2 || whole.len() > 3 {
+    if whole.is_empty()
+        || !whole.chars().all(|c| c.is_ascii_digit())
+        || !frac.chars().all(|c| c.is_ascii_digit())
+        || frac.len() > 2
+        || whole.len() > 3
+    {
         return None;
     }
-    let bp = whole.parse::<i64>().ok()? * 100 + if frac.is_empty() { 0 } else { format!("{frac:0<2}").parse::<i64>().ok()? };
+    let bp = whole.parse::<i64>().ok()? * 100
+        + if frac.is_empty() { 0 } else { format!("{frac:0<2}").parse::<i64>().ok()? };
     (0..=3000).contains(&bp).then_some(bp)
 }
 
 pub fn rate_label(bp: i64) -> String {
-    if bp % 100 == 0 { format!("{}", bp / 100) } else if bp % 10 == 0 { format!("{}.{}", bp / 100, (bp % 100) / 10) } else { format!("{}.{:02}", bp / 100, bp % 100) }
+    if bp % 100 == 0 {
+        format!("{}", bp / 100)
+    } else if bp % 10 == 0 {
+        format!("{}.{}", bp / 100, (bp % 100) / 10)
+    } else {
+        format!("{}.{:02}", bp / 100, bp % 100)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +261,11 @@ impl Purpose {
         }
     }
     pub fn from_key(k: &str) -> Purpose {
-        if k.trim() == "rent" { Purpose::Rent } else { Purpose::Sale }
+        if k.trim() == "rent" {
+            Purpose::Rent
+        } else {
+            Purpose::Sale
+        }
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -414,7 +437,11 @@ pub fn amount(cents: i64, currency: &str) -> String {
     }
     let frac = cents % 100;
     let n = if frac == 0 { digits } else { format!("{digits}.{frac:02}") };
-    if symbol.is_empty() { format!("{n} {currency}") } else { format!("{symbol}{n}") }
+    if symbol.is_empty() {
+        format!("{n} {currency}")
+    } else {
+        format!("{symbol}{n}")
+    }
 }
 
 /// The price line a card shows: `$450,000`, `Offers over $450,000`,
@@ -485,11 +512,21 @@ pub struct OpenHouse {
 }
 
 pub fn floor_plans_from_json(raw: &str) -> Vec<FloorPlan> {
-    serde_json::from_str::<Vec<FloorPlan>>(raw).unwrap_or_default().into_iter().filter(|p| safe_image(&p.image).is_some_and(|i| !i.is_empty())).take(20).collect()
+    serde_json::from_str::<Vec<FloorPlan>>(raw)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| safe_image(&p.image).is_some_and(|i| !i.is_empty()))
+        .take(20)
+        .collect()
 }
 
 pub fn open_houses_from_json(raw: &str) -> Vec<OpenHouse> {
-    serde_json::from_str::<Vec<OpenHouse>>(raw).unwrap_or_default().into_iter().filter(|o| valid_date(&o.date)).take(20).collect()
+    serde_json::from_str::<Vec<OpenHouse>>(raw)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|o| valid_date(&o.date))
+        .take(20)
+        .collect()
 }
 
 /// `YYYY-MM-DD` that is a real day.
@@ -506,8 +543,16 @@ fn valid_time(t: &str) -> bool {
 pub fn tour_embed(url: &str) -> Option<String> {
     let u = safe_url(url)?;
     let lower = u.to_ascii_lowercase();
-    let host = lower.trim_start_matches("https://").trim_start_matches("http://").split(['/', '?', '#']).next().unwrap_or("").to_string();
-    let ok = ["my.matterport.com", "kuula.co", "momento360.com", "app.cloudpano.com", "tour.giraffe360.com"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")));
+    let host = lower
+        .trim_start_matches("https://")
+        .trim_start_matches("http://")
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .to_string();
+    let ok = ["my.matterport.com", "kuula.co", "momento360.com", "app.cloudpano.com", "tour.giraffe360.com"]
+        .iter()
+        .any(|h| host == *h || host.ends_with(&format!(".{h}")));
     if ok && lower.starts_with("https://") {
         return Some(u);
     }
@@ -578,7 +623,8 @@ fn coordinate(raw: &str, limit: f64) -> Option<String> {
         return Some(String::new());
     }
     let n: f64 = v.parse().ok()?;
-    (n.is_finite() && n.abs() <= limit).then(|| format!("{:.6}", n).trim_end_matches('0').trim_end_matches('.').to_string())
+    (n.is_finite() && n.abs() <= limit)
+        .then(|| format!("{:.6}", n).trim_end_matches('0').trim_end_matches('.').to_string())
 }
 
 impl PropertyInput {
@@ -594,14 +640,24 @@ impl PropertyInput {
         }
         let slug = {
             let s = slugify(get("slug"));
-            if s.is_empty() { slugify(&title) } else { s }
+            if s.is_empty() {
+                slugify(&title)
+            } else {
+                s
+            }
         };
         let purpose = Purpose::from_key(get("purpose"));
         let price = |k: &str, what: &str| -> Result<i64, String> {
             let c = parse_price(get(k)).ok_or_else(|| format!("The {what} is not a number."))?;
-            if c > MAX_PRICE_CENTS { Err(format!("The {what} is too large.")) } else { Ok(c) }
+            if c > MAX_PRICE_CENTS {
+                Err(format!("The {what} is too large."))
+            } else {
+                Ok(c)
+            }
         };
-        let id_of = |k: &str, kind: &str| Some(get(k).trim().to_string()).filter(|v| !v.is_empty() && crate::ids::is_objectid(v) && known(kind, v));
+        let id_of = |k: &str, kind: &str| {
+            Some(get(k).trim().to_string()).filter(|v| !v.is_empty() && crate::ids::is_objectid(v) && known(kind, v))
+        };
 
         let mut images: Vec<String> = Vec::new();
         for raw in all("image") {
@@ -614,7 +670,8 @@ impl PropertyInput {
         images.truncate(MAX_IMAGES);
         let image = if images.is_empty() { String::new() } else { images.remove(0) };
 
-        let url = |k: &str, what: &str| safe_url(get(k)).ok_or_else(|| format!("The {what} must be an https:// address."));
+        let url =
+            |k: &str, what: &str| safe_url(get(k)).ok_or_else(|| format!("The {what} must be an https:// address."));
         let video_url = url("video_url", "video")?;
         if !video_url.is_empty() && crate::lms::video_embed(&video_url).is_none() {
             return Err("The video must be a YouTube, Vimeo, Loom or Wistia link, or an .mp4 file.".into());
@@ -622,7 +679,10 @@ impl PropertyInput {
         let tour_url = url("tour_url", "virtual tour")?;
         let brochure_url = {
             let v = clean(get("brochure_url"), 500);
-            if v.starts_with("/content/") && !v.contains("..") && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>')) {
+            if v.starts_with("/content/")
+                && !v.contains("..")
+                && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>'))
+            {
                 v
             } else {
                 url("brochure_url", "brochure")?
@@ -634,7 +694,9 @@ impl PropertyInput {
         let (fp_t, fp_i, fp_s) = (all("fp_title"), all("fp_image"), all("fp_size"));
         let mut floor_plans = Vec::new();
         for (i, img) in fp_i.iter().enumerate() {
-            let Some(img) = safe_image(img) else { return Err("A floor plan picture must be an https:// or /content/images/ address.".into()) };
+            let Some(img) = safe_image(img) else {
+                return Err("A floor plan picture must be an https:// or /content/images/ address.".into());
+            };
             if img.is_empty() {
                 continue;
             }
@@ -669,7 +731,8 @@ impl PropertyInput {
         open_houses.truncate(20);
 
         let wanted: Vec<&str> = all("feature");
-        let features: Vec<String> = FEATURES.iter().filter(|f| wanted.contains(&f.0)).map(|f| f.0.to_string()).collect();
+        let features: Vec<String> =
+            FEATURES.iter().filter(|f| wanted.contains(&f.0)).map(|f| f.0.to_string()).collect();
 
         let energy = get("energy_rating").trim();
         let available_from = get("available_from").trim();
@@ -687,10 +750,24 @@ impl PropertyInput {
             price_cents: price("price", "price")?,
             price_poa: on("price_poa"),
             price_prefix: match get("price_prefix").trim() {
-                p @ ("Offers over" | "Offers in the region of" | "Guide price" | "From" | "Fixed price" | "Starting at") => p.to_string(),
+                p @ ("Offers over"
+                | "Offers in the region of"
+                | "Guide price"
+                | "From"
+                | "Fixed price"
+                | "Starting at") => p.to_string(),
                 _ => String::new(),
             },
-            rent_period: if purpose == Purpose::Rent { RENT_PERIODS.iter().find(|p| p.0 == get("rent_period").trim()).map(|p| p.0).unwrap_or("month").to_string() } else { String::new() },
+            rent_period: if purpose == Purpose::Rent {
+                RENT_PERIODS
+                    .iter()
+                    .find(|p| p.0 == get("rent_period").trim())
+                    .map(|p| p.0)
+                    .unwrap_or("month")
+                    .to_string()
+            } else {
+                String::new()
+            },
             deposit_cents: if purpose == Purpose::Rent { price("deposit", "deposit")? } else { 0 },
             service_charge_cents: price("service_charge", "service charge")?,
             tax_cents: price("tax", "property tax")?,
@@ -718,10 +795,17 @@ impl PropertyInput {
             postal_code: clean(get("postal_code"), 20),
             country: clean(get("country"), 60),
             latitude: coordinate(get("latitude"), 90.0).ok_or("The latitude must be a number between -90 and 90.")?,
-            longitude: coordinate(get("longitude"), 180.0).ok_or("The longitude must be a number between -180 and 180.")?,
+            longitude: coordinate(get("longitude"), 180.0)
+                .ok_or("The longitude must be a number between -180 and 180.")?,
             hide_address: on("hide_address"),
             features,
-            extra_features: clean_text(get("extra_features"), 2000).lines().map(|l| clean(l, 80)).filter(|l| !l.is_empty()).take(30).collect::<Vec<_>>().join("\n"),
+            extra_features: clean_text(get("extra_features"), 2000)
+                .lines()
+                .map(|l| clean(l, 80))
+                .filter(|l| !l.is_empty())
+                .take(30)
+                .collect::<Vec<_>>()
+                .join("\n"),
             floor_plans,
             open_houses,
             video_url,
@@ -770,7 +854,11 @@ impl AgentInput {
         let website = safe_url(get("website")).ok_or("The website must be an https:// address.")?;
         let slug = {
             let s = slugify(get("slug"));
-            if s.is_empty() { slugify(&name) } else { s }
+            if s.is_empty() {
+                slugify(&name)
+            } else {
+                s
+            }
         };
         Ok(AgentInput {
             name,
@@ -804,7 +892,11 @@ impl EnquiryKind {
         }
     }
     pub fn from_key(k: &str) -> EnquiryKind {
-        if k.trim() == "viewing" { EnquiryKind::Viewing } else { EnquiryKind::Info }
+        if k.trim() == "viewing" {
+            EnquiryKind::Viewing
+        } else {
+            EnquiryKind::Info
+        }
     }
     pub fn label(self) -> &'static str {
         match self {
@@ -814,7 +906,13 @@ impl EnquiryKind {
     }
 }
 
-pub const ENQUIRY_STATUSES: &[(&str, &str)] = &[("new", "New"), ("contacted", "Contacted"), ("viewing", "Viewing booked"), ("closed", "Closed"), ("spam", "Spam")];
+pub const ENQUIRY_STATUSES: &[(&str, &str)] = &[
+    ("new", "New"),
+    ("contacted", "Contacted"),
+    ("viewing", "Viewing booked"),
+    ("closed", "Closed"),
+    ("spam", "Spam"),
+];
 
 pub fn enquiry_status(k: &str) -> &'static str {
     ENQUIRY_STATUSES.iter().find(|s| s.0 == k.trim()).map(|s| s.0).unwrap_or("new")
@@ -869,7 +967,13 @@ impl EnquiryInput {
             preferred_date,
             preferred_time: match g("preferred_time").trim() {
                 t @ ("morning" | "afternoon" | "evening") => t.into(),
-                _ => if kind == EnquiryKind::Viewing { "any".into() } else { String::new() },
+                _ => {
+                    if kind == EnquiryKind::Viewing {
+                        "any".into()
+                    } else {
+                        String::new()
+                    }
+                }
             },
         })
     }
@@ -879,7 +983,14 @@ impl EnquiryInput {
 // public search
 // ---------------------------------------------------------------------------
 
-pub const SORTS: &[(&str, &str)] = &[("", "Featured first"), ("newest", "Newest"), ("price_asc", "Price: low to high"), ("price_desc", "Price: high to low"), ("area_desc", "Largest first"), ("beds_desc", "Most bedrooms")];
+pub const SORTS: &[(&str, &str)] = &[
+    ("", "Featured first"),
+    ("newest", "Newest"),
+    ("price_asc", "Price: low to high"),
+    ("price_desc", "Price: high to low"),
+    ("area_desc", "Largest first"),
+    ("beds_desc", "Most bedrooms"),
+];
 
 /// A public search, reduced to values the catalogue knows. Each field is
 /// checked here, so a link rebuilt from it carries nothing a visitor typed
@@ -904,8 +1015,11 @@ pub struct Filters {
 
 impl Filters {
     pub fn from_query(get: impl Fn(&str) -> Option<String>) -> Filters {
-        let money = |k: &str| get(k).and_then(|v| parse_price(&v)).filter(|c| *c > 0 && *c <= MAX_PRICE_CENTS).unwrap_or(0);
-        let small = |k: &str, hi: i64| get(k).and_then(|v| v.trim().trim_end_matches('+').parse::<i64>().ok()).map(|n| n.clamp(0, hi)).unwrap_or(0);
+        let money =
+            |k: &str| get(k).and_then(|v| parse_price(&v)).filter(|c| *c > 0 && *c <= MAX_PRICE_CENTS).unwrap_or(0);
+        let small = |k: &str, hi: i64| {
+            get(k).and_then(|v| v.trim().trim_end_matches('+').parse::<i64>().ok()).map(|n| n.clamp(0, hi)).unwrap_or(0)
+        };
         let feats = get("features").unwrap_or_default();
         Filters {
             q: get("q").map(|v| clean(&v, 100)).unwrap_or_default(),
@@ -973,7 +1087,16 @@ impl Filters {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.q.is_empty() && self.purpose.is_none() && self.type_slug.is_empty() && self.city.is_empty() && self.min_price == 0 && self.max_price == 0 && self.beds == 0 && self.baths == 0 && self.min_area == 0 && self.features.is_empty()
+        self.q.is_empty()
+            && self.purpose.is_none()
+            && self.type_slug.is_empty()
+            && self.city.is_empty()
+            && self.min_price == 0
+            && self.max_price == 0
+            && self.beds == 0
+            && self.baths == 0
+            && self.min_area == 0
+            && self.features.is_empty()
     }
 }
 
@@ -1046,7 +1169,10 @@ mod tests {
         assert_eq!(p.agent_id, None);
         assert_eq!(p.floor_plans.len(), 1);
         assert_eq!(p.floor_plans[0].title, "First");
-        assert_eq!(p.open_houses, vec![OpenHouse { date: "2026-12-05".into(), start: "10:00".into(), end: "11:30".into() }]);
+        assert_eq!(
+            p.open_houses,
+            vec![OpenHouse { date: "2026-12-05".into(), start: "10:00".into(), end: "11:30".into() }]
+        );
         assert_eq!(p.latitude, "51.5");
     }
 
@@ -1097,10 +1223,19 @@ mod tests {
     #[test]
     fn a_forged_search_collapses_to_known_values() {
         let q = |list: &[(&str, &str)]| {
-            let m: std::collections::HashMap<String, String> = list.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            let m: std::collections::HashMap<String, String> =
+                list.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
             Filters::from_query(|k| m.get(k).cloned())
         };
-        let f = q(&[("purpose", "<x>"), ("sort", "id; DROP"), ("beds", "3+"), ("features", "pool,<b>,garden"), ("min_price", "abc"), ("max_price", "500000"), ("type", "Town House!")]);
+        let f = q(&[
+            ("purpose", "<x>"),
+            ("sort", "id; DROP"),
+            ("beds", "3+"),
+            ("features", "pool,<b>,garden"),
+            ("min_price", "abc"),
+            ("max_price", "500000"),
+            ("type", "Town House!"),
+        ]);
         assert_eq!(f.purpose, None);
         assert_eq!(f.sort, "");
         assert_eq!(f.beds, 3);
@@ -1114,14 +1249,31 @@ mod tests {
     #[test]
     fn enquiries_need_a_way_to_reply() {
         let form = |list: &[(&str, &str)]| {
-            let m: std::collections::HashMap<String, String> = list.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            let m: std::collections::HashMap<String, String> =
+                list.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
             EnquiryInput::from_form(|k| m.get(k).cloned(), "2026-11-25")
         };
         assert!(form(&[("name", "Ann"), ("email", "nope"), ("message", "Hello there")]).is_err());
         assert!(form(&[("name", "Ann"), ("email", "ann@x.test"), ("message", "Hi")]).is_err());
-        assert!(form(&[("name", "Ann"), ("email", "ann@x.test"), ("kind", "viewing"), ("preferred_date", "2026-11-01")]).is_err());
-        let v = form(&[("name", "Ann"), ("email", "ann@x.test"), ("kind", "viewing"), ("preferred_date", "2026-12-01"), ("preferred_time", "dawn")]).unwrap();
-        assert_eq!((v.kind.as_str(), v.preferred_date.as_str(), v.preferred_time.as_str()), ("viewing", "2026-12-01", "any"));
+        assert!(form(&[
+            ("name", "Ann"),
+            ("email", "ann@x.test"),
+            ("kind", "viewing"),
+            ("preferred_date", "2026-11-01")
+        ])
+        .is_err());
+        let v = form(&[
+            ("name", "Ann"),
+            ("email", "ann@x.test"),
+            ("kind", "viewing"),
+            ("preferred_date", "2026-12-01"),
+            ("preferred_time", "dawn"),
+        ])
+        .unwrap();
+        assert_eq!(
+            (v.kind.as_str(), v.preferred_date.as_str(), v.preferred_time.as_str()),
+            ("viewing", "2026-12-01", "any")
+        );
     }
 
     #[test]

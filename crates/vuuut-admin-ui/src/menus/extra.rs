@@ -16,8 +16,8 @@
 //! `x{n}_label` … for menu `n`; names and slugs as repeated `m_name` /
 //! `m_slug`, one per menu, in order.
 
-use crate::*;
 use crate::menus::navigation::{apply_row_action, fix_depths, items_from_array, nav_clean, nav_list_html, NavItem};
+use crate::*;
 use vuuut_core::menus::nav::{self as navmenus, ExtraMenu, MAX_EXTRA};
 
 const PATH: &str = "/vuuut/navigations/extra/";
@@ -154,9 +154,8 @@ impl<S: Send + Sync> axum::extract::FromRequest<S> for ExtraForm {
     type Rejection = Response;
 
     async fn from_request(req: axum::extract::Request, state: &S) -> Result<Self, Self::Rejection> {
-        let bytes = axum::body::Bytes::from_request(req, state)
-            .await
-            .map_err(axum::response::IntoResponse::into_response)?;
+        let bytes =
+            axum::body::Bytes::from_request(req, state).await.map_err(axum::response::IntoResponse::into_response)?;
         Ok(ExtraForm::parse(&String::from_utf8_lossy(&bytes)))
     }
 }
@@ -207,7 +206,10 @@ pub(crate) fn page_html(form: &ExtraForm, banner: &str) -> String {
         ""
     };
     let new_button = if form.menus.len() < MAX_EXTRA {
-        format!(r#"<button class="btn tonal" type="submit" name="action" value="newmenu">{} New menu</button>"#, svg("add"))
+        format!(
+            r#"<button class="btn tonal" type="submit" name="action" value="newmenu">{} New menu</button>"#,
+            svg("add")
+        )
     } else {
         format!(r#"<p class="muted">That is the most a site can have ({MAX_EXTRA}).</p>"#)
     };
@@ -225,7 +227,10 @@ pub(crate) fn page_html(form: &ExtraForm, banner: &str) -> String {
         head = crate::tools::tool_head(
             "navigations",
             None,
-            &format!(r#"<button class="btn" type="submit" form="nav-form" name="action" value="save">{} Save</button>"#, svg("check")),
+            &format!(
+                r#"<button class="btn" type="submit" form="nav-form" name="action" value="save">{} Save</button>"#,
+                svg("check")
+            ),
         ),
         tabs = crate::menus::mega::tabs("extra"),
         assets = ASSETS,
@@ -246,12 +251,17 @@ fn flash(kind: &str, message: &str) -> Response {
     Redirect::to(&format!("{PATH}?{q}")).into_response()
 }
 
-pub(crate) async fn page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
-    page_for_role(role, "Extra menus", "tools", Some(&user), &page_html(&stored(&state), &flash_banner(&q)), true).into_response()
+    page_for_role(role, "Extra menus", "tools", Some(&user), &page_html(&stored(&state), &flash_banner(&q)), true)
+        .into_response()
 }
 
 pub(crate) async fn save(State(state): State<AppState>, headers: HeaderMap, form: ExtraForm) -> Response {

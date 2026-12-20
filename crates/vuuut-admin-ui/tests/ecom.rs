@@ -112,8 +112,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Store test")),
@@ -128,8 +127,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = vuuut_test_theme_dir(theme);
     let deps = vuuut_render::HelperDeps {
@@ -149,9 +147,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -186,8 +182,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -208,8 +203,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -218,18 +212,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
-
-
 
 struct Site {
     status: StatusCode,
@@ -257,13 +242,23 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option
     Site { status, headers, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
 
-
 fn cookie_from(headers: &axum::http::HeaderMap) -> Option<String> {
     headers.get("set-cookie").and_then(|v| v.to_str().ok()).and_then(|c| c.split(';').next()).map(|c| c.to_string())
 }
 
-async fn site_with(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: &str, form: Option<&[(&str, &str)]>) -> Site {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html").header("cookie", cookie);
+async fn site_with(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: &str,
+    form: Option<&[(&str, &str)]>,
+) -> Site {
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("cookie", cookie);
     let body = match form {
         Some(pairs) => {
             req = req.header("content-type", "application/x-www-form-urlencoded").header("origin", ORIGIN);
@@ -295,9 +290,14 @@ async fn strangers_authors_and_other_sites_are_refused() {
     assert_eq!(get(&f.state, "/ecom/products/", &author).await.status, StatusCode::FORBIDDEN);
     let owner = f.session().await;
     // A write from another origin is refused before anything is read.
-    let cross = send(&f.state, "POST", "/ecom/products/new/", Some(&owner), Some("https://evil.test"), Some(&[("title", "X")])).await;
+    let cross =
+        send(&f.state, "POST", "/ecom/products/new/", Some(&owner), Some("https://evil.test"), Some(&[("title", "X")]))
+            .await;
     assert_eq!(cross.status, StatusCode::FORBIDDEN);
-    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ecom_products").fetch_one(&f.state.db).await.unwrap(), 0);
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ecom_products").fetch_one(&f.state.db).await.unwrap(),
+        0
+    );
     // The storefront is a 404 while the store is closed.
     assert_eq!(site(&f.state, "GET", "/shop/", None).await.status, StatusCode::NOT_FOUND);
 }
@@ -306,9 +306,23 @@ async fn strangers_authors_and_other_sites_are_refused() {
 async fn every_admin_screen_renders() {
     let f = fixture().await;
     let owner = f.session().await;
-    for uri in ["/ecom/", "/ecom/analytics/", "/ecom/products/", "/ecom/products/new/", "/ecom/products/import/", "/ecom/collections/", "/ecom/collections/new/",
-        "/ecom/inventory/", "/ecom/orders/", "/ecom/orders/new/", "/ecom/orders/abandoned/", "/ecom/customers/", "/ecom/customers/new/",
-        "/ecom/discounts/", "/ecom/settings/"] {
+    for uri in [
+        "/ecom/",
+        "/ecom/analytics/",
+        "/ecom/products/",
+        "/ecom/products/new/",
+        "/ecom/products/import/",
+        "/ecom/collections/",
+        "/ecom/collections/new/",
+        "/ecom/inventory/",
+        "/ecom/orders/",
+        "/ecom/orders/new/",
+        "/ecom/orders/abandoned/",
+        "/ecom/customers/",
+        "/ecom/customers/new/",
+        "/ecom/discounts/",
+        "/ecom/settings/",
+    ] {
         let r = get(&f.state, uri, &owner).await;
         assert_eq!(r.status, StatusCode::OK, "{uri}");
         // The product editor wears an editor header of its own.
@@ -323,47 +337,128 @@ async fn a_product_is_made_bought_and_worked_through() {
     let owner = f.session().await;
 
     // --- a product with two sizes, made through the editor ---------------
-    let made = post(&f.state, "/ecom/products/new/", &owner, &[
-        ("title", "Blue <Tee>"), ("status", "active"), ("price", "20"), ("compare_at", "25"), ("track", "1"), ("qty", "0"),
-        ("taxable", "1"), ("requires_shipping", "1"), ("vendor", "Acme"), ("product_type", "Shirts"), ("tags", "summer, cotton"),
-        ("description_plain", "Soft & light."), ("opt_name_0", "Size"), ("opt_values_0", "S, M"),
-        ("v_key", "S"), ("v_id", ""), ("v_price", "20"), ("v_compare", ""), ("v_sku", "TEE-S"), ("v_qty", "3"), ("v_image", ""),
-        ("v_key", "M"), ("v_id", ""), ("v_price", "22.50"), ("v_compare", ""), ("v_sku", "TEE-M"), ("v_qty", "1"), ("v_image", ""),
-        ("image", "/content/images/tee.jpg"), ("image", "javascript:alert(1)"),
-    ]).await;
+    let made = post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[
+            ("title", "Blue <Tee>"),
+            ("status", "active"),
+            ("price", "20"),
+            ("compare_at", "25"),
+            ("track", "1"),
+            ("qty", "0"),
+            ("taxable", "1"),
+            ("requires_shipping", "1"),
+            ("vendor", "Acme"),
+            ("product_type", "Shirts"),
+            ("tags", "summer, cotton"),
+            ("description_plain", "Soft & light."),
+            ("opt_name_0", "Size"),
+            ("opt_values_0", "S, M"),
+            ("v_key", "S"),
+            ("v_id", ""),
+            ("v_price", "20"),
+            ("v_compare", ""),
+            ("v_sku", "TEE-S"),
+            ("v_qty", "3"),
+            ("v_image", ""),
+            ("v_key", "M"),
+            ("v_id", ""),
+            ("v_price", "22.50"),
+            ("v_compare", ""),
+            ("v_sku", "TEE-M"),
+            ("v_qty", "1"),
+            ("v_image", ""),
+            ("image", "/content/images/tee.jpg"),
+            ("image", "javascript:alert(1)"),
+        ],
+    )
+    .await;
     assert!(made.status.is_redirection(), "{}", made.flash());
     assert_eq!(made.flash(), "Product created.");
-    let (pid, handle, images): (String, String, String) = sqlx::query_as("SELECT id, handle, images FROM ecom_products").fetch_one(&f.state.db).await.unwrap();
+    let (pid, handle, images): (String, String, String) =
+        sqlx::query_as("SELECT id, handle, images FROM ecom_products").fetch_one(&f.state.db).await.unwrap();
     assert_eq!(handle, "blue-tee");
     assert_eq!(images, r#"["/content/images/tee.jpg"]"#, "a script URL is never stored as an image");
     let vs = vuuut_db::repos::ecom::variants(&f.state.db, &pid).await;
-    assert_eq!(vs.iter().map(|v| (v.title.as_str(), v.price_cents, v.inventory)).collect::<Vec<_>>(), vec![("S", 2000, 3), ("M", 2250, 1)]);
+    assert_eq!(
+        vs.iter().map(|v| (v.title.as_str(), v.price_cents, v.inventory)).collect::<Vec<_>>(),
+        vec![("S", 2000, 3), ("M", 2250, 1)]
+    );
     let editor = get(&f.state, &format!("/ecom/products/{pid}/"), &owner).await;
     assert!(editor.body.contains("Blue &lt;Tee&gt;") && !editor.body.contains("Blue <Tee>"), "titles are escaped");
     assert!(editor.body.contains("koenig-mount"), "the description is edited in Koenig");
 
     // A smart collection gathers it by tag; a manual one by hand.
-    let smart = post(&f.state, "/ecom/collections/new/", &owner, &[("title", "Summer"), ("kind", "smart"), ("published", "1"),
-        ("rule_field", "tag"), ("rule_op", "equals"), ("rule_value", "summer"), ("match_all", "1"), ("sort", "manual")]).await;
+    let smart = post(
+        &f.state,
+        "/ecom/collections/new/",
+        &owner,
+        &[
+            ("title", "Summer"),
+            ("kind", "smart"),
+            ("published", "1"),
+            ("rule_field", "tag"),
+            ("rule_op", "equals"),
+            ("rule_value", "summer"),
+            ("match_all", "1"),
+            ("sort", "manual"),
+        ],
+    )
+    .await;
     assert_eq!(smart.flash(), "Collection created.");
-    let empty_smart = post(&f.state, "/ecom/collections/new/", &owner, &[("title", "Nothing"), ("kind", "smart"), ("rule_field", "tag"), ("rule_op", "equals"), ("rule_value", "")]).await;
+    let empty_smart = post(
+        &f.state,
+        "/ecom/collections/new/",
+        &owner,
+        &[("title", "Nothing"), ("kind", "smart"), ("rule_field", "tag"), ("rule_op", "equals"), ("rule_value", "")],
+    )
+    .await;
     assert!(empty_smart.flash().contains("at least one condition"));
 
     // A discount code, Administrator-only.
     assert_eq!(get(&f.state, "/ecom/discounts/", &f.author_session().await).await.status, StatusCode::FORBIDDEN);
-    let code = post(&f.state, "/ecom/discounts/", &owner, &[("code", "save10"), ("kind", "percent"), ("value", "10"), ("active", "1"), ("usage_limit", "0")]).await;
+    let code = post(
+        &f.state,
+        "/ecom/discounts/",
+        &owner,
+        &[("code", "save10"), ("kind", "percent"), ("value", "10"), ("active", "1"), ("usage_limit", "0")],
+    )
+    .await;
     assert_eq!(code.flash(), "SAVE10 created.");
 
     // --- open the store, 10% tax on top, a flat rate ---------------------
-    let saved = post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_tax_rate", "10"),
-        ("ecom_pay_manual", "1"), ("ecom_per_page", "24"), ("ecom_low_stock", "5"), ("ecom_send_receipts", "1"),
-        ("delivery_countries_present", "1"), ("delivery_country", "US"), ("delivery_country", "BD")]).await;
+    let saved = post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_tax_rate", "10"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_per_page", "24"),
+            ("ecom_low_stock", "5"),
+            ("ecom_send_receipts", "1"),
+            ("delivery_countries_present", "1"),
+            ("delivery_country", "US"),
+            ("delivery_country", "BD"),
+        ],
+    )
+    .await;
     assert_eq!(saved.flash(), "Store settings saved.");
     let settings = get(&f.state, "/ecom/settings/", &owner).await;
     assert!(settings.body.contains("2 countries selected"));
     assert!(settings.body.contains(r#"name="delivery_country" value="BD" checked"#));
     assert!(settings.body.contains(r#"name="delivery_country" value="US" checked"#));
-    let rate = post(&f.state, "/ecom/settings/shipping/", &owner, &[("name", "Standard"), ("price", "5"), ("min", ""), ("max", ""), ("countries", "us, ca")]).await;
+    let rate = post(
+        &f.state,
+        "/ecom/settings/shipping/",
+        &owner,
+        &[("name", "Standard"), ("price", "5"), ("min", ""), ("max", ""), ("countries", "us, ca")],
+    )
+    .await;
     assert_eq!(rate.flash(), "Shipping rate saved.");
 
     let home = site(&f.state, "GET", "/shop/", None).await;
@@ -383,7 +478,8 @@ async fn a_product_is_made_bought_and_worked_through() {
     assert!(add.status.is_redirection());
     let cart = cookie_from(&add.headers).expect("a cart cookie");
     assert!(cart.starts_with("vuuut-cart="));
-    let add_m = site_with(&f.state, "POST", "/shop/cart/add/", &cart, Some(&[("variant_id", &m_id), ("qty", "2")])).await;
+    let add_m =
+        site_with(&f.state, "POST", "/shop/cart/add/", &cart, Some(&[("variant_id", &m_id), ("qty", "2")])).await;
     assert!(add_m.status.is_redirection());
     let cart_page = site_with(&f.state, "GET", "/shop/cart/", &cart, None).await;
     assert!(cart_page.body.contains("Only 1 of"), "too many of M is reduced, and said");
@@ -397,36 +493,90 @@ async fn a_product_is_made_bought_and_worked_through() {
     assert!(country_options.contains(r#"value="BD">Bangladesh"#));
     assert!(country_options.contains(r#"value="US" selected>"#));
     assert!(!country_options.contains(r#"value="CA""#));
-    let blocked = site_with(&f.state, "POST", "/shop/checkout/", &cart, Some(&[
-        ("email", "buyer@example.test"), ("place", "1"), ("payment", "manual"),
-        ("first_name", "Ada"), ("last_name", "Lovelace"), ("line1", "1 Main St"),
-        ("city", "Springfield"), ("country", "CA"),
-    ])).await;
+    let blocked = site_with(
+        &f.state,
+        "POST",
+        "/shop/checkout/",
+        &cart,
+        Some(&[
+            ("email", "buyer@example.test"),
+            ("place", "1"),
+            ("payment", "manual"),
+            ("first_name", "Ada"),
+            ("last_name", "Lovelace"),
+            ("line1", "1 Main St"),
+            ("city", "Springfield"),
+            ("country", "CA"),
+        ]),
+    )
+    .await;
     assert!(blocked.body.contains("We do not ship to that country."));
     // Checkout without an address is refused, with the reason.
-    let bad = site_with(&f.state, "POST", "/shop/checkout/", &cart, Some(&[("email", "buyer@example.test"), ("place", "1"), ("payment", "manual")])).await;
+    let bad = site_with(
+        &f.state,
+        "POST",
+        "/shop/checkout/",
+        &cart,
+        Some(&[("email", "buyer@example.test"), ("place", "1"), ("payment", "manual")]),
+    )
+    .await;
     assert!(bad.body.contains("Fill in your"), "missing address fields are named");
-    let placed = site_with(&f.state, "POST", "/shop/checkout/", &cart, Some(&[
-        ("email", "Buyer@Example.test"), ("place", "1"), ("payment", "manual"), ("first_name", "Ada"), ("last_name", "Lovelace"),
-        ("line1", "1 Main St"), ("city", "Springfield"), ("country", "US"), ("shipping", &vuuut_db::repos::ecom::shipping_rates(&f.state.db).await[0].id),
-        ("price", "0"), ("website_url", ""),
-    ])).await;
-    assert!(placed.status.is_redirection(), "status {} body {}", placed.status, &placed.body[..placed.body.len().min(400)]);
-    let o: vuuut_db::repos::ecom::Order = vuuut_db::repos::ecom::browse_orders(&f.state.db, &vuuut_db::repos::ecom::OrderBrowse { view: "all", limit: 5, ..Default::default() }).await.0.remove(0);
+    let placed = site_with(
+        &f.state,
+        "POST",
+        "/shop/checkout/",
+        &cart,
+        Some(&[
+            ("email", "Buyer@Example.test"),
+            ("place", "1"),
+            ("payment", "manual"),
+            ("first_name", "Ada"),
+            ("last_name", "Lovelace"),
+            ("line1", "1 Main St"),
+            ("city", "Springfield"),
+            ("country", "US"),
+            ("shipping", &vuuut_db::repos::ecom::shipping_rates(&f.state.db).await[0].id),
+            ("price", "0"),
+            ("website_url", ""),
+        ]),
+    )
+    .await;
+    assert!(
+        placed.status.is_redirection(),
+        "status {} body {}",
+        placed.status,
+        &placed.body[..placed.body.len().min(400)]
+    );
+    let o: vuuut_db::repos::ecom::Order = vuuut_db::repos::ecom::browse_orders(
+        &f.state.db,
+        &vuuut_db::repos::ecom::OrderBrowse { view: "all", limit: 5, ..Default::default() },
+    )
+    .await
+    .0
+    .remove(0);
     // 2×20 + 1×22.50 = 62.50; −10% = 6.25; tax 10% of 56.25 = 5.63 (rounded); shipping 5.
-    assert_eq!((o.number, o.subtotal_cents, o.discount_cents, o.tax_cents, o.shipping_cents, o.total_cents), (1001, 6250, 625, 563, 500, 6688));
+    assert_eq!(
+        (o.number, o.subtotal_cents, o.discount_cents, o.tax_cents, o.shipping_cents, o.total_cents),
+        (1001, 6250, 625, 563, 500, 6688)
+    );
     assert_eq!(o.email, "buyer@example.test");
     assert_eq!(o.financial_status, "pending");
     let vs = vuuut_db::repos::ecom::variants(&f.state.db, &pid).await;
     assert_eq!((vs[0].inventory, vs[1].inventory), (1, 0), "stock is taken");
-    let used: i64 = sqlx::query_scalar("SELECT used_count FROM ecom_discounts WHERE code = 'SAVE10'").fetch_one(&f.state.db).await.unwrap();
+    let used: i64 = sqlx::query_scalar("SELECT used_count FROM ecom_discounts WHERE code = 'SAVE10'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(used, 1);
     // The cart became the order; the buyer's next visit has an empty cart.
     assert!(site_with(&f.state, "GET", "/shop/cart/", &cart, None).await.body.contains("Your cart is empty"));
     // The order page is reachable by token only.
     let status_page = site(&f.state, "GET", &format!("/shop/orders/{}/", o.token), None).await;
     assert!(status_page.body.contains("Order #1001") && status_page.body.contains("$66.88"));
-    assert_eq!(site(&f.state, "GET", "/shop/orders/0123456789abcdef0123456789abcdef/", None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        site(&f.state, "GET", "/shop/orders/0123456789abcdef0123456789abcdef/", None).await.status,
+        StatusCode::NOT_FOUND
+    );
     // A customer exists for the email.
     let customer = vuuut_db::repos::ecom::customer_by_email(&f.state.db, "buyer@example.test").await.expect("customer");
     assert_eq!(customer.first_name, "Ada");
@@ -435,27 +585,54 @@ async fn a_product_is_made_bought_and_worked_through() {
     let ou = format!("/ecom/orders/{}/", o.id);
     let detail = get(&f.state, &ou, &owner).await;
     assert!(detail.body.contains("Order #1001") && detail.body.contains("Order placed on the online store."));
-    assert_eq!(post(&f.state, &format!("{ou}paid/"), &owner, &[("reference", "cash")]).await.flash(), "Marked as paid.");
-    assert_eq!(post(&f.state, &format!("{ou}fulfil/"), &owner, &[("company", "UPS"), ("number", "1Z999"), ("url", "")]).await.flash(), "Marked as fulfilled.");
+    assert_eq!(
+        post(&f.state, &format!("{ou}paid/"), &owner, &[("reference", "cash")]).await.flash(),
+        "Marked as paid."
+    );
+    assert_eq!(
+        post(&f.state, &format!("{ou}fulfil/"), &owner, &[("company", "UPS"), ("number", "1Z999"), ("url", "")])
+            .await
+            .flash(),
+        "Marked as fulfilled."
+    );
     let after = vuuut_db::repos::ecom::find_order(&f.state.db, &o.id).await.unwrap();
-    assert_eq!(after.tracking_url, "https://www.ups.com/track?tracknum=1Z999", "a known carrier's link is built from the number");
+    assert_eq!(
+        after.tracking_url, "https://www.ups.com/track?tracknum=1Z999",
+        "a known carrier's link is built from the number"
+    );
     // A refund over what is left is refused; a partial one is recorded.
     assert!(post(&f.state, &format!("{ou}refund/"), &owner, &[("amount", "999")]).await.flash().contains("between"));
-    assert_eq!(post(&f.state, &format!("{ou}refund/"), &owner, &[("amount", "10"), ("restock", "1")]).await.flash(), "Refund recorded.");
+    assert_eq!(
+        post(&f.state, &format!("{ou}refund/"), &owner, &[("amount", "10"), ("restock", "1")]).await.flash(),
+        "Refund recorded."
+    );
     let after = vuuut_db::repos::ecom::find_order(&f.state.db, &o.id).await.unwrap();
     assert_eq!((after.financial_status.as_str(), after.refunded_cents), ("partially_refunded", 1000));
     let vs = vuuut_db::repos::ecom::variants(&f.state.db, &pid).await;
     assert_eq!((vs[0].inventory, vs[1].inventory), (3, 1), "restocked once");
     // Cancelling does not restock a second time.
-    assert!(post(&f.state, &format!("{ou}cancel/"), &owner, &[("restock", "1")]).await.flash().starts_with("Order cancelled"));
+    assert!(post(&f.state, &format!("{ou}cancel/"), &owner, &[("restock", "1")])
+        .await
+        .flash()
+        .starts_with("Order cancelled"));
     let vs = vuuut_db::repos::ecom::variants(&f.state.db, &pid).await;
     assert_eq!((vs[0].inventory, vs[1].inventory), (3, 1));
-    let events: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_order_events WHERE order_id = ?").bind(&o.id).fetch_one(&f.state.db).await.unwrap();
+    let events: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_order_events WHERE order_id = ?")
+        .bind(&o.id)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert!(events >= 5, "every action is on the timeline");
 
     // Inventory: +n adjusts, a number sets.
-    assert_eq!(post(&f.state, &format!("/ecom/inventory/{s_id}/"), &owner, &[("qty", "+4")]).await.flash(), "Stock set to 7.");
-    assert_eq!(post(&f.state, &format!("/ecom/inventory/{s_id}/"), &owner, &[("qty", "2")]).await.flash(), "Stock set to 2.");
+    assert_eq!(
+        post(&f.state, &format!("/ecom/inventory/{s_id}/"), &owner, &[("qty", "+4")]).await.flash(),
+        "Stock set to 7."
+    );
+    assert_eq!(
+        post(&f.state, &format!("/ecom/inventory/{s_id}/"), &owner, &[("qty", "2")]).await.flash(),
+        "Stock set to 2."
+    );
 
     // Exports defuse formulas.
     let csv = get(&f.state, "/ecom/orders/export.csv", &owner).await;
@@ -465,7 +642,6 @@ async fn a_product_is_made_bought_and_worked_through() {
     post(&f.state, "/ecom/products/bulk/", &owner, &[("action", "draft"), ("id", &pid)]).await;
     assert_eq!(site(&f.state, "GET", &format!("/shop/products/{handle}/"), None).await.status, StatusCode::NOT_FOUND);
 }
-
 
 /// Upload a file to a product through the admin, as a browser would.
 async fn upload(f: &Fixture, cookie: &str, product: &str, name: &str, bytes: &[u8]) -> Reply {
@@ -491,12 +667,22 @@ async fn upload(f: &Fixture, cookie: &str, product: &str, name: &str, bytes: &[u
 }
 
 async fn member_cookie(f: &Fixture, email: &str) -> String {
-    let transient: String = sqlx::query_scalar("SELECT transient_id FROM members WHERE email = ?").bind(email).fetch_one(&f.state.db).await.unwrap();
+    let transient: String = sqlx::query_scalar("SELECT transient_id FROM members WHERE email = ?")
+        .bind(email)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     vuuut_api::members::member_cookie_for_test(&f.state, &transient)
 }
 
 async fn raw(f: &Fixture, uri: &str, cookie: &str) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
-    let req = Request::builder().method("GET").uri(uri).header("host", HOST).header("cookie", cookie).body(Body::empty()).unwrap();
+    let req = Request::builder()
+        .method("GET")
+        .uri(uri)
+        .header("host", HOST)
+        .header("cookie", cookie)
+        .body(Body::empty())
+        .unwrap();
     let response = vuuut_front::site_router(f.state.clone()).oneshot(req).await.unwrap();
     let status = response.status();
     let headers = response.headers().clone();
@@ -504,12 +690,36 @@ async fn raw(f: &Fixture, uri: &str, cookie: &str) -> (StatusCode, axum::http::H
 }
 
 async fn buy(f: &Fixture, variant: &str, email: &str, payment: &str) -> vuuut_db::repos::ecom::Order {
-    let add = site(&f.state, "POST", "/shop/cart/add/", Some(&[("variant_id", variant), ("qty", "1"), ("back", "checkout")])).await;
-    assert!(add.headers.get("location").unwrap().to_str().unwrap().ends_with("/shop/checkout/"), "a free download goes straight to checkout");
+    let add =
+        site(&f.state, "POST", "/shop/cart/add/", Some(&[("variant_id", variant), ("qty", "1"), ("back", "checkout")]))
+            .await;
+    assert!(
+        add.headers.get("location").unwrap().to_str().unwrap().ends_with("/shop/checkout/"),
+        "a free download goes straight to checkout"
+    );
     let cart = cookie_from(&add.headers).unwrap();
-    let placed = site_with(&f.state, "POST", "/shop/checkout/", &cart, Some(&[("email", email), ("place", "1"), ("payment", payment)])).await;
+    let placed = site_with(
+        &f.state,
+        "POST",
+        "/shop/checkout/",
+        &cart,
+        Some(&[("email", email), ("place", "1"), ("payment", payment)]),
+    )
+    .await;
     assert!(placed.status.is_redirection(), "{}", &placed.body[..placed.body.len().min(600)]);
-    let token = placed.headers.get("location").unwrap().to_str().unwrap().split("/shop/orders/").nth(1).unwrap().split('/').next().unwrap().to_string();
+    let token = placed
+        .headers
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split("/shop/orders/")
+        .nth(1)
+        .unwrap()
+        .split('/')
+        .next()
+        .unwrap()
+        .to_string();
     vuuut_db::repos::ecom::order_by_token(&f.state.db, &token).await.unwrap()
 }
 
@@ -517,36 +727,75 @@ async fn buy(f: &Fixture, variant: &str, email: &str, payment: &str) -> vuuut_db
 async fn digital_files_reach_only_the_member_who_bought_them() {
     let f = fixture().await;
     let owner = f.session().await;
-    post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1"), ("ecom_per_page", "24"), ("ecom_low_stock", "5")]).await;
+    post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_per_page", "24"),
+            ("ecom_low_stock", "5"),
+        ],
+    )
+    .await;
 
     // --- a free digital product, one download per purchase ---------------
-    let made = post(&f.state, "/ecom/products/new/", &owner, &[("title", "Starter Kit"), ("status", "active"), ("price", "0"), ("taxable", "1"), ("download_limit", "1")]).await;
+    let made = post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[("title", "Starter Kit"), ("status", "active"), ("price", "0"), ("taxable", "1"), ("download_limit", "1")],
+    )
+    .await;
     let pid = made.location.split("/products/").nth(1).unwrap().split('/').next().unwrap().to_string();
     let bytes = b"%PDF-1.4 the whole kit";
     let up = upload(&f, &owner, &pid, "../../Starter Kit.pdf", bytes).await;
-    assert!(up.location.contains("?ok=Starter+Kit.pdf+uploaded") && up.location.ends_with("#ec-digital"), "the message comes before the anchor: {}", up.location);
+    assert!(
+        up.location.contains("?ok=Starter+Kit.pdf+uploaded") && up.location.ends_with("#ec-digital"),
+        "the message comes before the anchor: {}",
+        up.location
+    );
     let file = vuuut_db::repos::ecom::files(&f.state.db, &pid).await.remove(0);
     assert_eq!(file.filename, "Starter Kit.pdf", "the path is gone from the name");
     let on_disk = vuuut_api::ecom::stored_path(&f.state, &file.stored_name).unwrap();
     assert_eq!(std::fs::read(&on_disk).unwrap(), bytes);
     // The stored file is not under any public route.
-    assert_eq!(site(&f.state, "GET", &format!("/content/private/ecom/{}", file.stored_name), None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        site(&f.state, "GET", &format!("/content/private/ecom/{}", file.stored_name), None).await.status,
+        StatusCode::NOT_FOUND
+    );
     // Staff can fetch it from the admin; a stranger cannot.
-    assert_eq!(send(&f.state, "GET", &format!("/ecom/products/{pid}/files/{}/", file.id), Some(&owner), None, None).await.status, StatusCode::OK);
-    assert!(send(&f.state, "GET", &format!("/ecom/products/{pid}/files/{}/", file.id), None, None, None).await.status.is_redirection());
+    assert_eq!(
+        send(&f.state, "GET", &format!("/ecom/products/{pid}/files/{}/", file.id), Some(&owner), None, None)
+            .await
+            .status,
+        StatusCode::OK
+    );
+    assert!(send(&f.state, "GET", &format!("/ecom/products/{pid}/files/{}/", file.id), None, None, None)
+        .await
+        .status
+        .is_redirection());
 
     let variant = vuuut_db::repos::ecom::variants(&f.state.db, &pid).await.remove(0).id;
     let page = site(&f.state, "GET", "/shop/products/starter-kit/", None).await;
     assert!(page.body.contains("Get it free") && page.body.contains("Digital download"));
     // Free: only an email is asked for; the order is paid at once.
     let order = buy(&f, &variant, "Reader@Example.test", "").await;
-    assert_eq!((order.financial_status.as_str(), order.total_cents, order.payment_method.as_str()), ("paid", 0, "free"));
+    assert_eq!(
+        (order.financial_status.as_str(), order.total_cents, order.payment_method.as_str()),
+        ("paid", 0, "free")
+    );
     let order = vuuut_db::repos::ecom::find_order(&f.state.db, &order.id).await.unwrap();
     assert_eq!(order.fulfillment_status, "fulfilled", "a digital-only order is delivered by unlocking it");
     let grants = vuuut_db::repos::ecom::grants_for_order(&f.state.db, &order.id).await;
     assert_eq!(grants.len(), 1);
     // The buyer became a regular member, and got sign-in links (signup + downloads).
-    let member: (String, String) = sqlx::query_as("SELECT id, status FROM members WHERE email = 'reader@example.test'").fetch_one(&f.state.db).await.unwrap();
+    let member: (String, String) = sqlx::query_as("SELECT id, status FROM members WHERE email = 'reader@example.test'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(member.1, "free");
     assert_eq!(grants[0].member_id.as_deref(), Some(member.0.as_str()));
     let links: Vec<String> = sqlx::query_scalar("SELECT data FROM tokens").fetch_all(&f.state.db).await.unwrap();
@@ -573,12 +822,23 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     let mine = member_cookie(&f, "reader@example.test").await;
     let listing = site_with(&f.state, "GET", "/shop/dashboard/", &mine, None).await;
     assert!(listing.body.contains("Starter Kit") && listing.body.contains(&url));
-    assert!(listing.body.contains("id=\"downloads\"") && listing.body.contains("id=\"orders\"") && listing.body.contains("Order #1001"), "My products: downloads and every order");
+    assert!(
+        listing.body.contains("id=\"downloads\"")
+            && listing.body.contains("id=\"orders\"")
+            && listing.body.contains("Order #1001"),
+        "My products: downloads and every order"
+    );
     // Signed out, My products is the sign-in form; the old addresses lead to it.
     let signed_out = site(&f.state, "GET", "/shop/dashboard/", None).await;
     assert!(signed_out.body.contains("Email me a sign-in link") && !signed_out.body.contains(&url));
-    assert_eq!(site(&f.state, "GET", "/shop/downloads/?sent=1", None).await.headers.get("location").unwrap(), "/shop/dashboard/?sent=1");
-    assert_eq!(site(&f.state, "GET", "/shop/account/", None).await.headers.get("location").unwrap(), "/shop/dashboard/");
+    assert_eq!(
+        site(&f.state, "GET", "/shop/downloads/?sent=1", None).await.headers.get("location").unwrap(),
+        "/shop/dashboard/?sent=1"
+    );
+    assert_eq!(
+        site(&f.state, "GET", "/shop/account/", None).await.headers.get("location").unwrap(),
+        "/shop/dashboard/"
+    );
     let (st, h, body) = raw(&f, &url, &mine).await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(body, bytes);
@@ -588,11 +848,27 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     let (st, h, _) = raw(&f, &url, &mine).await;
     assert!(st.is_redirection() && h.get("location").unwrap().to_str().unwrap().contains("error=limit"));
     // Staff can reset it.
-    assert_eq!(post(&f.state, &format!("/ecom/orders/{}/downloads/", order.id), &owner, &[("op", "reset"), ("grant", &grants[0].id)]).await.flash(), "Download count reset.");
+    assert_eq!(
+        post(
+            &f.state,
+            &format!("/ecom/orders/{}/downloads/", order.id),
+            &owner,
+            &[("op", "reset"), ("grant", &grants[0].id)]
+        )
+        .await
+        .flash(),
+        "Download count reset."
+    );
     assert_eq!(raw(&f, &url, &mine).await.0, StatusCode::OK);
 
     // --- a paid digital product, cash: locked until marked paid ----------
-    let made = post(&f.state, "/ecom/products/new/", &owner, &[("title", "Pro Pack"), ("status", "active"), ("price", "12"), ("taxable", "1")]).await;
+    let made = post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[("title", "Pro Pack"), ("status", "active"), ("price", "12"), ("taxable", "1")],
+    )
+    .await;
     let pid2 = made.location.split("/products/").nth(1).unwrap().split('/').next().unwrap().to_string();
     upload(&f, &owner, &pid2, "pro.zip", b"PK zip bytes").await;
     let file2 = vuuut_db::repos::ecom::files(&f.state.db, &pid2).await.remove(0);
@@ -600,12 +876,29 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     let add = site_with(&f.state, "POST", "/shop/cart/add/", &mine, Some(&[("variant_id", &v2), ("qty", "1")])).await;
     let cart = cookie_from(&add.headers).unwrap();
     let both = format!("{cart}; {mine}");
-    let placed = site_with(&f.state, "POST", "/shop/checkout/", &both, Some(&[("email", "reader@example.test"), ("place", "1"), ("payment", "manual")])).await;
+    let placed = site_with(
+        &f.state,
+        "POST",
+        "/shop/checkout/",
+        &both,
+        Some(&[("email", "reader@example.test"), ("place", "1"), ("payment", "manual")]),
+    )
+    .await;
     assert!(placed.status.is_redirection());
-    let (orders, _) = vuuut_db::repos::ecom::browse_orders(&f.state.db, &vuuut_db::repos::ecom::OrderBrowse { view: "all", limit: 5, ..Default::default() }).await;
+    let (orders, _) = vuuut_db::repos::ecom::browse_orders(
+        &f.state.db,
+        &vuuut_db::repos::ecom::OrderBrowse { view: "all", limit: 5, ..Default::default() },
+    )
+    .await;
     let paid_order = orders.into_iter().find(|o| o.total_cents == 1200).unwrap();
-    assert!(vuuut_db::repos::ecom::grants_for_order(&f.state.db, &paid_order.id).await.is_empty(), "nothing is granted before payment");
-    assert!(site_with(&f.state, "GET", &format!("/shop/orders/{}/", paid_order.token), &mine, None).await.body.contains("unlock as soon as payment arrives"));
+    assert!(
+        vuuut_db::repos::ecom::grants_for_order(&f.state.db, &paid_order.id).await.is_empty(),
+        "nothing is granted before payment"
+    );
+    assert!(site_with(&f.state, "GET", &format!("/shop/orders/{}/", paid_order.token), &mine, None)
+        .await
+        .body
+        .contains("unlock as soon as payment arrives"));
     let marked = post(&f.state, &format!("/ecom/orders/{}/paid/", paid_order.id), &owner, &[("reference", "")]).await;
     assert_eq!(marked.flash(), "Marked as paid. Downloads unlocked and emailed to the buyer.");
     let g2 = vuuut_db::repos::ecom::grants_for_order(&f.state.db, &paid_order.id).await.remove(0);
@@ -631,7 +924,9 @@ async fn a_new_product_is_created_with_its_files_in_one_save() {
     let boundary = "B0undary";
     let mut body = Vec::new();
     for (k, v) in [("title", "Font Bundle"), ("status", "active"), ("price", "9"), ("download_limit", "3")] {
-        body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").as_bytes());
+        body.extend_from_slice(
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").as_bytes(),
+        );
     }
     for (name, bytes) in [("fonts.zip", &b"PK fonts"[..]), ("licence.pdf", &b"%PDF licence"[..])] {
         body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"digital_file\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").as_bytes());
@@ -662,14 +957,26 @@ async fn a_new_product_is_created_with_its_files_in_one_save() {
     let p = vuuut_db::repos::ecom::find_product(&f.state.db, &pid).await.unwrap().unwrap();
     assert_eq!(p.download_limit, 3);
     // No half-written files are left behind.
-    let leftovers = std::fs::read_dir(vuuut_api::ecom::files_dir(&f.state)).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().ends_with(".part")).count();
+    let leftovers = std::fs::read_dir(vuuut_api::ecom::files_dir(&f.state))
+        .unwrap()
+        .filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().ends_with(".part"))
+        .count();
     assert_eq!(leftovers, 0);
     // A product that fails validation keeps no files either.
     let mut bad = Vec::new();
-    bad.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\n\r\n").as_bytes());
+    bad.extend_from_slice(
+        format!("--{boundary}\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\n\r\n").as_bytes(),
+    );
     bad.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"digital_file\"; filename=\"x.zip\"\r\n\r\nPK\r\n--{boundary}--\r\n").as_bytes());
-    let req = Request::builder().method("POST").uri("/ecom/products/new/").header("host", HOST).header("origin", ORIGIN).header("cookie", &owner)
-        .header("content-type", format!("multipart/form-data; boundary={boundary}")).body(Body::from(bad)).unwrap();
+    let req = Request::builder()
+        .method("POST")
+        .uri("/ecom/products/new/")
+        .header("host", HOST)
+        .header("origin", ORIGIN)
+        .header("cookie", &owner)
+        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .body(Body::from(bad))
+        .unwrap();
     let app = vuuut_admin_ui::admin_ui_router(f.state.clone()).with_state(f.state.clone());
     let response = app.oneshot(req).await.unwrap();
     assert!(response.headers().get("location").unwrap().to_str().unwrap().contains("error="));
@@ -682,19 +989,52 @@ async fn the_store_and_its_products_answer_at_the_addresses_chosen() {
     let f = fixture().await;
     let owner = f.session().await;
     // A bad address is refused with a reason, not silently replaced.
-    let bad = post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_base_path", "ghost"), ("ecom_product_style", "direct")]).await;
+    let bad = post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[("ecom_enabled", "1"), ("ecom_base_path", "ghost"), ("ecom_product_style", "direct")],
+    )
+    .await;
     assert!(bad.flash().contains("store address"), "{}", bad.flash());
-    let saved = post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1"), ("ecom_per_page", "24"),
-        ("ecom_low_stock", "5"), ("ecom_base_path", "/Themes/"), ("ecom_product_style", "direct"), ("ecom_product_path", "")]).await;
+    let saved = post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_per_page", "24"),
+            ("ecom_low_stock", "5"),
+            ("ecom_base_path", "/Themes/"),
+            ("ecom_product_style", "direct"),
+            ("ecom_product_path", ""),
+        ],
+    )
+    .await;
     assert_eq!(saved.flash(), "Store settings saved.");
     let stored: (vuuut_db::types::Text, vuuut_db::types::Text) = sqlx::query_as("SELECT (SELECT value FROM site_settings WHERE `key` = 'ecom_base_path'), (SELECT value FROM site_settings WHERE `key` = 'ecom_product_path')").fetch_one(&f.state.db).await.unwrap();
-    let stored = (stored.0.0, stored.1.0);
+    let stored = (stored.0 .0, stored.1 .0);
     assert_eq!(stored, ("themes".to_string(), "themes".to_string()));
 
-    post(&f.state, "/ecom/products/new/", &owner, &[("title", "Asahi"), ("status", "active"), ("price", "29"), ("taxable", "1")]).await;
+    post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[("title", "Asahi"), ("status", "active"), ("price", "29"), ("taxable", "1")],
+    )
+    .await;
     // "Cart" would shadow the cart page; it gets another handle.
-    post(&f.state, "/ecom/products/new/", &owner, &[("title", "Cart"), ("status", "active"), ("price", "5"), ("taxable", "1")]).await;
-    let handles: Vec<String> = sqlx::query_scalar("SELECT handle FROM ecom_products ORDER BY handle").fetch_all(&f.state.db).await.unwrap();
+    post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[("title", "Cart"), ("status", "active"), ("price", "5"), ("taxable", "1")],
+    )
+    .await;
+    let handles: Vec<String> =
+        sqlx::query_scalar("SELECT handle FROM ecom_products ORDER BY handle").fetch_all(&f.state.db).await.unwrap();
     assert_eq!(handles, vec!["asahi", "cart-product"]);
 
     let home = site(&f.state, "GET", "/themes/", None).await;
@@ -715,7 +1055,12 @@ async fn the_store_and_its_products_answer_at_the_addresses_chosen() {
     assert_eq!(old.headers.get("location").unwrap(), "/themes/asahi/?variant=x");
     assert_eq!(site(&f.state, "GET", "/shop/", None).await.headers.get("location").unwrap(), "/themes/");
     // The store still works end to end at the new address.
-    let variant: String = sqlx::query_scalar("SELECT v.id FROM ecom_variants v JOIN ecom_products p ON p.id = v.product_id WHERE p.handle = 'asahi'").fetch_one(&f.state.db).await.unwrap();
+    let variant: String = sqlx::query_scalar(
+        "SELECT v.id FROM ecom_variants v JOIN ecom_products p ON p.id = v.product_id WHERE p.handle = 'asahi'",
+    )
+    .fetch_one(&f.state.db)
+    .await
+    .unwrap();
     let add = site(&f.state, "POST", "/themes/cart/add/", Some(&[("variant_id", &variant), ("qty", "1")])).await;
     assert_eq!(add.headers.get("location").unwrap(), "/themes/cart/");
     let cart = cookie_from(&add.headers).unwrap();
@@ -724,20 +1069,55 @@ async fn the_store_and_its_products_answer_at_the_addresses_chosen() {
     // The product called Cart lives at its own handle.
     assert_eq!(site(&f.state, "GET", "/themes/cart-product/", None).await.status, StatusCode::OK);
     // Other pages of the site are untouched.
-    assert_ne!(site(&f.state, "GET", "/about/", None).await.headers.get("location").map(|l| l.to_str().unwrap().to_string()), Some("/themes/about/".into()));
+    assert_ne!(
+        site(&f.state, "GET", "/about/", None).await.headers.get("location").map(|l| l.to_str().unwrap().to_string()),
+        Some("/themes/about/".into())
+    );
     // The admin's links follow.
-    let pid: String = sqlx::query_scalar("SELECT id FROM ecom_products WHERE handle = 'asahi'").fetch_one(&f.state.db).await.unwrap();
+    let pid: String =
+        sqlx::query_scalar("SELECT id FROM ecom_products WHERE handle = 'asahi'").fetch_one(&f.state.db).await.unwrap();
     assert!(get(&f.state, &format!("/ecom/products/{pid}/"), &owner).await.body.contains("href=\"/themes/asahi/\""));
 
     // Products under their own path, the store elsewhere.
-    post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1"), ("ecom_per_page", "24"),
-        ("ecom_low_stock", "5"), ("ecom_base_path", "store"), ("ecom_product_style", "custom"), ("ecom_product_path", "item")]).await;
+    post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_per_page", "24"),
+            ("ecom_low_stock", "5"),
+            ("ecom_base_path", "store"),
+            ("ecom_product_style", "custom"),
+            ("ecom_product_path", "item"),
+        ],
+    )
+    .await;
     assert_eq!(site(&f.state, "GET", "/item/asahi/", None).await.status, StatusCode::OK);
     assert_eq!(site(&f.state, "GET", "/store/", None).await.status, StatusCode::OK);
-    assert_eq!(site(&f.state, "GET", "/themes/asahi/", None).await.status, StatusCode::NOT_FOUND, "the previous custom address is released");
+    assert_eq!(
+        site(&f.state, "GET", "/themes/asahi/", None).await.status,
+        StatusCode::NOT_FOUND,
+        "the previous custom address is released"
+    );
     // Back to the defaults: the store is at /shop/ again.
-    post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1"), ("ecom_per_page", "24"),
-        ("ecom_low_stock", "5"), ("ecom_base_path", "shop"), ("ecom_product_style", "under")]).await;
+    post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_per_page", "24"),
+            ("ecom_low_stock", "5"),
+            ("ecom_base_path", "shop"),
+            ("ecom_product_style", "under"),
+        ],
+    )
+    .await;
     assert_eq!(site(&f.state, "GET", "/shop/products/asahi/", None).await.status, StatusCode::OK);
 }
 
@@ -748,11 +1128,20 @@ async fn import_csv(f: &Fixture, cookie: &str, csv: &str, opts: &[&str]) -> Repl
     body.extend_from_slice(csv.as_bytes());
     body.extend_from_slice(b"\r\n");
     for o in opts {
-        body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{o}\"\r\n\r\n1\r\n").as_bytes());
+        body.extend_from_slice(
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{o}\"\r\n\r\n1\r\n").as_bytes(),
+        );
     }
     body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
-    let req = Request::builder().method("POST").uri("/ecom/products/import/").header("host", HOST).header("origin", ORIGIN).header("cookie", cookie)
-        .header("content-type", format!("multipart/form-data; boundary={boundary}")).body(Body::from(body)).unwrap();
+    let req = Request::builder()
+        .method("POST")
+        .uri("/ecom/products/import/")
+        .header("host", HOST)
+        .header("origin", ORIGIN)
+        .header("cookie", cookie)
+        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .body(Body::from(body))
+        .unwrap();
     let app = vuuut_admin_ui::admin_ui_router(f.state.clone()).with_state(f.state.clone());
     let response = app.oneshot(req).await.unwrap();
     let status = response.status();
@@ -777,14 +1166,19 @@ bad-row,Bad,,,,,,true,Title,Default Title,,,,,,,,,,,notaprice,,,,,,,,,,,,,,activ
     assert!(tee.description_lexical.contains("html"), "the body opens in the editor as an HTML card");
     assert_eq!(tee.image_list(), vec!["https://cdn.shopify.com/tee.jpg"]);
     let vs = vuuut_db::repos::ecom::variants(&f.state.db, &tee.id).await;
-    assert_eq!(vs.iter().map(|v| (v.title.as_str(), v.price_cents, v.inventory, v.sku.as_str())).collect::<Vec<_>>(), vec![("S", 2000, 5, "TEE-S"), ("M", 2200, 2, "TEE-M")]);
+    assert_eq!(
+        vs.iter().map(|v| (v.title.as_str(), v.price_cents, v.inventory, v.sku.as_str())).collect::<Vec<_>>(),
+        vec![("S", 2000, 5, "TEE-S"), ("M", 2200, 2, "TEE-M")]
+    );
     let pack = vuuut_db::repos::ecom::product_by_handle(&f.state.db, "theme-pack").await.unwrap().unwrap();
     assert_eq!(pack.requires_shipping, 0, "a product Shopify does not ship is digital here");
     assert!(pack.option_list().is_empty());
 
     // Put the tee in a collection, then re-import a changed price: it is
     // updated in place, its variant ids and collection kept.
-    let coll = post(&f.state, "/ecom/collections/new/", &owner, &[("title", "Tops"), ("kind", "manual"), ("published", "1")]).await;
+    let coll =
+        post(&f.state, "/ecom/collections/new/", &owner, &[("title", "Tops"), ("kind", "manual"), ("published", "1")])
+            .await;
     let cid = coll.location.split("/collections/").nth(1).unwrap().split('/').next().unwrap().to_string();
     post(&f.state, &format!("/ecom/collections/{cid}/products/"), &owner, &[("op", "add"), ("product", &tee.id)]).await;
     let changed = shopify.replace("20.00,25.00", "18.00,25.00");
@@ -803,8 +1197,12 @@ bad-row,Bad,,,,,,true,Title,Default Title,,,,,,,,,,,notaprice,,,,,,,,,,,,,,activ
 
     // Export: Shopify's columns, a row per variant, and it imports back.
     let csv = get(&f.state, "/ecom/products/export.csv", &owner).await;
-    assert!(csv.body.starts_with("Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value"));
-    assert!(csv.body.contains("classic-tee,Classic Tee,<p>Soft <b>cotton</b>.</p>,Acme,,Shirts,\"summer, cotton\",true,Size,S"));
+    assert!(csv.body.starts_with(
+        "Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value"
+    ));
+    assert!(csv
+        .body
+        .contains("classic-tee,Classic Tee,<p>Soft <b>cotton</b>.</p>,Acme,,Shirts,\"summer, cotton\",true,Size,S"));
     assert!(csv.body.contains("\nclassic-tee,,,,,,,,,M,"));
     assert!(csv.body.contains("theme-pack,Theme Pack,<p>Ten themes.</p>,Acme,,Themes,,true,Title,Default Title"));
     let parsed = vuuut_core::shopify_csv::parse(&csv.body, "USD").unwrap();
@@ -814,10 +1212,9 @@ bad-row,Bad,,,,,,true,Title,Default Title,,,,,,,,,,,notaprice,,,,,,,,,,,,,,activ
     assert!(send(&f.state, "GET", "/ecom/products/export.csv", None, None, None).await.status.is_redirection());
 }
 
-
 #[tokio::test]
 async fn storefront_page_size_accepts_custom_numbers_and_defaults_to_ten() {
-    use vuuut_db::repos::ecom::{CollectionInput, ProductInput, save_collection, save_product, set_manual_ids};
+    use vuuut_db::repos::ecom::{save_collection, save_product, set_manual_ids, CollectionInput, ProductInput};
 
     let f = fixture().await;
     let owner = f.session().await;
@@ -825,23 +1222,37 @@ async fn storefront_page_size_accepts_custom_numbers_and_defaults_to_ten() {
     set(&f, "ecom_enabled", serde_json::json!(true)).await;
     let mut ids = Vec::new();
     for n in 1..=11 {
-        let id = save_product(&f.state.db, None, &ProductInput {
-            handle: format!("pagination-product-{n:02}"),
-            title: format!("Pagination product {n:02}"),
-            status: "active".into(),
-            ..Default::default()
-        }, &[], &[]).await.unwrap();
+        let id = save_product(
+            &f.state.db,
+            None,
+            &ProductInput {
+                handle: format!("pagination-product-{n:02}"),
+                title: format!("Pagination product {n:02}"),
+                status: "active".into(),
+                ..Default::default()
+            },
+            &[],
+            &[],
+        )
+        .await
+        .unwrap();
         ids.push(id);
     }
     ids.reverse();
-    let collection = save_collection(&f.state.db, None, &CollectionInput {
-        handle: "pagination".into(),
-        title: "Pagination".into(),
-        kind: "manual".into(),
-        sort: "manual".into(),
-        published: true,
-        ..Default::default()
-    }).await.unwrap();
+    let collection = save_collection(
+        &f.state.db,
+        None,
+        &CollectionInput {
+            handle: "pagination".into(),
+            title: "Pagination".into(),
+            kind: "manual".into(),
+            sort: "manual".into(),
+            published: true,
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
     set_manual_ids(&f.state.db, &collection, &ids).await.unwrap();
 
     let page = get(&f.state, settings, &owner).await;
@@ -895,14 +1306,23 @@ async fn payment_currency_is_shared_and_preserves_catalogue_amounts() {
     let f = fixture_with_theme("margin").await;
     let owner = f.session().await;
     let get_setting = |key: &str| f.state.settings.get_str(key);
-    f.state.settings.set_many(&f.state.db, &[
-        ("donations_currency", serde_json::json!("USD")),
-        ("donations_suggested_amount", serde_json::json!(500)),
-    ]).await.unwrap();
-    let product = store::save_product(&f.state.db, None, &store::ProductInput {
-        handle: "currency-check".into(), title: "Currency check".into(),
-        ..Default::default()
-    }, &[store::VariantInput { price_cents: 12_500, ..Default::default() }], &[]).await.unwrap();
+    f.state
+        .settings
+        .set_many(
+            &f.state.db,
+            &[("donations_currency", serde_json::json!("USD")), ("donations_suggested_amount", serde_json::json!(500))],
+        )
+        .await
+        .unwrap();
+    let product = store::save_product(
+        &f.state.db,
+        None,
+        &store::ProductInput { handle: "currency-check".into(), title: "Currency check".into(), ..Default::default() },
+        &[store::VariantInput { price_cents: 12_500, ..Default::default() }],
+        &[],
+    )
+    .await
+    .unwrap();
 
     let page = get(&f.state, "/payments/", &owner).await;
     assert_eq!(page.status, StatusCode::OK);
@@ -954,31 +1374,64 @@ async fn payments_settings_manage_providers_and_offers_mapped_digital_checkout()
     assert!(ecommerce.body.contains("/vuuut/payments/#store"));
     assert!(!ecommerce.body.contains(r#"name="ecom_pay_stripe""#));
 
-    let polar = post(&f.state, "/payments/polar/", &owner, &[
-        ("enabled", "1"), ("sandbox", "1"), (providers::POLAR_KEY, "polar_test_fixture"),
-        (providers::POLAR_SECRET, "polar_hook_fixture"),
-    ]).await;
+    let polar = post(
+        &f.state,
+        "/payments/polar/",
+        &owner,
+        &[
+            ("enabled", "1"),
+            ("sandbox", "1"),
+            (providers::POLAR_KEY, "polar_test_fixture"),
+            (providers::POLAR_SECRET, "polar_hook_fixture"),
+        ],
+    )
+    .await;
     assert!(polar.location.contains("ok="), "{}", polar.location);
-    let gumroad = post(&f.state, "/payments/gumroad/", &owner, &[
-        ("enabled", "1"), (providers::GUMROAD_KEY, "gumroad_test_fixture"),
-    ]).await;
+    let gumroad = post(
+        &f.state,
+        "/payments/gumroad/",
+        &owner,
+        &[("enabled", "1"), (providers::GUMROAD_KEY, "gumroad_test_fixture")],
+    )
+    .await;
     assert!(gumroad.location.contains("ok="), "{}", gumroad.location);
     let page = get(&f.state, "/payments/", &owner).await;
     for secret in ["polar_test_fixture", "polar_hook_fixture", "gumroad_test_fixture"] {
         assert!(!page.body.contains(secret));
     }
-    let foreign = send(&f.state, "POST", "/payments/gumroad/", Some(&owner),
-        Some("https://elsewhere.example"), Some(&[("enabled", "1")])).await;
+    let foreign = send(
+        &f.state,
+        "POST",
+        "/payments/gumroad/",
+        Some(&owner),
+        Some("https://elsewhere.example"),
+        Some(&[("enabled", "1")]),
+    )
+    .await;
     assert_eq!(foreign.status, StatusCode::FORBIDDEN);
 
-    let product = store::save_product(&f.state.db, None, &store::ProductInput {
-        title: "Hosted checkout book".into(), handle: "hosted-book".into(), status: "active".into(),
-        ..Default::default()
-    }, &[store::VariantInput { price_cents: 1000, ..Default::default() }], &[]).await.unwrap();
+    let product = store::save_product(
+        &f.state.db,
+        None,
+        &store::ProductInput {
+            title: "Hosted checkout book".into(),
+            handle: "hosted-book".into(),
+            status: "active".into(),
+            ..Default::default()
+        },
+        &[store::VariantInput { price_cents: 1000, ..Default::default() }],
+        &[],
+    )
+    .await
+    .unwrap();
     let remote = "9c5777d6-cc9e-4a14-99f7-9629e01884dd";
-    let saved = post(&f.state, "/payments/products/", &owner, &[
-        ("product", &product), ("polar_product", remote), ("gumroad_product", "gumroadexample="),
-    ]).await;
+    let saved = post(
+        &f.state,
+        "/payments/products/",
+        &owner,
+        &[("product", &product), ("polar_product", remote), ("gumroad_product", "gumroadexample=")],
+    )
+    .await;
     assert!(saved.location.contains("ok="), "{}", saved.location);
     let mapping = payments::mapping(&f.state.db, &product).await.unwrap();
     assert_eq!(mapping.polar_product, remote);
@@ -1010,20 +1463,36 @@ async fn a_product_carries_its_demo_and_direct_purchase_links() {
     set(&f, "ecom_enabled", serde_json::json!(true)).await;
 
     // Anything but a full web address is refused, not silently dropped.
-    let bad = post(&f.state, "/ecom/products/new/", &owner, &[
-        ("title", "Theme"), ("status", "active"), ("price", "29"), ("demo_url", "javascript:alert(1)"),
-    ]).await;
+    let bad = post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[("title", "Theme"), ("status", "active"), ("price", "29"), ("demo_url", "javascript:alert(1)")],
+    )
+    .await;
     assert!(bad.flash().contains("live demo link"), "{}", bad.flash());
-    let bad = post(&f.state, "/ecom/products/new/", &owner, &[
-        ("title", "Theme"), ("status", "active"), ("price", "29"), ("purchase_url", "polar.sh/checkout"),
-    ]).await;
+    let bad = post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[("title", "Theme"), ("status", "active"), ("price", "29"), ("purchase_url", "polar.sh/checkout")],
+    )
+    .await;
     assert!(bad.flash().contains("direct purchase link"), "{}", bad.flash());
 
-    let made = post(&f.state, "/ecom/products/new/", &owner, &[
-        ("title", "Asahi"), ("status", "active"), ("price", "29"),
-        ("demo_url", "https://theme1.ghost-theme.com"),
-        ("purchase_url", "https://anisul.gumroad.com/l/asahi-ghost"),
-    ]).await;
+    let made = post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[
+            ("title", "Asahi"),
+            ("status", "active"),
+            ("price", "29"),
+            ("demo_url", "https://theme1.ghost-theme.com"),
+            ("purchase_url", "https://anisul.gumroad.com/l/asahi-ghost"),
+        ],
+    )
+    .await;
     assert_eq!(made.flash(), "Product created.");
     let p = vuuut_db::repos::ecom::product_by_handle(&f.state.db, "asahi").await.unwrap().unwrap();
     assert_eq!(p.demo_url, "https://theme1.ghost-theme.com");
@@ -1047,9 +1516,13 @@ async fn a_product_carries_its_demo_and_direct_purchase_links() {
     assert_eq!(card["purchase_url"], "https://anisul.gumroad.com/l/asahi-ghost");
 
     // Cleared again, the cart comes back.
-    let saved = post(&f.state, &format!("/ecom/products/{}/", p.id), &owner, &[
-        ("title", "Asahi"), ("status", "active"), ("price", "29"), ("demo_url", ""), ("purchase_url", ""),
-    ]).await;
+    let saved = post(
+        &f.state,
+        &format!("/ecom/products/{}/", p.id),
+        &owner,
+        &[("title", "Asahi"), ("status", "active"), ("price", "29"), ("demo_url", ""), ("purchase_url", "")],
+    )
+    .await;
     assert_eq!(saved.flash(), "Product saved.");
     let page = site(&f.state, "GET", "/shop/products/asahi/", None).await;
     assert!(page.body.contains(r#"id="vs-add""#) && !page.body.contains("Buy now"));
@@ -1062,12 +1535,31 @@ async fn a_product_carries_its_demo_and_direct_purchase_links() {
 async fn the_cart_badge_counts_the_visitors_cart_on_every_page() {
     let f = fixture_with_theme(CART_THEME).await;
     let owner = f.session().await;
-    let made = post(&f.state, "/ecom/products/new/", &owner, &[
-        ("title", "Lamp"), ("status", "active"), ("price", "40"), ("compare_at", ""), ("track", "1"), ("qty", "9"),
-        ("taxable", "1"), ("requires_shipping", "1"), ("description_plain", "A lamp."),
-    ]).await;
+    let made = post(
+        &f.state,
+        "/ecom/products/new/",
+        &owner,
+        &[
+            ("title", "Lamp"),
+            ("status", "active"),
+            ("price", "40"),
+            ("compare_at", ""),
+            ("track", "1"),
+            ("qty", "9"),
+            ("taxable", "1"),
+            ("requires_shipping", "1"),
+            ("description_plain", "A lamp."),
+        ],
+    )
+    .await;
     assert!(made.status.is_redirection(), "{}", made.flash());
-    let saved = post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1")]).await;
+    let saved = post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1")],
+    )
+    .await;
     assert_eq!(saved.flash(), "Store settings saved.");
     let (pid,): (String,) = sqlx::query_as("SELECT id FROM ecom_products").fetch_one(&f.state.db).await.unwrap();
     let variant = vuuut_db::repos::ecom::variants(&f.state.db, &pid).await[0].id.clone();
@@ -1085,13 +1577,19 @@ async fn the_cart_badge_counts_the_visitors_cart_on_every_page() {
     // a page outside the store is cached for everyone: its badge is filled
     // by the script {{ghost_foot}} adds
     let home = site_with(&f.state, "GET", "/", &cart, None).await;
-    assert!(home.body.contains("cart-count.js\" data-count-url=\"/shop/cart/count/\""), "the count script is on every page");
+    assert!(
+        home.body.contains("cart-count.js\" data-count-url=\"/shop/cart/count/\""),
+        "the count script is on every page"
+    );
     assert!(home.body.contains("data-vs-cart-count hidden"), "the badge is marked for the script");
 
     // the store's own pages carry the visitor's count in the page itself
     for page in ["/shop/cart/", "/shop/checkout/", "/shop/"] {
         let body = site_with(&f.state, "GET", page, &cart, None).await.body;
-        assert!(body.contains(r#"<span class="pl-cart-count" data-vs-cart-count>3</span>"#), "{page} shows 3 in the header");
+        assert!(
+            body.contains(r#"<span class="pl-cart-count" data-vs-cart-count>3</span>"#),
+            "{page} shows 3 in the header"
+        );
     }
 
     // store off: no script, and the count is nought

@@ -47,10 +47,25 @@ pub async fn categories(pool: &Db) -> Vec<Category> {
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'booking' AND slug = ?").bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Category>(
+        "SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'booking' AND slug = ?",
+    )
+    .bind(slug)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
-pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64) -> Result<String> {
+pub async fn save_category(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    sort: i64,
+) -> Result<String> {
     touch();
     let now = dates::now_db();
     match id {
@@ -70,13 +85,27 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE booking_services SET category_id = NULL WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM categories WHERE app = 'booking' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_services SET category_id = NULL WHERE category_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'booking' AND id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn category_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'booking' AND slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'booking' AND slug = ? AND id <> ?")
+        .bind(slug)
+        .bind(except.unwrap_or(""))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0
 }
 
 // ---------------------------------------------------------------------------
@@ -134,7 +163,11 @@ impl Service {
         rules::questions_from_json(&self.questions)
     }
     pub fn description_markup(&self) -> String {
-        if self.description_html.trim().is_empty() { vuuut_core::directory::paragraphs(&self.description) } else { self.description_html.clone() }
+        if self.description_html.trim().is_empty() {
+            vuuut_core::directory::paragraphs(&self.description)
+        } else {
+            self.description_html.clone()
+        }
     }
     pub fn rule(&self) -> rules::Rule {
         rules::Rule {
@@ -151,7 +184,15 @@ impl Service {
     /// Where it happens, in words.
     pub fn where_label(&self, s: &Settings) -> String {
         match rules::Location::from_key(&self.location_type) {
-            rules::Location::InPerson => if !self.location.is_empty() { self.location.clone() } else if !s.address.is_empty() { s.address.clone() } else { "In person".into() },
+            rules::Location::InPerson => {
+                if !self.location.is_empty() {
+                    self.location.clone()
+                } else if !s.address.is_empty() {
+                    s.address.clone()
+                } else {
+                    "In person".into()
+                }
+            }
             rules::Location::Video => "Video call — the link comes with your confirmation".into(),
             rules::Location::Phone => "Phone call — we'll ring the number you give".into(),
             rules::Location::Customer => "At your address".into(),
@@ -166,15 +207,30 @@ seo_description, sort_order, created_at, updated_at";
 
 pub async fn services(pool: &Db, public_only: bool) -> Vec<Service> {
     let filter = if public_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM booking_services{filter} ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Service>(&format!(
+        "SELECT {SERVICE_COLS} FROM booking_services{filter} ORDER BY sort_order, name"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn find_service(pool: &Db, id: &str) -> Option<Service> {
-    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM booking_services WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM booking_services WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn service_by_slug(pool: &Db, slug: &str) -> Option<Service> {
-    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM booking_services WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM booking_services WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 async fn unique_slug(pool: &Db, table: &str, wanted: &str, fallback: &str, except: Option<&str>) -> String {
@@ -185,7 +241,12 @@ async fn unique_slug(pool: &Db, table: &str, wanted: &str, fallback: &str, excep
     };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?")).bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?"))
+            .bind(&candidate)
+            .bind(except.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -202,12 +263,20 @@ pub async fn save_service(pool: &Db, id: Option<&str>, i: &ServiceInput) -> Resu
         None => {
             let id = ids::new_id();
             sqlx::query("INSERT INTO booking_services (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)")
-                .bind(&id).bind(ids::new_id()).bind(&i.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+                .bind(&id)
+                .bind(ids::new_id())
+                .bind(&i.name)
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             id
         }
     };
     let slug = unique_slug(pool, "booking_services", &i.slug, "service", Some(&id)).await;
-    let questions = if i.questions.is_empty() { String::new() } else { serde_json::to_string(&i.questions).unwrap_or_default() };
+    let questions =
+        if i.questions.is_empty() { String::new() } else { serde_json::to_string(&i.questions).unwrap_or_default() };
     sqlx::query(
         "UPDATE booking_services SET slug = ?, name = ?, category_id = ?, summary = ?, description = ?, description_lexical = ?, description_html = ?, image = ?, tint = ?, \
          duration_minutes = ?, buffer_before = ?, buffer_after = ?, slot_interval = ?, capacity = ?, price_cents = ?, payment = ?, location_type = ?, location = ?, \
@@ -222,27 +291,47 @@ pub async fn save_service(pool: &Db, id: Option<&str>, i: &ServiceInput) -> Resu
     .execute(pool)
     .await
     .map_err(dberr)?;
-    sqlx::query("DELETE FROM booking_service_staff WHERE service_id = ?").bind(&id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM booking_service_staff WHERE service_id = ?")
+        .bind(&id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     for s in &i.staff_ids {
-        sqlx::query("INSERT INTO booking_service_staff (service_id, staff_id) VALUES (?, ?)").bind(&id).bind(s).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO booking_service_staff (service_id, staff_id) VALUES (?, ?)")
+            .bind(&id)
+            .bind(s)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(id)
 }
 
 pub async fn delete_service(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM booking_service_staff WHERE service_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM booking_service_staff WHERE service_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM booking_services WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 /// `(service_id, staff_id)` pairs.
 pub async fn links(pool: &Db) -> Vec<(String, String)> {
-    sqlx::query_as::<_, (String, String)>("SELECT service_id, staff_id FROM booking_service_staff").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, (String, String)>("SELECT service_id, staff_id FROM booking_service_staff")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn staff_ids_for(pool: &Db, service_id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT staff_id FROM booking_service_staff WHERE service_id = ?").bind(service_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT staff_id FROM booking_service_staff WHERE service_id = ?")
+        .bind(service_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -297,12 +386,31 @@ pub async fn staff_by_slug(pool: &Db, slug: &str) -> Option<Staff> {
 
 pub async fn save_staff(pool: &Db, id: Option<&str>, i: &StaffInput) -> Result<String> {
     touch();
-    let profile = super::people::RoleProfile { name: &i.name, slug: &i.slug, title: &i.title, bio: &i.bio, photo: &i.photo, email: Some(&i.email), phone: Some(&i.phone), ..Default::default() };
-    let role = super::people::RoleFields { status: &i.status, sort_order: i.sort_order, data: serde_json::json!({"tint": i.tint, "hours": i.hours.to_json()}).to_string(), ..Default::default() };
+    let profile = super::people::RoleProfile {
+        name: &i.name,
+        slug: &i.slug,
+        title: &i.title,
+        bio: &i.bio,
+        photo: &i.photo,
+        email: Some(&i.email),
+        phone: Some(&i.phone),
+        ..Default::default()
+    };
+    let role = super::people::RoleFields {
+        status: &i.status,
+        sort_order: i.sort_order,
+        data: serde_json::json!({"tint": i.tint, "hours": i.hours.to_json()}).to_string(),
+        ..Default::default()
+    };
     let id = super::people::save_role(pool, "booking", id, &profile, &role).await?;
     sqlx::query("DELETE FROM booking_service_staff WHERE staff_id = ?").bind(&id).execute(pool).await.map_err(dberr)?;
     for s in &i.service_ids {
-        sqlx::query("INSERT INTO booking_service_staff (service_id, staff_id) VALUES (?, ?)").bind(s).bind(&id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO booking_service_staff (service_id, staff_id) VALUES (?, ?)")
+            .bind(s)
+            .bind(&id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(id)
 }
@@ -311,7 +419,11 @@ pub async fn delete_staff(pool: &Db, id: &str) -> Result<()> {
     touch();
     sqlx::query("DELETE FROM booking_service_staff WHERE staff_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM booking_time_off WHERE staff_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE booking_bookings SET staff_id = NULL WHERE staff_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_bookings SET staff_id = NULL WHERE staff_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     super::people::delete_role(pool, "booking", id).await?;
     Ok(())
 }
@@ -336,8 +448,18 @@ pub async fn time_off(pool: &Db, from: &str, to: &str) -> Vec<TimeOff> {
 
 pub async fn add_time_off(pool: &Db, staff_id: Option<&str>, starts: &str, ends: &str, reason: &str) -> Result<()> {
     touch();
-    sqlx::query("INSERT INTO booking_time_off (id, staff_id, starts_at, ends_at, reason, created_at) VALUES (?,?,?,?,?,?)")
-        .bind(ids::new_id()).bind(staff_id).bind(starts).bind(ends).bind(reason).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+    sqlx::query(
+        "INSERT INTO booking_time_off (id, staff_id, starts_at, ends_at, reason, created_at) VALUES (?,?,?,?,?,?)",
+    )
+    .bind(ids::new_id())
+    .bind(staff_id)
+    .bind(starts)
+    .bind(ends)
+    .bind(reason)
+    .bind(dates::now_db())
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(())
 }
 
@@ -396,7 +518,9 @@ impl Booking {
     }
     pub fn answers(&self) -> Vec<(String, String)> {
         let v: Vec<Value> = serde_json::from_str(&self.answers).unwrap_or_default();
-        v.iter().map(|a| (a["label"].as_str().unwrap_or("").to_string(), a["value"].as_str().unwrap_or("").to_string())).collect()
+        v.iter()
+            .map(|a| (a["label"].as_str().unwrap_or("").to_string(), a["value"].as_str().unwrap_or("").to_string()))
+            .collect()
     }
 }
 
@@ -405,11 +529,21 @@ COALESCE(answers, '') AS answers, timezone, price_cents, payment_status, payment
 reminded_at, created_at, updated_at";
 
 pub async fn find_booking(pool: &Db, id: &str) -> Option<Booking> {
-    sqlx::query_as::<_, Booking>(&format!("SELECT {BOOKING_COLS} FROM booking_bookings WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Booking>(&format!("SELECT {BOOKING_COLS} FROM booking_bookings WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn booking_by_token(pool: &Db, token: &str) -> Option<Booking> {
-    sqlx::query_as::<_, Booking>(&format!("SELECT {BOOKING_COLS} FROM booking_bookings WHERE token = ?")).bind(token).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Booking>(&format!("SELECT {BOOKING_COLS} FROM booking_bookings WHERE token = ?"))
+        .bind(token)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub struct NewBooking<'a> {
@@ -429,11 +563,19 @@ pub async fn insert_booking(pool: &Db, n: &NewBooking<'_>) -> Result<Booking> {
     let id = ids::new_id();
     let now = dates::now_db();
     let end = n.start + chrono::Duration::minutes(n.service.duration_minutes);
-    let answers = if n.input.answers.is_empty() { String::new() } else { Value::Array(n.input.answers.iter().map(|(l, v)| json!({ "label": l, "value": v })).collect()).to_string() };
+    let answers = if n.input.answers.is_empty() {
+        String::new()
+    } else {
+        Value::Array(n.input.answers.iter().map(|(l, v)| json!({ "label": l, "value": v })).collect()).to_string()
+    };
     let price = n.service.price_cents * n.input.seats.max(1);
     let mut r#ref = rules::new_ref();
     for _ in 0..5 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM booking_bookings WHERE ref = ?").bind(&r#ref).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM booking_bookings WHERE ref = ?")
+            .bind(&r#ref)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             break;
         }
@@ -462,17 +604,37 @@ pub async fn set_status(pool: &Db, id: &str, status: &str, reason: &str) -> Resu
 
 pub async fn set_paid(pool: &Db, id: &str, reference: &str, status: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE booking_bookings SET payment_status = 'paid', payment_ref = ?, status = ?, updated_at = ? WHERE id = ?")
-        .bind(reference).bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query(
+        "UPDATE booking_bookings SET payment_status = 'paid', payment_ref = ?, status = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(reference)
+    .bind(status)
+    .bind(dates::now_db())
+    .bind(id)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_payment_status(pool: &Db, id: &str, payment_status: &str) -> Result<()> {
-    sqlx::query("UPDATE booking_bookings SET payment_status = ?, updated_at = ? WHERE id = ?").bind(payment_status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_bookings SET payment_status = ?, updated_at = ? WHERE id = ?")
+        .bind(payment_status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
-pub async fn reschedule(pool: &Db, id: &str, start: DateTime<Utc>, end: DateTime<Utc>, staff_id: Option<&str>) -> Result<()> {
+pub async fn reschedule(
+    pool: &Db,
+    id: &str,
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    staff_id: Option<&str>,
+) -> Result<()> {
     touch();
     sqlx::query("UPDATE booking_bookings SET starts_at = ?, ends_at = ?, staff_id = ?, reminded_at = NULL, updated_at = ? WHERE id = ?")
         .bind(db_time(start)).bind(db_time(end)).bind(staff_id).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
@@ -480,7 +642,13 @@ pub async fn reschedule(pool: &Db, id: &str, start: DateTime<Utc>, end: DateTime
 }
 
 pub async fn set_note(pool: &Db, id: &str, note: &str) -> Result<()> {
-    sqlx::query("UPDATE booking_bookings SET internal_note = ?, updated_at = ? WHERE id = ?").bind(note).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE booking_bookings SET internal_note = ?, updated_at = ? WHERE id = ?")
+        .bind(note)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -555,7 +723,12 @@ pub async fn browse(pool: &Db, q: &Query<'_>) -> (Vec<Booking>, i64) {
 /// Everything that holds time between `from` and `to`, with buffers added
 /// from each booking's service, grouped by staff id. A booking with no
 /// person blocks nobody in particular (it is shown, not scheduled).
-pub async fn busy(pool: &Db, from: DateTime<Utc>, to: DateTime<Utc>, services: &[Service]) -> HashMap<String, Vec<rules::Busy>> {
+pub async fn busy(
+    pool: &Db,
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+    services: &[Service],
+) -> HashMap<String, Vec<rules::Busy>> {
     let margin = chrono::Duration::hours(12);
     let (f, t) = (db_time(from - margin), db_time(to + margin));
     let rows: Vec<(Option<String>, String, String, String, i64)> = sqlx::query_as(
@@ -614,7 +787,11 @@ pub async fn due_reminders(pool: &Db, hours: i64) -> Vec<Booking> {
 }
 
 pub async fn mark_reminded(pool: &Db, id: &str) {
-    let _ = sqlx::query("UPDATE booking_bookings SET reminded_at = ? WHERE id = ?").bind(dates::now_db()).bind(id).execute(pool).await;
+    let _ = sqlx::query("UPDATE booking_bookings SET reminded_at = ? WHERE id = ?")
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await;
 }
 
 /// Overview numbers.
@@ -628,15 +805,33 @@ pub struct Stats {
 }
 
 pub async fn stats(pool: &Db, day_start: DateTime<Utc>) -> Stats {
-    let count = |sql: &'static str, a: String, b: String| async move { sqlx::query_scalar::<_, i64>(sql).bind(a).bind(b).fetch_one(pool).await.unwrap_or(0) };
+    let count = |sql: &'static str, a: String, b: String| async move {
+        sqlx::query_scalar::<_, i64>(sql).bind(a).bind(b).fetch_one(pool).await.unwrap_or(0)
+    };
     let today = count("SELECT COUNT(*) FROM booking_bookings WHERE status IN ('pending','confirmed','completed') AND starts_at >= ? AND starts_at < ?", db_time(day_start), db_time(day_start + chrono::Duration::days(1))).await;
     let week = count("SELECT COUNT(*) FROM booking_bookings WHERE status IN ('pending','confirmed') AND starts_at >= ? AND starts_at < ?", db_time(Utc::now()), db_time(Utc::now() + chrono::Duration::days(7))).await;
-    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE status = 'pending'").fetch_one(pool).await.unwrap_or(0);
+    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE status = 'pending'")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     let since = db_time(Utc::now() - chrono::Duration::days(30));
     let revenue_30d = sqlx::query_scalar::<_, i64>("SELECT CAST(COALESCE(SUM(price_cents), 0) AS SIGNED) FROM booking_bookings WHERE status IN ('confirmed','completed') AND created_at >= ?").bind(&since).fetch_one(pool).await.unwrap_or(0);
-    let customers = sqlx::query_scalar::<_, i64>("SELECT COUNT(DISTINCT email) FROM booking_bookings").fetch_one(pool).await.unwrap_or(0);
-    let all = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE created_at >= ?").bind(&since).fetch_one(pool).await.unwrap_or(0);
-    let cancelled = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE status IN ('cancelled','no_show') AND created_at >= ?").bind(&since).fetch_one(pool).await.unwrap_or(0);
+    let customers = sqlx::query_scalar::<_, i64>("SELECT COUNT(DISTINCT email) FROM booking_bookings")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
+    let all = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE created_at >= ?")
+        .bind(&since)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
+    let cancelled = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM booking_bookings WHERE status IN ('cancelled','no_show') AND created_at >= ?",
+    )
+    .bind(&since)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0);
     Stats { today, week, pending, revenue_30d, customers, cancel_rate: if all > 0 { cancelled * 100 / all } else { 0 } }
 }
 
@@ -717,7 +912,14 @@ pub fn service_json(s: &Settings, v: &Service, cats: &[Category], people: &[&Sta
 /// The customer's details, as staff correct them.
 pub async fn update_customer(pool: &Db, id: &str, name: &str, email: &str, phone: &str, notes: &str) -> Result<()> {
     sqlx::query("UPDATE booking_bookings SET name = ?, email = ?, phone = ?, notes = ?, updated_at = ? WHERE id = ?")
-        .bind(name).bind(email).bind(phone).bind(notes).bind(dates::now_db()).bind(id)
-        .execute(pool).await.map_err(dberr)?;
+        .bind(name)
+        .bind(email)
+        .bind(phone)
+        .bind(notes)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }

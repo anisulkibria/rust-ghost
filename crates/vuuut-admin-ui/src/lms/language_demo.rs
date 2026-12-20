@@ -1,7 +1,7 @@
 //! Original sample courses for the Lingua Atlas theme.
 use super::{repo, rules, sample::html_of};
-use vuuut_core::directory::slugify;
 use vuuut_core::demos::Block::{H, P};
+use vuuut_core::directory::slugify;
 use vuuut_db::repos::ecom;
 
 struct Language {
@@ -141,10 +141,7 @@ const LANGUAGES: &[Language] = &[
 ];
 
 /// Add editable demo content, skipping any course with an existing slug.
-pub async fn seed_language_academy(
-    db: &vuuut_db::Db,
-    settings: &vuuut_db::SettingsCache,
-) -> vuuut_core::Result<usize> {
+pub async fn seed_language_academy(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
     let store_currency = vuuut_core::ecom::Settings::read(|key| settings.get_str(key)).currency;
     let mut made = 0;
     for (position, language) in LANGUAGES.iter().enumerate() {
@@ -170,22 +167,11 @@ pub async fn seed_language_academy(
             if repo::course_by_slug(db, &slug).await.is_some() {
                 continue;
             }
-            seed_course(
-                db,
-                &category_id,
-                language.name,
-                course,
-                slug,
-                index == 0,
-                &store_currency,
-            )
-            .await?;
+            seed_course(db, &category_id, language.name, course, slug, index == 0, &store_currency).await?;
             made += 1;
         }
     }
-    settings
-        .set_many(db, &[(rules::SETTING_ENABLED, serde_json::json!(true))])
-        .await?;
+    settings.set_many(db, &[(rules::SETTING_ENABLED, serde_json::json!(true))]).await?;
     Ok(made)
 }
 
@@ -235,11 +221,8 @@ async fn seed_course(
                 ..Default::default()
             };
             let variant = ecom::VariantInput {
-                price_cents: vuuut_core::currency::fixed_price_to_minor(
-                    course.price_cents,
-                    store_currency,
-                )
-                .expect("whole sample price"),
+                price_cents: vuuut_core::currency::fixed_price_to_minor(course.price_cents, store_currency)
+                    .expect("whole sample price"),
                 ..Default::default()
             };
             input.product_id = Some(ecom::save_product(db, None, &product, &[variant], &[]).await?);
@@ -259,20 +242,10 @@ async fn seed_course(
     Ok(())
 }
 
-async fn populate_course(
-    db: &vuuut_db::Db,
-    id: &str,
-    course: &DemoCourse,
-) -> vuuut_core::Result<()> {
-    let durations = if course.price_cents > 0 {
-        &[12, 25, 28][..]
-    } else {
-        &[8, 12][..]
-    };
+async fn populate_course(db: &vuuut_db::Db, id: &str, course: &DemoCourse) -> vuuut_core::Result<()> {
+    let durations = if course.price_cents > 0 { &[12, 25, 28][..] } else { &[8, 12][..] };
     let section = repo::add_section(db, id, "Learn and practice").await?;
-    for (index, (&(title, example, exercise), &minutes)) in
-        course.lessons.iter().zip(durations).enumerate()
-    {
+    for (index, (&(title, example, exercise), &minutes)) in course.lessons.iter().zip(durations).enumerate() {
         let (lexical, html) = html_of(&[P(example), H("Try it"), P(exercise)]);
         repo::insert_lesson(
             db,

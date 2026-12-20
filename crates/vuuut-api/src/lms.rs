@@ -29,7 +29,10 @@ pub async fn on_order_paid(state: &AppState, order: &shop::Order) -> usize {
         return 0;
     }
     let name = order.address().name();
-    let Some((member_id, created)) = crate::members::ensure_member_for_purchase(state, &order.email, Some(&name)).await else { return 0 };
+    let Some((member_id, created)) = crate::members::ensure_member_for_purchase(state, &order.email, Some(&name)).await
+    else {
+        return 0;
+    };
     let mut n = 0;
     for c in &courses {
         match repo::enroll(&state.db, c, &member_id, "purchase", Some(&order.id)).await {
@@ -39,14 +42,19 @@ pub async fn on_order_paid(state: &AppState, order: &shop::Order) -> usize {
     }
     if n > 0 {
         let titles = courses.iter().map(|c| c.title.as_str()).collect::<Vec<_>>().join(", ");
-        shop::add_event(&state.db, &order.id, "course", &format!("{} was enrolled in {titles}.", order.email), "").await;
+        shop::add_event(&state.db, &order.id, "course", &format!("{} was enrolled in {titles}.", order.email), "")
+            .await;
         let s = settings(state);
         let dashboard = s.paths.public_path("/courses/dashboard/");
         let action = if created { "signup" } else { "signin" };
         if let Some(link) = crate::members::magic_link_for(state, &order.email, action, &dashboard).await {
             let (bg, email) = (state.clone(), order.email.clone());
             tokio::spawn(async move {
-                let sent = if created { crate::members::send_signup_email(&bg, &email, &link).await } else { crate::members::send_signin_email(&bg, &email, &link).await };
+                let sent = if created {
+                    crate::members::send_signup_email(&bg, &email, &link).await
+                } else {
+                    crate::members::send_signin_email(&bg, &email, &link).await
+                };
                 if let Err(e) = sent {
                     tracing::warn!("lms: course access email to {email} failed: {}", e.message());
                 }

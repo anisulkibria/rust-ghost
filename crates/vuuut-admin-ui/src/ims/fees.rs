@@ -10,7 +10,9 @@ const INVOICES: &str = "/vuuut/ims/fees/invoices/";
 const PER_PAGE: i64 = 50;
 
 fn fee_tabs(active: &str, admin: bool) -> String {
-    let t = |k: &str, label: &str, href: &str| format!(r#"<a class="chip-tab{}" href="{href}">{label}</a>"#, if k == active { " on" } else { "" });
+    let t = |k: &str, label: &str, href: &str| {
+        format!(r#"<a class="chip-tab{}" href="{href}">{label}</a>"#, if k == active { " on" } else { "" })
+    };
     format!(
         r#"<nav class="ims-subtabs">{}{}{}</nav>"#,
         t("invoices", "Invoices", INVOICES),
@@ -19,7 +21,11 @@ fn fee_tabs(active: &str, admin: bool) -> String {
     )
 }
 
-pub(crate) async fn fees_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn fees_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -32,14 +38,17 @@ pub(crate) async fn fees_page(State(state): State<AppState>, headers: HeaderMap,
     let term = q.get("q").cloned().unwrap_or_default();
     let page: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).max(1);
     let student = id_of(q.get("student"));
-    let (list, total) = repo::browse_invoices(&state.db, &repo::InvoiceQuery {
-        status,
-        student_id: student.as_deref(),
-        overdue_on: overdue.then_some(today.as_str()),
-        q: &term,
-        limit: PER_PAGE,
-        offset: (page - 1) * PER_PAGE,
-    })
+    let (list, total) = repo::browse_invoices(
+        &state.db,
+        &repo::InvoiceQuery {
+            status,
+            student_id: student.as_deref(),
+            overdue_on: overdue.then_some(today.as_str()),
+            q: &term,
+            limit: PER_PAGE,
+            offset: (page - 1) * PER_PAGE,
+        },
+    )
     .await;
     let mut names: HashMap<String, (String, String)> = HashMap::new();
     for inv in &list {
@@ -73,14 +82,23 @@ pub(crate) async fn fees_page(State(state): State<AppState>, headers: HeaderMap,
     let pages = (total + PER_PAGE - 1) / PER_PAGE;
     let pager = if pages > 1 {
         let link = |p: i64| {
-            let mut qs: Vec<(String, String)> = q.iter().filter(|(k, _)| k.as_str() != "page").map(|(k, v)| (k.clone(), v.clone())).collect();
+            let mut qs: Vec<(String, String)> =
+                q.iter().filter(|(k, _)| k.as_str() != "page").map(|(k, v)| (k.clone(), v.clone())).collect();
             qs.push(("page".into(), p.to_string()));
             format!("{INVOICES}?{}", form_urlencoded::Serializer::new(String::new()).extend_pairs(qs).finish())
         };
         format!(
             r#"<div class="ims-pager">{}<span class="muted">Page {page} of {pages}</span>{}</div>"#,
-            if page > 1 { format!(r#"<a class="btn text" href="{}">Previous</a>"#, esc(&link(page - 1))) } else { String::new() },
-            if page < pages { format!(r#"<a class="btn text" href="{}">Next</a>"#, esc(&link(page + 1))) } else { String::new() },
+            if page > 1 {
+                format!(r#"<a class="btn text" href="{}">Previous</a>"#, esc(&link(page - 1)))
+            } else {
+                String::new()
+            },
+            if page < pages {
+                format!(r#"<a class="btn text" href="{}">Next</a>"#, esc(&link(page + 1)))
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -108,7 +126,11 @@ pub(crate) async fn fees_page(State(state): State<AppState>, headers: HeaderMap,
     screen(&actor, "Fees", body)
 }
 
-pub(crate) async fn payments_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn payments_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -140,10 +162,21 @@ pub(crate) async fn payments_page(State(state): State<AppState>, headers: Header
 <div class="card ec-table-card"><table class="ec-table"><thead><tr><th>Paid</th><th>Invoice</th><th>Student</th><th>Method</th><th>Reference</th><th class="ec-num">Amount</th><th></th></tr></thead><tbody>{rows}</tbody></table>{empty}</div>"#,
         head = head(&state, &actor, "fees", None, "").await,
         banner = flash_banner(&q),
-        a = tile("Last 30 days", &money(&s, month), &format!("{} days with payments", by_day.len()), None, "receipt", "green"),
+        a = tile(
+            "Last 30 days",
+            &money(&s, month),
+            &format!("{} days with payments", by_day.len()),
+            None,
+            "receipt",
+            "green"
+        ),
         b = tile("Payments", &payments.len().to_string(), "most recent 200 below", None, "list", "blue"),
         tabs = fee_tabs("payments", actor.role.is_admin()),
-        empty = if payments.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No payments yet.</p>"#.to_string() } else { String::new() },
+        empty = if payments.is_empty() {
+            r#"<p class="muted" style="padding:16px;margin:0">No payments yet.</p>"#.to_string()
+        } else {
+            String::new()
+        },
     );
     screen(&actor, "Payments", body)
 }
@@ -153,13 +186,20 @@ pub(crate) async fn payments_page(State(state): State<AppState>, headers: Header
 // ---------------------------------------------------------------------------
 
 async fn store_products(state: &AppState) -> Vec<(String, String)> {
-    vuuut_db::repos::ecom::browse_products(&state.db, &vuuut_db::repos::ecom::ProductBrowse { sort: "title", limit: 500, ..Default::default() })
-        .await
-        .map(|(list, _)| list.into_iter().map(|p| (p.id, p.title)).collect())
-        .unwrap_or_default()
+    vuuut_db::repos::ecom::browse_products(
+        &state.db,
+        &vuuut_db::repos::ecom::ProductBrowse { sort: "title", limit: 500, ..Default::default() },
+    )
+    .await
+    .map(|(list, _)| list.into_iter().map(|p| (p.id, p.title)).collect())
+    .unwrap_or_default()
 }
 
-pub(crate) async fn plans_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn plans_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -169,7 +209,11 @@ pub(crate) async fn plans_page(State(state): State<AppState>, headers: HeaderMap
     let plans = repo::fee_plans(&state.db).await;
     let programs = repo::programs(&state.db).await;
     let products = store_products(&state).await;
-    let edit = plans.iter().find(|p| Some(&p.id) == q.get("edit")).cloned().unwrap_or(repo::FeePlan { frequency: "monthly".into(), active: 1, ..Default::default() });
+    let edit = plans.iter().find(|p| Some(&p.id) == q.get("edit")).cloned().unwrap_or(repo::FeePlan {
+        frequency: "monthly".into(),
+        active: 1,
+        ..Default::default()
+    });
     let rows: String = plans
         .iter()
         .map(|p| format!(
@@ -183,12 +227,35 @@ pub(crate) async fn plans_page(State(state): State<AppState>, headers: HeaderMap
     let form = format!(
         r#"<form method="post" action="{FEES}plans/" class="ims-inline">{id}{name}{prog}{amt}{freq}{prod}{sum}{act}<button class="btn tonal" type="submit">{label}</button></form>
 <p class="muted" style="margin:8px 0 0">Link a store product and families can pay online: when its order is paid, the oldest open invoice from this plan for that student (matched by email, or the admission number in the order note) is settled.</p>"#,
-        id = if edit.id.is_empty() { String::new() } else { format!(r#"<input type="hidden" name="id" value="{}">"#, esc(&edit.id)) },
+        id = if edit.id.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<input type="hidden" name="id" value="{}">"#, esc(&edit.id))
+        },
         name = input("name", "Name (Tuition, Admission, Transport)", &edit.name, r#" required maxlength="120""#),
-        prog = select("program", t.program, &program_options(&programs), edit.program_id.as_deref().unwrap_or(""), Some("All"), false),
-        amt = input("amount", &format!("Amount ({})", s.currency), &if edit.amount_cents > 0 { rules::money_input(edit.amount_cents) } else { String::new() }, r#" inputmode="decimal" required"#),
+        prog = select(
+            "program",
+            t.program,
+            &program_options(&programs),
+            edit.program_id.as_deref().unwrap_or(""),
+            Some("All"),
+            false
+        ),
+        amt = input(
+            "amount",
+            &format!("Amount ({})", s.currency),
+            &if edit.amount_cents > 0 { rules::money_input(edit.amount_cents) } else { String::new() },
+            r#" inputmode="decimal" required"#
+        ),
         freq = select("frequency", "Billed", &list_options(rules::FEE_FREQUENCIES), &edit.frequency, None, true),
-        prod = select("product", "Pay online with store product", &products, edit.product_id.as_deref().unwrap_or(""), Some("None"), false),
+        prod = select(
+            "product",
+            "Pay online with store product",
+            &products,
+            edit.product_id.as_deref().unwrap_or(""),
+            Some("None"),
+            false
+        ),
         sum = input("summary", "Note", &edit.summary, r#" maxlength="200""#),
         act = checkbox("active", "Active", edit.active != 0),
         label = if edit.id.is_empty() { "Add plan" } else { "Save" },
@@ -198,12 +265,23 @@ pub(crate) async fn plans_page(State(state): State<AppState>, headers: HeaderMap
         head = head(&state, &actor, "fees", None, "").await,
         banner = flash_banner(&q),
         tabs = fee_tabs("plans", true),
-        table = if rows.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No fee plans yet.</p>"#.to_string() } else { format!(r#"<table class="ec-table"><thead><tr><th>Plan</th><th>{}</th><th class="ec-num">Amount</th><th>Billed</th><th>Online</th><th></th><th></th></tr></thead><tbody>{rows}</tbody></table>"#, esc(t.program)) },
+        table = if rows.is_empty() {
+            r#"<p class="muted" style="padding:16px;margin:0">No fee plans yet.</p>"#.to_string()
+        } else {
+            format!(
+                r#"<table class="ec-table"><thead><tr><th>Plan</th><th>{}</th><th class="ec-num">Amount</th><th>Billed</th><th>Online</th><th></th><th></th></tr></thead><tbody>{rows}</tbody></table>"#,
+                esc(t.program)
+            )
+        },
     );
     screen(&actor, "Fee plans", body)
 }
 
-pub(crate) async fn plan_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn plan_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -248,10 +326,18 @@ pub(crate) async fn plan_delete(State(state): State<AppState>, headers: HeaderMa
 // ---------------------------------------------------------------------------
 
 fn plan_options(s: &Settings, plans: &[repo::FeePlan]) -> Vec<(String, String)> {
-    plans.iter().filter(|p| p.active != 0).map(|p| (p.id.clone(), format!("{} — {}", p.name, money(s, p.amount_cents)))).collect()
+    plans
+        .iter()
+        .filter(|p| p.active != 0)
+        .map(|p| (p.id.clone(), format!("{} — {}", p.name, money(s, p.amount_cents))))
+        .collect()
 }
 
-pub(crate) async fn invoice_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn invoice_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -268,7 +354,12 @@ pub(crate) async fn invoice_new(State(state): State<AppState>, headers: HeaderMa
 {who}{plan}{title}<div class="wf-two">{amt}{issued}</div>{due}{note}<p class="muted" style="margin:0">With a plan chosen, a blank title or amount is taken from the plan.</p></form>"#,
         head = crate::tools::tool_head_back("ims", INVOICES, Some("ims-invoice"), ""),
         banner = flash_banner(&q),
-        who = input("admission_no", &format!("{} admission number", s.terms().student), student.as_ref().map(|x| x.admission_no.as_str()).unwrap_or(""), r#" required maxlength="40""#),
+        who = input(
+            "admission_no",
+            &format!("{} admission number", s.terms().student),
+            student.as_ref().map(|x| x.admission_no.as_str()).unwrap_or(""),
+            r#" required maxlength="40""#
+        ),
         plan = select("plan", "Fee plan", &plan_options(&s, &plans), "", Some("— (one-off)"), false),
         title = input("title", "Title (April tuition)", "", r#" maxlength="160""#),
         amt = input("amount", &format!("Amount ({})", s.currency), "", r#" inputmode="decimal""#),
@@ -279,7 +370,11 @@ pub(crate) async fn invoice_new(State(state): State<AppState>, headers: HeaderMa
     screen(&actor, "New invoice", body)
 }
 
-pub(crate) async fn invoice_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn invoice_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -294,7 +389,11 @@ pub(crate) async fn invoice_create(State(state): State<AppState>, headers: Heade
     };
     let title = {
         let t = vuuut_core::directory::clean(&get("title"), 160);
-        if t.is_empty() { plan.as_ref().map(|p| p.name.clone()).unwrap_or_default() } else { t }
+        if t.is_empty() {
+            plan.as_ref().map(|p| p.name.clone()).unwrap_or_default()
+        } else {
+            t
+        }
     };
     if title.is_empty() {
         return flash_to(&format!("{back}?student={}", st.id), "error", "Give the invoice a title.");
@@ -309,15 +408,34 @@ pub(crate) async fn invoice_create(State(state): State<AppState>, headers: Heade
     let issued = rules::date_or_empty(&get("issued_on"));
     let due = rules::date_or_empty(&get("due_on"));
     if issued.is_empty() || due.is_empty() || due < issued {
-        return flash_to(&format!("{back}?student={}", st.id), "error", "Give an issue date and a due date on or after it.");
+        return flash_to(
+            &format!("{back}?student={}", st.id),
+            "error",
+            "Give an issue date and a due date on or after it.",
+        );
     }
-    match repo::insert_invoice(&state.db, &st.id, plan.as_ref().map(|p| p.id.as_str()), &title, amount, &issued, &due, &vuuut_core::directory::clean(&get("note"), 300)).await {
+    match repo::insert_invoice(
+        &state.db,
+        &st.id,
+        plan.as_ref().map(|p| p.id.as_str()),
+        &title,
+        amount,
+        &issued,
+        &due,
+        &vuuut_core::directory::clean(&get("note"), 300),
+    )
+    .await
+    {
         Ok(id) => flash_to(&format!("{INVOICES}{id}/"), "ok", "Invoice raised."),
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn invoice_bulk_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn invoice_bulk_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -337,7 +455,14 @@ pub(crate) async fn invoice_bulk_page(State(state): State<AppState>, headers: He
         section = esc(&t.section.to_lowercase()),
         program = esc(&t.program.to_lowercase()),
         prog = select("program", t.program, &program_options(&programs), "", Some("—"), false),
-        sec = select("section", &format!("or one {}", t.section.to_lowercase()), &section_options(&programs, &sections), "", Some("—"), false),
+        sec = select(
+            "section",
+            &format!("or one {}", t.section.to_lowercase()),
+            &section_options(&programs, &sections),
+            "",
+            Some("—"),
+            false
+        ),
         plan = select("plan", "Fee plan", &plan_options(&s, &plans), "", None, true),
         title = input("title", "Title (blank: the plan's name)", "", r#" maxlength="160""#),
         issued = input("issued_on", "Issued", &today(), r#" type="date" required"#),
@@ -346,7 +471,11 @@ pub(crate) async fn invoice_bulk_page(State(state): State<AppState>, headers: He
     screen(&actor, "Bill a group", body)
 }
 
-pub(crate) async fn invoice_bulk(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn invoice_bulk(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -370,19 +499,41 @@ pub(crate) async fn invoice_bulk(State(state): State<AppState>, headers: HeaderM
     }
     let title = {
         let t = vuuut_core::directory::clean(&get("title"), 160);
-        if t.is_empty() { plan.name.clone() } else { t }
+        if t.is_empty() {
+            plan.name.clone()
+        } else {
+            t
+        }
     };
-    let (students, _) = repo::browse_students(&state.db, &repo::StudentQuery { section_id: section.as_deref(), program_id: if section.is_some() { None } else { program.as_deref() }, status: Some("active"), limit: 5000, ..Default::default() }).await;
+    let (students, _) = repo::browse_students(
+        &state.db,
+        &repo::StudentQuery {
+            section_id: section.as_deref(),
+            program_id: if section.is_some() { None } else { program.as_deref() },
+            status: Some("active"),
+            limit: 5000,
+            ..Default::default()
+        },
+    )
+    .await;
     let mut n = 0;
     for st in &students {
-        if repo::insert_invoice(&state.db, &st.id, Some(&plan.id), &title, plan.amount_cents, &issued, &due, "").await.is_ok() {
+        if repo::insert_invoice(&state.db, &st.id, Some(&plan.id), &title, plan.amount_cents, &issued, &due, "")
+            .await
+            .is_ok()
+        {
             n += 1;
         }
     }
     flash_to(INVOICES, "ok", &format!("Raised {n} {}.", if n == 1 { "invoice" } else { "invoices" }))
 }
 
-pub(crate) async fn invoice_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn invoice_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -403,7 +554,12 @@ pub(crate) async fn invoice_page(State(state): State<AppState>, headers: HeaderM
         format!(
             r#"<div class="section">Record a payment</div><div class="card padded"><form method="post" action="{INVOICES}{id}/pay/" class="ims-inline">{amt}{method}{paid}{reference}<button class="btn" type="submit">{ic} Record</button></form></div>"#,
             id = esc(&inv.id),
-            amt = input("amount", &format!("Amount ({})", s.currency), &rules::money_input(inv.balance()), r#" inputmode="decimal" required"#),
+            amt = input(
+                "amount",
+                &format!("Amount ({})", s.currency),
+                &rules::money_input(inv.balance()),
+                r#" inputmode="decimal" required"#
+            ),
             method = select("method", "Method", &list_options(rules::PAYMENT_METHODS), "cash", None, true),
             paid = input("paid_on", "Paid on", &today(), r#" type="date" required"#),
             reference = input("reference", "Reference (receipt book, transaction id)", "", r#" maxlength="120""#),
@@ -439,9 +595,26 @@ pub(crate) async fn invoice_page(State(state): State<AppState>, headers: HeaderM
         amt = esc(&money(&s, inv.amount_cents)),
         paid = esc(&money(&s, inv.paid_cents)),
         bal = esc(&money(&s, inv.balance())),
-        note = if inv.note.is_empty() { String::new() } else { format!(r#"<div><dt>Note</dt><dd>{}</dd></div>"#, esc(&inv.note)) },
-        pays = if pay_rows.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No payments yet.</p>"#.to_string() } else { format!(r#"<table class="ec-table"><tbody>{pay_rows}</tbody></table>"#) },
-        void = if inv.status == "void" { String::new() } else { format!(r#"<form method="post" action="{INVOICES}{id}/void/" class="row" data-confirm="Void {num}|It stays on record with nothing owed."><button class="row-btn" type="submit"><span class="ic tint-amber">{x}</span><div class="body"><span class="title">Void</span><span class="sub">Nothing owed; kept on record</span></div></button></form>"#, id = esc(&inv.id), num = esc(&inv.number), x = svg("hide")) },
+        note = if inv.note.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div><dt>Note</dt><dd>{}</dd></div>"#, esc(&inv.note))
+        },
+        pays = if pay_rows.is_empty() {
+            r#"<p class="muted" style="padding:16px;margin:0">No payments yet.</p>"#.to_string()
+        } else {
+            format!(r#"<table class="ec-table"><tbody>{pay_rows}</tbody></table>"#)
+        },
+        void = if inv.status == "void" {
+            String::new()
+        } else {
+            format!(
+                r#"<form method="post" action="{INVOICES}{id}/void/" class="row" data-confirm="Void {num}|It stays on record with nothing owed."><button class="row-btn" type="submit"><span class="ic tint-amber">{x}</span><div class="body"><span class="title">Void</span><span class="sub">Nothing owed; kept on record</span></div></button></form>"#,
+                id = esc(&inv.id),
+                num = esc(&inv.number),
+                x = svg("hide")
+            )
+        },
         id = esc(&inv.id),
         admin = if actor.role.is_admin() { "" } else { " disabled" },
         del = svg("delete"),
@@ -449,7 +622,12 @@ pub(crate) async fn invoice_page(State(state): State<AppState>, headers: HeaderM
     screen(&actor, &inv.number, body)
 }
 
-pub(crate) async fn invoice_pay(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn invoice_pay(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -469,13 +647,28 @@ pub(crate) async fn invoice_pay(State(state): State<AppState>, headers: HeaderMa
     }
     let paid_on = rules::date_or_empty(&get("paid_on"));
     let paid_on = if paid_on.is_empty() { today() } else { paid_on };
-    match repo::record_payment(&state.db, &inv, amount, rules::pick(rules::PAYMENT_METHODS, &get("method")), &vuuut_core::directory::clean(&get("reference"), 120), &paid_on, "", None).await {
+    match repo::record_payment(
+        &state.db,
+        &inv,
+        amount,
+        rules::pick(rules::PAYMENT_METHODS, &get("method")),
+        &vuuut_core::directory::clean(&get("reference"), 120),
+        &paid_on,
+        "",
+        None,
+    )
+    .await
+    {
         Ok(_) => flash_to(&back, "ok", "Payment recorded. Its receipt is in the list below."),
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn invoice_void(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn invoice_void(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -486,7 +679,11 @@ pub(crate) async fn invoice_void(State(state): State<AppState>, headers: HeaderM
     flash_to(&back, "error", "That could not be changed.")
 }
 
-pub(crate) async fn invoice_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn invoice_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -496,7 +693,11 @@ pub(crate) async fn invoice_delete(State(state): State<AppState>, headers: Heade
     flash_to(INVOICES, "error", "That could not be deleted.")
 }
 
-pub(crate) async fn payment_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn payment_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -511,10 +712,24 @@ pub(crate) async fn payment_delete(State(state): State<AppState>, headers: Heade
 }
 
 /// The invoice body, also printed from the student portal.
-pub(crate) fn invoice_html(s: &Settings, inv: &repo::Invoice, st: &repo::Student, class: &str, payments: &[repo::Payment]) -> String {
+pub(crate) fn invoice_html(
+    s: &Settings,
+    inv: &repo::Invoice,
+    st: &repo::Student,
+    class: &str,
+    payments: &[repo::Payment],
+) -> String {
     let pays: String = payments
         .iter()
-        .map(|p| format!(r#"<tr><td>{}</td><td>{}</td><td>{}</td><td class="n">{}</td></tr>"#, esc(&rules::human_date(&p.paid_on)), rules::label(rules::PAYMENT_METHODS, &p.method), esc(&p.reference), esc(&money(s, p.amount_cents))))
+        .map(|p| {
+            format!(
+                r#"<tr><td>{}</td><td>{}</td><td>{}</td><td class="n">{}</td></tr>"#,
+                esc(&rules::human_date(&p.paid_on)),
+                rules::label(rules::PAYMENT_METHODS, &p.method),
+                esc(&p.reference),
+                esc(&money(s, p.amount_cents))
+            )
+        })
         .collect();
     format!(
         r#"<h1>Invoice {num}</h1><div class="kv"><div><span>Student</span><b>{name}</b></div><div><span>Admission no.</span><b>{no}</b></div><div><span>Class</span><b>{class}</b></div><div><span>Issued</span><b>{issued}</b></div><div><span>Due</span><b>{due}</b></div><div><span>Status</span><b>{status}</b></div></div>
@@ -528,15 +743,29 @@ pub(crate) fn invoice_html(s: &Settings, inv: &repo::Invoice, st: &repo::Student
         due = esc(&rules::human_date(&inv.due_on)),
         status = rules::label(rules::INVOICE_STATUSES, &inv.status),
         title = esc(&inv.title),
-        note = if inv.note.is_empty() { String::new() } else { format!(r#"<br><small class="muted">{}</small>"#, esc(&inv.note)) },
+        note = if inv.note.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<br><small class="muted">{}</small>"#, esc(&inv.note))
+        },
         amt = esc(&money(s, inv.amount_cents)),
-        pays = if pays.is_empty() { String::new() } else { format!(r#"<h3>Payments</h3><table><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="n">Amount</th></tr></thead><tbody>{pays}</tbody></table>"#) },
+        pays = if pays.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<h3>Payments</h3><table><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="n">Amount</th></tr></thead><tbody>{pays}</tbody></table>"#
+            )
+        },
         paid = esc(&money(s, inv.paid_cents)),
         bal = esc(&money(s, inv.balance())),
     )
 }
 
-pub(crate) async fn invoice_print(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn invoice_print(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -546,7 +775,12 @@ pub(crate) async fn invoice_print(State(state): State<AppState>, headers: Header
     };
     let s = ims_settings(&state);
     let st = repo::find_student(&state.db, &inv.student_id).await.unwrap_or_default();
-    let class = section_label(&repo::programs(&state.db).await, &repo::sections(&state.db).await, st.section_id.as_deref(), st.program_id.as_deref());
+    let class = section_label(
+        &repo::programs(&state.db).await,
+        &repo::sections(&state.db).await,
+        st.section_id.as_deref(),
+        st.program_id.as_deref(),
+    );
     let payments = repo::payments_for_invoice(&state.db, &inv.id).await;
     printable(&s, &format!("Invoice {}", inv.number), &invoice_html(&s, &inv, &st, &class, &payments))
 }
@@ -592,8 +826,16 @@ pub(crate) async fn invoices_csv(State(state): State<AppState>, headers: HeaderM
         }
         let st = &cache[&i.student_id];
         let cells = [
-            csv(&i.number), csv(&st.admission_no), csv(&st.name), csv(&i.title), csv(&i.issued_on), csv(&i.due_on),
-            rules::money_input(i.amount_cents), rules::money_input(i.paid_cents), rules::money_input(i.balance()), csv(&i.status),
+            csv(&i.number),
+            csv(&st.admission_no),
+            csv(&st.name),
+            csv(&i.title),
+            csv(&i.issued_on),
+            csv(&i.due_on),
+            rules::money_input(i.amount_cents),
+            rules::money_input(i.paid_cents),
+            rules::money_input(i.balance()),
+            csv(&i.status),
         ];
         out.push_str(&cells.join(","));
         out.push('\n');

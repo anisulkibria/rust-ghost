@@ -10,7 +10,11 @@ use super::*;
 
 // --- code injection: a page of its own under Settings ------------------
 
-pub(crate) async fn code_injection_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn code_injection_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -47,7 +51,11 @@ stay exactly as written.</p>"#,
     .into_response()
 }
 
-pub(crate) async fn code_injection_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn code_injection_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -76,7 +84,11 @@ pub(crate) async fn code_injection_save(State(state): State<AppState>, headers: 
 /// Ghost export shape: `{db: [{meta: {…}, data: {posts, tags, users, …}}]}`.
 /// Kept as a pure function over the fetched rows so it can be unit-tested.
 #[cfg(test)]
-pub(crate) fn build_ghost_export(posts: &[vuuut_core::models::Post], tags: &[vuuut_core::models::Tag], site_url: &str) -> serde_json::Value {
+pub(crate) fn build_ghost_export(
+    posts: &[vuuut_core::models::Post],
+    tags: &[vuuut_core::models::Tag],
+    site_url: &str,
+) -> serde_json::Value {
     let post_rows: Vec<serde_json::Value> = posts
         .iter()
         .map(|p| {
@@ -148,7 +160,10 @@ pub(crate) async fn build_content_export(state: &AppState) -> String {
 pub(crate) async fn build_content_export_with(state: &AppState, include: &[String]) -> String {
     match vuuut_db::transfer::export_with(&state.db, include).await {
         Ok(value) => serde_json::to_string_pretty(&value).unwrap_or_default(),
-        Err(error) => { tracing::error!("Content export failed: {}", error.message()); String::new() }
+        Err(error) => {
+            tracing::error!("Content export failed: {}", error.message());
+            String::new()
+        }
     }
 }
 
@@ -204,9 +219,27 @@ pub(crate) async fn migration_export_for_ghost(State(state): State<AppState>, he
 /// Post analytics from native page views, newsletter clicks and attributed
 /// membership/subscription events. These CSV fields share the report sources.
 pub(crate) const POST_ANALYTICS_COLUMNS: &[&str] = &[
-    "id", "title", "url", "author", "status", "created_at", "updated_at", "published_at",
-    "featured", "tags", "post_access", "email_recipients", "newsletter_name", "sends", "opens",
-    "views", "feedback_more_like_this", "feedback_less_like_this", "clicks", "signups", "paid_conversions",
+    "id",
+    "title",
+    "url",
+    "author",
+    "status",
+    "created_at",
+    "updated_at",
+    "published_at",
+    "featured",
+    "tags",
+    "post_access",
+    "email_recipients",
+    "newsletter_name",
+    "sends",
+    "opens",
+    "views",
+    "feedback_more_like_this",
+    "feedback_less_like_this",
+    "clicks",
+    "signups",
+    "paid_conversions",
 ];
 
 /// Per-post sends, opens, views and feedback, as a CSV.
@@ -265,19 +298,29 @@ pub(crate) async fn build_post_analytics_csv(state: &AppState) -> Option<Vec<u8>
             .unwrap_or(0);
 
         let feedback = |score: i64| async move {
-            sqlx::query_scalar::<_, i64>(
-                "SELECT COUNT(*) FROM members_feedback WHERE post_id = ? AND score = ?",
-            )
-            .bind(&p.id)
-            .bind(score)
-            .fetch_one(&state.db)
-            .await
-            .unwrap_or(0)
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM members_feedback WHERE post_id = ? AND score = ?")
+                .bind(&p.id)
+                .bind(score)
+                .fetch_one(&state.db)
+                .await
+                .unwrap_or(0)
         };
         let (more, less) = (feedback(1).await, feedback(0).await);
 
-        let clicks:i64=sqlx::query_scalar("SELECT COUNT(*) FROM newsletter_clicks c JOIN newsletter_links l ON l.id=c.link_id WHERE l.post_id=?").bind(&p.id).fetch_one(&state.db).await.unwrap_or(0);
-        let signups:i64=sqlx::query_scalar("SELECT COUNT(*) FROM members_created_events WHERE attribution_id=? AND attribution_type='post'").bind(&p.id).fetch_one(&state.db).await.unwrap_or(0);
+        let clicks: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM newsletter_clicks c JOIN newsletter_links l ON l.id=c.link_id WHERE l.post_id=?",
+        )
+        .bind(&p.id)
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+        let signups: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM members_created_events WHERE attribution_id=? AND attribution_type='post'",
+        )
+        .bind(&p.id)
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
         let conversions:i64=sqlx::query_scalar("SELECT COUNT(*) FROM members_subscription_created_events WHERE attribution_id=? AND attribution_type='post'").bind(&p.id).fetch_one(&state.db).await.unwrap_or(0);
         let record = [
             p.id.clone(),
@@ -299,7 +342,9 @@ pub(crate) async fn build_post_analytics_csv(state: &AppState) -> Option<Vec<u8>
             views.to_string(),
             more.to_string(),
             less.to_string(),
-            clicks.to_string(), signups.to_string(), conversions.to_string(),
+            clicks.to_string(),
+            signups.to_string(),
+            conversions.to_string(),
         ];
         w.write_record(&record).ok()?;
     }
@@ -437,11 +482,13 @@ pub(crate) async fn notify_export_ready(state: &AppState, id: &str, filename: &s
         to: email,
         subject: format!("Your {title} export is ready"),
         html,
-        text: format!("The export of {title} you asked for is ready.
+        text: format!(
+            "The export of {title} you asked for is ready.
 
 {link}
 
-{filename} ({megabytes:.1} MB)"),
+{filename} ({megabytes:.1} MB)"
+        ),
     };
     if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
         tracing::warn!("export-ready email failed: {}", e.message());
@@ -454,12 +501,7 @@ pub(crate) const EXPORT_COMPONENTS: &[(&str, &str, &str, bool)] = &[
     ("analytics", "Post analytics", "Sends, opens, views and feedback per post (CSV)", true),
     ("themes", "Themes", "Every installed theme, including anything you edited", true),
     ("routes", "Redirects & routes", "routes.yaml and redirects.yaml as they stand", true),
-    (
-        "media",
-        "Media files",
-        "Every uploaded image and file. Can make the archive very much larger",
-        false,
-    ),
+    ("media", "Media files", "Every uploaded image and file. Can make the archive very much larger", false),
     (
         "state",
         "Members & full history",
@@ -565,8 +607,7 @@ pub(crate) async fn write_export_archive<W: std::io::Write + std::io::Seek>(
     use std::io::Write;
     {
         let mut zip = zip::ZipWriter::new(sink);
-        let opts = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Deflated);
+        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
         if want("content") {
             zip.start_file("export.json", opts).ok()?;
@@ -606,7 +647,7 @@ pub(crate) async fn write_export_archive<W: std::io::Write + std::io::Seek>(
             }
         }
         if want("media") {
-            for (dir,prefix) in archive_media_paths(&state.config) {
+            for (dir, prefix) in archive_media_paths(&state.config) {
                 if prefix != "content/private" {
                     zip_add_dir(&mut zip, &dir, prefix, opts).ok()?;
                 }
@@ -614,7 +655,8 @@ pub(crate) async fn write_export_archive<W: std::io::Write + std::io::Seek>(
         }
         // Tools' data: `tools.json`, read back by the importer. The shop's
         // downloadable files ride along with its data.
-        let tools: Vec<&str> = vuuut_db::snapshot::TOOL_GROUPS.iter().map(|(k, ..)| *k).filter(|k| want(&format!("tool_{k}"))).collect();
+        let tools: Vec<&str> =
+            vuuut_db::snapshot::TOOL_GROUPS.iter().map(|(k, ..)| *k).filter(|k| want(&format!("tool_{k}"))).collect();
         if !tools.is_empty() {
             let (file, _) = vuuut_db::snapshot::dump_tools(&state.db, &tools).await.ok()?;
             zip.start_file("tools.json", opts).ok()?;
@@ -657,9 +699,7 @@ pub(crate) async fn migration_export_all(
         return crate::tools::tool_flash("/vuuut/backups/exports/", "error", "Pick at least one thing to export.");
     }
     match build_export_archive(&state, &want).await {
-        Some(body) => {
-            zip_download(&format!("site-export.{}.zip", export_date_stamp()), body)
-        }
+        Some(body) => zip_download(&format!("site-export.{}.zip", export_date_stamp()), body),
         None => crate::tools::tool_flash("/vuuut/backups/exports/", "error", "Could not build the archive."),
     }
 }
@@ -697,14 +737,18 @@ impl ImportCounts {
 }
 
 /// Insert posts/pages/tags from a Ghost export file's `data` object.
-pub(crate) async fn run_import(state: &AppState, owner_id: &str, data: &serde_json::Value) -> Result<ImportCounts, vuuut_core::VuuutError> {
-    let prepared=vuuut_api::publishing::prepare_content_import(data);
+pub(crate) async fn run_import(
+    state: &AppState,
+    owner_id: &str,
+    data: &serde_json::Value,
+) -> Result<ImportCounts, vuuut_core::VuuutError> {
+    let prepared = vuuut_api::publishing::prepare_content_import(data);
     vuuut_db::transfer::import(&state.db, &prepared, owner_id).await?;
     state.settings.reload(&state.db).await?;
     let posts = data["posts"].as_array().cloned().unwrap_or_default();
     Ok(ImportCounts {
-        posts: posts.iter().filter(|p|p["type"] != "page").count(),
-        pages: posts.iter().filter(|p|p["type"] == "page").count(),
+        posts: posts.iter().filter(|p| p["type"] != "page").count(),
+        pages: posts.iter().filter(|p| p["type"] == "page").count(),
         tags: data["tags"].as_array().map_or(0, Vec::len),
     })
 }
@@ -719,14 +763,19 @@ pub(crate) struct ArchiveContents {
     media_restored: usize,
 }
 
-pub(crate) fn archive_media_paths(config: &vuuut_core::config::Config) -> [(std::path::PathBuf, &'static str);4] {
-    [(config.images_dir(),"content/images"), (config.files_dir(),"content/files"), (config.media_dir(),"content/media"), (config.content_path().join("private"),"content/private")]
+pub(crate) fn archive_media_paths(config: &vuuut_core::config::Config) -> [(std::path::PathBuf, &'static str); 4] {
+    [
+        (config.images_dir(), "content/images"),
+        (config.files_dir(), "content/files"),
+        (config.media_dir(), "content/media"),
+        (config.content_path().join("private"), "content/private"),
+    ]
 }
 
 pub(crate) fn archive_media_target(config: &vuuut_core::config::Config, path: &str) -> Option<std::path::PathBuf> {
-    archive_media_paths(config).into_iter().find_map(|(dir,prefix)| {
-        after_segment(path,&format!("{prefix}/")).map(|rest|dir.join(rest))
-    })
+    archive_media_paths(config)
+        .into_iter()
+        .find_map(|(dir, prefix)| after_segment(path, &format!("{prefix}/")).map(|rest| dir.join(rest)))
 }
 
 /// Unpack an uploaded zip: find the export JSON, restore any media beside it.
@@ -740,10 +789,7 @@ pub(crate) fn archive_media_target(config: &vuuut_core::config::Config, path: &s
 /// Entry paths are the untrusted part: a zip may name `../../etc/passwd`, so
 /// every restored path is rebuilt from its own segments and anything with a
 /// traversal or an absolute root is skipped rather than sanitised.
-pub(crate) fn unpack_import_archive(
-    state: &AppState,
-    data: &[u8],
-) -> Result<ArchiveContents, vuuut_core::VuuutError> {
+pub(crate) fn unpack_import_archive(state: &AppState, data: &[u8]) -> Result<ArchiveContents, vuuut_core::VuuutError> {
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data))
         .map_err(|e| vuuut_core::VuuutError::BadRequest(format!("Not a readable zip: {e}")))?;
     let mut export = None;
@@ -765,7 +811,9 @@ pub(crate) fn unpack_import_archive(
         }
 
         if tools.is_none() && rel.to_lowercase().ends_with("tools.json") {
-            if let Some(v) = serde_json::from_slice::<serde_json::Value>(&bytes).ok().filter(|v| v["format"] == "vuuut-tools") {
+            if let Some(v) =
+                serde_json::from_slice::<serde_json::Value>(&bytes).ok().filter(|v| v["format"] == "vuuut-tools")
+            {
                 tools = Some(v);
                 continue;
             }
@@ -773,17 +821,13 @@ pub(crate) fn unpack_import_archive(
         if export.is_none() && rel.to_lowercase().ends_with(".json") {
             // A theme's package.json is also a .json; only something shaped
             // like an export counts.
-            if serde_json::from_slice::<serde_json::Value>(&bytes)
-                .ok()
-                .and_then(|v| v.get("db").cloned())
-                .is_some()
-            {
+            if serde_json::from_slice::<serde_json::Value>(&bytes).ok().and_then(|v| v.get("db").cloned()).is_some() {
                 export = Some(bytes);
                 continue;
             }
         }
 
-        let target = archive_media_target(&state.config,&rel);
+        let target = archive_media_target(&state.config, &rel);
         if let Some(target) = target {
             if let Some(parent) = target.parent() {
                 let _ = std::fs::create_dir_all(parent);
@@ -847,7 +891,14 @@ fn other_platform_zip(data: &[u8]) -> Option<vuuut_core::content_import::Convert
         for row in rdr.records().flatten() {
             let id = col(&row, "post_id");
             let html = read(&mut zip, &format!("{base}posts/{id}.html")).unwrap_or_default();
-            let fields = [col(&row, "post_date"), col(&row, "is_published"), col(&row, "type"), col(&row, "audience"), col(&row, "title"), col(&row, "subtitle")];
+            let fields = [
+                col(&row, "post_date"),
+                col(&row, "is_published"),
+                col(&row, "type"),
+                col(&row, "audience"),
+                col(&row, "title"),
+                col(&row, "subtitle"),
+            ];
             let r = ci::SubstackRow {
                 post_id: &id,
                 post_date: &fields[0],
@@ -865,11 +916,8 @@ fn other_platform_zip(data: &[u8]) -> Option<vuuut_core::content_import::Convert
         return Some(out);
     }
 
-    let pages: Vec<String> = names
-        .iter()
-        .filter(|n| n.contains("posts/") && n.to_ascii_lowercase().ends_with(".html"))
-        .cloned()
-        .collect();
+    let pages: Vec<String> =
+        names.iter().filter(|n| n.contains("posts/") && n.to_ascii_lowercase().ends_with(".html")).cloned().collect();
     if pages.is_empty() {
         return None;
     }
@@ -891,7 +939,11 @@ fn other_platform_zip(data: &[u8]) -> Option<vuuut_core::content_import::Convert
 }
 
 /// Import another platform's posts, credited to whoever is importing.
-async fn import_converted(state: &AppState, owner_id: &str, converted: &vuuut_core::content_import::Converted) -> Result<String, String> {
+async fn import_converted(
+    state: &AppState,
+    owner_id: &str,
+    converted: &vuuut_core::content_import::Converted,
+) -> Result<String, String> {
     if converted.posts.is_empty() {
         return Err(format!("That {} export holds no posts this importer can read.", converted.source));
     }
@@ -986,9 +1038,14 @@ pub(crate) async fn migration_import(
                             Ok(c) => {
                                 // The file may carry tool settings: read them in now.
                                 let _ = state.settings.reload(&state.db).await;
-                                note.push_str(&format!(" Tools' data: {} rows in {} tables added or updated.", c.rows, c.tables))
+                                note.push_str(&format!(
+                                    " Tools' data: {} rows in {} tables added or updated.",
+                                    c.rows, c.tables
+                                ))
                             }
-                            Err(e) => note.push_str(&format!(" The tools' data could not be imported: {}", e.message())),
+                            Err(e) => {
+                                note.push_str(&format!(" The tools' data could not be imported: {}", e.message()))
+                            }
                         }
                         fire_site_changed(&state);
                     }
@@ -1015,13 +1072,17 @@ pub(crate) async fn migration_import(
 
         let parsed: serde_json::Value = match serde_json::from_slice(&json) {
             Ok(v) => v,
-            Err(e) => return crate::tools::tool_flash_or_json(&headers, back, "error", &format!("Not a valid JSON file: {e}")),
+            Err(e) => {
+                return crate::tools::tool_flash_or_json(
+                    &headers,
+                    back,
+                    "error",
+                    &format!("Not a valid JSON file: {e}"),
+                )
+            }
         };
-        let data = parsed
-            .get("db")
-            .and_then(|d| d.as_array())
-            .and_then(|a| a.first())
-            .and_then(|entry| entry.get("data"));
+        let data =
+            parsed.get("db").and_then(|d| d.as_array()).and_then(|a| a.first()).and_then(|entry| entry.get("data"));
         return match data {
             Some(data) => match run_import(&state, &user.id, data).await {
                 Ok(counts) => {
@@ -1030,7 +1091,12 @@ pub(crate) async fn migration_import(
                 }
                 Err(e) => crate::tools::tool_flash_or_json(&headers, back, "error", &e.message()),
             },
-            None => crate::tools::tool_flash_or_json(&headers, back, "error", "That file doesn't look like a Ghost export (no db[0].data)."),
+            None => crate::tools::tool_flash_or_json(
+                &headers,
+                back,
+                "error",
+                "That file doesn't look like a Ghost export (no db[0].data).",
+            ),
         };
     }
     crate::tools::tool_flash_or_json(&headers, back, "error", "No file was uploaded.")
@@ -1041,9 +1107,19 @@ pub(crate) async fn migration_import(
 /// Tables wiped by "delete all content" (Ghost's danger zone keeps users and
 /// settings) — everything post/tag-shaped plus their join and revision tables.
 pub(crate) const CONTENT_TABLES: &[&str] = &[
-    "posts", "posts_meta", "posts_tags", "posts_authors", "posts_products",
-    "post_revisions", "mobiledoc_revisions", "tags", "snippets", "emails",
-    "email_batches", "email_recipients", "email_recipient_failures",
+    "posts",
+    "posts_meta",
+    "posts_tags",
+    "posts_authors",
+    "posts_products",
+    "post_revisions",
+    "mobiledoc_revisions",
+    "tags",
+    "snippets",
+    "emails",
+    "email_batches",
+    "email_recipients",
+    "email_recipient_failures",
     // What was written beside an uploaded file is content. The files
     // themselves are on disk and are deliberately left there: "delete all
     // content" empties the database, and a media library that emptied the
@@ -1058,13 +1134,40 @@ pub(crate) const CONTENT_TABLES: &[&str] = &[
 /// wipe-list, so a tool added later is wiped without anyone remembering to
 /// list it. Any table ending in `_config` is kept too.
 const KEEP_ON_CONTENT_WIPE: &[&str] = &[
-    "_sqlx_migrations", "settings", "site_settings", "custom_theme_settings", "email_design_settings",
-    "users", "sessions", "roles", "roles_users", "permissions", "permissions_users", "permissions_roles",
-    "staff_roles", "staff_role_assignments", "staff_user_overrides", "staff_password_resets",
-    "invites", "tokens", "brute", "api_keys", "integrations", "webhooks", "firewall_rules",
+    "_sqlx_migrations",
+    "settings",
+    "site_settings",
+    "custom_theme_settings",
+    "email_design_settings",
+    "users",
+    "sessions",
+    "roles",
+    "roles_users",
+    "permissions",
+    "permissions_users",
+    "permissions_roles",
+    "staff_roles",
+    "staff_role_assignments",
+    "staff_user_overrides",
+    "staff_password_resets",
+    "invites",
+    "tokens",
+    "brute",
+    "api_keys",
+    "integrations",
+    "webhooks",
+    "firewall_rules",
     // The default tiers and newsletter members sign up to, and their Stripe twins.
-    "newsletters", "products", "benefits", "products_benefits", "stripe_products", "stripe_prices",
-    "click_connection", "social_accounts", "mail_send_events", "mail_send_periods",
+    "newsletters",
+    "products",
+    "benefits",
+    "products_benefits",
+    "stripe_products",
+    "stripe_prices",
+    "click_connection",
+    "social_accounts",
+    "mail_send_events",
+    "mail_send_periods",
 ];
 
 /// Every table on the site (engine-agnostic), without SQLite's own.
@@ -1124,13 +1227,17 @@ pub(crate) async fn wipe_tables(db: &vuuut_db::Db, tables: &[&str]) -> usize {
     wiped
 }
 
-pub(crate) async fn danger_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn danger_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
     let group = SETTINGS_GROUPS.iter().find(|g| g.slug == "danger").unwrap();
-    page_for_role(actor_role, 
+    page_for_role(actor_role,
         "Danger zone",
         "settings",
         Some(&user),
@@ -1293,10 +1400,9 @@ pub(crate) async fn about_page(State(state): State<AppState>, headers: HeaderMap
         Err(e) => e.to_string(),
     };
     let mail = match state.settings.get_str("mail_transport").as_deref() {
-        Some("smtp") => format!(
-            "SMTP · {}",
-            state.settings.get_str("mail_smtp_host").unwrap_or_else(|| "not configured".into())
-        ),
+        Some("smtp") => {
+            format!("SMTP · {}", state.settings.get_str("mail_smtp_host").unwrap_or_else(|| "not configured".into()))
+        }
         _ => "Direct".to_string(),
     };
     let row = |label: &str, value: &str| {
@@ -1339,7 +1445,10 @@ and Admin APIs, and Ghost imports and exports. Vuuut is not affiliated with the 
 // Settings pages whose forms are built by a script rather than server-rendered.
 // -------------------------------------------------------------------------
 
-pub(crate) async fn checkout_design_page(State(state):State<AppState>,headers:HeaderMap)->Response {
-    let actor=match require_role(&state,&headers,Role::Administrator).await {Ok(actor)=>actor,Err(response)=>return response};
+pub(crate) async fn checkout_design_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let actor = match require_role(&state, &headers, Role::Administrator).await {
+        Ok(actor) => actor,
+        Err(response) => return response,
+    };
     page_for_role(actor.role,"Checkout design","tools",Some(&actor.user),&format!(r#"<header class="page-head"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/settings/" title="Back to membership settings">{back}</a><div><h1>Checkout design</h1><p class="sub">Style the payment page for paid memberships</p></div></header><div id="checkout-design"><div class="card padded"><p role="status">Loading checkout design…</p></div></div><script src="{assets}/checkout-design.js" defer></script>"#, assets = ASSETS, back = svg("chevron")),true).into_response()
 }

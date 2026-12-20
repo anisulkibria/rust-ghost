@@ -110,7 +110,11 @@ pub fn optimizable(extension: &str) -> bool {
 /// Whether a WebP has more than one frame: the `VP8X` header's animation
 /// flag. Such a file is left alone, since decoding keeps only the first.
 pub fn webp_is_animated(bytes: &[u8]) -> bool {
-    bytes.len() >= 21 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" && &bytes[12..16] == b"VP8X" && bytes[20] & 0x02 != 0
+    bytes.len() >= 21
+        && &bytes[0..4] == b"RIFF"
+        && &bytes[8..12] == b"WEBP"
+        && &bytes[12..16] == b"VP8X"
+        && bytes[20] & 0x02 != 0
 }
 
 /// Whether an optimised `extension` comes out as WebP: always for a WebP, and
@@ -248,14 +252,11 @@ mod tests {
     #[test]
     fn jpeg_metadata_is_found_by_walking_segments_not_by_searching() {
         // SOI, APP1 "Exif\0\0" (length 8), SOS, EOI.
-        let with_exif = [
-            0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x08, b'E', b'x', b'i', b'f', 0, 0, 0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xD9,
-        ];
+        let with_exif =
+            [0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x08, b'E', b'x', b'i', b'f', 0, 0, 0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xD9];
         assert!(jpeg_has_metadata(&with_exif));
         // APP0 JFIF only.
-        let plain = [
-            0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x07, b'J', b'F', b'I', b'F', 0, 0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xD9,
-        ];
+        let plain = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x07, b'J', b'F', b'I', b'F', 0, 0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xD9];
         assert!(!jpeg_has_metadata(&plain));
         // "Exif" appearing inside the scan data is not metadata.
         let mut in_scan = plain.to_vec();

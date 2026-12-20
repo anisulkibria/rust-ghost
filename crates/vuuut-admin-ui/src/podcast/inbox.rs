@@ -16,7 +16,12 @@ pub(crate) struct RequestForm {
     note: String,
 }
 
-pub(crate) async fn request_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<RequestForm>) -> Response {
+pub(crate) async fn request_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<RequestForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -30,7 +35,11 @@ pub(crate) async fn request_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn request_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn request_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

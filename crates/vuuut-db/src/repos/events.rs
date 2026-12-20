@@ -46,7 +46,12 @@ async fn unique_slug(pool: &Db, table: &str, wanted: &str, fallback: &str, excep
     let base = if base.is_empty() { "event".to_string() } else { base };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?")).bind(&candidate).bind(except).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?"))
+            .bind(&candidate)
+            .bind(except)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -88,18 +93,40 @@ pub async fn calendars(pool: &Db) -> Vec<Calendar> {
 
 /// Every calendar in Calendars & Schedules, whether or not it holds events.
 pub async fn all_calendars(pool: &Db) -> Vec<Calendar> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars ORDER BY sort_order, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_calendar(pool: &Db, id: &str) -> Option<Calendar> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn calendar_by_slug(pool: &Db, slug: &str) -> Option<Calendar> {
-    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Calendar>(&format!("SELECT {CAL_COLS} FROM calendars WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
-pub async fn save_calendar(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, public: bool, sort: i64) -> Result<String> {
+pub async fn save_calendar(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    public: bool,
+    sort: i64,
+) -> Result<String> {
     touch();
     let now = dates::now_db();
     let id = match id {
@@ -107,7 +134,14 @@ pub async fn save_calendar(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
         None => {
             let id = ids::new_id();
             sqlx::query("INSERT INTO calendars (id, name, slug, created_at, updated_at) VALUES (?,?,?,?,?)")
-                .bind(&id).bind(name).bind(ids::new_id()).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+                .bind(&id)
+                .bind(name)
+                .bind(ids::new_id())
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             id
         }
     };
@@ -120,7 +154,11 @@ pub async fn save_calendar(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 
 pub async fn delete_calendar(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE events SET calendar_id = NULL WHERE calendar_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE events SET calendar_id = NULL WHERE calendar_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM calendars WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -153,25 +191,47 @@ impl Venue {
     }
     /// "Hall 2, 14 Willow Lane, Bath, UK".
     pub fn full_address(&self) -> String {
-        [self.address.as_str(), self.city.as_str(), self.country.as_str()].iter().filter(|x| !x.trim().is_empty()).copied().collect::<Vec<_>>().join(", ")
+        [self.address.as_str(), self.city.as_str(), self.country.as_str()]
+            .iter()
+            .filter(|x| !x.trim().is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(", ")
     }
     pub fn map(&self) -> String {
-        if !self.map_url.is_empty() { self.map_url.clone() } else { vuuut_core::maps::search_url(&self.full_address()) }
+        if !self.map_url.is_empty() {
+            self.map_url.clone()
+        } else {
+            vuuut_core::maps::search_url(&self.full_address())
+        }
     }
 }
 
 const VENUE_COLS: &str = "id, name, slug, address, city, country, map_url, website, capacity, COALESCE(notes, '') AS notes, latitude, longitude";
 
 pub async fn venues(pool: &Db) -> Vec<Venue> {
-    sqlx::query_as::<_, Venue>(&format!("SELECT {VENUE_COLS} FROM event_venues ORDER BY name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Venue>(&format!("SELECT {VENUE_COLS} FROM event_venues ORDER BY name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_venue(pool: &Db, id: &str) -> Option<Venue> {
-    sqlx::query_as::<_, Venue>(&format!("SELECT {VENUE_COLS} FROM event_venues WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Venue>(&format!("SELECT {VENUE_COLS} FROM event_venues WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn venue_by_slug(pool: &Db, slug: &str) -> Option<Venue> {
-    sqlx::query_as::<_, Venue>(&format!("SELECT {VENUE_COLS} FROM event_venues WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Venue>(&format!("SELECT {VENUE_COLS} FROM event_venues WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// The venue fields, already cleaned by the caller.
@@ -198,7 +258,14 @@ pub async fn save_venue(pool: &Db, id: Option<&str>, v: &VenueInput) -> Result<S
         None => {
             let id = ids::new_id();
             sqlx::query("INSERT INTO event_venues (id, name, slug, created_at, updated_at) VALUES (?,?,?,?,?)")
-                .bind(&id).bind(&v.name).bind(ids::new_id()).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+                .bind(&id)
+                .bind(&v.name)
+                .bind(ids::new_id())
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             id
         }
     };
@@ -309,18 +376,37 @@ impl Event {
         self.recurrence().is_some()
     }
     pub fn description_markup(&self) -> String {
-        if self.description_html.trim().is_empty() { vuuut_core::directory::paragraphs(&self.description) } else { self.description_html.clone() }
+        if self.description_html.trim().is_empty() {
+            vuuut_core::directory::paragraphs(&self.description)
+        } else {
+            self.description_html.clone()
+        }
     }
     /// Sessions overlapping `[from, to)`.
     pub fn sessions(&self, fallback: rules::Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<rules::Occurrence> {
-        rules::occurrences(self.start(), self.end(), self.tz(fallback), self.recurrence().as_ref(), &self.exdates(), from, to)
+        rules::occurrences(
+            self.start(),
+            self.end(),
+            self.tz(fallback),
+            self.recurrence().as_ref(),
+            &self.exdates(),
+            from,
+            to,
+        )
     }
     /// The next session that has not ended, if any.
     pub fn next_session(&self, fallback: rules::Tz, now: DateTime<Utc>) -> Option<rules::Occurrence> {
         self.sessions(fallback, now, now + Duration::days(rules::HORIZON_DAYS)).into_iter().next()
     }
     pub fn session_at(&self, fallback: rules::Tz, at: DateTime<Utc>) -> Option<rules::Occurrence> {
-        rules::occurrence_at(self.start(), self.end(), self.tz(fallback), self.recurrence().as_ref(), &self.exdates(), at)
+        rules::occurrence_at(
+            self.start(),
+            self.end(),
+            self.tz(fallback),
+            self.recurrence().as_ref(),
+            &self.exdates(),
+            at,
+        )
     }
     /// Listed on the public pages (and in feeds). Members-only events are
     /// listed for everyone; only signing up needs a member.
@@ -342,15 +428,28 @@ seo_title, seo_description, created_at, updated_at";
 /// Every event; `viewable_only` drops drafts. Sorted by first start.
 pub async fn events(pool: &Db, viewable_only: bool) -> Vec<Event> {
     let filter = if viewable_only { " WHERE status <> 'draft'" } else { "" };
-    sqlx::query_as::<_, Event>(&format!("SELECT {EVENT_COLS} FROM events{filter} ORDER BY starts_at, title")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Event>(&format!("SELECT {EVENT_COLS} FROM events{filter} ORDER BY starts_at, title"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_event(pool: &Db, id: &str) -> Option<Event> {
-    sqlx::query_as::<_, Event>(&format!("SELECT {EVENT_COLS} FROM events WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Event>(&format!("SELECT {EVENT_COLS} FROM events WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn event_by_slug(pool: &Db, slug: &str) -> Option<Event> {
-    sqlx::query_as::<_, Event>(&format!("SELECT {EVENT_COLS} FROM events WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Event>(&format!("SELECT {EVENT_COLS} FROM events WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 fn opt_time(d: Option<DateTime<Utc>>) -> Option<String> {
@@ -375,7 +474,12 @@ pub async fn set_schedule(pool: &Db, id: &str, i: &EventInput) -> Result<()> {
 /// Take an event out of its calendar (it stays in Events).
 pub async fn unfile(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE events SET calendar_id = NULL, updated_at = ? WHERE id = ?").bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE events SET calendar_id = NULL, updated_at = ? WHERE id = ?")
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -393,7 +497,8 @@ pub async fn save_event(pool: &Db, id: Option<&str>, i: &EventInput) -> Result<S
         }
     };
     let slug = unique_slug(pool, "events", &i.slug, &i.title, &id).await;
-    let questions = if i.questions.is_empty() { String::new() } else { serde_json::to_string(&i.questions).unwrap_or_default() };
+    let questions =
+        if i.questions.is_empty() { String::new() } else { serde_json::to_string(&i.questions).unwrap_or_default() };
     let recurrence = i.recurrence.as_ref().map(|r| r.to_json()).unwrap_or_default();
     sqlx::query(
         "UPDATE events SET slug = ?, title = ?, calendar_id = ?, venue_id = ?, summary = ?, description = ?, description_lexical = ?, description_html = ?, image = ?, \
@@ -443,11 +548,21 @@ pub async fn shift_registrations(pool: &Db, event_id: &str, delta: Duration) -> 
     if delta.is_zero() {
         return Ok(0);
     }
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT id, occurrence FROM event_registrations WHERE event_id = ?").bind(event_id).fetch_all(pool).await.map_err(dberr)?;
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, occurrence FROM event_registrations WHERE event_id = ?")
+            .bind(event_id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     let mut n = 0;
     for (id, occ) in rows {
         if let Some(t) = parse_time(&occ) {
-            sqlx::query("UPDATE event_registrations SET occurrence = ?, reminded_at = NULL WHERE id = ?").bind(db_time(t + delta)).bind(&id).execute(pool).await.map_err(dberr)?;
+            sqlx::query("UPDATE event_registrations SET occurrence = ?, reminded_at = NULL WHERE id = ?")
+                .bind(db_time(t + delta))
+                .bind(&id)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             n += 1;
         }
     }
@@ -457,7 +572,14 @@ pub async fn shift_registrations(pool: &Db, event_id: &str, delta: Duration) -> 
 
 pub async fn set_event_status(pool: &Db, id: &str, status: &str, reason: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE events SET status = ?, cancel_reason = ?, updated_at = ? WHERE id = ?").bind(status).bind(reason).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE events SET status = ?, cancel_reason = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(reason)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -470,7 +592,13 @@ pub async fn skip_session(pool: &Db, id: &str, date: NaiveDate) -> Result<()> {
         ex.sort_unstable();
     }
     touch();
-    sqlx::query("UPDATE events SET exdates = ?, updated_at = ? WHERE id = ?").bind(rules::exdates_to_json(&ex)).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE events SET exdates = ?, updated_at = ? WHERE id = ?")
+        .bind(rules::exdates_to_json(&ex))
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -491,7 +619,12 @@ pub async fn duplicate_event(pool: &Db, id: &str) -> Result<Option<String>> {
     ))
     .bind(&new_id).bind(&slug).bind(&now).bind(&now).bind(id)
     .execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE events SET title = ? WHERE id = ?").bind(format!("{} (copy)", e.title).chars().take(200).collect::<String>()).bind(&new_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE events SET title = ? WHERE id = ?")
+        .bind(format!("{} (copy)", e.title).chars().take(200).collect::<String>())
+        .bind(&new_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     for t in tickets(pool, id).await {
         sqlx::query("INSERT INTO event_tickets (id, event_id, name, description, price_cents, quantity, sales_start, sales_end, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
             .bind(ids::new_id()).bind(&new_id).bind(&t.name).bind(&t.description).bind(t.price_cents).bind(t.quantity).bind(&t.sales_start).bind(&t.sales_end).bind(t.sort_order).bind(&now).bind(&now)
@@ -528,18 +661,31 @@ pub struct Ticket {
 
 impl Ticket {
     pub fn on_sale(&self, now: DateTime<Utc>) -> bool {
-        rules::on_sale(self.sales_start.as_deref().and_then(parse_time), self.sales_end.as_deref().and_then(parse_time), now)
+        rules::on_sale(
+            self.sales_start.as_deref().and_then(parse_time),
+            self.sales_end.as_deref().and_then(parse_time),
+            now,
+        )
     }
 }
 
 const TICKET_COLS: &str = "id, event_id, name, description, price_cents, quantity, sales_start, sales_end, sort_order";
 
 pub async fn tickets(pool: &Db, event_id: &str) -> Vec<Ticket> {
-    sqlx::query_as::<_, Ticket>(&format!("SELECT {TICKET_COLS} FROM event_tickets WHERE event_id = ? ORDER BY sort_order, price_cents")).bind(event_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Ticket>(&format!(
+        "SELECT {TICKET_COLS} FROM event_tickets WHERE event_id = ? ORDER BY sort_order, price_cents"
+    ))
+    .bind(event_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn all_tickets(pool: &Db) -> Vec<Ticket> {
-    sqlx::query_as::<_, Ticket>(&format!("SELECT {TICKET_COLS} FROM event_tickets ORDER BY event_id, sort_order")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Ticket>(&format!("SELECT {TICKET_COLS} FROM event_tickets ORDER BY event_id, sort_order"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -600,12 +746,30 @@ impl Registration {
     }
     pub fn lines(&self) -> Vec<Line> {
         let v: Vec<Line> = serde_json::from_str(&self.ticket_lines).unwrap_or_default();
-        if v.is_empty() { vec![Line { ticket_id: self.ticket_id.clone().unwrap_or_default(), name: String::new(), quantity: self.quantity, price_cents: self.price_cents }] } else { v }
+        if v.is_empty() {
+            vec![Line {
+                ticket_id: self.ticket_id.clone().unwrap_or_default(),
+                name: String::new(),
+                quantity: self.quantity,
+                price_cents: self.price_cents,
+            }]
+        } else {
+            v
+        }
     }
     /// "2 × Early bird, 1 × Student" — or "2 places" for an RSVP.
     pub fn what(&self) -> String {
-        let named: Vec<String> = self.lines().iter().filter(|l| !l.name.is_empty()).map(|l| format!("{} × {}", l.quantity, l.name)).collect();
-        if named.is_empty() { format!("{} place{}", self.quantity, if self.quantity == 1 { "" } else { "s" }) } else { named.join(", ") }
+        let named: Vec<String> = self
+            .lines()
+            .iter()
+            .filter(|l| !l.name.is_empty())
+            .map(|l| format!("{} × {}", l.quantity, l.name))
+            .collect();
+        if named.is_empty() {
+            format!("{} place{}", self.quantity, if self.quantity == 1 { "" } else { "s" })
+        } else {
+            named.join(", ")
+        }
     }
     pub fn answers(&self) -> Vec<(String, String)> {
         let v: Vec<Value> = serde_json::from_str(&self.answers).unwrap_or_default();
@@ -621,15 +785,30 @@ COALESCE(answers, '') AS answers, price_cents, payment_status, payment_ref, memb
 reminded_at, created_at, updated_at";
 
 pub async fn find_registration(pool: &Db, id: &str) -> Option<Registration> {
-    sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn registration_by_token(pool: &Db, token: &str) -> Option<Registration> {
-    sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE token = ?")).bind(token).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE token = ?"))
+        .bind(token)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn registration_by_ref(pool: &Db, r: &str) -> Option<Registration> {
-    sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE ref = ?")).bind(r).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE ref = ?"))
+        .bind(r)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub struct NewRegistration<'a> {
@@ -650,14 +829,26 @@ pub async fn insert_registration(pool: &Db, n: &NewRegistration<'_>) -> Result<R
     touch();
     let id = ids::new_id();
     let now = dates::now_db();
-    let answers = if n.answers.is_empty() { String::new() } else { Value::Array(n.answers.iter().map(|(l, v)| json!({ "label": l, "value": v })).collect()).to_string() };
+    let answers = if n.answers.is_empty() {
+        String::new()
+    } else {
+        Value::Array(n.answers.iter().map(|(l, v)| json!({ "label": l, "value": v })).collect()).to_string()
+    };
     let quantity: i64 = n.lines.iter().map(|l| l.quantity).sum::<i64>().max(1);
     let price: i64 = n.lines.iter().map(|l| l.price_cents * l.quantity).sum();
     let ticket = n.lines.first().map(|l| l.ticket_id.clone()).filter(|t| !t.is_empty());
-    let lines = if n.lines.iter().all(|l| l.name.is_empty()) { String::new() } else { serde_json::to_string(n.lines).unwrap_or_default() };
+    let lines = if n.lines.iter().all(|l| l.name.is_empty()) {
+        String::new()
+    } else {
+        serde_json::to_string(n.lines).unwrap_or_default()
+    };
     let mut r#ref = rules::new_ref();
     for _ in 0..5 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM event_registrations WHERE ref = ?").bind(&r#ref).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM event_registrations WHERE ref = ?")
+            .bind(&r#ref)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             break;
         }
@@ -678,7 +869,13 @@ pub async fn insert_registration(pool: &Db, n: &NewRegistration<'_>) -> Result<R
 
 pub async fn set_status(pool: &Db, id: &str, status: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE event_registrations SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE event_registrations SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -690,7 +887,13 @@ pub async fn set_paid(pool: &Db, id: &str, reference: &str, status: &str) -> Res
 }
 
 pub async fn set_payment_status(pool: &Db, id: &str, payment_status: &str) -> Result<()> {
-    sqlx::query("UPDATE event_registrations SET payment_status = ?, updated_at = ? WHERE id = ?").bind(payment_status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE event_registrations SET payment_status = ?, updated_at = ? WHERE id = ?")
+        .bind(payment_status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -704,12 +907,26 @@ pub async fn check_in(pool: &Db, id: &str, count: i64) -> Result<()> {
 }
 
 pub async fn set_note(pool: &Db, id: &str, note: &str) -> Result<()> {
-    sqlx::query("UPDATE event_registrations SET internal_note = ?, updated_at = ? WHERE id = ?").bind(note).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE event_registrations SET internal_note = ?, updated_at = ? WHERE id = ?")
+        .bind(note)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn update_contact(pool: &Db, id: &str, name: &str, email: &str, phone: &str) -> Result<()> {
-    sqlx::query("UPDATE event_registrations SET name = ?, email = ?, phone = ?, updated_at = ? WHERE id = ?").bind(name).bind(email).bind(phone).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE event_registrations SET name = ?, email = ?, phone = ?, updated_at = ? WHERE id = ?")
+        .bind(name)
+        .bind(email)
+        .bind(phone)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -722,10 +939,21 @@ pub async fn delete_registration(pool: &Db, id: &str) -> Result<()> {
 /// Every registration for one event, optionally for one session, oldest first.
 pub async fn for_event(pool: &Db, event_id: &str, occurrence: Option<DateTime<Utc>>) -> Vec<Registration> {
     match occurrence {
-        Some(o) => sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE event_id = ? AND occurrence = ? ORDER BY created_at, id"))
-            .bind(event_id).bind(db_time(o)).fetch_all(pool).await.unwrap_or_default(),
-        None => sqlx::query_as::<_, Registration>(&format!("SELECT {REG_COLS} FROM event_registrations WHERE event_id = ? ORDER BY occurrence, created_at, id"))
-            .bind(event_id).fetch_all(pool).await.unwrap_or_default(),
+        Some(o) => sqlx::query_as::<_, Registration>(&format!(
+            "SELECT {REG_COLS} FROM event_registrations WHERE event_id = ? AND occurrence = ? ORDER BY created_at, id"
+        ))
+        .bind(event_id)
+        .bind(db_time(o))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default(),
+        None => sqlx::query_as::<_, Registration>(&format!(
+            "SELECT {REG_COLS} FROM event_registrations WHERE event_id = ? ORDER BY occurrence, created_at, id"
+        ))
+        .bind(event_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default(),
     }
 }
 
@@ -824,7 +1052,12 @@ pub async fn browse(pool: &Db, q: &Query<'_>) -> (Vec<Registration>, i64) {
     for b in &binds {
         rows = rows.bind(b.clone());
     }
-    let rows = rows.bind(if q.limit > 0 { q.limit } else { 50 }).bind(q.offset.max(0)).fetch_all(pool).await.unwrap_or_default();
+    let rows = rows
+        .bind(if q.limit > 0 { q.limit } else { 50 })
+        .bind(q.offset.max(0))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     (rows, total)
 }
 
@@ -837,8 +1070,13 @@ pub async fn waitlist(pool: &Db, event_id: &str, occurrence: DateTime<Utc>) -> V
 /// that got places back, so their waitlists can move.
 pub async fn expire_holds(pool: &Db) -> Vec<(String, DateTime<Utc>)> {
     let cutoff = db_time(Utc::now() - Duration::minutes(rules::PAYMENT_HOLD_MINUTES));
-    let rows: Vec<(String, String, String)> = sqlx::query_as("SELECT id, event_id, occurrence FROM event_registrations WHERE status = 'awaiting_payment' AND created_at < ?")
-        .bind(&cutoff).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT id, event_id, occurrence FROM event_registrations WHERE status = 'awaiting_payment' AND created_at < ?",
+    )
+    .bind(&cutoff)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     let mut out: Vec<(String, DateTime<Utc>)> = Vec::new();
     for (id, event, occ) in rows {
         if sqlx::query("UPDATE event_registrations SET status = 'cancelled', updated_at = ? WHERE id = ? AND status = 'awaiting_payment'").bind(dates::now_db()).bind(&id).execute(pool).await.is_ok() {
@@ -864,7 +1102,11 @@ pub async fn due_reminders(pool: &Db, hours: i64) -> Vec<Registration> {
 }
 
 pub async fn mark_reminded(pool: &Db, id: &str) {
-    let _ = sqlx::query("UPDATE event_registrations SET reminded_at = ? WHERE id = ?").bind(dates::now_db()).bind(id).execute(pool).await;
+    let _ = sqlx::query("UPDATE event_registrations SET reminded_at = ? WHERE id = ?")
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await;
 }
 
 #[derive(Debug, Default, Clone)]
@@ -924,7 +1166,17 @@ pub fn venue_json(v: &Venue) -> Value {
 /// One session of an event, as themes and the public pages see it.
 /// `taken` is the places held for that session.
 #[allow(clippy::too_many_arguments)]
-pub fn event_json(s: &Settings, site_tz: rules::Tz, e: &Event, o: &rules::Occurrence, cal: Option<&Calendar>, venue: Option<&Venue>, tickets: &[Ticket], taken: i64, now: DateTime<Utc>) -> Value {
+pub fn event_json(
+    s: &Settings,
+    site_tz: rules::Tz,
+    e: &Event,
+    o: &rules::Occurrence,
+    cal: Option<&Calendar>,
+    venue: Option<&Venue>,
+    tickets: &[Ticket],
+    taken: i64,
+    now: DateTime<Utc>,
+) -> Value {
     let tz = e.tz(site_tz);
     let local = o.start.with_timezone(&tz);
     let left = rules::places_left(e.capacity, taken);
@@ -935,7 +1187,11 @@ pub fn event_json(s: &Settings, site_tz: rules::Tz, e: &Event, o: &rules::Occurr
     let price_label = match e.registration() {
         rules::Registration::Tickets if hi == 0 => "Free".to_string(),
         rules::Registration::Tickets if lo == hi => rules::format_price(lo, &s.currency),
-        rules::Registration::Tickets => format!("{} – {}", rules::format_price(lo.max(1), &s.currency).replace("Free", "0"), rules::format_price(hi, &s.currency)),
+        rules::Registration::Tickets => format!(
+            "{} – {}",
+            rules::format_price(lo.max(1), &s.currency).replace("Free", "0"),
+            rules::format_price(hi, &s.currency)
+        ),
         rules::Registration::Rsvp => "Free".to_string(),
         _ => String::new(),
     };

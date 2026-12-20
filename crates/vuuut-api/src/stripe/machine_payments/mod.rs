@@ -11,9 +11,9 @@ use axum::{
 };
 use base64::Engine;
 pub use config::Config;
-use vuuut_core::{dates, models::Post, VuuutError, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use vuuut_core::{dates, models::Post, Result, VuuutError};
 fn bad(message: &str) -> VuuutError {
     VuuutError::BadRequest(message.into())
 }
@@ -67,27 +67,21 @@ fn tempo_method(
     let Some(secret) = config::secret(state) else {
         return Ok(None);
     };
-    let stripe = vuuut_payments::StripeConfig::from_settings(&state.settings)
-        .ok_or_else(|| bad("Connect Stripe first"))?;
+    let stripe =
+        vuuut_payments::StripeConfig::from_settings(&state.settings).ok_or_else(|| bad("Connect Stripe first"))?;
     if stripe.is_live() == config.tempo_testnet {
         return Ok(None);
     }
     install_crypto();
-    let rpc = if config.tempo_testnet {
-        "https://rpc.moderato.tempo.xyz"
-    } else {
-        "https://rpc.tempo.xyz"
-    };
+    let rpc = if config.tempo_testnet { "https://rpc.moderato.tempo.xyz" } else { "https://rpc.tempo.xyz" };
     mpp::server::Mpp::create(
-        mpp::server::tempo(mpp::server::TempoConfig {
-            recipient: &recipient,
-        })
-        .currencies(["0x20c000000000000000000000b9537d11c60e8b50"])
-        .decimals(6)
-        .rpc_url(rpc)
-        .realm(&config::realm(state)?)
-        .secret_key(&secret)
-        .store(std::sync::Arc::new(store::DbStore(state.db.clone()))),
+        mpp::server::tempo(mpp::server::TempoConfig { recipient: &recipient })
+            .currencies(["0x20c000000000000000000000b9537d11c60e8b50"])
+            .decimals(6)
+            .rpc_url(rpc)
+            .realm(&config::realm(state)?)
+            .secret_key(&secret)
+            .store(std::sync::Arc::new(store::DbStore(state.db.clone()))),
     )
     .map(Some)
     .map_err(|e| bad(&e.to_string()))
@@ -112,9 +106,7 @@ pub(crate) fn method_status(state: &AppState, config: &Config) -> Value {
     let connected = stripe.is_some();
     let live_keys = stripe.as_ref().is_some_and(|stripe| stripe.is_live());
     let secret = config::secret(state).is_some();
-    let state_of = |enabled: bool, reason: Option<&str>| {
-        json!({"enabled":enabled,"live":enabled&&reason.is_none(),"reason":reason})
-    };
+    let state_of = |enabled: bool, reason: Option<&str>| json!({"enabled":enabled,"live":enabled&&reason.is_none(),"reason":reason});
     // Stripe cards are gated on the profile ID rather than a switch of their
     // own, so an empty profile is "off" and not "misconfigured".
     let card = if config.stripe_profile_id.is_empty() {
@@ -122,10 +114,7 @@ pub(crate) fn method_status(state: &AppState, config: &Config) -> Value {
     } else if !connected {
         state_of(true, Some("Connect Stripe in Membership settings first."))
     } else if config.amount < 50 {
-        state_of(
-            true,
-            Some("Card payments need a price of at least 0.50 in this currency."),
-        )
+        state_of(true, Some("Card payments need a price of at least 0.50 in this currency."))
     } else if !secret {
         state_of(true, Some("Save once to create the challenge signing key."))
     } else {
@@ -158,11 +147,7 @@ pub(crate) fn method_status(state: &AppState, config: &Config) -> Value {
     } else {
         state_of(
             true,
-            tempo_method(state, config)
-                .ok()
-                .flatten()
-                .is_none()
-                .then_some("Tempo payments could not be prepared."),
+            tempo_method(state, config).ok().flatten().is_none().then_some("Tempo payments could not be prepared."),
         )
     };
     let mainnet = config.x402_network == "eip155:8453";
@@ -173,37 +158,20 @@ pub(crate) fn method_status(state: &AppState, config: &Config) -> Value {
     } else if live_keys != mainnet {
         state_of(
             true,
-            Some(if mainnet {
-                "Base mainnet needs Stripe live keys."
-            } else {
-                "Base Sepolia needs Stripe test keys."
-            }),
+            Some(if mainnet { "Base mainnet needs Stripe live keys." } else { "Base Sepolia needs Stripe test keys." }),
         )
     } else if config::address(state, "base").is_none() {
         state_of(true, Some("Create a Base deposit address below."))
     } else {
-        state_of(
-            true,
-            x402::requirement(state, config)
-                .is_none()
-                .then_some("x402 payments could not be prepared."),
-        )
+        state_of(true, x402::requirement(state, config).is_none().then_some("x402 payments could not be prepared."))
     };
     json!({"stripe":card,"tempo":tempo,"x402":x402})
 }
 fn stripe_options<'a>(post: &'a Post, scope: &'a Value) -> mpp::server::StripeChargeOptions<'a> {
-    mpp::server::StripeChargeOptions {
-        external_id: Some(&post.id),
-        mppx_scope: Some(scope),
-        ..Default::default()
-    }
+    mpp::server::StripeChargeOptions { external_id: Some(&post.id), mppx_scope: Some(scope), ..Default::default() }
 }
 fn tempo_options<'a>(post: &'a Post, scope: &'a Value) -> mpp::server::ChargeOptions<'a> {
-    mpp::server::ChargeOptions {
-        external_id: Some(&post.id),
-        mppx_scope: Some(scope),
-        ..Default::default()
-    }
+    mpp::server::ChargeOptions { external_id: Some(&post.id), mppx_scope: Some(scope), ..Default::default() }
 }
 fn preflight(
     credential: &mpp::PaymentCredential,
@@ -213,8 +181,7 @@ fn preflight(
     expected: &mpp::protocol::intents::ChargeRequest,
 ) -> Result<()> {
     let challenge: mpp::PaymentChallenge = serde_json::from_value(
-        serde_json::to_value(&credential.challenge)
-            .map_err(|_| bad("Invalid payment challenge"))?,
+        serde_json::to_value(&credential.challenge).map_err(|_| bad("Invalid payment challenge"))?,
     )
     .map_err(|_| bad("Invalid payment challenge"))?;
     if !challenge.verify(secret)
@@ -228,10 +195,8 @@ fn preflight(
     {
         return Err(bad("Invalid or expired payment challenge"));
     }
-    let actual: mpp::protocol::intents::ChargeRequest = challenge
-        .request
-        .decode()
-        .map_err(|_| bad("Invalid payment request"))?;
+    let actual: mpp::protocol::intents::ChargeRequest =
+        challenge.request.decode().map_err(|_| bad("Invalid payment request"))?;
     if actual.amount != expected.amount
         || actual.currency != expected.currency
         || actual.recipient != expected.recipient
@@ -239,9 +204,7 @@ fn preflight(
         || actual.method_details != expected.method_details
         || actual.mppx_scope != expected.mppx_scope
     {
-        return Err(bad(
-            "Payment does not match the article, amount, currency or recipient",
-        ));
+        return Err(bad("Payment does not match the article, amount, currency or recipient"));
     }
     Ok(())
 }
@@ -254,7 +217,12 @@ async fn reserve(
     method: &str,
     key: &str,
 ) -> Result<()> {
-    let count:i64=sqlx::query_scalar(vuuut_db::dialect::sql("SELECT COUNT(*) FROM machine_payment_attempts WHERE datetime(created_at)>datetime('now','-1 minute')")).fetch_one(&state.db).await.map_err(db_error)?;
+    let count: i64 = sqlx::query_scalar(vuuut_db::dialect::sql(
+        "SELECT COUNT(*) FROM machine_payment_attempts WHERE datetime(created_at)>datetime('now','-1 minute')",
+    ))
+    .fetch_one(&state.db)
+    .await
+    .map_err(db_error)?;
     if count >= 1000 {
         return Err(bad("Payment verification is temporarily busy"));
     }
@@ -264,9 +232,7 @@ async fn reserve(
     if result.rows_affected() != 1 {
         let retry=sqlx::query(vuuut_db::dialect::sql("UPDATE machine_payment_attempts SET status='pending',updated_at=? WHERE credential_hash=? AND (status='failed' OR (status='pending' AND datetime(updated_at)<datetime('now','-2 minutes')))")).bind(dates::now_db()).bind(key).execute(&state.db).await.map_err(db_error)?;
         if retry.rows_affected() != 1 {
-            return Err(bad(
-                "This payment credential is already being processed or has been used",
-            ));
+            return Err(bad("This payment credential is already being processed or has been used"));
         }
     }
     Ok(())
@@ -282,7 +248,13 @@ async fn settled(state: &AppState, key: &str, reference: &str) -> Result<()> {
     Ok(())
 }
 async fn failed(state: &AppState, key: &str) {
-    let _=sqlx::query("UPDATE machine_payment_attempts SET status='failed',updated_at=? WHERE credential_hash=? AND status='pending'").bind(dates::now_db()).bind(key).execute(&state.db).await;
+    let _ = sqlx::query(
+        "UPDATE machine_payment_attempts SET status='failed',updated_at=? WHERE credential_hash=? AND status='pending'",
+    )
+    .bind(dates::now_db())
+    .bind(key)
+    .execute(&state.db)
+    .await;
 }
 fn paid_body(post: &Post, receipt_headers: Vec<(&str, String)>) -> Response {
     let raw = post.html.as_deref().unwrap_or("");
@@ -306,26 +278,15 @@ fn paid_body(post: &Post, receipt_headers: Vec<(&str, String)>) -> Response {
         .into_response();
     for (key, value) in receipt_headers {
         if let Ok(value) = value.parse() {
-            response.headers_mut().insert(
-                axum::http::HeaderName::from_bytes(key.as_bytes()).unwrap(),
-                value,
-            );
+            response.headers_mut().insert(axum::http::HeaderName::from_bytes(key.as_bytes()).unwrap(), value);
         }
     }
     response
 }
 /// Only called from the explicit published `.md` branch, after eligibility checks.
-pub async fn serve(
-    state: &AppState,
-    post: &Post,
-    uri: &Uri,
-    headers: &HeaderMap,
-) -> Option<Response> {
+pub async fn serve(state: &AppState, post: &Post, uri: &Uri, headers: &HeaderMap) -> Option<Response> {
     let config = Config::load(state);
-    let labs = state
-        .settings
-        .get("labs")
-        .is_some_and(|labs| labs["machinePayments"] == true);
+    let labs = state.settings.get("labs").is_some_and(|labs| labs["machinePayments"] == true);
     if !config.enabled
         || !labs
         || !state.settings.get_bool("llms_enabled")
@@ -340,9 +301,7 @@ pub async fn serve(
     }
     if post.visibility == "tiers"
         && (post.tier_ids.is_empty()
-            || vuuut_db::repos::tiers::validate_post_tiers(&state.db, "tiers", &post.tier_ids)
-                .await
-                .is_err())
+            || vuuut_db::repos::tiers::validate_post_tiers(&state.db, "tiers", &post.tier_ids).await.is_err())
     {
         return None;
     }
@@ -363,9 +322,7 @@ pub async fn serve(
     let amount = config.amount_string();
     let mut challenges = Vec::new();
     if let Some(method) = &stripe {
-        if let Ok(challenge) =
-            method.stripe_charge_with_options(&amount, stripe_options(post, &scope))
-        {
+        if let Ok(challenge) = method.stripe_charge_with_options(&amount, stripe_options(post, &scope)) {
             if let Ok(header) = challenge.to_header() {
                 challenges.push(header)
             }
@@ -384,11 +341,7 @@ pub async fn serve(
     if let Some(raw) = headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
-        .filter(|value| {
-            value
-                .get(..8)
-                .is_some_and(|prefix| prefix.eq_ignore_ascii_case("Payment "))
-        })
+        .filter(|value| value.get(..8).is_some_and(|prefix| prefix.eq_ignore_ascii_case("Payment ")))
     {
         if raw.len() <= 64 * 1024 {
             match mpp::PaymentCredential::from_header(raw) {
@@ -397,15 +350,13 @@ pub async fn serve(
                     let realm = config::realm(state).unwrap_or_default();
                     let method = credential.challenge.method.as_str();
                     let expected = if method == "stripe" {
-                        stripe.as_ref().and_then(|m| {
-                            m.stripe_expected_charge_request(&amount, stripe_options(post, &scope))
-                                .ok()
-                        })
+                        stripe
+                            .as_ref()
+                            .and_then(|m| m.stripe_expected_charge_request(&amount, stripe_options(post, &scope)).ok())
                     } else if method == "tempo" {
-                        tempo.as_ref().and_then(|m| {
-                            m.expected_charge_request(&amount, tempo_options(post, &scope))
-                                .ok()
-                        })
+                        tempo
+                            .as_ref()
+                            .and_then(|m| m.expected_charge_request(&amount, tempo_options(post, &scope)).ok())
                     } else {
                         None
                     };
@@ -415,42 +366,27 @@ pub async fn serve(
                                 let reference = if method == "stripe" {
                                     credential.payload["spt"].as_str().map(str::to_owned)
                                 } else {
-                                    credential
-                                        .charge_payload()
-                                        .ok()
-                                        .map(|payload| payload.reference().to_string())
+                                    credential.charge_payload().ok().map(|payload| payload.reference().to_string())
                                 };
-                                if let Some(reference) = reference
-                                    .filter(|value| !value.is_empty() && value.len() < 32768)
+                                if let Some(reference) =
+                                    reference.filter(|value| !value.is_empty() && value.len() < 32768)
                                 {
                                     let key = hash(&format!(
                                         "mpp:{method}:{}:{reference}",
-                                        if method == "stripe" {
-                                            credential.challenge.id.as_str()
-                                        } else {
-                                            ""
-                                        }
+                                        if method == "stripe" { credential.challenge.id.as_str() } else { "" }
                                     ));
-                                    match reserve(
-                                        state, post, &resource, &config, "mpp", method, &key,
-                                    )
-                                    .await
-                                    {
+                                    match reserve(state, post, &resource, &config, "mpp", method, &key).await {
                                         Ok(()) => {
                                             let payment = if method == "stripe" {
-                                                settle_stripe(state, &config, post, &credential)
-                                                    .await
+                                                settle_stripe(state, &config, post, &credential).await
                                             } else {
                                                 match tokio::time::timeout(
                                                     std::time::Duration::from_secs(45),
-                                                    tempo
-                                                        .as_ref()
-                                                        .unwrap()
-                                                        .verify_charge_with_options(
-                                                            &credential,
-                                                            &amount,
-                                                            tempo_options(post, &scope),
-                                                        ),
+                                                    tempo.as_ref().unwrap().verify_charge_with_options(
+                                                        &credential,
+                                                        &amount,
+                                                        tempo_options(post, &scope),
+                                                    ),
                                                 )
                                                 .await
                                                 {
@@ -471,21 +407,14 @@ pub async fn serve(
                                                                 post,
                                                                 vec![(
                                                                     "payment-receipt",
-                                                                    receipt
-                                                                        .to_header()
-                                                                        .unwrap_or_default(),
+                                                                    receipt.to_header().unwrap_or_default(),
                                                                 )],
                                                             ))
                                                         }
-                                                        Err(error) => {
-                                                            error_message = Some(error.message())
-                                                        }
+                                                        Err(error) => error_message = Some(error.message()),
                                                     }
                                                 }
-                                                Ok(_) => {
-                                                    error_message =
-                                                        Some("Payment was not settled".into())
-                                                }
+                                                Ok(_) => error_message = Some("Payment was not settled".into()),
                                                 Err(error) => error_message = Some(error.message()),
                                             }
                                             failed(state, &key).await;
@@ -507,69 +436,56 @@ pub async fn serve(
         } else {
             error_message = Some("Payment credential is too large".into())
         }
-    } else if let (Some(raw), Some(required)) = (
-        headers
-            .get("payment-signature")
-            .and_then(|value| value.to_str().ok()),
-        x402.as_ref(),
-    ) {
+    } else if let (Some(raw), Some(required)) =
+        (headers.get("payment-signature").and_then(|value| value.to_str().ok()), x402.as_ref())
+    {
         match x402::parse(raw, &resource, required) {
-            Ok((payload, key)) => {
-                match reserve(state, post, &resource, &config, "x402", "evm", &key).await {
-                    Ok(()) => {
-                        match x402::settle(&config, &payload, required).await {
-                            Ok(receipt) => {
-                                let reference =
-                                    receipt["transaction"].as_str().unwrap_or("").to_lowercase();
-                                match settled(state, &key, &reference).await {
-                                    Ok(()) => {
-                                        return Some(paid_body(
-                                            post,
-                                            vec![(
-                                                "payment-response",
-                                                base64::engine::general_purpose::STANDARD
-                                                    .encode(receipt.to_string()),
-                                            )],
-                                        ))
-                                    }
-                                    Err(error) => error_message = Some(error.message()),
+            Ok((payload, key)) => match reserve(state, post, &resource, &config, "x402", "evm", &key).await {
+                Ok(()) => {
+                    match x402::settle(&config, &payload, required).await {
+                        Ok(receipt) => {
+                            let reference = receipt["transaction"].as_str().unwrap_or("").to_lowercase();
+                            match settled(state, &key, &reference).await {
+                                Ok(()) => {
+                                    return Some(paid_body(
+                                        post,
+                                        vec![(
+                                            "payment-response",
+                                            base64::engine::general_purpose::STANDARD.encode(receipt.to_string()),
+                                        )],
+                                    ))
                                 }
+                                Err(error) => error_message = Some(error.message()),
                             }
-                            Err(error) => error_message = Some(error.message()),
                         }
-                        failed(state, &key).await;
+                        Err(error) => error_message = Some(error.message()),
                     }
-                    Err(error) => error_message = Some(error.message()),
+                    failed(state, &key).await;
                 }
-            }
+                Err(error) => error_message = Some(error.message()),
+            },
             Err(error) => error_message = Some(error.message()),
         }
     }
-    let mut body=x402.as_ref().map(|required|x402::challenge(&resource,required)).unwrap_or_else(||json!({"type":"https://paymentauth.org/problems/payment-required","title":"Payment required","status":402}));
+    let mut body = x402.as_ref().map(|required| x402::challenge(&resource, required)).unwrap_or_else(
+        || json!({"type":"https://paymentauth.org/problems/payment-required","title":"Payment required","status":402}),
+    );
     if let Some(error) = error_message {
         body["error"] = json!(error)
     }
     let mut response = (
         StatusCode::PAYMENT_REQUIRED,
-        [
-            (header::CACHE_CONTROL, "private, no-store"),
-            (header::VARY, "Authorization, Payment-Signature, Cookie"),
-        ],
+        [(header::CACHE_CONTROL, "private, no-store"), (header::VARY, "Authorization, Payment-Signature, Cookie")],
         Json(body.clone()),
     )
         .into_response();
     for challenge in challenges {
         if let Ok(challenge) = challenge.parse() {
-            response
-                .headers_mut()
-                .append(header::WWW_AUTHENTICATE, challenge);
+            response.headers_mut().append(header::WWW_AUTHENTICATE, challenge);
         }
     }
     if x402.is_some() {
-        if let Ok(encoded) = base64::engine::general_purpose::STANDARD
-            .encode(body.to_string())
-            .parse()
-        {
+        if let Ok(encoded) = base64::engine::general_purpose::STANDARD.encode(body.to_string()).parse() {
             response.headers_mut().insert("payment-required", encoded);
         }
     }
@@ -588,33 +504,22 @@ async fn settle_stripe(
     if credential.payload["externalId"].as_str() != Some(&post.id) {
         return Err(bad("Payment reference does not match this article"));
     }
-    let stripe = vuuut_payments::StripeConfig::from_settings(&state.settings)
-        .ok_or_else(|| bad("Stripe is unavailable"))?;
+    let stripe =
+        vuuut_payments::StripeConfig::from_settings(&state.settings).ok_or_else(|| bad("Stripe is unavailable"))?;
     let idempotency = format!("mpp_{}_{}", credential.challenge.id, token);
     let payment = tokio::time::timeout(
         std::time::Duration::from_secs(30),
-        vuuut_payments::machine_payment_intent(
-            &stripe,
-            token,
-            config.amount,
-            &config.currency,
-            &idempotency,
-            &post.id,
-        ),
+        vuuut_payments::machine_payment_intent(&stripe, token, config.amount, &config.currency, &idempotency, &post.id),
     )
     .await
     .map_err(|_| bad("Payment confirmation timed out"))??;
     if payment["status"] != "succeeded"
         || payment["amount"].as_i64() != Some(config.amount)
-        || !payment["currency"]
-            .as_str()
-            .is_some_and(|currency| currency.eq_ignore_ascii_case(&config.currency))
+        || !payment["currency"].as_str().is_some_and(|currency| currency.eq_ignore_ascii_case(&config.currency))
     {
         return Err(bad("Payment was not completed for the required amount"));
     }
-    let id = payment["id"]
-        .as_str()
-        .filter(|id| id.starts_with("pi_"))
-        .ok_or_else(|| bad("Missing payment reference"))?;
+    let id =
+        payment["id"].as_str().filter(|id| id.starts_with("pi_")).ok_or_else(|| bad("Missing payment reference"))?;
     Ok(mpp::Receipt::success("stripe", id).with_external_id(&post.id))
 }

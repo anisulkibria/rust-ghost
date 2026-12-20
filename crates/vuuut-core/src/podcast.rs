@@ -111,13 +111,62 @@ pub const CATEGORIES: &[(&str, &[&str])] = &[
     ("History", &[]),
     ("Health & Fitness", &["Alternative Health", "Fitness", "Medicine", "Mental Health", "Nutrition", "Sexuality"]),
     ("Kids & Family", &["Education for Kids", "Parenting", "Pets & Animals", "Stories for Kids"]),
-    ("Leisure", &["Animation & Manga", "Automotive", "Aviation", "Crafts", "Games", "Hobbies", "Home & Garden", "Video Games"]),
+    (
+        "Leisure",
+        &["Animation & Manga", "Automotive", "Aviation", "Crafts", "Games", "Hobbies", "Home & Garden", "Video Games"],
+    ),
     ("Music", &["Music Commentary", "Music History", "Music Interviews"]),
-    ("News", &["Business News", "Daily News", "Entertainment News", "News Commentary", "Politics", "Sports News", "Tech News"]),
-    ("Religion & Spirituality", &["Buddhism", "Christianity", "Hinduism", "Islam", "Judaism", "Religion", "Spirituality"]),
-    ("Science", &["Astronomy", "Chemistry", "Earth Sciences", "Life Sciences", "Mathematics", "Natural Sciences", "Nature", "Physics", "Social Sciences"]),
+    (
+        "News",
+        &[
+            "Business News",
+            "Daily News",
+            "Entertainment News",
+            "News Commentary",
+            "Politics",
+            "Sports News",
+            "Tech News",
+        ],
+    ),
+    (
+        "Religion & Spirituality",
+        &["Buddhism", "Christianity", "Hinduism", "Islam", "Judaism", "Religion", "Spirituality"],
+    ),
+    (
+        "Science",
+        &[
+            "Astronomy",
+            "Chemistry",
+            "Earth Sciences",
+            "Life Sciences",
+            "Mathematics",
+            "Natural Sciences",
+            "Nature",
+            "Physics",
+            "Social Sciences",
+        ],
+    ),
     ("Society & Culture", &["Documentary", "Personal Journals", "Philosophy", "Places & Travel", "Relationships"]),
-    ("Sports", &["Baseball", "Basketball", "Cricket", "Fantasy Sports", "Football", "Golf", "Hockey", "Rugby", "Running", "Soccer", "Swimming", "Tennis", "Volleyball", "Wilderness", "Wrestling"]),
+    (
+        "Sports",
+        &[
+            "Baseball",
+            "Basketball",
+            "Cricket",
+            "Fantasy Sports",
+            "Football",
+            "Golf",
+            "Hockey",
+            "Rugby",
+            "Running",
+            "Soccer",
+            "Swimming",
+            "Tennis",
+            "Volleyball",
+            "Wilderness",
+            "Wrestling",
+        ],
+    ),
     ("Technology", &[]),
     ("True Crime", &[]),
     ("TV & Film", &["After Shows", "Film History", "Film Interviews", "Film Reviews", "TV Reviews"]),
@@ -138,23 +187,60 @@ pub fn category_options() -> Vec<(String, String)> {
 /// A stored category, or empty when it is not one of Apple's.
 pub fn clean_category(raw: &str) -> String {
     let v = raw.trim();
-    if category_options().iter().any(|(k, _)| k == v) { v.to_string() } else { String::new() }
+    if category_options().iter().any(|(k, _)| k == v) {
+        v.to_string()
+    } else {
+        String::new()
+    }
 }
 
 pub const LANGUAGES: &[(&str, &str)] = &[
-    ("en", "English"), ("en-us", "English (US)"), ("en-gb", "English (UK)"), ("es", "Spanish"), ("fr", "French"), ("de", "German"),
-    ("it", "Italian"), ("pt", "Portuguese"), ("pt-br", "Portuguese (Brazil)"), ("nl", "Dutch"), ("sv", "Swedish"), ("da", "Danish"),
-    ("no", "Norwegian"), ("fi", "Finnish"), ("pl", "Polish"), ("tr", "Turkish"), ("ru", "Russian"), ("ar", "Arabic"), ("hi", "Hindi"),
-    ("bn", "Bengali"), ("ur", "Urdu"), ("id", "Indonesian"), ("ja", "Japanese"), ("ko", "Korean"), ("zh", "Chinese"),
+    ("en", "English"),
+    ("en-us", "English (US)"),
+    ("en-gb", "English (UK)"),
+    ("es", "Spanish"),
+    ("fr", "French"),
+    ("de", "German"),
+    ("it", "Italian"),
+    ("pt", "Portuguese"),
+    ("pt-br", "Portuguese (Brazil)"),
+    ("nl", "Dutch"),
+    ("sv", "Swedish"),
+    ("da", "Danish"),
+    ("no", "Norwegian"),
+    ("fi", "Finnish"),
+    ("pl", "Polish"),
+    ("tr", "Turkish"),
+    ("ru", "Russian"),
+    ("ar", "Arabic"),
+    ("hi", "Hindi"),
+    ("bn", "Bengali"),
+    ("ur", "Urdu"),
+    ("id", "Indonesian"),
+    ("ja", "Japanese"),
+    ("ko", "Korean"),
+    ("zh", "Chinese"),
 ];
 
 /// The listening apps a show links to: `(key, label)`. Stored as JSON
 /// `{key: url}` in `podcast_shows.links`.
 pub const PLATFORMS: &[(&str, &str)] = &[
-    ("apple", "Apple Podcasts"), ("spotify", "Spotify"), ("youtube", "YouTube"), ("amazon", "Amazon Music"),
-    ("overcast", "Overcast"), ("pocketcasts", "Pocket Casts"), ("castbox", "Castbox"), ("iheart", "iHeartRadio"),
-    ("deezer", "Deezer"), ("podcastaddict", "Podcast Addict"), ("castro", "Castro"), ("goodpods", "Goodpods"),
-    ("fountain", "Fountain"), ("pandora", "Pandora"), ("tunein", "TuneIn"), ("patreon", "Patreon"),
+    ("apple", "Apple Podcasts"),
+    ("spotify", "Spotify"),
+    ("youtube", "YouTube"),
+    ("amazon", "Amazon Music"),
+    ("overcast", "Overcast"),
+    ("pocketcasts", "Pocket Casts"),
+    ("castbox", "Castbox"),
+    ("iheart", "iHeartRadio"),
+    ("deezer", "Deezer"),
+    ("podcastaddict", "Podcast Addict"),
+    ("castro", "Castro"),
+    ("goodpods", "Goodpods"),
+    ("fountain", "Fountain"),
+    ("pandora", "Pandora"),
+    ("tunein", "TuneIn"),
+    ("patreon", "Patreon"),
 ];
 
 /// How a show gets into each app: none of them take uploads — each is given
@@ -184,8 +270,18 @@ pub const DIRECTORIES: &[(&str, &str, &str)] = &[
 
 /// Whether directories on the internet can reach this address at all.
 pub fn publicly_reachable(site_url: &str) -> bool {
-    let host = site_url.split("://").nth(1).unwrap_or(site_url).split(['/', ':']).next().unwrap_or("").to_ascii_lowercase();
-    !(host.is_empty() || host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") || host.ends_with(".test") || host.starts_with("127.") || host.starts_with("10.") || host.starts_with("192.168.") || host == "0.0.0.0" || host == "[::1]")
+    let host =
+        site_url.split("://").nth(1).unwrap_or(site_url).split(['/', ':']).next().unwrap_or("").to_ascii_lowercase();
+    !(host.is_empty()
+        || host == "localhost"
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(".test")
+        || host.starts_with("127.")
+        || host.starts_with("10.")
+        || host.starts_with("192.168.")
+        || host == "0.0.0.0"
+        || host == "[::1]")
 }
 
 pub const TINTS: [&str; 8] = ["purple", "pink", "blue", "teal", "green", "amber", "red", "slate"];
@@ -233,7 +329,10 @@ impl Paths {
             return Some(Self::default());
         }
         let clean = crate::ecom::clean_address(b)?;
-        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "book" | "portfolio" | "properties") {
+        if matches!(
+            clean.split('/').next().unwrap_or_default(),
+            "shop" | "directory" | "courses" | "book" | "portfolio" | "properties"
+        ) {
             return None;
         }
         Some(Paths { base: clean })
@@ -320,7 +419,11 @@ pub fn parse_duration(raw: &str) -> Option<i64> {
     let parts: Vec<&str> = v.split(':').collect();
     if parts.len() > 3 || parts.iter().any(|p| p.is_empty() || !p.chars().all(|c| c.is_ascii_digit()) || p.len() > 6) {
         // "123.45" seconds, as some feeds write it
-        return v.parse::<f64>().ok().filter(|f| f.is_finite() && *f >= 0.0 && *f < 360_000.0).map(|f| f.round() as i64);
+        return v
+            .parse::<f64>()
+            .ok()
+            .filter(|f| f.is_finite() && *f >= 0.0 && *f < 360_000.0)
+            .map(|f| f.round() as i64);
     }
     let mut total: i64 = 0;
     for (i, p) in parts.iter().enumerate() {
@@ -337,7 +440,11 @@ pub fn parse_duration(raw: &str) -> Option<i64> {
 pub fn clock(secs: i64) -> String {
     let s = secs.max(0);
     let (h, m, sec) = (s / 3600, (s % 3600) / 60, s % 60);
-    if h > 0 { format!("{h}:{m:02}:{sec:02}") } else { format!("{m}:{sec:02}") }
+    if h > 0 {
+        format!("{h}:{m:02}:{sec:02}")
+    } else {
+        format!("{m}:{sec:02}")
+    }
 }
 
 /// `3723` → `"1 hr 2 min"`, `95` → `"2 min"`, `30` → `"30 sec"`.
@@ -379,7 +486,13 @@ pub fn size_label(bytes: i64) -> String {
         return String::new();
     }
     let b = bytes as f64;
-    if b >= 1e9 { format!("{:.1} GB", b / 1e9) } else if b >= 1e6 { format!("{:.1} MB", b / 1e6) } else { format!("{:.0} KB", (b / 1e3).max(1.0)) }
+    if b >= 1e9 {
+        format!("{:.1} GB", b / 1e9)
+    } else if b >= 1e6 {
+        format!("{:.1} MB", b / 1e6)
+    } else {
+        format!("{:.0} KB", (b / 1e3).max(1.0))
+    }
 }
 
 /// The audio's type from its address. Unknown → MP3, which is what nearly
@@ -416,7 +529,10 @@ pub fn safe_audio(raw: &str) -> Option<String> {
     if v.is_empty() {
         return Some(v);
     }
-    if (v.starts_with("/content/media/") || v.starts_with("/content/files/")) && !v.contains("..") && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\')) {
+    if (v.starts_with("/content/media/") || v.starts_with("/content/files/"))
+        && !v.contains("..")
+        && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'))
+    {
         return Some(v);
     }
     safe_url(&v)
@@ -432,7 +548,8 @@ pub fn apple_episode_ids(url: &str) -> Option<(String, String)> {
         return None;
     }
     let (path, query) = path.split_once('?').unwrap_or((path, ""));
-    let digits = |s: &str| (!s.is_empty() && s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.to_string());
+    let digits =
+        |s: &str| (!s.is_empty() && s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.to_string());
     let show = path.split('/').filter_map(|seg| seg.strip_prefix("id")).find_map(digits)?;
     let episode = query.split(['&', '#']).find_map(|kv| kv.strip_prefix("i=")).and_then(digits)?;
     Some((show, episode))
@@ -442,10 +559,19 @@ pub fn apple_episode_ids(url: &str) -> Option<(String, String)> {
 /// one episode: `(audio address, length in seconds, artwork)`.
 pub fn apple_episode_audio(lookup_json: &str, episode_id: &str) -> Option<(String, i64, String)> {
     let v: serde_json::Value = serde_json::from_str(lookup_json).ok()?;
-    let hit = v.get("results")?.as_array()?.iter().find(|r| r.get("trackId").map(|t| t.to_string()) == Some(episode_id.to_string()))?;
+    let hit = v
+        .get("results")?
+        .as_array()?
+        .iter()
+        .find(|r| r.get("trackId").map(|t| t.to_string()) == Some(episode_id.to_string()))?;
     let audio = safe_url(hit.get("episodeUrl")?.as_str()?)?;
     let secs = hit.get("trackTimeMillis").and_then(|m| m.as_i64()).map(|m| m / 1000).unwrap_or(0);
-    let art = hit.get("artworkUrl600").or_else(|| hit.get("artworkUrl160")).and_then(|a| a.as_str()).and_then(safe_url).unwrap_or_default();
+    let art = hit
+        .get("artworkUrl600")
+        .or_else(|| hit.get("artworkUrl160"))
+        .and_then(|a| a.as_str())
+        .and_then(safe_url)
+        .unwrap_or_default();
     Some((audio, secs, art))
 }
 
@@ -469,7 +595,12 @@ pub fn apple_page_audio(html: &str) -> Option<(String, i64)> {
     let audio = safe_url(&streams[0])?;
     // The first `"duration":` is schema.org's "PT27M40S"; the first plain
     // number of seconds is the one wanted.
-    let secs = html.split("\"duration\":").skip(1).find_map(|r| r.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse::<i64>().ok()).filter(|d| *d > 0 && *d < 86_400 * 2).unwrap_or(0);
+    let secs = html
+        .split("\"duration\":")
+        .skip(1)
+        .find_map(|r| r.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse::<i64>().ok())
+        .filter(|d| *d > 0 && *d < 86_400 * 2)
+        .unwrap_or(0);
     Some((audio, secs))
 }
 
@@ -519,11 +650,13 @@ pub fn chapters_from_rows(times: &[String], titles: &[String], urls: &[String]) 
         if t.trim().is_empty() && title.is_empty() {
             continue;
         }
-        let start = parse_duration(t).ok_or_else(|| format!("Chapter {}: “{}” is not a time like 12:30.", i + 1, clean(t, 20)))?;
+        let start = parse_duration(t)
+            .ok_or_else(|| format!("Chapter {}: “{}” is not a time like 12:30.", i + 1, clean(t, 20)))?;
         if title.is_empty() {
             return Err(format!("Chapter {} needs a title.", i + 1));
         }
-        let url = safe_url(urls.get(i).map(String::as_str).unwrap_or("")).ok_or_else(|| format!("Chapter {}: the link must start with https://", i + 1))?;
+        let url = safe_url(urls.get(i).map(String::as_str).unwrap_or(""))
+            .ok_or_else(|| format!("Chapter {}: the link must start with https://", i + 1))?;
         out.push(Chapter { start, title, url });
     }
     Ok(tidy_chapters(out))
@@ -644,7 +777,11 @@ pub fn cues(t: &str) -> Vec<Cue> {
                 text = said.replace("</v>", "").trim().to_string();
             }
         } else if let Some((who, said)) = text.split_once(": ") {
-            if !who.is_empty() && who.len() <= 40 && who.chars().all(|c| c.is_alphanumeric() || c == ' ' || c == '.' || c == '-' || c == '\'') && who.split_whitespace().count() <= 4 {
+            if !who.is_empty()
+                && who.len() <= 40
+                && who.chars().all(|c| c.is_alphanumeric() || c == ' ' || c == '.' || c == '-' || c == '\'')
+                && who.split_whitespace().count() <= 4
+            {
                 speaker = who.trim().to_string();
                 text = said.trim().to_string();
             }
@@ -742,7 +879,10 @@ fn num(form: &[(String, String)], k: &str, lo: i64, hi: i64) -> Result<i64, Stri
     if v.is_empty() {
         return Ok(0);
     }
-    v.parse::<i64>().ok().filter(|n| (lo..=hi).contains(n)).ok_or_else(|| format!("“{}” is not a number between {lo} and {hi}.", clean(v, 20)))
+    v.parse::<i64>()
+        .ok()
+        .filter(|n| (lo..=hi).contains(n))
+        .ok_or_else(|| format!("“{}” is not a number between {lo} and {hi}.", clean(v, 20)))
 }
 
 fn url_field(form: &[(String, String)], k: &str, what: &str) -> Result<String, String> {
@@ -770,7 +910,8 @@ pub fn links_json(links: &[(String, String)]) -> String {
     if links.is_empty() {
         return String::new();
     }
-    let map: serde_json::Map<String, serde_json::Value> = links.iter().map(|(k, v)| (k.clone(), serde_json::json!(v))).collect();
+    let map: serde_json::Map<String, serde_json::Value> =
+        links.iter().map(|(k, v)| (k.clone(), serde_json::json!(v))).collect();
     serde_json::Value::Object(map).to_string()
 }
 
@@ -779,7 +920,13 @@ pub fn links_from_json(raw: &str) -> Vec<(String, String)> {
     let map: serde_json::Map<String, serde_json::Value> = serde_json::from_str(raw).unwrap_or_default();
     PLATFORMS
         .iter()
-        .filter_map(|(k, _)| map.get(*k).and_then(|v| v.as_str()).and_then(|u| safe_url(u)).filter(|u| !u.is_empty()).map(|u| (k.to_string(), u)))
+        .filter_map(|(k, _)| {
+            map.get(*k)
+                .and_then(|v| v.as_str())
+                .and_then(|u| safe_url(u))
+                .filter(|u| !u.is_empty())
+                .map(|u| (k.to_string(), u))
+        })
         .collect()
 }
 
@@ -918,7 +1065,8 @@ impl EpisodeInput {
         if !ok("show", &show_id) {
             return Err("Choose which show this episode belongs to.".into());
         }
-        let audio_url = safe_audio(get(form, "audio_url")).ok_or("The audio must be an uploaded file or an https:// address.")?;
+        let audio_url =
+            safe_audio(get(form, "audio_url")).ok_or("The audio must be an uploaded file or an https:// address.")?;
         let status = EpisodeStatus::from_key(get(form, "status")).key().to_string();
         if status == "published" && audio_url.is_empty() {
             return Err("Add the episode's audio before publishing it.".into());
@@ -929,12 +1077,25 @@ impl EpisodeInput {
             return Err("The video link should be a YouTube, Vimeo, Loom or Wistia page, or an .mp4 file.".into());
         }
         let published_raw = get(form, "published_at").trim();
-        let published_at = if published_raw.is_empty() { String::new() } else { to_utc(published_raw).ok_or("The publish date is not a date and time.")? };
+        let published_at = if published_raw.is_empty() {
+            String::new()
+        } else {
+            to_utc(published_raw).ok_or("The publish date is not a date and time.")?
+        };
         let chapters = {
             let rows = chapters_from_rows(&all(form, "ch_time"), &all(form, "ch_title"), &all(form, "ch_url"))?;
-            if rows.is_empty() { chapters_from_text(get(form, "chapters_text")) } else { rows }
+            if rows.is_empty() {
+                chapters_from_text(get(form, "chapters_text"))
+            } else {
+                rows
+            }
         };
-        let transcript: String = get(form, "transcript").replace("\r\n", "\n").chars().filter(|c| !c.is_control() || *c == '\n' || *c == '\t').take(MAX_TRANSCRIPT).collect();
+        let transcript: String = get(form, "transcript")
+            .replace("\r\n", "\n")
+            .chars()
+            .filter(|c| !c.is_control() || *c == '\n' || *c == '\t')
+            .take(MAX_TRANSCRIPT)
+            .collect();
         let mut people: Vec<(String, String)> = Vec::new();
         for id in all(form, "person") {
             if ok("person", &id) && !people.iter().any(|(p, _)| p == &id) {
@@ -995,7 +1156,11 @@ impl PersonInput {
         }
         let mut links = Vec::new();
         for line in get(form, "links").lines().map(str::trim).filter(|l| !l.is_empty()).take(12) {
-            links.push(safe_url(line).filter(|u| !u.is_empty()).ok_or_else(|| format!("“{}” is not an https:// link.", clean(line, 40)))?);
+            links.push(
+                safe_url(line)
+                    .filter(|u| !u.is_empty())
+                    .ok_or_else(|| format!("“{}” is not an https:// link.", clean(line, 40)))?,
+            );
         }
         Ok(PersonInput {
             slug: slugify(get(form, "slug")),
@@ -1084,7 +1249,13 @@ pub struct ReviewInput {
     pub featured: bool,
 }
 
-pub const REVIEW_SOURCES: &[(&str, &str)] = &[("apple", "Apple Podcasts"), ("spotify", "Spotify"), ("email", "Email"), ("social", "Social media"), ("other", "Elsewhere")];
+pub const REVIEW_SOURCES: &[(&str, &str)] = &[
+    ("apple", "Apple Podcasts"),
+    ("spotify", "Spotify"),
+    ("email", "Email"),
+    ("social", "Social media"),
+    ("other", "Elsewhere"),
+];
 
 impl ReviewInput {
     pub fn from_form(form: &[(String, String)]) -> Result<ReviewInput, String> {
@@ -1113,14 +1284,41 @@ impl ReviewInput {
 pub fn app_from_user_agent(ua: &str) -> &'static str {
     let u = ua.to_ascii_lowercase();
     const APPS: &[(&str, &str)] = &[
-        ("podcasts/", "Apple Podcasts"), ("applecoremedia", "Apple Podcasts"), ("itunes", "Apple Podcasts"), ("watchos", "Apple Podcasts"),
-        ("spotify", "Spotify"), ("overcast", "Overcast"), ("pocket casts", "Pocket Casts"), ("pocketcasts", "Pocket Casts"),
-        ("castro", "Castro"), ("podcast addict", "Podcast Addict"), ("podcastaddict", "Podcast Addict"), ("castbox", "Castbox"),
-        ("amazon music", "Amazon Music"), ("amazonmusic", "Amazon Music"), ("alexa", "Amazon Music"), ("iheart", "iHeartRadio"),
-        ("deezer", "Deezer"), ("podbean", "Podbean"), ("player fm", "Player FM"), ("playerfm", "Player FM"), ("fountain", "Fountain"),
-        ("podverse", "Podverse"), ("antennapod", "AntennaPod"), ("goodpods", "Goodpods"), ("stitcher", "Stitcher"), ("tunein", "TuneIn"),
-        ("youtube", "YouTube"), ("gpodder", "gPodder"), ("downcast", "Downcast"), ("podkicker", "Podkicker"), ("breaker", "Breaker"),
-        ("edg/", "Web browser"), ("chrome/", "Web browser"), ("firefox/", "Web browser"), ("safari/", "Web browser"),
+        ("podcasts/", "Apple Podcasts"),
+        ("applecoremedia", "Apple Podcasts"),
+        ("itunes", "Apple Podcasts"),
+        ("watchos", "Apple Podcasts"),
+        ("spotify", "Spotify"),
+        ("overcast", "Overcast"),
+        ("pocket casts", "Pocket Casts"),
+        ("pocketcasts", "Pocket Casts"),
+        ("castro", "Castro"),
+        ("podcast addict", "Podcast Addict"),
+        ("podcastaddict", "Podcast Addict"),
+        ("castbox", "Castbox"),
+        ("amazon music", "Amazon Music"),
+        ("amazonmusic", "Amazon Music"),
+        ("alexa", "Amazon Music"),
+        ("iheart", "iHeartRadio"),
+        ("deezer", "Deezer"),
+        ("podbean", "Podbean"),
+        ("player fm", "Player FM"),
+        ("playerfm", "Player FM"),
+        ("fountain", "Fountain"),
+        ("podverse", "Podverse"),
+        ("antennapod", "AntennaPod"),
+        ("goodpods", "Goodpods"),
+        ("stitcher", "Stitcher"),
+        ("tunein", "TuneIn"),
+        ("youtube", "YouTube"),
+        ("gpodder", "gPodder"),
+        ("downcast", "Downcast"),
+        ("podkicker", "Podkicker"),
+        ("breaker", "Breaker"),
+        ("edg/", "Web browser"),
+        ("chrome/", "Web browser"),
+        ("firefox/", "Web browser"),
+        ("safari/", "Web browser"),
     ];
     APPS.iter().find(|(needle, _)| u.contains(needle)).map(|(_, app)| *app).unwrap_or("Other")
 }
@@ -1129,9 +1327,24 @@ pub fn app_from_user_agent(ua: &str) -> &'static str {
 pub fn is_bot(ua: &str) -> bool {
     let u = ua.to_ascii_lowercase();
     u.is_empty()
-        || ["bot", "crawler", "spider", "curl/", "wget/", "python-", "go-http-client", "feedfetcher", "monitor", "headless", "preview", "facebookexternalhit", "slurp", "lighthouse"]
-            .iter()
-            .any(|n| u.contains(n))
+        || [
+            "bot",
+            "crawler",
+            "spider",
+            "curl/",
+            "wget/",
+            "python-",
+            "go-http-client",
+            "feedfetcher",
+            "monitor",
+            "headless",
+            "preview",
+            "facebookexternalhit",
+            "slurp",
+            "lighthouse",
+        ]
+        .iter()
+        .any(|n| u.contains(n))
 }
 
 /// A listener's daily fingerprint: the same address and app on the same day
@@ -1180,13 +1393,18 @@ pub fn feed_token(secret: &str, member_uuid: &str) -> String {
 /// The member uuid a token was made for, if its signature holds.
 pub fn feed_token_member(secret: &str, token: &str) -> Option<String> {
     let (uuid, sig) = token.rsplit_once('.')?;
-    if uuid.is_empty() || uuid.len() > 64 || !uuid.chars().all(|c| c.is_ascii_hexdigit() || c == '-') || secret.is_empty() {
+    if uuid.is_empty()
+        || uuid.len() > 64
+        || !uuid.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+        || secret.is_empty()
+    {
         return None;
     }
     let want = feed_token(secret, uuid);
     let got = format!("{uuid}.{sig}");
     // constant-time compare
-    (want.len() == got.len() && want.bytes().zip(got.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0).then(|| uuid.to_string())
+    (want.len() == got.len() && want.bytes().zip(got.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0)
+        .then(|| uuid.to_string())
 }
 
 // ---------------------------------------------------------------------------
@@ -1273,7 +1491,9 @@ fn category_xml(c: &str) -> String {
         return String::new();
     }
     match c.split_once(" > ") {
-        Some((top, sub)) => format!(r#"<itunes:category text="{}"><itunes:category text="{}"/></itunes:category>"#, xml(top), xml(sub)),
+        Some((top, sub)) => {
+            format!(r#"<itunes:category text="{}"><itunes:category text="{}"/></itunes:category>"#, xml(top), xml(sub))
+        }
         None => format!(r#"<itunes:category text="{}"/>"#, xml(c)),
     }
 }
@@ -1315,19 +1535,34 @@ pub fn rss(show: &FeedShow, episodes: &[FeedEpisode]) -> String {
         out.push_str(&format!("<itunes:subtitle>{}</itunes:subtitle>\n", xml(&show.subtitle)));
     }
     out.push_str(&format!("<itunes:summary>{}</itunes:summary>\n", xml(&show.description)));
-    out.push_str(&format!("<itunes:author>{}</itunes:author>\n", xml(if show.author.is_empty() { &show.title } else { &show.author })));
+    out.push_str(&format!(
+        "<itunes:author>{}</itunes:author>\n",
+        xml(if show.author.is_empty() { &show.title } else { &show.author })
+    ));
     if !show.artwork.is_empty() {
         out.push_str(&format!(r#"<itunes:image href="{}"/>"#, xml(&show.artwork)));
-        out.push_str(&format!("\n<image><url>{}</url><title>{}</title><link>{}</link></image>\n", xml(&show.artwork), xml(&show.title), xml(&show.link)));
+        out.push_str(&format!(
+            "\n<image><url>{}</url><title>{}</title><link>{}</link></image>\n",
+            xml(&show.artwork),
+            xml(&show.title),
+            xml(&show.link)
+        ));
     }
     if !show.owner_email.is_empty() {
-        out.push_str(&format!("<itunes:owner><itunes:name>{}</itunes:name><itunes:email>{}</itunes:email></itunes:owner>\n", xml(if show.owner_name.is_empty() { &show.author } else { &show.owner_name }), xml(&show.owner_email)));
+        out.push_str(&format!(
+            "<itunes:owner><itunes:name>{}</itunes:name><itunes:email>{}</itunes:email></itunes:owner>\n",
+            xml(if show.owner_name.is_empty() { &show.author } else { &show.owner_name }),
+            xml(&show.owner_email)
+        ));
     }
     out.push_str(&category_xml(&show.category));
     out.push_str(&category_xml(&show.category2));
     out.push('\n');
     out.push_str(&format!("<itunes:explicit>{}</itunes:explicit>\n", yes_no(show.explicit)));
-    out.push_str(&format!("<itunes:type>{}</itunes:type>\n", if show.show_type == "serial" { "serial" } else { "episodic" }));
+    out.push_str(&format!(
+        "<itunes:type>{}</itunes:type>\n",
+        if show.show_type == "serial" { "serial" } else { "episodic" }
+    ));
     if show.complete {
         out.push_str("<itunes:complete>Yes</itunes:complete>\n");
     }
@@ -1337,10 +1572,15 @@ pub fn rss(show: &FeedShow, episodes: &[FeedEpisode]) -> String {
     if !show.guid.is_empty() {
         out.push_str(&format!("<podcast:guid>{}</podcast:guid>\n", xml(&show.guid)));
     }
-    let owner = if show.owner_email.is_empty() { String::new() } else { format!(r#" owner="{}""#, xml(&show.owner_email)) };
+    let owner =
+        if show.owner_email.is_empty() { String::new() } else { format!(r#" owner="{}""#, xml(&show.owner_email)) };
     out.push_str(&format!("<podcast:locked{owner}>{}</podcast:locked>\n", if show.locked { "yes" } else { "no" }));
     if !show.funding_url.is_empty() {
-        out.push_str(&format!(r#"<podcast:funding url="{}">{}</podcast:funding>"#, xml(&show.funding_url), xml(if show.funding_label.is_empty() { "Support the show" } else { &show.funding_label })));
+        out.push_str(&format!(
+            r#"<podcast:funding url="{}">{}</podcast:funding>"#,
+            xml(&show.funding_url),
+            xml(if show.funding_label.is_empty() { "Support the show" } else { &show.funding_label })
+        ));
         out.push('\n');
     }
     for p in &show.people {
@@ -1361,7 +1601,12 @@ pub fn rss(show: &FeedShow, episodes: &[FeedEpisode]) -> String {
         if !e.summary.is_empty() {
             out.push_str(&format!("<itunes:summary>{}</itunes:summary>\n", xml(&e.summary)));
         }
-        out.push_str(&format!(r#"<enclosure url="{}" length="{}" type="{}"/>"#, xml(&e.enclosure_url), e.enclosure_bytes.max(0), xml(&e.enclosure_type)));
+        out.push_str(&format!(
+            r#"<enclosure url="{}" length="{}" type="{}"/>"#,
+            xml(&e.enclosure_url),
+            e.enclosure_bytes.max(0),
+            xml(&e.enclosure_type)
+        ));
         out.push('\n');
         if e.duration > 0 {
             out.push_str(&format!("<itunes:duration>{}</itunes:duration>\n", e.duration));
@@ -1371,19 +1616,35 @@ pub fn rss(show: &FeedShow, episodes: &[FeedEpisode]) -> String {
             out.push('\n');
         }
         if e.season > 0 {
-            out.push_str(&format!("<itunes:season>{}</itunes:season>\n<podcast:season>{}</podcast:season>\n", e.season, e.season));
+            out.push_str(&format!(
+                "<itunes:season>{}</itunes:season>\n<podcast:season>{}</podcast:season>\n",
+                e.season, e.season
+            ));
         }
         if e.number > 0 {
-            out.push_str(&format!("<itunes:episode>{}</itunes:episode>\n<podcast:episode>{}</podcast:episode>\n", e.number, e.number));
+            out.push_str(&format!(
+                "<itunes:episode>{}</itunes:episode>\n<podcast:episode>{}</podcast:episode>\n",
+                e.number, e.number
+            ));
         }
-        out.push_str(&format!("<itunes:episodeType>{}</itunes:episodeType>\n", EpisodeType::from_key(&e.episode_type).key()));
+        out.push_str(&format!(
+            "<itunes:episodeType>{}</itunes:episodeType>\n",
+            EpisodeType::from_key(&e.episode_type).key()
+        ));
         out.push_str(&format!("<itunes:explicit>{}</itunes:explicit>\n", yes_no(e.explicit)));
         if !e.transcript_url.is_empty() {
-            out.push_str(&format!(r#"<podcast:transcript url="{}" type="{}"/>"#, xml(&e.transcript_url), xml(&e.transcript_type)));
+            out.push_str(&format!(
+                r#"<podcast:transcript url="{}" type="{}"/>"#,
+                xml(&e.transcript_url),
+                xml(&e.transcript_type)
+            ));
             out.push('\n');
         }
         if !e.chapters_url.is_empty() {
-            out.push_str(&format!(r#"<podcast:chapters url="{}" type="application/json+chapters"/>"#, xml(&e.chapters_url)));
+            out.push_str(&format!(
+                r#"<podcast:chapters url="{}" type="application/json+chapters"/>"#,
+                xml(&e.chapters_url)
+            ));
             out.push('\n');
         }
         for p in &e.people {
@@ -1444,7 +1705,12 @@ pub struct ImportedShow {
 fn unescape(s: &str) -> String {
     let t = s.trim();
     let t = t.strip_prefix("<![CDATA[").and_then(|x| x.strip_suffix("]]>")).map(str::to_string).unwrap_or_else(|| {
-        t.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'").replace("&amp;", "&")
+        t.replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&#39;", "'")
+            .replace("&amp;", "&")
     });
     t.trim().to_string()
 }
@@ -1529,18 +1795,50 @@ pub fn parse_feed(xml_text: &str) -> Option<ImportedShow> {
         let sub = all_cats.get(1).map(|b| attr(b, "itunes:category", "text")).unwrap_or_default();
         let joined = if sub.is_empty() { top.clone() } else { format!("{top} > {sub}") };
         let c = clean_category(&joined);
-        if c.is_empty() { clean_category(&top) } else { c }
+        if c.is_empty() {
+            clean_category(&top)
+        } else {
+            c
+        }
     };
-    let explicit = |b: &str| matches!(tag(b, "itunes:explicit").to_ascii_lowercase().as_str(), "yes" | "true" | "explicit");
+    let explicit =
+        |b: &str| matches!(tag(b, "itunes:explicit").to_ascii_lowercase().as_str(), "yes" | "true" | "explicit");
     let mut show = ImportedShow {
         subtitle: clean(&tag(head, "itunes:subtitle"), 255),
-        description: clean_text(&strip_tags(&{ let d = tag(head, "description"); if d.is_empty() { tag(head, "itunes:summary") } else { d } }), 4000),
-        artwork: safe_url(&{ let a = attr(head, "itunes:image", "href"); if a.is_empty() { tag(&tag(head, "image"), "url") } else { a } }).unwrap_or_default(),
+        description: clean_text(
+            &strip_tags(&{
+                let d = tag(head, "description");
+                if d.is_empty() {
+                    tag(head, "itunes:summary")
+                } else {
+                    d
+                }
+            }),
+            4000,
+        ),
+        artwork: safe_url(&{
+            let a = attr(head, "itunes:image", "href");
+            if a.is_empty() {
+                tag(&tag(head, "image"), "url")
+            } else {
+                a
+            }
+        })
+        .unwrap_or_default(),
         author: clean(&tag(head, "itunes:author"), 160),
         owner_name: clean(&tag(head, "itunes:name"), 160),
         owner_email: Some(clean(&tag(head, "itunes:email"), 191)).filter(|e| is_email(e)).unwrap_or_default(),
         category,
-        language: { let l = clean(&tag(head, "language"), 10).to_ascii_lowercase(); if LANGUAGES.iter().any(|(k, _)| *k == l) { l } else if LANGUAGES.iter().any(|(k, _)| l.starts_with(k)) { l[..2].to_string() } else { "en".into() } },
+        language: {
+            let l = clean(&tag(head, "language"), 10).to_ascii_lowercase();
+            if LANGUAGES.iter().any(|(k, _)| *k == l) {
+                l
+            } else if LANGUAGES.iter().any(|(k, _)| l.starts_with(k)) {
+                l[..2].to_string()
+            } else {
+                "en".into()
+            }
+        },
         explicit: explicit(head),
         show_type: ShowType::from_key(&tag(head, "itunes:type")).key().into(),
         copyright: clean(&tag(head, "copyright"), 200),
@@ -1553,13 +1851,32 @@ pub fn parse_feed(xml_text: &str) -> Option<ImportedShow> {
         let item = &format!("<item{item}");
         let audio = attr(item, "enclosure", "url");
         let Some(audio) = safe_audio(&audio).filter(|a| !a.is_empty()) else { continue };
-        let html = { let c = tag(item, "content:encoded"); if c.is_empty() { tag(item, "description") } else { c } };
-        let summary = { let s = tag(item, "itunes:summary"); clean(&strip_tags(if s.is_empty() { &html } else { &s }), 400) };
+        let html = {
+            let c = tag(item, "content:encoded");
+            if c.is_empty() {
+                tag(item, "description")
+            } else {
+                c
+            }
+        };
+        let summary = {
+            let s = tag(item, "itunes:summary");
+            clean(&strip_tags(if s.is_empty() { &html } else { &s }), 400)
+        };
         let published_at = {
             let raw = tag(item, "pubDate");
-            chrono::DateTime::parse_from_rfc2822(raw.trim()).map(|d| crate::dates::to_db_string(&d.with_timezone(&chrono::Utc))).unwrap_or_default()
+            chrono::DateTime::parse_from_rfc2822(raw.trim())
+                .map(|d| crate::dates::to_db_string(&d.with_timezone(&chrono::Utc)))
+                .unwrap_or_default()
         };
-        let guid = { let g = clean(&tag(item, "guid"), 300); if g.is_empty() { audio.clone() } else { g } };
+        let guid = {
+            let g = clean(&tag(item, "guid"), 300);
+            if g.is_empty() {
+                audio.clone()
+            } else {
+                g
+            }
+        };
         show.episodes.push(ImportedEpisode {
             title: clean(&tag(item, "title"), 200),
             summary,
@@ -1612,7 +1929,10 @@ pub struct ShowFacts {
 pub fn check(f: &ShowFacts) -> Vec<(Level, String)> {
     let mut out = Vec::new();
     if !f.has_artwork {
-        out.push((Level::Blocking, "Add show artwork — Apple Podcasts and Spotify need a square picture, 1400–3000 px.".to_string()));
+        out.push((
+            Level::Blocking,
+            "Add show artwork — Apple Podcasts and Spotify need a square picture, 1400–3000 px.".to_string(),
+        ));
     }
     if !f.has_category {
         out.push((Level::Blocking, "Choose a category; directories file the show under it.".to_string()));
@@ -1624,19 +1944,36 @@ pub fn check(f: &ShowFacts) -> Vec<(Level, String)> {
         out.push((Level::Blocking, "Publish at least one episode — directories refuse an empty feed.".to_string()));
     }
     if !f.has_owner_email {
-        out.push((Level::Warning, "Add the owner's email: Apple and Spotify send the ownership check there.".to_string()));
+        out.push((
+            Level::Warning,
+            "Add the owner's email: Apple and Spotify send the ownership check there.".to_string(),
+        ));
     }
     if f.missing_duration > 0 {
-        out.push((Level::Warning, format!("{} published episode{} without a length.", f.missing_duration, if f.missing_duration == 1 { " is" } else { "s are" })));
+        out.push((
+            Level::Warning,
+            format!(
+                "{} published episode{} without a length.",
+                f.missing_duration,
+                if f.missing_duration == 1 { " is" } else { "s are" }
+            ),
+        ));
     }
     if !f.has_author {
         out.push((Level::Tip, "Name the author or network — apps show it under the title.".to_string()));
     }
     if !f.has_links {
-        out.push((Level::Tip, "Once the show is listed, add its Apple Podcasts and Spotify links so the site can show “Listen on”.".to_string()));
+        out.push((
+            Level::Tip,
+            "Once the show is listed, add its Apple Podcasts and Spotify links so the site can show “Listen on”."
+                .to_string(),
+        ));
     }
     if !f.has_hosts {
-        out.push((Level::Tip, "Add the hosts — they appear on the site and in the feed for Podcasting 2.0 apps.".to_string()));
+        out.push((
+            Level::Tip,
+            "Add the hosts — they appear on the site and in the feed for Podcasting 2.0 apps.".to_string(),
+        ));
     }
     out.sort_by_key(|(l, _)| *l);
     out
@@ -1652,7 +1989,13 @@ mod tests {
             assert!(submit.is_empty() || submit.starts_with("https://"));
             assert!(!how.is_empty());
         }
-        for u in ["http://localhost:1971", "http://127.0.0.1:2368/", "http://click.localhost", "http://my-mac.local/", "http://192.168.1.4"] {
+        for u in [
+            "http://localhost:1971",
+            "http://127.0.0.1:2368/",
+            "http://click.localhost",
+            "http://my-mac.local/",
+            "http://192.168.1.4",
+        ] {
             assert!(!publicly_reachable(u), "{u}");
         }
         assert!(publicly_reachable("https://pro.example.com/"));
@@ -1668,7 +2011,10 @@ mod tests {
         assert_eq!(apple_episode_ids("https://podcasts.apple.com/us/podcast/the-daily/id1200361736"), None);
         assert_eq!(apple_episode_ids("https://evil.example/id1?i=2"), None);
         let json = r#"{"results":[{"trackId":1200361736},{"trackId":1000803965110,"episodeUrl":"https://cdn.example/ep.mp3?x=1","trackTimeMillis":1660000,"artworkUrl600":"https://img.example/a.jpg"},{"trackId":5,"episodeUrl":"javascript:alert(1)"}]}"#;
-        assert_eq!(apple_episode_audio(json, "1000803965110"), Some(("https://cdn.example/ep.mp3?x=1".into(), 1660, "https://img.example/a.jpg".into())));
+        assert_eq!(
+            apple_episode_audio(json, "1000803965110"),
+            Some(("https://cdn.example/ep.mp3?x=1".into(), 1660, "https://img.example/a.jpg".into()))
+        );
         assert_eq!(apple_episode_audio(json, "5"), None);
         assert_eq!(apple_episode_audio(json, "9"), None);
         let page = r#"x{"duration":"PT27M40S"}{"streamUrl":"https://cdn.example/a.mp3?u=1\u0026v=2","duration":1660} y {"streamUrl":"https://cdn.example/a.mp3?u=1\u0026v=2"}"#;
@@ -1710,7 +2056,12 @@ mod tests {
 
     #[test]
     fn chapters_come_from_rows_or_pasted_text_sorted() {
-        let c = chapters_from_rows(&["12:30".into(), "0:00".into()], &["Interview".into(), "Welcome".into()], &["".into(), "".into()]).unwrap();
+        let c = chapters_from_rows(
+            &["12:30".into(), "0:00".into()],
+            &["Interview".into(), "Welcome".into()],
+            &["".into(), "".into()],
+        )
+        .unwrap();
         assert_eq!(c.iter().map(|x| x.start).collect::<Vec<_>>(), vec![0, 750]);
         assert!(chapters_from_rows(&["nope".into()], &["X".into()], &[]).is_err());
         assert!(chapters_from_rows(&["1:00".into()], &["X".into()], &["javascript:alert(1)".into()]).is_err());
@@ -1744,8 +2095,19 @@ mod tests {
 
     #[test]
     fn a_show_form_is_rebuilt_not_trusted() {
-        let f = form(&[("title", " The <Long> Walk "), ("category", "Arts > Design"), ("category2", "Made Up"), ("language", "xx"), ("tint", "rainbow"),
-            ("link_apple", "https://podcasts.apple.com/x"), ("link_bogus", "https://x"), ("host", "p1"), ("host", "nope"), ("host_role_p1", "cohost"), ("status", "active")]);
+        let f = form(&[
+            ("title", " The <Long> Walk "),
+            ("category", "Arts > Design"),
+            ("category2", "Made Up"),
+            ("language", "xx"),
+            ("tint", "rainbow"),
+            ("link_apple", "https://podcasts.apple.com/x"),
+            ("link_bogus", "https://x"),
+            ("host", "p1"),
+            ("host", "nope"),
+            ("host_role_p1", "cohost"),
+            ("status", "active"),
+        ]);
         let s = ShowInput::from_form(&f, |id| id == "p1").unwrap();
         assert_eq!(s.title, "The <Long> Walk");
         assert_eq!(s.category, "Arts > Design");
@@ -1816,16 +2178,37 @@ mod tests {
     #[test]
     fn the_feed_escapes_everything_and_carries_the_podcast_tags() {
         let show = FeedShow {
-            title: "Rivers & <Roads>".into(), description: "A show]]> about water".into(), link: "https://e.x/podcast/r/".into(),
-            feed_url: "https://e.x/podcast/r/feed.xml".into(), artwork: "https://e.x/a.jpg".into(), owner_email: "o@e.x".into(),
-            category: "Society & Culture > Documentary".into(), language: "en".into(), guid: "g-1".into(), funding_url: "https://e.x/support".into(),
-            people: vec![("Ana \"A\"".into(), "host".into(), String::new(), String::new())], ..Default::default()
+            title: "Rivers & <Roads>".into(),
+            description: "A show]]> about water".into(),
+            link: "https://e.x/podcast/r/".into(),
+            feed_url: "https://e.x/podcast/r/feed.xml".into(),
+            artwork: "https://e.x/a.jpg".into(),
+            owner_email: "o@e.x".into(),
+            category: "Society & Culture > Documentary".into(),
+            language: "en".into(),
+            guid: "g-1".into(),
+            funding_url: "https://e.x/support".into(),
+            people: vec![("Ana \"A\"".into(), "host".into(), String::new(), String::new())],
+            ..Default::default()
         };
-        let ep = FeedEpisode { guid: "e1".into(), title: "One </title>".into(), enclosure_url: "https://e.x/podcast/play/1.mp3".into(), enclosure_type: "audio/mpeg".into(),
-            duration: 61, season: 1, number: 2, episode_type: "full".into(), html: "<p>Hi]]><script></p>".into(), chapters_url: "https://e.x/c.json".into(), ..Default::default() };
+        let ep = FeedEpisode {
+            guid: "e1".into(),
+            title: "One </title>".into(),
+            enclosure_url: "https://e.x/podcast/play/1.mp3".into(),
+            enclosure_type: "audio/mpeg".into(),
+            duration: 61,
+            season: 1,
+            number: 2,
+            episode_type: "full".into(),
+            html: "<p>Hi]]><script></p>".into(),
+            chapters_url: "https://e.x/c.json".into(),
+            ..Default::default()
+        };
         let x = rss(&show, &[ep]);
         assert!(x.contains("<title>Rivers &amp; &lt;Roads&gt;</title>"));
-        assert!(x.contains(r#"<itunes:category text="Society &amp; Culture"><itunes:category text="Documentary"/></itunes:category>"#));
+        assert!(x.contains(
+            r#"<itunes:category text="Society &amp; Culture"><itunes:category text="Documentary"/></itunes:category>"#
+        ));
         assert!(x.contains("<title>One &lt;/title&gt;</title>"));
         assert!(!x.contains("Hi]]><script>"));
         assert!(x.contains("<itunes:season>1</itunes:season>") && x.contains("<podcast:episode>2</podcast:episode>"));
@@ -1864,7 +2247,17 @@ mod tests {
         let c = check(&ShowFacts { has_description: true, ..Default::default() });
         assert_eq!(c[0].0, Level::Blocking);
         assert!(c.iter().any(|(_, m)| m.contains("artwork")));
-        let fine = check(&ShowFacts { has_artwork: true, has_description: true, has_category: true, has_owner_email: true, has_author: true, published: 3, has_links: true, has_hosts: true, ..Default::default() });
+        let fine = check(&ShowFacts {
+            has_artwork: true,
+            has_description: true,
+            has_category: true,
+            has_owner_email: true,
+            has_author: true,
+            published: 3,
+            has_links: true,
+            has_hosts: true,
+            ..Default::default()
+        });
         assert!(fine.is_empty());
     }
 

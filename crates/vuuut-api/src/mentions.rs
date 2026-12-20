@@ -29,10 +29,10 @@ use axum::{
     routing::{get, post},
     Form, Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 /// Mounted at the site root, because the protocol requires an endpoint a
 /// stranger can POST to.
@@ -259,8 +259,8 @@ pub async fn store_verified(state: &AppState, source: &str, target: &str, html: 
     let now = dates::now_db();
     // A repeat webmention updates the one already stored rather than adding
     // a second: the source is telling this site the same thing again.
-    sqlx::query(
-        vuuut_db::dialect::sql("INSERT INTO mentions (id, source, source_title, source_site_title, source_excerpt, \
+    sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO mentions (id, source, source_title, source_site_title, source_excerpt, \
          source_author, source_featured_image, source_favicon, target, resource_id, resource_type, \
          payload, deleted, verified, revalidation_failure_count, created_at) \
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,1,0,?) \
@@ -269,8 +269,8 @@ pub async fn store_verified(state: &AppState, source: &str, target: &str, html: 
            source_excerpt=excluded.source_excerpt, source_author=excluded.source_author, \
            source_featured_image=excluded.source_featured_image, source_favicon=excluded.source_favicon, \
            resource_id=excluded.resource_id, resource_type=excluded.resource_type, \
-           deleted=0, verified=1, revalidation_failure_count=0"),
-    )
+           deleted=0, verified=1, revalidation_failure_count=0",
+    ))
     .bind(ids::new_id())
     .bind(source)
     .bind(&metadata.title)
@@ -434,13 +434,12 @@ async fn resolve_target(state: &AppState, target: &str) -> (Option<String>, Opti
         Some(RouteMatch::StaticPage { slug }) => ("page", slug),
         _ => return (None, None),
     };
-    let id: Option<String> =
-        sqlx::query_scalar(&format!("SELECT id FROM posts WHERE slug=? AND type='{kind}'"))
-            .bind(&slug)
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten();
+    let id: Option<String> = sqlx::query_scalar(&format!("SELECT id FROM posts WHERE slug=? AND type='{kind}'"))
+        .bind(&slug)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
     (Some(kind.to_string()), id)
 }
 
@@ -451,29 +450,18 @@ pub fn is_recommendation(source: &str) -> bool {
 }
 
 /// Tell the staff who asked to be told.
-async fn notify_staff(
-    state: &AppState,
-    source: &str,
-    target: &str,
-    metadata: &SourceMetadata,
-    recommendation: bool,
-) {
+async fn notify_staff(state: &AppState, source: &str, target: &str, metadata: &SourceMetadata, recommendation: bool) {
     let column = if recommendation { "recommendation_notifications" } else { "mention_notifications" };
-    let recipients: Vec<String> = sqlx::query_scalar(&format!(
-        "SELECT email FROM users WHERE status='active' AND {column}=1"
-    ))
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let recipients: Vec<String> =
+        sqlx::query_scalar(&format!("SELECT email FROM users WHERE status='active' AND {column}=1"))
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
     if recipients.is_empty() {
         return;
     }
     let site = state.settings.get_str("title").unwrap_or_else(|| "your site".into());
-    let who = metadata
-        .site_title
-        .clone()
-        .or_else(|| metadata.title.clone())
-        .unwrap_or_else(|| source.to_string());
+    let who = metadata.site_title.clone().or_else(|| metadata.title.clone()).unwrap_or_else(|| source.to_string());
     let display_source = if recommendation {
         source.trim_end_matches('/').trim_end_matches("/.well-known/recommendations.json").to_string()
     } else {
@@ -506,12 +494,7 @@ async fn notify_staff(
 }
 
 fn html_escape(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
+    value.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }
 
 // ---------------------------------------------------------------------------
@@ -552,14 +535,13 @@ pub fn send_for_post(state: &AppState, post_url: String, html: String) {
 async fn send_one(state: &AppState, source: &str, target: &str) -> Result<()> {
     // Already told, and told successfully: a republish should not re-notify
     // every site the post links to.
-    let previous: Option<String> =
-        sqlx::query_scalar("SELECT status FROM mention_sends WHERE source=? AND target=?")
-            .bind(source)
-            .bind(target)
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten();
+    let previous: Option<String> = sqlx::query_scalar("SELECT status FROM mention_sends WHERE source=? AND target=?")
+        .bind(source)
+        .bind(target)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
     if previous.as_deref() == Some("sent") {
         return Ok(());
     }
@@ -582,12 +564,12 @@ async fn send_one(state: &AppState, source: &str, target: &str) -> Result<()> {
             }),
     };
     let now = dates::now_db();
-    let _ = sqlx::query(
-        vuuut_db::dialect::sql("INSERT INTO mention_sends (id, source, target, endpoint, status, error, created_at, updated_at) \
+    let _ = sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO mention_sends (id, source, target, endpoint, status, error, created_at, updated_at) \
          VALUES (?,?,?,?,?,?,?,?) \
          ON CONFLICT(source, target) DO UPDATE SET endpoint=excluded.endpoint, status=excluded.status, \
-           error=excluded.error, updated_at=excluded.updated_at"),
-    )
+           error=excluded.error, updated_at=excluded.updated_at",
+    ))
     .bind(ids::new_id())
     .bind(source)
     .bind(target)
@@ -651,7 +633,8 @@ pub fn webmention_rel(html: &str) -> Option<String> {
         let Some(end) = lower[start..].find('>').map(|e| start + e + 1) else { break };
         let tag = &html[start..end];
         let tag_lower = &lower[start..end];
-        let is_candidate = tag_lower.starts_with("<link") || tag_lower.starts_with("<a ") || tag_lower.starts_with("<a\n");
+        let is_candidate =
+            tag_lower.starts_with("<link") || tag_lower.starts_with("<a ") || tag_lower.starts_with("<a\n");
         if is_candidate {
             let rel_is_webmention = attribute(tag, "rel")
                 .is_some_and(|rel| rel.split_whitespace().any(|r| r.eq_ignore_ascii_case("webmention")));
@@ -671,7 +654,11 @@ pub fn webmention_rel(html: &str) -> Option<String> {
 // ---------------------------------------------------------------------------
 
 /// `GET /mentions` — who has linked here.
-async fn browse(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn browse(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Editor).await {
         return r;
     }
@@ -746,26 +733,28 @@ async fn incoming_recommendations(State(state): State<AppState>, headers: Header
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let rows = sqlx::query_as::<_, (String, String, Option<String>, Option<String>, Option<String>, Option<String>, String)>(
-        "SELECT id, source, source_site_title, source_title, source_excerpt, source_favicon, created_at \
+    let rows =
+        sqlx::query_as::<_, (String, String, Option<String>, Option<String>, Option<String>, Option<String>, String)>(
+            "SELECT id, source, source_site_title, source_title, source_excerpt, source_favicon, created_at \
          FROM mentions WHERE deleted = 0 AND source LIKE '%/.well-known/recommendations.json' \
          ORDER BY created_at DESC LIMIT 100",
-    )
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+        )
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
     let mut recommendations = Vec::new();
     for (id, source, site_title, title, excerpt, favicon, created_at) in rows {
         let url = source.trim_end_matches("/.well-known/recommendations.json").trim_end_matches('/').to_string();
         // `EXISTS` is 0/1; `Any` does not decode an integer as a `bool`.
-        let recommending_back: bool =
-            sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM recommendations WHERE url = ? OR url = CONCAT(?, '/'))")
-                .bind(&url)
-                .bind(&url)
-                .fetch_one(&state.db)
-                .await
-                .unwrap_or(0)
-                != 0;
+        let recommending_back: bool = sqlx::query_scalar::<_, i64>(
+            "SELECT EXISTS(SELECT 1 FROM recommendations WHERE url = ? OR url = CONCAT(?, '/'))",
+        )
+        .bind(&url)
+        .bind(&url)
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0)
+            != 0;
         recommendations.push(json!({"id": id, "url": url,
             "title": site_title.or(title), "excerpt": excerpt, "favicon": favicon,
             "recommending_back": recommending_back, "created_at": created_at}));
@@ -914,10 +903,17 @@ mod tests {
     #[test]
     fn an_endpoint_is_discovered_the_way_the_specification_orders_it() {
         // Quoted, unquoted, and among other rels.
-        assert_eq!(webmention_link_header(r#"<https://a.example/wm>; rel="webmention""#).as_deref(), Some("https://a.example/wm"));
-        assert_eq!(webmention_link_header("<https://a.example/wm>; rel=webmention").as_deref(), Some("https://a.example/wm"));
         assert_eq!(
-            webmention_link_header(r#"<https://a.example/hub>; rel="hub", <https://a.example/wm>; rel="webmention""#).as_deref(),
+            webmention_link_header(r#"<https://a.example/wm>; rel="webmention""#).as_deref(),
+            Some("https://a.example/wm")
+        );
+        assert_eq!(
+            webmention_link_header("<https://a.example/wm>; rel=webmention").as_deref(),
+            Some("https://a.example/wm")
+        );
+        assert_eq!(
+            webmention_link_header(r#"<https://a.example/hub>; rel="hub", <https://a.example/wm>; rel="webmention""#)
+                .as_deref(),
             Some("https://a.example/wm")
         );
         assert_eq!(webmention_link_header(r#"<https://a.example/x>; rel="canonical""#), None);

@@ -88,15 +88,11 @@ pub(crate) fn clear_cookie_header(state: &AppState) -> String {
 /// signature. A tampered or unsigned cookie reads as "no session".
 pub(crate) fn session_transient_id(state: &AppState, headers: &HeaderMap) -> Option<String> {
     let cookies = headers.get(header::COOKIE)?.to_str().ok()?;
-    let raw = cookies
-        .split(';')
-        .filter_map(|c| c.trim().strip_prefix(&format!("{SESSION_COOKIE}=")))
-        .next()?;
+    let raw = cookies.split(';').filter_map(|c| c.trim().strip_prefix(&format!("{SESSION_COOKIE}="))).next()?;
     let (transient_id, sig) = raw.rsplit_once('.')?;
     let expected = hmac_sha256_hex(&theme_secret(state), transient_id);
     secure_eq(&expected, sig).then(|| transient_id.to_string())
 }
-
 
 // ---------------------------------------------------------------------------
 // POST /members/api/send-magic-link
@@ -166,11 +162,7 @@ pub(crate) async fn send_magic_link(
         (format!("/members/api/send-magic-link:{ip}"), &crate::brute::GLOBAL_BLOCK),
     ] {
         if let Err(blocked) = crate::brute::check(&state.db, &key, budget).await {
-            let mut response = api_error(
-                StatusCode::TOO_MANY_REQUESTS,
-                &blocked.message(),
-                "TooManyRequestsError",
-            );
+            let mut response = api_error(StatusCode::TOO_MANY_REQUESTS, &blocked.message(), "TooManyRequestsError");
             if let Ok(value) = blocked.retry_after_secs().to_string().parse() {
                 response.headers_mut().insert(axum::http::header::RETRY_AFTER, value);
             }
@@ -179,10 +171,7 @@ pub(crate) async fn send_magic_link(
     }
 
     let existing = member_by_email(&state, &email).await;
-    let signup_access = state
-        .settings
-        .get_str("members_signup_access")
-        .unwrap_or_else(|| "all".into());
+    let signup_access = state.settings.get_str("members_signup_access").unwrap_or_else(|| "all".into());
     let requested_type = req.email_type.as_deref().unwrap_or("signin");
 
     // An unknown email asking to sign in is really a signup, and vice versa —
@@ -229,11 +218,7 @@ pub(crate) async fn send_magic_link(
         && crate::firewall::signup_same_origin_required(&state)
         && !crate::forms::same_origin(&headers, &state.site_url())
     {
-        return api_error(
-            StatusCode::BAD_REQUEST,
-            "That signup did not come from this site.",
-            "BadRequestError",
-        );
+        return api_error(StatusCode::BAD_REQUEST, "That signup did not come from this site.", "BadRequestError");
     }
 
     let token = ids::random_hex(32);
@@ -242,8 +227,7 @@ pub(crate) async fn send_magic_link(
     // A sign-in code only when the install asks for one, and only for the
     // flows a member would be typing it into: a subscription confirmation is
     // not a sign-in.
-    let code = (otc_enabled(&state) && matches!(action, "signin" | "signup"))
-        .then(|| one_time_code(&state, &token));
+    let code = (otc_enabled(&state) && matches!(action, "signin" | "signup")).then(|| one_time_code(&state, &token));
     let data = json!({
         "email": email,
         "action": action,
@@ -271,19 +255,12 @@ pub(crate) async fn send_magic_link(
     .await
     {
         tracing::error!("members: could not store magic link token: {e}");
-        return api_error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Failed to send magic link email",
-            "InternalServerError",
-        );
+        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to send magic link email", "InternalServerError");
     }
 
     let mut link = format!("{}/members/?token={token}&action={action}", state.site_url());
     if let Some(r) = req.redirect.as_deref().filter(|r| !r.is_empty()) {
-        link.push_str(&format!(
-            "&r={}",
-            percent_encoding::utf8_percent_encode(r, percent_encoding::NON_ALPHANUMERIC)
-        ));
+        link.push_str(&format!("&r={}", percent_encoding::utf8_percent_encode(r, percent_encoding::NON_ALPHANUMERIC)));
     }
 
     // Deliver off the request path. An SMTP handshake can take seconds, and
@@ -297,10 +274,7 @@ pub(crate) async fn send_magic_link(
     let (email_bg, action_bg, link_bg) = (email.clone(), action.to_string(), link.clone());
     tokio::spawn(async move {
         if let Err(e) = send_magic_link_email(&bg, &email_bg, &action_bg, &link_bg, code_bg.as_deref()).await {
-            tracing::error!(
-                "members: could not send {action_bg} email to {email_bg}: {}",
-                e.message()
-            );
+            tracing::error!("members: could not send {action_bg} email to {email_bg}: {}", e.message());
         }
     });
 
@@ -320,11 +294,8 @@ pub(crate) const OTC_MAX_ATTEMPTS: i64 = 5;
 /// kept, the code cannot be read out of the database, and it is only as
 /// guessable as five attempts against a 24-hour token allow.
 pub(crate) fn one_time_code(state: &AppState, token: &str) -> String {
-    let secret = state
-        .settings
-        .get_str("members_otc_secret")
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| theme_secret(state));
+    let secret =
+        state.settings.get_str("members_otc_secret").filter(|s| !s.is_empty()).unwrap_or_else(|| theme_secret(state));
     let digest = hmac_sha256_hex(&secret, &format!("otc:{token}"));
     // The first 32 bits of the digest, modulo a million: a uniform six
     // digits, zero-padded so the length never gives anything away.
@@ -538,9 +509,7 @@ pub(crate) async fn magic_link_landing(
     .ok()
     .flatten();
 
-    let fail = |code: &str| {
-        Redirect::to(&format!("{site_url}/?success=false&errorCode={code}")).into_response()
-    };
+    let fail = |code: &str| Redirect::to(&format!("{site_url}/?success=false&errorCode={code}")).into_response();
 
     let Some((token_id, data, used_count, created_at)) = row else {
         return fail("InvalidLink");
@@ -575,7 +544,9 @@ pub(crate) async fn magic_link_landing(
         .bind(&token_id)
         .execute(&state.db)
         .await;
-    if !consumed.is_ok_and(|result|result.rows_affected()==1) { return fail("TokenExpired"); }
+    if !consumed.is_ok_and(|result| result.rows_affected() == 1) {
+        return fail("TokenExpired");
+    }
 
     let member = match member_by_email(&state, &email).await {
         Some(m) => {
@@ -605,20 +576,14 @@ pub(crate) async fn magic_link_landing(
 
     // `r` is attacker-influencable (it rides in the emailed URL), so only
     // honour it when it points back at this site.
-    let referrer = params
-        .get("r")
-        .filter(|r| r.starts_with(&site_url))
-        .cloned()
-        .unwrap_or_else(|| format!("{site_url}/"));
+    let referrer =
+        params.get("r").filter(|r| r.starts_with(&site_url)).cloned().unwrap_or_else(|| format!("{site_url}/"));
     let sep = if referrer.contains('?') { '&' } else { '?' };
     let target = format!("{referrer}{sep}action={action}&success=true");
 
     (
         StatusCode::FOUND,
-        [
-            (header::SET_COOKIE, set_cookie_header(&state, &member.transient_id)),
-            (header::LOCATION, target),
-        ],
+        [(header::SET_COOKIE, set_cookie_header(&state, &member.transient_id)), (header::LOCATION, target)],
     )
         .into_response()
 }
@@ -660,11 +625,7 @@ pub(crate) async fn create_member(
 
     let ids_requested: Vec<String> = requested_newsletters
         .as_array()
-        .map(|a| {
-            a.iter()
-                .filter_map(|n| n.get("id").and_then(|i| i.as_str()).map(|s| s.to_string()))
-                .collect()
-        })
+        .map(|a| a.iter().filter_map(|n| n.get("id").and_then(|i| i.as_str()).map(|s| s.to_string())).collect())
         .unwrap_or_default();
 
     let newsletter_ids: Vec<String> = if ids_requested.is_empty() {
@@ -697,14 +658,7 @@ pub(crate) async fn create_member(
     // Tell the integrations. This is the signup every "new member" trigger
     // is really waiting on — the admin's own form fired one and this path,
     // the one real readers come through, did not.
-    crate::webhooks::fire_member(
-        state,
-        "member.added",
-        &id,
-        email,
-        name.unwrap_or_default(),
-        json!({}),
-    );
+    crate::webhooks::fire_member(state, "member.added", &id, email, name.unwrap_or_default(), json!({}));
 
     member_by_email(state, email).await
 }
@@ -741,10 +695,8 @@ pub(crate) async fn get_identity(State(state): State<AppState>, headers: HeaderM
 /// The body is read as a raw string because Portal sends signout both with and
 /// without a JSON body, and a typed extractor would reject the empty case.
 pub(crate) async fn delete_session(State(state): State<AppState>, headers: HeaderMap, body: String) -> Response {
-    let all = serde_json::from_str::<Value>(&body)
-        .ok()
-        .and_then(|v| v.get("all").and_then(|a| a.as_bool()))
-        .unwrap_or(false);
+    let all =
+        serde_json::from_str::<Value>(&body).ok().and_then(|v| v.get("all").and_then(|a| a.as_bool())).unwrap_or(false);
     if all {
         if let Some(member) = current_member(&state, &headers).await {
             let _ = sqlx::query("UPDATE members SET transient_id = ?, updated_at = ? WHERE id = ?")
@@ -765,7 +717,6 @@ pub(crate) async fn delete_session(State(state): State<AppState>, headers: Heade
     )
         .into_response()
 }
-
 
 /// Minimal unpadded base64url, for the identity JWT.
 pub(crate) mod base64_url_nopad {

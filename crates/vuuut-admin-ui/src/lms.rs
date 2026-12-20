@@ -122,7 +122,10 @@ fn status_chip(status: &str) -> (&'static str, &'static str) {
 }
 
 fn progress_bar(pct: i64) -> String {
-    format!(r#"<span class="lm-bar" role="progressbar" aria-valuenow="{p}" aria-valuemin="0" aria-valuemax="100"><span style="width:{p}%"></span></span>"#, p = pct.clamp(0, 100))
+    format!(
+        r#"<span class="lm-bar" role="progressbar" aria-valuenow="{p}" aria-valuemin="0" aria-valuemax="100"><span style="width:{p}%"></span></span>"#,
+        p = pct.clamp(0, 100)
+    )
 }
 
 fn date(d: &str) -> String {
@@ -134,7 +137,13 @@ fn price_label(s: &Settings, c: &repo::Course) -> String {
         Access::Paid => rules::format_price(c.price_cents, &s.currency),
         Access::Open => "Open".into(),
         Access::Free => "Free".into(),
-        Access::Members => if c.tiers().iter().any(|t| t == "paid") { "Paid members".into() } else { "Members".into() },
+        Access::Members => {
+            if c.tiers().iter().any(|t| t == "paid") {
+                "Paid members".into()
+            } else {
+                "Members".into()
+            }
+        }
         Access::Tiers => "Chosen tiers".into(),
     }
 }
@@ -143,20 +152,36 @@ fn course_row(s: &Settings, c: &repo::Course, x: &repo::Extras) -> String {
     let (chip, label) = status_chip(&c.status);
     let (lessons, minutes) = x.lessons.get(&c.id).copied().unwrap_or((0, 0));
     let students = x.students.get(&c.id).copied().unwrap_or(0);
-    let cat = c.category_id.as_deref().and_then(|id| x.categories.iter().find(|k| k.id == id)).map(|k| format!(" · {}", esc(&k.name))).unwrap_or_default();
+    let cat = c
+        .category_id
+        .as_deref()
+        .and_then(|id| x.categories.iter().find(|k| k.id == id))
+        .map(|k| format!(" · {}", esc(&k.name)))
+        .unwrap_or_default();
     let rating = x.ratings.get(&c.id).map(|(r, n)| format!(" · ★ {}.{} ({n})", r / 10, r % 10)).unwrap_or_default();
     format!(
         r#"<div class="row dr-listing lm-course-row">{thumb}
 <div class="body"><span class="title"><a href="{COURSES}{id}/">{title}</a> <span class="chip {chip}">{label}</span>{feat}</span>
 <span class="detail">{price}{cat} · {lessons} · {dur}{students}{rating}</span></div>
 <div class="trailing dr-actions"><a class="icon-btn" href="{COURSES}{id}/" title="Edit">{edit}</a></div></div>"#,
-        thumb = if c.image.is_empty() { format!(r#"<span class="ic tint-purple">{}</span>"#, svg("school")) } else { format!(r#"<img class="dr-thumb lm-thumb" src="{}" alt="" loading="lazy">"#, esc(&c.image)) },
+        thumb = if c.image.is_empty() {
+            format!(r#"<span class="ic tint-purple">{}</span>"#, svg("school"))
+        } else {
+            format!(r#"<img class="dr-thumb lm-thumb" src="{}" alt="" loading="lazy">"#, esc(&c.image))
+        },
         id = esc(&c.id),
         title = esc(&c.title),
         feat = if c.featured != 0 { r#" <span class="chip tonal">Featured</span>"# } else { "" },
         price = esc(&price_label(s, c)),
         lessons = countable(lessons, "lesson"),
-        dur = esc(&{ let d = rules::duration_label(if c.duration_minutes > 0 { c.duration_minutes } else { minutes }); if d.is_empty() { "no duration".into() } else { d } }),
+        dur = esc(&{
+            let d = rules::duration_label(if c.duration_minutes > 0 { c.duration_minutes } else { minutes });
+            if d.is_empty() {
+                "no duration".into()
+            } else {
+                d
+            }
+        }),
         students = format!(" · {}", countable(students, "student")),
         edit = svg("edit"),
     )
@@ -166,7 +191,11 @@ fn course_row(s: &Settings, c: &repo::Course, x: &repo::Extras) -> String {
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn lms_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -197,7 +226,11 @@ pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, 
 <p class="muted">Switch it on in Settings to publish your courses at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
             home = esc(&s.paths.public_path("/courses/")),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/lms/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/lms/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
 
@@ -215,17 +248,25 @@ pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, 
     let chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{recent}</b><span class="muted">enrolments in the last 30 days</span></div>
 <div class="lm-chart" role="img" aria-label="Enrolments per day">{bars}</div></div>"#,
-        bars = days.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#, h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>(),
+        bars = days
+            .iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#,
+                h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>(),
     );
 
-    let (recent_rows, _) = repo::browse_enrollments(&state.db, &repo::EnrollmentQuery { limit: 8, ..Default::default() }).await;
+    let (recent_rows, _) =
+        repo::browse_enrollments(&state.db, &repo::EnrollmentQuery { limit: 8, ..Default::default() }).await;
     let recent_list = if recent_rows.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">No enrolments yet. They appear here as students join.</p></div>"#.to_string()
     } else {
         format!(r#"<div class="card rows">{}</div>"#, recent_rows.iter().map(enrollment_row).collect::<String>())
     };
     let mut top: Vec<&repo::Course> = Vec::new();
-    let (all, _) = repo::browse(&state.db, &repo::Browse { limit: 200, ..Default::default() }).await.unwrap_or_default();
+    let (all, _) =
+        repo::browse(&state.db, &repo::Browse { limit: 200, ..Default::default() }).await.unwrap_or_default();
     for c in &all {
         top.push(c);
     }
@@ -237,10 +278,20 @@ pub(crate) async fn lms_page(State(state): State<AppState>, headers: HeaderMap, 
 <div class="lm-empty-actions"><a class="btn" href="{COURSES}new/">{add} New course</a>{sample}</div></div>"#,
             ic = svg("school"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/lms/sample/"><button class="btn tonal" type="submit">{} Load a sample academy</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/lms/sample/"><button class="btn tonal" type="submit">{} Load a sample academy</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, top.iter().take(6).map(|c| course_row(&s, c, &x)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            top.iter().take(6).map(|c| course_row(&s, c, &x)).collect::<String>()
+        )
     };
     let rate = if active + done > 0 { done * 100 / (active + done) } else { 0 };
 
@@ -295,7 +346,12 @@ fn enrollment_row(e: &repo::EnrollmentRow) -> String {
         who = esc(&who),
         course = esc(&e.course_title),
         when = date(&e.enrolled_at),
-        source = esc(match e.source.as_str() { "purchase" => "bought", "staff" => "added by staff", "tier" => "tier member", _ => "free" }),
+        source = esc(match e.source.as_str() {
+            "purchase" => "bought",
+            "staff" => "added by staff",
+            "tier" => "tier member",
+            _ => "free",
+        }),
         bar = progress_bar(e.progress),
         p = e.progress,
     )
@@ -305,7 +361,11 @@ fn enrollment_row(e: &repo::EnrollmentRow) -> String {
 // the course list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn courses_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn courses_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -316,12 +376,38 @@ pub(crate) async fn courses_page(State(state): State<AppState>, headers: HeaderM
     let terms = vuuut_core::directory::search_terms(&query);
     let x = repo::extras(&state.db).await;
     let category = q.get("category").filter(|c| x.categories.iter().any(|k| &k.id == *c)).cloned();
-    let (items, total) = repo::browse(&state.db, &repo::Browse { terms: &terms, status, category_id: category.as_deref(), order: "title", limit: 300, ..Default::default() }).await.unwrap_or_default();
+    let (items, total) = repo::browse(
+        &state.db,
+        &repo::Browse {
+            terms: &terms,
+            status,
+            category_id: category.as_deref(),
+            order: "title",
+            limit: 300,
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap_or_default();
     let opts = |list: &[(&str, &str)], current: Option<&str>| -> String {
-        list.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if current.unwrap_or("") == *v { " selected" } else { "" })).collect()
+        list.iter()
+            .map(|(v, l)| {
+                format!(
+                    r#"<option value="{v}"{s}>{l}</option>"#,
+                    s = if current.unwrap_or("") == *v { " selected" } else { "" }
+                )
+            })
+            .collect()
     };
     let cat_opts: String = std::iter::once(r#"<option value="">All categories</option>"#.to_string())
-        .chain(x.categories.iter().map(|c| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&c.id), s = if category.as_deref() == Some(c.id.as_str()) { " selected" } else { "" }, n = esc(&c.name))))
+        .chain(x.categories.iter().map(|c| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&c.id),
+                s = if category.as_deref() == Some(c.id.as_str()) { " selected" } else { "" },
+                n = esc(&c.name)
+            )
+        }))
         .collect();
     page_for_role(
         actor.role,
@@ -361,20 +447,35 @@ pub(crate) async fn export_csv(State(state): State<AppState>, headers: HeaderMap
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
-    let (rows, _) = repo::browse_enrollments(&state.db, &repo::EnrollmentQuery { limit: 1000, ..Default::default() }).await;
+    let (rows, _) =
+        repo::browse_enrollments(&state.db, &repo::EnrollmentQuery { limit: 1000, ..Default::default() }).await;
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
     let mut out = String::from("email,name,course,status,source,progress,enrolled,completed,expires,certificate\n");
     for e in &rows {
-        out.push_str(&[
-            cell(&e.email), cell(&e.name), cell(&e.course_title), cell(&e.status), cell(&e.source), cell(&e.progress.to_string()),
-            cell(&e.enrolled_at), cell(e.completed_at.as_deref().unwrap_or("")), cell(e.expires_at.as_deref().unwrap_or("")), cell(e.certificate_code.as_deref().unwrap_or("")),
-        ].join(","));
+        out.push_str(
+            &[
+                cell(&e.email),
+                cell(&e.name),
+                cell(&e.course_title),
+                cell(&e.status),
+                cell(&e.source),
+                cell(&e.progress.to_string()),
+                cell(&e.enrolled_at),
+                cell(e.completed_at.as_deref().unwrap_or("")),
+                cell(e.expires_at.as_deref().unwrap_or("")),
+                cell(e.certificate_code.as_deref().unwrap_or("")),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     (
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"enrolments-{}.csv\"", crate::export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"enrolments-{}.csv\"", crate::export_date_stamp()),
+            ),
         ],
         out,
     )

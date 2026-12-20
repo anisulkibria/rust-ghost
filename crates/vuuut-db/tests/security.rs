@@ -33,11 +33,8 @@ async fn a_user(db: &Db, name: &str, email: &str, status: &str) -> String {
 }
 
 async fn with_role(db: &Db, user: &str, role: &str) {
-    let role_id: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = ?")
-        .bind(role)
-        .fetch_one(db)
-        .await
-        .unwrap();
+    let role_id: String =
+        sqlx::query_scalar("SELECT id FROM roles WHERE name = ?").bind(role).fetch_one(db).await.unwrap();
     sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
         .bind(vuuut_core::ids::new_id())
         .bind(&role_id)
@@ -49,9 +46,7 @@ async fn with_role(db: &Db, user: &str, role: &str) {
 
 /// Back-date a session so the policy can be tested without sleeping.
 async fn age(db: &Db, sid: &str, created_secs_ago: i64, used_secs_ago: Option<i64>) {
-    let at = |secs: i64| {
-        vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::seconds(secs)))
-    };
+    let at = |secs: i64| vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::seconds(secs)));
     sqlx::query("UPDATE sessions SET created_at = ?, updated_at = ? WHERE session_id = ?")
         .bind(at(created_secs_ago))
         .bind(used_secs_ago.map(at))
@@ -130,8 +125,7 @@ async fn the_maximum_age_expires_a_session_and_leaves_a_younger_one() {
 
     // Seven days, no idle limit.
     assert_eq!(repo::expire_sessions(&db, 7 * 86_400, 0).await.unwrap(), 1);
-    let left: Vec<String> =
-        repo::sessions(&db, 50).await.unwrap().into_iter().map(|s| s.session_id).collect();
+    let left: Vec<String> = repo::sessions(&db, 50).await.unwrap().into_iter().map(|s| s.session_id).collect();
     assert_eq!(left, vec![fresh]);
 }
 
@@ -195,8 +189,7 @@ async fn revoking_for_one_user_spares_the_session_it_is_told_to_keep() {
     let bobs = vuuut_db::repos::sessions::create(&db, &bob).await.unwrap();
 
     assert_eq!(repo::revoke_sessions_for_user(&db, &ada, Some(&keep)).await.unwrap(), 2);
-    let left: Vec<String> =
-        repo::sessions(&db, 50).await.unwrap().into_iter().map(|s| s.session_id).collect();
+    let left: Vec<String> = repo::sessions(&db, 50).await.unwrap().into_iter().map(|s| s.session_id).collect();
     assert_eq!(left.len(), 2);
     assert!(left.contains(&keep));
     assert!(left.contains(&bobs), "another user's session was revoked");
@@ -230,11 +223,7 @@ async fn a_suspended_account_holding_a_session_is_counted() {
     vuuut_db::repos::sessions::create(&db, &ada).await.unwrap();
     assert_eq!(repo::suspended_with_sessions(&db).await.unwrap(), 0);
 
-    sqlx::query("UPDATE users SET status = 'inactive' WHERE id = ?")
-        .bind(&ada)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE users SET status = 'inactive' WHERE id = ?").bind(&ada).execute(&db).await.unwrap();
     // Counted per *account*, not per session: "one suspended account still
     // has access" is the fact, and two sessions do not make it two facts.
     assert_eq!(repo::suspended_with_sessions(&db).await.unwrap(), 1);
@@ -260,17 +249,15 @@ async fn stale_sessions_are_counted_against_the_policy_they_are_stale_under() {
 
 async fn a_lockout(db: &Db, key: &str, count: i64, last_secs_ago: i64, lifetime: i64) {
     let now = chrono::Utc::now().timestamp_millis();
-    sqlx::query(
-        "INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, ?)",
-    )
-    .bind(key)
-    .bind(now - last_secs_ago * 1000)
-    .bind(now - last_secs_ago * 1000)
-    .bind(lifetime)
-    .bind(count)
-    .execute(db)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, ?)")
+        .bind(key)
+        .bind(now - last_secs_ago * 1000)
+        .bind(now - last_secs_ago * 1000)
+        .bind(lifetime)
+        .bind(count)
+        .execute(db)
+        .await
+        .unwrap();
 }
 
 #[tokio::test]
@@ -332,13 +319,9 @@ async fn the_counts_measure_what_the_posture_is_judged_on() {
     vuuut_db::repos::sessions::create(&db, &editor).await.unwrap();
 
     let now_ms = chrono::Utc::now().timestamp_millis();
-    for (email, expires) in
-        [("open@example.test", now_ms + 86_400_000), ("stale@example.test", now_ms - 86_400_000)]
-    {
-        let role_id: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author'")
-            .fetch_one(&db)
-            .await
-            .unwrap();
+    for (email, expires) in [("open@example.test", now_ms + 86_400_000), ("stale@example.test", now_ms - 86_400_000)] {
+        let role_id: String =
+            sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author'").fetch_one(&db).await.unwrap();
         sqlx::query(
             "INSERT INTO invites (id, role_id, token, expires, status, email, created_at) \
              VALUES (?, ?, ?, ?, 'pending', ?, ?)",
@@ -374,16 +357,10 @@ async fn the_activity_list_shows_only_the_events_that_change_access() {
     let test = seeded().await;
     let db = test.pool();
     let actor = a_user(&db, "Ada", "ada@example.test", "active").await;
-    for (kind, event) in [
-        ("user", "added"),
-        ("invite", "added"),
-        ("api_key", "edited"),
-        ("post", "published"),
-        ("tag", "added"),
-    ] {
-        vuuut_db::repos::actions::record(&db, kind, &vuuut_core::ids::new_id(), &actor, event)
-            .await
-            .unwrap();
+    for (kind, event) in
+        [("user", "added"), ("invite", "added"), ("api_key", "edited"), ("post", "published"), ("tag", "added")]
+    {
+        vuuut_db::repos::actions::record(&db, kind, &vuuut_core::ids::new_id(), &actor, event).await.unwrap();
     }
 
     let events = repo::events(&db, 50).await.unwrap();

@@ -14,7 +14,11 @@ const OFF: &str = "/vuuut/booking/time-off/";
 const PROFILE: [&str; 9] = ["name", "title", "email", "phone", "bio", "image", "", "", "slug"];
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 /// One day of the weekly hours (the same controls as a directory listing).
@@ -25,7 +29,13 @@ pub(crate) fn hours_row(key: &str, name: &str, day: &Day, unset_label: &str) -> 
         Day::AllDay => ("24h", Vec::new()),
         Day::Open(r) => ("open", r.clone()),
     };
-    let t = |m: Option<&(u16, u16)>, close: bool| m.map(|(a, b)| { let v = if close { *b } else { *a }; format!("{:02}:{:02}", (v / 60) % 24, v % 60) }).unwrap_or_default();
+    let t = |m: Option<&(u16, u16)>, close: bool| {
+        m.map(|(a, b)| {
+            let v = if close { *b } else { *a };
+            format!("{:02}:{:02}", (v / 60) % 24, v % 60)
+        })
+        .unwrap_or_default()
+    };
     let opts: String = [("", unset_label), ("open", "Open"), ("closed", "Closed"), ("24h", "All day")]
         .iter()
         .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if *v == state { " selected" } else { "" }))
@@ -49,11 +59,19 @@ pub(crate) fn hours_row(key: &str, name: &str, day: &Day, unset_label: &str) -> 
 pub(crate) fn week_editor(hours: &vuuut_core::directory::Hours, unset_label: &str) -> String {
     format!(
         r#"<div class="dr-week">{}</div><div class="dr-week-tools"><button class="btn text small" type="button" id="dr-copy-weekdays">Copy Monday to Tuesday–Friday</button><button class="btn text small" type="button" id="dr-copy-all">Copy Monday to every day</button></div>"#,
-        DAYS_OF_WEEK.iter().enumerate().map(|(i, (k, n, _))| hours_row(k, n, &hours.0[i], unset_label)).collect::<String>()
+        DAYS_OF_WEEK
+            .iter()
+            .enumerate()
+            .map(|(i, (k, n, _))| hours_row(k, n, &hours.0[i], unset_label))
+            .collect::<String>()
     )
 }
 
-pub(crate) async fn team_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn team_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -99,7 +117,11 @@ pub(crate) async fn team_page(State(state): State<AppState>, headers: HeaderMap,
     .into_response()
 }
 
-pub(crate) async fn team_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn team_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -107,31 +129,65 @@ pub(crate) async fn team_new(State(state): State<AppState>, headers: HeaderMap, 
     staff_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn team_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn team_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(p) = repo::find_staff(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That person could not be found.") };
+    let Some(p) = repo::find_staff(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That person could not be found.");
+    };
     staff_editor(&state, &actor, Some(p), &q).await
 }
 
-async fn staff_editor(state: &AppState, actor: &Actor, p: Option<repo::Staff>, q: &HashMap<String, String>) -> Response {
-    let action = match &p { Some(p) => format!("{STAFF}{}/", esc(&p.id)), None => format!("{STAFF}new/") };
+async fn staff_editor(
+    state: &AppState,
+    actor: &Actor,
+    p: Option<repo::Staff>,
+    q: &HashMap<String, String>,
+) -> Response {
+    let action = match &p {
+        Some(p) => format!("{STAFF}{}/", esc(&p.id)),
+        None => format!("{STAFF}new/"),
+    };
     let services = repo::services(&state.db, false).await;
-    let linked: Vec<String> = match &p { Some(p) => repo::links(&state.db).await.into_iter().filter(|(_, s)| s == &p.id).map(|(sv, _)| sv).collect(), None => Vec::new() };
+    let linked: Vec<String> = match &p {
+        Some(p) => repo::links(&state.db).await.into_iter().filter(|(_, s)| s == &p.id).map(|(sv, _)| sv).collect(),
+        None => Vec::new(),
+    };
     let tints: Vec<(String, String)> = TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
     let hours = p.as_ref().map(|p| p.hours()).unwrap_or_default();
     let tz = zone(state);
-    let here = match &p { Some(p) => format!("{STAFF}{}/", p.id), None => format!("{STAFF}new/") };
-    let profile = crate::people::profile_card(state, "booking", p.as_ref().map(|p| p.id.as_str()), &here, q.get("person").map(String::as_str)).await;
+    let here = match &p {
+        Some(p) => format!("{STAFF}{}/", p.id),
+        None => format!("{STAFF}new/"),
+    };
+    let profile = crate::people::profile_card(
+        state,
+        "booking",
+        p.as_ref().map(|p| p.id.as_str()),
+        &here,
+        q.get("person").map(String::as_str),
+    )
+    .await;
     let main = format!(
         r#"{profile}{hours_card}"#,
-        hours_card = card("Working hours", "history", "purple", &format!(
-            r#"{week}<p class="muted ec-hint">In {tz}. Days left as “Business hours” follow the hours in Settings. Bookable times are cut from these hours, minus bookings and time off.</p>"#,
-            week = week_editor(&hours, "Business hours"),
-            tz = esc(tz.name()),
-        ), "bk-hours"),
+        hours_card = card(
+            "Working hours",
+            "history",
+            "purple",
+            &format!(
+                r#"{week}<p class="muted ec-hint">In {tz}. Days left as “Business hours” follow the hours in Settings. Bookable times are cut from these hours, minus bookings and time off.</p>"#,
+                week = week_editor(&hours, "Business hours"),
+                tz = esc(tz.name()),
+            ),
+            "bk-hours"
+        ),
     );
     let svc_boxes: String = services.iter().map(|x| check("service", &x.id, &x.name, linked.contains(&x.id))).collect();
     let side = format!(
@@ -162,7 +218,8 @@ async fn staff_editor(state: &AppState, actor: &Actor, p: Option<repo::Staff>, q
         banner = flash_banner(q),
         del = p.as_ref().map(|p| format!(r#"<form method="post" action="{STAFF}{}/delete/" id="bk-delete" data-confirm="Remove {}|Their bookings stay, with nobody assigned."></form>"#, esc(&p.id), esc(&p.name))).unwrap_or_default(),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 async fn read_staff(state: &AppState, pairs: &[(String, String)]) -> Result<rules::StaffInput, String> {
@@ -173,7 +230,11 @@ async fn read_staff(state: &AppState, pairs: &[(String, String)]) -> Result<rule
     rules::StaffInput::from_form(&all, |id| services.iter().any(|x| x.id == id))
 }
 
-pub(crate) async fn team_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn team_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -200,7 +261,12 @@ pub(crate) async fn team_create(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn team_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn team_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -233,7 +299,11 @@ pub(crate) async fn team_delete(State(state): State<AppState>, headers: HeaderMa
 // time off
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn time_off_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn time_off_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -259,7 +329,9 @@ pub(crate) async fn time_off_page(State(state): State<AppState>, headers: Header
             )
         })
         .collect();
-    let staff_opts: String = std::iter::once(r#"<option value="">Everyone (holiday, closure)</option>"#.to_string()).chain(staff.iter().map(|p| format!(r#"<option value="{}">{}</option>"#, esc(&p.id), esc(&p.name)))).collect();
+    let staff_opts: String = std::iter::once(r#"<option value="">Everyone (holiday, closure)</option>"#.to_string())
+        .chain(staff.iter().map(|p| format!(r#"<option value="{}">{}</option>"#, esc(&p.id), esc(&p.name))))
+        .collect();
     let today = Utc::now().with_timezone(&tz).format("%Y-%m-%d").to_string();
     page_for_role(
         actor.role,
@@ -299,28 +371,48 @@ pub(crate) struct OffForm {
     reason: String,
 }
 
-pub(crate) async fn time_off_add(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<OffForm>) -> Response {
+pub(crate) async fn time_off_add(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<OffForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let tz = zone(&state);
-    let (Ok(d1), Ok(d2)) = (NaiveDate::parse_from_str(f.from.trim(), "%Y-%m-%d"), NaiveDate::parse_from_str(f.to.trim(), "%Y-%m-%d")) else {
+    let (Ok(d1), Ok(d2)) =
+        (NaiveDate::parse_from_str(f.from.trim(), "%Y-%m-%d"), NaiveDate::parse_from_str(f.to.trim(), "%Y-%m-%d"))
+    else {
         return flash_to(OFF, "error", "Choose the dates.");
     };
     let m1 = vuuut_core::directory::parse_clock(&f.from_time).map(i64::from).unwrap_or(0);
     let m2 = vuuut_core::directory::parse_clock(&f.to_time).map(i64::from).unwrap_or(24 * 60);
-    let (Some(s), Some(e)) = (rules::local(tz, d1, m1), rules::local(tz, d2, m2)) else { return flash_to(OFF, "error", "Those times do not exist (a clock change).") };
+    let (Some(s), Some(e)) = (rules::local(tz, d1, m1), rules::local(tz, d2, m2)) else {
+        return flash_to(OFF, "error", "Those times do not exist (a clock change).");
+    };
     if e <= s {
         return flash_to(OFF, "error", "The end must be after the start.");
     }
     let staff = Some(f.staff_id.trim()).filter(|x| vuuut_core::ids::is_objectid(x));
-    match repo::add_time_off(&state.db, staff, &repo::db_time(s), &repo::db_time(e), &vuuut_core::directory::clean(&f.reason, 200)).await {
+    match repo::add_time_off(
+        &state.db,
+        staff,
+        &repo::db_time(s),
+        &repo::db_time(e),
+        &vuuut_core::directory::clean(&f.reason, 200),
+    )
+    .await
+    {
         Ok(()) => flash_to(OFF, "ok", "Time off added. Those times are no longer bookable."),
         Err(_) => flash_to(OFF, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn time_off_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn time_off_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

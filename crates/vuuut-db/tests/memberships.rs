@@ -207,11 +207,7 @@ async fn email_disabled_members_are_counted() {
     let db = test.pool();
     let m = member(&db, "bounced@example.com", "free", &days_ago(1)).await;
     member(&db, "fine@example.com", "free", &days_ago(1)).await;
-    sqlx::query("UPDATE members SET email_disabled = 1 WHERE id = ?")
-        .bind(&m)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE members SET email_disabled = 1 WHERE id = ?").bind(&m).execute(&db).await.unwrap();
 
     let c = repo::funnel(&db, &days_ago(30), &days_ago(60)).await.unwrap();
     assert_eq!(c.email_disabled, 1);
@@ -311,12 +307,7 @@ async fn an_offer_carries_its_tier_name_and_its_redemptions_active_first() {
     offer(&db, "Dormant", "dormant", &t, 0).await;
 
     let m = member(&db, "a@example.com", "paid", &days_ago(1)).await;
-    sqlx::query("UPDATE members SET offer_id = ? WHERE id = ?")
-        .bind(&live)
-        .bind(&m)
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE members SET offer_id = ? WHERE id = ?").bind(&live).bind(&m).execute(&db).await.unwrap();
 
     let stats = repo::offer_stats(&db).await.unwrap();
     assert_eq!(stats.len(), 2);
@@ -428,16 +419,14 @@ async fn newsletter(db: &Db, name: &str, status: &str, sort: i64) -> String {
 }
 
 async fn subscribe(db: &Db, member_id: &str, newsletter_id: &str, status: &str) {
-    sqlx::query(
-        "INSERT INTO members_newsletters (id, member_id, newsletter_id, status) VALUES (?, ?, ?, ?)",
-    )
-    .bind(vuuut_core::ids::new_id())
-    .bind(member_id)
-    .bind(newsletter_id)
-    .bind(status)
-    .execute(db)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO members_newsletters (id, member_id, newsletter_id, status) VALUES (?, ?, ?, ?)")
+        .bind(vuuut_core::ids::new_id())
+        .bind(member_id)
+        .bind(newsletter_id)
+        .bind(status)
+        .execute(db)
+        .await
+        .unwrap();
 }
 
 async fn offer(db: &Db, name: &str, code: &str, tier_id: &str, active: i64) -> String {

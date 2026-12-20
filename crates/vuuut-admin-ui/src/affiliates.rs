@@ -152,7 +152,12 @@ fn bars(series: &[(String, i64)], label: &str) -> String {
     let peak = days.iter().map(|d| d.1).max().unwrap_or(0).max(1);
     format!(
         r#"<div class="lm-chart" role="img" aria-label="{label} per day">{}</div>"#,
-        days.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#, h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>()
+        days.iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#,
+                h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>()
     )
 }
 
@@ -166,7 +171,10 @@ pub(crate) fn affiliate_row(s: &Settings, a: &repo::Affiliate, st: &repo::Stats)
         initials = esc(&a.initials()),
         id = esc(&a.id),
         name = esc(&a.name),
-        rate = a.own_rate().map(|r| format!(r#" <span class="chip tonal">{}</span>"#, esc(&r.label(&s.currency)))).unwrap_or_default(),
+        rate = a
+            .own_rate()
+            .map(|r| format!(r#" <span class="chip tonal">{}</span>"#, esc(&r.label(&s.currency))))
+            .unwrap_or_default(),
         email = esc(&a.email),
         code = esc(&a.code),
         since = date(&a.created_at),
@@ -181,7 +189,11 @@ pub(crate) fn affiliate_row(s: &Settings, a: &repo::Affiliate, st: &repo::Stats)
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn affiliates_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn affiliates_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -216,7 +228,11 @@ pub(crate) async fn affiliates_page(State(state): State<AppState>, headers: Head
             ic = svg("hide"),
             prefix = esc(&s.link_prefix),
             links_off = if s.links { "" } else { " — but they are switched off too" },
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/affiliates/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/affiliates/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
 
@@ -229,17 +245,27 @@ pub(crate) async fn affiliates_page(State(state): State<AppState>, headers: Head
         month.conversion().map(|c| format!("{c}%")).unwrap_or_else(|| "—".into()),
         bars(&visits, "Visits"),
     );
-    let refs_chart = format!(r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{}</b><span class="muted">earned by affiliates in 30 days, on {} of sales</span></div>{}</div>"#, esc(&money(month.pending_cents + month.unpaid_cents + month.paid_cents, &s)), esc(&money(month.sales_cents, &s)), bars(&refs, "Referrals"));
+    let refs_chart = format!(
+        r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{}</b><span class="muted">earned by affiliates in 30 days, on {} of sales</span></div>{}</div>"#,
+        esc(&money(month.pending_cents + month.unpaid_cents + month.paid_cents, &s)),
+        esc(&money(month.sales_cents, &s)),
+        bars(&refs, "Referrals")
+    );
 
     let pending = repo::list(&state.db, Some("pending")).await;
     let review = if pending.is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="section">Applications to review</div><div class="card rows">{}</div>"#, pending.iter().take(6).map(application_row).collect::<String>())
+        format!(
+            r#"<div class="section">Applications to review</div><div class="card rows">{}</div>"#,
+            pending.iter().take(6).map(application_row).collect::<String>()
+        )
     };
     let stats = repo::stats_by_affiliate(&state.db).await;
     let mut people = repo::list(&state.db, Some("active")).await;
-    people.sort_by_key(|a| std::cmp::Reverse(stats.get(&a.id).map(|s| s.unpaid_cents + s.paid_cents + s.pending_cents).unwrap_or(0)));
+    people.sort_by_key(|a| {
+        std::cmp::Reverse(stats.get(&a.id).map(|s| s.unpaid_cents + s.paid_cents + s.pending_cents).unwrap_or(0))
+    });
     let top = if people.is_empty() && pending.is_empty() {
         format!(
             r#"<div class="card padded lm-empty"><span class="ic tint-green">{ic}</span><h3>Start your affiliate programme</h3>
@@ -247,10 +273,24 @@ pub(crate) async fn affiliates_page(State(state): State<AppState>, headers: Head
 <div class="lm-empty-actions"><a class="btn" href="{PEOPLE}new/">{add} New affiliate</a>{sample}</div></div>"#,
             ic = svg("handshake"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/affiliates/sample/"><button class="btn tonal" type="submit">{} Load sample programme</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/affiliates/sample/"><button class="btn tonal" type="submit">{} Load sample programme</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, people.iter().take(6).map(|a| affiliate_row(&s, a, &stats.get(&a.id).copied().unwrap_or_default())).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            people
+                .iter()
+                .take(6)
+                .map(|a| affiliate_row(&s, a, &stats.get(&a.id).copied().unwrap_or_default()))
+                .collect::<String>()
+        )
     };
 
     page_for_role(
@@ -297,7 +337,14 @@ mod tests {
 
     #[test]
     fn a_hostile_affiliate_name_is_escaped_in_the_lists() {
-        let a = repo::Affiliate { id: "x".into(), name: "<img src=x onerror=alert(1)>".into(), email: "a@b.c".into(), code: "x".into(), status: "active".into(), ..Default::default() };
+        let a = repo::Affiliate {
+            id: "x".into(),
+            name: "<img src=x onerror=alert(1)>".into(),
+            email: "a@b.c".into(),
+            code: "x".into(),
+            status: "active".into(),
+            ..Default::default()
+        };
         let html = affiliate_row(&Settings::default(), &a, &repo::Stats::default());
         assert!(!html.contains("<img src=x") && html.contains("&lt;img src=x"));
         assert!(!application_row(&a).contains("<img src=x"));

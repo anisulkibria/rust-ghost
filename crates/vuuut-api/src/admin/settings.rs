@@ -98,10 +98,8 @@ pub(crate) async fn admin_add_newsletter(
     if let Err(r) = crate::permissions::require(&state, &headers, crate::permissions::Role::Administrator).await {
         return r;
     }
-    if let Err(e) = state
-        .limits
-        .error_if_would_go_over(&state.db, "newsletters", vuuut_db::limits::Check::default())
-        .await
+    if let Err(e) =
+        state.limits.error_if_would_go_over(&state.db, "newsletters", vuuut_db::limits::Check::default()).await
     {
         return crate::error_json(&e);
     }
@@ -113,11 +111,7 @@ pub(crate) async fn admin_add_newsletter(
         .and_then(|v| v.as_str())
         .unwrap_or("");
     match repos::newsletters::create(&state.db, name).await {
-        Ok(n) => (
-            StatusCode::CREATED,
-            Json(json!({ "newsletters": [newsletter_json(&n)] })),
-        )
-            .into_response(),
+        Ok(n) => (StatusCode::CREATED, Json(json!({ "newsletters": [newsletter_json(&n)] }))).into_response(),
         Err(e) => from_ghost(e),
     }
 }
@@ -131,16 +125,8 @@ pub(crate) async fn admin_edit_newsletter(
     if let Err(r) = crate::permissions::require(&state, &headers, crate::permissions::Role::Administrator).await {
         return r;
     }
-    let Some(patch) = body
-        .get("newsletters")
-        .and_then(|v| v.as_array())
-        .and_then(|a| a.first())
-    else {
-        return err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "newsletters[0] payload required",
-            "ValidationError",
-        );
+    let Some(patch) = body.get("newsletters").and_then(|v| v.as_array()).and_then(|a| a.first()) else {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "newsletters[0] payload required", "ValidationError");
     };
     let mut n = match repos::newsletters::find_by_id(&state.db, &id).await {
         Ok(Some(n)) => n,
@@ -162,11 +148,7 @@ pub(crate) async fn admin_edit_newsletter(
 
     if let Some(v) = text("name") {
         if v.trim().is_empty() {
-            return err(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "A newsletter needs a name.",
-                "ValidationError",
-            );
+            return err(StatusCode::UNPROCESSABLE_ENTITY, "A newsletter needs a name.", "ValidationError");
         }
         n.name = v;
     }
@@ -176,22 +158,32 @@ pub(crate) async fn admin_edit_newsletter(
     if let Some(v) = nullable("sender_name") {
         n.sender_name = v;
     }
-    let mut verification_pending=false;
+    let mut verification_pending = false;
     if let Some(v) = nullable("sender_email") {
         match v {
-            Some(email) if n.sender_email.as_deref()!=Some(email.as_str()) => {
-                if let Err(e)=crate::compat::request_email_verification(&state,"newsletter",&id,"sender_email",&email).await{return from_ghost(e)}
-                verification_pending=true;
+            Some(email) if n.sender_email.as_deref() != Some(email.as_str()) => {
+                if let Err(e) =
+                    crate::compat::request_email_verification(&state, "newsletter", &id, "sender_email", &email).await
+                {
+                    return from_ghost(e);
+                }
+                verification_pending = true;
             }
-            None=>n.sender_email=None,
-            _=>{}
+            None => n.sender_email = None,
+            _ => {}
         }
     }
     if let Some(v) = text("sender_reply_to") {
-        if v.contains('@') && v!=n.sender_reply_to {
-            if let Err(e)=crate::compat::request_email_verification(&state,"newsletter",&id,"sender_reply_to",&v).await{return from_ghost(e)}
-            verification_pending=true;
-        } else if matches!(v.as_str(),"newsletter"|"support") {n.sender_reply_to=v;}
+        if v.contains('@') && v != n.sender_reply_to {
+            if let Err(e) =
+                crate::compat::request_email_verification(&state, "newsletter", &id, "sender_reply_to", &v).await
+            {
+                return from_ghost(e);
+            }
+            verification_pending = true;
+        } else if matches!(v.as_str(), "newsletter" | "support") {
+            n.sender_reply_to = v;
+        }
     }
     if let Some(v) = text("status") {
         n.status = v;
@@ -295,21 +287,28 @@ pub(crate) async fn admin_edit_newsletter(
 
     match repos::newsletters::update(&state.db, &n).await {
         Ok(()) => match repos::newsletters::find_by_id(&state.db, &id).await {
-            Ok(Some(fresh)) => ok_json(json!({ "newsletters": [newsletter_json(&fresh)],"meta":{"sent_email_verification":verification_pending} })),
-            _ => ok_json(json!({ "newsletters": [newsletter_json(&n)],"meta":{"sent_email_verification":verification_pending} })),
+            Ok(Some(fresh)) => ok_json(
+                json!({ "newsletters": [newsletter_json(&fresh)],"meta":{"sent_email_verification":verification_pending} }),
+            ),
+            _ => ok_json(
+                json!({ "newsletters": [newsletter_json(&n)],"meta":{"sent_email_verification":verification_pending} }),
+            ),
         },
         Err(e) => from_ghost(e),
     }
 }
-
 
 // ---------------------------------------------------------------------------
 // users
 // ---------------------------------------------------------------------------
 
 pub(crate) async fn admin_browse_users(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let actor = match require_user(&state, &headers).await { Ok(user) => user, Err(r) => return r };
-    let own_only = crate::permissions::role(&state, &actor).await.unwrap_or(crate::permissions::Role::Contributor) < crate::permissions::Role::Editor;
+    let actor = match require_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(r) => return r,
+    };
+    let own_only = crate::permissions::role(&state, &actor).await.unwrap_or(crate::permissions::Role::Contributor)
+        < crate::permissions::Role::Editor;
     match repos::users::list(&state.db, false).await {
         Ok(users) => {
             let items: Vec<Value> = users
@@ -345,21 +344,20 @@ pub(crate) async fn admin_read_user(
         Ok(u) => u,
         Err(r) => return r,
     };
-    if id != "me" && id != actor.id && crate::permissions::role(&state, &actor).await.unwrap_or(crate::permissions::Role::Contributor) < crate::permissions::Role::Editor { return crate::permissions::denied(); }
-    let found = if id == "me" {
-        Some(actor)
-    } else {
-        repos::users::find_by_id(&state.db, &id).await.ok().flatten()
-    };
+    if id != "me"
+        && id != actor.id
+        && crate::permissions::role(&state, &actor).await.unwrap_or(crate::permissions::Role::Contributor)
+            < crate::permissions::Role::Editor
+    {
+        return crate::permissions::denied();
+    }
+    let found = if id == "me" { Some(actor) } else { repos::users::find_by_id(&state.db, &id).await.ok().flatten() };
     let Some(u) = found else {
         return err(StatusCode::NOT_FOUND, "User not found", "NotFoundError");
     };
 
     let mut json = admin_user_json(&u);
-    let wants_roles = params
-        .get("include")
-        .map(|i| i.split(',').any(|p| p.trim() == "roles"))
-        .unwrap_or(false);
+    let wants_roles = params.get("include").map(|i| i.split(',').any(|p| p.trim() == "roles")).unwrap_or(false);
     if wants_roles {
         let name = repos::users::role_name(&state.db, &u.id).await.ok().flatten();
         if let Value::Object(m) = &mut json {
@@ -375,15 +373,28 @@ pub(crate) async fn admin_read_user(
     ok_json(json!({ "users": [json] }))
 }
 
-pub(crate) async fn admin_edit_user(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
-    let actor = match require_user(&state, &headers).await { Ok(user) => user, Err(r) => return r };
-    if headers.contains_key(header::AUTHORIZATION) { return crate::permissions::denied(); }
+pub(crate) async fn admin_edit_user(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let actor = match require_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(r) => return r,
+    };
+    if headers.contains_key(header::AUTHORIZATION) {
+        return crate::permissions::denied();
+    }
     let id = if id == "me" { actor.id.clone() } else { id };
     let target = match repos::users::find_by_id(&state.db, &id).await {
-        Ok(Some(user)) => user, _ => return err(StatusCode::NOT_FOUND, "User not found", "NotFoundError"),
+        Ok(Some(user)) => user,
+        _ => return err(StatusCode::NOT_FOUND, "User not found", "NotFoundError"),
     };
     let user = body.get("users").and_then(|u| u.as_array()).and_then(|a| a.first()).cloned().unwrap_or(body);
-    if let Err(r) = crate::permissions::edit_user(&state, &actor, &target, &user).await { return r; }
+    if let Err(r) = crate::permissions::edit_user(&state, &actor, &target, &user).await {
+        return r;
+    }
     let changes = repos::users::UserChanges {
         name: user.get("name").and_then(|v| v.as_str()).map(str::to_string),
         email: user.get("email").and_then(|v| v.as_str()).map(str::to_string),
@@ -408,8 +419,12 @@ pub(crate) async fn admin_edit_user(State(state): State<AppState>, Path(id): Pat
         slug: user.get("slug").and_then(|v| v.as_str()).map(str::to_string),
         comment_notifications: user.get("comment_notifications").and_then(|v| v.as_bool()),
         free_member_signup_notification: user.get("free_member_signup_notification").and_then(|v| v.as_bool()),
-        paid_subscription_started_notification: user.get("paid_subscription_started_notification").and_then(|v| v.as_bool()),
-        paid_subscription_canceled_notification: user.get("paid_subscription_canceled_notification").and_then(|v| v.as_bool()),
+        paid_subscription_started_notification: user
+            .get("paid_subscription_started_notification")
+            .and_then(|v| v.as_bool()),
+        paid_subscription_canceled_notification: user
+            .get("paid_subscription_canceled_notification")
+            .and_then(|v| v.as_bool()),
         mention_notifications: user.get("mention_notifications").and_then(|v| v.as_bool()),
         recommendation_notifications: user.get("recommendation_notifications").and_then(|v| v.as_bool()),
         milestone_notifications: user.get("milestone_notifications").and_then(|v| v.as_bool()),
@@ -422,21 +437,33 @@ pub(crate) async fn admin_edit_user(State(state): State<AppState>, Path(id): Pat
     }
 }
 
-pub(crate) async fn change_password(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+pub(crate) async fn change_password(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
     let user = match require_user(&state, &headers).await {
         Ok(u) => u,
         Err(r) => return r,
     };
-    if headers.contains_key(header::AUTHORIZATION) { return crate::permissions::denied(); }
-    let data=body.pointer("/password/0").or_else(||body.get("password")).unwrap_or(&body);
-    if data.get("user_id").and_then(Value::as_str).is_some_and(|id|id!=user.id){return crate::permissions::denied()}
+    if headers.contains_key(header::AUTHORIZATION) {
+        return crate::permissions::denied();
+    }
+    let data = body.pointer("/password/0").or_else(|| body.get("password")).unwrap_or(&body);
+    if data.get("user_id").and_then(Value::as_str).is_some_and(|id| id != user.id) {
+        return crate::permissions::denied();
+    }
     let old = data.get("oldPassword").and_then(Value::as_str).unwrap_or("").to_string();
     let hash = user.password.clone().unwrap_or_default();
     let verified = tokio::task::spawn_blocking(move || bcrypt::verify(old, &hash)).await;
-    if !matches!(verified, Ok(Ok(true))) { return crate::permissions::denied(); }
+    if !matches!(verified, Ok(Ok(true))) {
+        return crate::permissions::denied();
+    }
     let pw = data.get("newPassword").and_then(|v| v.as_str()).unwrap_or("");
-    if data.get("ne2Password").and_then(Value::as_str).is_some_and(|confirm|confirm!=pw){return err(StatusCode::UNPROCESSABLE_ENTITY,"Passwords do not match","ValidationError")}
-    if pw.len() < 10 || pw.len()>72 {
+    if data.get("ne2Password").and_then(Value::as_str).is_some_and(|confirm| confirm != pw) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "Passwords do not match", "ValidationError");
+    }
+    if pw.len() < 10 || pw.len() > 72 {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "Password must be at least 10 characters", "ValidationError");
     }
     let pw = pw.to_string();
@@ -444,7 +471,13 @@ pub(crate) async fn change_password(State(state): State<AppState>, headers: Head
         Ok(Ok(h)) => h,
         _ => return err(StatusCode::INTERNAL_SERVER_ERROR, "hash failed", "InternalServerError"),
     };
-    match repos::users::update(&state.db, &user.id, &repos::users::UserChanges { password_hash: Some(hash), ..Default::default() }).await {
+    match repos::users::update(
+        &state.db,
+        &user.id,
+        &repos::users::UserChanges { password_hash: Some(hash), ..Default::default() },
+    )
+    .await
+    {
         Ok(_) => (StatusCode::NO_CONTENT, "").into_response(),
         Err(e) => from_ghost(e),
     }
@@ -458,7 +491,8 @@ pub(crate) async fn change_password(State(state): State<AppState>, headers: Head
 /// Matched by suffix as well as by name so a future `*_api_key` or
 /// `*_secret` is covered without having to remember to list it.
 pub fn is_secret_setting(key: &str) -> bool {
-    vuuut_core::mail_settings::is_secret(key) || key.ends_with("_pass")
+    vuuut_core::mail_settings::is_secret(key)
+        || key.ends_with("_pass")
         || key.ends_with("_password")
         || key.ends_with("_api_key")
         || key.ends_with("_secret")
@@ -468,8 +502,12 @@ pub fn is_secret_setting(key: &str) -> bool {
 }
 
 pub(crate) async fn admin_browse_settings(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let actor = match require_user(&state, &headers).await { Ok(user) => user, Err(r) => return r };
-    let public_only = crate::permissions::role(&state, &actor).await.unwrap_or(crate::permissions::Role::Contributor) < crate::permissions::Role::Administrator;
+    let actor = match require_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(r) => return r,
+    };
+    let public_only = crate::permissions::role(&state, &actor).await.unwrap_or(crate::permissions::Role::Contributor)
+        < crate::permissions::Role::Administrator;
     let public = vuuut_render::context::build_site(&state.settings, &state.site_url(), &state.admin_url());
     match repos::settings::all(&state.db).await {
         Ok(all) => {
@@ -516,7 +554,11 @@ pub(crate) async fn admin_browse_settings(State(state): State<AppState>, headers
 /// edit path's job is to recognise its own redaction coming back.
 pub const OBFUSCATED: &str = "••••••••";
 
-pub(crate) async fn admin_edit_settings(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+pub(crate) async fn admin_edit_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
     if let Err(r) = crate::permissions::require(&state, &headers, crate::permissions::Role::Administrator).await {
         return r;
     }
@@ -524,7 +566,8 @@ pub(crate) async fn admin_edit_settings(State(state): State<AppState>, headers: 
         return err(StatusCode::UNPROCESSABLE_ENTITY, "settings[] required", "ValidationError");
     };
 
-    if list.iter().any(|item| item.get("key").and_then(Value::as_str).is_some_and(|key| state.settings.is_locked(key))) {
+    if list.iter().any(|item| item.get("key").and_then(Value::as_str).is_some_and(|key| state.settings.is_locked(key)))
+    {
         return err(StatusCode::FORBIDDEN, "Email delivery is managed by your hosting provider", "NoPermissionError");
     }
 
@@ -582,11 +625,7 @@ pub(crate) async fn admin_edit_settings(State(state): State<AppState>, headers: 
         }
 
         let Some(group) = known.get(key) else {
-            return err(
-                StatusCode::NOT_FOUND,
-                &format!("Problem finding setting: {key}"),
-                "NotFoundError",
-            );
+            return err(StatusCode::NOT_FOUND, &format!("Problem finding setting: {key}"), "NotFoundError");
         };
 
         // Core settings are Ghost's own machinery, not the site's preferences:
@@ -637,9 +676,7 @@ pub(crate) async fn admin_edit_settings(State(state): State<AppState>, headers: 
     }
 
     if let Some(key) = connect_key {
-        if let Err(message) =
-            crate::stripe::connect::adopt_keys(&state, &key.secret_key, &key.publishable_key).await
-        {
+        if let Err(message) = crate::stripe::connect::adopt_keys(&state, &key.secret_key, &key.publishable_key).await {
             return err(StatusCode::BAD_REQUEST, &message, "BadRequestError");
         }
         for key in ["stripe_connect_account_id", "stripe_connect_display_name", "stripe_connect_livemode"] {

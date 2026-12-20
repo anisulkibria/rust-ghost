@@ -28,12 +28,14 @@ use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::forms as rules;
 use vuuut_db::repos::forms as repo;
-use std::collections::HashMap;
 
-use crate::{countable, esc, flash_banner, page_for_role, require_role, select_options, svg, Actor, Role, SELECT_CARET};
+use crate::{
+    countable, esc, flash_banner, page_for_role, require_role, select_options, svg, Actor, Role, SELECT_CARET,
+};
 
 const PER_PAGE: i64 = 50;
 /// The most rows one export carries.
@@ -66,7 +68,9 @@ fn tabs(active: &str, new_count: i64) -> String {
             r#"<a class="seg{on}" href="{href}">{label}{count}</a>"#,
             on = if key == active { " on" } else { "" },
             label = esc(label),
-            count = count.map(|n| format!(r#"<span class="seg-count">{n}</span>"#)).unwrap_or_else(|| r#"<span style="width:8px"></span>"#.into()),
+            count = count
+                .map(|n| format!(r#"<span class="seg-count">{n}</span>"#))
+                .unwrap_or_else(|| r#"<span style="width:8px"></span>"#.into()),
         )
     };
     format!(
@@ -87,7 +91,11 @@ fn status_chip(status: &str) -> &'static str {
 // the list of forms
 // ---------------------------------------------------------------------------
 
-pub async fn forms_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn forms_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -185,7 +193,11 @@ pub async fn form_create(State(state): State<AppState>, headers: HeaderMap) -> R
         success_link_label: "",
     };
     match repo::create(&state.db, &input).await {
-        Ok(id) => flash_to(&format!("/vuuut/forms/{id}/"), "ok", "Form created. Adjust its fields, then add it to a post or page."),
+        Ok(id) => flash_to(
+            &format!("/vuuut/forms/{id}/"),
+            "ok",
+            "Form created. Adjust its fields, then add it to a post or page.",
+        ),
         Err(e) => server_error(&e),
     }
 }
@@ -455,7 +467,11 @@ fn filter_query(form: Option<&str>, status: &str) -> String {
     s.finish()
 }
 
-pub async fn responses_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn responses_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -474,7 +490,8 @@ pub async fn responses_page(State(state): State<AppState>, headers: HeaderMap, Q
         Ok(r) => r,
         Err(e) => return server_error(&e),
     };
-    let (new_count, read_count, spam_count) = repo::totals(&state.db, form_filter.as_deref()).await.unwrap_or((0, 0, 0));
+    let (new_count, read_count, spam_count) =
+        repo::totals(&state.db, form_filter.as_deref()).await.unwrap_or((0, 0, 0));
     let (all_new, _, _) = if form_filter.is_some() {
         repo::totals(&state.db, None).await.unwrap_or((0, 0, 0))
     } else {
@@ -608,7 +625,10 @@ fn pager(form: Option<&str>, status: &str, page: i64, total: i64) -> String {
         // Written into an attribute, so the separator is escaped like the
         // rest of the query.
         let joiner = if base.is_empty() { "" } else { "&amp;" };
-        format!(r#"<a class="btn tonal small" href="/vuuut/forms/responses/?{base}{joiner}page={p}">{label}</a>"#, base = esc(&base))
+        format!(
+            r#"<a class="btn tonal small" href="/vuuut/forms/responses/?{base}{joiner}page={p}">{label}</a>"#,
+            base = esc(&base)
+        )
     };
     format!(
         r#"<div style="display:flex;gap:10px;align-items:center;padding:14px 4px">
@@ -702,13 +722,27 @@ pub async fn response_page(
         // Shown as text and linked only as a path on this site: it came from
         // a Referer header, which the sender controls.
         .filter(|p| p.starts_with('/') && !p.starts_with("//"))
-        .map(|p| row("link", "slate", "Sent from", format!(r#"<a href="{p}" target="_blank" rel="noopener noreferrer">{p}</a>"#, p = esc(p))))
+        .map(|p| {
+            row(
+                "link",
+                "slate",
+                "Sent from",
+                format!(r#"<a href="{p}" target="_blank" rel="noopener noreferrer">{p}</a>"#, p = esc(p)),
+            )
+        })
         .unwrap_or_default();
     let member_row = s
         .member_id
         .as_deref()
         .filter(|id| vuuut_core::ids::is_objectid(id))
-        .map(|id| row("ghost", "teal", "Signed-in member", format!(r#"<a href="/vuuut/members/{id}/">Open their profile</a>"#, id = esc(id))))
+        .map(|id| {
+            row(
+                "ghost",
+                "teal",
+                "Signed-in member",
+                format!(r#"<a href="/vuuut/members/{id}/">Open their profile</a>"#, id = esc(id)),
+            )
+        })
         .unwrap_or_default();
     let ip_row = s.ip.as_deref().map(|ip| row("globe", "slate", "IP address", esc(ip))).unwrap_or_default();
     let ua_row = s.user_agent.as_deref().map(|ua| row("code", "slate", "Browser", esc(ua))).unwrap_or_default();
@@ -802,7 +836,11 @@ pub async fn response_delete(State(state): State<AppState>, Path(id): Path<Strin
 /// first met. Every cell goes through [`rules::csv_safe`]: a response is
 /// text from a stranger, and a cell beginning `=` would otherwise run as a
 /// formula on the computer of whoever opens the file.
-pub async fn responses_export(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn responses_export(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, false).await {
         return r;
     }
@@ -821,7 +859,10 @@ pub async fn responses_export(State(state): State<AppState>, headers: HeaderMap,
         Some(body) => (
             [
                 (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-                (header::CONTENT_DISPOSITION, format!("attachment; filename=\"form-responses.{}.csv\"", crate::export_date_stamp())),
+                (
+                    header::CONTENT_DISPOSITION,
+                    format!("attachment; filename=\"form-responses.{}.csv\"", crate::export_date_stamp()),
+                ),
                 (header::CACHE_CONTROL, "no-store".to_string()),
                 (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
             ],
@@ -874,7 +915,11 @@ const RETENTION: &[(&str, &str)] = &[
     ("730", "2 years"),
 ];
 
-pub async fn settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -986,14 +1031,22 @@ async fn owner_email(state: &AppState) -> Option<String> {
     .flatten()
 }
 
-pub async fn settings_save(State(state): State<AppState>, headers: HeaderMap, Form(posted): Form<HashMap<String, String>>) -> Response {
+pub async fn settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(posted): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
     let on = |key: &str| posted.get(key).map(|v| v == "1").unwrap_or(false);
     let (recipients, refused) = rules::parse_recipients(posted.get("notify_emails").map(String::as_str).unwrap_or(""));
     if !refused.is_empty() {
-        return crate::settings_flash("forms", "error", &format!("Not an email address: {}. Nothing was saved.", refused.join(", ")));
+        return crate::settings_flash(
+            "forms",
+            "error",
+            &format!("Not an email address: {}. Nothing was saved.", refused.join(", ")),
+        );
     }
     // Only the offered windows are accepted; anything else keeps everything.
     let retention_days = posted
@@ -1068,7 +1121,10 @@ mod tests {
     #[test]
     fn a_response_row_escapes_what_the_visitor_wrote() {
         let hostile = r#"<img src=x onerror=alert(1)>"#;
-        let row = response_row(&submission(vec![answer("f_00000001", "Name", "text", hostile), answer("f_00000002", "Msg", "textarea", hostile)]));
+        let row = response_row(&submission(vec![
+            answer("f_00000001", "Name", "text", hostile),
+            answer("f_00000002", "Msg", "textarea", hostile),
+        ]));
         assert!(!row.contains("<img"), "{row}");
         assert!(row.contains("&lt;img"));
     }
@@ -1076,8 +1132,14 @@ mod tests {
     #[test]
     fn the_export_defuses_formulas_and_lines_answers_up_by_question() {
         let rows = vec![
-            submission(vec![answer("f_00000001", "Name", "text", "=cmd|' /C calc'!A0"), answer("f_00000002", "Message", "textarea", "hello, \"world\"\nline two")]),
-            submission(vec![answer("f_00000002", "Message", "textarea", "@SUM(1)"), answer("f_00000003", "+Phone", "phone", "+44 20 7946 0000")]),
+            submission(vec![
+                answer("f_00000001", "Name", "text", "=cmd|' /C calc'!A0"),
+                answer("f_00000002", "Message", "textarea", "hello, \"world\"\nline two"),
+            ]),
+            submission(vec![
+                answer("f_00000002", "Message", "textarea", "@SUM(1)"),
+                answer("f_00000003", "+Phone", "phone", "+44 20 7946 0000"),
+            ]),
         ];
         let csv = String::from_utf8(export_csv(&rows).unwrap()).unwrap();
         let mut reader = csv::Reader::from_reader(csv.as_bytes());
@@ -1094,9 +1156,14 @@ mod tests {
 
     #[test]
     fn list_filters_only_ever_carry_known_values() {
-        let q = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<HashMap<_, _>>();
+        let q = |pairs: &[(&str, &str)]| {
+            pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<HashMap<_, _>>()
+        };
         assert_eq!(filters(&q(&[])), (None, "all"));
-        assert_eq!(filters(&q(&[("form", "0123456789abcdef01234567"), ("status", "spam")])), (Some("0123456789abcdef01234567".into()), "spam"));
+        assert_eq!(
+            filters(&q(&[("form", "0123456789abcdef01234567"), ("status", "spam")])),
+            (Some("0123456789abcdef01234567".into()), "spam")
+        );
         // neither a forged id nor a forged status survives to be linked
         assert_eq!(filters(&q(&[("form", "\"><script>"), ("status", "'; DROP TABLE forms;--")])), (None, "all"));
         assert_eq!(filter_query(Some("0123456789abcdef01234567"), "new"), "form=0123456789abcdef01234567&status=new");

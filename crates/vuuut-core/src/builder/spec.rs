@@ -116,35 +116,104 @@ pub struct W {
 use Field::*;
 
 pub const ALIGN: &[(&str, &str)] = &[("left", "Left"), ("center", "Center"), ("right", "Right")];
-pub const ALIGN_J: &[(&str, &str)] = &[("left", "Left"), ("center", "Center"), ("right", "Right"), ("justify", "Justify")];
+pub const ALIGN_J: &[(&str, &str)] =
+    &[("left", "Left"), ("center", "Center"), ("right", "Right"), ("justify", "Justify")];
 pub const ANIMS: &[(&str, &str)] = &[
-    ("none", "None"), ("fade", "Fade in"), ("rise", "Rise"), ("fall", "Fall"), ("slide-left", "Slide from right"),
-    ("slide-right", "Slide from left"), ("zoom", "Zoom in"), ("zoom-out", "Zoom out"), ("flip", "Flip"), ("bounce", "Bounce"), ("blur", "Blur in"),
+    ("none", "None"),
+    ("fade", "Fade in"),
+    ("rise", "Rise"),
+    ("fall", "Fall"),
+    ("slide-left", "Slide from right"),
+    ("slide-right", "Slide from left"),
+    ("zoom", "Zoom in"),
+    ("zoom-out", "Zoom out"),
+    ("flip", "Flip"),
+    ("bounce", "Bounce"),
+    ("blur", "Blur in"),
 ];
 pub const HOVERS: &[(&str, &str)] = &[
-    ("none", "None"), ("grow", "Grow"), ("shrink", "Shrink"), ("float", "Float"), ("sink", "Sink"), ("pulse", "Pulse"),
-    ("rotate", "Rotate"), ("skew", "Skew"), ("glow", "Glow"), ("wobble", "Wobble"),
+    ("none", "None"),
+    ("grow", "Grow"),
+    ("shrink", "Shrink"),
+    ("float", "Float"),
+    ("sink", "Sink"),
+    ("pulse", "Pulse"),
+    ("rotate", "Rotate"),
+    ("skew", "Skew"),
+    ("glow", "Glow"),
+    ("wobble", "Wobble"),
 ];
-pub const SHADOWS: &[(&str, &str)] = &[("none", "None"), ("sm", "Soft"), ("md", "Medium"), ("lg", "Large"), ("xl", "Huge"), ("inner", "Inset"), ("glow", "Glow")];
-pub const BORDERS: &[(&str, &str)] = &[("none", "None"), ("solid", "Solid"), ("dashed", "Dashed"), ("dotted", "Dotted"), ("double", "Double")];
-pub const TAGS: &[(&str, &str)] = &[("h1", "H1"), ("h2", "H2"), ("h3", "H3"), ("h4", "H4"), ("h5", "H5"), ("h6", "H6"), ("p", "P"), ("div", "Div")];
-pub const WHO: &[(&str, &str)] = &[("any", "Everyone"), ("visitors", "Signed-out visitors"), ("members", "Any member"), ("free", "Free members"), ("paid", "Paid members")];
+pub const SHADOWS: &[(&str, &str)] = &[
+    ("none", "None"),
+    ("sm", "Soft"),
+    ("md", "Medium"),
+    ("lg", "Large"),
+    ("xl", "Huge"),
+    ("inner", "Inset"),
+    ("glow", "Glow"),
+];
+pub const BORDERS: &[(&str, &str)] =
+    &[("none", "None"), ("solid", "Solid"), ("dashed", "Dashed"), ("dotted", "Dotted"), ("double", "Double")];
+pub const TAGS: &[(&str, &str)] =
+    &[("h1", "H1"), ("h2", "H2"), ("h3", "H3"), ("h4", "H4"), ("h5", "H5"), ("h6", "H6"), ("p", "P"), ("div", "Div")];
+pub const WHO: &[(&str, &str)] = &[
+    ("any", "Everyone"),
+    ("visitors", "Signed-out visitors"),
+    ("members", "Any member"),
+    ("free", "Free members"),
+    ("paid", "Paid members"),
+];
 pub const SIZES: &[(&str, &str)] = &[("s", "S"), ("m", "M"), ("l", "L"), ("xl", "XL")];
-pub const RATIOS: &[(&str, &str)] = &[("16/9", "16:9"), ("4/3", "4:3"), ("1/1", "1:1"), ("3/4", "3:4"), ("9/16", "9:16"), ("21/9", "21:9")];
-pub const CROPS: &[(&str, &str)] = &[("auto", "None"), ("1/1", "1:1"), ("4/3", "4:3"), ("3/4", "3:4"), ("16/9", "16:9")];
+pub const RATIOS: &[(&str, &str)] =
+    &[("16/9", "16:9"), ("4/3", "4:3"), ("1/1", "1:1"), ("3/4", "3:4"), ("9/16", "9:16"), ("21/9", "21:9")];
+pub const CROPS: &[(&str, &str)] =
+    &[("auto", "None"), ("1/1", "1:1"), ("4/3", "4:3"), ("3/4", "3:4"), ("16/9", "16:9")];
 pub const NETS: &[(&str, &str)] = &[
-    ("x", "X"), ("facebook", "Facebook"), ("instagram", "Instagram"), ("linkedin", "LinkedIn"), ("youtube", "YouTube"), ("tiktok", "TikTok"),
-    ("github", "GitHub"), ("mastodon", "Mastodon"), ("threads", "Threads"), ("bluesky", "Bluesky"), ("pinterest", "Pinterest"),
-    ("reddit", "Reddit"), ("whatsapp", "WhatsApp"), ("telegram", "Telegram"), ("discord", "Discord"), ("email", "Email"), ("website", "Website"), ("rss", "RSS"),
+    ("x", "X"),
+    ("facebook", "Facebook"),
+    ("instagram", "Instagram"),
+    ("linkedin", "LinkedIn"),
+    ("youtube", "YouTube"),
+    ("tiktok", "TikTok"),
+    ("github", "GitHub"),
+    ("mastodon", "Mastodon"),
+    ("threads", "Threads"),
+    ("bluesky", "Bluesky"),
+    ("pinterest", "Pinterest"),
+    ("reddit", "Reddit"),
+    ("whatsapp", "WhatsApp"),
+    ("telegram", "Telegram"),
+    ("discord", "Discord"),
+    ("email", "Email"),
+    ("website", "Website"),
+    ("rss", "RSS"),
 ];
 pub const SHARE_NETS: &[(&str, &str)] = &[
-    ("x", "X"), ("facebook", "Facebook"), ("linkedin", "LinkedIn"), ("reddit", "Reddit"), ("whatsapp", "WhatsApp"), ("telegram", "Telegram"),
-    ("pinterest", "Pinterest"), ("bluesky", "Bluesky"), ("threads", "Threads"), ("email", "Email"), ("copy", "Copy link"),
+    ("x", "X"),
+    ("facebook", "Facebook"),
+    ("linkedin", "LinkedIn"),
+    ("reddit", "Reddit"),
+    ("whatsapp", "WhatsApp"),
+    ("telegram", "Telegram"),
+    ("pinterest", "Pinterest"),
+    ("bluesky", "Bluesky"),
+    ("threads", "Threads"),
+    ("email", "Email"),
+    ("copy", "Copy link"),
 ];
 const BG: &[(&str, &str)] = &[("none", "None"), ("colour", "Colour"), ("gradient", "Gradient"), ("image", "Image")];
 const SHAPES: &[(&str, &str)] = &[
-    ("none", "None"), ("wave", "Wave"), ("waves", "Waves"), ("curve", "Curve"), ("tilt", "Tilt"), ("triangle", "Triangle"),
-    ("arrow", "Arrow"), ("zigzag", "Zigzag"), ("mountains", "Mountains"), ("clouds", "Clouds"), ("book", "Book"),
+    ("none", "None"),
+    ("wave", "Wave"),
+    ("waves", "Waves"),
+    ("curve", "Curve"),
+    ("tilt", "Tilt"),
+    ("triangle", "Triangle"),
+    ("arrow", "Arrow"),
+    ("zigzag", "Zigzag"),
+    ("mountains", "Mountains"),
+    ("clouds", "Clouds"),
+    ("book", "Book"),
 ];
 
 // ---------------------------------------------------------------------------
@@ -156,13 +225,37 @@ pub const TYPO: &[F] = &[
     head("Typography", 's'),
     f("font", Font, "Font", 's'),
     f("fs", Num(0, 200, "px"), "Font size", 's').r().h("0 keeps the widget's own size."),
-    f("fw", Choice(&[("", "Default"), ("300", "Light"), ("400", "Regular"), ("500", "Medium"), ("600", "Semibold"), ("700", "Bold"), ("800", "Extra bold"), ("900", "Black")]), "Weight", 's'),
+    f(
+        "fw",
+        Choice(&[
+            ("", "Default"),
+            ("300", "Light"),
+            ("400", "Regular"),
+            ("500", "Medium"),
+            ("600", "Semibold"),
+            ("700", "Bold"),
+            ("800", "Extra bold"),
+            ("900", "Black"),
+        ]),
+        "Weight",
+        's',
+    ),
     f("lh", Num(0, 30, "×0.1"), "Line height", 's').r().h("12 means 1.2. 0 is the default."),
     f("ls", Num(-50, 200, "×0.01em"), "Letter spacing", 's').r(),
-    f("tt", Choice(&[("", "Default"), ("uppercase", "UPPER"), ("lowercase", "lower"), ("capitalize", "Title")]), "Case", 's'),
+    f(
+        "tt",
+        Choice(&[("", "Default"), ("uppercase", "UPPER"), ("lowercase", "lower"), ("capitalize", "Title")]),
+        "Case",
+        's',
+    ),
     f("fst", Choice(&[("", "Normal"), ("italic", "Italic")]), "Style", 's'),
     f("deco", Choice(&[("", "None"), ("underline", "Underline"), ("line-through", "Strike")]), "Decoration", 's'),
-    f("text_shadow", Choice(&[("none", "None"), ("soft", "Soft"), ("hard", "Hard"), ("glow", "Glow")]), "Text shadow", 's'),
+    f(
+        "text_shadow",
+        Choice(&[("none", "None"), ("soft", "Soft"), ("hard", "Hard"), ("glow", "Glow")]),
+        "Text shadow",
+        's',
+    ),
     f("colour_hover", Colour, "Text colour on hover", 's'),
 ];
 
@@ -178,7 +271,8 @@ pub const BOX: &[F] = &[
     f("border_style", Choice(BORDERS), "Border", 's'),
     f("border_w", Sides(0, 40), "Border width", 's').w("border_style", &["solid", "dashed", "dotted", "double"]),
     f("border_colour", Colour, "Border colour", 's').w("border_style", &["solid", "dashed", "dotted", "double"]),
-    f("border_hover", Colour, "Border colour on hover", 's').w("border_style", &["solid", "dashed", "dotted", "double"]),
+    f("border_hover", Colour, "Border colour on hover", 's')
+        .w("border_style", &["solid", "dashed", "dotted", "double"]),
     f("radius_box", Sides(0, 400), "Rounded corners", 's').h("Top-left, top-right, bottom-right, bottom-left."),
     f("shadow", Choice(SHADOWS), "Shadow", 's'),
     f("shadow_hover", Choice(SHADOWS), "Shadow on hover", 's'),
@@ -189,27 +283,51 @@ pub const ADV: &[F] = &[
     head("Layout", 'a'),
     f("margin", Sides(-400, 400), "Margin", 'a').r(),
     f("padding", Sides(0, 400), "Padding", 'a').r(),
-    f("width_mode", Choice(&[("", "Default"), ("full", "Full width"), ("inline", "Inline (auto)"), ("custom", "Custom")]), "Width", 'a'),
+    f(
+        "width_mode",
+        Choice(&[("", "Default"), ("full", "Full width"), ("inline", "Inline (auto)"), ("custom", "Custom")]),
+        "Width",
+        'a',
+    ),
     f("width_px", Num(0, 2400, "px"), "Custom width", 'a').r().w("width_mode", &["custom"]),
-    f("self_align", Choice(&[("", "Default"), ("start", "Start"), ("center", "Center"), ("end", "End")]), "Align itself", 'a').r(),
+    f(
+        "self_align",
+        Choice(&[("", "Default"), ("start", "Start"), ("center", "Center"), ("end", "End")]),
+        "Align itself",
+        'a',
+    )
+    .r(),
     f("z", Num(-10, 9999, ""), "Z-index", 'a'),
     f("opacity", Num(0, 100, "%"), "Opacity", 'a'),
     f("position", Choice(&[("", "Default"), ("absolute", "Absolute"), ("fixed", "Fixed")]), "Position", 'a'),
-    f("pos_h", Choice(&[("left", "Left"), ("right", "Right")]), "Horizontal from", 'a').w("position", &["absolute", "fixed"]),
+    f("pos_h", Choice(&[("left", "Left"), ("right", "Right")]), "Horizontal from", 'a')
+        .w("position", &["absolute", "fixed"]),
     f("pos_x", Num(-3000, 3000, "px"), "Horizontal offset", 'a').r().w("position", &["absolute", "fixed"]),
-    f("pos_v", Choice(&[("top", "Top"), ("bottom", "Bottom")]), "Vertical from", 'a').w("position", &["absolute", "fixed"]),
+    f("pos_v", Choice(&[("top", "Top"), ("bottom", "Bottom")]), "Vertical from", 'a')
+        .w("position", &["absolute", "fixed"]),
     f("pos_y", Num(-3000, 3000, "px"), "Vertical offset", 'a').r().w("position", &["absolute", "fixed"]),
     f("sticky", Choice(&[("", "None"), ("top", "Top"), ("bottom", "Bottom")]), "Sticky", 'a'),
     f("sticky_offset", Num(0, 600, "px"), "Sticky offset", 'a').w("sticky", &["top", "bottom"]),
     f("rotate", Num(-360, 360, "°"), "Rotate", 'a'),
     head("Motion effects", 'a'),
     f("anim", Choice(ANIMS), "Entrance animation", 'a'),
-    f("anim_dur", Num(100, 4000, "ms"), "Duration", 'a').w("anim", &["fade", "rise", "fall", "slide-left", "slide-right", "zoom", "zoom-out", "flip", "bounce", "blur"]),
-    f("anim_delay", Num(0, 4000, "ms"), "Delay", 'a').w("anim", &["fade", "rise", "fall", "slide-left", "slide-right", "zoom", "zoom-out", "flip", "bounce", "blur"]),
+    f("anim_dur", Num(100, 4000, "ms"), "Duration", 'a').w(
+        "anim",
+        &["fade", "rise", "fall", "slide-left", "slide-right", "zoom", "zoom-out", "flip", "bounce", "blur"],
+    ),
+    f("anim_delay", Num(0, 4000, "ms"), "Delay", 'a').w(
+        "anim",
+        &["fade", "rise", "fall", "slide-left", "slide-right", "zoom", "zoom-out", "flip", "bounce", "blur"],
+    ),
     f("hover_anim", Choice(HOVERS), "Hover animation", 'a'),
     f("fx_y", Num(-10, 10, ""), "Scroll: vertical parallax", 'a').h("Speed. Negative moves against the scroll."),
     f("fx_x", Num(-10, 10, ""), "Scroll: horizontal slide", 'a'),
-    f("fx_fade", Choice(&[("", "None"), ("in", "Fade in"), ("out", "Fade out"), ("in-out", "In and out")]), "Scroll: transparency", 'a'),
+    f(
+        "fx_fade",
+        Choice(&[("", "None"), ("in", "Fade in"), ("out", "Fade out"), ("in-out", "In and out")]),
+        "Scroll: transparency",
+        'a',
+    ),
     f("fx_scale", Choice(&[("", "None"), ("up", "Scale up"), ("down", "Scale down")]), "Scroll: scale", 'a'),
     f("fx_rotate", Num(-180, 180, "°"), "Scroll: rotate", 'a'),
     f("fx_blur", Num(0, 20, "px"), "Scroll: blur", 'a'),
@@ -226,7 +344,13 @@ pub const ADV: &[F] = &[
     head("Attributes and code", 'a'),
     f("anchor", Ident(40), "CSS id / anchor", 'a').h("Link to it with #anchor."),
     f("class", Ident(120), "CSS classes", 'a'),
-    f("attrs", Items(&[f("name", Ident(40), "Attribute", 'c'), f("value", Text(300), "Value", 'c')], 12), "Custom attributes", 'a').h("data-*, aria-*, title, rel and role. Event handlers are dropped."),
+    f(
+        "attrs",
+        Items(&[f("name", Ident(40), "Attribute", 'c'), f("value", Text(300), "Value", 'c')], 12),
+        "Custom attributes",
+        'a',
+    )
+    .h("data-*, aria-*, title, rel and role. Event handlers are dropped."),
     f("css", Code(10_000), "Custom CSS", 'a').h("Use `selector` for this element, e.g. selector:hover { opacity: .8 }"),
 ];
 
@@ -236,22 +360,59 @@ pub const SECTION: &[F] = &[
     f("width", Num(0, 2400, "px"), "Boxed width", 'c').r().w("layout", &["boxed", ""]).h("0 uses the site's width."),
     f("gap", Num(0, 160, "px"), "Column gap", 'c').r(),
     f("min_h", Num(0, 100, "vh"), "Minimum height", 'c').r(),
-    f("valign", Choice(&[("top", "Top"), ("center", "Middle"), ("bottom", "Bottom"), ("stretch", "Stretch")]), "Align columns", 'c'),
+    f(
+        "valign",
+        Choice(&[("top", "Top"), ("center", "Middle"), ("bottom", "Bottom"), ("stretch", "Stretch")]),
+        "Align columns",
+        'c',
+    ),
     f("stack", Choice(&[("mobile", "Mobile"), ("tablet", "Tablet"), ("never", "Never")]), "Stack columns on", 'c'),
     f("row_reverse", Bool, "Reverse column order", 'c'),
     f("edge_padding", Sides(0, 600), "Padding", 's').r(),
     f("reverse", Bool, "Reverse order when stacked", 'c'),
-    f("tag", Choice(&[("section", "section"), ("header", "header"), ("footer", "footer"), ("aside", "aside"), ("article", "article"), ("nav", "nav"), ("div", "div")]), "HTML tag", 'c'),
+    f(
+        "tag",
+        Choice(&[
+            ("section", "section"),
+            ("header", "header"),
+            ("footer", "footer"),
+            ("aside", "aside"),
+            ("article", "article"),
+            ("nav", "nav"),
+            ("div", "div"),
+        ]),
+        "HTML tag",
+        'c',
+    ),
     f("overflow", Bool, "Clip overflowing content", 'c'),
     head("Background", 's'),
-    f("bg", Choice(&[("none", "None"), ("colour", "Colour"), ("gradient", "Gradient"), ("image", "Image"), ("video", "Video"), ("slideshow", "Slideshow")]), "Background", 's'),
+    f(
+        "bg",
+        Choice(&[
+            ("none", "None"),
+            ("colour", "Colour"),
+            ("gradient", "Gradient"),
+            ("image", "Image"),
+            ("video", "Video"),
+            ("slideshow", "Slideshow"),
+        ]),
+        "Background",
+        's',
+    ),
     f("bg_colour", Colour, "Colour", 's').w("bg", &["colour", "gradient", "image", "video", "slideshow"]),
     f("bg_colour2", Colour, "Second colour", 's').w("bg", &["gradient"]),
     f("bg_angle", Num(0, 360, "°"), "Angle", 's').w("bg", &["gradient"]),
     f("bg_gtype", Choice(&[("linear", "Linear"), ("radial", "Radial")]), "Gradient type", 's').w("bg", &["gradient"]),
     f("bg_image", Image, "Image", 's').w("bg", &["image"]).r(),
-    f("bg_pos", Choice(&[("center", "Center"), ("top", "Top"), ("bottom", "Bottom"), ("left", "Left"), ("right", "Right")]), "Position", 's').w("bg", &["image", "slideshow"]),
-    f("bg_size", Choice(&[("cover", "Cover"), ("contain", "Contain"), ("auto", "Original")]), "Size", 's').w("bg", &["image"]),
+    f(
+        "bg_pos",
+        Choice(&[("center", "Center"), ("top", "Top"), ("bottom", "Bottom"), ("left", "Left"), ("right", "Right")]),
+        "Position",
+        's',
+    )
+    .w("bg", &["image", "slideshow"]),
+    f("bg_size", Choice(&[("cover", "Cover"), ("contain", "Contain"), ("auto", "Original")]), "Size", 's')
+        .w("bg", &["image"]),
     f("bg_fixed", Bool, "Fixed while scrolling (parallax)", 's').w("bg", &["image"]),
     f("bg_video", Url, "Video", 's').w("bg", &["video"]).h("YouTube, Vimeo or an .mp4. Muted and looping."),
     f("bg_slides", Items(&[f("src", Image, "Image", 'c')], 12), "Slides", 's').w("bg", &["slideshow"]),
@@ -267,15 +428,39 @@ pub const SECTION: &[F] = &[
     f("pb", Num(-1, 600, "px"), "Padding bottom", 's').r(),
     head("Shape dividers", 's'),
     f("shape_top", Choice(SHAPES), "Top", 's'),
-    f("shape_top_colour", Colour, "Top colour", 's').w("shape_top", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
-    f("shape_top_h", Num(10, 400, "px"), "Top height", 's').r().w("shape_top", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
-    f("shape_top_flip", Bool, "Flip top", 's').w("shape_top", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
-    f("shape_top_front", Bool, "Top in front of content", 's').w("shape_top", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
+    f("shape_top_colour", Colour, "Top colour", 's').w(
+        "shape_top",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
+    f("shape_top_h", Num(10, 400, "px"), "Top height", 's').r().w(
+        "shape_top",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
+    f("shape_top_flip", Bool, "Flip top", 's').w(
+        "shape_top",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
+    f("shape_top_front", Bool, "Top in front of content", 's').w(
+        "shape_top",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
     f("shape_bottom", Choice(SHAPES), "Bottom", 's'),
-    f("shape_bottom_colour", Colour, "Bottom colour", 's').w("shape_bottom", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
-    f("shape_bottom_h", Num(10, 400, "px"), "Bottom height", 's').r().w("shape_bottom", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
-    f("shape_bottom_flip", Bool, "Flip bottom", 's').w("shape_bottom", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
-    f("shape_bottom_front", Bool, "Bottom in front of content", 's').w("shape_bottom", &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"]),
+    f("shape_bottom_colour", Colour, "Bottom colour", 's').w(
+        "shape_bottom",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
+    f("shape_bottom_h", Num(10, 400, "px"), "Bottom height", 's').r().w(
+        "shape_bottom",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
+    f("shape_bottom_flip", Bool, "Flip bottom", 's').w(
+        "shape_bottom",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
+    f("shape_bottom_front", Bool, "Bottom in front of content", 's').w(
+        "shape_bottom",
+        &["wave", "waves", "curve", "tilt", "triangle", "arrow", "zigzag", "mountains", "clouds", "book"],
+    ),
     head("Border", 's'),
     f("border_style", Choice(BORDERS), "Border", 's'),
     f("border_w", Sides(0, 40), "Border width", 's').w("border_style", &["solid", "dashed", "dotted", "double"]),
@@ -291,10 +476,29 @@ pub fn section_adv() -> impl Iterator<Item = &'static F> {
 }
 
 pub const COLUMN: &[F] = &[
-    f("w", Num(1, 12, ""), "Width share", 'c').r().h("Columns divide the row by these shares: 2 and 1 make two-thirds and one-third."),
+    f("w", Num(1, 12, ""), "Width share", 'c')
+        .r()
+        .h("Columns divide the row by these shares: 2 and 1 make two-thirds and one-third."),
     f("order", Num(-10, 10, ""), "Order", 'c').r().h("Reorder a column on tablet or mobile."),
-    f("align", Choice(&[("", "Default"), ("left", "Left"), ("center", "Center"), ("right", "Right")]), "Text alignment", 'c').r(),
-    f("valign", Choice(&[("", "Auto"), ("top", "Top"), ("center", "Middle"), ("bottom", "Bottom"), ("between", "Space between")]), "Vertical position", 'c'),
+    f(
+        "align",
+        Choice(&[("", "Default"), ("left", "Left"), ("center", "Center"), ("right", "Right")]),
+        "Text alignment",
+        'c',
+    )
+    .r(),
+    f(
+        "valign",
+        Choice(&[
+            ("", "Auto"),
+            ("top", "Top"),
+            ("center", "Middle"),
+            ("bottom", "Bottom"),
+            ("between", "Space between"),
+        ]),
+        "Vertical position",
+        'c',
+    ),
     f("gap", Num(0, 160, "px"), "Space between widgets", 'c').r(),
     f("min_h", Num(0, 2000, "px"), "Minimum height", 'c').r(),
     f("colour", Colour, "Text colour", 's'),
@@ -316,21 +520,55 @@ pub const PAGE: &[F] = &[
 // ---------------------------------------------------------------------------
 
 const LINK_ITEM: &[F] = &[f("text", Text(300), "Text", 'c'), f("icon", Icon, "Icon", 'c'), f("link", Url, "Link", 'c')];
-const ACC_ITEM: &[F] = &[f("q", Text(300), "Title", 'c'), f("a", Long(6000), "Content", 'c'), f("open", Bool, "Starts open", 'c')];
-const TAB_ITEM: &[F] = &[f("title", Text(120), "Title", 'c'), f("icon", Icon, "Icon", 'c'), f("text", Long(8000), "Content", 'c')];
-const IMG_ITEM: &[F] = &[f("src", Image, "Image", 'c'), f("alt", Text(300), "Alt text", 'c'), f("caption", Text(300), "Caption", 'c'), f("link", Url, "Link", 'c')];
+const ACC_ITEM: &[F] =
+    &[f("q", Text(300), "Title", 'c'), f("a", Long(6000), "Content", 'c'), f("open", Bool, "Starts open", 'c')];
+const TAB_ITEM: &[F] =
+    &[f("title", Text(120), "Title", 'c'), f("icon", Icon, "Icon", 'c'), f("text", Long(8000), "Content", 'c')];
+const IMG_ITEM: &[F] = &[
+    f("src", Image, "Image", 'c'),
+    f("alt", Text(300), "Alt text", 'c'),
+    f("caption", Text(300), "Caption", 'c'),
+    f("link", Url, "Link", 'c'),
+];
 const SOCIAL_ITEM: &[F] = &[f("net", Choice(NETS), "Network", 'c'), f("href", Url, "Link", 'c')];
 const SHARE_ITEM: &[F] = &[f("net", Choice(SHARE_NETS), "Network", 'c')];
 const SLIDE_ITEM: &[F] = &[
-    f("image", Image, "Background image", 'c'), f("colour", Colour, "Background colour", 'c'), f("heading", Text(200), "Heading", 'c'),
-    f("text", Long(600), "Text", 'c'), f("button", Text(80), "Button", 'c'), f("href", Url, "Button link", 'c'),
+    f("image", Image, "Background image", 'c'),
+    f("colour", Colour, "Background colour", 'c'),
+    f("heading", Text(200), "Heading", 'c'),
+    f("text", Long(600), "Text", 'c'),
+    f("button", Text(80), "Button", 'c'),
+    f("href", Url, "Button link", 'c'),
     f("align", Choice(ALIGN), "Alignment", 'c'),
 ];
-const QUOTE_ITEM: &[F] = &[f("quote", Long(1200), "Quote", 'c'), f("name", Text(120), "Name", 'c'), f("role", Text(160), "Role", 'c'), f("avatar", Image, "Photo", 'c'), f("stars", Num(0, 5, ""), "Stars", 'c')];
-const BAR_ITEM: &[F] = &[f("label", Text(120), "Label", 'c'), f("value", Num(0, 100, "%"), "Value", 'c'), f("colour", Colour, "Colour", 'c')];
-const PRICE_ITEM: &[F] = &[f("title", Text(120), "Item", 'c'), f("price", Text(40), "Price", 'c'), f("desc", Long(400), "Description", 'c'), f("image", Image, "Image", 'c'), f("link", Url, "Link", 'c')];
-const SPOT_ITEM: &[F] = &[f("x", Num(0, 100, "%"), "Left", 'c'), f("y", Num(0, 100, "%"), "Top", 'c'), f("title", Text(120), "Title", 'c'), f("text", Long(600), "Text", 'c'), f("link", Url, "Link", 'c')];
-const PLAY_ITEM: &[F] = &[f("title", Text(160), "Title", 'c'), f("url", Url, "Video", 'c'), f("duration", Text(12), "Duration", 'c')];
+const QUOTE_ITEM: &[F] = &[
+    f("quote", Long(1200), "Quote", 'c'),
+    f("name", Text(120), "Name", 'c'),
+    f("role", Text(160), "Role", 'c'),
+    f("avatar", Image, "Photo", 'c'),
+    f("stars", Num(0, 5, ""), "Stars", 'c'),
+];
+const BAR_ITEM: &[F] = &[
+    f("label", Text(120), "Label", 'c'),
+    f("value", Num(0, 100, "%"), "Value", 'c'),
+    f("colour", Colour, "Colour", 'c'),
+];
+const PRICE_ITEM: &[F] = &[
+    f("title", Text(120), "Item", 'c'),
+    f("price", Text(40), "Price", 'c'),
+    f("desc", Long(400), "Description", 'c'),
+    f("image", Image, "Image", 'c'),
+    f("link", Url, "Link", 'c'),
+];
+const SPOT_ITEM: &[F] = &[
+    f("x", Num(0, 100, "%"), "Left", 'c'),
+    f("y", Num(0, 100, "%"), "Top", 'c'),
+    f("title", Text(120), "Title", 'c'),
+    f("text", Long(600), "Text", 'c'),
+    f("link", Url, "Link", 'c'),
+];
+const PLAY_ITEM: &[F] =
+    &[f("title", Text(160), "Title", 'c'), f("url", Url, "Video", 'c'), f("duration", Text(12), "Duration", 'c')];
 const TEXT_ITEM: &[F] = &[f("text", Text(500), "Text", 'c')];
 
 pub const WIDGETS: &[W] = &[
@@ -949,7 +1187,9 @@ pub fn section_fields() -> impl Iterator<Item = &'static F> {
 }
 
 pub fn column_fields() -> impl Iterator<Item = &'static F> {
-    COLUMN.iter().chain(BOX.iter()).chain(ADV.iter().filter(|f| !matches!(f.key, "width_mode" | "width_px" | "self_align" | "position" | "pos_h" | "pos_x" | "pos_v" | "pos_y")))
+    COLUMN.iter().chain(BOX.iter()).chain(ADV.iter().filter(|f| {
+        !matches!(f.key, "width_mode" | "width_px" | "self_align" | "position" | "pos_h" | "pos_x" | "pos_v" | "pos_y")
+    }))
 }
 
 // ---------------------------------------------------------------------------
@@ -1001,13 +1241,18 @@ pub fn attr_allowed(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
     (n.starts_with("data-") && n.len() > 5 && !n.starts_with("data-vb"))
         || n.starts_with("aria-")
-        || matches!(n.as_str(), "title" | "rel" | "role" | "tabindex" | "lang" | "dir" | "itemprop" | "itemscope" | "itemtype")
+        || matches!(
+            n.as_str(),
+            "title" | "rel" | "role" | "tabindex" | "lang" | "dir" | "itemprop" | "itemscope" | "itemtype"
+        )
 }
 
 fn clean_field(v: &Value, f: &F) -> Option<Value> {
     match f.field {
         Heading => None,
-        Text(max) | Long(max) | Rich(max) | Code(max) => v.as_str().map(|s| json!(clip(s, max))).or_else(|| v.as_f64().map(|n| json!(clip(&n.to_string(), max)))),
+        Text(max) | Long(max) | Rich(max) | Code(max) => {
+            v.as_str().map(|s| json!(clip(s, max))).or_else(|| v.as_f64().map(|n| json!(clip(&n.to_string(), max))))
+        }
         Url | Image => v.as_str().and_then(safe_url).map(Value::String),
         Colour => v.as_str().and_then(colour).map(Value::String),
         Num(lo, hi, _) => {
@@ -1017,7 +1262,8 @@ fn clean_field(v: &Value, f: &F) -> Option<Value> {
         Choice(opts) => v.as_str().filter(|s| opts.iter().any(|(k, _)| k == s)).map(|s| json!(s)),
         Bool => v.as_bool().or_else(|| v.as_str().map(|s| s == "1" || s == "true")).map(Value::Bool),
         Ident(max) => v.as_str().map(|s| {
-            let s: String = s.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ' ')).take(max).collect();
+            let s: String =
+                s.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ' ')).take(max).collect();
             json!(s.split_whitespace().collect::<Vec<_>>().join(" "))
         }),
         Items(fields, max) => {
@@ -1041,7 +1287,12 @@ fn clean_field(v: &Value, f: &F) -> Option<Value> {
         }
         Sides(lo, hi) => {
             let s = v.as_str()?;
-            let parts: Vec<i64> = s.split_whitespace().take(4).filter_map(|p| p.trim_end_matches("px").parse::<f64>().ok()).map(|n| (n.round() as i64).clamp(lo, hi)).collect();
+            let parts: Vec<i64> = s
+                .split_whitespace()
+                .take(4)
+                .filter_map(|p| p.trim_end_matches("px").parse::<f64>().ok())
+                .map(|n| (n.round() as i64).clamp(lo, hi))
+                .collect();
             let full = match parts.len() {
                 1 => vec![parts[0]; 4],
                 2 => vec![parts[0], parts[1], parts[0], parts[1]],
@@ -1053,19 +1304,28 @@ fn clean_field(v: &Value, f: &F) -> Option<Value> {
         }
         Date => {
             let s = v.as_str()?.trim();
-            let ok = s.len() >= 10 && s.len() <= 16 && s.chars().all(|c| c.is_ascii_digit() || matches!(c, '-' | 'T' | ':'));
+            let ok =
+                s.len() >= 10 && s.len() <= 16 && s.chars().all(|c| c.is_ascii_digit() || matches!(c, '-' | 'T' | ':'));
             ok.then(|| json!(s))
         }
         Icon => v.as_str().map(|s| json!(clip(s.trim(), 16))),
         Font => v.as_str().filter(|s| super::FONTS.iter().any(|f| f.0 == *s)).map(|s| json!(s)),
         Catalogue(_) => {
             let mut seen = std::collections::HashSet::new();
-            let ids: Vec<_> = v.as_array()?.iter().filter_map(Value::as_str)
+            let ids: Vec<_> = v
+                .as_array()?
+                .iter()
+                .filter_map(Value::as_str)
                 .filter(|id| !id.is_empty() && id.len() <= 40 && id.chars().all(|c| c.is_ascii_alphanumeric()))
-                .filter(|id| seen.insert(*id)).take(MAX_CATALOGUE_ITEMS).collect();
+                .filter(|id| seen.insert(*id))
+                .take(MAX_CATALOGUE_ITEMS)
+                .collect();
             Some(json!(ids))
         }
-        Template(_) | FormRef | SliderRef | TableRef | PollRef | CalendarRef | MapRef => v.as_str().filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(|s| json!(s)),
+        Template(_) | FormRef | SliderRef | TableRef | PollRef | CalendarRef | MapRef => v
+            .as_str()
+            .filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric()))
+            .map(|s| json!(s)),
     }
 }
 
@@ -1117,25 +1377,36 @@ fn clean_columns(cols: &[Value], n: &mut u32, depth: u8) -> Result<Vec<Value>, S
         for w in items {
             let Some(w) = w.as_object() else { continue };
             let Some(kind) = w.get("t").and_then(Value::as_str) else { continue };
-            let upgraded = if kind == "vbuilder-widget" { super::vbuilder::upgrade_widget(w.get("vbuilder")) } else { None };
+            let upgraded =
+                if kind == "vbuilder-widget" { super::vbuilder::upgrade_widget(w.get("vbuilder")) } else { None };
             let kind = upgraded.as_ref().map(|(kind, _)| *kind).unwrap_or(kind);
             let Some(spec) = widget(kind) else { continue };
             // Native inner sections are one level deep. Imported containers
             // can contain further containers up to the conversion limit.
-            if kind == "inner" && (depth >= super::vbuilder::MAX_CONTAINER_DEPTH
-                || (depth > 0 && w.get("vbuilder").and_then(|m| m["source"]["elType"].as_str()) != Some("container"))) {
+            if kind == "inner"
+                && (depth >= super::vbuilder::MAX_CONTAINER_DEPTH
+                    || (depth > 0
+                        && w.get("vbuilder").and_then(|m| m["source"]["elType"].as_str()) != Some("container")))
+            {
                 continue;
             }
-            let raw = upgraded.as_ref().map(|(_, settings)| settings)
-                .or_else(|| w.get("s").and_then(Value::as_object)).unwrap_or(&empty);
+            let raw = upgraded
+                .as_ref()
+                .map(|(_, settings)| settings)
+                .or_else(|| w.get("s").and_then(Value::as_object))
+                .unwrap_or(&empty);
             let ws = clean_map(raw, widget_fields(spec));
             let mut obj = json!({"id": clean_id(w.get("id"), n), "t": kind, "s": ws});
-            let nested = super::vbuilder::nested_kind(&w.get("vbuilder").unwrap_or(&Value::Null)["source"]) == Some(kind);
+            let nested =
+                super::vbuilder::nested_kind(&w.get("vbuilder").unwrap_or(&Value::Null)["source"]) == Some(kind);
             if kind == "inner" || nested && depth < super::vbuilder::MAX_CONTAINER_DEPTH {
                 let inner = w.get("cols").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
                 let mut cols = clean_columns(inner, n, depth + 1)?;
                 if cols.is_empty() && kind == "inner" {
-                    cols = vec![json!({"id": clean_id(None, n), "s": {}, "items": []}), json!({"id": clean_id(None, n), "s": {}, "items": []})];
+                    cols = vec![
+                        json!({"id": clean_id(None, n), "s": {}, "items": []}),
+                        json!({"id": clean_id(None, n), "s": {}, "items": []}),
+                    ];
                 }
                 if !cols.is_empty() {
                     obj["cols"] = Value::Array(cols);
@@ -1206,7 +1477,9 @@ fn field_json(f: &F) -> Value {
         Num(lo, hi, unit) => ("num", json!({"min": lo, "max": hi, "unit": unit})),
         Choice(opts) => ("choice", json!({"options": opts.iter().map(|(k, l)| json!([k, l])).collect::<Vec<_>>()})),
         Bool => ("bool", json!({})),
-        Items(fields, max) => ("items", json!({"fields": fields.iter().map(field_json).collect::<Vec<_>>(), "max": max})),
+        Items(fields, max) => {
+            ("items", json!({"fields": fields.iter().map(field_json).collect::<Vec<_>>(), "max": max}))
+        }
         Ident(_) => ("ident", json!({})),
         Sides(lo, hi) => ("sides", json!({"min": lo, "max": hi})),
         Date => ("date", json!({})),

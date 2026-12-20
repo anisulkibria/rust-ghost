@@ -34,7 +34,6 @@
 //! Writes are same-origin only; checkout has a per-address budget.
 
 use crate::routes::render_virtual_page_as;
-use serde_json::{json, Value};
 use axum::{
     extract::{Path, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
@@ -42,10 +41,11 @@ use axum::{
     routing::{get, post},
     Form, Router,
 };
+use serde_json::{json, Value};
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::ecom::{self as rules, Address, CartLine, PaymentMethod, Settings};
 use vuuut_db::repos::ecom as repo;
-use std::collections::HashMap;
 
 mod cart;
 mod catalogue;
@@ -78,9 +78,20 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/shop/", get(index))
         .route("/shop", get(|| async { Redirect::permanent("/shop/") }))
-        .route("/shop/assets/{v}/shop.css", get(|| async { asset("text/css; charset=utf-8", vuuut_core::dev_asset!(CSS, "../assets/shop.css")) }))
-        .route("/shop/assets/{v}/shop.js", get(|| async { asset("text/javascript; charset=utf-8", vuuut_core::dev_asset!(JS, "../assets/shop.js")) }))
-        .route("/shop/assets/{v}/cart-count.js", get(|| async { asset("text/javascript; charset=utf-8", vuuut_core::dev_asset!(COUNT_JS, "../assets/cart-count.js")) }))
+        .route(
+            "/shop/assets/{v}/shop.css",
+            get(|| async { asset("text/css; charset=utf-8", vuuut_core::dev_asset!(CSS, "../assets/shop.css")) }),
+        )
+        .route(
+            "/shop/assets/{v}/shop.js",
+            get(|| async { asset("text/javascript; charset=utf-8", vuuut_core::dev_asset!(JS, "../assets/shop.js")) }),
+        )
+        .route(
+            "/shop/assets/{v}/cart-count.js",
+            get(|| async {
+                asset("text/javascript; charset=utf-8", vuuut_core::dev_asset!(COUNT_JS, "../assets/cart-count.js"))
+            }),
+        )
         .route("/shop/collections/", get(collections_index))
         .route("/shop/collections/{handle}/", get(collection))
         .route("/shop/products/{handle}/", get(product))
@@ -103,7 +114,8 @@ pub fn router() -> Router<AppState> {
 }
 
 fn asset(ct: &'static str, body: std::borrow::Cow<'static, str>) -> Response {
-    ([(header::CONTENT_TYPE, ct), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], body).into_response()
+    ([(header::CONTENT_TYPE, ct), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], body)
+        .into_response()
 }
 
 fn settings(state: &AppState) -> Settings {
@@ -166,8 +178,19 @@ async fn current_cart(state: &AppState, headers: &HeaderMap) -> Option<repo::Car
 
 fn cart_cookie(state: &AppState, token: &str) -> HeaderValue {
     let secure = if state.site_url().starts_with("https://") { "; Secure" } else { "" };
-    let path = { let p = vuuut_core::url::subdir(); if p.is_empty() { "/".to_string() } else { format!("{p}/") } };
-    HeaderValue::from_str(&format!("{}={token}; Path={path}; Max-Age=5184000; HttpOnly; SameSite=Lax{secure}", rules::CART_COOKIE)).unwrap_or(HeaderValue::from_static(""))
+    let path = {
+        let p = vuuut_core::url::subdir();
+        if p.is_empty() {
+            "/".to_string()
+        } else {
+            format!("{p}/")
+        }
+    };
+    HeaderValue::from_str(&format!(
+        "{}={token}; Path={path}; Max-Age=5184000; HttpOnly; SameSite=Lax{secure}",
+        rules::CART_COOKIE
+    ))
+    .unwrap_or(HeaderValue::from_static(""))
 }
 
 fn same_origin(state: &AppState, headers: &HeaderMap) -> bool {
@@ -177,7 +200,15 @@ fn same_origin(state: &AppState, headers: &HeaderMap) -> bool {
 /// A page of the store inside the theme. The store draws its own heading,
 /// so the theme's title and feature image are off; `image` still becomes
 /// the page's social image.
-async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, body: String, image: Option<String>) -> Response {
+async fn page(
+    state: &AppState,
+    headers: &HeaderMap,
+    path: &str,
+    title: &str,
+    excerpt: &str,
+    body: String,
+    image: Option<String>,
+) -> Response {
     let s = settings(state);
     let count: i64 = current_cart(state, headers).await.map(|c| c.lines().iter().map(|l| l.qty).sum()).unwrap_or(0);
     let site_title = state.settings.get_str("title").unwrap_or_default();
@@ -207,13 +238,21 @@ async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, ex
     // in the page itself (these pages are private, never shared from cache)
     let mut data = serde_json::Map::new();
     data.insert("shop".into(), shop_json(state, &s, count));
-    let res = render_virtual_page_as(state, headers, &public_url, title, excerpt, html, image, false, &[], data, &[]).await;
+    let res =
+        render_virtual_page_as(state, headers, &public_url, title, excerpt, html, image, false, &[], data, &[]).await;
     keep_private(res, count, path)
 }
 
 /// A page that shows a cart is somebody's; it must not be shared.
 fn keep_private(mut res: Response, count: i64, path: &str) -> Response {
-    if count > 0 || path.starts_with("/shop/cart") || path.starts_with("/shop/checkout") || path.starts_with("/shop/orders") || path.starts_with("/shop/account") || path.starts_with("/shop/downloads") || path.starts_with("/shop/dashboard") {
+    if count > 0
+        || path.starts_with("/shop/cart")
+        || path.starts_with("/shop/checkout")
+        || path.starts_with("/shop/orders")
+        || path.starts_with("/shop/account")
+        || path.starts_with("/shop/downloads")
+        || path.starts_with("/shop/dashboard")
+    {
         res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     }
     res
@@ -244,7 +283,11 @@ async fn cart_count(State(state): State<AppState>, headers: HeaderMap) -> Respon
 /// addresses to its internal `/shop/…` routes before anything routes, and
 /// send old `/shop/…` addresses to the new ones with a 301, so links that
 /// were shared before a change keep working. A no-op with the defaults.
-pub(crate) async fn addresses(State(state): State<AppState>, req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let s = settings(&state);
     let paths = rules::Paths::from_settings(&s);
     PATHS.scope(paths.clone(), route(paths, req, next)).await
@@ -262,7 +305,8 @@ async fn route(paths: rules::Paths, mut req: axum::extract::Request, next: axum:
         // internal address.
         let last = path.rsplit('/').next().unwrap_or("");
         if read_only && !path.ends_with('/') && !last.contains('.') {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&format!("{path}/")))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&format!("{path}/"))))
+                .into_response();
         }
         if internal != path {
             if let Ok(uri) = format!("{internal}{query}").parse::<axum::http::Uri>() {

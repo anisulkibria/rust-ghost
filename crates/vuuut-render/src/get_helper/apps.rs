@@ -37,7 +37,8 @@ pub(crate) async fn browse_directory(
     let cats = repo::categories(&deps.pool).await?;
     let mut items: Vec<Value> = match resource {
         "listing_categories" => {
-            let counts: std::collections::HashMap<String, i64> = repo::category_counts(&deps.pool, &now).await.into_iter().collect();
+            let counts: std::collections::HashMap<String, i64> =
+                repo::category_counts(&deps.pool, &now).await.into_iter().collect();
             cats.iter().map(|c| repo::category_json(&settings, c, counts.get(&c.id).copied().unwrap_or(0))).collect()
         }
         "listing_places" => repo::places(&deps.pool, &now)
@@ -46,7 +47,9 @@ pub(crate) async fn browse_directory(
             .map(|(name, n, img)| repo::place_json(&settings, name, *n, Some(img)))
             .collect(),
         _ => {
-            let (rows, _) = repo::browse(&deps.pool, &repo::Browse { visible_at: Some(&now), limit: 500, ..Default::default() }).await?;
+            let (rows, _) =
+                repo::browse(&deps.pool, &repo::Browse { visible_at: Some(&now), limit: 500, ..Default::default() })
+                    .await?;
             let mut rows = rows;
             match order.unwrap_or("").trim().to_ascii_lowercase().as_str() {
                 "newest" | "published_at desc" => rows.sort_by(|a, b| b.published_at.cmp(&a.published_at)),
@@ -77,7 +80,13 @@ pub(crate) async fn browse_directory(
 /// * `service_categories` — categories with `count` and their `services`.
 /// * `booking_staff` — the team: `name`, `title`, `photo`, `bio`, `url`,
 ///   `services`, `hours`.
-pub(crate) async fn browse_booking(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_booking(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::booking as repo;
     let per_page = if limit > 0 { limit } else { 15 };
     let stored: std::collections::HashMap<String, String> =
@@ -95,23 +104,38 @@ pub(crate) async fn browse_booking(deps: &HelperDeps, resource: &str, filter: Op
         staff.iter().filter(|p| l.is_empty() || l.contains(&&p.id)).collect()
     };
     let mut items: Vec<Value> = match resource {
-        "booking_staff" => staff.iter().map(|p| {
-            let offered: Vec<&repo::Service> = services.iter().filter(|v| people_for(&v.id).iter().any(|x| x.id == p.id)).collect();
-            repo::staff_json(&s, p, &offered)
-        }).collect(),
-        "service_categories" => cats.iter().map(|c| {
-            let list: Vec<Value> = services.iter().filter(|v| v.category_id.as_deref() == Some(c.id.as_str())).map(|v| repo::service_json(&s, v, &cats, &people_for(&v.id))).collect();
-            let mut j = repo::category_json(&s, c, list.len());
-            j["services"] = Value::Array(list);
-            j
-        }).collect(),
+        "booking_staff" => staff
+            .iter()
+            .map(|p| {
+                let offered: Vec<&repo::Service> =
+                    services.iter().filter(|v| people_for(&v.id).iter().any(|x| x.id == p.id)).collect();
+                repo::staff_json(&s, p, &offered)
+            })
+            .collect(),
+        "service_categories" => cats
+            .iter()
+            .map(|c| {
+                let list: Vec<Value> = services
+                    .iter()
+                    .filter(|v| v.category_id.as_deref() == Some(c.id.as_str()))
+                    .map(|v| repo::service_json(&s, v, &cats, &people_for(&v.id)))
+                    .collect();
+                let mut j = repo::category_json(&s, c, list.len());
+                j["services"] = Value::Array(list);
+                j
+            })
+            .collect(),
         _ => services.iter().map(|v| repo::service_json(&s, v, &cats, &people_for(&v.id))).collect(),
     };
     if let Some(f) = filter {
         items.retain(|i| vuuut_nql::evaluate(f, i));
     }
     let total = items.len() as i64;
-    let items: Vec<Value> = if limit < 0 { items } else { items.into_iter().skip(((page.max(1) - 1) * per_page) as usize).take(per_page as usize).collect() };
+    let items: Vec<Value> = if limit < 0 {
+        items
+    } else {
+        items.into_iter().skip(((page.max(1) - 1) * per_page) as usize).take(per_page as usize).collect()
+    };
     Ok((Value::Array(items), vuuut_core::models::pagination_json(page, per_page, total)))
 }
 
@@ -121,7 +145,12 @@ pub(crate) async fn browse_booking(deps: &HelperDeps, resource: &str, filter: Op
 /// which the renderer swaps for the live form with a fresh token exactly as
 /// it does in a post. Use it unescaped: `{{{embed}}}`. Closed forms are left
 /// out. Filter by name, e.g. `filter="name:'Free estimate'"`.
-pub(crate) async fn browse_forms(deps: &HelperDeps, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_forms(
+    deps: &HelperDeps,
+    filter: Option<&vuuut_nql::Expr>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     let items: Vec<Value> = vuuut_db::repos::forms::list(&deps.pool)
         .await
         .unwrap_or_default()
@@ -160,10 +189,18 @@ pub(crate) async fn browse_forms(deps: &HelperDeps, filter: Option<&vuuut_nql::E
 ///   `url`, `avatar`/`initials`/`tint`, `title`, `moderator`, `posts`,
 ///   `topics`, `likes`, `solutions`, `joined_ago`, `online`.
 /// * `forum_tags` — popular tags: `tag`, `count`, `url`.
-pub(crate) async fn browse_forums(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64, member_status: Option<&str>) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_forums(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    order: Option<&str>,
+    limit: i64,
+    page: i64,
+    member_status: Option<&str>,
+) -> vuuut_core::Result<(Value, Value)> {
+    use std::collections::HashMap;
     use vuuut_core::forums as rules;
     use vuuut_db::repos::forums as repo;
-    use std::collections::HashMap;
     let per_page = if limit > 0 { limit } else { 15 };
     let empty = || Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
     let stored: HashMap<String, String> =
@@ -264,7 +301,11 @@ pub(crate) async fn browse_forums(deps: &HelperDeps, resource: &str, filter: Opt
                 Some("posts") => "posts",
                 _ => "likes",
             };
-            let (mut list, _) = repo::profiles(&deps.pool, &repo::Browse { order: o, status: Some("active"), limit: 200, ..Default::default() }).await;
+            let (mut list, _) = repo::profiles(
+                &deps.pool,
+                &repo::Browse { order: o, status: Some("active"), limit: 200, ..Default::default() },
+            )
+            .await;
             match o {
                 "likes" => list.sort_by(|a, b| (b.likes_received, b.post_count).cmp(&(a.likes_received, a.post_count))),
                 "posts" => list.sort_by(|a, b| b.post_count.cmp(&a.post_count)),
@@ -277,14 +318,18 @@ pub(crate) async fn browse_forums(deps: &HelperDeps, resource: &str, filter: Opt
             let topics = repo::topics_by_ids(&deps.pool, &ids).await;
             let pids: Vec<String> = tree.iter().filter_map(|f| f.last_member_id.clone()).collect();
             let people = repo::profiles_by_ids(&deps.pool, &pids).await;
-            let forums: Vec<&repo::Forum> = tree.iter().filter(|f| !f.is_category() && readable.contains(&f.id)).collect();
+            let forums: Vec<&repo::Forum> =
+                tree.iter().filter(|f| !f.is_category() && readable.contains(&f.id)).collect();
             if resource == "forum_boards" {
                 forums.iter().map(|f| board(f, &topics, &people)).collect()
             } else {
                 tree.iter()
                     .filter(|c| c.is_category() && c.parent_id.is_none() && can_read(c))
                     .filter_map(|c| {
-                        let inside: Vec<&&repo::Forum> = forums.iter().filter(|f| category_of(f).map(|x| x.id.as_str()) == Some(c.id.as_str())).collect();
+                        let inside: Vec<&&repo::Forum> = forums
+                            .iter()
+                            .filter(|f| category_of(f).map(|x| x.id.as_str()) == Some(c.id.as_str()))
+                            .collect();
                         if inside.is_empty() {
                             return None;
                         }
@@ -313,10 +358,15 @@ pub(crate) async fn browse_forums(deps: &HelperDeps, resource: &str, filter: Opt
             // Enough rows for the page asked for, and for a filter to
             // narrow, without reading the whole board.
             let want = (per_page * page.max(1)).clamp(1, 60) + if filter.is_some() { 120 } else { 0 };
-            let (topics, _) = repo::topics(&deps.pool, &repo::TopicQuery { forum_ids: Some(&readable), order: o, limit: want, ..Default::default() }).await;
+            let (topics, _) = repo::topics(
+                &deps.pool,
+                &repo::TopicQuery { forum_ids: Some(&readable), order: o, limit: want, ..Default::default() },
+            )
+            .await;
             let first: Vec<String> = topics.iter().filter_map(|t| t.first_post_id.clone()).collect();
             let posts = repo::posts_by_ids(&deps.pool, &first).await;
-            let mut who: Vec<String> = topics.iter().flat_map(|t| [Some(t.member_id.clone()), t.last_member_id.clone()]).flatten().collect();
+            let mut who: Vec<String> =
+                topics.iter().flat_map(|t| [Some(t.member_id.clone()), t.last_member_id.clone()]).flatten().collect();
             let mut parts: HashMap<String, Vec<String>> = HashMap::new();
             for t in topics.iter().take(24) {
                 let ids = repo::participant_ids(&deps.pool, &t.id).await;
@@ -395,7 +445,14 @@ pub(crate) async fn browse_forums(deps: &HelperDeps, resource: &str, filter: Opt
 ///   first: `name`, `description`, `cover`, `private`, `members`, `url`.
 /// * `community_tags` — trending #tags of the last two weeks: `tag`,
 ///   `count`, `url`.
-pub(crate) async fn browse_community(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_community(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    order: Option<&str>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::community as repo;
     let per_page = if limit > 0 { limit } else { 15 };
     let stored: std::collections::HashMap<String, String> =
@@ -407,24 +464,36 @@ pub(crate) async fn browse_community(deps: &HelperDeps, resource: &str, filter: 
     let items: Vec<Value> = match resource {
         "community_members" => {
             let o = if order == Some("new") { "new" } else { "popular" };
-            let (list, _) = repo::profiles(&deps.pool, &repo::Browse { order: o, status: Some("active"), limit: 200, ..Default::default() }).await;
+            let (list, _) = repo::profiles(
+                &deps.pool,
+                &repo::Browse { order: o, status: Some("active"), limit: 200, ..Default::default() },
+            )
+            .await;
             list.iter().map(|p| repo::profile_json(&s, p)).collect()
         }
-        "community_groups" => repo::groups(&deps.pool, None, true, None).await.iter().filter(|g| g.privacy != "hidden").map(|g| repo::group_json(&s, g)).collect(),
+        "community_groups" => repo::groups(&deps.pool, None, true, None)
+            .await
+            .iter()
+            .filter(|g| g.privacy != "hidden")
+            .map(|g| repo::group_json(&s, g))
+            .collect(),
         "community_tags" => {
             let base = vuuut_core::url::base(&s.paths.public_path("/community/"));
             repo::trending_tags(&deps.pool, 14, 20).await.into_iter().map(|(t, n)| serde_json::json!({ "tag": t, "count": n, "url": format!("{base}?tag={}", vuuut_core::social_media::encode(&t)) })).collect()
         }
         _ => {
             let public = repo::public_group_ids(&deps.pool).await;
-            let mut posts = repo::feed(&deps.pool, &repo::Feed { visible_groups: Some(&public), limit: 200, ..Default::default() }).await;
+            let mut posts =
+                repo::feed(&deps.pool, &repo::Feed { visible_groups: Some(&public), limit: 200, ..Default::default() })
+                    .await;
             if order == Some("popular") {
                 posts.sort_by(|a, b| (b.like_count + b.comment_count).cmp(&(a.like_count + a.comment_count)));
             }
             let ids: Vec<String> = posts.iter().map(|p| p.member_id.clone()).collect();
             let authors = repo::profiles_by_ids(&deps.pool, &ids).await;
             let groups = repo::groups(&deps.pool, None, false, None).await;
-            posts.iter()
+            posts
+                .iter()
                 .filter_map(|p| {
                     let a = authors.get(&p.member_id).filter(|a| a.active())?;
                     let g = p.group_id.as_deref().and_then(|id| groups.iter().find(|g| g.id == id));
@@ -451,7 +520,14 @@ pub(crate) async fn browse_community(deps: &HelperDeps, resource: &str, filter: 
 /// * `agents` — active agents with `count` (their listings), `photo` or
 ///   `initials`, `url`; contact details only when the site shows them.
 /// * `property_cities` — places with listings: `name`, `count`, `url`.
-pub(crate) async fn browse_properties(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_properties(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    order: Option<&str>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::properties as repo;
     let per_page = if limit > 0 { limit } else { 15 };
     let stored: std::collections::HashMap<String, String> =
@@ -468,7 +544,12 @@ pub(crate) async fn browse_properties(deps: &HelperDeps, resource: &str, filter:
         }
         "agents" => {
             let counts = repo::agent_counts(&deps.pool).await;
-            repo::agents(&deps.pool, true).await.iter().filter(|a| a.is_active()).map(|a| repo::agent_json(&s, a, counts.get(&a.id).copied().unwrap_or(0))).collect()
+            repo::agents(&deps.pool, true)
+                .await
+                .iter()
+                .filter(|a| a.is_active())
+                .map(|a| repo::agent_json(&s, a, counts.get(&a.id).copied().unwrap_or(0)))
+                .collect()
         }
         "property_cities" => {
             let base = vuuut_core::url::base(&s.paths.public_path("/properties/"));
@@ -477,8 +558,17 @@ pub(crate) async fn browse_properties(deps: &HelperDeps, resource: &str, filter:
         _ => {
             let agents = repo::agents(&deps.pool, true).await;
             // The catalogue's own sorts: "" is featured first.
-            let sort = match order { Some("featured") => "", Some("price") => "price_asc", Some("-price") => "price_desc", _ => "newest" };
-            let (list, _) = repo::browse(&deps.pool, &repo::Browse { public: true, show_sold: s.show_sold, sort, limit: 500, ..Default::default() }).await?;
+            let sort = match order {
+                Some("featured") => "",
+                Some("price") => "price_asc",
+                Some("-price") => "price_desc",
+                _ => "newest",
+            };
+            let (list, _) = repo::browse(
+                &deps.pool,
+                &repo::Browse { public: true, show_sold: s.show_sold, sort, limit: 500, ..Default::default() },
+            )
+            .await?;
             list.iter().map(|p| repo::property_json(&s, p, &types, &agents)).collect()
         }
     };
@@ -500,7 +590,14 @@ pub(crate) async fn browse_properties(deps: &HelperDeps, resource: &str, filter:
 /// * `companies` — active companies with `open_jobs`, `logo` or `initials` and
 ///   `hue`, `url`. `order="open"` puts the ones hiring most first; featured
 ///   companies come first otherwise.
-pub(crate) async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_jobs(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    order: Option<&str>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::jobs as repo;
     let per_page = if limit > 0 { limit } else { 15 };
     let stored: std::collections::HashMap<String, String> =
@@ -514,7 +611,8 @@ pub(crate) async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Optio
     let items: Vec<Value> = match resource {
         "job_categories" => {
             let counts = repo::category_counts(&deps.pool, true).await;
-            let mut cats: Vec<(&repo::Category, i64)> = categories.iter().map(|c| (c, counts.get(&c.id).copied().unwrap_or(0))).collect();
+            let mut cats: Vec<(&repo::Category, i64)> =
+                categories.iter().map(|c| (c, counts.get(&c.id).copied().unwrap_or(0))).collect();
             if order == Some("count") {
                 cats.sort_by(|a, b| b.1.cmp(&a.1));
             }
@@ -522,7 +620,15 @@ pub(crate) async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Optio
         }
         "companies" => {
             let counts = repo::company_counts(&deps.pool, true).await;
-            let mut cos: Vec<(repo::Company, i64)> = repo::companies(&deps.pool, true).await.into_iter().filter(|c| c.is_active()).map(|c| { let n = counts.get(&c.id).copied().unwrap_or(0); (c, n) }).collect();
+            let mut cos: Vec<(repo::Company, i64)> = repo::companies(&deps.pool, true)
+                .await
+                .into_iter()
+                .filter(|c| c.is_active())
+                .map(|c| {
+                    let n = counts.get(&c.id).copied().unwrap_or(0);
+                    (c, n)
+                })
+                .collect();
             if order == Some("open") {
                 cos.sort_by(|a, b| b.1.cmp(&a.1));
             } else {
@@ -532,7 +638,11 @@ pub(crate) async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Optio
         }
         _ => {
             let companies = repo::companies(&deps.pool, false).await;
-            let (mut jobs, _) = repo::browse(&deps.pool, &repo::Browse { public: true, hide_filled: s.hide_filled, limit: 500, ..Default::default() }).await?;
+            let (mut jobs, _) = repo::browse(
+                &deps.pool,
+                &repo::Browse { public: true, hide_filled: s.hide_filled, limit: 500, ..Default::default() },
+            )
+            .await?;
             if order == Some("featured") {
                 jobs.sort_by_key(|j| !j.is_featured());
             }
@@ -563,7 +673,13 @@ pub(crate) async fn browse_jobs(deps: &HelperDeps, resource: &str, filter: Optio
 ///   (`vuuut_db::repos::ims::institute_json`: `name`, `tagline`, `head`,
 ///   `established`, the `*_url`s…) plus headline `counts`, so a homepage can
 ///   show the head's message and the figures.
-pub(crate) async fn browse_institute(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_institute(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::ims as repo;
     let per_page = if limit > 0 { limit } else { 15 };
     let stored: std::collections::HashMap<String, String> =
@@ -581,21 +697,37 @@ pub(crate) async fn browse_institute(deps: &HelperDeps, resource: &str, filter: 
             departments
                 .iter()
                 .map(|d| {
-                    let p = programs.iter().filter(|x| x.is_public() && x.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
-                    let n = staff.iter().filter(|x| x.listed() && x.department_id.as_deref() == Some(d.id.as_str())).count() as i64;
+                    let p = programs
+                        .iter()
+                        .filter(|x| x.is_public() && x.department_id.as_deref() == Some(d.id.as_str()))
+                        .count() as i64;
+                    let n = staff
+                        .iter()
+                        .filter(|x| x.listed() && x.department_id.as_deref() == Some(d.id.as_str()))
+                        .count() as i64;
                     let head = d.head_id.as_deref().and_then(|h| staff.iter().find(|x| x.id == h));
                     repo::department_json(&s, d, head, p, n)
                 })
                 .collect()
         }
-        "ims_staff" if s.show_staff => repo::staff(&deps.pool).await.iter().filter(|p| p.listed()).map(|p| repo::staff_json(&s, p, dept(p.department_id.as_deref()))).collect(),
+        "ims_staff" if s.show_staff => repo::staff(&deps.pool)
+            .await
+            .iter()
+            .filter(|p| p.listed())
+            .map(|p| repo::staff_json(&s, p, dept(p.department_id.as_deref())))
+            .collect(),
         "ims_staff" => Vec::new(),
         "ims_institute" => {
             let mut inst = repo::institute_json(&s);
             inst["counts"] = serde_json::json!(repo::headline_counts(&deps.pool).await);
             vec![inst]
         }
-        _ => repo::programs(&deps.pool).await.iter().filter(|p| p.is_public()).map(|p| repo::program_json(&s, p, dept(p.department_id.as_deref()), 0)).collect(),
+        _ => repo::programs(&deps.pool)
+            .await
+            .iter()
+            .filter(|p| p.is_public())
+            .map(|p| repo::program_json(&s, p, dept(p.department_id.as_deref()), 0))
+            .collect(),
     };
     Ok(page_of(items, filter, limit, page))
 }
@@ -627,7 +759,13 @@ pub(crate) async fn browse_institute(deps: &HelperDeps, resource: &str, filter: 
 ///   `vuuut_core::people::person_json`: `name`, `title`, `photo`,
 ///   `initials`, `bio_html`, `website`, `links` (`url`, `label`), `apps`.
 ///   Filter with `filter="apps:booking"`.
-pub(crate) async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_tools(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::{calendars as cal_repo, maps as map_repo, reviews as rev_repo};
     let items: Vec<Value> = match resource {
         "reviews" | "testimonials" => {
@@ -708,7 +846,11 @@ pub(crate) async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Opti
             let counts = map_repo::place_counts(&deps.pool).await;
             let mut out = Vec::new();
             for m in map_repo::list(&deps.pool).await?.into_iter().filter(|m| m.is_active()) {
-                let first = if m.source == "places" { map_repo::places(&deps.pool, &m.id).await.into_iter().next() } else { None };
+                let first = if m.source == "places" {
+                    map_repo::places(&deps.pool, &m.id).await.into_iter().next()
+                } else {
+                    None
+                };
                 out.push(serde_json::json!({
                     "id": m.id, "name": m.name, "slug": m.slug, "source": m.source,
                     "places": counts.get(&m.id).copied().unwrap_or(0),
@@ -725,10 +867,21 @@ pub(crate) async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Opti
             for m in map_repo::list(&deps.pool).await?.into_iter().filter(|m| m.is_active() && m.source == "places") {
                 for p in map_repo::places(&deps.pool, &m.id).await {
                     // An app's listing, property or venue reads from the app (0085).
-                    let pin = if p.is_linked() { map_repo::linked_row(&deps.pool, &p.app, &p.item_id).await.and_then(|r| r.pin()) } else { p.pin() };
+                    let pin = if p.is_linked() {
+                        map_repo::linked_row(&deps.pool, &p.app, &p.item_id).await.and_then(|r| r.pin())
+                    } else {
+                        p.pin()
+                    };
                     let Some(pin) = pin else { continue };
                     let p = if p.is_linked() {
-                        map_repo::Place { title: pin.title.clone(), address: pin.address.clone(), phone: pin.phone.clone(), image: pin.image.clone(), category: pin.category.clone(), ..p }
+                        map_repo::Place {
+                            title: pin.title.clone(),
+                            address: pin.address.clone(),
+                            phone: pin.phone.clone(),
+                            image: pin.image.clone(),
+                            category: pin.category.clone(),
+                            ..p
+                        }
                     } else {
                         p
                     };
@@ -742,7 +895,9 @@ pub(crate) async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Opti
             }
             out
         }
-        "people" => vuuut_db::repos::people::views(&deps.pool).await.iter().map(vuuut_core::people::person_json).collect(),
+        "people" => {
+            vuuut_db::repos::people::views(&deps.pool).await.iter().map(vuuut_core::people::person_json).collect()
+        }
         _ => Vec::new(),
     };
     Ok(page_of(items, filter, limit, page))
@@ -762,9 +917,16 @@ pub(crate) async fn browse_tools(deps: &HelperDeps, resource: &str, filter: Opti
 ///   `filter="category.slug:exams"` or `filter="has_files:true"`.
 /// * `notice_categories` — with `count`, `url` and `board` (the board slug).
 /// * `notice_boards` — visible boards with `name`, `slug`, `url`, `count`.
-pub(crate) async fn browse_notices(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_notices(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::notices as repo;
-    let boards: Vec<vuuut_core::notices::Board> = repo::boards(&deps.pool).await.into_iter().filter(|b| b.visible).collect();
+    let boards: Vec<vuuut_core::notices::Board> =
+        repo::boards(&deps.pool).await.into_iter().filter(|b| b.visible).collect();
     let items: Vec<Value> = match resource {
         "notice_boards" => {
             let counts = repo::board_counts(&deps.pool).await;
@@ -797,7 +959,13 @@ pub(crate) async fn browse_notices(deps: &HelperDeps, resource: &str, filter: Op
 ///   `featured`, `recurring`… Filter with NQL, e.g. `filter="featured:true"`
 ///   or `filter="calendar.slug:workshops"`.
 /// * `event_calendars` — public calendars with `count`, `url`, `feed_url`.
-pub(crate) async fn browse_events(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_events(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::events as repo;
     let per_page = if limit > 0 { limit } else { 15 };
     let stored: std::collections::HashMap<String, String> =
@@ -808,24 +976,49 @@ pub(crate) async fn browse_events(deps: &HelperDeps, resource: &str, filter: Opt
     }
     let zone = s.tz(stored.get("timezone").map(String::as_str).unwrap_or(""));
     let cals = repo::calendars(&deps.pool).await;
-    let public_cal = |e: &repo::Event| e.calendar_id.as_deref().is_none_or(|id| cals.iter().any(|c| c.id == id && c.public != 0));
-    let events: Vec<repo::Event> = repo::events(&deps.pool, true).await.into_iter().filter(|e| e.is_listed() && public_cal(e)).collect();
+    let public_cal =
+        |e: &repo::Event| e.calendar_id.as_deref().is_none_or(|id| cals.iter().any(|c| c.id == id && c.public != 0));
+    let events: Vec<repo::Event> =
+        repo::events(&deps.pool, true).await.into_iter().filter(|e| e.is_listed() && public_cal(e)).collect();
     let now = chrono::Utc::now();
     let items: Vec<Value> = match resource {
-        "event_calendars" => cals.iter().filter(|c| c.public != 0).map(|c| repo::calendar_json(&s, c, events.iter().filter(|e| e.calendar_id.as_deref() == Some(c.id.as_str())).count())).collect(),
+        "event_calendars" => cals
+            .iter()
+            .filter(|c| c.public != 0)
+            .map(|c| {
+                repo::calendar_json(
+                    &s,
+                    c,
+                    events.iter().filter(|e| e.calendar_id.as_deref() == Some(c.id.as_str())).count(),
+                )
+            })
+            .collect(),
         _ => {
             let venues = repo::venues(&deps.pool).await;
             let tickets = repo::all_tickets(&deps.pool).await;
             let taken = repo::taken_all(&deps.pool).await;
-            let mut sessions: Vec<(&repo::Event, vuuut_core::events::Occurrence)> = events.iter().flat_map(|e| e.sessions(zone, now, now + chrono::Duration::days(366)).into_iter().take(60).map(move |o| (e, o))).collect();
+            let mut sessions: Vec<(&repo::Event, vuuut_core::events::Occurrence)> = events
+                .iter()
+                .flat_map(|e| {
+                    e.sessions(zone, now, now + chrono::Duration::days(366)).into_iter().take(60).map(move |o| (e, o))
+                })
+                .collect();
             sessions.sort_by_key(|(_, o)| o.start);
-            sessions.into_iter().take(500).map(|(e, o)| {
-                let cal = e.calendar_id.as_deref().and_then(|id| cals.iter().find(|c| c.id == id));
-                let venue = e.venue_id.as_deref().and_then(|id| venues.iter().find(|v| v.id == id));
-                let t: Vec<repo::Ticket> = if e.registration == "tickets" { tickets.iter().filter(|t| t.event_id == e.id).cloned().collect() } else { Vec::new() };
-                let n = taken.get(&(e.id.clone(), repo::db_time(o.start))).copied().unwrap_or(0);
-                repo::event_json(&s, zone, e, &o, cal, venue, &t, n, now)
-            }).collect()
+            sessions
+                .into_iter()
+                .take(500)
+                .map(|(e, o)| {
+                    let cal = e.calendar_id.as_deref().and_then(|id| cals.iter().find(|c| c.id == id));
+                    let venue = e.venue_id.as_deref().and_then(|id| venues.iter().find(|v| v.id == id));
+                    let t: Vec<repo::Ticket> = if e.registration == "tickets" {
+                        tickets.iter().filter(|t| t.event_id == e.id).cloned().collect()
+                    } else {
+                        Vec::new()
+                    };
+                    let n = taken.get(&(e.id.clone(), repo::db_time(o.start))).copied().unwrap_or(0);
+                    repo::event_json(&s, zone, e, &o, cal, venue, &t, n, now)
+                })
+                .collect()
         }
     };
     Ok(page_of(items, filter, limit, page))
@@ -838,7 +1031,11 @@ pub(crate) fn page_of(items: Vec<Value>, filter: Option<&vuuut_nql::Expr>, limit
         items.retain(|i| vuuut_nql::evaluate(f, i));
     }
     let total = items.len() as i64;
-    let items: Vec<Value> = if limit < 0 { items } else { items.into_iter().skip(((page.max(1) - 1) * per_page) as usize).take(per_page as usize).collect() };
+    let items: Vec<Value> = if limit < 0 {
+        items
+    } else {
+        items.into_iter().skip(((page.max(1) - 1) * per_page) as usize).take(per_page as usize).collect()
+    };
     (Value::Array(items), vuuut_core::models::pagination_json(page, per_page, total))
 }
 
@@ -854,7 +1051,15 @@ pub(crate) fn page_of(items: Vec<Value>, filter: Option<&vuuut_nql::Expr>, limit
 ///   Filter e.g. `show.slug:my-show`, `featured:true`, `season:2`.
 /// * `podcast_people` — hosts and guests with an episode: `name`, `url`,
 ///   `photo`, `title`.
-pub(crate) async fn browse_podcast(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64, member_status: Option<&str>) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_podcast(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    order: Option<&str>,
+    limit: i64,
+    page: i64,
+    member_status: Option<&str>,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::podcast as repo;
     let stored: std::collections::HashMap<String, String> =
         vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
@@ -876,9 +1081,12 @@ pub(crate) async fn browse_podcast(deps: &HelperDeps, resource: &str, filter: Op
         "podcast_people" => {
             let credited = repo::all_credits(&deps.pool, "episode").await;
             let hosting = repo::all_credits(&deps.pool, "show").await;
-            repo::people(&deps.pool).await.iter()
+            repo::people(&deps.pool)
+                .await
+                .iter()
                 .filter(|p| credited.values().chain(hosting.values()).any(|v| v.iter().any(|(pid, _)| pid == &p.id)))
-                .map(|p| repo::person_json(&s, p, None)).collect()
+                .map(|p| repo::person_json(&s, p, None))
+                .collect()
         }
         _ => {
             let sort = match order.unwrap_or("").trim().to_ascii_lowercase().as_str() {
@@ -886,8 +1094,19 @@ pub(crate) async fn browse_podcast(deps: &HelperDeps, resource: &str, filter: Op
                 "popular" | "downloads desc" => "popular",
                 _ => "newest",
             };
-            let (eps, _) = repo::episodes(&deps.pool, &repo::EpisodeQuery { live: true, order: sort, limit: 1000, ..Default::default() }).await;
-            eps.iter().filter_map(|e| shows.iter().find(|sh| sh.id == e.show_id).map(|sh| repo::episode_json(&s, sh, e, &[], &[], e.access().allows(member_status)))).collect()
+            let (eps, _) = repo::episodes(
+                &deps.pool,
+                &repo::EpisodeQuery { live: true, order: sort, limit: 1000, ..Default::default() },
+            )
+            .await;
+            eps.iter()
+                .filter_map(|e| {
+                    shows
+                        .iter()
+                        .find(|sh| sh.id == e.show_id)
+                        .map(|sh| repo::episode_json(&s, sh, e, &[], &[], e.access().allows(member_status)))
+                })
+                .collect()
         }
     };
     Ok(page_of(items, filter, limit, page))
@@ -904,7 +1123,14 @@ pub(crate) async fn browse_podcast(deps: &HelperDeps, resource: &str, filter: Op
 /// * `project_categories` — disciplines with `count`.
 /// * `portfolio_services`, `clients`, `testimonials`, `team_members`,
 ///   `resume` (experience, education, awards… — filter `kind:work`), `skills`.
-pub(crate) async fn browse_portfolio(deps: &HelperDeps, resource: &str, filter: Option<&vuuut_nql::Expr>, order: Option<&str>, limit: i64, page: i64) -> vuuut_core::Result<(Value, Value)> {
+pub(crate) async fn browse_portfolio(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    order: Option<&str>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::portfolio as repo;
     let stored: std::collections::HashMap<String, String> =
         vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
@@ -915,9 +1141,15 @@ pub(crate) async fn browse_portfolio(deps: &HelperDeps, resource: &str, filter: 
     let items: Vec<Value> = match resource {
         "project_categories" => {
             let counts = repo::category_counts(&deps.pool).await;
-            repo::categories(&deps.pool).await.iter().map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0))).collect()
+            repo::categories(&deps.pool)
+                .await
+                .iter()
+                .map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0)))
+                .collect()
         }
-        "portfolio_services" => repo::services(&deps.pool, true).await.iter().map(|v| repo::service_json(&s, v)).collect(),
+        "portfolio_services" => {
+            repo::services(&deps.pool, true).await.iter().map(|v| repo::service_json(&s, v)).collect()
+        }
         "clients" => repo::clients(&deps.pool).await.iter().map(repo::client_json).collect(),
         "team_members" => repo::team(&deps.pool, true).await.iter().map(|m| repo::member_json(&s, m)).collect(),
         "resume" => repo::entries(&deps.pool).await.iter().map(repo::entry_json).collect(),
@@ -931,7 +1163,11 @@ pub(crate) async fn browse_portfolio(deps: &HelperDeps, resource: &str, filter: 
                 _ => "",
             };
             let x = repo::Lookup::load(&deps.pool).await;
-            let (rows, _) = repo::projects(&deps.pool, &repo::ProjectQuery { listed: true, order: sort, limit: 1000, ..Default::default() }).await;
+            let (rows, _) = repo::projects(
+                &deps.pool,
+                &repo::ProjectQuery { listed: true, order: sort, limit: 1000, ..Default::default() },
+            )
+            .await;
             rows.iter().map(|p| repo::project_json(&s, p, &x, !p.protected())).collect()
         }
     };
@@ -969,7 +1205,10 @@ pub(crate) async fn browse_courses(
     let mut items: Vec<Value> = match resource {
         "course_categories" => {
             let counts = repo::category_counts(&deps.pool).await;
-            x.categories.iter().map(|c| repo::category_json(&settings, c, counts.get(&c.id).copied().unwrap_or(0))).collect()
+            x.categories
+                .iter()
+                .map(|c| repo::category_json(&settings, c, counts.get(&c.id).copied().unwrap_or(0)))
+                .collect()
         }
         _ => {
             let sort = match order.unwrap_or("").trim().to_ascii_lowercase().as_str() {
@@ -979,7 +1218,11 @@ pub(crate) async fn browse_courses(
                 "price" | "price asc" => "price",
                 _ => "",
             };
-            let (rows, _) = repo::browse(&deps.pool, &repo::Browse { status: Some("published"), order: sort, limit: 500, ..Default::default() }).await?;
+            let (rows, _) = repo::browse(
+                &deps.pool,
+                &repo::Browse { status: Some("published"), order: sort, limit: 500, ..Default::default() },
+            )
+            .await?;
             rows.iter().map(|c| repo::course_json(&settings, c, &x)).collect()
         }
     };

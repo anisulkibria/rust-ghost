@@ -48,12 +48,7 @@ pub(crate) const VARY: &str = "Accept, Sec-Fetch-Dest, Sec-Fetch-Mode";
 /// of them is present and says so — see the module docs for why the default
 /// has to fall on the XML side.
 pub(crate) fn wants_html(headers: &HeaderMap) -> bool {
-    let value = |name: &str| {
-        headers
-            .get(name)
-            .and_then(|v| v.to_str().ok())
-            .map(|v| v.trim().to_ascii_lowercase())
-    };
+    let value = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).map(|v| v.trim().to_ascii_lowercase());
     // Set by the browser on a top-level navigation, and unforgeable from a
     // page: both are forbidden header names.
     if value("sec-fetch-mode").as_deref() != Some("navigate") {
@@ -98,10 +93,7 @@ struct IndexEntry {
 const RESOURCES: [&str; 4] = ["posts", "pages", "tags", "authors"];
 
 pub(crate) fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 /// `posts` -> `Posts`.
@@ -153,11 +145,8 @@ fn index_xml(entries: &[IndexEntry]) -> String {
     let body: String = entries
         .iter()
         .map(|e| {
-            let lastmod = e
-                .lastmod
-                .as_deref()
-                .map(|when| format!("<lastmod>{}</lastmod>", esc(when)))
-                .unwrap_or_default();
+            let lastmod =
+                e.lastmod.as_deref().map(|when| format!("<lastmod>{}</lastmod>", esc(when))).unwrap_or_default();
             format!("<sitemap><loc>{}</loc>{lastmod}</sitemap>\n", esc(&e.loc))
         })
         .collect();
@@ -180,11 +169,8 @@ fn urlset_xml(entries: &[Entry]) -> String {
     let body: String = entries
         .iter()
         .map(|e| {
-            let lastmod = e
-                .lastmod
-                .as_deref()
-                .map(|when| format!("<lastmod>{}</lastmod>", esc(when)))
-                .unwrap_or_default();
+            let lastmod =
+                e.lastmod.as_deref().map(|when| format!("<lastmod>{}</lastmod>", esc(when))).unwrap_or_default();
             // Declared in the urlset element below whether or not any entry
             // has one: a namespace prefix used nowhere is valid, and deciding
             // per document would mean two different root elements to test.
@@ -404,10 +390,7 @@ fn urlset_html(site_url: &str, resource: &str, entries: &[Entry]) -> String {
             } else {
                 String::new()
             };
-            format!(
-                r#"<tr><td class="num">{n}</td><td class="addr">{shown}</td>{when}</tr>"#,
-                n = i + 1,
-            )
+            format!(r#"<tr><td class="num">{n}</td><td class="addr">{shown}</td>{when}</tr>"#, n = i + 1,)
         })
         .collect();
 
@@ -490,11 +473,8 @@ async fn collect(state: &AppState, resource: &str) -> Option<Vec<Entry>> {
     let resolver = crate::resolver_now(state).await;
     let absolute = |url: &str| vuuut_core::url::absolute(&site_url, url);
     let w3c = "%Y-%m-%dT%H:%M:%S%:z";
-    let when = |stored: Option<&str>| {
-        stored
-            .and_then(vuuut_core::dates::from_db_string)
-            .map(|d| d.format(w3c).to_string())
-    };
+    let when =
+        |stored: Option<&str>| stored.and_then(vuuut_core::dates::from_db_string).map(|d| d.format(w3c).to_string());
     // Settings → SEO can turn the image blocks off. They are on by default
     // because they are how a site's pictures get into image search at all.
     let images = vuuut_core::seo::flag(
@@ -502,10 +482,7 @@ async fn collect(state: &AppState, resource: &str) -> Option<Vec<Entry>> {
         "seo_sitemap_images",
     );
     let image = |path: Option<&String>| {
-        images
-            .then(|| path.filter(|p| !p.is_empty()))
-            .flatten()
-            .map(|p| absolute(&vuuut_core::url::base_asset(p)))
+        images.then(|| path.filter(|p| !p.is_empty())).flatten().map(|p| absolute(&vuuut_core::url::base_asset(p)))
     };
 
     match resource {
@@ -607,8 +584,7 @@ mod tests {
 
         // Every one of the three is load-bearing: drop any and it is XML.
         for omit in ["sec-fetch-mode", "sec-fetch-dest", "accept"] {
-            let kept: Vec<(&str, &str)> =
-                BROWSER.iter().copied().filter(|(k, _)| *k != omit).collect();
+            let kept: Vec<(&str, &str)> = BROWSER.iter().copied().filter(|(k, _)| *k != omit).collect();
             assert!(!wants_html(&headers(&kept)), "{omit} was not required");
         }
 
@@ -633,12 +609,7 @@ mod tests {
     }
 
     fn entry(loc: &str, title: Option<&str>, lastmod: Option<&str>) -> Entry {
-        Entry {
-            loc: loc.into(),
-            lastmod: lastmod.map(str::to_string),
-            title: title.map(str::to_string),
-            image: None,
-        }
+        Entry { loc: loc.into(), lastmod: lastmod.map(str::to_string), title: title.map(str::to_string), image: None }
     }
 
     #[test]
@@ -650,7 +621,9 @@ mod tests {
         let xml = urlset_xml(&entries);
         assert!(xml.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"));
         assert!(xml.contains(r#"<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">"#));
-        assert!(xml.contains("<url><loc>https://example.test/a/</loc><lastmod>2026-11-14T10:00:00+00:00</lastmod></url>"));
+        assert!(
+            xml.contains("<url><loc>https://example.test/a/</loc><lastmod>2026-11-14T10:00:00+00:00</lastmod></url>")
+        );
         // No lastmod rather than an empty one, and never a title: a sitemap
         // has nowhere to put one and a crawler would reject the element.
         assert!(xml.contains("<url><loc>https://example.test/b/</loc></url>"));
@@ -671,7 +644,9 @@ mod tests {
         // The path is shown under the title, and is the whole link when there
         // is no title.
         assert!(html.contains(r#"<span class="slug">/our-roadmap/</span>"#));
-        assert!(html.contains(r#"<a href="https://example.test/untitled/"><span class="slug" style="margin:0">/untitled/</span></a>"#));
+        assert!(html.contains(
+            r#"<a href="https://example.test/untitled/"><span class="slug" style="margin:0">/untitled/</span></a>"#
+        ));
         assert!(html.contains("2026-11-14"), "the date column is missing");
         assert!(html.contains("Last changed"));
         assert!(html.contains("2 addresses"));

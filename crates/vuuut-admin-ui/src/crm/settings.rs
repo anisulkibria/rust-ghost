@@ -2,7 +2,11 @@
 
 use super::*;
 
-pub(crate) async fn crm_settings(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn crm_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -32,13 +36,19 @@ pub(crate) async fn crm_settings(State(state): State<AppState>, headers: HeaderM
 <section class="card padded"><h3>Journey email</h3><div class="grid2"><label class="field"><input name="from_name" value="{from}" placeholder=" " maxlength="80"><span>Sender name (blank: the site title)</span></label></div>
 <p class="muted">Journey email goes through the site's mail settings. Unsubscribes, suppressed addresses and members with email turned off never receive it.</p></section>
 </form>"#,
-        cur = esc(&cfg.currency), mql = cfg.mql_score, from = esc(&cfg.from_name),
+        cur = esc(&cfg.currency),
+        mql = cfg.mql_score,
+        from = esc(&cfg.from_name),
     );
     let head = crate::tools::tool_head_back("crm", BASE, Some("crm-settings"), "");
     crm_page(&actor, "CRM settings", head, tabs_for(&state, "settings", &actor).await, flash_banner(&q), body)
 }
 
-pub(crate) async fn crm_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn crm_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -46,31 +56,48 @@ pub(crate) async fn crm_settings_save(State(state): State<AppState>, headers: He
     let keys = f.all("stage_key");
     let labels = f.all("stage_label");
     let probs = f.all("stage_prob");
-    let pipeline: Vec<rules::PipelineStage> = labels.iter().enumerate().map(|(i, l)| rules::PipelineStage {
-        key: keys.get(i).cloned().unwrap_or_default(),
-        label: l.clone(),
-        probability: probs.get(i).and_then(|p| p.parse().ok()).unwrap_or(0),
-    }).collect();
+    let pipeline: Vec<rules::PipelineStage> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, l)| rules::PipelineStage {
+            key: keys.get(i).cloned().unwrap_or_default(),
+            label: l.clone(),
+            probability: probs.get(i).and_then(|p| p.parse().ok()).unwrap_or(0),
+        })
+        .collect();
     let mut scoring = std::collections::BTreeMap::new();
     for e in rules::scorable_kinds() {
         if let Ok(v) = f.get(&format!("score_{}", e.0)).trim().parse::<i64>() {
             scoring.insert(e.0.to_string(), v);
         }
     }
-    let cfg = rules::Config { pipeline, scoring, currency: f.get("currency"), mql_score: f.num("mql_score"), from_name: f.get("from_name") }.normalize();
+    let cfg = rules::Config {
+        pipeline,
+        scoring,
+        currency: f.get("currency"),
+        mql_score: f.num("mql_score"),
+        from_name: f.get("from_name"),
+    }
+    .normalize();
     let db = &state.db;
     if let Err(e) = repo::save_config(db, &cfg).await {
         return flash_to("/vuuut/crm/settings/", "error", &e.message());
     }
     // Deals in a stage that no longer exists go to the first stage.
     let keys: Vec<String> = cfg.pipeline.iter().map(|s| s.key.clone()).collect();
-    let open: Vec<(String, String)> = sqlx::query_as("SELECT id, stage FROM crm_deals WHERE status = 'open'").fetch_all(db).await.unwrap_or_default();
+    let open: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, stage FROM crm_deals WHERE status = 'open'").fetch_all(db).await.unwrap_or_default();
     for (id, stage) in open {
         if !keys.contains(&stage) {
-            let _ = sqlx::query("UPDATE crm_deals SET stage = ? WHERE id = ?").bind(cfg.first_stage()).bind(&id).execute(db).await;
+            let _ = sqlx::query("UPDATE crm_deals SET stage = ? WHERE id = ?")
+                .bind(cfg.first_stage())
+                .bind(&id)
+                .execute(db)
+                .await;
         }
     }
-    let _ = sqlx::query("UPDATE crm_deals SET currency = ? WHERE status = 'open'").bind(&cfg.currency).execute(db).await;
+    let _ =
+        sqlx::query("UPDATE crm_deals SET currency = ? WHERE status = 'open'").bind(&cfg.currency).execute(db).await;
     if let Err(e) = repo::rescore_all(db, &cfg).await {
         return flash_to("/vuuut/crm/settings/", "error", &e.message());
     }

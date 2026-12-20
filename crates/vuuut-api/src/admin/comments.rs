@@ -25,10 +25,10 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use vuuut_db::repos::comments as repo;
-use vuuut_db::repos::comments::BrowseComments;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use vuuut_db::repos::comments as repo;
+use vuuut_db::repos::comments::BrowseComments;
 
 use crate::comments::{comment_json, list_params, page_json, Audience, Commenting};
 use crate::AppState;
@@ -85,26 +85,15 @@ fn api_error(e: &vuuut_core::VuuutError) -> Response {
 /// model folds `Super Editor` into `Editor`, so honouring the fixture
 /// literally would hand moderation to every Editor; requiring Administrator
 /// is the conservative reading, and the one that cannot over-grant.
-async fn require_moderator(
-    state: &AppState,
-    headers: &HeaderMap,
-) -> Result<vuuut_core::models::User, Response> {
+async fn require_moderator(state: &AppState, headers: &HeaderMap) -> Result<vuuut_core::models::User, Response> {
     let Some(user) = crate::admin::current_user(state, headers).await else {
         return Err(err(StatusCode::UNAUTHORIZED, "Authentication required", "NoPermissionError"));
     };
-    let role = vuuut_db::repos::users::role_name(&state.db, &user.id)
-        .await
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+    let role = vuuut_db::repos::users::role_name(&state.db, &user.id).await.ok().flatten().unwrap_or_default();
     if matches!(role.as_str(), "Owner" | "Administrator") {
         return Ok(user);
     }
-    Err(err(
-        StatusCode::FORBIDDEN,
-        "You do not have permission to moderate comments",
-        "NoPermissionError",
-    ))
+    Err(err(StatusCode::FORBIDDEN, "You do not have permission to moderate comments", "NoPermissionError"))
 }
 
 /// Resolve `impersonate_member_uuid` to a member id.
@@ -378,11 +367,7 @@ async fn edit(
 /// `member_id` rather than using a session, accepts a backdated `created_at`,
 /// and sets the internal context so nobody is emailed about a comment from
 /// two years ago.
-async fn add(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn add(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = require_moderator(&state, &headers).await {
         return r;
     }
@@ -393,9 +378,7 @@ async fn add(
     if member_id.is_empty() {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "member_id is required", "ValidationError");
     }
-    let html = match vuuut_core::comments::prepare_html(
-        data.get("html").and_then(Value::as_str).unwrap_or_default(),
-    ) {
+    let html = match vuuut_core::comments::prepare_html(data.get("html").and_then(Value::as_str).unwrap_or_default()) {
         Ok(h) => h,
         Err(e) => return api_error(&e),
     };
@@ -423,19 +406,12 @@ async fn add(
     let (post_id, parent_id, in_reply_to_id) = match parent_id {
         Some(parent_id) => match repo::find_raw(&state.db, parent_id).await {
             Ok(Some(parent)) if parent.parent_id.is_none() => {
-                let addressed = data
-                    .get("in_reply_to_id")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_string);
+                let addressed =
+                    data.get("in_reply_to_id").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
                 (parent.post_id.clone(), Some(parent.id), addressed)
             }
-            Ok(Some(_)) => {
-                return err(StatusCode::UNPROCESSABLE_ENTITY, "Can not reply to a reply", "ValidationError")
-            }
-            Ok(None) => {
-                return err(StatusCode::NOT_FOUND, "Comment could not be found", "NotFoundError")
-            }
+            Ok(Some(_)) => return err(StatusCode::UNPROCESSABLE_ENTITY, "Can not reply to a reply", "ValidationError"),
+            Ok(None) => return err(StatusCode::NOT_FOUND, "Comment could not be found", "NotFoundError"),
             Err(e) => return api_error(&e),
         },
         None => (post_id.unwrap_or_default().to_string(), None, None),
@@ -461,11 +437,10 @@ async fn add(
         Err(e) => return api_error(&e),
     };
     match repo::find_with_relations(&state.db, &created.id, true, None, true).await {
-        Ok(Some(c)) => (
-            StatusCode::CREATED,
-            Json(json!({ "comments": [comment_json(&c, Audience::Admin, &state.site_url())] })),
-        )
-            .into_response(),
+        Ok(Some(c)) => {
+            (StatusCode::CREATED, Json(json!({ "comments": [comment_json(&c, Audience::Admin, &state.site_url())] })))
+                .into_response()
+        }
         Ok(None) => err(StatusCode::NOT_FOUND, "Comment could not be found", "NotFoundError"),
         Err(e) => api_error(&e),
     }
@@ -499,17 +474,10 @@ async fn disable_commenting(
         );
     }
     if reason.chars().count() > 2000 {
-        return err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "Reason must be 2000 characters or less",
-            "ValidationError",
-        );
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "Reason must be 2000 characters or less", "ValidationError");
     }
     let expires_at = body.get("expires_at").and_then(Value::as_str).filter(|s| !s.is_empty());
-    let hide_comments = body
-        .get("hide_comments")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+    let hide_comments = body.get("hide_comments").and_then(Value::as_bool).unwrap_or(false);
 
     let commenting = Commenting::disabled(reason, expires_at);
     if let Err(e) = save_commenting(&state, &id, &commenting).await {
@@ -523,11 +491,7 @@ async fn disable_commenting(
     ok_json(json!({ "members": [{ "id": id, "commenting": commenting.to_json(), "can_comment": false }] }))
 }
 
-async fn enable_commenting(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    headers: HeaderMap,
-) -> Response {
+async fn enable_commenting(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     if let Err(r) = require_moderator(&state, &headers).await {
         return r;
     }
@@ -540,11 +504,7 @@ async fn enable_commenting(
     ok_json(json!({ "members": [{ "id": id, "commenting": Value::Null, "can_comment": true }] }))
 }
 
-async fn save_commenting(
-    state: &AppState,
-    member_id: &str,
-    commenting: &Commenting,
-) -> vuuut_core::Result<()> {
+async fn save_commenting(state: &AppState, member_id: &str, commenting: &Commenting) -> vuuut_core::Result<()> {
     let res = sqlx::query("UPDATE members SET commenting = ?, updated_at = ? WHERE id = ?")
         .bind(commenting.to_storage())
         .bind(vuuut_core::dates::now_db())
@@ -553,10 +513,7 @@ async fn save_commenting(
         .await
         .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if res.rows_affected() == 0 {
-        return Err(vuuut_core::VuuutError::NotFoundError {
-            message: "Unable to find member".into(),
-            context: None,
-        });
+        return Err(vuuut_core::VuuutError::NotFoundError { message: "Unable to find member".into(), context: None });
     }
     Ok(())
 }

@@ -21,10 +21,10 @@
 
 use crate::AppState;
 use chrono::{DateTime, Datelike, Utc};
-use vuuut_core::{VuuutError, Result};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use vuuut_core::{Result, VuuutError};
 
 /// How many backups are kept on disk when nobody has chosen.
 pub const MAX_BACKUPS: usize = 10;
@@ -315,7 +315,9 @@ async fn create_locked(state: &AppState, kind: Kind, protect: Option<&str>, note
     let (snapshot, counts) = vuuut_db::snapshot::dump(&state.db).await?;
     let content = state.config.content_path();
     let dir = dir(state);
-    tokio::fs::create_dir_all(&dir).await.map_err(|e| VuuutError::Internal(format!("Could not create the backups folder: {e}")))?;
+    tokio::fs::create_dir_all(&dir)
+        .await
+        .map_err(|e| VuuutError::Internal(format!("Could not create the backups folder: {e}")))?;
     let now = Utc::now();
     let name = unique_name(&dir, now, kind);
     let manifest = json!({
@@ -352,9 +354,8 @@ fn io(e: impl std::fmt::Display) -> VuuutError {
 fn write_archive(path: &Path, content: &Path, mut manifest: Value, snapshot: &Value) -> Result<()> {
     let file = std::fs::File::create(path).map_err(io)?;
     let mut zip = zip::ZipWriter::new(std::io::BufWriter::new(file));
-    let deflate = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated)
-        .large_file(true);
+    let deflate =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).large_file(true);
 
     zip.start_file("database.json", deflate).map_err(io)?;
     serde_json::to_writer(&mut zip, snapshot).map_err(io)?;
@@ -364,7 +365,10 @@ fn write_archive(path: &Path, content: &Path, mut manifest: Value, snapshot: &Va
         // Already-compressed formats are stored as they are; deflating a
         // JPEG again costs time and saves nothing.
         let ext = abs.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-        let packed = ["jpg", "jpeg", "png", "gif", "webp", "avif", "mp4", "mov", "webm", "mp3", "m4a", "zip", "woff", "woff2", "pdf"];
+        let packed = [
+            "jpg", "jpeg", "png", "gif", "webp", "avif", "mp4", "mov", "webm", "mp3", "m4a", "zip", "woff", "woff2",
+            "pdf",
+        ];
         let opts = if packed.contains(&ext.as_str()) {
             deflate.compression_method(zip::CompressionMethod::Stored)
         } else {
@@ -405,7 +409,8 @@ fn write_archive(path: &Path, content: &Path, mut manifest: Value, snapshot: &Va
 
 pub async fn delete(state: &AppState, name: &str) -> Result<()> {
     let _guard = LOCK.lock().await;
-    let path = path_of(state, name).ok_or_else(|| VuuutError::NotFoundError { message: "No such backup.".into(), context: None })?;
+    let path = path_of(state, name)
+        .ok_or_else(|| VuuutError::NotFoundError { message: "No such backup.".into(), context: None })?;
     tokio::fs::remove_file(path).await.map_err(|e| VuuutError::Internal(e.to_string()))
 }
 
@@ -421,7 +426,8 @@ pub async fn store_upload(state: &AppState, bytes: Vec<u8>) -> Result<Backup> {
             .map_err(|_| VuuutError::BadRequest("That zip is not a Vuuut backup — it has no manifest.json.".into()))?
             .read_to_string(&mut text)
             .map_err(|_| VuuutError::BadRequest("The backup's manifest cannot be read.".into()))?;
-        let manifest: Value = serde_json::from_str(&text).map_err(|_| VuuutError::BadRequest("The backup's manifest cannot be read.".into()))?;
+        let manifest: Value = serde_json::from_str(&text)
+            .map_err(|_| VuuutError::BadRequest("The backup's manifest cannot be read.".into()))?;
         if manifest.get("format").and_then(Value::as_u64) != Some(1) {
             return Err(VuuutError::BadRequest("This backup was made by a version that cannot be read here.".into()));
         }
@@ -462,15 +468,19 @@ pub struct Restored {
 /// backup from before backups were switched on should not switch them off.
 pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
     let _guard = LOCK.lock().await;
-    let path = path_of(state, name).ok_or_else(|| VuuutError::NotFoundError { message: "No such backup.".into(), context: None })?;
+    let path = path_of(state, name)
+        .ok_or_else(|| VuuutError::NotFoundError { message: "No such backup.".into(), context: None })?;
 
     let read_path = path.clone();
     let snapshot = tokio::task::spawn_blocking(move || -> Result<Value> {
         let file = std::fs::File::open(&read_path).map_err(|e| VuuutError::Internal(e.to_string()))?;
         let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file))
             .map_err(|_| VuuutError::BadRequest("The backup file is damaged.".into()))?;
-        let entry = zip.by_name("database.json").map_err(|_| VuuutError::BadRequest("That backup holds no database.".into()))?;
-        serde_json::from_reader(std::io::BufReader::new(entry)).map_err(|e| VuuutError::BadRequest(format!("The backup's database cannot be read: {e}")))
+        let entry = zip
+            .by_name("database.json")
+            .map_err(|_| VuuutError::BadRequest("That backup holds no database.".into()))?;
+        serde_json::from_reader(std::io::BufReader::new(entry))
+            .map_err(|e| VuuutError::BadRequest(format!("The backup's database cannot be read: {e}")))
     })
     .await
     .map_err(|e| VuuutError::Internal(e.to_string()))??;
@@ -506,9 +516,13 @@ pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
     let routes_yaml = tokio::fs::read_to_string(&routes_path)
         .await
         .unwrap_or_else(|_| vuuut_routing::DEFAULT_ROUTES_YAML.to_string());
-    match vuuut_routing::routes_yaml::parse_routes_yaml(&routes_yaml).and_then(|s| vuuut_routing::RouterTree::build(&s)) {
+    match vuuut_routing::routes_yaml::parse_routes_yaml(&routes_yaml).and_then(|s| vuuut_routing::RouterTree::build(&s))
+    {
         Ok(tree) => *state.router.write().await = std::sync::Arc::new(tree),
-        Err(e) => warnings.push(format!("The backup's routes.yaml could not be used, so routing was left as it was: {}", e.message())),
+        Err(e) => warnings.push(format!(
+            "The backup's routes.yaml could not be used, so routing was left as it was: {}",
+            e.message()
+        )),
     }
     match vuuut_routing::redirects::load_from(&state.config.content_path().join("redirects.yaml")).await {
         Ok(r) => *state.redirects.write().await = std::sync::Arc::new(r),
@@ -530,7 +544,8 @@ pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
 /// file whose absence is meaningful: no file then means no redirects now.
 fn extract_content(path: &Path, content: &Path) -> Result<usize> {
     let file = std::fs::File::open(path).map_err(|e| VuuutError::Internal(e.to_string()))?;
-    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(|_| VuuutError::BadRequest("The backup file is damaged.".into()))?;
+    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file))
+        .map_err(|_| VuuutError::BadRequest("The backup file is damaged.".into()))?;
     let names: Vec<String> = zip
         .file_names()
         .map(|n| n.map(|n| n.into_owned()))
@@ -541,7 +556,8 @@ fn extract_content(path: &Path, content: &Path) -> Result<usize> {
         if names.iter().any(|n| n.starts_with(&prefix)) {
             let target = content.join(d);
             if target.exists() {
-                std::fs::remove_dir_all(&target).map_err(|e| VuuutError::Internal(format!("Could not clear {d}: {e}")))?;
+                std::fs::remove_dir_all(&target)
+                    .map_err(|e| VuuutError::Internal(format!("Could not clear {d}: {e}")))?;
             }
         }
     }
@@ -631,7 +647,10 @@ mod tests {
         assert_eq!(parse_name("backup-20261119-153000123-daily-3.zip").unwrap().1, Kind::Daily);
         let at = Utc::now();
         let dir = std::env::temp_dir();
-        assert_eq!(parse_name(&unique_name(&dir, at, Kind::Manual)).unwrap().0.timestamp_millis(), at.timestamp_millis());
+        assert_eq!(
+            parse_name(&unique_name(&dir, at, Kind::Manual)).unwrap().0.timestamp_millis(),
+            at.timestamp_millis()
+        );
         assert!(valid_name("backup-20261119-153000123-manual.zip"));
         assert!(!valid_name("backup-../../etc.zip"));
         assert!(!valid_name("backup-x/y.zip"));

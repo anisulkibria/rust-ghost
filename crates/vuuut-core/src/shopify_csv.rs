@@ -141,7 +141,8 @@ fn truthy(v: &str) -> bool {
 pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
     let rows = parse_rows(text);
     let Some(header) = rows.first() else { return Err("The file is empty.".into()) };
-    let col: HashMap<String, usize> = header.iter().enumerate().map(|(i, h)| (h.trim().to_ascii_lowercase(), i)).collect();
+    let col: HashMap<String, usize> =
+        header.iter().enumerate().map(|(i, h)| (h.trim().to_ascii_lowercase(), i)).collect();
     if !col.contains_key("handle") {
         return Err("This is not a Shopify product CSV: it has no Handle column.".into());
     }
@@ -181,7 +182,17 @@ pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
                     title: if title.is_empty() { handle.replace('-', " ") } else { title },
                     body_html: get("body (html)"),
                     vendor: rules::clean(&get("vendor"), 120),
-                    product_type: rules::clean(&{ let t = get("type"); if t.is_empty() { get("product type") } else { t } }, 120),
+                    product_type: rules::clean(
+                        &{
+                            let t = get("type");
+                            if t.is_empty() {
+                                get("product type")
+                            } else {
+                                t
+                            }
+                        },
+                        120,
+                    ),
                     tags: rules::parse_tags(&get("tags")),
                     status: status.into(),
                     seo_title: rules::clean(&get("seo title"), 120),
@@ -211,7 +222,8 @@ pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
             }
         }
         let values: Vec<String> = (1..=3).map(|i| rules::clean(&get(&format!("option{i} value")), 60)).collect();
-        let is_variant = values.iter().any(|v| !v.is_empty()) || !get("variant price").is_empty() || !get("variant sku").is_empty();
+        let is_variant =
+            values.iter().any(|v| !v.is_empty()) || !get("variant price").is_empty() || !get("variant sku").is_empty();
         if !is_variant {
             continue;
         }
@@ -222,10 +234,12 @@ pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
             continue;
         };
         if p.variants.is_empty() {
-            p.requires_shipping = get("variant requires shipping").is_empty() || truthy(&get("variant requires shipping"));
+            p.requires_shipping =
+                get("variant requires shipping").is_empty() || truthy(&get("variant requires shipping"));
             p.taxable = get("variant taxable").is_empty() || truthy(&get("variant taxable"));
         }
-        let vimg = rules::clean_images(std::iter::once(get("variant image").as_str())).into_iter().next().unwrap_or_default();
+        let vimg =
+            rules::clean_images(std::iter::once(get("variant image").as_str())).into_iter().next().unwrap_or_default();
         if !vimg.is_empty() && !p.images.contains(&vimg) {
             p.images.push(vimg.clone());
         }
@@ -255,7 +269,9 @@ pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
         // `Title` / `Default Title` is Shopify's spelling of "no options".
         let single_default = p.variants.len() <= 1
             && names[0].eq_ignore_ascii_case("title")
-            && p.variants.first().is_none_or(|v| v.values[0].eq_ignore_ascii_case(rules::DEFAULT_VARIANT) || v.values[0].is_empty());
+            && p.variants
+                .first()
+                .is_none_or(|v| v.values[0].eq_ignore_ascii_case(rules::DEFAULT_VARIANT) || v.values[0].is_empty());
         if single_default || names.iter().all(|n| n.is_empty()) {
             for v in p.variants.iter_mut() {
                 v.values.clear();
@@ -310,12 +326,41 @@ pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
 /// The columns written, in Shopify's order. Shopify's importer reads any
 /// subset of its columns by name, so this is the useful core of them.
 pub const COLUMNS: &[&str] = &[
-    "Handle", "Title", "Body (HTML)", "Vendor", "Product Category", "Type", "Tags", "Published",
-    "Option1 Name", "Option1 Value", "Option2 Name", "Option2 Value", "Option3 Name", "Option3 Value",
-    "Variant SKU", "Variant Grams", "Variant Inventory Tracker", "Variant Inventory Qty", "Variant Inventory Policy",
-    "Variant Fulfillment Service", "Variant Price", "Variant Compare At Price", "Variant Requires Shipping", "Variant Taxable",
-    "Variant Barcode", "Image Src", "Image Position", "Image Alt Text", "Gift Card", "SEO Title", "SEO Description",
-    "Variant Image", "Variant Weight Unit", "Cost per item", "Status",
+    "Handle",
+    "Title",
+    "Body (HTML)",
+    "Vendor",
+    "Product Category",
+    "Type",
+    "Tags",
+    "Published",
+    "Option1 Name",
+    "Option1 Value",
+    "Option2 Name",
+    "Option2 Value",
+    "Option3 Name",
+    "Option3 Value",
+    "Variant SKU",
+    "Variant Grams",
+    "Variant Inventory Tracker",
+    "Variant Inventory Qty",
+    "Variant Inventory Policy",
+    "Variant Fulfillment Service",
+    "Variant Price",
+    "Variant Compare At Price",
+    "Variant Requires Shipping",
+    "Variant Taxable",
+    "Variant Barcode",
+    "Image Src",
+    "Image Position",
+    "Image Alt Text",
+    "Gift Card",
+    "SEO Title",
+    "SEO Description",
+    "Variant Image",
+    "Variant Weight Unit",
+    "Cost per item",
+    "Status",
 ];
 
 /// Write products as a Shopify product CSV. `site` turns this store's
@@ -382,8 +427,16 @@ pub fn write(products: &[CsvProduct], currency: &str, site: &str) -> String {
                 set("Image Src", abs(img));
                 set("Image Position", (i + 1).to_string());
             }
-            let numeric = ["Variant Grams", "Variant Inventory Qty", "Variant Price", "Variant Compare At Price", "Cost per item", "Image Position"];
-            let line: Vec<String> = r.iter().enumerate().map(|(j, value)| cell(value, !numeric.contains(&COLUMNS[j]))).collect();
+            let numeric = [
+                "Variant Grams",
+                "Variant Inventory Qty",
+                "Variant Price",
+                "Variant Compare At Price",
+                "Cost per item",
+                "Image Position",
+            ];
+            let line: Vec<String> =
+                r.iter().enumerate().map(|(j, value)| cell(value, !numeric.contains(&COLUMNS[j]))).collect();
             out.push_str(&line.join(","));
             out.push('\n');
         }
@@ -415,10 +468,16 @@ ebook,The E-book,<p>Read it.</p>,Acme,,Books,,true,Title,Default Title,,,,,,,,EB
         assert_eq!(tee.body_html, "<p>Soft, \"heavy\" cotton.</p>\nWashes well.");
         assert_eq!(tee.tags, vec!["summer", "cotton"]);
         assert_eq!(tee.status, "active");
-        assert_eq!(tee.options.iter().map(|o| (o.name.as_str(), o.values.join("|"))).collect::<Vec<_>>(), vec![("Size", "S|M".to_string()), ("Color", "Red|Blue".to_string())]);
+        assert_eq!(
+            tee.options.iter().map(|o| (o.name.as_str(), o.values.join("|"))).collect::<Vec<_>>(),
+            vec![("Size", "S|M".to_string()), ("Color", "Red|Blue".to_string())]
+        );
         assert_eq!(tee.variants.len(), 3);
         assert_eq!(tee.variants[0].values, vec!["S", "Red"]);
-        assert_eq!((tee.variants[0].price_cents, tee.variants[0].compare_at_cents, tee.variants[0].cost_cents), (2000, 2500, 850));
+        assert_eq!(
+            (tee.variants[0].price_cents, tee.variants[0].compare_at_cents, tee.variants[0].cost_cents),
+            (2000, 2500, 850)
+        );
         assert!(tee.variants[0].track && !tee.variants[0].backorder);
         assert!(tee.variants[1].backorder);
         assert_eq!(tee.variants[1].image, "https://cdn.shopify.com/s/files/tee-blue.jpg");
@@ -463,7 +522,11 @@ ebook,The E-book,<p>Read it.</p>,Acme,,Books,,true,Title,Default Title,,,,,,,,EB
     #[test]
     fn bad_rows_are_reported_not_fatal() {
         assert!(parse("Title,Price\nx,1\n", "USD").is_err());
-        let p = parse("Handle,Title,Option1 Name,Option1 Value,Variant Price\nhat,Hat,Size,S,abc\nhat,,,M,9\n,,,,\n", "USD").unwrap();
+        let p = parse(
+            "Handle,Title,Option1 Name,Option1 Value,Variant Price\nhat,Hat,Size,S,abc\nhat,,,M,9\n,,,,\n",
+            "USD",
+        )
+        .unwrap();
         assert_eq!(p.problems.len(), 1);
         assert_eq!(p.products[0].variants.len(), 1);
         let none = parse("Handle,Title,Variant Price\nhat,Hat,abc\n", "USD").unwrap();

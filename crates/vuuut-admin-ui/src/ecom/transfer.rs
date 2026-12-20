@@ -14,7 +14,11 @@ use vuuut_core::shopify_csv as csv_fmt;
 const PRODUCTS: &str = "/vuuut/ecom/products/";
 const IMPORT: &str = "/vuuut/ecom/products/import/";
 
-pub(crate) async fn products_import_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn products_import_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -63,7 +67,10 @@ pub(crate) async fn products_export(State(state): State<AppState>, headers: Head
         return r;
     }
     let s = store_settings(&state);
-    let (items, _) = repo::browse_products(&state.db, &repo::ProductBrowse { sort: "title", limit: 100_000, ..Default::default() }).await.unwrap_or_default();
+    let (items, _) =
+        repo::browse_products(&state.db, &repo::ProductBrowse { sort: "title", limit: 100_000, ..Default::default() })
+            .await
+            .unwrap_or_default();
     let ids: Vec<String> = items.iter().map(|p| p.id.clone()).collect();
     let vs = repo::variants_for(&state.db, &ids).await;
     let products: Vec<csv_fmt::CsvProduct> = items
@@ -116,7 +123,11 @@ pub(crate) async fn products_export(State(state): State<AppState>, headers: Head
         .into_response()
 }
 
-pub(crate) async fn products_import(State(state): State<AppState>, headers: HeaderMap, mut multipart: Multipart) -> Response {
+pub(crate) async fn products_import(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -217,13 +228,18 @@ pub(crate) async fn products_import(State(state): State<AppState>, headers: Head
                 image: if p.images.contains(&v.image) { v.image.clone() } else { String::new() },
             })
             .collect();
-        match repo::save_product(&state.db, existing.as_ref().map(|e| e.id.as_str()), &input, &variants, &collections).await {
+        match repo::save_product(&state.db, existing.as_ref().map(|e| e.id.as_str()), &input, &variants, &collections)
+            .await
+        {
             Ok(_) if existing.is_some() => updated += 1,
             Ok(_) => created += 1,
             Err(e) => problems.push(format!("{}: {e}", p.handle)),
         }
     }
-    tracing::info!("ecom: CSV import by {}: {created} created, {updated} updated, {skipped} skipped", actor.user.email.as_deref().unwrap_or(""));
+    tracing::info!(
+        "ecom: CSV import by {}: {created} created, {updated} updated, {skipped} skipped",
+        actor.user.email.as_deref().unwrap_or("")
+    );
     let summary = format!(
         "Import finished: {} created, {} updated{}.",
         created,
@@ -237,6 +253,10 @@ pub(crate) async fn products_import(State(state): State<AppState>, headers: Head
         problems.truncate(50);
         encoded.append_pair("report", &problems.join("\n"));
     }
-    let target = if problems.is_empty() { format!("{PRODUCTS}?{}", encoded.finish()) } else { format!("{IMPORT}?{}", encoded.finish()) };
+    let target = if problems.is_empty() {
+        format!("{PRODUCTS}?{}", encoded.finish())
+    } else {
+        format!("{IMPORT}?{}", encoded.finish())
+    };
     Redirect::to(&target).into_response()
 }

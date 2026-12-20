@@ -5,8 +5,8 @@
 //! Owner role is special — it is never assignable and never revocable, only
 //! transferred — so it is deliberately absent from `ASSIGNABLE_ROLES`.
 
-use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 use super::dberr;
 
@@ -42,7 +42,19 @@ pub struct StaffMember {
 /// Everyone with a staff role, owner first, then by role seniority and name —
 /// the order Ghost's Staff screen uses.
 pub async fn list_staff(pool: &Db) -> Result<Vec<StaffMember>> {
-    let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>)>(
+    let rows = sqlx::query_as::<
+        _,
+        (
+            String,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+        ),
+    >(
         "SELECT u.id, u.name, u.slug, u.email, u.profile_image, u.status, r.name, u.last_seen \
          FROM users u \
          LEFT JOIN roles_users ru ON ru.user_id = u.id \
@@ -83,11 +95,7 @@ pub async fn set_role(pool: &Db, user_id: &str, role: &str) -> Result<()> {
         .map_err(dberr)?
         .ok_or_else(|| VuuutError::BadRequest(format!("unknown role {role}")))?;
 
-    sqlx::query("DELETE FROM roles_users WHERE user_id = ?")
-        .bind(user_id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM roles_users WHERE user_id = ?").bind(user_id).execute(pool).await.map_err(dberr)?;
     sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
         .bind(ids::new_id())
         .bind(&role_id)
@@ -181,11 +189,7 @@ pub async fn create_invite(pool: &Db, email: &str, role: &str) -> Result<Invite>
         .map_err(dberr)?
         .ok_or_else(|| VuuutError::BadRequest(format!("unknown role {role}")))?;
 
-    sqlx::query("DELETE FROM invites WHERE lower(email) = ?")
-        .bind(&email)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM invites WHERE lower(email) = ?").bind(&email).execute(pool).await.map_err(dberr)?;
 
     let token = ids::random_hex(32);
     let expires = chrono::Utc::now().timestamp_millis() + INVITE_VALIDITY_SECS * 1000;
@@ -205,9 +209,7 @@ pub async fn create_invite(pool: &Db, email: &str, role: &str) -> Result<Invite>
     .await
     .map_err(dberr)?;
 
-    find_invite_by_token(pool, &token)
-        .await?
-        .ok_or_else(|| VuuutError::Internal("invite vanished".into()))
+    find_invite_by_token(pool, &token).await?.ok_or_else(|| VuuutError::Internal("invite vanished".into()))
 }
 
 pub async fn mark_invite_sent(pool: &Db, id: &str) -> Result<()> {
@@ -221,20 +223,12 @@ pub async fn mark_invite_sent(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn revoke_invite(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM invites WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM invites WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn delete_invite_by_email(pool: &Db, email: &str) -> Result<()> {
-    sqlx::query("DELETE FROM invites WHERE lower(email) = lower(?)")
-        .bind(email)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM invites WHERE lower(email) = lower(?)").bind(email).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 

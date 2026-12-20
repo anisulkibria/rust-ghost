@@ -37,8 +37,30 @@ const COMPANIES: &[(&str, &str, &str, &str, &str, &str, &str)] = &[
 
 /// title, company, category, types, workplace, city, region, country, remote region, salary min, max (whole units), period,
 /// level, summary, description, skills, benefits, questions, featured, filled, pending, days ago.
-type Sample = (&'static str, usize, usize, &'static [&'static str], &'static str, &'static str, &'static str, &'static str, &'static str,
-    i64, i64, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, bool, bool, bool, i64);
+type Sample = (
+    &'static str,
+    usize,
+    usize,
+    &'static [&'static str],
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    i64,
+    i64,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    bool,
+    bool,
+    bool,
+    i64,
+);
 
 const JOBS: &[Sample] = &[
     ("Senior Rust Engineer", 1, 0, &["full_time"], "remote", "", "", "", "US & Canada time zones", 160_000, 195_000, "year", "senior",
@@ -105,7 +127,11 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
     }
     match seed_sample_jobs(&state.db, &state.settings).await {
         Ok(Loaded { jobs: 0, .. }) => flash_to(BASE, "ok", "The sample jobs are already here."),
-        Ok(l) => flash_to(BASE, "ok", &format!("Loaded {} sample jobs from {} companies, and opened the board.", l.jobs, l.companies)),
+        Ok(l) => flash_to(
+            BASE,
+            "ok",
+            &format!("Loaded {} sample jobs from {} companies, and opened the board.", l.jobs, l.companies),
+        ),
         Err(e) => {
             tracing::error!("jobs: loading the sample failed: {}", e.message());
             flash_to(BASE, "error", "The sample could not be loaded.")
@@ -130,7 +156,8 @@ struct Board {
     /// A job slug whose presence means the board is already loaded.
     marker: &'static str,
     categories: &'static [(&'static str, &'static str, &'static str)],
-    companies: &'static [(&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str)],
+    companies:
+        &'static [(&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str)],
     jobs: &'static [Sample],
     /// job slug, name, email, stage, rating, cover letter.
     apps: &'static [(&'static str, &'static str, &'static str, &'static str, i64, &'static str)],
@@ -218,7 +245,11 @@ const UNIVERSITY: Board = Board {
     intro: "Academic, research, professional and student jobs at the university.",
 };
 
-async fn load_board(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, board: &Board) -> vuuut_core::Result<Loaded> {
+async fn load_board(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    board: &Board,
+) -> vuuut_core::Result<Loaded> {
     if repo::by_slug(db, board.marker).await.is_some() {
         return Ok(Loaded::default());
     }
@@ -233,26 +264,54 @@ async fn load_board(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, board
     }
     let mut company_ids = Vec::new();
     for (i, (name, tagline, industry, size, location, website, description)) in board.companies.iter().enumerate() {
-        let id = repo::save_company(db, None, &rules::CompanyInput {
-            name: name.to_string(),
-            slug: vuuut_core::directory::slugify(name),
-            tagline: tagline.to_string(),
-            description: description.to_string(),
-            website: website.to_string(),
-            email: format!("jobs@{}", website.trim_start_matches("https://")),
-            industry: industry.to_string(),
-            size: size.to_string(),
-            location: location.to_string(),
-            featured: i < 2,
-            status: "active".into(),
-            ..Default::default()
-        })
+        let id = repo::save_company(
+            db,
+            None,
+            &rules::CompanyInput {
+                name: name.to_string(),
+                slug: vuuut_core::directory::slugify(name),
+                tagline: tagline.to_string(),
+                description: description.to_string(),
+                website: website.to_string(),
+                email: format!("jobs@{}", website.trim_start_matches("https://")),
+                industry: industry.to_string(),
+                size: size.to_string(),
+                location: location.to_string(),
+                featured: i < 2,
+                status: "active".into(),
+                ..Default::default()
+            },
+        )
         .await?;
         company_ids.push(id);
     }
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let mut made = 0;
-    for (title, company, cat, types, workplace, city, region, country, remote, min, max, period, level, summary, desc, skills, benefits, questions, featured, filled, pending, _ago) in board.jobs {
+    for (
+        title,
+        company,
+        cat,
+        types,
+        workplace,
+        city,
+        region,
+        country,
+        remote,
+        min,
+        max,
+        period,
+        level,
+        summary,
+        desc,
+        skills,
+        benefits,
+        questions,
+        featured,
+        filled,
+        pending,
+        _ago,
+    ) in board.jobs
+    {
         let input = rules::JobInput {
             title: title.to_string(),
             slug: vuuut_core::directory::slugify(title),
@@ -279,7 +338,11 @@ async fn load_board(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, board
             benefits: benefits.to_string(),
             questions: rules::question_list(questions),
             apply_method: if *company == 2 && title.contains("Illustrator") { "email".into() } else { "form".into() },
-            apply_email: if *company == 2 && title.contains("Illustrator") { "studio@fernway.example.com".into() } else { String::new() },
+            apply_email: if *company == 2 && title.contains("Illustrator") {
+                "studio@fernway.example.com".into()
+            } else {
+                String::new()
+            },
             apply_url: String::new(),
             deadline: if *featured { rules::date_after(&today, 21) } else { String::new() },
             expires_at: rules::date_after(&today, 30),
@@ -297,7 +360,11 @@ async fn load_board(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, board
     // A few applications, at different stages.
     for (slug, name, email, stage, rating, letter) in board.apps {
         let Some(j) = repo::by_slug(db, slug).await else { continue };
-        let answers = j.question_list().iter().map(|q| rules::Answer { q: q.clone(), a: "Happy to talk about this on a call.".into() }).collect();
+        let answers = j
+            .question_list()
+            .iter()
+            .map(|q| rules::Answer { q: q.clone(), a: "Happy to talk about this on a call.".into() })
+            .collect();
         let input = rules::ApplicationInput {
             name: name.to_string(),
             email: email.to_string(),
@@ -311,12 +378,15 @@ async fn load_board(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, board
         repo::save_application(db, &id, stage, *rating, "").await?;
     }
     settings
-        .set_many(db, &[
-            (rules::SETTING_ENABLED, serde_json::json!(true)),
-            (rules::SETTING_TITLE, serde_json::json!(board.title)),
-            (rules::SETTING_INTRO, serde_json::json!(board.intro)),
-            (rules::SETTING_SUBMISSIONS, serde_json::json!("review")),
-        ])
+        .set_many(
+            db,
+            &[
+                (rules::SETTING_ENABLED, serde_json::json!(true)),
+                (rules::SETTING_TITLE, serde_json::json!(board.title)),
+                (rules::SETTING_INTRO, serde_json::json!(board.intro)),
+                (rules::SETTING_SUBMISSIONS, serde_json::json!("review")),
+            ],
+        )
         .await?;
     Ok(Loaded { jobs: made, companies: company_ids.len() })
 }
@@ -334,7 +404,10 @@ fn markup(text: &str) -> String {
                 out.push_str(&format!("<p>{}</p>", e(&lead.join(" "))));
             }
             if !items.is_empty() {
-                out.push_str(&format!("<ul>{}</ul>", items.iter().map(|i| format!("<li>{}</li>", e(i.trim_start_matches("- ")))).collect::<String>()));
+                out.push_str(&format!(
+                    "<ul>{}</ul>",
+                    items.iter().map(|i| format!("<li>{}</li>", e(i.trim_start_matches("- ")))).collect::<String>()
+                ));
             }
             out
         })

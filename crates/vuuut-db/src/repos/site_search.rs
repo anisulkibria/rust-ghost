@@ -28,12 +28,10 @@ pub async fn post_tags(pool: &Db) -> Result<Vec<(String, String, String)>> {
 
 /// Every public tag, by name, for the admin's exclusion picker.
 pub async fn public_tags(pool: &Db) -> Result<Vec<(String, String)>> {
-    sqlx::query_as::<_, (String, String)>(
-        "SELECT name, slug FROM tags WHERE visibility = 'public' ORDER BY name",
-    )
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)
+    sqlx::query_as::<_, (String, String)>("SELECT name, slug FROM tags WHERE visibility = 'public' ORDER BY name")
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)
 }
 
 /// One search a visitor settled on. `query` is already in
@@ -75,11 +73,12 @@ pub async fn totals(pool: &Db, since: &str) -> (i64, i64) {
         .fetch_one(pool)
         .await
         .unwrap_or(0);
-    let zero = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM search_queries WHERE created_at >= ? AND results = 0")
-        .bind(since)
-        .fetch_one(pool)
-        .await
-        .unwrap_or(0);
+    let zero =
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM search_queries WHERE created_at >= ? AND results = 0")
+            .bind(since)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
     (all, zero)
 }
 

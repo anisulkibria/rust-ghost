@@ -12,10 +12,10 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use vuuut_core::{dates, ids, Result, VuuutError};
 fn db(e: sqlx::Error) -> VuuutError {
     VuuutError::Db(e.to_string())
 }
@@ -26,11 +26,7 @@ fn gated(state: &AppState) -> bool {
     let labs = state.settings.get("labs").unwrap_or(Value::Null);
     labs["apps"] == true
 }
-async fn authorize(
-    state: &AppState,
-    headers: &HeaderMap,
-    role: Role,
-) -> std::result::Result<(), Response> {
+async fn authorize(state: &AppState, headers: &HeaderMap, role: Role) -> std::result::Result<(), Response> {
     permissions::require(state, headers, role).await?;
     if !gated(state) {
         return Err(StatusCode::NOT_FOUND.into_response());
@@ -42,18 +38,9 @@ pub fn router() -> Router<AppState> {
     for s in ["", "/"] {
         r = r
             .route(&format!("/apps/installations/preview{s}"), post(preview))
-            .route(
-                &format!("/apps/installations{s}"),
-                get(browse).post(install),
-            )
-            .route(
-                &format!("/apps/installations/{{id}}{s}"),
-                get(read).put(approve).delete(uninstall),
-            )
-            .route(
-                &format!("/apps/installations/{{id}}/sessions{s}"),
-                post(session),
-            );
+            .route(&format!("/apps/installations{s}"), get(browse).post(install))
+            .route(&format!("/apps/installations/{{id}}{s}"), get(read).put(approve).delete(uninstall))
+            .route(&format!("/apps/installations/{{id}}/sessions{s}"), post(session));
     }
     r
 }
@@ -78,50 +65,27 @@ async fn load(state: &AppState, url: &str) -> Result<Loaded> {
         return Err(bad("App manifest fetch failed"));
     }
     let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|_| bad("Could not read app manifest"))?
-    {
+    while let Some(chunk) = response.chunk().await.map_err(|_| bad("Could not read app manifest"))? {
         if bytes.len() + chunk.len() > 128 * 1024 {
             return Err(bad("App manifest exceeds 128KB"));
         }
         bytes.extend_from_slice(&chunk);
     }
-    let mut manifest: Value =
-        serde_json::from_slice(&bytes).map_err(|_| bad("App manifest must be JSON"))?;
+    let mut manifest: Value = serde_json::from_slice(&bytes).map_err(|_| bad("App manifest must be JSON"))?;
     validate(&mut manifest, &url, &site)?;
     let digest = hex::encode(Sha256::digest(format!("{}\n{}", url, manifest).as_bytes()));
-    Ok(Loaded {
-        url: url.to_string(),
-        manifest,
-        digest,
-    })
+    Ok(Loaded { url: url.to_string(), manifest, digest })
 }
 fn validate(manifest: &mut Value, base: &reqwest::Url, site: &reqwest::Url) -> Result<()> {
-    let object = manifest
-        .as_object()
-        .ok_or_else(|| bad("Expected an app manifest object"))?;
-    if object.keys().any(|key| {
-        ![
-            "id",
-            "name",
-            "description",
-            "author",
-            "accent_color",
-            "icon",
-            "surfaces",
-        ]
-        .contains(&key.as_str())
-    }) {
+    let object = manifest.as_object().ok_or_else(|| bad("Expected an app manifest object"))?;
+    if object
+        .keys()
+        .any(|key| !["id", "name", "description", "author", "accent_color", "icon", "surfaces"].contains(&key.as_str()))
+    {
         return Err(bad("Unknown app manifest field"));
     }
     let id = manifest["id"].as_str().unwrap_or("");
-    if id.len() > 191
-        || !regex::Regex::new(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$")
-            .unwrap()
-            .is_match(id)
-    {
+    if id.len() > 191 || !regex::Regex::new(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$").unwrap().is_match(id) {
         return Err(bad("Use a reverse-domain app id"));
     }
     for (key, max) in [("name", 50), ("description", 200)] {
@@ -134,30 +98,18 @@ fn validate(manifest: &mut Value, base: &reqwest::Url, site: &reqwest::Url) -> R
     if author.is_empty() || author.len() > 50 || author.contains(['<', '>']) {
         return Err(bad("App author is required"));
     }
-    if !regex::Regex::new(r"^#[a-fA-F0-9]{6}$")
-        .unwrap()
-        .is_match(manifest["accent_color"].as_str().unwrap_or(""))
-    {
+    if !regex::Regex::new(r"^#[a-fA-F0-9]{6}$").unwrap().is_match(manifest["accent_color"].as_str().unwrap_or("")) {
         return Err(bad("Use a six-digit hex accent color"));
     }
-    fn resolve(
-        value: &mut Value,
-        base: &reqwest::Url,
-        site: &reqwest::Url,
-        same: bool,
-    ) -> Result<()> {
-        let raw = value
-            .as_str()
-            .ok_or_else(|| bad("An app URL is required"))?;
+    fn resolve(value: &mut Value, base: &reqwest::Url, site: &reqwest::Url, same: bool) -> Result<()> {
+        let raw = value.as_str().ok_or_else(|| bad("An app URL is required"))?;
         let url = base.join(raw).map_err(|_| bad("Invalid app URL"))?;
         if url.scheme() != "https"
             || !url.username().is_empty()
             || url.password().is_some()
             || (same && (url.origin() != base.origin() || url.origin() == site.origin()))
         {
-            return Err(bad(
-                "App surfaces and assets must use the manifest HTTPS origin",
-            ));
+            return Err(bad("App surfaces and assets must use the manifest HTTPS origin"));
         }
         *value = json!(url.as_str());
         Ok(())
@@ -173,16 +125,12 @@ fn validate(manifest: &mut Value, base: &reqwest::Url, site: &reqwest::Url) -> R
         let name = icon["name"].as_str().unwrap_or("");
         if name.is_empty()
             || name.len() > 64
-            || !name
-                .bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            || !name.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
         {
             return Err(bad("Invalid app icon"));
         }
     }
-    let surfaces = manifest["surfaces"]
-        .as_array_mut()
-        .ok_or_else(|| bad("App surfaces are required"))?;
+    let surfaces = manifest["surfaces"].as_array_mut().ok_or_else(|| bad("App surfaces are required"))?;
     if surfaces.len() != 1 || surfaces[0]["type"] != "admin_page" {
         return Err(bad("Exactly one admin_page surface is supported"));
     }
@@ -206,18 +154,18 @@ async fn resource(state: &AppState, id: &str, history: bool) -> Result<Option<Va
     }
     Ok(Some(value))
 }
-async fn preview(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn preview(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = authorize(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let data = body
-        .pointer("/app_installation_previews/0")
-        .unwrap_or(&body);
-    match load(&state,data["manifest_url"].as_str().unwrap_or("")).await{Ok(v)=>Json(json!({"app_installation_previews":[{"manifest_url":v.url,"manifest":v.manifest,"digest":v.digest}]})).into_response(),Err(e)=>crate::error_json(&e)}
+    let data = body.pointer("/app_installation_previews/0").unwrap_or(&body);
+    match load(&state, data["manifest_url"].as_str().unwrap_or("")).await {
+        Ok(v) => {
+            Json(json!({"app_installation_previews":[{"manifest_url":v.url,"manifest":v.manifest,"digest":v.digest}]}))
+                .into_response()
+        }
+        Err(e) => crate::error_json(&e),
+    }
 }
 async fn browse(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = authorize(&state, &headers, Role::Editor).await {
@@ -251,23 +199,13 @@ async fn read(
     if let Err(r) = authorize(&state, &headers, Role::Editor).await {
         return r;
     }
-    match resource(
-        &state,
-        &id,
-        q.get("include").is_some_and(|v| v == "history"),
-    )
-    .await
-    {
+    match resource(&state, &id, q.get("include").is_some_and(|v| v == "history")).await {
         Ok(Some(v)) => Json(json!({"app_installations":[v]})).into_response(),
         Ok(None) => StatusCode::NOT_FOUND.into_response(),
         Err(e) => crate::error_json(&e),
     }
 }
-async fn install(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn install(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     write(state, headers, None, body).await
 }
 async fn approve(
@@ -312,33 +250,18 @@ async fn write(state: AppState, headers: HeaderMap, id: Option<String>, body: Va
         return crate::error_json(&db(e));
     }
     match resource(&state, &id, false).await {
-        Ok(Some(v)) => (
-            if new {
-                StatusCode::CREATED
-            } else {
-                StatusCode::OK
-            },
-            Json(json!({"app_installations":[v]})),
-        )
+        Ok(Some(v)) => (if new { StatusCode::CREATED } else { StatusCode::OK }, Json(json!({"app_installations":[v]})))
             .into_response(),
         _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
-async fn uninstall(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn uninstall(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = authorize(&state, &headers, Role::Administrator).await {
         return r;
     }
     match sqlx::query("UPDATE app_installations SET status='uninstalled',revision=revision+1,updated_at=? WHERE id=? AND status!='uninstalled'").bind(dates::now_db()).bind(id).execute(&state.db).await{Ok(r)if r.rows_affected()==1=>StatusCode::NO_CONTENT.into_response(),Ok(_)=>StatusCode::NOT_FOUND.into_response(),Err(e)=>crate::error_json(&db(e))}
 }
-async fn session(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn session(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = authorize(&state, &headers, Role::Editor).await {
         return r;
     }
@@ -348,9 +271,7 @@ async fn session(
         Err(e) => return crate::error_json(&e),
     };
     let current = load(&state, old["manifest_url"].as_str().unwrap_or("")).await;
-    let unchanged = current
-        .as_ref()
-        .is_ok_and(|m| m.manifest == old["manifest"]);
+    let unchanged = current.as_ref().is_ok_and(|m| m.manifest == old["manifest"]);
     if !unchanged {
         if let Err(e)=sqlx::query("UPDATE app_installations SET status='suspended',revision=revision+1,updated_at=? WHERE id=? AND status='active'").bind(dates::now_db()).bind(&id).execute(&state.db).await{return crate::error_json(&db(e))}
     }

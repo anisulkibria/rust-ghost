@@ -32,7 +32,11 @@ pub(crate) fn social_sections(state: &AppState) -> String {
 // --- analytics: web analytics, outbound link tagging (Ghost's `analytics`
 // settings group is exactly these two keys) ---
 
-pub(crate) async fn analytics_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn analytics_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -50,7 +54,8 @@ pub(crate) async fn analytics_settings_page(State(state): State<AppState>, heade
         )
     };
     let group = SETTINGS_GROUPS.iter().find(|g| g.slug == "analytics").unwrap();
-    page_for_role(actor_role,
+    page_for_role(
+        actor_role,
         "Analytics",
         "tools",
         Some(&user),
@@ -70,16 +75,29 @@ analytics can attribute them. Turning opens off also stops click tracking.</p>
             // Same switches, wording and order as Ghost's Analytics panel.
             web = toggle("web_analytics", "Web analytics", "Cookie-free, first party traffic analytics for your site"),
             opens = toggle("email_track_opens", "Email opens", "Record when a member opens an email"),
-            clicks = toggle("email_track_clicks", "Email clicks", "Record when a member clicks on any link in an email"),
-            sources = toggle("members_track_sources", "Member sources", "Track the traffic sources and posts that drive the most member growth"),
-            outbound = toggle("outbound_link_tagging", "Outbound link tagging", "Make it easier for other sites to track the traffic you send them in their analytics"),
+            clicks =
+                toggle("email_track_clicks", "Email clicks", "Record when a member clicks on any link in an email"),
+            sources = toggle(
+                "members_track_sources",
+                "Member sources",
+                "Track the traffic sources and posts that drive the most member growth"
+            ),
+            outbound = toggle(
+                "outbound_link_tagging",
+                "Outbound link tagging",
+                "Make it easier for other sites to track the traffic you send them in their analytics"
+            ),
         ),
         true,
     )
     .into_response()
 }
 
-pub(crate) async fn analytics_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn analytics_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -106,7 +124,11 @@ pub(crate) async fn analytics_settings_save(State(state): State<AppState>, heade
 
 // --- features: the system switches for Comments and Automations ---
 
-pub(crate) async fn features_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn features_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -196,7 +218,11 @@ inexplicably disappear at any time. {honoured}</p>
 
 /// `shown` repeats once per feature flag on the page, so the body is read as
 /// pairs; the map is only for the fields that appear once.
-pub(crate) async fn features_save(State(state): State<AppState>, headers: HeaderMap, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn features_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -206,20 +232,14 @@ pub(crate) async fn features_save(State(state): State<AppState>, headers: Header
         return settings_flash("features", "error", "New comments must publish immediately or be held for review.");
     }
     let automations_on = form.get("automations_enabled").map(|v| v == "1").unwrap_or(false);
-    let saved_moderation = state
-        .settings
-        .set(&state.db, "comments_moderation", &serde_json::json!(moderation))
-        .await;
-    let saved_automations = state
-        .settings
-        .set(&state.db, "automations_enabled", &serde_json::Value::Bool(automations_on))
-        .await;
+    let saved_moderation = state.settings.set(&state.db, "comments_moderation", &serde_json::json!(moderation)).await;
+    let saved_automations =
+        state.settings.set(&state.db, "automations_enabled", &serde_json::Value::Bool(automations_on)).await;
 
     // Only the flags this page actually rendered are touched: on a production
     // site the private ones are never shown, and reading their absence as
     // "off" would clear flags the publisher never saw.
-    let shown: Vec<&str> =
-        pairs.iter().filter(|(k, _)| k == "shown").map(|(_, v)| v.as_str()).collect();
+    let shown: Vec<&str> = pairs.iter().filter(|(k, _)| k == "shown").map(|(_, v)| v.as_str()).collect();
     let mut flags = labs_flags(&state);
     for key in shown {
         // A flag that is off is removed rather than stored as `false`, which
@@ -230,8 +250,7 @@ pub(crate) async fn features_save(State(state): State<AppState>, headers: Header
             flags.remove(key);
         }
     }
-    let saved_flags =
-        state.settings.set(&state.db, "labs", &serde_json::Value::Object(flags)).await;
+    let saved_flags = state.settings.set(&state.db, "labs", &serde_json::Value::Object(flags)).await;
 
     // Turning the system back on should not wait for the next tick to notice
     if automations_on {
@@ -245,4 +264,3 @@ pub(crate) async fn features_save(State(state): State<AppState>, headers: Header
 }
 
 // --- site: theme (the existing design page) + announcement bar ---
-

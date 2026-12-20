@@ -42,7 +42,11 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 
 fn tabs(active: &str) -> String {
     let tab = |key: &str, label: &str, href: &str| {
-        format!(r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#, on = if key == active { " on" } else { "" }, label = esc(label))
+        format!(
+            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
+            on = if key == active { " on" } else { "" },
+            label = esc(label)
+        )
     };
     format!(
         r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
@@ -95,7 +99,8 @@ pub(crate) async fn caching_page(
     let s = vuuut_api::caching::settings(&state);
     let snap = vuuut_api::caching::snapshot(&state);
     let cdn = repo::cdn(&state.db).await;
-    let host = reqwest::Url::parse(&state.site_url()).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default();
+    let host =
+        reqwest::Url::parse(&state.site_url()).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default();
     let home = snap.home.as_deref().map(|h| rules::page_facts(h, &host));
     let times: Vec<u64> = snap.samples.iter().filter(|s| s.outcome != "hit").map(|s| s.ms).collect();
     let all_times: Vec<u64> = snap.samples.iter().map(|s| s.ms).collect();
@@ -298,7 +303,11 @@ pub(crate) async fn pages_page(
     let body = if snap.pages.is_empty() {
         format!(
             r#"<div class="card padded" style="text-align:center"><p class="muted" style="margin:8px 0">{}</p></div>"#,
-            if s.page_cache { "Nothing stored right now. Pages are stored as anonymous readers open them." } else { "The page cache is off. Switch it on in Settings." }
+            if s.page_cache {
+                "Nothing stored right now. Pages are stored as anonymous readers open them."
+            } else {
+                "The page cache is off. Switch it on in Settings."
+            }
         )
     } else {
         format!(r#"<div class="card rows">{rows}</div>"#)
@@ -328,7 +337,11 @@ pub(crate) struct KeyForm {
     key: String,
 }
 
-pub(crate) async fn purge_page(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<KeyForm>) -> Response {
+pub(crate) async fn purge_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<KeyForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -345,7 +358,10 @@ pub(crate) async fn purge_page(State(state): State<AppState>, headers: HeaderMap
 // ---------------------------------------------------------------------------
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -362,9 +378,19 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
 fn select(name: &str, label: &str, options: &[(i64, String)], current: i64) -> String {
     let opts: String = options
         .iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if *v == current { " selected" } else { "" }, l = esc(l)))
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                s = if *v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
         .collect();
-    format!(r#"<label class="field fixed" style="margin:0"><select name="{name}">{opts}</select><span>{label}</span>{caret}</label>"#, label = esc(label), caret = SELECT_CARET)
+    format!(
+        r#"<label class="field fixed" style="margin:0"><select name="{name}">{opts}</select><span>{label}</span>{caret}</label>"#,
+        label = esc(label),
+        caret = SELECT_CARET
+    )
 }
 
 fn duration(secs: i64) -> String {
@@ -389,8 +415,15 @@ pub(crate) async fn cp_settings_page(
     let cdn = repo::cdn(&state.db).await;
     let ttls: Vec<(i64, String)> = rules::TTLS.iter().map(|t| (*t, duration(*t))).collect();
     let browser: Vec<(i64, String)> = rules::BROWSER_TTLS.iter().map(|t| (*t, duration(*t))).collect();
-    let cdn_ttls: Vec<(i64, String)> = rules::CDN_TTLS.iter().map(|t| (*t, if *t == 0 { "Not cached by a CDN".to_string() } else { duration(*t) })).collect();
-    let spec = [(0_i64, "Off".to_string()), (1, "When a link is hovered or pressed".to_string()), (2, "As soon as the page is idle".to_string())];
+    let cdn_ttls: Vec<(i64, String)> = rules::CDN_TTLS
+        .iter()
+        .map(|t| (*t, if *t == 0 { "Not cached by a CDN".to_string() } else { duration(*t) }))
+        .collect();
+    let spec = [
+        (0_i64, "Off".to_string()),
+        (1, "When a link is hovered or pressed".to_string()),
+        (2, "As soon as the page is idle".to_string()),
+    ];
     let spec_current = match s.speculation {
         Speculation::Off => 0,
         Speculation::Moderate => 1,
@@ -493,7 +526,11 @@ pub(crate) async fn cp_settings_save(
         _ => "off",
     };
     let s = Settings::read(|key| match key {
-        rules::SETTING_PAGE_CACHE | rules::SETTING_ETAG | rules::SETTING_GZIP | rules::SETTING_LAZY | rules::SETTING_CDN_AUTO => Some(flag(key).to_string()),
+        rules::SETTING_PAGE_CACHE
+        | rules::SETTING_ETAG
+        | rules::SETTING_GZIP
+        | rules::SETTING_LAZY
+        | rules::SETTING_CDN_AUTO => Some(flag(key).to_string()),
         rules::SETTING_SPECULATION => Some(speculation.into()),
         _ => form.get(key).cloned(),
     });

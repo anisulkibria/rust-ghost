@@ -47,22 +47,13 @@ pub const KINDS: &[(&str, &str, &str)] = &[
     ("coverflow", "Coverflow", "The middle slide faces you; the others turn away in 3D."),
 ];
 
-pub const EFFECTS: &[(&str, &str)] = &[
-    ("slide", "Slide"),
-    ("fade", "Fade"),
-    ("zoom", "Zoom"),
-    ("flip", "Flip"),
-    ("stack", "Card stack"),
-];
+pub const EFFECTS: &[(&str, &str)] =
+    &[("slide", "Slide"), ("fade", "Fade"), ("zoom", "Zoom"), ("flip", "Flip"), ("stack", "Card stack")];
 
 pub const SOURCES: &[(&str, &str)] = &[("manual", "Slides I add"), ("posts", "Latest posts"), ("pages", "Pages")];
 
-pub const HEIGHTS: &[(&str, &str)] = &[
-    ("ratio", "Aspect ratio"),
-    ("fixed", "Fixed height"),
-    ("screen", "Full screen"),
-    ("auto", "Fit the content"),
-];
+pub const HEIGHTS: &[(&str, &str)] =
+    &[("ratio", "Aspect ratio"), ("fixed", "Fixed height"), ("screen", "Full screen"), ("auto", "Fit the content")];
 
 pub const RATIOS: &[(&str, &str)] = &[
     ("21/9", "21:9 cinema"),
@@ -76,15 +67,11 @@ pub const RATIOS: &[(&str, &str)] = &[
 
 pub const WIDTHS: &[(&str, &str)] = &[("full", "Full width"), ("wide", "Wide"), ("content", "Text width")];
 
-pub const ARROWS: &[(&str, &str)] = &[
-    ("circle", "Round"),
-    ("square", "Square"),
-    ("minimal", "Minimal"),
-    ("bar", "Side bars"),
-    ("none", "None"),
-];
+pub const ARROWS: &[(&str, &str)] =
+    &[("circle", "Round"), ("square", "Square"), ("minimal", "Minimal"), ("bar", "Side bars"), ("none", "None")];
 
-pub const ARROW_POSITIONS: &[(&str, &str)] = &[("inside", "On the slides"), ("outside", "Outside"), ("bottom", "Below, right")];
+pub const ARROW_POSITIONS: &[(&str, &str)] =
+    &[("inside", "On the slides"), ("outside", "Outside"), ("bottom", "Below, right")];
 
 pub const DOTS: &[(&str, &str)] = &[
     ("dots", "Dots"),
@@ -107,12 +94,8 @@ pub const FONTS: &[(&str, &str)] = &[
 
 pub const SIZES: &[(&str, &str)] = &[("s", "Small"), ("m", "Medium"), ("l", "Large"), ("xl", "Huge")];
 
-pub const OVERLAYS: &[(&str, &str)] = &[
-    ("solid", "Even"),
-    ("bottom", "Fade from bottom"),
-    ("left", "Fade from left"),
-    ("radial", "Vignette"),
-];
+pub const OVERLAYS: &[(&str, &str)] =
+    &[("solid", "Even"), ("bottom", "Fade from bottom"), ("left", "Fade from left"), ("radial", "Vignette")];
 
 pub const POSITIONS: &[(&str, &str)] = &[
     ("top-left", "Top left"),
@@ -128,12 +111,8 @@ pub const POSITIONS: &[(&str, &str)] = &[
 
 pub const ALIGNS: &[(&str, &str)] = &[("left", "Left"), ("center", "Centre"), ("right", "Right")];
 
-pub const CARDS: &[(&str, &str)] = &[
-    ("overlay", "Text over the image"),
-    ("card", "Image above the text"),
-    ("quote", "Testimonial"),
-    ("logo", "Logo"),
-];
+pub const CARDS: &[(&str, &str)] =
+    &[("overlay", "Text over the image"), ("card", "Image above the text"), ("quote", "Testimonial"), ("logo", "Logo")];
 
 pub const ANIMS: &[(&str, &str)] = &[
     ("fade-up", "Rise"),
@@ -298,7 +277,15 @@ impl Default for Slider {
 
 impl Default for Source {
     fn default() -> Self {
-        Source { kind: "manual".into(), tag: String::new(), featured: false, limit: 6, show_excerpt: true, show_meta: true, button: "Read more".into() }
+        Source {
+            kind: "manual".into(),
+            tag: String::new(),
+            featured: false,
+            limit: 6,
+            show_excerpt: true,
+            show_meta: true,
+            button: "Read more".into(),
+        }
     }
 }
 
@@ -323,13 +310,31 @@ impl Default for Layout {
 
 impl Default for Motion {
     fn default() -> Self {
-        Motion { effect: "slide".into(), speed: 700, autoplay: true, delay: 6000, pause_hover: true, looped: true, ken_burns: false, ticker_speed: 60, reverse: false }
+        Motion {
+            effect: "slide".into(),
+            speed: 700,
+            autoplay: true,
+            delay: 6000,
+            pause_hover: true,
+            looped: true,
+            ken_burns: false,
+            ticker_speed: 60,
+            reverse: false,
+        }
     }
 }
 
 impl Default for Nav {
     fn default() -> Self {
-        Nav { arrows: "circle".into(), arrows_pos: "inside".into(), dots: "dots".into(), progress: false, keyboard: true, drag: true, wheel: false }
+        Nav {
+            arrows: "circle".into(),
+            arrows_pos: "inside".into(),
+            dots: "dots".into(),
+            progress: false,
+            keyboard: true,
+            drag: true,
+            wheel: false,
+        }
     }
 }
 
@@ -358,21 +363,37 @@ impl Default for Style {
 // ---------------------------------------------------------------------------
 
 fn pick(v: &str, allowed: &[(&str, &str)], default: &str) -> String {
-    if allowed.iter().any(|(k, _)| *k == v) { v.to_string() } else { default.to_string() }
+    if allowed.iter().any(|(k, _)| *k == v) {
+        v.to_string()
+    } else {
+        default.to_string()
+    }
 }
 
 fn pick3(v: &str, allowed: &[(&str, &str, &str)], default: &str) -> String {
-    if allowed.iter().any(|(k, _, _)| *k == v) { v.to_string() } else { default.to_string() }
+    if allowed.iter().any(|(k, _, _)| *k == v) {
+        v.to_string()
+    } else {
+        default.to_string()
+    }
 }
 
 /// `pick`, but an empty value is kept: it means "the slider's own setting".
 fn pick_or_inherit(v: &str, allowed: &[(&str, &str)]) -> String {
-    if v.is_empty() { String::new() } else { pick(v, allowed, "") }
+    if v.is_empty() {
+        String::new()
+    } else {
+        pick(v, allowed, "")
+    }
 }
 
 fn cap(s: &str, n: usize) -> String {
     let t = s.trim();
-    if t.chars().count() <= n { t.to_string() } else { t.chars().take(n).collect() }
+    if t.chars().count() <= n {
+        t.to_string()
+    } else {
+        t.chars().take(n).collect()
+    }
 }
 
 /// Dark or white text, whichever reads on `bg` (a `#rrggbb` or `#rgb`).
@@ -381,14 +402,22 @@ pub fn on_colour(bg: &str) -> &'static str {
     let full: String = if hex.len() == 3 { hex.chars().flat_map(|c| [c, c]).collect() } else { hex.to_string() };
     let ch = |i: usize| u8::from_str_radix(full.get(i..i + 2).unwrap_or("00"), 16).unwrap_or(0) as f64 / 255.0;
     let lum = 0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4);
-    if lum > 0.55 { "#0b0f19" } else { "#ffffff" }
+    if lum > 0.55 {
+        "#0b0f19"
+    } else {
+        "#ffffff"
+    }
 }
 
 /// `#rgb` or `#rrggbb`, lower-cased; anything else is `default`.
 pub fn colour(v: &str, default: &str) -> String {
     let v = v.trim().to_ascii_lowercase();
     let hex = v.strip_prefix('#').unwrap_or("");
-    if (hex.len() == 3 || hex.len() == 6) && hex.chars().all(|c| c.is_ascii_hexdigit()) { v } else { default.to_string() }
+    if (hex.len() == 3 || hex.len() == 6) && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        v
+    } else {
+        default.to_string()
+    }
 }
 
 /// A link a visitor may be sent to: `http(s)://…`, a site path `/…` (not
@@ -397,7 +426,10 @@ pub fn colour(v: &str, default: &str) -> String {
 /// angle bracket, backslash or control character.
 pub fn safe_link(v: &str) -> String {
     let v = v.trim();
-    if v.is_empty() || v.len() > MAX_URL || v.chars().any(|c| c.is_control() || matches!(c, '"' | '\'' | '<' | '>' | '\\' | '`' | ' ')) {
+    if v.is_empty()
+        || v.len() > MAX_URL
+        || v.chars().any(|c| c.is_control() || matches!(c, '"' | '\'' | '<' | '>' | '\\' | '`' | ' '))
+    {
         return String::new();
     }
     let lower = v.to_ascii_lowercase();
@@ -407,7 +439,11 @@ pub fn safe_link(v: &str) -> String {
         || lower.starts_with('#')
         || lower.starts_with("mailto:")
         || lower.starts_with("tel:");
-    if ok { v.to_string() } else { String::new() }
+    if ok {
+        v.to_string()
+    } else {
+        String::new()
+    }
 }
 
 /// A photo or video address: `http(s)://…` or a site path. No anchors or
@@ -415,7 +451,11 @@ pub fn safe_link(v: &str) -> String {
 pub fn safe_media(v: &str) -> String {
     let link = safe_link(v);
     let lower = link.to_ascii_lowercase();
-    if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with('/') { link } else { String::new() }
+    if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with('/') {
+        link
+    } else {
+        String::new()
+    }
 }
 
 fn clamp(v: i64, lo: i64, hi: i64) -> i64 {
@@ -424,8 +464,13 @@ fn clamp(v: i64, lo: i64, hi: i64) -> i64 {
 
 /// A short id for a slide: lower-case letters and digits only, up to 16.
 fn slide_id(v: &str, index: usize) -> String {
-    let cleaned: String = v.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect::<String>().to_ascii_lowercase();
-    if cleaned.is_empty() { format!("s{}", index + 1) } else { cleaned }
+    let cleaned: String =
+        v.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect::<String>().to_ascii_lowercase();
+    if cleaned.is_empty() {
+        format!("s{}", index + 1)
+    } else {
+        cleaned
+    }
 }
 
 /// The one way a slider is made safe to store. See the module docs.
@@ -536,7 +581,11 @@ pub fn slugify(name: &str) -> String {
         }
     }
     let out = out.trim_matches('-').to_string();
-    if out.is_empty() { "slider".into() } else { out }
+    if out.is_empty() {
+        "slider".into()
+    } else {
+        out
+    }
 }
 
 /// Whether a theme or editor reference (`{{slider "x"}}`, a card) is a
@@ -714,7 +763,9 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
     } else {
         match dots {
             "none" => String::new(),
-            "fraction" => format!(r#"<div class="vsl-dots vsl-fraction" aria-hidden="true"><b class="vsl-now">1</b> / {total}</div>"#),
+            "fraction" => format!(
+                r#"<div class="vsl-dots vsl-fraction" aria-hidden="true"><b class="vsl-now">1</b> / {total}</div>"#
+            ),
             "thumbs" => {
                 let thumbs: String = slides
                     .iter()
@@ -746,8 +797,18 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
             }
         }
     };
-    let progress = if n.progress && m.autoplay && kind != "ticker" && total > 1 { r#"<div class="vsl-progress" aria-hidden="true"><i></i></div>"# } else { "" };
-    let live = if kind == "ticker" { "off" } else if m.autoplay { "off" } else { "polite" };
+    let progress = if n.progress && m.autoplay && kind != "ticker" && total > 1 {
+        r#"<div class="vsl-progress" aria-hidden="true"><i></i></div>"#
+    } else {
+        ""
+    };
+    let live = if kind == "ticker" {
+        "off"
+    } else if m.autoplay {
+        "off"
+    } else {
+        "polite"
+    };
 
     format!(
         r#"<div class="{classes}" id="{id}" role="region" aria-roledescription="carousel" aria-label="{label}" style="{style}" data-vsl="{rt}"><div class="vsl-viewport"><div class="vsl-track" id="{id}-track" aria-live="{live}">{body}</div></div>{arrows_html}{progress}{dots_html}</div>"#,
@@ -783,14 +844,20 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
     let mut media = String::new();
     if !video.is_empty() {
         let poster = if image.is_empty() { String::new() } else { format!(r#" poster="{}""#, esc(&image)) };
-        media.push_str(&format!(r#"<video src="{}"{poster} muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>"#, esc(&video)));
+        media.push_str(&format!(
+            r#"<video src="{}"{poster} muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>"#,
+            esc(&video)
+        ));
     } else if !image.is_empty() {
         media.push_str(&format!(r#"<img src="{}" alt="{}" decoding="async"{loading}>"#, esc(&image), esc(&alt)));
     }
     let bg = slide_bg(sl);
     let has_media = !media.is_empty();
     let media_html = if has_media || !bg.is_empty() {
-        format!(r#"<div class="vsl-media"{}>{media}</div>"#, if bg.is_empty() { String::new() } else { format!(r#" style="{}""#, esc(&bg)) })
+        format!(
+            r#"<div class="vsl-media"{}>{media}</div>"#,
+            if bg.is_empty() { String::new() } else { format!(r#" style="{}""#, esc(&bg)) }
+        )
     } else {
         String::new()
     };
@@ -809,7 +876,13 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
         layers.push(format!(r#"<{tag} class="vsl-heading">{}</{tag}>"#, accent_heading(&sl.heading)));
     }
     if !sl.text.is_empty() {
-        let text: String = sl.text.split("\n\n").map(|p| esc(p.trim()).replace('\n', "<br>")).filter(|p| !p.is_empty()).map(|p| format!("<span>{p}</span>")).collect();
+        let text: String = sl
+            .text
+            .split("\n\n")
+            .map(|p| esc(p.trim()).replace('\n', "<br>"))
+            .filter(|p| !p.is_empty())
+            .map(|p| format!("<span>{p}</span>"))
+            .collect();
         layers.push(format!(r#"<p class="vsl-text">{text}</p>"#));
     }
     let url = safe_link(&sl.url);
@@ -819,7 +892,11 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
         btns.push_str(&format!(r#"<a class="vsl-btn" href="{}"{target}>{}</a>"#, esc(&url), esc(&sl.button)));
     }
     if !sl.button2.is_empty() && !url2.is_empty() {
-        btns.push_str(&format!(r#"<a class="vsl-btn vsl-btn2" href="{}"{target}>{}</a>"#, esc(&url2), esc(&sl.button2)));
+        btns.push_str(&format!(
+            r#"<a class="vsl-btn vsl-btn2" href="{}"{target}>{}</a>"#,
+            esc(&url2),
+            esc(&sl.button2)
+        ));
     }
     if !btns.is_empty() {
         layers.push(format!(r#"<div class="vsl-btns">{btns}</div>"#));
@@ -835,14 +912,21 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
     let body = if layers.is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="vsl-body vsl-p-{position} vsl-al-{align}{tone}"><div class="vsl-inner vsl-an-{anim}">{layers}</div></div>"#, anim = sl.anim)
+        format!(
+            r#"<div class="vsl-body vsl-p-{position} vsl-al-{align}{tone}"><div class="vsl-inner vsl-an-{anim}">{layers}</div></div>"#,
+            anim = sl.anim
+        )
     };
     let link = safe_link(&sl.link);
     let cover = if link.is_empty() || copy {
         String::new()
     } else {
         let label = if sl.heading.is_empty() { sl.alt.as_str() } else { sl.heading.as_str() };
-        format!(r#"<a class="vsl-cover" href="{}"{target} aria-label="{}"></a>"#, esc(&link), esc(&label.replace('|', "")))
+        format!(
+            r#"<a class="vsl-cover" href="{}"{target} aria-label="{}"></a>"#,
+            esc(&link),
+            esc(&label.replace('|', ""))
+        )
     };
     let hidden = if copy { r#" aria-hidden="true""# } else { "" };
     format!(
@@ -900,12 +984,45 @@ pub fn templates() -> Vec<Template> {
 
     let mut hero = Slider::default();
     hero.slides = vec![
-        Slide { button2: "See how it works".into(), url2: "#".into(), ..slide("a", photo(0), "New season", "Made for the |long way round", "Gear tested on the trails it was designed for — and guaranteed for as long as you own it.", "Shop the collection", "/") },
-        slide("b", photo(1), "Field notes", "Nights under |open sky", "Our guide to the quietest campsites, written by the people who sleep there.", "Read the guide", "/"),
-        slide("c", photo(5), "Since 2009", "Small team, |big outdoors", "Twelve people, one workshop and a habit of fixing things instead of replacing them.", "Our story", "/about/"),
+        Slide {
+            button2: "See how it works".into(),
+            url2: "#".into(),
+            ..slide(
+                "a",
+                photo(0),
+                "New season",
+                "Made for the |long way round",
+                "Gear tested on the trails it was designed for — and guaranteed for as long as you own it.",
+                "Shop the collection",
+                "/",
+            )
+        },
+        slide(
+            "b",
+            photo(1),
+            "Field notes",
+            "Nights under |open sky",
+            "Our guide to the quietest campsites, written by the people who sleep there.",
+            "Read the guide",
+            "/",
+        ),
+        slide(
+            "c",
+            photo(5),
+            "Since 2009",
+            "Small team, |big outdoors",
+            "Twelve people, one workshop and a habit of fixing things instead of replacing them.",
+            "Our story",
+            "/about/",
+        ),
     ];
     hero.nav.progress = true;
-    out.push(Template { key: "hero", name: "Hero slider", about: "Full-width photos with a headline, text and two buttons. Slides across.", slider: hero });
+    out.push(Template {
+        key: "hero",
+        name: "Hero slider",
+        about: "Full-width photos with a headline, text and two buttons. Slides across.",
+        slider: hero,
+    });
 
     let mut fade = Slider::default();
     fade.motion.effect = "fade".into();
@@ -925,7 +1042,12 @@ pub fn templates() -> Vec<Template> {
         slide("b", photo(3), "Interiors", "Rooms that |breathe", "", "See the rooms", "/"),
         slide("c", photo(4), "Architecture", "Built around |the view", "", "Book a visit", "/contact/"),
     ];
-    out.push(Template { key: "cinematic", name: "Cinematic fade", about: "Full-screen photos that dissolve into each other with a slow Ken Burns zoom.", slider: fade });
+    out.push(Template {
+        key: "cinematic",
+        name: "Cinematic fade",
+        about: "Full-screen photos that dissolve into each other with a slow Ken Burns zoom.",
+        slider: fade,
+    });
 
     let mut cards = Slider::default();
     cards.kind = "carousel".into();
@@ -944,10 +1066,26 @@ pub fn templates() -> Vec<Template> {
     cards.slides = (0..6)
         .map(|i| {
             let titles = ["Lakeside cabin", "Desert camp", "Hill house", "City loft", "Garden villa", "Forest retreat"];
-            Slide { link: "/".into(), ..slide(&format!("c{i}"), photo(i), "From £120 a night", titles[i], "Sleeps four · Wood stove · Ten minutes to the water.", "", "") }
+            Slide {
+                link: "/".into(),
+                ..slide(
+                    &format!("c{i}"),
+                    photo(i),
+                    "From £120 a night",
+                    titles[i],
+                    "Sleeps four · Wood stove · Ten minutes to the water.",
+                    "",
+                    "",
+                )
+            }
         })
         .collect();
-    out.push(Template { key: "cards", name: "Card carousel", about: "Three cards in view with the next one peeking in. For products, stays, articles.", slider: cards });
+    out.push(Template {
+        key: "cards",
+        name: "Card carousel",
+        about: "Three cards in view with the next one peeking in. For products, stays, articles.",
+        slider: cards,
+    });
 
     let mut quotes = Slider::default();
     quotes.kind = "carousel".into();
@@ -972,9 +1110,23 @@ pub fn templates() -> Vec<Template> {
     quotes.slides = people
         .iter()
         .enumerate()
-        .map(|(i, (name, role, text))| Slide { id: format!("q{i}"), eyebrow: (*role).into(), heading: (*name).into(), text: (*text).into(), alt: (*name).into(), image: photo(i + 2), anim: "fade-up".into(), ..Default::default() })
+        .map(|(i, (name, role, text))| Slide {
+            id: format!("q{i}"),
+            eyebrow: (*role).into(),
+            heading: (*name).into(),
+            text: (*text).into(),
+            alt: (*name).into(),
+            image: photo(i + 2),
+            anim: "fade-up".into(),
+            ..Default::default()
+        })
         .collect();
-    out.push(Template { key: "testimonials", name: "Testimonials", about: "Quotes from customers, two at a time, with their name and stars.", slider: quotes });
+    out.push(Template {
+        key: "testimonials",
+        name: "Testimonials",
+        about: "Quotes from customers, two at a time, with their name and stars.",
+        slider: quotes,
+    });
 
     let mut ticker = Slider::default();
     ticker.kind = "ticker".into();
@@ -986,13 +1138,33 @@ pub fn templates() -> Vec<Template> {
     ticker.layout.gap = 48;
     ticker.layout.height = "auto".into();
     ticker.motion.ticker_speed = 50;
-    let brands = [("Northwind", "#2b5876", "#4e4376"), ("Little Fern", "#11998e", "#38ef7d"), ("Halcyon", "#ee9ca7", "#ffdde1"), ("Orbit", "#141e30", "#243b55"), ("Juniper", "#56ab2f", "#a8e063"), ("Copperline", "#b06ab3", "#4568dc"), ("Meridian", "#e65c00", "#f9d423")];
+    let brands = [
+        ("Northwind", "#2b5876", "#4e4376"),
+        ("Little Fern", "#11998e", "#38ef7d"),
+        ("Halcyon", "#ee9ca7", "#ffdde1"),
+        ("Orbit", "#141e30", "#243b55"),
+        ("Juniper", "#56ab2f", "#a8e063"),
+        ("Copperline", "#b06ab3", "#4568dc"),
+        ("Meridian", "#e65c00", "#f9d423"),
+    ];
     ticker.slides = brands
         .iter()
         .enumerate()
-        .map(|(i, (name, a, b))| Slide { id: format!("l{i}"), heading: (*name).into(), bg: (*a).into(), bg2: (*b).into(), anim: "none".into(), ..Default::default() })
+        .map(|(i, (name, a, b))| Slide {
+            id: format!("l{i}"),
+            heading: (*name).into(),
+            bg: (*a).into(),
+            bg2: (*b).into(),
+            anim: "none".into(),
+            ..Default::default()
+        })
         .collect();
-    out.push(Template { key: "logos", name: "Logo ticker", about: "A row of logos that scrolls on its own and pauses under the pointer.", slider: ticker });
+    out.push(Template {
+        key: "logos",
+        name: "Logo ticker",
+        about: "A row of logos that scrolls on its own and pauses under the pointer.",
+        slider: ticker,
+    });
 
     let mut gallery = Slider::default();
     gallery.kind = "gallery".into();
@@ -1002,8 +1174,21 @@ pub fn templates() -> Vec<Template> {
     gallery.motion.autoplay = false;
     gallery.motion.effect = "fade".into();
     gallery.style.overlay = 0;
-    gallery.slides = (0..6).map(|i| Slide { id: format!("g{i}"), image: photo(i), alt: format!("Photo {}", i + 1), anim: "none".into(), ..Default::default() }).collect();
-    out.push(Template { key: "gallery", name: "Photo gallery", about: "A large photo with a strip of thumbnails to jump between them.", slider: gallery });
+    gallery.slides = (0..6)
+        .map(|i| Slide {
+            id: format!("g{i}"),
+            image: photo(i),
+            alt: format!("Photo {}", i + 1),
+            anim: "none".into(),
+            ..Default::default()
+        })
+        .collect();
+    out.push(Template {
+        key: "gallery",
+        name: "Photo gallery",
+        about: "A large photo with a strip of thumbnails to jump between them.",
+        slider: gallery,
+    });
 
     let mut flow = Slider::default();
     flow.kind = "coverflow".into();
@@ -1014,15 +1199,37 @@ pub fn templates() -> Vec<Template> {
     flow.style.position = "bottom-left".into();
     flow.motion.delay = 4000;
     flow.nav.dots = "dots".into();
-    flow.slides = (0..7).map(|i| slide(&format!("f{i}"), photo(i), "", ["Dawn", "Drift", "Ember", "Field", "Grove", "Harbour", "Isle"][i], "", "", "")).collect();
-    out.push(Template { key: "coverflow", name: "3D coverflow", about: "The middle slide faces you while the rest turn away. Striking for portfolios.", slider: flow });
+    flow.slides = (0..7)
+        .map(|i| {
+            slide(
+                &format!("f{i}"),
+                photo(i),
+                "",
+                ["Dawn", "Drift", "Ember", "Field", "Grove", "Harbour", "Isle"][i],
+                "",
+                "",
+                "",
+            )
+        })
+        .collect();
+    out.push(Template {
+        key: "coverflow",
+        name: "3D coverflow",
+        about: "The middle slide faces you while the rest turn away. Striking for portfolios.",
+        slider: flow,
+    });
 
     let mut posts = Slider::default();
     posts.source.kind = "posts".into();
     posts.layout.ratio = "21/9".into();
     posts.nav.dots = "numbers".into();
     posts.style.position = "bottom-left".into();
-    out.push(Template { key: "posts", name: "Latest posts", about: "Your newest posts as slides, kept up to date as you publish. No slides to add.", slider: posts });
+    out.push(Template {
+        key: "posts",
+        name: "Latest posts",
+        about: "Your newest posts as slides, kept up to date as you publish. No slides to add.",
+        slider: posts,
+    });
 
     let mut stack = Slider::default();
     stack.motion.effect = "stack".into();
@@ -1033,10 +1240,43 @@ pub fn templates() -> Vec<Template> {
     stack.style.position = "bottom-left".into();
     stack.style.shadow = true;
     stack.nav.dots = "fraction".into();
-    stack.slides = (0..5).map(|i| slide(&format!("k{i}"), photo(i + 1), "Story", ["The quiet hour", "Salt and cedar", "Low tide", "First frost", "Back roads"][i], "", "Read", "/")).collect();
-    out.push(Template { key: "stack", name: "Card stack", about: "Slides piled like cards; swiping sends the top one away.", slider: stack });
+    stack.slides = (0..5)
+        .map(|i| {
+            slide(
+                &format!("k{i}"),
+                photo(i + 1),
+                "Story",
+                ["The quiet hour", "Salt and cedar", "Low tide", "First frost", "Back roads"][i],
+                "",
+                "Read",
+                "/",
+            )
+        })
+        .collect();
+    out.push(Template {
+        key: "stack",
+        name: "Card stack",
+        about: "Slides piled like cards; swiping sends the top one away.",
+        slider: stack,
+    });
 
-    out.push(Template { key: "blank", name: "Blank", about: "An empty slider with the default settings.", slider: Slider { slides: vec![slide("a", String::new(), "", "Your first slide", "Add a photo, a headline and a button.", "", "")], ..Slider::default() } });
+    out.push(Template {
+        key: "blank",
+        name: "Blank",
+        about: "An empty slider with the default settings.",
+        slider: Slider {
+            slides: vec![slide(
+                "a",
+                String::new(),
+                "",
+                "Your first slide",
+                "Add a photo, a headline and a button.",
+                "",
+                "",
+            )],
+            ..Slider::default()
+        },
+    });
     for t in out.iter_mut() {
         t.slider = normalise(t.slider.clone());
     }
@@ -1053,7 +1293,16 @@ mod tests {
 
     #[test]
     fn a_javascript_link_does_not_survive_a_save() {
-        let s = Slider { slides: vec![Slide { url: "javascript:alert(1)".into(), link: " JAVASCRIPT:alert(1)".into(), url2: "//evil.example/".into(), image: "data:image/png;base64,xx".into(), ..Default::default() }], ..Default::default() };
+        let s = Slider {
+            slides: vec![Slide {
+                url: "javascript:alert(1)".into(),
+                link: " JAVASCRIPT:alert(1)".into(),
+                url2: "//evil.example/".into(),
+                image: "data:image/png;base64,xx".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
         let n = normalise(s);
         assert_eq!(n.slides[0].url, "");
         assert_eq!(n.slides[0].link, "");
@@ -1091,7 +1340,14 @@ mod tests {
 
     #[test]
     fn hostile_text_comes_back_escaped() {
-        let s = Slider { slides: vec![Slide { heading: "<script>x</script>|<b>".into(), text: "\"><img src=x onerror=1>".into(), ..Default::default() }], ..Default::default() };
+        let s = Slider {
+            slides: vec![Slide {
+                heading: "<script>x</script>|<b>".into(),
+                text: "\"><img src=x onerror=1>".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
         let html = render(&normalise(s.clone()), &normalise(s).slides, &opts());
         assert!(!html.contains("<script>"));
         assert!(!html.contains("<img src=x"));
@@ -1122,10 +1378,16 @@ mod tests {
     fn a_ticker_runs_a_hidden_second_copy() {
         let mut s = Slider::default();
         s.kind = "ticker".into();
-        s.slides = vec![Slide { heading: "A".into(), ..Default::default() }, Slide { heading: "B".into(), ..Default::default() }];
+        s.slides = vec![
+            Slide { heading: "A".into(), ..Default::default() },
+            Slide { heading: "B".into(), ..Default::default() },
+        ];
         let html = render(&s, &s.slides, &opts());
         assert_eq!(html.matches("class=\"vsl-slide").count(), 4);
-        assert_eq!(html.matches("aria-hidden=\"true\" ").count() + html.matches("aria-hidden=\"true\">").count() >= 2, true);
+        assert_eq!(
+            html.matches("aria-hidden=\"true\" ").count() + html.matches("aria-hidden=\"true\">").count() >= 2,
+            true
+        );
         assert!(!html.contains("vsl-arrow"));
     }
 
@@ -1152,7 +1414,13 @@ mod tests {
 
     #[test]
     fn duplicate_slide_ids_are_made_unique() {
-        let s = Slider { slides: vec![Slide { id: "a".into(), ..Default::default() }, Slide { id: "a".into(), ..Default::default() }], ..Default::default() };
+        let s = Slider {
+            slides: vec![
+                Slide { id: "a".into(), ..Default::default() },
+                Slide { id: "a".into(), ..Default::default() },
+            ],
+            ..Default::default()
+        };
         let n = normalise(s);
         assert_ne!(n.slides[0].id, n.slides[1].id);
     }

@@ -26,26 +26,26 @@ use chrono::{Duration, Utc};
 use vuuut_core::portfolio::{self as rules, Settings};
 use vuuut_db::repos::portfolio as repo;
 
+mod agency;
 mod catalogue;
 mod enquiries;
+mod interior;
 mod people;
+mod photo;
 mod projects;
 mod resume;
 mod sample;
-mod agency;
-mod interior;
-mod photo;
 mod settings;
+pub use agency::seed_agency_studio;
 pub(crate) use catalogue::*;
 pub(crate) use enquiries::*;
+pub use interior::{seed_interior_studio, BRIEF_FORM};
 pub(crate) use people::*;
+pub use photo::seed_photo_studio;
 pub(crate) use projects::*;
 pub(crate) use resume::*;
 pub(crate) use sample::sample_load;
 pub use sample::seed_sample_portfolio;
-pub use interior::{seed_interior_studio, BRIEF_FORM};
-pub use photo::seed_photo_studio;
-pub use agency::seed_agency_studio;
 pub(crate) use settings::*;
 
 const BASE: &str = "/vuuut/portfolio/";
@@ -113,7 +113,10 @@ async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
-        ic = svg(icon), value = esc(value), label = esc(label), detail = esc(detail),
+        ic = svg(icon),
+        value = esc(value),
+        label = esc(label),
+        detail = esc(detail),
     );
     match href {
         Some(h) => format!(r#"<a class="card padded dr-tile" href="{h}">{body}</a>"#),
@@ -124,7 +127,8 @@ fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, 
 /// What the Overview's checklist judges.
 pub(crate) async fn measure(state: &AppState) -> rules::Facts {
     let s = portfolio_settings(state);
-    let (listed, _) = repo::projects(&state.db, &repo::ProjectQuery { listed: true, limit: 1000, ..Default::default() }).await;
+    let (listed, _) =
+        repo::projects(&state.db, &repo::ProjectQuery { listed: true, limit: 1000, ..Default::default() }).await;
     rules::Facts {
         studio: s.studio(),
         enabled: s.enabled,
@@ -151,7 +155,11 @@ fn status_chip(status: &str) -> (&'static str, &'static str) {
     }
 }
 
-pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn portfolio_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -164,26 +172,64 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
     let enq = repo::enquiry_counts(&state.db).await;
     let new_enq = enq.get("new").copied().unwrap_or(0);
     let won = enq.get("won").copied().unwrap_or(0);
-    let (popular, _) = repo::projects(&state.db, &repo::ProjectQuery { listed: true, order: "popular", limit: 6, ..Default::default() }).await;
-    let views: i64 = repo::projects(&state.db, &repo::ProjectQuery { limit: 1000, ..Default::default() }).await.0.iter().map(|p| p.views).sum();
+    let (popular, _) = repo::projects(
+        &state.db,
+        &repo::ProjectQuery { listed: true, order: "popular", limit: 6, ..Default::default() },
+    )
+    .await;
+    let views: i64 = repo::projects(&state.db, &repo::ProjectQuery { limit: 1000, ..Default::default() })
+        .await
+        .0
+        .iter()
+        .map(|p| p.views)
+        .sum();
     let recent = repo::enquiries(&state.db, None, 6).await;
     let since = (Utc::now() - Duration::days(89)).format("%Y-%m-%d").to_string();
     let per: HashMap<String, i64> = repo::enquiries_per_day(&state.db, &since).await.into_iter().collect();
-    let series: Vec<(String, i64)> = (0..90).rev().map(|i| { let d = (Utc::now() - Duration::days(i)).format("%Y-%m-%d").to_string(); let v = per.get(&d).copied().unwrap_or(0); (d, v) }).collect();
+    let series: Vec<(String, i64)> = (0..90)
+        .rev()
+        .map(|i| {
+            let d = (Utc::now() - Duration::days(i)).format("%Y-%m-%d").to_string();
+            let v = per.get(&d).copied().unwrap_or(0);
+            (d, v)
+        })
+        .collect();
     let peak = series.iter().map(|(_, v)| *v).max().unwrap_or(0).max(1);
     let total90: i64 = series.iter().map(|(_, v)| v).sum();
     let chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{total90}</b><span class="muted">enquiries in the last 90 days</span></div><div class="lm-chart">{}</div></div>"#,
-        series.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{}%"></span>"#, (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>()
+        series
+            .iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{}%"></span>"#,
+                (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>()
     );
     let checklist = format!(
         r#"<div class="card padded pf-checklist"><div class="pf-progress"><b>{done} of {n}</b><span class="muted">done</span><i style="--p:{pct}%"></i></div><ul>{items}</ul></div>"#,
         n = list.len(),
         pct = done * 100 / list.len().max(1),
-        items = list.iter().map(|(ok, label, place)| {
-            let href = match *place { "settings" => "/vuuut/portfolio/settings/", "projects" => PROJECTS, "services" => "/vuuut/portfolio/services/", "clients" => "/vuuut/portfolio/clients/", "team" => "/vuuut/portfolio/team/", "testimonials" => "/vuuut/reviews/", _ => "/vuuut/portfolio/resume/" };
-            format!(r#"<li class="{cls}"><span class="pf-tick">{ic}</span><a href="{href}">{l}</a></li>"#, cls = if *ok { "done" } else { "" }, ic = if *ok { svg("check") } else { String::new() }, l = esc(label))
-        }).collect::<String>(),
+        items = list
+            .iter()
+            .map(|(ok, label, place)| {
+                let href = match *place {
+                    "settings" => "/vuuut/portfolio/settings/",
+                    "projects" => PROJECTS,
+                    "services" => "/vuuut/portfolio/services/",
+                    "clients" => "/vuuut/portfolio/clients/",
+                    "team" => "/vuuut/portfolio/team/",
+                    "testimonials" => "/vuuut/reviews/",
+                    _ => "/vuuut/portfolio/resume/",
+                };
+                format!(
+                    r#"<li class="{cls}"><span class="pf-tick">{ic}</span><a href="{href}">{l}</a></li>"#,
+                    cls = if *ok { "done" } else { "" },
+                    ic = if *ok { svg("check") } else { String::new() },
+                    l = esc(label)
+                )
+            })
+            .collect::<String>(),
     );
     let live = if s.enabled {
         format!(
@@ -200,7 +246,11 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>The portfolio isn't public yet.</b>
 <p class="muted">Add a few projects and say who you are, then switch it on in Settings.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/portfolio/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/portfolio/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
     let total_projects: i64 = counts.values().sum();
@@ -211,14 +261,26 @@ pub(crate) async fn portfolio_page(State(state): State<AppState>, headers: Heade
 <div class="lm-empty-actions"><a class="btn" href="{PROJECTS}new/">{add} New project</a>{sample}</div></div>"#,
             ic = svg("work"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(
-                r#"<form method="post" action="/vuuut/portfolio/sample/"><input type="hidden" name="kind" value="personal"><button class="btn tonal" type="submit">{b} Sample: a designer's portfolio</button></form>
-<form method="post" action="/vuuut/portfolio/sample/"><input type="hidden" name="kind" value="studio"><button class="btn tonal" type="submit">{b} Sample: a design studio</button></form>"#, b = svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/portfolio/sample/"><input type="hidden" name="kind" value="personal"><button class="btn tonal" type="submit">{b} Sample: a designer's portfolio</button></form>
+<form method="post" action="/vuuut/portfolio/sample/"><input type="hidden" name="kind" value="studio"><button class="btn tonal" type="submit">{b} Sample: a design studio</button></form>"#,
+                    b = svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
     };
-    let tz = state.settings.get_str("timezone").unwrap_or_default().trim_matches('"').parse::<chrono_tz::Tz>().unwrap_or(chrono_tz::UTC);
+    let tz = state
+        .settings
+        .get_str("timezone")
+        .unwrap_or_default()
+        .trim_matches('"')
+        .parse::<chrono_tz::Tz>()
+        .unwrap_or(chrono_tz::UTC);
     let enquiry_rows = if recent.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">No enquiries yet.</p></div>"#.to_string()
     } else {

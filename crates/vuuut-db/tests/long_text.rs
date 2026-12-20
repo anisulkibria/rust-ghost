@@ -13,9 +13,9 @@
 //! VUUUT_TEST_MYSQL_URL='mysql://root:rootpw@127.0.0.1:13306' \
 //!   cargo test -p vuuut-db --test long_text
 //! ```
-use vuuut_db::types::Text;
 use sqlx::any::{install_default_drivers, AnyPoolOptions};
 use sqlx::AnyPool;
+use vuuut_db::types::Text;
 
 /// Bigger than anything MySQL will report as text, and realistic: a long post
 /// with images is this size.
@@ -57,15 +57,11 @@ async fn exercise(pool: &AnyPool, label: &str, long_type: &str) {
 
     // A plain `String` must still work for a short VARCHAR, or the schema
     // would have to use `Text` for everything and lose the distinction.
-    let (id,): (String,) =
-        sqlx::query_as("SELECT id FROM posts WHERE id = '1'").fetch_one(pool).await.unwrap();
+    let (id,): (String,) = sqlx::query_as("SELECT id FROM posts WHERE id = '1'").fetch_one(pool).await.unwrap();
     assert_eq!(id, "1");
 
     // NULL has to survive too — most of Ghost's long columns are nullable.
-    sqlx::query("INSERT INTO posts (id, html) VALUES ('2', NULL)")
-        .execute(pool)
-        .await
-        .unwrap();
+    sqlx::query("INSERT INTO posts (id, html) VALUES ('2', NULL)").execute(pool).await.unwrap();
     let (none,): (Option<Text>,) = sqlx::query_as("SELECT html FROM posts WHERE id = '2'")
         .fetch_one(pool)
         .await
@@ -77,11 +73,7 @@ async fn exercise(pool: &AnyPool, label: &str, long_type: &str) {
 #[tokio::test]
 async fn a_long_text_column_round_trips_on_sqlite() {
     install_default_drivers();
-    let pool = AnyPoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
+    let pool = AnyPoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
     exercise(&pool, "sqlite", "TEXT").await;
 }
 
@@ -89,8 +81,7 @@ async fn a_long_text_column_round_trips_on_sqlite() {
 /// `Text` type exists for.
 #[tokio::test]
 async fn a_long_text_column_round_trips_on_mysql() {
-    let Some(server) = std::env::var("VUUUT_TEST_MYSQL_URL").ok().filter(|s| !s.trim().is_empty())
-    else {
+    let Some(server) = std::env::var("VUUUT_TEST_MYSQL_URL").ok().filter(|s| !s.trim().is_empty()) else {
         eprintln!("skipping: VUUUT_TEST_MYSQL_URL is not set");
         return;
     };
@@ -99,18 +90,12 @@ async fn a_long_text_column_round_trips_on_mysql() {
     let name = format!("ghost_text_{}", vuuut_core::ids::new_id());
     let server = server.trim_end_matches('/');
     let admin = AnyPool::connect(&format!("{server}/mysql")).await.unwrap();
-    sqlx::query(&format!(
-        "CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-    ))
-    .execute(&admin)
-    .await
-    .unwrap();
-
-    let pool = AnyPoolOptions::new()
-        .max_connections(2)
-        .connect(&format!("{server}/{name}"))
+    sqlx::query(&format!("CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"))
+        .execute(&admin)
         .await
         .unwrap();
+
+    let pool = AnyPoolOptions::new().max_connections(2).connect(&format!("{server}/{name}")).await.unwrap();
     exercise(&pool, "mysql", "MEDIUMTEXT").await;
     pool.close().await;
 

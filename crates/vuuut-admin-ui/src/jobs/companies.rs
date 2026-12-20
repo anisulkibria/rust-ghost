@@ -5,7 +5,11 @@
 
 use super::*;
 
-pub(crate) async fn companies_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn companies_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -61,7 +65,11 @@ pub(crate) async fn companies_page(State(state): State<AppState>, headers: Heade
     .into_response()
 }
 
-pub(crate) async fn company_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn company_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -69,7 +77,12 @@ pub(crate) async fn company_new(State(state): State<AppState>, headers: HeaderMa
     company_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn company_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn company_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -83,12 +96,21 @@ pub(crate) async fn company_edit(State(state): State<AppState>, headers: HeaderM
     company_editor(&state, &actor, Some(c), &q).await
 }
 
-async fn company_editor(state: &AppState, actor: &Actor, c: Option<repo::Company>, q: &HashMap<String, String>) -> Response {
+async fn company_editor(
+    state: &AppState,
+    actor: &Actor,
+    c: Option<repo::Company>,
+    q: &HashMap<String, String>,
+) -> Response {
     let s = job_settings(state);
     let today = today();
     let get = |f: fn(&repo::Company) -> &str| c.as_ref().map(f).unwrap_or("").to_string();
     let field = |name: &str, label: &str, value: &str, kind: &str, extra: &str| {
-        format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+        format!(
+            r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+            v = esc(value),
+            l = esc(label)
+        )
     };
     let action = match &c {
         Some(c) => format!("{COMPANIES}{}/", esc(&c.id)),
@@ -97,21 +119,50 @@ async fn company_editor(state: &AppState, actor: &Actor, c: Option<repo::Company
     let logo = get(|c| &c.logo);
     let sizes: String = std::iter::once(String::new())
         .chain(rules::COMPANY_SIZES.iter().map(|x| x.to_string()))
-        .map(|x| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(&x), s = if x == get(|c| &c.size) { " selected" } else { "" }, l = if x.is_empty() { "Not given".to_string() } else { format!("{} people", esc(&x)) }))
+        .map(|x| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(&x),
+                s = if x == get(|c| &c.size) { " selected" } else { "" },
+                l = if x.is_empty() { "Not given".to_string() } else { format!("{} people", esc(&x)) }
+            )
+        })
         .collect();
     let status = c.as_ref().map(|c| c.status.clone()).unwrap_or_else(|| "active".into());
-    let statuses: String = [("active", "Shown on the site"), ("hidden", "Hidden — not in the companies list"), ("pending", "Pending — sent in, not approved")]
-        .iter()
-        .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == status { " selected" } else { "" }))
-        .collect();
+    let statuses: String = [
+        ("active", "Shown on the site"),
+        ("hidden", "Hidden — not in the companies list"),
+        ("pending", "Pending — sent in, not approved"),
+    ]
+    .iter()
+    .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == status { " selected" } else { "" }))
+    .collect();
     let jobs = match &c {
         Some(co) => {
-            let (list, total) = repo::browse(&state.db, &repo::Browse { company_id: Some(&co.id), sort: "updated", limit: 8, ..Default::default() }).await.unwrap_or_default();
+            let (list, total) = repo::browse(
+                &state.db,
+                &repo::Browse { company_id: Some(&co.id), sort: "updated", limit: 8, ..Default::default() },
+            )
+            .await
+            .unwrap_or_default();
             let cats = repo::categories(&state.db).await;
             format!(
                 r#"<div class="section">Their jobs</div>{list}{more}<p><a class="btn tonal" href="{LISTINGS}new/?company={id}">{add} New job for {name}</a></p>"#,
-                list = if list.is_empty() { String::new() } else { format!(r#"<div class="card rows">{}</div>"#, list.iter().map(|j| job_row(&s, j, std::slice::from_ref(co), &cats, &today)).collect::<String>()) },
-                more = if total > 8 { format!(r#"<p class="muted"><a href="{LISTINGS}?company={}">All {total}</a></p>"#, esc(&co.id)) } else { String::new() },
+                list = if list.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        r#"<div class="card rows">{}</div>"#,
+                        list.iter()
+                            .map(|j| job_row(&s, j, std::slice::from_ref(co), &cats, &today))
+                            .collect::<String>()
+                    )
+                },
+                more = if total > 8 {
+                    format!(r#"<p class="muted"><a href="{LISTINGS}?company={}">All {total}</a></p>"#, esc(&co.id))
+                } else {
+                    String::new()
+                },
                 id = esc(&co.id),
                 add = svg("add"),
                 name = esc(&co.name),
@@ -167,7 +218,11 @@ async fn company_editor(state: &AppState, actor: &Actor, c: Option<repo::Company
     page_for_role(actor.role, &heading, "tools", Some(&actor.user), &body, true).into_response()
 }
 
-pub(crate) async fn company_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn company_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -184,7 +239,12 @@ pub(crate) async fn company_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn company_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn company_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -205,7 +265,11 @@ pub(crate) async fn company_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn company_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn company_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

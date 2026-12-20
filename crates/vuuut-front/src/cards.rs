@@ -66,7 +66,9 @@ mod tests {
 
     #[test]
     fn the_vendored_assets_cover_the_cards_that_need_styling() {
-        for card in ["kg-gallery", "kg-bookmark", "kg-callout", "kg-toggle", "kg-audio", "kg-video", "kg-file", "kg-button"] {
+        for card in
+            ["kg-gallery", "kg-bookmark", "kg-callout", "kg-toggle", "kg-audio", "kg-video", "kg-file", "kg-button"]
+        {
             assert!(CSS.contains(card), "{card} has no styles in the vendored card CSS");
         }
         // the three cards that also need behaviour

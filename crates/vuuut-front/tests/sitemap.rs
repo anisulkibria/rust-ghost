@@ -8,14 +8,14 @@
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use axum::Router;
-use vuuut_api::AppState;
-use vuuut_db::repos;
 use serde_json::json;
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tower::ServiceExt;
+use vuuut_api::AppState;
+use vuuut_db::repos;
 
 const ORIGIN: &str = "https://example.test";
 
@@ -50,9 +50,7 @@ impl Fixture {
         let test_db = vuuut_db::pool::connect_test().await.unwrap();
         let db = test_db.pool();
         vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-        repos::users::setup_owner(&db, "Test owner", "owner@example.test", "unused-test-hash")
-            .await
-            .unwrap();
+        repos::users::setup_owner(&db, "Test owner", "owner@example.test", "unused-test-hash").await.unwrap();
         let settings = Arc::new(vuuut_db::SettingsCache::from_values(
             [("site_url".to_string(), json!(ORIGIN)), ("title".to_string(), json!("Sitemap test"))]
                 .into_iter()
@@ -63,13 +61,10 @@ impl Fixture {
             "database": {"connection": {"filename": ":memory:"}}, "paths": {}
         }))
         .unwrap();
-        let routes = vuuut_routing::routes_yaml::parse_routes_yaml(
-            vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML,
-        )
-        .unwrap();
+        let routes =
+            vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
         let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-        let theme_dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
+        let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
         let deps = vuuut_render::HelperDeps {
             pool: Arc::new(db.clone()),
             runtime: tokio::runtime::Handle::current(),
@@ -87,14 +82,12 @@ impl Fixture {
             settings,
             theme: Arc::new(RwLock::new(Arc::new(theme))),
             router: Arc::new(RwLock::new(router)),
-            redirects: Arc::new(RwLock::new(Arc::new(
-                vuuut_routing::redirects::Redirects::default(),
-            ))),
+            redirects: Arc::new(RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
             setup_done: Arc::new(AtomicBool::new(true)),
             frontend_key: Arc::new(RwLock::new(None)),
             limits: Arc::new(vuuut_db::limits::Limits::default()),
-        // Empty: a fixture firewall lets everybody through.
-        firewall: vuuut_db::repos::firewall::RuleCache::empty(),
+            // Empty: a fixture firewall lets everybody through.
+            firewall: vuuut_db::repos::firewall::RuleCache::empty(),
         };
         let app = vuuut_front::site_router(state.clone());
         Self { _db: test_db, state, app }
@@ -124,21 +117,9 @@ impl Fixture {
         for (name, value) in extra {
             request = request.header(*name, *value);
         }
-        let response = self
-            .app
-            .clone()
-            .oneshot(request.body(Body::empty()).unwrap())
-            .await
-            .unwrap();
+        let response = self.app.clone().oneshot(request.body(Body::empty()).unwrap()).await.unwrap();
         let status = response.status();
-        let header = |name: &str| {
-            response
-                .headers()
-                .get(name)
-                .and_then(|v| v.to_str().ok())
-                .unwrap_or("")
-                .to_string()
-        };
+        let header = |name: &str| response.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
         let content_type = header("content-type");
         let vary = header("vary");
         let body = to_bytes(response.into_body(), 10_000_000).await.unwrap();
@@ -317,11 +298,7 @@ async fn a_public_site_serves_a_robots_txt_naming_its_sitemap() {
 
 #[tokio::test]
 async fn a_custom_robots_txt_replaces_the_default_entirely() {
-    let f = Fixture::with_settings(&[(
-        "seo_robots_txt",
-        json!("User-agent: BadBot\nDisallow: /"),
-    )])
-    .await;
+    let f = Fixture::with_settings(&[("seo_robots_txt", json!("User-agent: BadBot\nDisallow: /"))]).await;
     let reply = f.get("/robots.txt").await;
 
     assert_eq!(reply.status, StatusCode::OK);

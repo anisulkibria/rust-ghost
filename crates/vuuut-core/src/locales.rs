@@ -65,9 +65,7 @@ pub fn normalise(raw: &str) -> Option<String> {
     }
     let mut parts = raw.split(['-', '_']);
     let lang = parts.next()?;
-    if !(MIN_LANG..=MAX_LANG).contains(&lang.chars().count())
-        || !lang.chars().all(|c| c.is_ascii_alphabetic())
-    {
+    if !(MIN_LANG..=MAX_LANG).contains(&lang.chars().count()) || !lang.chars().all(|c| c.is_ascii_alphabetic()) {
         return None;
     }
     let mut out = lang.to_ascii_lowercase();
@@ -321,9 +319,7 @@ impl Locales {
     /// stored row — so an unknown value becomes the default rather than
     /// reaching a query or a URL.
     pub fn resolve(&self, code: Option<&str>) -> String {
-        code.and_then(normalise)
-            .filter(|c| self.enabled.contains(c))
-            .unwrap_or_else(|| self.default.clone())
+        code.and_then(normalise).filter(|c| self.enabled.contains(c)).unwrap_or_else(|| self.default.clone())
     }
 
     /// The path prefix for a language: `""` for the default, `/de` otherwise.
@@ -360,10 +356,7 @@ impl Locales {
         // front end redirects the upper-case spelling to the lower, but the
         // match must not depend on that having happened first.
         let candidate = first.to_ascii_lowercase();
-        let found = self
-            .enabled
-            .iter()
-            .find(|code| **code != self.default && code.to_ascii_lowercase() == candidate);
+        let found = self.enabled.iter().find(|code| **code != self.default && code.to_ascii_lowercase() == candidate);
         match found {
             Some(code) => {
                 let rest = if rest.is_empty() { "/" } else { rest };
@@ -397,11 +390,7 @@ impl Locales {
     /// which is the only moment it is cheap to fix.
     pub fn collides_with_locale(&self, slug: &str) -> bool {
         let slug = slug.trim().trim_matches('/').to_ascii_lowercase();
-        !slug.is_empty()
-            && self
-                .enabled
-                .iter()
-                .any(|code| **code != self.default && code.to_ascii_lowercase() == slug)
+        !slug.is_empty() && self.enabled.iter().any(|code| **code != self.default && code.to_ascii_lowercase() == slug)
     }
 }
 
@@ -473,8 +462,22 @@ mod tests {
         // under <theme>/locales/. None of those may carry a separator, a
         // quote or a dot.
         for bad in [
-            "", "   ", "e", "english", "../../etc/passwd", "en/", "en.json", "e n", "en\"", "en-",
-            "-en", "en-GB-oed", "4n", "en--GB", "../en", "e/n",
+            "",
+            "   ",
+            "e",
+            "english",
+            "../../etc/passwd",
+            "en/",
+            "en.json",
+            "e n",
+            "en\"",
+            "en-",
+            "-en",
+            "en-GB-oed",
+            "4n",
+            "en--GB",
+            "../en",
+            "e/n",
         ] {
             assert_eq!(normalise(bad), None, "{bad:?} must be refused");
         }

@@ -9,17 +9,32 @@
 use super::*;
 use crate::podcast::{card, check, field, koenig_config, read_lexical, select, textarea};
 
-pub(crate) async fn projects_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn projects_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = portfolio_settings(&state);
     let x = repo::Lookup::load(&state.db).await;
-    let status = q.get("status").map(String::as_str).filter(|v| rules::ProjectStatus::ALL.iter().any(|x| x.key() == *v));
+    let status =
+        q.get("status").map(String::as_str).filter(|v| rules::ProjectStatus::ALL.iter().any(|x| x.key() == *v));
     let cat = q.get("category").filter(|v| x.categories.iter().any(|c| &c.id == *v)).cloned();
     let search = q.get("q").map(|v| vuuut_core::directory::clean(v, 80)).unwrap_or_default();
-    let (rows, total) = repo::projects(&state.db, &repo::ProjectQuery { status, category_id: cat.as_deref(), search: (!search.is_empty()).then_some(search.as_str()), limit: 500, ..Default::default() }).await;
+    let (rows, total) = repo::projects(
+        &state.db,
+        &repo::ProjectQuery {
+            status,
+            category_id: cat.as_deref(),
+            search: (!search.is_empty()).then_some(search.as_str()),
+            limit: 500,
+            ..Default::default()
+        },
+    )
+    .await;
     let cards: String = rows.iter().map(|p| {
         let (chip, label) = status_chip(&p.status);
         let cats: Vec<&str> = x.project_categories.get(&p.id).map(|ids| x.categories.iter().filter(|c| ids.contains(&c.id)).map(|c| c.name.as_str()).collect()).unwrap_or_default();
@@ -33,8 +48,11 @@ pub(crate) async fn projects_page(State(state): State<AppState>, headers: Header
             views = p.views,
         )
     }).collect();
-    let status_opts: Vec<(String, String)> = std::iter::once((String::new(), "Any status".to_string())).chain(rules::ProjectStatus::options()).collect();
-    let cat_opts: Vec<(String, String)> = std::iter::once((String::new(), "All disciplines".to_string())).chain(x.categories.iter().map(|c| (c.id.clone(), c.name.clone()))).collect();
+    let status_opts: Vec<(String, String)> =
+        std::iter::once((String::new(), "Any status".to_string())).chain(rules::ProjectStatus::options()).collect();
+    let cat_opts: Vec<(String, String)> = std::iter::once((String::new(), "All disciplines".to_string()))
+        .chain(x.categories.iter().map(|c| (c.id.clone(), c.name.clone())))
+        .collect();
     page_for_role(
         actor.role,
         "Projects",
@@ -60,7 +78,11 @@ pub(crate) async fn projects_page(State(state): State<AppState>, headers: Header
     .into_response()
 }
 
-pub(crate) async fn project_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn project_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -68,25 +90,42 @@ pub(crate) async fn project_new(State(state): State<AppState>, headers: HeaderMa
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn project_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn project_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(p) = repo::find_project(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That project could not be found.") };
+    let Some(p) = repo::find_project(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That project could not be found.");
+    };
     editor(&state, &actor, Some(p), &q).await
 }
 
 fn metric_row(v: &str, l: &str) -> String {
-    format!(r#"<div class="pf-row2"><input class="ec-in" name="m_value" value="{}" placeholder="+38%" maxlength="30" aria-label="Figure"><input class="ec-in" name="m_label" value="{}" placeholder="increase in sign-ups" maxlength="120" aria-label="What it measures"><button class="icon-btn" type="button" data-pf-remove title="Remove">×</button></div>"#, esc(v), esc(l))
+    format!(
+        r#"<div class="pf-row2"><input class="ec-in" name="m_value" value="{}" placeholder="+38%" maxlength="30" aria-label="Figure"><input class="ec-in" name="m_label" value="{}" placeholder="increase in sign-ups" maxlength="120" aria-label="What it measures"><button class="icon-btn" type="button" data-pf-remove title="Remove">×</button></div>"#,
+        esc(v),
+        esc(l)
+    )
 }
 
 fn credit_row(n: &str, r: &str, u: &str) -> String {
-    format!(r#"<div class="pf-row3"><input class="ec-in" name="c_name" value="{}" placeholder="Name" maxlength="120" aria-label="Name"><input class="ec-in" name="c_role" value="{}" placeholder="Role" maxlength="120" aria-label="Role"><input class="ec-in" name="c_url" value="{}" placeholder="Link (optional)" maxlength="500" aria-label="Link"><button class="icon-btn" type="button" data-pf-remove title="Remove">×</button></div>"#, esc(n), esc(r), esc(u))
+    format!(
+        r#"<div class="pf-row3"><input class="ec-in" name="c_name" value="{}" placeholder="Name" maxlength="120" aria-label="Name"><input class="ec-in" name="c_role" value="{}" placeholder="Role" maxlength="120" aria-label="Role"><input class="ec-in" name="c_url" value="{}" placeholder="Link (optional)" maxlength="500" aria-label="Link"><button class="icon-btn" type="button" data-pf-remove title="Remove">×</button></div>"#,
+        esc(n),
+        esc(r),
+        esc(u)
+    )
 }
 
 pub(super) fn editor_script_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/portfolio-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/portfolio-editor.js")));
     &HASH
 }
 
@@ -95,8 +134,16 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     let x = repo::Lookup::load(&state.db).await;
     let get = |f: fn(&repo::Project) -> &str| p.as_ref().map(f).unwrap_or("").to_string();
     let num = |f: fn(&repo::Project) -> i64, d: i64| p.as_ref().map(f).unwrap_or(d);
-    let action = match &p { Some(v) => format!("{PROJECTS}{}/", esc(&v.id)), None => format!("{PROJECTS}new/") };
-    let config = koenig_config(state, &get(|v| &v.body_lexical), &p.as_ref().map(|v| v.body_markup()).unwrap_or_default(), "Tell the story: the brief, the problem, what you tried, what you made, and what changed.");
+    let action = match &p {
+        Some(v) => format!("{PROJECTS}{}/", esc(&v.id)),
+        None => format!("{PROJECTS}new/"),
+    };
+    let config = koenig_config(
+        state,
+        &get(|v| &v.body_lexical),
+        &p.as_ref().map(|v| v.body_markup()).unwrap_or_default(),
+        "Tell the story: the brief, the problem, what you tried, what you made, and what changed.",
+    );
     let images = p.as_ref().map(|v| v.images()).unwrap_or_default();
     let media = format!(
         r#"<div class="ec-media" id="ec-media">{items}<label class="ec-media-add" title="Upload pictures"><input type="file" accept="image/*" id="ec-upload" multiple>{plus}<span>Add</span></label></div>
@@ -109,14 +156,42 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     client_opts.extend(x.clients.iter().map(|c| (c.id.clone(), c.name.clone())));
     let facts = format!(
         r#"<div class="ec-grid2">{client}{client_name}</div><div class="ec-grid3">{year}{duration}{role}</div><div class="ec-grid2">{industry}{location}</div>{tools}"#,
-        client = select("client_id", "Client", &client_opts, p.as_ref().and_then(|v| v.client_id.as_deref()).unwrap_or("")),
-        client_name = field("client_name", "…or the client's name", &get(|v| &v.client_name), "text", r#" maxlength="120""#),
-        year = field("year", "Year", &{ let y = num(|v| v.year, 0); if y > 0 { y.to_string() } else { String::new() } }, "number", r#" min="1900" max="2200""#),
-        duration = field("duration", "Timeline", &get(|v| &v.duration), "text", r#" maxlength="60" placeholder="12 weeks""#),
-        role = field("role", if s.studio() { "Our role" } else { "My role" }, &get(|v| &v.role), "text", r#" maxlength="160" placeholder="Lead designer""#),
+        client =
+            select("client_id", "Client", &client_opts, p.as_ref().and_then(|v| v.client_id.as_deref()).unwrap_or("")),
+        client_name =
+            field("client_name", "…or the client's name", &get(|v| &v.client_name), "text", r#" maxlength="120""#),
+        year = field(
+            "year",
+            "Year",
+            &{
+                let y = num(|v| v.year, 0);
+                if y > 0 {
+                    y.to_string()
+                } else {
+                    String::new()
+                }
+            },
+            "number",
+            r#" min="1900" max="2200""#
+        ),
+        duration =
+            field("duration", "Timeline", &get(|v| &v.duration), "text", r#" maxlength="60" placeholder="12 weeks""#),
+        role = field(
+            "role",
+            if s.studio() { "Our role" } else { "My role" },
+            &get(|v| &v.role),
+            "text",
+            r#" maxlength="160" placeholder="Lead designer""#
+        ),
         industry = field("industry", "Industry", &get(|v| &v.industry), "text", r#" maxlength="80""#),
         location = field("location", "Location", &get(|v| &v.location), "text", r#" maxlength="120""#),
-        tools = field("tools", "Tools and technologies, comma-separated", &p.as_ref().map(|v| v.tools().join(", ")).unwrap_or_default(), "text", r#" maxlength="1500" placeholder="Interface design, React, 3D""#),
+        tools = field(
+            "tools",
+            "Tools and technologies, comma-separated",
+            &p.as_ref().map(|v| v.tools().join(", ")).unwrap_or_default(),
+            "text",
+            r#" maxlength="1500" placeholder="Interface design, React, 3D""#
+        ),
     );
     let links = format!(
         r#"<div class="ec-grid2">{live}{repo}</div>{video}<p class="muted ec-hint">A YouTube, Vimeo or Loom link (or an .mp4) plays under the cover.</p>"#,
@@ -128,7 +203,11 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     let results = format!(
         r#"<div id="pf-metrics">{rows}</div><button class="btn text small" type="button" data-pf-add="pf-metrics" data-pf-tpl="pf-metric-tpl">{add} Add a result</button><template id="pf-metric-tpl">{tpl}</template>
 <p class="muted ec-hint">Big numbers under the story: <i>+38%</i> sign-ups, <i>2.1M</i> users, <i>4.9★</i> rating.</p>"#,
-        rows = if metrics.is_empty() { metric_row("", "") } else { metrics.iter().map(|m| metric_row(&m.value, &m.label)).collect() },
+        rows = if metrics.is_empty() {
+            metric_row("", "")
+        } else {
+            metrics.iter().map(|m| metric_row(&m.value, &m.label)).collect()
+        },
         add = svg("add"),
         tpl = metric_row("", ""),
     );
@@ -136,7 +215,11 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     let credits_card = format!(
         r#"<div id="pf-credits">{rows}</div><button class="btn text small" type="button" data-pf-add="pf-credits" data-pf-tpl="pf-credit-tpl">{add} Add a credit</button><template id="pf-credit-tpl">{tpl}</template>
 <p class="muted ec-hint">Who worked on it. A team member credited by name gets this project on their page.</p>"#,
-        rows = if credits.is_empty() { credit_row("", "", "") } else { credits.iter().map(|c| credit_row(&c.name, &c.role, &c.url)).collect() },
+        rows = if credits.is_empty() {
+            credit_row("", "", "")
+        } else {
+            credits.iter().map(|c| credit_row(&c.name, &c.role, &c.url)).collect()
+        },
         add = svg("add"),
         tpl = credit_row("", "", ""),
     );
@@ -145,11 +228,37 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
         site = esc(state.site_url().trim_end_matches('/')),
         prefix = esc(&s.paths.public_path("/portfolio/")),
         slug = esc(&get(|v| &v.slug)),
-        st = esc(&{ let t = get(|v| &v.seo_title); if t.is_empty() { get(|v| &v.title) } else { t } }),
-        sd = esc(&{ let d = get(|v| &v.seo_description); if d.is_empty() { get(|v| &v.summary) } else { d } }),
+        st = esc(&{
+            let t = get(|v| &v.seo_title);
+            if t.is_empty() {
+                get(|v| &v.title)
+            } else {
+                t
+            }
+        }),
+        sd = esc(&{
+            let d = get(|v| &v.seo_description);
+            if d.is_empty() {
+                get(|v| &v.summary)
+            } else {
+                d
+            }
+        }),
         t = field("seo_title", "Page title", &get(|v| &v.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = textarea("seo_description", "Meta description", &get(|v| &v.seo_description), 2, r#" maxlength="320" id="ec-seo-desc""#),
-        h = field("slug", "Address on the site", &get(|v| &v.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#),
+        d = textarea(
+            "seo_description",
+            "Meta description",
+            &get(|v| &v.seo_description),
+            2,
+            r#" maxlength="320" id="ec-seo-desc""#
+        ),
+        h = field(
+            "slug",
+            "Address on the site",
+            &get(|v| &v.slug),
+            "text",
+            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+        ),
     );
     let has_password = p.as_ref().is_some_and(|v| !v.password_hash.is_empty());
     let status_card = format!(
@@ -160,22 +269,59 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
         clear = if has_password { r#"<button class="btn text small" type="submit" form="pf-clear-password">Remove the password</button>"#.to_string() } else { String::new() },
         view = p.as_ref().filter(|v| v.status != "draft" && s.enabled).map(|v| format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#, public_href(&s, &format!("/portfolio/{}/", v.slug)), svg("open"))).unwrap_or_default(),
     );
-    let linked_cats = match &p { Some(v) => repo::project_category_ids(&state.db, &v.id).await, None => Vec::new() };
-    let linked_svcs = match &p { Some(v) => repo::project_service_ids(&state.db, &v.id).await, None => Vec::new() };
+    let linked_cats = match &p {
+        Some(v) => repo::project_category_ids(&state.db, &v.id).await,
+        None => Vec::new(),
+    };
+    let linked_svcs = match &p {
+        Some(v) => repo::project_service_ids(&state.db, &v.id).await,
+        None => Vec::new(),
+    };
     let org = format!(
         r#"<div class="ec-sublabel">Disciplines</div><div class="dr-checks">{cats}</div>{svc_head}<div class="dr-checks">{svcs}</div>{feat}{order}"#,
-        cats = if x.categories.is_empty() { r#"<p class="muted" style="margin:0">None yet — <a href="/vuuut/portfolio/disciplines/">add Branding, Web, Photography…</a></p>"#.to_string() } else { x.categories.iter().map(|c| check("category", &c.id, &c.name, linked_cats.contains(&c.id))).collect() },
-        svc_head = if x.services.is_empty() { String::new() } else { r#"<div class="ec-sublabel">Services</div>"#.into() },
-        svcs = x.services.iter().map(|v| check("service", &v.id, &v.name, linked_svcs.contains(&v.id))).collect::<String>(),
+        cats = if x.categories.is_empty() {
+            r#"<p class="muted" style="margin:0">None yet — <a href="/vuuut/portfolio/disciplines/">add Branding, Web, Photography…</a></p>"#.to_string()
+        } else {
+            x.categories.iter().map(|c| check("category", &c.id, &c.name, linked_cats.contains(&c.id))).collect()
+        },
+        svc_head =
+            if x.services.is_empty() { String::new() } else { r#"<div class="ec-sublabel">Services</div>"#.into() },
+        svcs = x
+            .services
+            .iter()
+            .map(|v| check("service", &v.id, &v.name, linked_svcs.contains(&v.id)))
+            .collect::<String>(),
         feat = check("featured", "1", "Featured — first in the grid", num(|v| v.featured, 0) != 0),
-        order = field("sort_order", "Order (lower first)", &num(|v| v.sort_order, 0).to_string(), "number", r#" min="0" max="9999""#),
+        order = field(
+            "sort_order",
+            "Order (lower first)",
+            &num(|v| v.sort_order, 0).to_string(),
+            "number",
+            r#" min="0" max="9999""#
+        ),
     );
     let mut t_opts = vec![(String::new(), "None".to_string())];
-    t_opts.extend(x.testimonials.iter().map(|t| (t.id.clone(), format!("{} — “{}…”", t.author, t.quote.chars().take(40).collect::<String>()))));
+    t_opts.extend(
+        x.testimonials
+            .iter()
+            .map(|t| (t.id.clone(), format!("{} — “{}…”", t.author, t.quote.chars().take(40).collect::<String>()))),
+    );
     let look = format!(
         r#"{layout}<label class="field fixed"><input type="color" name="accent_pick" value="{pick}" data-pf-accent><span>Accent colour</span></label><input type="hidden" name="accent" value="{accent}" id="pf-accent"><label class="ec-check"><input type="checkbox" id="pf-accent-none"{none}> No accent — use the theme's</label>"#,
-        layout = select("layout", "Layout", &rules::Layout::options(), p.as_ref().map(|v| v.layout.as_str()).unwrap_or("case_study")),
-        pick = esc(&{ let a = get(|v| &v.accent); if a.len() == 7 { a } else { "#111111".into() } }),
+        layout = select(
+            "layout",
+            "Layout",
+            &rules::Layout::options(),
+            p.as_ref().map(|v| v.layout.as_str()).unwrap_or("case_study")
+        ),
+        pick = esc(&{
+            let a = get(|v| &v.accent);
+            if a.len() == 7 {
+                a
+            } else {
+                "#111111".into()
+            }
+        }),
         accent = esc(&get(|v| &v.accent)),
         none = if get(|v| &v.accent).is_empty() { " checked" } else { "" },
     );
@@ -185,9 +331,22 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
 <input type="hidden" name="body_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback">{plain}</div></section>
 {media}{facts}{links}{results}{credits}{seo}"#,
-        title = field("title", "Project title", &get(|v| &v.title), "text", r#" required maxlength="200" id="ec-title""#),
-        subtitle = field("subtitle", "Subtitle — one line under the title", &get(|v| &v.subtitle), "text", r#" maxlength="240""#),
-        summary = textarea("summary", "Summary — for the grid and search engines", &get(|v| &v.summary), 2, r#" maxlength="400""#),
+        title =
+            field("title", "Project title", &get(|v| &v.title), "text", r#" required maxlength="200" id="ec-title""#),
+        subtitle = field(
+            "subtitle",
+            "Subtitle — one line under the title",
+            &get(|v| &v.subtitle),
+            "text",
+            r#" maxlength="240""#
+        ),
+        summary = textarea(
+            "summary",
+            "Summary — for the grid and search engines",
+            &get(|v| &v.summary),
+            2,
+            r#" maxlength="400""#
+        ),
         config = esc(&config),
         plain = textarea("body", "The story (plain text)", &get(|v| &v.body), 8, r#" maxlength="60000""#),
         media = card("Pictures", "image", "pink", &media, "pf-media"),
@@ -199,12 +358,40 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     );
     let side = format!(
         "{st}{org}{testimonial}{reviews}{look}{actions}",
-        reviews = crate::reviews::about_card(state, "project", p.as_ref().map(|x| x.id.as_str()), &p.as_ref().map(|x| format!("/vuuut/portfolio/projects/{}/", x.id)).unwrap_or_default()).await,
+        reviews = crate::reviews::about_card(
+            state,
+            "project",
+            p.as_ref().map(|x| x.id.as_str()),
+            &p.as_ref().map(|x| format!("/vuuut/portfolio/projects/{}/", x.id)).unwrap_or_default()
+        )
+        .await,
         st = card("Status", "eye", "green", &status_card, "pf-status"),
         org = card("Organisation", "folder", "purple", &org, "pf-org"),
-        testimonial = card("Testimonial", "comment", "amber", &format!(r#"{}<p class="muted ec-hint"><a href="/vuuut/reviews/new/">Add a testimonial in Reviews</a></p>"#, select("testimonial_id", "Quote shown with this project", &t_opts, p.as_ref().and_then(|v| v.testimonial_id.as_deref()).unwrap_or(""))), "pf-testimonial"),
+        testimonial = card(
+            "Testimonial",
+            "comment",
+            "amber",
+            &format!(
+                r#"{}<p class="muted ec-hint"><a href="/vuuut/reviews/new/">Add a testimonial in Reviews</a></p>"#,
+                select(
+                    "testimonial_id",
+                    "Quote shown with this project",
+                    &t_opts,
+                    p.as_ref().and_then(|v| v.testimonial_id.as_deref()).unwrap_or("")
+                )
+            ),
+            "pf-testimonial"
+        ),
         look = card("Look", "themes", "pink", &look, "pf-look"),
-        actions = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text" type="submit" form="pf-duplicate">{} Duplicate</button><button class="btn text danger" type="submit" form="pf-delete">{} Delete project</button></div></section>"#, svg("copy"), svg("delete")) } else { String::new() },
+        actions = if p.is_some() {
+            format!(
+                r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text" type="submit" form="pf-duplicate">{} Duplicate</button><button class="btn text danger" type="submit" form="pf-delete">{} Delete project</button></div></section>"#,
+                svg("copy"),
+                svg("delete")
+            )
+        } else {
+            String::new()
+        },
     );
     let heading = p.as_ref().map(|v| v.title.clone()).unwrap_or_else(|| "New project".into());
     let body = format!(
@@ -228,7 +415,8 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
             id = esc(&v.id), t = esc(&v.title))).unwrap_or_default(),
         hash = editor_script_hash(),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules::ProjectInput, String> {
@@ -249,7 +437,11 @@ async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules
     Ok(input)
 }
 
-pub(crate) async fn project_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn project_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -269,12 +461,19 @@ pub(crate) async fn project_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn project_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn project_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let back = format!("{PROJECTS}{id}/");
-    let Some(existing) = repo::find_project(&state.db, &id).await else { return flash_to(PROJECTS, "error", "That project could not be found.") };
+    let Some(existing) = repo::find_project(&state.db, &id).await else {
+        return flash_to(PROJECTS, "error", "That project could not be found.");
+    };
     let input = match read_form(&state, &form).await {
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
@@ -283,7 +482,15 @@ pub(crate) async fn project_save(State(state): State<AppState>, headers: HeaderM
         return flash_to(&back, "error", "Set a password for a password-protected project.");
     }
     match repo::save_project(&state.db, Some(&id), &input).await {
-        Ok(_) => flash_to(&back, "ok", if input.password.is_empty() { "Saved." } else { "Saved. The new password is in force; anyone who opened it before must enter it again." }),
+        Ok(_) => flash_to(
+            &back,
+            "ok",
+            if input.password.is_empty() {
+                "Saved."
+            } else {
+                "Saved. The new password is in force; anyone who opened it before must enter it again."
+            },
+        ),
         Err(e) => {
             tracing::error!("portfolio: saving a project failed: {}", e.message());
             flash_to(&back, "error", "The project could not be saved.")
@@ -291,7 +498,11 @@ pub(crate) async fn project_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn project_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn project_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -301,7 +512,11 @@ pub(crate) async fn project_delete(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn project_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn project_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -311,7 +526,11 @@ pub(crate) async fn project_duplicate(State(state): State<AppState>, headers: He
     }
 }
 
-pub(crate) async fn project_clear_password(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn project_clear_password(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

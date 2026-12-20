@@ -65,7 +65,11 @@ impl Converted {
                 if name.is_empty() {
                     continue;
                 }
-                let slug = if slug.trim().is_empty() { crate::slug::safe_string(name) } else { crate::slug::safe_string(slug) };
+                let slug = if slug.trim().is_empty() {
+                    crate::slug::safe_string(name)
+                } else {
+                    crate::slug::safe_string(slug)
+                };
                 if slug.is_empty() {
                     continue;
                 }
@@ -82,7 +86,11 @@ impl Converted {
                     refs.push(json!({"id": id}));
                 }
             }
-            let slug = if p.slug.trim().is_empty() { crate::slug::safe_string(&p.title) } else { crate::slug::safe_string(&p.slug) };
+            let slug = if p.slug.trim().is_empty() {
+                crate::slug::safe_string(&p.title)
+            } else {
+                crate::slug::safe_string(&p.slug)
+            };
             let mut post = json!({
                 "id": ids::new_id(),
                 "title": if p.title.trim().is_empty() { "(Untitled)" } else { p.title.trim() },
@@ -406,7 +414,11 @@ pub fn wordpress(xml: &str) -> Result<Converted, String> {
                             }
                         }
                         "category" => {
-                            item.cats.push((std::mem::take(&mut cat_attr.0), std::mem::take(&mut cat_attr.1), text.trim().to_string()));
+                            item.cats.push((
+                                std::mem::take(&mut cat_attr.0),
+                                std::mem::take(&mut cat_attr.1),
+                                text.trim().to_string(),
+                            ));
                         }
                         "wp:meta_key" => meta_key = text.trim().to_string(),
                         "wp:meta_value" => item.meta.push((std::mem::take(&mut meta_key), text.trim().to_string())),
@@ -477,11 +489,17 @@ pub fn wordpress(xml: &str) -> Result<Converted, String> {
             .map(|d| d.and_utc().to_rfc3339())
             .unwrap_or_default();
         let thumb = item.meta.iter().find(|(k, _)| k == "_thumbnail_id").map(|(_, v)| v.as_str()).unwrap_or("");
-        let feature_image = attachments.iter().find(|(id, _)| id == thumb && !thumb.is_empty()).map(|(_, url)| url.clone()).unwrap_or_default();
+        let feature_image = attachments
+            .iter()
+            .find(|(id, _)| id == thumb && !thumb.is_empty())
+            .map(|(_, url)| url.clone())
+            .unwrap_or_default();
         let tags = item
             .cats
             .iter()
-            .filter(|(domain, _, name)| (domain == "category" || domain == "post_tag") && !name.is_empty() && name != "Uncategorized")
+            .filter(|(domain, _, name)| {
+                (domain == "category" || domain == "post_tag") && !name.is_empty() && name != "Uncategorized"
+            })
             .map(|(_, slug, name)| (name.clone(), slug.clone()))
             .collect();
         out.posts.push(Incoming {
@@ -514,8 +532,30 @@ pub fn autop(raw: &str) -> String {
         return text.trim().to_string();
     }
     const BLOCK: &[&str] = &[
-        "<p", "<div", "<h1", "<h2", "<h3", "<h4", "<h5", "<h6", "<ul", "<ol", "<li", "<blockquote", "<pre", "<table", "<figure",
-        "<hr", "<iframe", "<form", "<section", "<img", "[caption", "<script", "<style", "<!--",
+        "<p",
+        "<div",
+        "<h1",
+        "<h2",
+        "<h3",
+        "<h4",
+        "<h5",
+        "<h6",
+        "<ul",
+        "<ol",
+        "<li",
+        "<blockquote",
+        "<pre",
+        "<table",
+        "<figure",
+        "<hr",
+        "<iframe",
+        "<form",
+        "<section",
+        "<img",
+        "[caption",
+        "<script",
+        "<style",
+        "<!--",
     ];
     let mut out = String::new();
     for chunk in text.split("\n\n") {
@@ -667,7 +707,10 @@ pub fn substack_post(row: &SubstackRow<'_>, html: &str) -> Option<Incoming> {
     let slug = row.post_id.split_once('.').map(|(_, s)| s).unwrap_or(row.post_id);
     let date = chrono::DateTime::parse_from_rfc3339(row.post_date.trim())
         .map(|d| d.to_utc().to_rfc3339())
-        .or_else(|_| chrono::NaiveDateTime::parse_from_str(row.post_date.trim(), "%Y-%m-%d %H:%M:%S").map(|d| d.and_utc().to_rfc3339()))
+        .or_else(|_| {
+            chrono::NaiveDateTime::parse_from_str(row.post_date.trim(), "%Y-%m-%d %H:%M:%S")
+                .map(|d| d.and_utc().to_rfc3339())
+        })
         .unwrap_or_default();
     Some(Incoming {
         title: row.title.trim().to_string(),
@@ -727,7 +770,12 @@ pub fn wordpress_export(site: &WxrSite<'_>, data: &Value) -> String {
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n");
     out.push_str("<!-- A WordPress eXtended RSS file. Import it in WordPress under Tools → Import → WordPress. -->\n");
     out.push_str("<rss version=\"2.0\" xmlns:excerpt=\"http://wordpress.org/export/1.2/excerpt/\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" xmlns:wfw=\"http://wellformedweb.org/CommentAPI/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:wp=\"http://wordpress.org/export/1.2/\">\n<channel>\n");
-    out.push_str(&format!("<title>{}</title>\n<link>{}</link>\n<description>{}</description>\n", xml_text(site.title), xml_text(base), xml_text(site.description)));
+    out.push_str(&format!(
+        "<title>{}</title>\n<link>{}</link>\n<description>{}</description>\n",
+        xml_text(site.title),
+        xml_text(base),
+        xml_text(site.description)
+    ));
     out.push_str(&format!("<language>en</language>\n<wp:wxr_version>1.2</wp:wxr_version>\n<wp:base_site_url>{0}</wp:base_site_url>\n<wp:base_blog_url>{0}</wp:base_blog_url>\n", xml_text(base)));
     out.push_str("<generator>Vuuut</generator>\n");
 
@@ -766,9 +814,17 @@ pub fn wordpress_export(site: &WxrSite<'_>, data: &Value) -> String {
             "scheduled" => "future",
             _ => "draft",
         };
-        let date = [str_of(&p, "published_at"), str_of(&p, "created_at")].into_iter().find(|d| !d.is_empty()).unwrap_or_default();
-        let parsed = chrono::NaiveDateTime::parse_from_str(&date.replace('T', " ").trim_end_matches('Z').chars().take(19).collect::<String>(), "%Y-%m-%d %H:%M:%S").ok();
-        let wp_date = parsed.map(|d| d.format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_else(|| "0000-00-00 00:00:00".into());
+        let date = [str_of(&p, "published_at"), str_of(&p, "created_at")]
+            .into_iter()
+            .find(|d| !d.is_empty())
+            .unwrap_or_default();
+        let parsed = chrono::NaiveDateTime::parse_from_str(
+            &date.replace('T', " ").trim_end_matches('Z').chars().take(19).collect::<String>(),
+            "%Y-%m-%d %H:%M:%S",
+        )
+        .ok();
+        let wp_date =
+            parsed.map(|d| d.format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_else(|| "0000-00-00 00:00:00".into());
         let pub_date = parsed.map(|d| d.and_utc().to_rfc2822()).unwrap_or_default();
         let slug = str_of(&p, "slug");
         let author = posts_authors
@@ -783,7 +839,11 @@ pub fn wordpress_export(site: &WxrSite<'_>, data: &Value) -> String {
                 if str_of(t, "visibility") == "internal" || str_of(t, "name").starts_with('#') {
                     continue;
                 }
-                cats.push_str(&format!("<category domain=\"post_tag\" nicename=\"{}\">{}</category>\n", xml_text(&str_of(t, "slug")), cdata(&str_of(t, "name"))));
+                cats.push_str(&format!(
+                    "<category domain=\"post_tag\" nicename=\"{}\">{}</category>\n",
+                    xml_text(&str_of(t, "slug")),
+                    cdata(&str_of(t, "name"))
+                ));
             }
         }
         let post_id = next_id;
@@ -800,13 +860,21 @@ pub fn wordpress_export(site: &WxrSite<'_>, data: &Value) -> String {
                 cdata(&format!("{slug}-cover")),
                 cdata(&image),
             ));
-            postmeta.push_str(&format!("<wp:postmeta><wp:meta_key>{}</wp:meta_key><wp:meta_value>{}</wp:meta_value></wp:postmeta>\n", cdata("_thumbnail_id"), cdata(&att.to_string())));
+            postmeta.push_str(&format!(
+                "<wp:postmeta><wp:meta_key>{}</wp:meta_key><wp:meta_value>{}</wp:meta_value></wp:postmeta>\n",
+                cdata("_thumbnail_id"),
+                cdata(&att.to_string())
+            ));
         }
         if let Some(m) = meta.iter().find(|m| str_of(m, "post_id") == id) {
             for (k, wp) in [("meta_title", "_yoast_wpseo_title"), ("meta_description", "_yoast_wpseo_metadesc")] {
                 let v = str_of(m, k);
                 if !v.is_empty() {
-                    postmeta.push_str(&format!("<wp:postmeta><wp:meta_key>{}</wp:meta_key><wp:meta_value>{}</wp:meta_value></wp:postmeta>\n", cdata(wp), cdata(&v)));
+                    postmeta.push_str(&format!(
+                        "<wp:postmeta><wp:meta_key>{}</wp:meta_key><wp:meta_value>{}</wp:meta_value></wp:postmeta>\n",
+                        cdata(wp),
+                        cdata(&v)
+                    ));
                 }
             }
         }

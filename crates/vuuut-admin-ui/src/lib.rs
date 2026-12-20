@@ -6,17 +6,17 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::Router;
-use vuuut_db::repos;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use vuuut_db::repos;
 
 use vuuut_api::AppState;
 
 pub mod analytics;
 pub mod announcements;
-mod click;
 pub mod automations;
+mod click;
 pub mod comments;
 pub mod dashboard;
 pub mod forms;
@@ -27,20 +27,20 @@ pub mod languages;
 pub mod memberships;
 pub mod newsletters;
 pub mod posts;
-pub mod seo;
-pub mod social;
+mod preview;
 pub mod rest;
 pub mod schedule;
 pub mod security;
-mod preview;
+pub mod seo;
+pub mod social;
 
 // The crate's public surface, unchanged by the split: every one of these was
 // an item of this file before the modules above were carved out of it.
+use analytics::*;
 pub use auth::index;
 pub use roles::{Actor, Role};
 pub use saving::{retry_email, send_newsletter_for_test};
 pub use settings::email::SECRET_SETTINGS;
-use analytics::*;
 use social::*;
 mod apps;
 use apps::*;
@@ -79,21 +79,21 @@ pub mod social_media;
 pub mod caching;
 // Tools → Directory & Classified Listings. The public directory is
 // `vuuut_front::directory`; the rules are `vuuut_core::directory`.
-pub mod directory;
-pub mod lms;
+pub mod affiliates;
 pub mod booking;
-pub mod events;
 pub mod community;
+pub mod directory;
+pub mod events;
 mod flash;
 pub mod forums;
 pub mod ims;
 pub mod jobs;
-pub mod affiliates;
+pub mod lms;
 // Tools → Live Chat & Customer Support: the inbox, canned replies, articles.
-pub mod support;
-pub mod properties;
 pub mod podcast;
 pub mod portfolio;
+pub mod properties;
+pub mod support;
 // Tools → Dummy content: demonstration content, generated and removed.
 // Rules and catalogue in `vuuut_core::demos`; the record in
 // `vuuut_db::repos::demos`.
@@ -118,18 +118,18 @@ pub mod crm;
 pub mod permissions;
 // Popups & lead generation: the admin screens. The visitor-facing half is
 // `vuuut_api::popups`; the rules are `vuuut_core::popups`.
+pub mod calendars;
+pub mod enquiries;
+pub mod maps;
+pub mod moderation;
 pub mod notices;
-pub mod polls;
-pub mod reviews;
 pub mod people;
 /// Pick-or-create fields for what a Tool owns (calendars…), in app editors.
 pub(crate) mod pick;
-pub(crate) mod when;
-pub mod moderation;
-pub mod enquiries;
-pub mod calendars;
-pub mod maps;
+pub mod polls;
 pub mod popups;
+pub mod reviews;
+pub(crate) mod when;
 // Tools → Slider & Carousel. The rules and renderer are `vuuut_core::sliders`;
 // the runtime and the placeholder swap are `vuuut_front::sliders`.
 pub mod sliders;
@@ -142,8 +142,8 @@ pub mod maintenance;
 // The admin-wide search behind the rail's box. Its own module because it
 // reads from every other one — see `search.rs` for what it indexes and who
 // is allowed to see each part.
-mod search;
 mod saving;
+mod search;
 use saving::*;
 mod settings;
 use settings::*;
@@ -218,10 +218,7 @@ async fn with_security_headers(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> Response {
-    let headers = vuuut_api::security_settings::response_headers(
-        &state,
-        vuuut_core::security::Surface::Admin,
-    );
+    let headers = vuuut_api::security_settings::response_headers(&state, vuuut_core::security::Surface::Admin);
     let mut resp = next.run(req).await;
     for (name, value) in headers {
         let Ok(name) = header::HeaderName::from_bytes(name.as_bytes()) else { continue };
@@ -251,14 +248,14 @@ const BRAND_GLYPH: &str = "v<span>↗</span>";
 /// platform's tile leads the name (or, failing that, the title), and a site
 /// that has set neither shows the tile with the platform's own name.
 fn admin_brand_mark() -> String {
-    let (logo, name) = ADMIN_SETTINGS.try_with(|settings| {
-        let pick = |key: &str| {
-            settings.get_str(key)
-                .map(|value| value.trim().to_string())
-                .filter(|value| !value.is_empty())
-        };
-        (pick("logo"), pick("name").or_else(|| pick("title")))
-    }).unwrap_or((None, None));
+    let (logo, name) = ADMIN_SETTINGS
+        .try_with(|settings| {
+            let pick = |key: &str| {
+                settings.get_str(key).map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
+            };
+            (pick("logo"), pick("name").or_else(|| pick("title")))
+        })
+        .unwrap_or((None, None));
     if let Some(url) = logo {
         // The name goes in `alt` so the link still announces the publication
         // when the image is missing or images are off.
@@ -274,9 +271,7 @@ fn admin_brand_mark() -> String {
     format!(
         r#"<span class="brand-mark" aria-hidden="true">{glyph}</span><span class="brand-name"><b>vuuut</b>{tag}</span>"#,
         glyph = BRAND_GLYPH,
-        tag = name
-            .map(|n| format!(r#"<span class="tag">{}</span>"#, esc(&n)))
-            .unwrap_or_default(),
+        tag = name.map(|n| format!(r#"<span class="tag">{}</span>"#, esc(&n))).unwrap_or_default(),
     )
 }
 
@@ -294,7 +289,9 @@ async fn remember_path(req: axum::extract::Request, next: axum::middleware::Next
 pub(crate) fn on_app_page() -> bool {
     REQUEST_PATH
         .try_with(|path| match crate::permissions::resource_for_path(path) {
-            Some(crate::permissions::Resource::One(crate::permissions::Family::Tool, key)) => crate::tools::is_app(&key),
+            Some(crate::permissions::Resource::One(crate::permissions::Family::Tool, key)) => {
+                crate::tools::is_app(&key)
+            }
             _ => path.starts_with("/apps/"),
         })
         .unwrap_or(false)
@@ -1543,7 +1540,8 @@ pub fn email_retry_router() -> Router<AppState> {
 }
 
 async fn email_retry(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(response) = vuuut_api::permissions::require(&state, &headers, vuuut_api::permissions::Role::Editor).await {
+    if let Err(response) = vuuut_api::permissions::require(&state, &headers, vuuut_api::permissions::Role::Editor).await
+    {
         return response;
     }
     match retry_email(&state, &id).await {
@@ -1562,9 +1560,7 @@ async fn email_retry(State(state): State<AppState>, headers: HeaderMap, Path(id)
 /// the rest of the admin UI, so its redirect to signin or setup is rewritten
 /// like any other.
 pub fn admin_root_router() -> Router<AppState> {
-    Router::new()
-        .route("/vuuut/", get(index))
-        .layer(axum::middleware::from_fn(apply_base_path))
+    Router::new().route("/vuuut/", get(index)).layer(axum::middleware::from_fn(apply_base_path))
 }
 
 /// Put the install's base path onto the admin UI's own links and redirects.
@@ -1624,7 +1620,6 @@ async fn apply_base_path(req: axum::extract::Request, next: axum::middleware::Ne
 
 #[cfg(test)]
 mod tests;
-
 
 /// `/vuuut/social/…` → `/vuuut/sharing/…`, query string kept; a 308 so a
 /// form posted from an old page still arrives as a POST.

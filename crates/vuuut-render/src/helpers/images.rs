@@ -36,9 +36,13 @@ impl HelperDef for ImgUrl {
         let sizes = root_get(rc, ctx, "config.image_sizes");
         let absolute = hash_flag(h, "absolute");
 
-        let remote=root_get(rc,ctx,"config.storage_image_prefix");
-        let local=remote.as_str().filter(|prefix|!prefix.is_empty()).and_then(|prefix|path.strip_prefix(prefix)).map(|rest|format!("/content/images/{rest}"));
-        let path=if size.is_some()||format.is_some(){local.as_deref().unwrap_or(path)}else{path};
+        let remote = root_get(rc, ctx, "config.storage_image_prefix");
+        let local = remote
+            .as_str()
+            .filter(|prefix| !prefix.is_empty())
+            .and_then(|prefix| path.strip_prefix(prefix))
+            .map(|rest| format!("/content/images/{rest}"));
+        let path = if size.is_some() || format.is_some() { local.as_deref().unwrap_or(path) } else { path };
 
         // external images are passed through untouched, except that Unsplash
         // honours the requested size and format via query parameters
@@ -59,9 +63,7 @@ impl HelperDef for ImgUrl {
         // ever applying the prefix twice.
         match url.strip_prefix(origin.as_str()).filter(|_| !origin.is_empty()) {
             Some(rest) => url = ensure_leading_slash(rest),
-            None if !url.starts_with("http") => {
-                url = vuuut_core::url::base_asset(&ensure_leading_slash(&url))
-            }
+            None if !url.starts_with("http") => url = vuuut_core::url::base_asset(&ensure_leading_slash(&url)),
             None => {}
         }
         if absolute {
@@ -93,10 +95,7 @@ pub(crate) fn is_internal_image(url: &str, origin: &str) -> bool {
 /// Look a named size up in `@config.image_sizes`, which we flatten into a
 /// list of `{name, width, height}`.
 pub(crate) fn find_image_size(sizes: &Value, name: &str) -> Option<(Option<u64>, Option<u64>)> {
-    let entry = sizes
-        .as_array()?
-        .iter()
-        .find(|s| s.get("name").and_then(|n| n.as_str()) == Some(name))?;
+    let entry = sizes.as_array()?.iter().find(|s| s.get("name").and_then(|n| n.as_str()) == Some(name))?;
     let width = entry.get("width").and_then(|w| w.as_u64()).filter(|w| *w > 0);
     let height = entry.get("height").and_then(|w| w.as_u64()).filter(|h| *h > 0);
     (width.is_some() || height.is_some()).then_some((width, height))
@@ -144,11 +143,9 @@ pub(crate) fn unsplash_url(path: &str, sizes: &Value, size: Option<&str>, format
             (k.to_string(), v.to_string())
         })
         .collect();
-    let mut set = |key: &str, value: String| {
-        match params.iter_mut().find(|(k, _)| k == key) {
-            Some(slot) => slot.1 = value,
-            None => params.push((key.to_string(), value)),
-        }
+    let mut set = |key: &str, value: String| match params.iter_mut().find(|(k, _)| k == key) {
+        Some(slot) => slot.1 = value,
+        None => params.push((key.to_string(), value)),
     };
 
     if let Some(f) = format {

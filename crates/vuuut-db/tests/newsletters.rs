@@ -65,16 +65,14 @@ async fn member(db: &Db, email: &str, email_disabled: i64) -> String {
 }
 
 async fn subscribe(db: &Db, member_id: &str, newsletter_id: &str, status: &str) {
-    sqlx::query(
-        "INSERT INTO members_newsletters (id, member_id, newsletter_id, status) VALUES (?, ?, ?, ?)",
-    )
-    .bind(vuuut_core::ids::new_id())
-    .bind(member_id)
-    .bind(newsletter_id)
-    .bind(status)
-    .execute(db)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO members_newsletters (id, member_id, newsletter_id, status) VALUES (?, ?, ?, ?)")
+        .bind(vuuut_core::ids::new_id())
+        .bind(member_id)
+        .bind(newsletter_id)
+        .bind(status)
+        .execute(db)
+        .await
+        .unwrap();
 }
 
 async fn post(db: &Db, title: &str) -> String {
@@ -290,16 +288,14 @@ async fn clicks_are_counted_once_per_member_inside_the_window() {
     .unwrap();
     let who = vuuut_core::ids::uuid_v4();
     for (uuid, days) in [(&who, 1), (&who, 2), (&vuuut_core::ids::uuid_v4(), 1)] {
-        sqlx::query(
-            "INSERT INTO newsletter_clicks (id, link_id, member_uuid, created_at) VALUES (?, ?, ?, ?)",
-        )
-        .bind(vuuut_core::ids::new_id())
-        .bind(&link)
-        .bind(uuid)
-        .bind(days_ago(days))
-        .execute(&db)
-        .await
-        .unwrap();
+        sqlx::query("INSERT INTO newsletter_clicks (id, link_id, member_uuid, created_at) VALUES (?, ?, ?, ?)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&link)
+            .bind(uuid)
+            .bind(days_ago(days))
+            .execute(&db)
+            .await
+            .unwrap();
     }
     // One click outside the window, by a third person.
     sqlx::query("INSERT INTO newsletter_clicks (id, link_id, member_uuid, created_at) VALUES (?, ?, ?, ?)")
@@ -407,10 +403,7 @@ async fn the_pages_of_the_list_do_not_overlap_and_the_limit_is_clamped() {
     let second = repo::editions(&db, 2, 2).await.unwrap();
     assert_eq!(first.len(), 2);
     assert_eq!(second.len(), 2);
-    assert!(
-        first.iter().all(|a| second.iter().all(|b| a.id != b.id)),
-        "two pages returned the same edition"
-    );
+    assert!(first.iter().all(|a| second.iter().all(|b| a.id != b.id)), "two pages returned the same edition");
     // Newest first: the last one inserted is 1 day old.
     assert_eq!(first[0].id, ids[4]);
 

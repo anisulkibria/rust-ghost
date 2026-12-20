@@ -20,7 +20,11 @@ fn editor(c: Option<&repo::Canned>, action: &str) -> String {
     )
 }
 
-pub(crate) async fn canned_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn canned_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -46,7 +50,10 @@ pub(crate) async fn canned_page(State(state): State<AppState>, headers: HeaderMa
         })
         .collect();
     let body = if list.is_empty() {
-        format!(r#"<div class="card padded lm-empty"><span class="ic tint-amber">{}</span><h3>No canned replies yet</h3><p class="muted">Save the answers you give most — greetings, refunds, shipping times — and send them with a slash.</p></div>"#, svg("bolt"))
+        format!(
+            r#"<div class="card padded lm-empty"><span class="ic tint-amber">{}</span><h3>No canned replies yet</h3><p class="muted">Save the answers you give most — greetings, refunds, shipping times — and send them with a slash.</p></div>"#,
+            svg("bolt")
+        )
     } else {
         format!(r#"<div class="card rows">{rows}</div>"#)
     };
@@ -77,11 +84,20 @@ pub(crate) async fn canned_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn canned_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn canned_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     save(state, headers, None, form).await
 }
 
-pub(crate) async fn canned_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn canned_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     save(state, headers, Some(id), form).await
 }
 
@@ -109,7 +125,11 @@ async fn save(state: AppState, headers: HeaderMap, id: Option<String>, form: Has
     }
 }
 
-pub(crate) async fn canned_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn canned_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

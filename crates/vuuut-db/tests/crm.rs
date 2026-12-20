@@ -8,15 +8,45 @@ use vuuut_db::repos::forms::{self, FormInput, NewSubmission};
 
 async fn file_response(db: &vuuut_db::Db, email: &str, name: &str, nonce: &str) {
     let fields = vuuut_core::forms::default_fields();
-    let form_id = match sqlx::query_scalar::<_, String>("SELECT id FROM forms LIMIT 1").fetch_optional(db).await.unwrap() {
-        Some(id) => id,
-        None => forms::create(db, &FormInput { name: "Contact", status: "active", fields: &fields, submit_label: "Send", success_message: "Thanks", notify_emails: "", success_action: "message", success_url: "", success_link_label: "" }).await.unwrap(),
-    };
+    let form_id =
+        match sqlx::query_scalar::<_, String>("SELECT id FROM forms LIMIT 1").fetch_optional(db).await.unwrap() {
+            Some(id) => id,
+            None => forms::create(
+                db,
+                &FormInput {
+                    name: "Contact",
+                    status: "active",
+                    fields: &fields,
+                    submit_label: "Send",
+                    success_message: "Thanks",
+                    notify_emails: "",
+                    success_action: "message",
+                    success_url: "",
+                    success_link_label: "",
+                },
+            )
+            .await
+            .unwrap(),
+        };
     let answers = vec![
         Answer { key: "f_1".into(), label: "Your name".into(), kind: "text".into(), value: name.into() },
         Answer { key: "f_2".into(), label: "Email".into(), kind: "email".into(), value: email.into() },
     ];
-    forms::file(db, &NewSubmission { form_id: &form_id, form_name: "Contact", answers: &answers, nonce, ip: None, user_agent: None, page_path: Some("/contact/"), member_id: None }).await.unwrap();
+    forms::file(
+        db,
+        &NewSubmission {
+            form_id: &form_id,
+            form_name: "Contact",
+            answers: &answers,
+            nonce,
+            ip: None,
+            user_agent: None,
+            page_path: Some("/contact/"),
+            member_id: None,
+        },
+    )
+    .await
+    .unwrap();
 }
 
 #[tokio::test]
@@ -75,19 +105,30 @@ async fn segments_compile_to_the_contacts_they_describe() {
     repo::add_tag(&db, &b, "vip-ish").await.unwrap();
     repo::add_manual_score(&db, &b, 50).await.unwrap();
 
-    let vip = Segment { all: true, rules: vec![Rule { field: "tag".into(), op: "is".into(), value: "vip".into() }] }.normalize();
+    let vip = Segment { all: true, rules: vec![Rule { field: "tag".into(), op: "is".into(), value: "vip".into() }] }
+        .normalize();
     assert_eq!(repo::count_segment(&db, &vip).await, 1, "a tag matches whole tags, not substrings");
 
-    let hot_or_customer = Segment { all: false, rules: vec![
-        Rule { field: "score".into(), op: "gte".into(), value: "40".into() },
-        Rule { field: "stage".into(), op: "is".into(), value: "customer".into() },
-    ] }.normalize();
+    let hot_or_customer = Segment {
+        all: false,
+        rules: vec![
+            Rule { field: "score".into(), op: "gte".into(), value: "40".into() },
+            Rule { field: "stage".into(), op: "is".into(), value: "customer".into() },
+        ],
+    }
+    .normalize();
     assert_eq!(repo::count_segment(&db, &hot_or_customer).await, 2);
 
-    let x_io = Segment { all: true, rules: vec![Rule { field: "email".into(), op: "contains".into(), value: "@x.io".into() }] }.normalize();
+    let x_io = Segment {
+        all: true,
+        rules: vec![Rule { field: "email".into(), op: "contains".into(), value: "@x.io".into() }],
+    }
+    .normalize();
     assert_eq!(repo::count_segment(&db, &x_io).await, 2);
     // LIKE wildcards in the value are literal
-    let pct = Segment { all: true, rules: vec![Rule { field: "email".into(), op: "contains".into(), value: "%".into() }] }.normalize();
+    let pct =
+        Segment { all: true, rules: vec![Rule { field: "email".into(), op: "contains".into(), value: "%".into() }] }
+            .normalize();
     assert_eq!(repo::count_segment(&db, &pct).await, 0);
     assert!(repo::contact_matches(&db, &a, &vip).await);
     assert!(!repo::contact_matches(&db, &b, &vip).await);
@@ -99,7 +140,13 @@ async fn deals_move_reorder_and_winning_makes_a_customer() {
     let db = test.pool();
     let cfg = Config::default();
     let (c, _) = repo::ensure_contact(&db, "buyer@x.io", "Buyer", "", "manual", "lead", "").await.unwrap();
-    let mk = |t: &'static str| repo::DealInput { title: t.into(), value_cents: 1000, stage: "new".into(), contact_id: Some(c.clone()), ..Default::default() };
+    let mk = |t: &'static str| repo::DealInput {
+        title: t.into(),
+        value_cents: 1000,
+        stage: "new".into(),
+        contact_id: Some(c.clone()),
+        ..Default::default()
+    };
     let d1 = repo::save_deal(&db, None, &mk("One"), &cfg).await.unwrap();
     let d2 = repo::save_deal(&db, None, &mk("Two"), &cfg).await.unwrap();
     assert_eq!(repo::find_contact(&db, &c).await.unwrap().stage, "opportunity", "a deal makes a lead an opportunity");
@@ -119,7 +166,16 @@ async fn a_contact_goes_through_a_journey_once() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
     let (c, _) = repo::ensure_contact(&db, "j@x.io", "J", "", "manual", "lead", "").await.unwrap();
-    let j = repo::save_journey(&db, None, "Welcome", "", &Trigger { kind: "form_submitted".into(), ..Default::default() }, &[Step::Wait { amount: 1, unit: "days".into() }]).await.unwrap();
+    let j = repo::save_journey(
+        &db,
+        None,
+        "Welcome",
+        "",
+        &Trigger { kind: "form_submitted".into(), ..Default::default() },
+        &[Step::Wait { amount: 1, unit: "days".into() }],
+    )
+    .await
+    .unwrap();
     assert!(repo::enroll(&db, &j, &c).await);
     assert!(!repo::enroll(&db, &j, &c).await, "the second enrolment is refused");
     assert_eq!(repo::due_runs(&db, 10).await.len(), 1);
@@ -149,7 +205,9 @@ async fn a_failing_step_counts_its_tries_and_moving_on_resets_them() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
     let (c, _) = repo::ensure_contact(&db, "r@x.io", "R", "", "manual", "lead", "").await.unwrap();
-    let j = repo::save_journey(&db, None, "Retry", "", &Trigger { kind: "manual".into(), ..Default::default() }, &[]).await.unwrap();
+    let j = repo::save_journey(&db, None, "Retry", "", &Trigger { kind: "manual".into(), ..Default::default() }, &[])
+        .await
+        .unwrap();
     repo::enroll(&db, &j, &c).await;
     let run = repo::due_runs(&db, 1).await.remove(0);
     repo::retry_run(&db, &run.id, 0, "2000-01-01 00:00:00", "Will retry: smtp down").await;

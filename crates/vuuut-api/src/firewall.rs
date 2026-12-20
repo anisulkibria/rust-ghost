@@ -188,18 +188,14 @@ impl IntoResponse for Refusal {
             // who has just locked themselves out of their own site needs to
             // understand what happened, and they are already on the other
             // side of the rule, so there is nothing left to conceal.
-            Surface::Admin => (
-                StatusCode::FORBIDDEN,
-                [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
-                ADMIN_REFUSAL,
-            )
-                .into_response(),
+            Surface::Admin => {
+                (StatusCode::FORBIDDEN, [(header::CONTENT_TYPE, "text/html; charset=utf-8")], ADMIN_REFUSAL)
+                    .into_response()
+            }
         };
         // `no-store`, so a proxy cannot hold the refusal and go on serving it
         // to somebody else after the rule is lifted.
-        response
-            .headers_mut()
-            .insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
+        response.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
         response
     }
 }
@@ -252,13 +248,7 @@ mod tests {
     use vuuut_core::firewall::{Action, Pattern, Rule, Scope};
 
     fn rule(action: Action, scope: Scope, pattern: &str) -> Rule {
-        Rule {
-            id: "r1".into(),
-            action,
-            scope,
-            pattern: Pattern::parse(pattern).unwrap(),
-            note: String::new(),
-        }
+        Rule { id: "r1".into(), action, scope, pattern: Pattern::parse(pattern).unwrap(), note: String::new() }
     }
 
     #[test]

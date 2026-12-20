@@ -39,11 +39,11 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use vuuut_core::forms::{Field, FieldKind};
-use vuuut_db::repos::forms::{self as repo, Filed, Form, NewSubmission};
 use serde_json::json;
 use std::collections::HashMap;
 use std::sync::LazyLock;
+use vuuut_core::forms::{Field, FieldKind};
+use vuuut_db::repos::forms::{self as repo, Filed, Form, NewSubmission};
 
 use crate::brute::{self, Budget, ClientAddr};
 use crate::AppState;
@@ -78,7 +78,8 @@ const NOTIFY_PER_FORM: Budget = Budget { free_retries: 30, min_wait: 600_000, ma
 /// The exact markup the form card writes into a post. Matched whole, so
 /// nothing else in a page can be mistaken for it.
 static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| {
-    regex::Regex::new(r#"<div class="kg-card kg-form-card" data-form-id="([0-9a-f]{24})"></div>"#).expect("placeholder regex")
+    regex::Regex::new(r#"<div class="kg-card kg-form-card" data-form-id="([0-9a-f]{24})"></div>"#)
+        .expect("placeholder regex")
 });
 
 /// The placeholder for `form_id`, as the editor and the server renderer
@@ -104,8 +105,14 @@ pub fn public_router() -> Router<AppState> {
     Router::new()
         .route("/forms/api/{id}/submit/", post(submit).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)))
         .route("/forms/api/{id}/token/", get(token))
-        .route("/forms/api/assets/{version}/forms.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/forms.css"), "text/css; charset=utf-8") }))
-        .route("/forms/api/assets/{version}/forms.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/forms.js"), "text/javascript; charset=utf-8") }))
+        .route(
+            "/forms/api/assets/{version}/forms.css",
+            get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/forms.css"), "text/css; charset=utf-8") }),
+        )
+        .route(
+            "/forms/api/assets/{version}/forms.js",
+            get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/forms.js"), "text/javascript; charset=utf-8") }),
+        )
 }
 
 fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
@@ -209,7 +216,11 @@ pub fn same_origin(headers: &HeaderMap, site_url: &str) -> bool {
         // anything else that is not a real origin.
         return false;
     };
-    let ours = [text("host").map(str::to_ascii_lowercase), text("x-forwarded-host").map(str::to_ascii_lowercase), authority(site_url)];
+    let ours = [
+        text("host").map(str::to_ascii_lowercase),
+        text("x-forwarded-host").map(str::to_ascii_lowercase),
+        authority(site_url),
+    ];
     ours.iter().flatten().any(|host| *host == origin)
 }
 
@@ -250,7 +261,11 @@ fn field_html(field: &Field, instance: usize) -> String {
         format!(r#"<p class="vf-help" id="{id}-help">{}</p>"#, esc(&field.help))
     };
     let described = if field.help.is_empty() { String::new() } else { format!(r#" aria-describedby="{id}-help""#) };
-    let placeholder = if field.placeholder.is_empty() { String::new() } else { format!(r#" placeholder="{}""#, esc(&field.placeholder)) };
+    let placeholder = if field.placeholder.is_empty() {
+        String::new()
+    } else {
+        format!(r#" placeholder="{}""#, esc(&field.placeholder))
+    };
     let error = r#"<p class="vf-error" role="alert" hidden></p>"#;
 
     let typed = |kind: &str, extra: &str, max: usize| {
@@ -322,7 +337,11 @@ fn form_html(form: &Form, token: &str, instance: usize) -> String {
         return r#"<div class="kg-card kg-form-card"><p class="vf-closed">This form is no longer accepting responses.</p></div>"#.to_string();
     }
     let fields: String = form.fields.iter().map(|f| field_html(f, instance)).collect();
-    let label = if form.submit_label.trim().is_empty() { vuuut_core::forms::DEFAULT_SUBMIT_LABEL } else { form.submit_label.as_str() };
+    let label = if form.submit_label.trim().is_empty() {
+        vuuut_core::forms::DEFAULT_SUBMIT_LABEL
+    } else {
+        form.submit_label.as_str()
+    };
     format!(
         r#"<div class="kg-card kg-form-card"><form class="vf-form" method="post" action="{action}" accept-charset="utf-8" data-vf-form="{id}" data-vf-token-url="{token_url}">
 <input type="hidden" name="{TOKEN_FIELD}" value="{token}">
@@ -396,7 +415,13 @@ fn wants_json(headers: &HeaderMap) -> bool {
 
 /// A complete page for a browser that posted the form without the script.
 /// It loads nothing and runs nothing, and says so in its own policy.
-fn plain_page(status: StatusCode, title: &str, message: &str, details: &[String], link: Option<(&String, &String)>) -> Response {
+fn plain_page(
+    status: StatusCode,
+    title: &str,
+    message: &str,
+    details: &[String],
+    link: Option<(&String, &String)>,
+) -> Response {
     let list = if details.is_empty() {
         String::new()
     } else {
@@ -408,7 +433,8 @@ fn plain_page(status: StatusCode, title: &str, message: &str, details: &[String]
     let back = if status.is_success() {
         format!(r#"<p><a href="{}">Return to the site</a></p>"#, esc(&vuuut_core::url::base("/")))
     } else {
-        r#"<p>Use your browser’s back button to return to the form — what you typed will still be there.</p>"#.to_string()
+        r#"<p>Use your browser’s back button to return to the form — what you typed will still be there.</p>"#
+            .to_string()
     };
     let body = format!(
         r#"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{title}</title>
@@ -468,7 +494,11 @@ fn outcome(form: &Form) -> Outcome {
         vuuut_core::forms::SuccessAction::Message => Outcome::Message(message),
         vuuut_core::forms::SuccessAction::Redirect => Outcome::Redirect { message, url },
         vuuut_core::forms::SuccessAction::Link => {
-            let label = match vuuut_core::forms::clean_bounded(&form.success_link_label, false, vuuut_core::forms::MAX_LINK_LABEL) {
+            let label = match vuuut_core::forms::clean_bounded(
+                &form.success_link_label,
+                false,
+                vuuut_core::forms::MAX_LINK_LABEL,
+            ) {
                 label if label.is_empty() => vuuut_core::forms::DEFAULT_LINK_LABEL.to_string(),
                 label => label,
             };
@@ -481,10 +511,16 @@ fn accepted(headers: &HeaderMap, outcome: &Outcome) -> Response {
     if wants_json(headers) {
         let body = match outcome {
             Outcome::Message(message) => json!({ "ok": true, "message": message }),
-            Outcome::Link { message, url, label } => json!({ "ok": true, "message": message, "link": { "url": url, "label": label } }),
+            Outcome::Link { message, url, label } => {
+                json!({ "ok": true, "message": message, "link": { "url": url, "label": label } })
+            }
             Outcome::Redirect { message, url } => json!({ "ok": true, "message": message, "redirect": url }),
         };
-        return (StatusCode::OK, [(header::CACHE_CONTROL, "no-store"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], Json(body))
+        return (
+            StatusCode::OK,
+            [(header::CACHE_CONTROL, "no-store"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")],
+            Json(body),
+        )
             .into_response();
     }
     // Without the script the browser has navigated here, so a redirect is a
@@ -493,10 +529,14 @@ fn accepted(headers: &HeaderMap, outcome: &Outcome) -> Response {
         Outcome::Message(message) => plain_page(StatusCode::OK, "Sent", message, &[], None),
         Outcome::Link { message, url, label } => plain_page(StatusCode::OK, "Sent", message, &[], Some((url, label))),
         Outcome::Redirect { url, .. } => match url.parse::<axum::http::HeaderValue>() {
-            Ok(location) => {
-                (StatusCode::SEE_OTHER, [(header::LOCATION, location), (header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-store"))])
-                    .into_response()
-            }
+            Ok(location) => (
+                StatusCode::SEE_OTHER,
+                [
+                    (header::LOCATION, location),
+                    (header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-store")),
+                ],
+            )
+                .into_response(),
             Err(_) => plain_page(StatusCode::OK, "Sent", success_message_text(outcome), &[], None),
         },
     }
@@ -566,7 +606,12 @@ async fn submit(
         .and_then(|v| v.to_str().ok())
         .is_some_and(|ct| ct.trim().to_ascii_lowercase().starts_with("application/x-www-form-urlencoded"));
     if !is_form {
-        return refuse(&headers, StatusCode::UNSUPPORTED_MEDIA_TYPE, "type", "The form was sent in a format this site does not accept.");
+        return refuse(
+            &headers,
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "type",
+            "The form was sent in a format this site does not accept.",
+        );
     }
 
     let ip = caller_ip(&state, &headers, peer);
@@ -580,7 +625,12 @@ async fn submit(
         Ok(_) => return refuse(&headers, StatusCode::NOT_FOUND, "closed", "This form is not accepting responses."),
         Err(e) => {
             tracing::error!("forms: loading {id} failed: {}", e.message());
-            return refuse(&headers, StatusCode::INTERNAL_SERVER_ERROR, "server", "The form could not be sent. Please try again.");
+            return refuse(
+                &headers,
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "server",
+                "The form could not be sent. Please try again.",
+            );
         }
     };
     if let Err(blocked) = brute::check(&state.db, &format!("form_submit_all:{}", form.id), &SUBMIT_PER_FORM).await {
@@ -597,7 +647,12 @@ async fn submit(
         Ok(secret) => secret,
         Err(e) => {
             tracing::error!("forms: {}", e.message());
-            return refuse(&headers, StatusCode::INTERNAL_SERVER_ERROR, "server", "The form could not be sent. Please try again.");
+            return refuse(
+                &headers,
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "server",
+                "The form could not be sent. Please try again.",
+            );
         }
     };
     let nonce = match verify_at(&secret, &form.id, first(TOKEN_FIELD), now_ms()) {
@@ -605,10 +660,20 @@ async fn submit(
         // Sent within a couple of seconds of the page loading. Told to try
         // again rather than told why.
         Err(TokenError::TooFast) => {
-            return refuse(&headers, StatusCode::BAD_REQUEST, "fast", "That was quick — please wait a moment and send the form again.")
+            return refuse(
+                &headers,
+                StatusCode::BAD_REQUEST,
+                "fast",
+                "That was quick — please wait a moment and send the form again.",
+            )
         }
         Err(TokenError::Expired | TokenError::Invalid) => {
-            return refuse(&headers, StatusCode::BAD_REQUEST, "token", "This form has expired. Reload the page and try again.")
+            return refuse(
+                &headers,
+                StatusCode::BAD_REQUEST,
+                "token",
+                "This form has expired. Reload the page and try again.",
+            )
         }
     };
 
@@ -639,7 +704,13 @@ async fn submit(
                     format!("{label}: {message}")
                 })
                 .collect();
-            return plain_page(StatusCode::UNPROCESSABLE_ENTITY, "Please check the form", "Some answers need another look:", &details, None);
+            return plain_page(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Please check the form",
+                "Some answers need another look:",
+                &details,
+                None,
+            );
         }
     };
 
@@ -677,11 +748,21 @@ async fn submit(
         // The same token twice: a double-click, a resent request, or a
         // replay. The first one was filed; this one changes nothing.
         Ok(Filed::Replayed) => {
-            return refuse(&headers, StatusCode::CONFLICT, "token", "This form was already sent. Reload the page to send another.")
+            return refuse(
+                &headers,
+                StatusCode::CONFLICT,
+                "token",
+                "This form was already sent. Reload the page to send another.",
+            )
         }
         Err(e) => {
             tracing::error!("forms: storing a response to {} failed: {}", form.id, e.message());
-            return refuse(&headers, StatusCode::INTERNAL_SERVER_ERROR, "server", "The form could not be sent. Please try again.");
+            return refuse(
+                &headers,
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "server",
+                "The form could not be sent. Please try again.",
+            );
         }
     };
 
@@ -700,7 +781,12 @@ async fn submit(
 }
 
 fn too_many(headers: &HeaderMap, blocked: &brute::Blocked) -> Response {
-    let mut response = refuse(headers, StatusCode::TOO_MANY_REQUESTS, "rate", "Too many attempts. Please wait a little and try again.");
+    let mut response = refuse(
+        headers,
+        StatusCode::TOO_MANY_REQUESTS,
+        "rate",
+        "Too many attempts. Please wait a little and try again.",
+    );
     if let Ok(value) = blocked.retry_after_secs().to_string().parse() {
         response.headers_mut().insert(header::RETRY_AFTER, value);
     }
@@ -735,7 +821,13 @@ async fn recipients(state: &AppState, form: &Form, config: &repo::Config) -> Vec
 /// supplied is escaped in the HTML part, and the subject is built only from
 /// the form's name — never from an answer — with control characters removed,
 /// so a response cannot add headers or recipients to the message.
-fn notification(site_title: &str, admin_url: &str, form: &Form, submission_id: &str, answers: &[vuuut_core::forms::Answer]) -> (String, String, String) {
+fn notification(
+    site_title: &str,
+    admin_url: &str,
+    form: &Form,
+    submission_id: &str,
+    answers: &[vuuut_core::forms::Answer],
+) -> (String, String, String) {
     let name = vuuut_core::forms::clean_bounded(&form.name, false, 100);
     let subject = format!("New response: {name}");
     let link = format!("{admin_url}/forms/responses/{submission_id}/");
@@ -767,7 +859,13 @@ fn notification(site_title: &str, admin_url: &str, form: &Form, submission_id: &
     (subject, html, text)
 }
 
-async fn notify(state: &AppState, form: &Form, config: &repo::Config, submission_id: &str, answers: &[vuuut_core::forms::Answer]) {
+async fn notify(
+    state: &AppState,
+    form: &Form,
+    config: &repo::Config,
+    submission_id: &str,
+    answers: &[vuuut_core::forms::Answer],
+) {
     if !config.notify_enabled {
         return;
     }
@@ -783,7 +881,12 @@ async fn notify(state: &AppState, form: &Form, config: &repo::Config, submission
     let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &site_title, &state.site_url());
     let (subject, html, text) = notification(&site_title, &state.admin_url(), form, submission_id, answers);
     for address in to {
-        let msg = vuuut_mail::Message { to: address.clone(), subject: subject.clone(), html: html.clone(), text: text.clone() };
+        let msg = vuuut_mail::Message {
+            to: address.clone(),
+            subject: subject.clone(),
+            html: html.clone(),
+            text: text.clone(),
+        };
         if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
             tracing::warn!("forms: notifying {address} failed: {}", e.message());
         }
@@ -840,7 +943,11 @@ mod tests {
         f.success_url = "https://example.com/guide.pdf".into();
         assert_eq!(
             outcome(&f),
-            Outcome::Link { message: "Thanks".into(), url: "https://example.com/guide.pdf".into(), label: "Open link".into() }
+            Outcome::Link {
+                message: "Thanks".into(),
+                url: "https://example.com/guide.pdf".into(),
+                label: "Open link".into()
+            }
         );
         f.success_link_label = "Download\r\n the guide".into();
         assert!(matches!(outcome(&f), Outcome::Link { label, .. } if label == "Download the guide"));
@@ -864,7 +971,10 @@ mod tests {
 
         let json = headers(&[("accept", "application/json")]);
         // the script is told where to go rather than being redirected itself
-        assert_eq!(accepted(&json, &Outcome::Redirect { message: "Thanks".into(), url: "/thanks/".into() }).status(), StatusCode::OK);
+        assert_eq!(
+            accepted(&json, &Outcome::Redirect { message: "Thanks".into(), url: "/thanks/".into() }).status(),
+            StatusCode::OK
+        );
     }
 
     #[test]
@@ -891,7 +1001,9 @@ mod tests {
         // so does swapping the nonce to dodge the single-use rule
         let renonced = format!("{}.{}.{}", parts[0], "0".repeat(32), parts[2]);
         assert_eq!(verify_at("secret", FORM, &renonced, now), Err(TokenError::Invalid));
-        for bad in ["", "a.b", "1.2.3.4", "x.y.z", &format!("{}.short.{}", parts[0], parts[2]), &format!("{token}.extra")] {
+        for bad in
+            ["", "a.b", "1.2.3.4", "x.y.z", &format!("{}.short.{}", parts[0], parts[2]), &format!("{token}.extra")]
+        {
             assert_eq!(verify_at("secret", FORM, bad, now), Err(TokenError::Invalid), "{bad:?}");
         }
     }
@@ -909,14 +1021,20 @@ mod tests {
         // not a browser: nothing to check here
         assert!(same_origin(&headers(&[]), site));
         // this site's own page
-        assert!(same_origin(&headers(&[("origin", "https://example.com"), ("host", "example.com"), ("sec-fetch-site", "same-origin")]), site));
+        assert!(same_origin(
+            &headers(&[("origin", "https://example.com"), ("host", "example.com"), ("sec-fetch-site", "same-origin")]),
+            site
+        ));
         // behind a proxy that rewrites Host, the configured URL still matches
         assert!(same_origin(&headers(&[("origin", "https://example.com"), ("host", "127.0.0.1:2368")]), site));
         // another site, however it describes itself
         assert!(!same_origin(&headers(&[("origin", "https://evil.test"), ("host", "example.com")]), site));
         assert!(!same_origin(&headers(&[("sec-fetch-site", "cross-site"), ("host", "example.com")]), site));
         // a sibling subdomain is another tenant, not this site
-        assert!(!same_origin(&headers(&[("sec-fetch-site", "same-site"), ("origin", "https://example.com"), ("host", "example.com")]), site));
+        assert!(!same_origin(
+            &headers(&[("sec-fetch-site", "same-site"), ("origin", "https://example.com"), ("host", "example.com")]),
+            site
+        ));
         assert!(!same_origin(&headers(&[("origin", "https://other.example.com"), ("host", "example.com")]), site));
         // a look-alike that merely contains the host
         assert!(!same_origin(&headers(&[("origin", "https://example.com.evil.test"), ("host", "example.com")]), site));
@@ -939,11 +1057,51 @@ mod tests {
     fn everything_a_form_definition_contributes_to_the_page_is_escaped() {
         let hostile = r#""><script>alert(1)</script><img src=x onerror='x'>"#;
         let fields = vec![
-            Field { key: "f_00000001".into(), kind: FieldKind::Text, label: hostile.into(), required: true, placeholder: hostile.into(), help: hostile.into(), options: vec![] },
-            Field { key: "f_00000002".into(), kind: FieldKind::Select, label: hostile.into(), required: false, placeholder: String::new(), help: String::new(), options: vec![hostile.into()] },
-            Field { key: "f_00000003".into(), kind: FieldKind::Checkboxes, label: hostile.into(), required: false, placeholder: String::new(), help: String::new(), options: vec![hostile.into()] },
-            Field { key: "f_00000004".into(), kind: FieldKind::Consent, label: hostile.into(), required: true, placeholder: String::new(), help: String::new(), options: vec![] },
-            Field { key: "f_00000005".into(), kind: FieldKind::Textarea, label: hostile.into(), required: false, placeholder: hostile.into(), help: String::new(), options: vec![] },
+            Field {
+                key: "f_00000001".into(),
+                kind: FieldKind::Text,
+                label: hostile.into(),
+                required: true,
+                placeholder: hostile.into(),
+                help: hostile.into(),
+                options: vec![],
+            },
+            Field {
+                key: "f_00000002".into(),
+                kind: FieldKind::Select,
+                label: hostile.into(),
+                required: false,
+                placeholder: String::new(),
+                help: String::new(),
+                options: vec![hostile.into()],
+            },
+            Field {
+                key: "f_00000003".into(),
+                kind: FieldKind::Checkboxes,
+                label: hostile.into(),
+                required: false,
+                placeholder: String::new(),
+                help: String::new(),
+                options: vec![hostile.into()],
+            },
+            Field {
+                key: "f_00000004".into(),
+                kind: FieldKind::Consent,
+                label: hostile.into(),
+                required: true,
+                placeholder: String::new(),
+                help: String::new(),
+                options: vec![],
+            },
+            Field {
+                key: "f_00000005".into(),
+                kind: FieldKind::Textarea,
+                label: hostile.into(),
+                required: false,
+                placeholder: hostile.into(),
+                help: String::new(),
+                options: vec![],
+            },
         ];
         let mut f = form(fields);
         f.submit_label = hostile.into();
@@ -970,7 +1128,10 @@ mod tests {
 
     #[test]
     fn only_the_exact_placeholder_is_a_placeholder() {
-        assert_eq!(placeholder(FORM).unwrap(), format!(r#"<div class="kg-card kg-form-card" data-form-id="{FORM}"></div>"#));
+        assert_eq!(
+            placeholder(FORM).unwrap(),
+            format!(r#"<div class="kg-card kg-form-card" data-form-id="{FORM}"></div>"#)
+        );
         assert!(PLACEHOLDER.is_match(&placeholder(FORM).unwrap()));
         assert!(placeholder("nope").is_none());
         // upper-case hex is not what the editor writes, and would not match

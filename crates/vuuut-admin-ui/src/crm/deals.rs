@@ -16,7 +16,8 @@ pub(crate) fn status_chip(status: &str) -> &'static str {
 
 fn deal_card(d: &repo::Deal, cfg: &rules::Config, staff: &[(String, String)]) -> String {
     let stage_opts: String = cfg.pipeline.iter().map(|s| opt(&s.key, &s.label, &d.stage)).collect();
-    let overdue = d.expected_close.as_deref().is_some_and(|c| c < chrono::Utc::now().format("%Y-%m-%d").to_string().as_str());
+    let overdue =
+        d.expected_close.as_deref().is_some_and(|c| c < chrono::Utc::now().format("%Y-%m-%d").to_string().as_str());
     format!(
         r#"<article class="crm-card" draggable="true" data-id="{id}"><a class="crm-card-title" href="{DEALS}{id}/">{title}</a>
 <span class="crm-card-value">{value}</span>
@@ -32,12 +33,31 @@ fn deal_card(d: &repo::Deal, cfg: &rules::Config, staff: &[(String, String)]) ->
             (true, false) => esc(&d.company_name),
             _ => String::new(),
         },
-        close = d.expected_close.as_deref().map(|c| format!(r#"<span class="crm-card-close{}">{} {}</span>"#, if overdue { " late" } else { "" }, svg("calendar"), esc(c))).unwrap_or_default(),
-        owner = staff_name(staff, d.owner_id.as_deref()).map(|n| format!(r#"<span class="crm-card-owner" title="{n}">{}</span>"#, esc(&rules::initials(n, n)), n = esc(n))).unwrap_or_default(),
+        close = d
+            .expected_close
+            .as_deref()
+            .map(|c| format!(
+                r#"<span class="crm-card-close{}">{} {}</span>"#,
+                if overdue { " late" } else { "" },
+                svg("calendar"),
+                esc(c)
+            ))
+            .unwrap_or_default(),
+        owner = staff_name(staff, d.owner_id.as_deref())
+            .map(|n| format!(
+                r#"<span class="crm-card-owner" title="{n}">{}</span>"#,
+                esc(&rules::initials(n, n)),
+                n = esc(n)
+            ))
+            .unwrap_or_default(),
     )
 }
 
-pub(crate) async fn deals_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn deals_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -48,14 +68,24 @@ pub(crate) async fn deals_page(State(state): State<AppState>, headers: HeaderMap
     let view = q.get("view").map(String::as_str).filter(|v| matches!(*v, "won" | "lost")).unwrap_or("board");
     let mine = q.get("who").map(String::as_str) == Some("me");
     let stats = repo::deal_stats(db, &cfg, &repo::ago(30)).await;
-    let seg = |key: &str, label: &str, href: &str| format!(r#"<a class="seg{}" href="{href}">{label}</a>"#, if key == view { " on" } else { "" });
+    let seg = |key: &str, label: &str, href: &str| {
+        format!(r#"<a class="seg{}" href="{href}">{label}</a>"#, if key == view { " on" } else { "" })
+    };
     let bar = format!(
         r#"<div class="crm-task-bar rise" style="--i:2"><div class="seg-bar">{a}{b}{c}</div>{who}
 <p class="muted crm-deal-sum">{open} open · {value} · weighted {weighted}</p></div>"#,
         a = seg("board", "Pipeline", DEALS),
         b = seg("won", "Won", "/vuuut/crm/deals/?view=won"),
         c = seg("lost", "Lost", "/vuuut/crm/deals/?view=lost"),
-        who = if view == "board" { format!(r#"<div class="seg-bar"><a class="seg{}" href="{DEALS}">Everyone's</a><a class="seg{}" href="{DEALS}?who=me">Mine</a></div>"#, if mine { "" } else { " on" }, if mine { " on" } else { "" }) } else { String::new() },
+        who = if view == "board" {
+            format!(
+                r#"<div class="seg-bar"><a class="seg{}" href="{DEALS}">Everyone's</a><a class="seg{}" href="{DEALS}?who=me">Mine</a></div>"#,
+                if mine { "" } else { " on" },
+                if mine { " on" } else { "" }
+            )
+        } else {
+            String::new()
+        },
         open = stats.open,
         value = esc(&rules::money(stats.open_value, &cfg.currency)),
         weighted = esc(&rules::money(stats.weighted, &cfg.currency)),
@@ -75,10 +105,16 @@ pub(crate) async fn deals_page(State(state): State<AppState>, headers: HeaderMap
                 add = svg("add"),
             )
         }).collect();
-        format!(r#"{bar}<div class="crm-board rise" style="--i:3" id="crm-board">{cols}</div><script src="{assets}/crm.js?v={hash}" defer></script>"#, assets = crate::ASSETS, hash = contacts::script_hash())
+        format!(
+            r#"{bar}<div class="crm-board rise" style="--i:3" id="crm-board">{cols}</div><script src="{assets}/crm.js?v={hash}" defer></script>"#,
+            assets = crate::ASSETS,
+            hash = contacts::script_hash()
+        )
     } else {
         let deals = repo::closed_deals(db, view, 200).await;
-        let rows = if deals.is_empty() { empty(if view == "won" { "No deals won yet." } else { "No deals lost." }) } else {
+        let rows = if deals.is_empty() {
+            empty(if view == "won" { "No deals won yet." } else { "No deals lost." })
+        } else {
             format!(r#"<div class="card rows">{}</div>"#, deals.iter().map(|d| format!(
                 r#"<a class="row crm-row" href="{DEALS}{id}/"><div class="body"><span class="title">{t}</span><span class="detail">{who}{reason}</span></div><div class="trailing"><b>{v}</b><span class="muted">{when}</span></div></a>"#,
                 id = esc(&d.id), t = esc(&d.title), v = esc(&rules::money(d.value_cents, &d.currency)),
@@ -89,7 +125,12 @@ pub(crate) async fn deals_page(State(state): State<AppState>, headers: HeaderMap
         };
         format!(r#"{bar}<div class="rise" style="--i:3">{rows}</div>"#)
     };
-    let head = crate::tools::tool_head_back("crm", BASE, None, &format!(r#"<a class="btn" href="{DEALS}new/">{} New deal</a>"#, svg("add")));
+    let head = crate::tools::tool_head_back(
+        "crm",
+        BASE,
+        None,
+        &format!(r#"<a class="btn" href="{DEALS}new/">{} New deal</a>"#, svg("add")),
+    );
     crm_page(&actor, "Deals", head, tabs_for(&state, "deals", &actor).await, flash_banner(&q), body)
 }
 
@@ -104,8 +145,11 @@ async fn deal_form(state: &AppState, d: &repo::Deal, cfg: &rules::Config, action
             contact_opts.push_str(&opt(cid, &d.contact_name, cid));
         }
     }
-    contact_opts.push_str(&contacts.iter().map(|(id, n)| opt(id, n, d.contact_id.as_deref().unwrap_or(""))).collect::<String>());
-    let company_opts = opt("", "From the contact", d.company_id.as_deref().unwrap_or("")) + &*companies.iter().map(|(id, n)| opt(id, n, d.company_id.as_deref().unwrap_or(""))).collect::<String>();
+    contact_opts.push_str(
+        &contacts.iter().map(|(id, n)| opt(id, n, d.contact_id.as_deref().unwrap_or(""))).collect::<String>(),
+    );
+    let company_opts = opt("", "From the contact", d.company_id.as_deref().unwrap_or(""))
+        + &*companies.iter().map(|(id, n)| opt(id, n, d.company_id.as_deref().unwrap_or(""))).collect::<String>();
     format!(
         r#"<form class="card padded" method="post" action="{action}" id="crm-deal">
 <label class="field"><input name="title" value="{title}" placeholder=" " required maxlength="191"><span>Deal name</span></label>
@@ -118,7 +162,11 @@ async fn deal_form(state: &AppState, d: &repo::Deal, cfg: &rules::Config, action
 <label class="field"><textarea name="notes" rows="3" placeholder=" " maxlength="20000">{notes}</textarea><span>Notes</span></label>
 <button class="btn" type="submit">{check} {submit}</button></form>"#,
         title = esc(&d.title),
-        value = if d.value_cents > 0 { esc(&format!("{}.{:02}", d.value_cents / 100, d.value_cents % 100).trim_end_matches(".00").to_string()) } else { String::new() },
+        value = if d.value_cents > 0 {
+            esc(&format!("{}.{:02}", d.value_cents / 100, d.value_cents % 100).trim_end_matches(".00").to_string())
+        } else {
+            String::new()
+        },
         cur = esc(&cfg.currency),
         stages = cfg.pipeline.iter().map(|s| opt(&s.key, &s.label, &d.stage)).collect::<String>(),
         close = esc(d.expected_close.as_deref().unwrap_or("")),
@@ -141,7 +189,11 @@ fn read_deal(f: &F) -> repo::DealInput {
     }
 }
 
-pub(crate) async fn deal_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn deal_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -152,20 +204,44 @@ pub(crate) async fn deal_new(State(state): State<AppState>, headers: HeaderMap, 
         None => None,
     };
     let d = repo::Deal {
-        title: contact.as_ref().map(|c| if c.company_name.is_empty() { c.display_name().to_string() } else { c.company_name.clone() }).unwrap_or_default(),
-        stage: q.get("stage").filter(|s| cfg.stage(s).is_some()).cloned().unwrap_or_else(|| cfg.first_stage().to_string()),
+        title: contact
+            .as_ref()
+            .map(|c| if c.company_name.is_empty() { c.display_name().to_string() } else { c.company_name.clone() })
+            .unwrap_or_default(),
+        stage: q
+            .get("stage")
+            .filter(|s| cfg.stage(s).is_some())
+            .cloned()
+            .unwrap_or_else(|| cfg.first_stage().to_string()),
         contact_id: contact.as_ref().map(|c| c.id.clone()),
         contact_name: contact.as_ref().map(|c| c.display_name().to_string()).unwrap_or_default(),
-        company_id: q.get("company").and_then(|c| valid_id(c)).or_else(|| contact.as_ref().and_then(|c| c.company_id.clone())),
+        company_id: q
+            .get("company")
+            .and_then(|c| valid_id(c))
+            .or_else(|| contact.as_ref().and_then(|c| c.company_id.clone())),
         owner_id: Some(actor.user.id.clone()),
         expected_close: Some((chrono::Utc::now() + chrono::Duration::days(30)).format("%Y-%m-%d").to_string()),
         ..Default::default()
     };
-    let body = format!(r#"<div class="crm-narrow rise" style="--i:2">{}</div>"#, deal_form(&state, &d, &cfg, &format!("{DEALS}new/"), "Create deal").await);
-    crm_page(&actor, "New deal", crate::tools::tool_head_back("crm", DEALS, None, ""), tabs_for(&state, "deals", &actor).await, flash_banner(&q), body)
+    let body = format!(
+        r#"<div class="crm-narrow rise" style="--i:2">{}</div>"#,
+        deal_form(&state, &d, &cfg, &format!("{DEALS}new/"), "Create deal").await
+    );
+    crm_page(
+        &actor,
+        "New deal",
+        crate::tools::tool_head_back("crm", DEALS, None, ""),
+        tabs_for(&state, "deals", &actor).await,
+        flash_banner(&q),
+        body,
+    )
 }
 
-pub(crate) async fn deal_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn deal_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -179,14 +255,23 @@ pub(crate) async fn deal_create(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn deal_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn deal_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(id) = valid_id(&id) else { return not_found_page_for(actor.role, &actor.user, "That deal could not be found.") };
+    let Some(id) = valid_id(&id) else {
+        return not_found_page_for(actor.role, &actor.user, "That deal could not be found.");
+    };
     let db = &state.db;
-    let Some(d) = repo::find_deal(db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That deal could not be found.") };
+    let Some(d) = repo::find_deal(db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That deal could not be found.");
+    };
     let cfg = repo::config(db).await;
     let staff = repo::staff(db).await;
     let acts = repo::activities_for(db, "deal", &id).await;
@@ -207,10 +292,16 @@ pub(crate) async fn deal_page(State(state): State<AppState>, headers: HeaderMap,
             star = svg("star"),
         )
     } else {
-        format!(r#"<div class="crm-close">{} <span class="muted">{}{}</span><form method="post" action="{base}reopen/"><button class="btn text" type="submit">Reopen</button></form></div>"#,
-            status_chip(&d.status), esc(&d.closed_at.as_deref().map(ago).unwrap_or_default()), if d.lost_reason.is_empty() { String::new() } else { format!(" — {}", esc(&d.lost_reason)) })
+        format!(
+            r#"<div class="crm-close">{} <span class="muted">{}{}</span><form method="post" action="{base}reopen/"><button class="btn text" type="submit">Reopen</button></form></div>"#,
+            status_chip(&d.status),
+            esc(&d.closed_at.as_deref().map(ago).unwrap_or_default()),
+            if d.lost_reason.is_empty() { String::new() } else { format!(" — {}", esc(&d.lost_reason)) }
+        )
     };
-    let acts_html = if acts.is_empty() { empty("No notes or tasks on this deal yet.") } else {
+    let acts_html = if acts.is_empty() {
+        empty("No notes or tasks on this deal yet.")
+    } else {
         format!(r#"<div class="card padded crm-timeline">{}</div>"#, acts.iter().map(|a| format!(
             r#"<div class="crm-tl-item crm-tl-staff"><span class="crm-tl-ic tint-blue">{ic}</span><div class="crm-tl-body"><div class="crm-tl-head"><b>{label}{subject}</b><small class="muted">{when}</small></div>{body}</div></div>"#,
             ic = svg(rules::activity_icon(&a.kind)), label = esc(rules::activity_label(&a.kind)),
@@ -234,16 +325,36 @@ pub(crate) async fn deal_page(State(state): State<AppState>, headers: HeaderMap,
         title = esc(&d.title),
         value = esc(&rules::money(d.value_cents, &d.currency)),
         stage_l = stage.map(|s| format!(" · {} ({}%)", esc(&s.label), s.probability)).unwrap_or_default(),
-        who = d.contact_id.as_ref().map(|c| format!(r#" · <a href="{CONTACTS}{}/">{}</a>"#, esc(c), esc(&d.contact_name))).unwrap_or_default()
-            + &*d.company_id.as_ref().map(|c| format!(r#" · <a href="{COMPANIES}{}/">{}</a>"#, esc(c), esc(&d.company_name))).unwrap_or_default(),
+        who = d
+            .contact_id
+            .as_ref()
+            .map(|c| format!(r#" · <a href="{CONTACTS}{}/">{}</a>"#, esc(c), esc(&d.contact_name)))
+            .unwrap_or_default()
+            + &*d
+                .company_id
+                .as_ref()
+                .map(|c| format!(r#" · <a href="{COMPANIES}{}/">{}</a>"#, esc(c), esc(&d.company_name)))
+                .unwrap_or_default(),
         owner = staff_name(&staff, d.owner_id.as_deref()).map(|n| format!(" · {}", esc(n))).unwrap_or_default(),
         form = deal_form(&state, &d, &cfg, &base, "Save").await,
         del = svg("delete"),
     );
-    crm_page(&actor, &d.title, crate::tools::tool_head_back("crm", DEALS, None, ""), tabs_for(&state, "deals", &actor).await, flash_banner(&q), body)
+    crm_page(
+        &actor,
+        &d.title,
+        crate::tools::tool_head_back("crm", DEALS, None, ""),
+        tabs_for(&state, "deals", &actor).await,
+        flash_banner(&q),
+        body,
+    )
 }
 
-pub(crate) async fn deal_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn deal_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -257,11 +368,17 @@ pub(crate) async fn deal_save(State(state): State<AppState>, headers: HeaderMap,
 
 /// Move to a stage. With `Accept: application/json` (the board's drag) the
 /// answer is JSON; otherwise a redirect back to where the form was.
-pub(crate) async fn deal_move(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn deal_move(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let json = headers.get(header::ACCEPT).and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains("application/json"));
+    let json =
+        headers.get(header::ACCEPT).and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains("application/json"));
     let reply = |ok: bool, msg: &str, back: &str| -> Response {
         if json {
             let code = if ok { StatusCode::OK } else { StatusCode::UNPROCESSABLE_ENTITY };
@@ -273,19 +390,36 @@ pub(crate) async fn deal_move(State(state): State<AppState>, headers: HeaderMap,
     let Some(id) = valid_id(&id) else { return reply(false, "That deal could not be found.", DEALS) };
     let f = F(form);
     let cfg = repo::config(&state.db).await;
-    let Some(stage) = cfg.stage(&f.get("stage")).cloned() else { return reply(false, "That stage does not exist.", DEALS) };
-    let Some(d) = repo::find_deal(&state.db, &id).await else { return reply(false, "That deal could not be found.", DEALS) };
+    let Some(stage) = cfg.stage(&f.get("stage")).cloned() else {
+        return reply(false, "That stage does not exist.", DEALS);
+    };
+    let Some(d) = repo::find_deal(&state.db, &id).await else {
+        return reply(false, "That deal could not be found.", DEALS);
+    };
     if d.status != "open" {
         return reply(false, "Reopen the deal before moving it.", &format!("{DEALS}{id}/"));
     }
-    let back = if headers.get(header::REFERER).and_then(|r| r.to_str().ok()).is_some_and(|r| r.contains(&format!("/deals/{id}/"))) { format!("{DEALS}{id}/") } else { DEALS.to_string() };
+    let back = if headers
+        .get(header::REFERER)
+        .and_then(|r| r.to_str().ok())
+        .is_some_and(|r| r.contains(&format!("/deals/{id}/")))
+    {
+        format!("{DEALS}{id}/")
+    } else {
+        DEALS.to_string()
+    };
     match repo::move_deal(&state.db, &id, &stage.key, f.id("before").as_deref()).await {
         Ok(()) => reply(true, &format!("Moved to {}.", stage.label), &back),
         Err(e) => reply(false, &e.message(), &back),
     }
 }
 
-pub(crate) async fn deal_close(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn deal_close(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -321,16 +455,32 @@ pub(crate) async fn deal_delete(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn deal_activity(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn deal_activity(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let Some(id) = valid_id(&id) else { return flash_to(DEALS, "error", "That deal could not be found.") };
     let back = format!("{DEALS}{id}/");
-    let Some(d) = repo::find_deal(&state.db, &id).await else { return flash_to(DEALS, "error", "That deal could not be found.") };
+    let Some(d) = repo::find_deal(&state.db, &id).await else {
+        return flash_to(DEALS, "error", "That deal could not be found.");
+    };
     let f = F(form);
-    let input = repo::ActivityInput { kind: f.get("kind"), subject: String::new(), body: f.get("body"), contact_id: d.contact_id.clone(), company_id: d.company_id.clone(), deal_id: Some(id.clone()), owner_id: d.owner_id.clone(), due_at: tasks::due_from(&f.get("due"), &f.get("kind")) };
+    let input = repo::ActivityInput {
+        kind: f.get("kind"),
+        subject: String::new(),
+        body: f.get("body"),
+        contact_id: d.contact_id.clone(),
+        company_id: d.company_id.clone(),
+        deal_id: Some(id.clone()),
+        owner_id: d.owner_id.clone(),
+        due_at: tasks::due_from(&f.get("due"), &f.get("kind")),
+    };
     match repo::add_activity(&state.db, &input, &actor.user.id).await {
         Ok(_) => flash_to(&back, "ok", "Added."),
         Err(e) => flash_to(&back, "error", &e.message()),

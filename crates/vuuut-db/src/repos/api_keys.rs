@@ -1,6 +1,10 @@
 //! API keys + integrations repository.
-use vuuut_core::{dates, ids, models::{ApiKey, Integration}, Result};
 use crate::Db;
+use vuuut_core::{
+    dates, ids,
+    models::{ApiKey, Integration},
+    Result,
+};
 
 pub async fn find_by_secret(pool: &Db, secret: &str) -> Result<Option<ApiKey>> {
     let row = sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<String>)>(
@@ -75,23 +79,21 @@ pub async fn find_by_integration(pool: &Db, integration_id: &str) -> Result<Vec<
 }
 
 /// Create an integration with a fresh content or admin key.
-pub async fn create_integration(
-    pool: &Db,
-    name: &str,
-    key_type: &str,
-) -> Result<(Integration, ApiKey)> {
+pub async fn create_integration(pool: &Db, name: &str, key_type: &str) -> Result<(Integration, ApiKey)> {
     let now = dates::now_db();
     let integration_id = ids::new_id();
     let slug = vuuut_core::slug::safe_string(name);
-    sqlx::query("INSERT INTO integrations (id, type, name, slug, created_at, updated_at) VALUES (?, 'custom', ?, ?, ?, ?)")
-        .bind(&integration_id)
-        .bind(name)
-        .bind(&slug)
-        .bind(&now)
-        .bind(&now)
-        .execute(pool)
-        .await
-        .map_err(super::dberr)?;
+    sqlx::query(
+        "INSERT INTO integrations (id, type, name, slug, created_at, updated_at) VALUES (?, 'custom', ?, ?, ?, ?)",
+    )
+    .bind(&integration_id)
+    .bind(name)
+    .bind(&slug)
+    .bind(&now)
+    .bind(&now)
+    .execute(pool)
+    .await
+    .map_err(super::dberr)?;
 
     let key_id = ids::new_id();
     let secret = if key_type == "admin" { ids::random_hex(32) } else { ids::random_hex(13) };

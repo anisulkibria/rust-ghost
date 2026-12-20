@@ -74,7 +74,11 @@ fn tabs(active: &str, admin: bool, unread: i64) -> String {
             r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
             on = if key == active { " on" } else { "" },
             label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge" data-sp-unread>{badge}</span>"#) } else { String::new() },
+            b = if badge > 0 {
+                format!(r#" <span class="lm-badge" data-sp-unread>{badge}</span>"#)
+            } else {
+                String::new()
+            },
         )
     };
     format!(
@@ -120,7 +124,12 @@ fn bars(series: &[(String, i64)], label: &str) -> String {
     let peak = days.iter().map(|d| d.1).max().unwrap_or(0).max(1);
     format!(
         r#"<div class="lm-chart" role="img" aria-label="{label} per day">{}</div>"#,
-        days.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#, h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>()
+        days.iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#,
+                h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>()
     )
 }
 
@@ -154,7 +163,11 @@ pub(crate) fn tint_for(n: i64) -> &'static str {
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn support_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn support_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -172,13 +185,23 @@ pub(crate) async fn support_page(State(state): State<AppState>, headers: HeaderM
 <p class="muted">The chat widget is on every page of the site{hours}. {who}</p></div><a class="btn tonal" href="{site}/#chat" target="_blank" rel="noopener">{open} Try the widget</a></div>"#,
             tint = if is_online { "green" } else { "amber" },
             ic = svg("support"),
-            head = if is_online { "Live chat is on — visitors see you as online" } else { "Live chat is on — visitors see you as away" },
+            head = if is_online {
+                "Live chat is on — visitors see you as online"
+            } else {
+                "Live chat is on — visitors see you as away"
+            },
             hours = if s.hours_enabled { format!(" · hours {}", esc(&s.hours.label())) } else { String::new() },
             who = match (s.availability, online.len()) {
-                (rules::Availability::Away, _) => "Availability is set to always away, so every chat becomes a message answered by email.".to_string(),
+                (rules::Availability::Away, _) =>
+                    "Availability is set to always away, so every chat becomes a message answered by email.".to_string(),
                 (rules::Availability::Online, _) => "Availability is set to always online.".to_string(),
-                (_, 0) => "Nobody has the inbox open, so new chats are taken as messages. Open the inbox to go online.".to_string(),
-                (_, n) => format!("{} in the inbox now: {}.", if n == 1 { "1 agent".to_string() } else { format!("{n} agents") }, esc(&online.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join(", "))),
+                (_, 0) => "Nobody has the inbox open, so new chats are taken as messages. Open the inbox to go online."
+                    .to_string(),
+                (_, n) => format!(
+                    "{} in the inbox now: {}.",
+                    if n == 1 { "1 agent".to_string() } else { format!("{n} agents") },
+                    esc(&online.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join(", "))
+                ),
             },
             site = esc(state.site_url().trim_end_matches('/')),
             open = svg("globe"),
@@ -188,7 +211,11 @@ pub(crate) async fn support_page(State(state): State<AppState>, headers: HeaderM
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Live chat is switched off.</b>
 <p class="muted">No widget is shown on the site. The inbox, canned replies and help articles can be set up first.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/support/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/support/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
 
@@ -205,7 +232,14 @@ pub(crate) async fn support_page(State(state): State<AppState>, headers: HeaderM
     let hours_chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{total}</b><span class="muted">visitor messages by hour of the day (UTC), 30 days</span></div>
 <div class="lm-chart sp-hours" role="img" aria-label="Messages by hour">{}</div><div class="sp-hours-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>"#,
-        hours.iter().enumerate().map(|(h, n)| format!(r#"<span title="{h:02}:00 — {n}" style="--h:{}%"></span>"#, (n * 100 / peak).max(if *n > 0 { 6 } else { 2 }))).collect::<String>(),
+        hours
+            .iter()
+            .enumerate()
+            .map(|(h, n)| format!(
+                r#"<span title="{h:02}:00 — {n}" style="--h:{}%"></span>"#,
+                (n * 100 / peak).max(if *n > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>(),
         total = hours.iter().sum::<i64>(),
     );
 
@@ -231,11 +265,25 @@ pub(crate) async fn support_page(State(state): State<AppState>, headers: HeaderM
 <p class="muted">Switch the widget on and visitors can message you from any page. Add canned replies and help articles first, or load a sample inbox to try it out.</p>
 <div class="lm-empty-actions">{settings}{sample}</div></div>"#,
             ic = svg("support"),
-            settings = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/support/settings/">{} Set up the widget</a>"#, svg("settings")) } else { String::new() },
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/support/sample/"><button class="btn tonal" type="submit">{} Load sample inbox</button></form>"#, svg("box")) } else { String::new() },
+            settings = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/support/settings/">{} Set up the widget</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/support/sample/"><button class="btn tonal" type="submit">{} Load sample inbox</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
-        format!(r#"<div class="card rows sp-recent">{}</div>"#, recent.iter().map(|c| inbox::list_row(c, None, "")).collect::<String>())
+        format!(
+            r#"<div class="card rows sp-recent">{}</div>"#,
+            recent.iter().map(|c| inbox::list_row(c, None, "")).collect::<String>()
+        )
     };
 
     page_for_role(

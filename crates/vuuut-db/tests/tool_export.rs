@@ -14,7 +14,8 @@ async fn site() -> (vuuut_db::pool::TestDb, vuuut_db::Db) {
 
 fn setting_keys(file: &Value) -> Vec<String> {
     let t = &file["tables"]["site_settings"];
-    let cols: Vec<&str> = t["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+    let cols: Vec<&str> =
+        t["columns"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     let ki = cols.iter().position(|c| *c == "key").unwrap();
     t["rows"].as_array().unwrap().iter().map(|r| r[ki].as_str().unwrap().to_string()).collect()
 }
@@ -22,7 +23,15 @@ fn setting_keys(file: &Value) -> Vec<String> {
 #[tokio::test]
 async fn a_tool_export_carries_its_settings_but_never_a_secret() {
     let (_t, db) = site().await;
-    settings_store::put(&db, "ims", "ims_grade_scale", r#"[{"letter":"P","min_percent":50,"point":1.0,"remark":""}]"#, "array").await.unwrap();
+    settings_store::put(
+        &db,
+        "ims",
+        "ims_grade_scale",
+        r#"[{"letter":"P","min_percent":50,"point":1.0,"remark":""}]"#,
+        "array",
+    )
+    .await
+    .unwrap();
     settings_store::put(&db, "forms", "forms_notify_emails", "desk@example.test", "string").await.unwrap();
     settings_store::set_secret(&db, "forms", "forms_signing_secret", "s3cret").await.unwrap();
 
@@ -43,7 +52,15 @@ async fn a_tool_export_carries_its_settings_but_never_a_secret() {
 #[tokio::test]
 async fn importing_merges_settings_by_key_and_keeps_this_sites_secrets() {
     let (_a, from) = site().await;
-    settings_store::put(&from, "ims", "ims_grade_scale", r#"[{"letter":"P","min_percent":50,"point":1.0,"remark":""}]"#, "array").await.unwrap();
+    settings_store::put(
+        &from,
+        "ims",
+        "ims_grade_scale",
+        r#"[{"letter":"P","min_percent":50,"point":1.0,"remark":""}]"#,
+        "array",
+    )
+    .await
+    .unwrap();
     settings_store::put(&from, "forms", "forms_notify_emails", "desk@example.test", "string").await.unwrap();
     let (file, _) = snapshot::dump_tools(&from, &["ims", "forms"]).await.unwrap();
 
@@ -68,13 +85,22 @@ async fn importing_merges_settings_by_key_and_keeps_this_sites_secrets() {
 
     snapshot::merge_tools(&to, &file).await.unwrap();
 
-    assert_eq!(settings_store::get(&to, "ims_grade_scale").await.as_deref(), Some(r#"[{"letter":"P","min_percent":50,"point":1.0,"remark":""}]"#));
+    assert_eq!(
+        settings_store::get(&to, "ims_grade_scale").await.as_deref(),
+        Some(r#"[{"letter":"P","min_percent":50,"point":1.0,"remark":""}]"#)
+    );
     assert_eq!(settings_store::get(&to, "forms_notify_emails").await.as_deref(), Some("desk@example.test"));
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM site_settings WHERE `key` = 'forms_notify_emails'").fetch_one(&to).await.unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM site_settings WHERE `key` = 'forms_notify_emails'")
+        .fetch_one(&to)
+        .await
+        .unwrap();
     assert_eq!(n, 1, "merged by key, not added twice");
     assert_eq!(settings_store::secret(&to, "forms_signing_secret").await.as_deref(), Some("mine"));
-    let title: Option<vuuut_db::types::Text> =
-        sqlx::query_scalar("SELECT value FROM settings WHERE `key` = 'title'").fetch_optional(&to).await.unwrap().flatten();
+    let title: Option<vuuut_db::types::Text> = sqlx::query_scalar("SELECT value FROM settings WHERE `key` = 'title'")
+        .fetch_optional(&to)
+        .await
+        .unwrap()
+        .flatten();
     assert_ne!(title.map(|t| t.0).as_deref(), Some("Hijacked"), "a Ghost key is never written");
 }
 
@@ -93,7 +119,10 @@ async fn a_tool_export_carries_only_its_own_categories() {
     let (ii, ai) = (cols.iter().position(|c| *c == "id").unwrap(), cols.iter().position(|c| *c == "app").unwrap());
     let ids: Vec<&str> = t["rows"].as_array().unwrap().iter().map(|r| r[ii].as_str().unwrap()).collect();
     assert_eq!(ids, vec!["c-book"], "booking's category, not jobs'");
-    assert_eq!(snapshot::tool_counts(&from).await.iter().find(|(k, _)| *k == "booking").map(|(_, n)| *n).unwrap_or(0) >= 1, true);
+    assert_eq!(
+        snapshot::tool_counts(&from).await.iter().find(|(k, _)| *k == "booking").map(|(_, n)| *n).unwrap_or(0) >= 1,
+        true
+    );
 
     // A forged row for an app nobody owns is ignored on import.
     let mut forged = t["rows"][0].clone();
@@ -110,8 +139,14 @@ async fn a_tool_export_carries_only_its_own_categories() {
 async fn a_forums_export_carries_only_forum_likes() {
     let (_a, from) = site().await;
     for app in ["forums", "community"] {
-        sqlx::query("INSERT INTO network_likes (app, post_id, member_id, created_at) VALUES (?, ?, 'm1', '2026-01-01')")
-            .bind(app).bind(format!("p-{app}")).execute(&from).await.unwrap();
+        sqlx::query(
+            "INSERT INTO network_likes (app, post_id, member_id, created_at) VALUES (?, ?, 'm1', '2026-01-01')",
+        )
+        .bind(app)
+        .bind(format!("p-{app}"))
+        .execute(&from)
+        .await
+        .unwrap();
     }
     let (file, _) = snapshot::dump_tools(&from, &["forums"]).await.unwrap();
     let t = &file["tables"]["network_likes"];

@@ -1,10 +1,10 @@
 //! In-memory settings cache, refreshed from the settings table and kept
 //! fresh via explicit invalidation.
-use vuuut_core::{VuuutError, Result};
-use serde_json::Value;
 use crate::Db;
+use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::RwLock;
+use vuuut_core::{Result, VuuutError};
 
 #[derive(Debug, Default)]
 pub struct SettingsCache {
@@ -17,9 +17,10 @@ pub struct SettingsCache {
 
 impl SettingsCache {
     pub async fn load(pool: &Db) -> Result<Self> {
-        let rows = sqlx::query_as::<_, (String, crate::types::Text, String, Option<String>)>(
-            &format!("SELECT `key`, value, type, flags FROM ({}) s", crate::settings_store::READ_ALL),
-        )
+        let rows = sqlx::query_as::<_, (String, crate::types::Text, String, Option<String>)>(&format!(
+            "SELECT `key`, value, type, flags FROM ({}) s",
+            crate::settings_store::READ_ALL
+        ))
         .fetch_all(pool)
         .await
         .map_err(|e| VuuutError::Db(e.to_string()))?;
@@ -40,7 +41,13 @@ impl SettingsCache {
             };
             map.insert(key, typed);
         }
-        Ok(Self { map: RwLock::new(map), managed_mail: HashMap::new(), mail_defaults: HashMap::new(), mail_pool: Some(pool.clone()), mail_host: Value::Null })
+        Ok(Self {
+            map: RwLock::new(map),
+            managed_mail: HashMap::new(),
+            mail_defaults: HashMap::new(),
+            mail_pool: Some(pool.clone()),
+            mail_host: Value::Null,
+        })
     }
 
     pub async fn reload(&self, pool: &Db) -> Result<()> {
@@ -54,7 +61,13 @@ impl SettingsCache {
     /// particular, whose derived keys are worth asserting without standing up
     /// a pool and a full seed to get at three of them.
     pub fn from_values(values: impl IntoIterator<Item = (String, Value)>) -> Self {
-        Self { map: RwLock::new(values.into_iter().collect()), managed_mail: HashMap::new(), mail_defaults: HashMap::new(), mail_pool: None, mail_host: Value::Null }
+        Self {
+            map: RwLock::new(values.into_iter().collect()),
+            managed_mail: HashMap::new(),
+            mail_defaults: HashMap::new(),
+            mail_pool: None,
+            mail_host: Value::Null,
+        }
     }
 
     /// A deployment SMTP relay is the default until the site configures its own
@@ -66,10 +79,15 @@ impl SettingsCache {
         if !transport.eq_ignore_ascii_case("smtp") || host.is_empty() {
             return self;
         }
-        let port = options["port"].as_u64().or_else(|| options["port"].as_str().and_then(|v| v.parse().ok())).unwrap_or(587);
-        let security = if options["ignoreTLS"].as_bool() == Some(true) { "none" }
-            else if options["secure"].as_bool() == Some(true) || port == 465 { "tls" }
-            else { "starttls" };
+        let port =
+            options["port"].as_u64().or_else(|| options["port"].as_str().and_then(|v| v.parse().ok())).unwrap_or(587);
+        let security = if options["ignoreTLS"].as_bool() == Some(true) {
+            "none"
+        } else if options["secure"].as_bool() == Some(true) || port == 465 {
+            "tls"
+        } else {
+            "starttls"
+        };
         self.mail_defaults.extend([
             ("mail_transport".into(), Value::String("SMTP".into())),
             ("mail_smtp_host".into(), Value::String(host.into())),
@@ -78,14 +96,18 @@ impl SettingsCache {
             ("mail_smtp_user".into(), Value::String(options["auth"]["user"].as_str().unwrap_or("").into())),
             ("mail_smtp_pass".into(), Value::String(options["auth"]["pass"].as_str().unwrap_or("").into())),
         ]);
-        let from = mail["from"].as_str().filter(|v| !v.trim().is_empty())
+        let from = mail["from"]
+            .as_str()
+            .filter(|v| !v.trim().is_empty())
             .or_else(|| options["auth"]["user"].as_str().filter(|v| v.contains('@')));
         if let Some(from) = from {
             let from = from.trim();
             let address = if let Some((name, address)) = from.strip_suffix('>').and_then(|v| v.rsplit_once('<')) {
                 self.mail_defaults.insert("mail_from_name".into(), Value::String(name.trim().trim_matches('"').into()));
                 address.trim()
-            } else { from };
+            } else {
+                from
+            };
             self.mail_defaults.insert("mail_from_address".into(), Value::String(address.into()));
         }
         self
@@ -97,14 +119,18 @@ impl SettingsCache {
     pub fn with_managed_mail(mut self, host_settings: &Value) -> Self {
         self.mail_host = host_settings.clone();
         if let Some(values) = host_settings.get("managedMail").and_then(Value::as_object) {
-            self.managed_mail = vuuut_core::mail_settings::KEYS.iter()
+            self.managed_mail = vuuut_core::mail_settings::KEYS
+                .iter()
                 .map(|key| (key.to_string(), values.get(*key).cloned().unwrap_or(Value::String(String::new()))))
                 .collect();
         }
         self
     }
 
-    pub fn with_mail_pool(mut self, pool: &Db) -> Self { self.mail_pool = Some(pool.clone()); self }
+    pub fn with_mail_pool(mut self, pool: &Db) -> Self {
+        self.mail_pool = Some(pool.clone());
+        self
+    }
 
     pub fn mail_meter(&self) -> Option<crate::mail_usage::Meter> {
         self.mail_pool.as_ref().map(|pool| crate::mail_usage::Meter::new(pool.clone(), self.mail_host.clone()))
@@ -119,9 +145,13 @@ impl SettingsCache {
     }
 
     pub fn get(&self, key: &str) -> Option<Value> {
-        if let Some(value) = self.managed_mail.get(key) { return Some(value.clone()); }
+        if let Some(value) = self.managed_mail.get(key) {
+            return Some(value.clone());
+        }
         let values = self.map.read().unwrap();
-        let own_relay = values.get("mail_transport").and_then(Value::as_str)
+        let own_relay = values
+            .get("mail_transport")
+            .and_then(Value::as_str)
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("smtp") || v.trim().eq_ignore_ascii_case("ses"));
         let sender = matches!(key, "mail_from_address" | "mail_from_name" | "mail_reply_to");
         let own_value = values.get(key);
@@ -129,17 +159,24 @@ impl SettingsCache {
             return own_value.cloned();
         }
         if !own_relay {
-            if let Some(value) = self.mail_defaults.get(key) { return Some(value.clone()); }
+            if let Some(value) = self.mail_defaults.get(key) {
+                return Some(value.clone());
+            }
         }
         // Saving the email form leaves its password blank. Preserve the
         // deployment credential only for the exact same SMTP host and user.
-        let same_smtp = values.get("mail_transport").and_then(Value::as_str).is_some_and(|v| v.eq_ignore_ascii_case("smtp"))
-            && ["mail_smtp_host", "mail_smtp_user"].iter().all(|k| {
-                self.mail_defaults.get(*k).is_some_and(|v| values.get(*k) == Some(v))
-            });
-        if same_smtp && (sender || key == "mail_smtp_pass")
-            && own_value.and_then(Value::as_str).is_none_or(|v| v.is_empty()) {
-            if let Some(value) = self.mail_defaults.get(key) { return Some(value.clone()); }
+        let same_smtp =
+            values.get("mail_transport").and_then(Value::as_str).is_some_and(|v| v.eq_ignore_ascii_case("smtp"))
+                && ["mail_smtp_host", "mail_smtp_user"]
+                    .iter()
+                    .all(|k| self.mail_defaults.get(*k).is_some_and(|v| values.get(*k) == Some(v)));
+        if same_smtp
+            && (sender || key == "mail_smtp_pass")
+            && own_value.and_then(Value::as_str).is_none_or(|v| v.is_empty())
+        {
+            if let Some(value) = self.mail_defaults.get(key) {
+                return Some(value.clone());
+            }
         }
         own_value.cloned()
     }
@@ -148,7 +185,13 @@ impl SettingsCache {
     pub fn with_overrides(&self, values: impl IntoIterator<Item = (String, Value)>) -> Self {
         let mut map = self.map.read().unwrap().clone();
         map.extend(values);
-        Self { map: RwLock::new(map), managed_mail: self.managed_mail.clone(), mail_defaults: self.mail_defaults.clone(), mail_pool: self.mail_pool.clone(), mail_host: self.mail_host.clone() }
+        Self {
+            map: RwLock::new(map),
+            managed_mail: self.managed_mail.clone(),
+            mail_defaults: self.mail_defaults.clone(),
+            mail_pool: self.mail_pool.clone(),
+            mail_host: self.mail_host.clone(),
+        }
     }
 
     pub fn get_str(&self, key: &str) -> Option<String> {
@@ -162,7 +205,8 @@ impl SettingsCache {
 
     /// The publication's short name, with the title as an existing-site fallback.
     pub fn site_name(&self) -> String {
-        ["name", "title"].iter()
+        ["name", "title"]
+            .iter()
             .filter_map(|key| self.get(key).and_then(|value| value.as_str().map(|value| value.trim().to_string())))
             .find(|value| !value.is_empty())
             .unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into())
@@ -183,9 +227,7 @@ impl SettingsCache {
     /// read the same here.
     pub fn blocked_email_domains(&self) -> Vec<String> {
         let raw = match self.get("blocked_email_domains") {
-            Some(Value::Array(a)) => {
-                return a.iter().filter_map(Value::as_str).map(normalize_domain).collect()
-            }
+            Some(Value::Array(a)) => return a.iter().filter_map(Value::as_str).map(normalize_domain).collect(),
             Some(Value::String(s)) => s,
             _ => return Vec::new(),
         };
@@ -245,7 +287,9 @@ impl SettingsCache {
         let mut tx = pool.begin().await.map_err(crate::repos::dberr)?;
         // Serialize concurrent currency changes on the seeded store setting.
         sqlx::query("UPDATE site_settings SET value = value WHERE `key` = 'ecom_currency'")
-            .execute(&mut *tx).await.map_err(crate::repos::dberr)?;
+            .execute(&mut *tx)
+            .await
+            .map_err(crate::repos::dberr)?;
         let stored: HashMap<String, String> = sqlx::query_as::<_, (String, crate::types::Text)>(&format!(
             "SELECT `key`, value FROM ({}) s WHERE `key` IN ('site_currency','ecom_currency','donations_currency','donations_suggested_amount')",
             crate::settings_store::READ_ALL,
@@ -263,9 +307,12 @@ impl SettingsCache {
                 ("directory_listings", "price_cents % 100 <> 0"),
             ] {
                 let query = format!("SELECT COUNT(*) FROM {table} WHERE {condition}");
-                let count = sqlx::query_scalar::<_, i64>(&query).fetch_one(&mut *tx).await.map_err(crate::repos::dberr)?;
+                let count =
+                    sqlx::query_scalar::<_, i64>(&query).fetch_one(&mut *tx).await.map_err(crate::repos::dberr)?;
                 if count > 0 {
-                    return Err(VuuutError::BadRequest("Adjust fractional course or listing prices before choosing a whole-unit currency.".into()));
+                    return Err(VuuutError::BadRequest(
+                        "Adjust fractional course or listing prices before choosing a whole-unit currency.".into(),
+                    ));
                 }
             }
         }
@@ -286,7 +333,8 @@ impl SettingsCache {
                     format!("{column} > {} OR {column} < -{}", i64::MAX / 100, i64::MAX / 100)
                 };
                 let check = format!("SELECT COUNT(*) FROM {table} WHERE ({predicate}) AND ({invalid})");
-                let count = sqlx::query_scalar::<_, i64>(&check).fetch_one(&mut *tx).await.map_err(crate::repos::dberr)?;
+                let count =
+                    sqlx::query_scalar::<_, i64>(&check).fetch_one(&mut *tx).await.map_err(crate::repos::dberr)?;
                 if count > 0 {
                     return Err(VuuutError::BadRequest("Adjust store prices, shipping rates, or discounts that cannot be represented in this currency.".into()));
                 }
@@ -298,14 +346,15 @@ impl SettingsCache {
 
         let amount = get("donations_suggested_amount").and_then(|value| value.parse::<i64>().ok()).unwrap_or(0);
         let tip_scale = minor_unit_scale(&old_tips.to_ascii_uppercase());
-        let amount = amount.checked_mul(new_scale).filter(|value| value % tip_scale == 0)
+        let amount = amount
+            .checked_mul(new_scale)
+            .filter(|value| value % tip_scale == 0)
             .map(|value| value / tip_scale)
             .ok_or_else(|| VuuutError::BadRequest("Adjust the suggested tip before choosing this currency.".into()))?;
         let mut saved = Vec::new();
-        for (key, value) in [
-            (currency::SETTING, serde_json::json!(code)),
-            ("donations_suggested_amount", serde_json::json!(amount)),
-        ] {
+        for (key, value) in
+            [(currency::SETTING, serde_json::json!(code)), ("donations_suggested_amount", serde_json::json!(amount))]
+        {
             saved.push((key.to_string(), write_setting(&mut *tx, key, &value).await?));
         }
         tx.commit().await.map_err(crate::repos::dberr)?;
@@ -319,7 +368,10 @@ impl SettingsCache {
             return Err(VuuutError::BadRequest("Change the site currency under Payments settings.".into()));
         }
         if self.is_locked(key) {
-            return Err(VuuutError::NoPermissionError { message: "Email delivery is managed by your hosting provider".into(), context: None });
+            return Err(VuuutError::NoPermissionError {
+                message: "Email delivery is managed by your hosting provider".into(),
+                context: None,
+            });
         }
         Ok(())
     }
@@ -340,7 +392,10 @@ async fn write_setting<'e>(
         Value::Null => (String::new(), "string"),
     };
     let now = vuuut_core::dates::now_db();
-    let sql = format!("UPDATE {} SET value = ?, type = ?, updated_at = ? WHERE `key` = ?", crate::settings_store::table_for(key));
+    let sql = format!(
+        "UPDATE {} SET value = ?, type = ?, updated_at = ? WHERE `key` = ?",
+        crate::settings_store::table_for(key)
+    );
     let res = sqlx::query(&sql)
         .bind(&stored)
         .bind(typ)
@@ -387,9 +442,7 @@ fn normalize_stored(value: &Value) -> Value {
     match value {
         Value::String(s) => Value::String(vuuut_core::url::unbase_assets(s)),
         Value::Array(items) => Value::Array(items.iter().map(normalize_stored).collect()),
-        Value::Object(m) => {
-            Value::Object(m.iter().map(|(k, v)| (k.clone(), normalize_stored(v))).collect())
-        }
+        Value::Object(m) => Value::Object(m.iter().map(|(k, v)| (k.clone(), normalize_stored(v))).collect()),
         other => other.clone(),
     }
 }
@@ -457,7 +510,11 @@ mod tests {
         assert_eq!(settings.get_str("mail_from_name").as_deref(), Some("Publication"));
         settings.reload(&db).await.unwrap();
         assert_eq!(settings.get_str("mail_smtp_pass").as_deref(), Some("file-secret"));
-        let stored: crate::types::Text = sqlx::query_scalar("SELECT value FROM site_settings WHERE `key`='mail_smtp_pass'").fetch_one(&db).await.unwrap();
+        let stored: crate::types::Text =
+            sqlx::query_scalar("SELECT value FROM site_settings WHERE `key`='mail_smtp_pass'")
+                .fetch_one(&db)
+                .await
+                .unwrap();
         assert!(stored.0.is_empty());
         let saved_form = settings.with_overrides([
             ("mail_transport".into(), serde_json::json!("SMTP")),
@@ -466,11 +523,17 @@ mod tests {
             ("mail_smtp_pass".into(), serde_json::json!("")),
         ]);
         assert_eq!(saved_form.get_str("mail_smtp_pass").as_deref(), Some("file-secret"));
-        let changed_host = saved_form.with_overrides([("mail_smtp_host".into(), serde_json::json!("different.example.test"))]);
+        let changed_host =
+            saved_form.with_overrides([("mail_smtp_host".into(), serde_json::json!("different.example.test"))]);
         assert_eq!(changed_host.get_str("mail_smtp_pass").as_deref(), Some(""));
-        let own = settings.with_overrides([("mail_transport".into(), serde_json::json!("SES")), ("ses_smtp_user".into(), serde_json::json!("own-user"))]);
+        let own = settings.with_overrides([
+            ("mail_transport".into(), serde_json::json!("SES")),
+            ("ses_smtp_user".into(), serde_json::json!("own-user")),
+        ]);
         assert_eq!(own.get_str("mail_transport").as_deref(), Some("SES"));
-        let managed = own.with_managed_mail(&serde_json::json!({"managedMail":{"mail_transport":"SES","ses_smtp_user":"host-user"}}));
+        let managed = own.with_managed_mail(
+            &serde_json::json!({"managedMail":{"mail_transport":"SES","ses_smtp_user":"host-user"}}),
+        );
         assert_eq!(managed.get_str("ses_smtp_user").as_deref(), Some("host-user"));
     }
 
@@ -499,5 +562,4 @@ mod tests {
         assert_eq!(standalone.get_str("ses_smtp_pass").as_deref(), Some("imported-secret"));
         standalone.set(&db, "ses_smtp_pass", &serde_json::json!("own-secret")).await.unwrap();
     }
-
 }

@@ -22,7 +22,9 @@ fn chip(status: &str) -> (&'static str, &'static str) {
 
 pub(super) fn row(e: &repo::Enquiry, tz: chrono_tz::Tz) -> String {
     let (c, l) = chip(&e.status);
-    let when = vuuut_core::dates::from_db_string(&e.created_at).map(|d| d.with_timezone(&tz).format("%-d %b").to_string()).unwrap_or_default();
+    let when = vuuut_core::dates::from_db_string(&e.created_at)
+        .map(|d| d.with_timezone(&tz).format("%-d %b").to_string())
+        .unwrap_or_default();
     format!(
         r#"<a class="row dr-listing" href="{ENQUIRIES}{id}/"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{n}{co} <span class="chip {c}">{l}</span></span><span class="detail">{when}{budget}{svc} · {msg}</span></div></a>"#,
         id = esc(&e.id),
@@ -37,16 +39,50 @@ pub(super) fn row(e: &repo::Enquiry, tz: chrono_tz::Tz) -> String {
     )
 }
 
-pub(crate) async fn enquiry_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn enquiry_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(e) = repo::find_enquiry(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That enquiry could not be found.") };
-    let tz = state.settings.get_str("timezone").unwrap_or_default().trim_matches('"').parse::<chrono_tz::Tz>().unwrap_or(chrono_tz::UTC);
-    let when = vuuut_core::dates::from_db_string(&e.created_at).map(|d| d.with_timezone(&tz).format("%A %-d %B %Y, %H:%M").to_string()).unwrap_or_default();
-    let facts: String = [("Email", if vuuut_core::directory::is_email(&e.email) { format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(&e.email)) } else { esc(&e.email) }), ("Company", esc(&e.company)), ("Phone", esc(&e.phone)), ("Budget", esc(&e.budget)), ("Timeline", esc(&e.timeline)), ("Services", esc(&e.services)), ("About", esc(&e.project)), ("Received", esc(&when))]
-        .iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!(r#"<div class="pf-fact"><span class="muted">{k}</span><span>{v}</span></div>"#)).collect();
+    let Some(e) = repo::find_enquiry(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That enquiry could not be found.");
+    };
+    let tz = state
+        .settings
+        .get_str("timezone")
+        .unwrap_or_default()
+        .trim_matches('"')
+        .parse::<chrono_tz::Tz>()
+        .unwrap_or(chrono_tz::UTC);
+    let when = vuuut_core::dates::from_db_string(&e.created_at)
+        .map(|d| d.with_timezone(&tz).format("%A %-d %B %Y, %H:%M").to_string())
+        .unwrap_or_default();
+    let facts: String = [
+        (
+            "Email",
+            if vuuut_core::directory::is_email(&e.email) {
+                format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(&e.email))
+            } else {
+                esc(&e.email)
+            },
+        ),
+        ("Company", esc(&e.company)),
+        ("Phone", esc(&e.phone)),
+        ("Budget", esc(&e.budget)),
+        ("Timeline", esc(&e.timeline)),
+        ("Services", esc(&e.services)),
+        ("About", esc(&e.project)),
+        ("Received", esc(&when)),
+    ]
+    .iter()
+    .filter(|(_, v)| !v.is_empty())
+    .map(|(k, v)| format!(r#"<div class="pf-fact"><span class="muted">{k}</span><span>{v}</span></div>"#))
+    .collect();
     let (c, l) = chip(&e.status);
     page_for_role(
         actor.role,
@@ -79,7 +115,12 @@ pub(crate) struct EnquiryForm {
     note: String,
 }
 
-pub(crate) async fn enquiry_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<EnquiryForm>) -> Response {
+pub(crate) async fn enquiry_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<EnquiryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -87,13 +128,24 @@ pub(crate) async fn enquiry_save(State(state): State<AppState>, headers: HeaderM
     if repo::find_enquiry(&state.db, &id).await.is_none() {
         return flash_to(ENQUIRIES, "error", "That enquiry could not be found.");
     }
-    match repo::update_enquiry(&state.db, &id, rules::EnquiryStatus::from_key(&f.status).key(), &vuuut_core::directory::clean_text(&f.note, 6000)).await {
+    match repo::update_enquiry(
+        &state.db,
+        &id,
+        rules::EnquiryStatus::from_key(&f.status).key(),
+        &vuuut_core::directory::clean_text(&f.note, 6000),
+    )
+    .await
+    {
         Ok(()) => flash_to(&back, "ok", "Saved."),
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn enquiry_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn enquiry_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -108,10 +160,37 @@ pub(crate) async fn enquiries_csv(State(state): State<AppState>, headers: Header
         return r;
     }
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
-    let mut out = String::from("received,status,name,email,company,phone,budget,timeline,services,about,message,note\n");
+    let mut out =
+        String::from("received,status,name,email,company,phone,budget,timeline,services,about,message,note\n");
     for e in repo::enquiries(&state.db, None, 10_000).await {
-        out.push_str(&[cell(&e.created_at), cell(&e.status), cell(&e.name), cell(&e.email), cell(&e.company), cell(&e.phone), cell(&e.budget), cell(&e.timeline), cell(&e.services), cell(&e.project), cell(&e.message), cell(&e.note)].join(","));
+        out.push_str(
+            &[
+                cell(&e.created_at),
+                cell(&e.status),
+                cell(&e.name),
+                cell(&e.email),
+                cell(&e.company),
+                cell(&e.phone),
+                cell(&e.budget),
+                cell(&e.timeline),
+                cell(&e.services),
+                cell(&e.project),
+                cell(&e.message),
+                cell(&e.note),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
-    ([(header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"enquiries-{}.csv\"", crate::export_date_stamp()))], out).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"enquiries-{}.csv\"", crate::export_date_stamp()),
+            ),
+        ],
+        out,
+    )
+        .into_response()
 }

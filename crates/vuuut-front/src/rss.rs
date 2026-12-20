@@ -18,7 +18,14 @@ use vuuut_routing::tree::RssKind;
 /// `locale` is the language the feed's URL names: `/bn/rss/` is the Bengali
 /// feed and carries only Bengali posts, as `/bn/` lists only them. On a
 /// single-language site it changes nothing.
-pub async fn render_rss(state: AppState, kind: RssKind, name: String, path: &str, locale: &str, headers: &HeaderMap) -> Response {
+pub async fn render_rss(
+    state: AppState,
+    kind: RssKind,
+    name: String,
+    path: &str,
+    locale: &str,
+    headers: &HeaderMap,
+) -> Response {
     let site_url = state.site_url();
     let locales = crate::routes::site_locales(&state);
     let site_title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
@@ -27,14 +34,10 @@ pub async fn render_rss(state: AppState, kind: RssKind, name: String, path: &str
     // which posts?
     let (title, filter): (String, Option<vuuut_nql::Expr>) = match kind {
         RssKind::Collection => (site_title.clone(), None),
-        RssKind::Tag => (
-            format!("{} - Tag: {name}", site_title),
-            vuuut_nql::parse(&format!("tags:'{name}'")).ok(),
-        ),
-        RssKind::Author => (
-            format!("{} - Author: {name}", site_title),
-            vuuut_nql::parse(&format!("authors:'{name}'")).ok(),
-        ),
+        RssKind::Tag => (format!("{} - Tag: {name}", site_title), vuuut_nql::parse(&format!("tags:'{name}'")).ok()),
+        RssKind::Author => {
+            (format!("{} - Author: {name}", site_title), vuuut_nql::parse(&format!("authors:'{name}'")).ok())
+        }
     };
 
     let q = repos::posts::BrowsePosts {
@@ -62,9 +65,7 @@ pub async fn render_rss(state: AppState, kind: RssKind, name: String, path: &str
     // The same posts, for the page a browser gets.
     let mut cards: Vec<Card> = Vec::new();
     for p in &result.posts {
-        let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(p))
-            .await
-            .unwrap_or_default();
+        let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(p)).await.unwrap_or_default();
         let authors = rel.authors_for(&p.id);
         let tags = rel.tags_for(&p.id);
         let mut j = vuuut_core::models::post_to_json(p, &authors, &tags, "");
@@ -259,7 +260,9 @@ fn feed_page(p: &FeedPage) -> String {
                 )
             })
             .collect();
-        format!(r#"<p class="section-title">Languages</p><nav class="langs" aria-label="This feed in each language">{links}</nav>"#)
+        format!(
+            r#"<p class="section-title">Languages</p><nav class="langs" aria-label="This feed in each language">{links}</nav>"#
+        )
     } else {
         String::new()
     };
@@ -291,8 +294,11 @@ fn feed_page(p: &FeedPage) -> String {
         format!(r#"<p class="section-title">Latest posts</p><div class="posts">{list}</div>"#)
     };
     let lead = if p.description.trim().is_empty() {
-        format!(r#"The latest posts from <a href="{home}" style="color:var(--brand);font-weight:600;text-decoration:none">{host}</a>, as a feed."#,
-            home = esc(p.home_url), host = esc(crate::sitemap::host_of(p.home_url)))
+        format!(
+            r#"The latest posts from <a href="{home}" style="color:var(--brand);font-weight:600;text-decoration:none">{host}</a>, as a feed."#,
+            home = esc(p.home_url),
+            host = esc(crate::sitemap::host_of(p.home_url))
+        )
     } else {
         esc(p.description.trim())
     };
@@ -346,8 +352,5 @@ fn feed_page(p: &FeedPage) -> String {
 }
 
 fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }

@@ -27,11 +27,8 @@ pub fn head_tags(switcher: &serde_json::Value) -> Option<String> {
     if !switcher.is_object() {
         return None;
     }
-    let json = serde_json::to_string(switcher)
-        .ok()?
-        .replace('<', "\\u003c")
-        .replace('>', "\\u003e")
-        .replace('&', "\\u0026");
+    let json =
+        serde_json::to_string(switcher).ok()?.replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026");
     let src = vuuut_core::url::base(&format!("/public/language-switcher.js?v={}", version()));
     Some(format!(
         r#"<script id="vuuut-language-data" type="application/json">{json}</script>

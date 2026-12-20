@@ -24,9 +24,7 @@ pub(super) fn apply(document: &mut Value, kit: Option<&Value>) -> Result<bool, S
             }
         }
         if globals.is_empty() {
-            return Err(
-                "The kit settings file has no VBuilder global colors or typography.".into(),
-            );
+            return Err("The kit settings file has no VBuilder global colors or typography.".into());
         }
     }
     let mut unresolved = false;
@@ -40,10 +38,7 @@ pub(super) fn apply(document: &mut Value, kit: Option<&Value>) -> Result<bool, S
             }
         }
     }
-    if let Some(settings) = document
-        .get_mut("page_settings")
-        .and_then(Value::as_object_mut)
-    {
+    if let Some(settings) = document.get_mut("page_settings").and_then(Value::as_object_mut) {
         resolve(settings, &globals, &mut unresolved);
     }
     if let Some(nodes) = document.get_mut("content").and_then(Value::as_array_mut) {
@@ -52,16 +47,8 @@ pub(super) fn apply(document: &mut Value, kit: Option<&Value>) -> Result<bool, S
     Ok(unresolved)
 }
 
-fn resolve(
-    settings: &mut Map<String, Value>,
-    globals: &HashMap<String, &Value>,
-    unresolved: &mut bool,
-) {
-    let Some(refs) = settings
-        .get("__globals__")
-        .and_then(Value::as_object)
-        .cloned()
-    else {
+fn resolve(settings: &mut Map<String, Value>, globals: &HashMap<String, &Value>, unresolved: &mut bool) {
+    let Some(refs) = settings.get("__globals__").and_then(Value::as_object).cloned() else {
         return;
     };
     for (key, reference) in refs {
@@ -76,11 +63,7 @@ fn resolve(
             continue;
         };
         if reference.starts_with("globals/colors?") {
-            if let Some(color) = entry
-                .get("color")
-                .and_then(Value::as_str)
-                .and_then(super::spec::colour)
-            {
+            if let Some(color) = entry.get("color").and_then(Value::as_str).and_then(super::spec::colour) {
                 settings.insert(key, Value::String(color));
             }
         } else if let Some(prefix) = key.strip_suffix("typography_typography") {

@@ -36,7 +36,8 @@ impl Sink {
         let connections = Arc::new(AtomicUsize::new(0));
         let messages = Arc::new(Mutex::new(Vec::new()));
         let temporary_failures = Arc::new(AtomicUsize::new(0));
-        let (task_connections, task_messages, task_temporary) = (connections.clone(), messages.clone(), temporary_failures.clone());
+        let (task_connections, task_messages, task_temporary) =
+            (connections.clone(), messages.clone(), temporary_failures.clone());
         let (task_refuse, task_accepted) = (refuse.clone(), accepted.clone());
         tokio::spawn(async move {
             loop {
@@ -57,7 +58,13 @@ impl Sink {
 
 /// Just enough of RFC 5321 for lettre to hand over a message, including
 /// several messages on one pooled connection.
-async fn session(stream: tokio::net::TcpStream, refuse: Arc<Mutex<Vec<String>>>, accepted: Arc<AtomicUsize>, messages: Arc<Mutex<Vec<String>>>, temporary_failures: Arc<AtomicUsize>) {
+async fn session(
+    stream: tokio::net::TcpStream,
+    refuse: Arc<Mutex<Vec<String>>>,
+    accepted: Arc<AtomicUsize>,
+    messages: Arc<Mutex<Vec<String>>>,
+    temporary_failures: Arc<AtomicUsize>,
+) {
     let (read, mut write) = stream.into_split();
     let mut lines = BufReader::new(read).lines();
     if write.write_all(b"220 sink ready\r\n").await.is_err() {
@@ -95,7 +102,9 @@ async fn session(stream: tokio::net::TcpStream, refuse: Arc<Mutex<Vec<String>>>,
             }
             let mut message = String::new();
             while let Ok(Some(body)) = lines.next_line().await {
-                if body == "." { break; }
+                if body == "." {
+                    break;
+                }
                 message.push_str(&body);
                 message.push_str("\r\n");
             }
@@ -167,7 +176,8 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
         "paths": {"contentPath": content.to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
     let deps = vuuut_render::HelperDeps {
@@ -246,12 +256,9 @@ async fn seed(state: &vuuut_api::AppState, owner: &str, addresses: &[(&str, &str
 async fn a_send_records_every_recipient_batches_it_and_retries_only_the_failures() {
     let sink = Sink::start().await;
     let (_test_db, state, owner) = fixture(sink.port).await;
-    let post_id = seed(
-        &state,
-        &owner,
-        &[("one@example.test", "One"), ("two@example.test", ""), ("three@example.test", "Three")],
-    )
-    .await;
+    let post_id =
+        seed(&state, &owner, &[("one@example.test", "One"), ("two@example.test", ""), ("three@example.test", "Three")])
+            .await;
     // One address the relay will not take, so the send half fails.
     sink.refuse(&["two@example.test"]);
 
@@ -286,24 +293,29 @@ async fn a_send_records_every_recipient_batches_it_and_retries_only_the_failures
         [("one@example.test", "sent"), ("three@example.test", "sent"), ("two@example.test", "failed")]
     );
     let failures: Vec<(String, String, Option<String>)> =
-        sqlx::query_as("SELECT message,severity,member_id FROM email_recipient_failures").fetch_all(&state.db).await.unwrap();
+        sqlx::query_as("SELECT message,severity,member_id FROM email_recipient_failures")
+            .fetch_all(&state.db)
+            .await
+            .unwrap();
     assert_eq!(failures.len(), 1, "{failures:?}");
     assert!(failures[0].2.is_some(), "the failure does not name the member");
 
     // Named and unnamed members cannot share a body, so they are separate
     // batches even though three recipients would fit in one.
-    let batches: Vec<(String, String, i64, i64)> =
-        sqlx::query_as("SELECT member_segment,status,recipient_count,submitted_count FROM email_batches ORDER BY member_segment")
-            .fetch_all(&state.db)
-            .await
-            .unwrap();
+    let batches: Vec<(String, String, i64, i64)> = sqlx::query_as(
+        "SELECT member_segment,status,recipient_count,submitted_count FROM email_batches ORDER BY member_segment",
+    )
+    .fetch_all(&state.db)
+    .await
+    .unwrap();
     assert_eq!(batches.len(), 2, "{batches:?}");
     assert_eq!(batches[0], ("status:free access:true named:false".into(), "failed".into(), 1, 0));
     assert_eq!(batches[1], ("status:free access:true named:true".into(), "submitted".into(), 2, 2));
 
     // Each delivery moves the member's email count, which is the denominator
     // of their open rate; the refused one is not counted.
-    let counted: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members WHERE email_count=1").fetch_one(&state.db).await.unwrap();
+    let counted: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM members WHERE email_count=1").fetch_one(&state.db).await.unwrap();
     assert_eq!(counted, 2);
 
     // --- retry ------------------------------------------------------------
@@ -332,7 +344,8 @@ async fn a_send_records_every_recipient_batches_it_and_retries_only_the_failures
     assert_eq!(statuses, ["sent", "sent", "sent"]);
     // The failure history survives the retry: it is the record of what went
     // wrong, not of the current state.
-    let remembered: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM email_recipient_failures").fetch_one(&state.db).await.unwrap();
+    let remembered: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM email_recipient_failures").fetch_one(&state.db).await.unwrap();
     assert_eq!(remembered, 1);
     // And with nothing left failing, there is nothing to retry.
     assert!(vuuut_admin_ui::retry_email(&state, &email_id).await.is_err());
@@ -349,7 +362,10 @@ async fn a_send_nobody_accepts_leaves_no_record_so_it_can_be_tried_again() {
     // The record is kept, with the reason on it: the send was attempted and
     // is reportable, and `post_id` being unique is what stops a double send.
     let email: (String, i64, i64, Option<String>) =
-        sqlx::query_as("SELECT status,delivered_count,failed_count,error FROM emails").fetch_one(&state.db).await.unwrap();
+        sqlx::query_as("SELECT status,delivered_count,failed_count,error FROM emails")
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
     assert_eq!(email.0, "failed");
     assert_eq!((email.1, email.2), (0, 1));
     assert!(email.3.is_some(), "a failed send did not record why");
@@ -425,15 +441,26 @@ async fn a_posts_analytics_page_reports_the_send_it_just_made() {
     assert!(page.contains("1 could not be delivered"), "the refused recipient is not reported");
     assert!(page.contains(">Open rate</div><div class=\"value\">0%<"), "open rate missing");
 
-    let export=vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone()).oneshot(
-        Request::builder().uri("/settings/migration/export/analytics/").header("cookie",format!("vuuut-admin-session={session}")).body(Body::empty()).unwrap()
-    ).await.unwrap();
-    assert_eq!(export.status(),axum::http::StatusCode::OK);
-    let bytes=to_bytes(export.into_body(),5_000_000).await.unwrap();
-    let mut csv=csv::Reader::from_reader(bytes.as_ref());
-    let records:Vec<HashMap<String,String>>=csv.deserialize().collect::<Result<_,_>>().unwrap();
-    let row=records.iter().find(|r|r["id"]==post_id).unwrap();
-    assert_eq!(row["views"],"2");assert_eq!(row["signups"],"1");assert_eq!(row["clicks"],"0");assert_eq!(row["paid_conversions"],"0");
+    let export = vuuut_admin_ui::admin_ui_router(state.clone())
+        .with_state(state.clone())
+        .oneshot(
+            Request::builder()
+                .uri("/settings/migration/export/analytics/")
+                .header("cookie", format!("vuuut-admin-session={session}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(export.status(), axum::http::StatusCode::OK);
+    let bytes = to_bytes(export.into_body(), 5_000_000).await.unwrap();
+    let mut csv = csv::Reader::from_reader(bytes.as_ref());
+    let records: Vec<HashMap<String, String>> = csv.deserialize().collect::<Result<_, _>>().unwrap();
+    let row = records.iter().find(|r| r["id"] == post_id).unwrap();
+    assert_eq!(row["views"], "2");
+    assert_eq!(row["signups"], "1");
+    assert_eq!(row["clicks"], "0");
+    assert_eq!(row["paid_conversions"], "0");
 
     // A post that does not exist does not render a page of zeros.
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
@@ -470,7 +497,9 @@ async fn the_admin_api_can_manage_themes_and_export_content() {
         let app = vuuut_admin_ui::rest::router().with_state(state.clone());
         async move {
             let response = app
-                .oneshot(Request::builder().method(method).uri(uri).header("cookie", cookie).body(Body::empty()).unwrap())
+                .oneshot(
+                    Request::builder().method(method).uri(uri).header("cookie", cookie).body(Body::empty()).unwrap(),
+                )
                 .await
                 .unwrap();
             let status = response.status();
@@ -538,56 +567,136 @@ async fn the_admin_api_can_manage_themes_and_export_content() {
 }
 
 #[tokio::test]
-async fn gift_reminders_send_once_and_survive_repeated_scheduler_passes(){
-    let sink=Sink::start().await;
-    let (_test_db,state,_)=fixture(sink.port).await;
+async fn gift_reminders_send_once_and_survive_repeated_scheduler_passes() {
+    let sink = Sink::start().await;
+    let (_test_db, state, _) = fixture(sink.port).await;
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO products(id,name,slug,type,created_at)VALUES('gift-tier','Gift','gift-reminder-tier','paid',datetime('now'))")).execute(&state.db).await.unwrap();
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO members(id,uuid,transient_id,email,status,created_at)VALUES('gift-member','gift-member-uuid','gift-transient','gift@example.test','gift',datetime('now'))")).execute(&state.db).await.unwrap();
-    let redeemed:String=sqlx::query_scalar(vuuut_db::dialect::sql("SELECT datetime('now','-25 days')")).fetch_one(&state.db).await.unwrap();
-    let end:String=sqlx::query_scalar(vuuut_db::dialect::sql("SELECT datetime('now','+5 days')")).fetch_one(&state.db).await.unwrap();
+    let redeemed: String = sqlx::query_scalar(vuuut_db::dialect::sql("SELECT datetime('now','-25 days')"))
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+    let end: String = sqlx::query_scalar(vuuut_db::dialect::sql("SELECT datetime('now','+5 days')"))
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
     sqlx::query("INSERT INTO members_products(id,member_id,product_id,expiry_at)VALUES('gift-grant','gift-member','gift-tier',?)").bind(end).execute(&state.db).await.unwrap();
-    let data=serde_json::json!({"gift":true,"token":"gift-reminder-token","tier_id":"gift-tier","tier_name":"Gift","cadence":"month","duration":1,"total_months":1,"currency":"usd","amount":100,"buyer_email":"buyer@example.test","delivery":"link","status":"redeemed","redeemed_by":"gift-member","redeemed_at":redeemed});
-    sqlx::query(vuuut_db::dialect::sql("INSERT INTO tokens(id,token,data,created_at)VALUES('gift-token','gift-reminder-token',?,datetime('now'))")).bind(data.to_string()).execute(&state.db).await.unwrap();
-    assert_eq!(vuuut_api::members::send_due_gift_reminders(&state).await.unwrap(),1);
-    assert_eq!(vuuut_api::members::send_due_gift_reminders(&state).await.unwrap(),0);
-    assert_eq!(sink.accepted.load(Ordering::SeqCst),1);
-    let sent:Option<String>=sqlx::query_scalar("SELECT sent_at FROM gift_jobs WHERE token='gift-reminder-token' AND kind='remind'").fetch_one(&state.db).await.unwrap();assert!(sent.is_some());
-    let _=std::fs::remove_dir_all(state.config.content_path());
+    let data = serde_json::json!({"gift":true,"token":"gift-reminder-token","tier_id":"gift-tier","tier_name":"Gift","cadence":"month","duration":1,"total_months":1,"currency":"usd","amount":100,"buyer_email":"buyer@example.test","delivery":"link","status":"redeemed","redeemed_by":"gift-member","redeemed_at":redeemed});
+    sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO tokens(id,token,data,created_at)VALUES('gift-token','gift-reminder-token',?,datetime('now'))",
+    ))
+    .bind(data.to_string())
+    .execute(&state.db)
+    .await
+    .unwrap();
+    assert_eq!(vuuut_api::members::send_due_gift_reminders(&state).await.unwrap(), 1);
+    assert_eq!(vuuut_api::members::send_due_gift_reminders(&state).await.unwrap(), 0);
+    assert_eq!(sink.accepted.load(Ordering::SeqCst), 1);
+    let sent: Option<String> =
+        sqlx::query_scalar("SELECT sent_at FROM gift_jobs WHERE token='gift-reminder-token' AND kind='remind'")
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
+    assert!(sent.is_some());
+    let _ = std::fs::remove_dir_all(state.config.content_path());
 }
 
 #[tokio::test]
-async fn ghost_newsletter_preview_and_test_send_use_the_standard_api_payload(){
-    use axum::{body::{Body,to_bytes},http::Request};use tower::ServiceExt;
-    let sink=Sink::start().await;let(_test_db,state,owner)=fixture(sink.port).await;
-    let post=seed(&state,&owner,&[("preview-subscriber@example.test","Reader")]).await;
-    let session=vuuut_db::repos::sessions::create(&state.db,&owner).await.unwrap();
-    let app=vuuut_api::admin::admin_router().with_state(state.clone());
-    let response=app.clone().oneshot(Request::builder().uri(format!("/email_previews/posts/{post}/")).header("cookie",format!("vuuut-admin-session={session}")).body(Body::empty()).unwrap()).await.unwrap();
-    assert_eq!(response.status(),axum::http::StatusCode::OK);let bytes=to_bytes(response.into_body(),5_000_000).await.unwrap();let preview:serde_json::Value=serde_json::from_slice(&bytes).unwrap();assert!(preview["email_previews"][0]["html"].as_str().unwrap().contains("Batched"));
-    let response=app.oneshot(Request::builder().method("POST").uri(format!("/email_previews/posts/{post}/")).header("cookie",format!("vuuut-admin-session={session}")).header("content-type","application/json").body(Body::from(serde_json::json!({"emails":["test-reader@example.test"]}).to_string())).unwrap()).await.unwrap();
-    assert_eq!(response.status(),axum::http::StatusCode::NO_CONTENT);assert_eq!(sink.accepted.load(Ordering::SeqCst),1);
-    let _=std::fs::remove_dir_all(state.config.content_path());
+async fn ghost_newsletter_preview_and_test_send_use_the_standard_api_payload() {
+    use axum::{
+        body::{to_bytes, Body},
+        http::Request,
+    };
+    use tower::ServiceExt;
+    let sink = Sink::start().await;
+    let (_test_db, state, owner) = fixture(sink.port).await;
+    let post = seed(&state, &owner, &[("preview-subscriber@example.test", "Reader")]).await;
+    let session = vuuut_db::repos::sessions::create(&state.db, &owner).await.unwrap();
+    let app = vuuut_api::admin::admin_router().with_state(state.clone());
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/email_previews/posts/{post}/"))
+                .header("cookie", format!("vuuut-admin-session={session}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 5_000_000).await.unwrap();
+    let preview: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert!(preview["email_previews"][0]["html"].as_str().unwrap().contains("Batched"));
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/email_previews/posts/{post}/"))
+                .header("cookie", format!("vuuut-admin-session={session}"))
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({"emails":["test-reader@example.test"]}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), axum::http::StatusCode::NO_CONTENT);
+    assert_eq!(sink.accepted.load(Ordering::SeqCst), 1);
+    let _ = std::fs::remove_dir_all(state.config.content_path());
 }
 
 #[tokio::test]
-async fn ghost_json_import_uses_the_standard_multipart_field_and_preserves_content(){
-    use axum::{body::{Body,to_bytes},http::Request};use tower::ServiceExt;
-    let sink=Sink::start().await;let(_test_db,state,owner)=fixture(sink.port).await;
-    let session=vuuut_db::repos::sessions::create(&state.db,&owner).await.unwrap();
+async fn ghost_json_import_uses_the_standard_multipart_field_and_preserves_content() {
+    use axum::{
+        body::{to_bytes, Body},
+        http::Request,
+    };
+    use tower::ServiceExt;
+    let sink = Sink::start().await;
+    let (_test_db, state, owner) = fixture(sink.port).await;
+    let session = vuuut_db::repos::sessions::create(&state.db, &owner).await.unwrap();
     let lexical=serde_json::json!({"root":{"type":"root","children":[{"type":"paragraph","children":[{"type":"text","text":"Imported through Ghost API"}]}]}}).to_string();
-    let data=serde_json::json!({"db":[{"data":{"posts":[{"id":"ghost-api-import","title":"API import","slug":"api-import","lexical":lexical,"type":"post","status":"published","visibility":"public","published_at":"2026-10-01T12:34:56Z","meta_title":"SEO survives"}],"posts_authors":[{"id":"import-author-relation","post_id":"ghost-api-import","author_id":owner}]}}]});
+    let data = serde_json::json!({"db":[{"data":{"posts":[{"id":"ghost-api-import","title":"API import","slug":"api-import","lexical":lexical,"type":"post","status":"published","visibility":"public","published_at":"2026-10-01T12:34:56Z","meta_title":"SEO survives"}],"posts_authors":[{"id":"import-author-relation","post_id":"ghost-api-import","author_id":owner}]}}]});
     let body=format!("--import-boundary\r\nContent-Disposition: form-data; name=\"importfile\"; filename=\"ghost.json\"\r\nContent-Type: application/json\r\n\r\n{data}\r\n--import-boundary--\r\n");
-    let app=vuuut_admin_ui::rest::router().with_state(state.clone());
-    let response=app.oneshot(Request::builder().method("POST").uri("/db/").header("cookie",format!("vuuut-admin-session={session}")).header("accept","application/json").header("content-type","multipart/form-data; boundary=import-boundary").body(Body::from(body)).unwrap()).await.unwrap();
-    let status=response.status();let bytes=to_bytes(response.into_body(),1_000_000).await.unwrap();assert_eq!(status,axum::http::StatusCode::OK,"{}",String::from_utf8_lossy(&bytes));
-    let (html,date):(vuuut_db::types::Text,String)=sqlx::query_as("SELECT html,published_at FROM posts WHERE id='ghost-api-import'").fetch_one(&state.db).await.unwrap();let html=html.0;assert!(html.contains("Imported through Ghost API"));assert_eq!(date,"2026-10-01 12:34:56");
-    let title:String=sqlx::query_scalar("SELECT meta_title FROM posts_meta WHERE post_id='ghost-api-import'").fetch_one(&state.db).await.unwrap();assert_eq!(title,"SEO survives");
-    let _=std::fs::remove_dir_all(state.config.content_path());
+    let app = vuuut_admin_ui::rest::router().with_state(state.clone());
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/db/")
+                .header("cookie", format!("vuuut-admin-session={session}"))
+                .header("accept", "application/json")
+                .header("content-type", "multipart/form-data; boundary=import-boundary")
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
+    assert_eq!(status, axum::http::StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    let (html, date): (vuuut_db::types::Text, String) =
+        sqlx::query_as("SELECT html,published_at FROM posts WHERE id='ghost-api-import'")
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
+    let html = html.0;
+    assert!(html.contains("Imported through Ghost API"));
+    assert_eq!(date, "2026-10-01 12:34:56");
+    let title: String = sqlx::query_scalar("SELECT meta_title FROM posts_meta WHERE post_id='ghost-api-import'")
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+    assert_eq!(title, "SEO survives");
+    let _ = std::fs::remove_dir_all(state.config.content_path());
 }
 
 #[tokio::test]
 async fn managed_mail_forms_are_locked_and_keep_platform_secrets_hidden() {
-    use axum::{body::{Body, to_bytes}, http::Request};
+    use axum::{
+        body::{to_bytes, Body},
+        http::Request,
+    };
     use tower::ServiceExt;
     let (_db, mut state, owner) = fixture(1).await;
     let policy = serde_json::json!({"managedMail": {
@@ -599,18 +708,46 @@ async fn managed_mail_forms_are_locked_and_keep_platform_secrets_hidden() {
     let session = vuuut_db::repos::sessions::create(&state.db, &owner).await.unwrap();
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     for uri in ["/emails/", "/newsletters/settings/"] {
-        let response = app.clone().oneshot(Request::builder().uri(uri).header("cookie", format!("vuuut-admin-session={session}")).body(Body::empty()).unwrap()).await.unwrap();
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .header("cookie", format!("vuuut-admin-session={session}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert_eq!(response.status(), 200);
         let html = String::from_utf8(to_bytes(response.into_body(), 2_000_000).await.unwrap().to_vec()).unwrap();
         assert!(html.contains("<fieldset disabled"));
         assert!(html.contains("managed by your hosting provider"));
-        for secret in ["platform-ses-user", "platform-ses-password", "platform-mailgun-key"] { assert!(!html.contains(secret)); }
-        let response = app.clone().oneshot(Request::builder().method("POST").uri(uri).header("cookie", format!("vuuut-admin-session={session}")).header("content-type", "application/x-www-form-urlencoded").body(Body::from("ses_smtp_pass=tenant-secret&mailgun_api_key=tenant-key")).unwrap()).await.unwrap();
+        for secret in ["platform-ses-user", "platform-ses-password", "platform-mailgun-key"] {
+            assert!(!html.contains(secret));
+        }
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(uri)
+                    .header("cookie", format!("vuuut-admin-session={session}"))
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(Body::from("ses_smtp_pass=tenant-secret&mailgun_api_key=tenant-key"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert!(response.status().is_redirection());
     }
     assert_eq!(state.settings.get_str("ses_smtp_pass").as_deref(), Some("platform-ses-password"));
     assert_eq!(state.settings.get_str("mailgun_api_key").as_deref(), Some("platform-mailgun-key"));
-    let stored: vuuut_db::types::Text = sqlx::query_scalar("SELECT value FROM site_settings WHERE `key`='ses_smtp_pass'").fetch_one(&state.db).await.unwrap();
+    let stored: vuuut_db::types::Text =
+        sqlx::query_scalar("SELECT value FROM site_settings WHERE `key`='ses_smtp_pass'")
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
     assert_eq!(stored.0, "", "platform credentials must not be copied into the tenant DB");
 }
 
@@ -630,7 +767,6 @@ async fn selected_ses_never_falls_back_to_saved_mailgun_or_smtp() {
     assert_eq!(sink.accepted.load(Ordering::SeqCst), 0);
 }
 
-
 #[tokio::test]
 async fn newsletter_relay_reuses_connections_paces_sends_and_keeps_recipients_separate() {
     let sink = Sink::start().await;
@@ -639,7 +775,12 @@ async fn newsletter_relay_reuses_connections_paces_sends_and_keeps_recipients_se
     let sender = vuuut_mail::RelaySender::new(cfg, 4).unwrap();
     let start = tokio::time::Instant::now();
     for name in ["Ada", "Grace"] {
-        let msg = vuuut_mail::Message { to: format!("{name}@example.test"), subject: "Personalized newsletter".into(), html: format!("<p>Hello {name}</p>"), text: format!("Hello {name}") };
+        let msg = vuuut_mail::Message {
+            to: format!("{name}@example.test"),
+            subject: "Personalized newsletter".into(),
+            html: format!("<p>Hello {name}</p>"),
+            text: format!("Hello {name}"),
+        };
         sender.send(&msg, Some(&format!("https://example.test/unsubscribe/?uuid={name}"))).await.unwrap();
     }
     assert!(start.elapsed() >= std::time::Duration::from_millis(200));
@@ -660,7 +801,12 @@ async fn newsletter_relay_retries_temporary_refusals_and_reports_permanent_failu
     let (_db, state, _owner) = fixture(sink.port).await;
     let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, "Publication", "https://example.test");
     let sender = vuuut_mail::RelaySender::new(cfg, 100).unwrap();
-    let msg = vuuut_mail::Message { to: "reader@example.test".into(), subject: "Newsletter".into(), html: "Hello".into(), text: "Hello".into() };
+    let msg = vuuut_mail::Message {
+        to: "reader@example.test".into(),
+        subject: "Newsletter".into(),
+        html: "Hello".into(),
+        text: "Hello".into(),
+    };
     sender.send(&msg, None).await.unwrap();
     assert_eq!(sink.accepted.load(Ordering::SeqCst), 1);
     sink.refuse(&["reader@example.test"]);
@@ -671,23 +817,36 @@ async fn newsletter_relay_retries_temporary_refusals_and_reports_permanent_failu
 #[tokio::test]
 async fn newsletters_and_transactional_messages_share_a_hard_send_time_budget() {
     use serde_json::json;
-    let sink=Sink::start().await;
-    let (_database,mut state,owner)=fixture(sink.port).await;
-    let host=json!({"subscription":{"start":"2020-01-01T00:00:00Z"},"limits":{"emails":{"maxPeriodic":2}},"emailQuota":{"autoStop":true}});
-    state.settings=Arc::new(state.settings.with_overrides(Vec::new()).with_managed_mail(&host).with_mail_pool(&state.db));
-    state.limits=Arc::new(vuuut_db::limits::Limits::load(&host));
-    let cfg=vuuut_mail::MailConfig::from_settings(&state.settings,"Title","https://example.test");
-    let message=vuuut_mail::Message{to:"transactional@example.test".into(),subject:"Regular email".into(),html:"Hello".into(),text:"Hello".into()};
-    vuuut_mail::send(&cfg,&message).await.unwrap();
-    let post=seed(&state,&owner,&[("first@example.test","First"),("second@example.test","Second")]).await;
-    assert_eq!(vuuut_admin_ui::send_newsletter_for_test(&state,&post).await.unwrap(),1);
-    assert!(vuuut_mail::send(&cfg,&message).await.is_err());
-    assert_eq!(sink.accepted.load(Ordering::SeqCst),2);
-    let report=vuuut_db::mail_usage::Meter::new(state.db.clone(),host.clone()).report().await.unwrap();
-    assert_eq!(report["sent"],2);assert_eq!(report["newsletter_sent"],1);assert_eq!(report["transactional_sent"],1);
-    let mut upgraded=host;upgraded["limits"]["emails"]["maxPeriodic"]=json!(3);
-    state.settings=Arc::new(state.settings.with_overrides(Vec::new()).with_managed_mail(&upgraded));
-    let cfg=vuuut_mail::MailConfig::from_settings(&state.settings,"Title","https://example.test");
-    vuuut_mail::send(&cfg,&message).await.unwrap();
-    assert_eq!(sink.accepted.load(Ordering::SeqCst),3,"an increased allowance preserves previous usage and frees only the extra volume");
+    let sink = Sink::start().await;
+    let (_database, mut state, owner) = fixture(sink.port).await;
+    let host = json!({"subscription":{"start":"2020-01-01T00:00:00Z"},"limits":{"emails":{"maxPeriodic":2}},"emailQuota":{"autoStop":true}});
+    state.settings =
+        Arc::new(state.settings.with_overrides(Vec::new()).with_managed_mail(&host).with_mail_pool(&state.db));
+    state.limits = Arc::new(vuuut_db::limits::Limits::load(&host));
+    let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, "Title", "https://example.test");
+    let message = vuuut_mail::Message {
+        to: "transactional@example.test".into(),
+        subject: "Regular email".into(),
+        html: "Hello".into(),
+        text: "Hello".into(),
+    };
+    vuuut_mail::send(&cfg, &message).await.unwrap();
+    let post = seed(&state, &owner, &[("first@example.test", "First"), ("second@example.test", "Second")]).await;
+    assert_eq!(vuuut_admin_ui::send_newsletter_for_test(&state, &post).await.unwrap(), 1);
+    assert!(vuuut_mail::send(&cfg, &message).await.is_err());
+    assert_eq!(sink.accepted.load(Ordering::SeqCst), 2);
+    let report = vuuut_db::mail_usage::Meter::new(state.db.clone(), host.clone()).report().await.unwrap();
+    assert_eq!(report["sent"], 2);
+    assert_eq!(report["newsletter_sent"], 1);
+    assert_eq!(report["transactional_sent"], 1);
+    let mut upgraded = host;
+    upgraded["limits"]["emails"]["maxPeriodic"] = json!(3);
+    state.settings = Arc::new(state.settings.with_overrides(Vec::new()).with_managed_mail(&upgraded));
+    let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, "Title", "https://example.test");
+    vuuut_mail::send(&cfg, &message).await.unwrap();
+    assert_eq!(
+        sink.accepted.load(Ordering::SeqCst),
+        3,
+        "an increased allowance preserves previous usage and frees only the extra volume"
+    );
 }

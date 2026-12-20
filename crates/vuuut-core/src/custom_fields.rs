@@ -203,7 +203,10 @@ impl GroupDef {
 
 /// Whether `name` could be a theme folder: what a theme list may hold.
 pub fn valid_theme_name(name: &str) -> bool {
-    !name.is_empty() && name.len() <= 100 && !name.starts_with('.') && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    !name.is_empty()
+        && name.len() <= 100
+        && !name.starts_with('.')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
 /// Whether `key` may name a field: lower-case ASCII, digits and `_`,
@@ -225,7 +228,12 @@ pub fn key_from_label(label: &str) -> String {
             out.push('_');
         }
     }
-    let out: String = out.trim_matches('_').trim_start_matches(|c: char| c.is_ascii_digit() || c == '_').chars().take(MAX_KEY).collect();
+    let out: String = out
+        .trim_matches('_')
+        .trim_start_matches(|c: char| c.is_ascii_digit() || c == '_')
+        .chars()
+        .take(MAX_KEY)
+        .collect();
     out.trim_end_matches('_').to_string()
 }
 
@@ -269,7 +277,10 @@ pub fn clean_group(mut g: GroupDef, taken: &[String]) -> Result<GroupDef, String
             f.label = f.key.replace('_', " ");
         }
         if !valid_key(&f.key) {
-            return Err(format!("“{}” cannot be a key: use lower-case letters, digits and _, starting with a letter.", f.key));
+            return Err(format!(
+                "“{}” cannot be a key: use lower-case letters, digits and _, starting with a letter.",
+                f.key
+            ));
         }
         if seen.contains(&f.key) {
             return Err(format!("Two fields use the key “{}”.", f.key));
@@ -332,17 +343,25 @@ pub fn read_value(f: &FieldDef, raw: Option<&str>) -> Result<Option<Value>, Stri
             if !n.is_finite() || n.abs() > 1e15 {
                 return Err(format!("{name} is out of range."));
             }
-            if n.fract() == 0.0 { json!(n as i64) } else { json!(n) }
+            if n.fract() == 0.0 {
+                json!(n as i64)
+            } else {
+                json!(n)
+            }
         }
         FieldType::Url | FieldType::Image => {
-            let ok = raw.starts_with("https://") || raw.starts_with("http://") || (raw.starts_with('/') && !raw.starts_with("//"));
+            let ok = raw.starts_with("https://")
+                || raw.starts_with("http://")
+                || (raw.starts_with('/') && !raw.starts_with("//"));
             if !ok || raw.chars().any(|c| c.is_whitespace() || c == '"' || c == '<') {
                 return Err(format!("{name} must be a web address (https://…) or a path on this site."));
             }
             json!(clip(raw, 2000))
         }
         FieldType::Email => {
-            let ok = raw.len() <= 254 && raw.split_once('@').is_some_and(|(a, b)| !a.is_empty() && b.contains('.')) && !raw.contains(char::is_whitespace);
+            let ok = raw.len() <= 254
+                && raw.split_once('@').is_some_and(|(a, b)| !a.is_empty() && b.contains('.'))
+                && !raw.contains(char::is_whitespace);
             if !ok {
                 return Err(format!("{name} must be an email address."));
             }
@@ -366,7 +385,8 @@ pub fn read_value(f: &FieldDef, raw: Option<&str>) -> Result<Option<Value>, Stri
             json!(format!("#{}", hex.to_ascii_lowercase()))
         }
         FieldType::List => {
-            let items: Vec<String> = raw.lines().map(|l| clip(l, MAX_LIST_ITEM)).filter(|l| !l.is_empty()).take(MAX_LIST_ITEMS).collect();
+            let items: Vec<String> =
+                raw.lines().map(|l| clip(l, MAX_LIST_ITEM)).filter(|l| !l.is_empty()).take(MAX_LIST_ITEMS).collect();
             if items.is_empty() {
                 return Ok(None);
             }
@@ -380,7 +400,11 @@ pub fn read_value(f: &FieldDef, raw: Option<&str>) -> Result<Option<Value>, Stri
 /// Apply the form's values for `fields` onto what the post holds. Keys of
 /// other fields are kept as they were. `value_of` answers a key's raw form
 /// value. Every bad value is reported, not just the first.
-pub fn apply(existing: &Value, fields: &[&FieldDef], value_of: impl Fn(&str) -> Option<String>) -> Result<Value, Vec<String>> {
+pub fn apply(
+    existing: &Value,
+    fields: &[&FieldDef],
+    value_of: impl Fn(&str) -> Option<String>,
+) -> Result<Value, Vec<String>> {
     let mut out: Map<String, Value> = existing.as_object().cloned().unwrap_or_default();
     let mut errors = Vec::new();
     for f in fields {
@@ -394,7 +418,11 @@ pub fn apply(existing: &Value, fields: &[&FieldDef], value_of: impl Fn(&str) -> 
             Err(e) => errors.push(e),
         }
     }
-    if errors.is_empty() { Ok(Value::Object(out)) } else { Err(errors) }
+    if errors.is_empty() {
+        Ok(Value::Object(out))
+    } else {
+        Err(errors)
+    }
 }
 
 /// Required fields still empty in `values`, by label — asked before a post
@@ -445,7 +473,12 @@ mod tests {
             fields: vec![
                 FieldDef { label: "Cook time".into(), field_type: FieldType::Number, ..Default::default() },
                 FieldDef::default(),
-                FieldDef { label: "Course".into(), field_type: FieldType::Select, options: vec!["Main".into(), "Main".into(), " ".into(), "Dessert".into()], ..Default::default() },
+                FieldDef {
+                    label: "Course".into(),
+                    field_type: FieldType::Select,
+                    options: vec!["Main".into(), "Main".into(), " ".into(), "Dessert".into()],
+                    ..Default::default()
+                },
             ],
             tag: "Recipes!".into(),
             ..Default::default()
@@ -457,9 +490,17 @@ mod tests {
         assert_eq!(clean.fields[0].key, "cook_time");
         assert_eq!(clean.fields[1].options, vec!["Main", "Dessert"]);
         assert!(clean_group(g, &["course".into()]).unwrap_err().contains("Another group"));
-        let empty_select = GroupDef { name: "x".into(), fields: vec![FieldDef { label: "Pick".into(), field_type: FieldType::Select, ..Default::default() }], ..Default::default() };
+        let empty_select = GroupDef {
+            name: "x".into(),
+            fields: vec![FieldDef { label: "Pick".into(), field_type: FieldType::Select, ..Default::default() }],
+            ..Default::default()
+        };
         assert!(clean_group(empty_select, &[]).is_err());
-        let bad_key = GroupDef { name: "x".into(), fields: vec![FieldDef { key: "Bad Key".into(), label: "B".into(), ..Default::default() }], ..Default::default() };
+        let bad_key = GroupDef {
+            name: "x".into(),
+            fields: vec![FieldDef { key: "Bad Key".into(), label: "B".into(), ..Default::default() }],
+            ..Default::default()
+        };
         assert!(clean_group(bad_key, &[]).is_err());
     }
 
@@ -504,7 +545,12 @@ mod tests {
 
     #[test]
     fn theme_lists_are_cleaned_and_empty_means_every_theme() {
-        let g = GroupDef { name: "x".into(), themes: vec!["sorrel".into(), "../etc".into(), "sorrel".into(), " atrium ".into()], fields: vec![FieldDef { label: "A".into(), ..Default::default() }], ..Default::default() };
+        let g = GroupDef {
+            name: "x".into(),
+            themes: vec!["sorrel".into(), "../etc".into(), "sorrel".into(), " atrium ".into()],
+            fields: vec![FieldDef { label: "A".into(), ..Default::default() }],
+            ..Default::default()
+        };
         let clean = clean_group(g, &[]).unwrap();
         assert_eq!(clean.themes, vec!["sorrel", "atrium"]);
         assert!(clean.used_by("atrium") && !clean.used_by("casper"));

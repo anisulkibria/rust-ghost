@@ -75,8 +75,32 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/jobs/", get(board))
         .route("/jobs", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/jobs/assets/{v}/jobs.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/jobs.css")).into_response() }))
-        .route("/jobs/assets/{v}/jobs.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/jobs.js")).into_response() }))
+        .route(
+            "/jobs/assets/{v}/jobs.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/jobs.css"),
+                )
+                    .into_response()
+            }),
+        )
+        .route(
+            "/jobs/assets/{v}/jobs.js",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/jobs.js"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/jobs/feed/", get(feed))
         .route("/jobs/category/{slug}/", get(category_page))
         .route("/jobs/companies/", get(companies_page))
@@ -106,7 +130,11 @@ fn link(path: &str) -> String {
 }
 
 /// Moves the board to the address chosen in Settings.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -116,7 +144,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/jobs" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -148,7 +177,9 @@ fn today() -> String {
 }
 
 fn human_date(d: &str) -> String {
-    chrono::NaiveDate::parse_from_str(d.get(..10).unwrap_or(d), "%Y-%m-%d").map(|d| d.format("%-d %B %Y").to_string()).unwrap_or_default()
+    chrono::NaiveDate::parse_from_str(d.get(..10).unwrap_or(d), "%Y-%m-%d")
+        .map(|d| d.format("%-d %B %Y").to_string())
+        .unwrap_or_default()
 }
 
 /// The form's start time and the trap field every public form carries.
@@ -161,7 +192,8 @@ fn guard_fields() -> String {
 
 /// A filled trap or an inhumanly fast form.
 fn looks_automated(website: &str, started: &str) -> bool {
-    !website.trim().is_empty() || started.parse::<i64>().map(|t| Utc::now().timestamp_millis() - t < rules::MIN_FILL_MS).unwrap_or(true)
+    !website.trim().is_empty()
+        || started.parse::<i64>().map(|t| Utc::now().timestamp_millis() - t < rules::MIN_FILL_MS).unwrap_or(true)
 }
 
 // ---------------------------------------------------------------------------
@@ -189,8 +221,18 @@ impl Ctx {
 async fn ctx(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>) -> Ctx {
     let s = Settings::read(|k| state.settings.get_str(k));
     let member = vuuut_api::members::current_member(state, headers).await;
-    let flash = q.get("ok").map(|m| (false, m.chars().take(240).collect())).or_else(|| q.get("error").map(|m| (true, m.chars().take(240).collect())));
-    Ctx { s, member, categories: repo::categories(&state.db).await, companies: repo::companies(&state.db, false).await, flash, today: today() }
+    let flash = q
+        .get("ok")
+        .map(|m| (false, m.chars().take(240).collect()))
+        .or_else(|| q.get("error").map(|m| (true, m.chars().take(240).collect())));
+    Ctx {
+        s,
+        member,
+        categories: repo::categories(&state.db).await,
+        companies: repo::companies(&state.db, false).await,
+        flash,
+        today: today(),
+    }
 }
 
 async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>, path: &str) -> Result<Ctx, Response> {
@@ -201,12 +243,32 @@ async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>
     Ok(c)
 }
 
-async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, image: Option<String>, html: String) -> Response {
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, image, false, &[], serde_json::Map::new(), &["jobs"]).await;
+async fn page(
+    state: &AppState,
+    headers: &HeaderMap,
+    path: &str,
+    title: &str,
+    excerpt: &str,
+    image: Option<String>,
+    html: String,
+) -> Response {
+    let mut r = render_virtual_page_as(
+        state,
+        headers,
+        &public(path),
+        title,
+        excerpt,
+        html,
+        image,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["jobs"],
+    )
+    .await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
-
 
 // ---------------------------------------------------------------------------
 // theme templates
@@ -248,10 +310,33 @@ fn flash_json(c: &Ctx) -> serde_json::Value {
 
 /// Renders `template` with `data` (plus `jobs` and `flash`), never cached.
 #[allow(clippy::too_many_arguments)]
-async fn theme_page(state: &AppState, headers: &HeaderMap, c: &Ctx, path: &str, title: &str, excerpt: &str, image: Option<String>, templates: &[String], mut data: serde_json::Map<String, serde_json::Value>) -> Response {
+async fn theme_page(
+    state: &AppState,
+    headers: &HeaderMap,
+    c: &Ctx,
+    path: &str,
+    title: &str,
+    excerpt: &str,
+    image: Option<String>,
+    templates: &[String],
+    mut data: serde_json::Map<String, serde_json::Value>,
+) -> Response {
     data.insert("jobs".into(), board_json(state, c).await);
     data.insert("flash".into(), flash_json(c));
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, String::new(), image, false, templates, data, &["jobs"]).await;
+    let mut r = render_virtual_page_as(
+        state,
+        headers,
+        &public(path),
+        title,
+        excerpt,
+        String::new(),
+        image,
+        false,
+        templates,
+        data,
+        &["jobs"],
+    )
+    .await;
     r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     r
 }
@@ -260,10 +345,15 @@ async fn theme_page(state: &AppState, headers: &HeaderMap, c: &Ctx, path: &str, 
 fn logo(c: Option<&repo::Company>, big: bool) -> String {
     let class = if big { "vj-logo vj-logo-lg" } else { "vj-logo" };
     match c {
-        Some(c) if !c.logo.is_empty() => format!(r#"<img class="{class}" src="{}" alt="" loading="lazy">"#, esc(&c.logo)),
+        Some(c) if !c.logo.is_empty() => {
+            format!(r#"<img class="{class}" src="{}" alt="" loading="lazy">"#, esc(&c.logo))
+        }
         Some(c) => {
             let hue = c.name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32)) % 360;
-            format!(r#"<span class="{class} vj-logo-text" style="--h:{hue}" aria-hidden="true">{}</span>"#, esc(&c.initials()))
+            format!(
+                r#"<span class="{class} vj-logo-text" style="--h:{hue}" aria-hidden="true">{}</span>"#,
+                esc(&c.initials())
+            )
         }
         None => format!(r#"<span class="{class} vj-logo-text" style="--h:215" aria-hidden="true">💼</span>"#),
     }
@@ -278,7 +368,11 @@ fn row(c: &Ctx, j: &repo::Job) -> String {
     let company = c.company(j);
     let salary = if c.s.show_salary { j.salary_short(&c.s.currency) } else { String::new() };
     let new = j.published_at.as_deref().map(|p| rules::posted_ago(p, &c.today)).unwrap_or_default();
-    let fresh = j.published_at.as_deref().and_then(vuuut_core::dates::from_db_string).is_some_and(|t| Utc::now() - t < chrono::Duration::days(3));
+    let fresh = j
+        .published_at
+        .as_deref()
+        .and_then(vuuut_core::dates::from_db_string)
+        .is_some_and(|t| Utc::now() - t < chrono::Duration::days(3));
     let workplace = match j.workplace() {
         Workplace::Onsite => String::new(),
         w => format!(r#"<span class="vj-tag vj-tag-{}">{}</span>"#, w.key(), w.label()),
@@ -304,17 +398,26 @@ fn row(c: &Ctx, j: &repo::Job) -> String {
         .collect::<String>(),
         loc = esc(&j.location_label()),
         types = type_chips(j),
-        salary = if salary.is_empty() { String::new() } else { format!(r#"<span class="vj-salary">{}</span>"#, esc(&salary)) },
+        salary = if salary.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="vj-salary">{}</span>"#, esc(&salary))
+        },
         when = esc(&new),
     )
 }
 
 fn flash(c: &Ctx) -> String {
-    c.flash.as_ref().map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vj-error" } else { "vj-ok" }, esc(m))).unwrap_or_default()
+    c.flash
+        .as_ref()
+        .map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vj-error" } else { "vj-ok" }, esc(m)))
+        .unwrap_or_default()
 }
 
 fn nav(c: &Ctx, active: &str) -> String {
-    let item = |k: &str, l: &str, href: String| format!(r#"<a class="vj-nav-item{on}" href="{href}">{l}</a>"#, on = if k == active { " on" } else { "" });
+    let item = |k: &str, l: &str, href: String| {
+        format!(r#"<a class="vj-nav-item{on}" href="{href}">{l}</a>"#, on = if k == active { " on" } else { "" })
+    };
     format!(
         r#"<nav class="vj-nav"><a class="vj-brand" href="{home}"><span class="vj-brand-ic" aria-hidden="true">◆</span>{title}</a><span class="vj-nav-links">{jobs}{remote}{companies}{alerts}</span>{post}</nav>"#,
         home = link(BASE),
@@ -323,12 +426,22 @@ fn nav(c: &Ctx, active: &str) -> String {
         remote = item("remote", "Remote", format!("{}?workplace=remote", link(BASE))),
         companies = item("companies", "Companies", link("/jobs/companies/")),
         alerts = if c.s.alerts { item("alerts", "Job alerts", link("/jobs/alerts/")) } else { String::new() },
-        post = if c.s.submissions != Submissions::Off { format!(r#"<a class="vj-btn vj-btn-sm" href="{}">Post a job</a>"#, link("/jobs/post/")) } else { String::new() },
+        post = if c.s.submissions != Submissions::Off {
+            format!(r#"<a class="vj-btn vj-btn-sm" href="{}">Post a job</a>"#, link("/jobs/post/"))
+        } else {
+            String::new()
+        },
     )
 }
 
 fn shell(c: &Ctx, active: &str, main: &str) -> String {
-    format!(r#"{assets}<div class="vj" data-base="{base}">{nav}{flash}{main}</div>"#, assets = assets(), base = esc(&link(BASE)), nav = nav(c, active), flash = flash(c))
+    format!(
+        r#"{assets}<div class="vj" data-base="{base}">{nav}{flash}{main}</div>"#,
+        assets = assets(),
+        base = esc(&link(BASE)),
+        nav = nav(c, active),
+        flash = flash(c)
+    )
 }
 
 fn opt(v: &str, l: &str, cur: &str) -> String {
@@ -348,8 +461,16 @@ fn alert_box(c: &Ctx, f: &Filters, compact: bool) -> String {
 <div class="vj-alert-row"><select class="vj-input" name="frequency" aria-label="How often"><option value="daily">Daily</option><option value="weekly">Weekly</option></select><button class="vj-btn" type="submit">Create alert</button></div>{fine}</form>"#,
         a = link("/jobs/alerts/"),
         h = if f.is_empty() { "Get new jobs by email" } else { "Get jobs like these by email" },
-        p = esc(&if f.is_empty() { "One email with the newest jobs. Unsubscribe in one click.".to_string() } else {
-            let a = rules::AlertInput { keywords: f.q.clone(), location: f.location.clone(), job_type: f.job_type.unwrap_or("").into(), workplace: f.workplace.unwrap_or("").into(), ..Default::default() };
+        p = esc(&if f.is_empty() {
+            "One email with the newest jobs. Unsubscribe in one click.".to_string()
+        } else {
+            let a = rules::AlertInput {
+                keywords: f.q.clone(),
+                location: f.location.clone(),
+                job_type: f.job_type.unwrap_or("").into(),
+                workplace: f.workplace.unwrap_or("").into(),
+                ..Default::default()
+            };
             format!("{} — as soon as they're posted.", a.describe(cat.map(|c| c.name.as_str())))
         }),
         g = guard_fields(),
@@ -368,9 +489,15 @@ fn alert_box(c: &Ctx, f: &Filters, compact: bool) -> String {
 // ---------------------------------------------------------------------------
 
 fn search_form(c: &Ctx, f: &Filters, places: &[(String, i64)], action: &str) -> String {
-    let cats: String = std::iter::once(opt("", "All categories", &f.category)).chain(c.categories.iter().map(|x| opt(&x.slug, &x.name, &f.category))).collect();
-    let types: String = std::iter::once(opt("", "Any type", f.job_type.unwrap_or(""))).chain(rules::JOB_TYPES.iter().map(|t| opt(t.0, t.1, f.job_type.unwrap_or("")))).collect();
-    let workplaces: String = std::iter::once(opt("", "On-site, hybrid or remote", f.workplace.unwrap_or(""))).chain(Workplace::ALL.iter().map(|w| opt(w.key(), w.label(), f.workplace.unwrap_or("")))).collect();
+    let cats: String = std::iter::once(opt("", "All categories", &f.category))
+        .chain(c.categories.iter().map(|x| opt(&x.slug, &x.name, &f.category)))
+        .collect();
+    let types: String = std::iter::once(opt("", "Any type", f.job_type.unwrap_or("")))
+        .chain(rules::JOB_TYPES.iter().map(|t| opt(t.0, t.1, f.job_type.unwrap_or(""))))
+        .collect();
+    let workplaces: String = std::iter::once(opt("", "On-site, hybrid or remote", f.workplace.unwrap_or("")))
+        .chain(Workplace::ALL.iter().map(|w| opt(w.key(), w.label(), f.workplace.unwrap_or(""))))
+        .collect();
     let levels: String = rules::EXPERIENCE.iter().map(|(k, l)| opt(k, l, f.experience.unwrap_or(""))).collect();
     let sorts: String = rules::SORTS.iter().map(|(k, l)| opt(k, l, f.sort)).collect();
     let place_list: String = places.iter().map(|(p, _)| format!(r#"<option value="{}">"#, esc(p))).collect();
@@ -391,7 +518,11 @@ fn search_form(c: &Ctx, f: &Filters, places: &[(String, i64)], action: &str) -> 
     )
 }
 
-async fn board(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn board(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let c = match open(&state, &headers, &q, BASE).await {
         Ok(c) => c,
         Err(r) => return r,
@@ -400,7 +531,12 @@ async fn board(State(state): State<AppState>, headers: HeaderMap, Query(q): Quer
     results(&state, &headers, &c, f, BASE, None).await
 }
 
-async fn category_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn category_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}category/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -414,7 +550,14 @@ async fn category_page(State(state): State<AppState>, headers: HeaderMap, Path(s
     results(&state, &headers, &c, f, &path, Some(&cat)).await
 }
 
-async fn results(state: &AppState, headers: &HeaderMap, c: &Ctx, mut f: Filters, path: &str, cat: Option<&repo::Category>) -> Response {
+async fn results(
+    state: &AppState,
+    headers: &HeaderMap,
+    c: &Ctx,
+    mut f: Filters,
+    path: &str,
+    cat: Option<&repo::Category>,
+) -> Response {
     // An unknown category is no category.
     let category = c.categories.iter().find(|x| x.slug == f.category).cloned();
     if category.is_none() {
@@ -451,16 +594,26 @@ async fn results(state: &AppState, headers: &HeaderMap, c: &Ctx, mut f: Filters,
     }
     let page_link = |n: i64| {
         let qs = fq.query_string(n);
-        if qs.is_empty() { link(path) } else { format!("{}?{qs}", link(path)) }
+        if qs.is_empty() {
+            link(path)
+        } else {
+            format!("{}?{qs}", link(path))
+        }
     };
     let pager = if pages > 1 {
         let mut out = String::new();
         if f.page > 1 {
-            out.push_str(&format!(r#"<a class="vj-page" href="{}" rel="prev">‹ Newer</a>"#, esc(&page_link(f.page - 1))));
+            out.push_str(&format!(
+                r#"<a class="vj-page" href="{}" rel="prev">‹ Newer</a>"#,
+                esc(&page_link(f.page - 1))
+            ));
         }
         out.push_str(&format!(r#"<span class="vj-muted">Page {} of {pages}</span>"#, f.page));
         if f.page < pages {
-            out.push_str(&format!(r#"<a class="vj-page" href="{}" rel="next">Older ›</a>"#, esc(&page_link(f.page + 1))));
+            out.push_str(&format!(
+                r#"<a class="vj-page" href="{}" rel="next">Older ›</a>"#,
+                esc(&page_link(f.page + 1))
+            ));
         }
         format!(r#"<nav class="vj-pager">{out}</nav>"#)
     } else {
@@ -477,18 +630,34 @@ async fn results(state: &AppState, headers: &HeaderMap, c: &Ctx, mut f: Filters,
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("heading".into(), json!(heading));
-        data.insert("intro".into(), json!(match cat { Some(x) => x.description.clone(), None if f.is_empty() => c.s.intro.clone(), None => String::new() }));
+        data.insert(
+            "intro".into(),
+            json!(match cat {
+                Some(x) => x.description.clone(),
+                None if f.is_empty() => c.s.intro.clone(),
+                None => String::new(),
+            }),
+        );
         data.insert("total".into(), json!(total));
         data.insert("list".into(), json!(list.iter().map(|j| job_json(c, j)).collect::<Vec<_>>()));
-        data.insert("category".into(), cat.map(|x| repo::category_json(&c.s, x, total)).unwrap_or(serde_json::Value::Null));
+        data.insert(
+            "category".into(),
+            cat.map(|x| repo::category_json(&c.s, x, total)).unwrap_or(serde_json::Value::Null),
+        );
         data.insert("searching".into(), json!(!f.is_empty()));
         data.insert("filters".into(), json!({ "q": f.q, "location": f.location, "workplace": f.workplace, "type": f.job_type, "experience": f.experience }));
-        data.insert("pagination".into(), json!({
-            "page": f.page, "pages": pages,
-            "prev_url": if f.page > 1 { json!(page_link(f.page - 1)) } else { serde_json::Value::Null },
-            "next_url": if f.page < pages { json!(page_link(f.page + 1)) } else { serde_json::Value::Null },
-        }));
-        data.insert("forms".into(), json!({ "search": search_form(c, &f, &places, &link(path)), "alert": alert_box(c, &f, true) }));
+        data.insert(
+            "pagination".into(),
+            json!({
+                "page": f.page, "pages": pages,
+                "prev_url": if f.page > 1 { json!(page_link(f.page - 1)) } else { serde_json::Value::Null },
+                "next_url": if f.page < pages { json!(page_link(f.page + 1)) } else { serde_json::Value::Null },
+            }),
+        );
+        data.insert(
+            "forms".into(),
+            json!({ "search": search_form(c, &f, &places, &link(path)), "alert": alert_box(c, &f, true) }),
+        );
         return theme_page(state, headers, c, path, &heading, &c.s.intro, None, &templates, data).await;
     }
     let counts = repo::category_counts(&state.db, true).await;
@@ -523,7 +692,11 @@ async fn results(state: &AppState, headers: &HeaderMap, c: &Ctx, mut f: Filters,
     let empty = if list.is_empty() {
         format!(
             r#"<div class="vj-empty"><b>{}</b><p class="vj-muted">Try fewer filters or a wider place — or let us email you when something matching is posted.</p></div>"#,
-            if f.is_empty() && cat.is_none() { "No jobs on the board right now." } else { "No jobs match that search yet." }
+            if f.is_empty() && cat.is_none() {
+                "No jobs on the board right now."
+            } else {
+                "No jobs match that search yet."
+            }
         )
     } else {
         String::new()
@@ -538,7 +711,11 @@ async fn results(state: &AppState, headers: &HeaderMap, c: &Ctx, mut f: Filters,
         n = esc(&format!("{total} {}", if total == 1 { "job" } else { "jobs" })),
         rss = link("/jobs/feed/"),
         alert = alert_box(c, &f, true),
-        cats = if side_cats.is_empty() { String::new() } else { format!(r#"<div class="vj-card"><h3>Categories</h3><div class="vj-side-cats">{side_cats}</div></div>"#) },
+        cats = if side_cats.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="vj-card"><h3>Categories</h3><div class="vj-side-cats">{side_cats}</div></div>"#)
+        },
     );
     let active = if f.workplace == Some("remote") { "remote" } else { "jobs" };
     page(state, headers, path, &heading, &c.s.intro, None, shell(c, active, &main)).await
@@ -548,7 +725,12 @@ async fn results(state: &AppState, headers: &HeaderMap, c: &Ctx, mut f: Filters,
 // a job
 // ---------------------------------------------------------------------------
 
-async fn job_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn job_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -586,20 +768,29 @@ async fn job_page(State(state): State<AppState>, headers: HeaderMap, Path(slug):
     if !j.deadline.is_empty() {
         facts.push(("Apply by", human_date(&j.deadline)));
     }
-    let facts_html: String = facts.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!("<div><dt>{k}</dt><dd>{}</dd></div>", esc(v))).collect();
+    let facts_html: String = facts
+        .iter()
+        .filter(|(_, v)| !v.is_empty())
+        .map(|(k, v)| format!("<div><dt>{k}</dt><dd>{}</dd></div>", esc(v)))
+        .collect();
 
     let apply_button = if !open_now {
         String::new()
     } else {
         match j.apply_method() {
-            ApplyMethod::Form if c.s.applications => r##"<a class="vj-btn vj-btn-lg vj-btn-wide" href="#apply">Apply now</a>"##.to_string(),
+            ApplyMethod::Form if c.s.applications => {
+                r##"<a class="vj-btn vj-btn-lg vj-btn-wide" href="#apply">Apply now</a>"##.to_string()
+            }
             ApplyMethod::Form => String::new(),
             ApplyMethod::Email => format!(
                 r#"<a class="vj-btn vj-btn-lg vj-btn-wide" href="mailto:{e}?subject={s}">Apply by email</a><p class="vj-fine">Send your CV to {e}</p>"#,
                 e = esc(&j.apply_email),
                 s = esc(&vuuut_core::social_media::encode(&format!("Application: {}", j.title))),
             ),
-            ApplyMethod::Url => format!(r#"<a class="vj-btn vj-btn-lg vj-btn-wide" href="{}" target="_blank" rel="noopener nofollow">Apply on company site ↗</a>"#, esc(&j.apply_url)),
+            ApplyMethod::Url => format!(
+                r#"<a class="vj-btn vj-btn-lg vj-btn-wide" href="{}" target="_blank" rel="noopener nofollow">Apply on company site ↗</a>"#,
+                esc(&j.apply_url)
+            ),
         }
     };
     let status_note = if j.is_filled() {
@@ -610,7 +801,8 @@ async fn job_page(State(state): State<AppState>, headers: HeaderMap, Path(slug):
         String::new()
     };
 
-    let skills: String = j.skill_list().iter().map(|s| format!(r#"<span class="vj-skill">{}</span>"#, esc(s))).collect();
+    let skills: String =
+        j.skill_list().iter().map(|s| format!(r#"<span class="vj-skill">{}</span>"#, esc(s))).collect();
     let benefits: String = j.benefit_list().iter().map(|b| format!("<li>{}</li>", esc(b))).collect();
 
     let application = if open_now && c.s.applications && j.apply_method() == ApplyMethod::Form {
@@ -626,19 +818,52 @@ async fn job_page(State(state): State<AppState>, headers: HeaderMap, Path(slug):
             n = esc(&co.name),
             tag = esc(&co.tagline),
             facts = {
-                let bits: Vec<String> = [co.industry.clone(), if co.size.is_empty() { String::new() } else { format!("{} people", co.size) }, co.location.clone()].into_iter().filter(|x| !x.is_empty()).collect();
-                if bits.is_empty() { String::new() } else { format!(r#"<p class="vj-muted vj-small">{}</p>"#, esc(&bits.join(" · "))) }
+                let bits: Vec<String> = [
+                    co.industry.clone(),
+                    if co.size.is_empty() { String::new() } else { format!("{} people", co.size) },
+                    co.location.clone(),
+                ]
+                .into_iter()
+                .filter(|x| !x.is_empty())
+                .collect();
+                if bits.is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<p class="vj-muted vj-small">{}</p>"#, esc(&bits.join(" · ")))
+                }
             },
             u = link(&format!("/jobs/company/{}/", co.slug)),
-            web = if co.website.is_empty() { String::new() } else { format!(r#"<a class="vj-link" href="{}" target="_blank" rel="noopener nofollow">Website ↗</a>"#, esc(&co.website)) },
+            web = if co.website.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<a class="vj-link" href="{}" target="_blank" rel="noopener nofollow">Website ↗</a>"#,
+                    esc(&co.website)
+                )
+            },
         ),
         None => String::new(),
     };
 
     let similar = {
-        let (others, _) = repo::browse(&state.db, &repo::Browse { public: true, hide_filled: true, category_id: j.category_id.as_deref(), limit: 5, ..Default::default() }).await.unwrap_or_default();
+        let (others, _) = repo::browse(
+            &state.db,
+            &repo::Browse {
+                public: true,
+                hide_filled: true,
+                category_id: j.category_id.as_deref(),
+                limit: 5,
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap_or_default();
         let rows: String = others.iter().filter(|o| o.id != j.id).take(4).map(|o| row(&c, o)).collect();
-        if rows.is_empty() { String::new() } else { format!(r#"<section class="vj-section"><h2>Similar jobs</h2><div class="vj-list">{rows}</div></section>"#) }
+        if rows.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vj-section"><h2>Similar jobs</h2><div class="vj-list">{rows}</div></section>"#)
+        }
     };
 
     let abs = vuuut_core::url::absolute(&state.site_url(), &job_url(&j));
@@ -646,31 +871,76 @@ async fn job_page(State(state): State<AppState>, headers: HeaderMap, Path(slug):
 
     let templates = theme_templates(&state, &["jobs/job"]).await;
     if !templates.is_empty() {
-        let (others, _) = repo::browse(&state.db, &repo::Browse { public: true, hide_filled: true, category_id: j.category_id.as_deref(), limit: 5, ..Default::default() }).await.unwrap_or_default();
+        let (others, _) = repo::browse(
+            &state.db,
+            &repo::Browse {
+                public: true,
+                hide_filled: true,
+                category_id: j.category_id.as_deref(),
+                limit: 5,
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap_or_default();
         let mut jj = job_json(&c, &j);
         jj["description_html"] = json!(j.description_markup());
-        jj["facts"] = json!(facts.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| json!({ "label": k, "value": v })).collect::<Vec<_>>());
-        jj["closed"] = if j.is_filled() { json!("This position has been filled.") } else if rules::past_deadline(&j.deadline, &c.today) { json!("Applications for this job have closed.") } else { serde_json::Value::Null };
-        jj["apply"] = if !open_now { serde_json::Value::Null } else {
+        jj["facts"] = json!(facts
+            .iter()
+            .filter(|(_, v)| !v.is_empty())
+            .map(|(k, v)| json!({ "label": k, "value": v }))
+            .collect::<Vec<_>>());
+        jj["closed"] = if j.is_filled() {
+            json!("This position has been filled.")
+        } else if rules::past_deadline(&j.deadline, &c.today) {
+            json!("Applications for this job have closed.")
+        } else {
+            serde_json::Value::Null
+        };
+        jj["apply"] = if !open_now {
+            serde_json::Value::Null
+        } else {
             match j.apply_method() {
-                ApplyMethod::Form if c.s.applications => json!({ "method": "form", "url": "#apply", "label": "Apply now" }),
+                ApplyMethod::Form if c.s.applications => {
+                    json!({ "method": "form", "url": "#apply", "label": "Apply now" })
+                }
                 ApplyMethod::Form => serde_json::Value::Null,
-                ApplyMethod::Email => json!({ "method": "email", "email": j.apply_email, "url": format!("mailto:{}?subject={}", j.apply_email, vuuut_core::social_media::encode(&format!("Application: {}", j.title))), "label": "Apply by email" }),
-                ApplyMethod::Url => json!({ "method": "url", "url": j.apply_url, "label": "Apply on company site", "external": true }),
+                ApplyMethod::Email => {
+                    json!({ "method": "email", "email": j.apply_email, "url": format!("mailto:{}?subject={}", j.apply_email, vuuut_core::social_media::encode(&format!("Application: {}", j.title))), "label": "Apply by email" })
+                }
+                ApplyMethod::Url => {
+                    json!({ "method": "url", "url": j.apply_url, "label": "Apply on company site", "external": true })
+                }
             }
         };
         jj["share_url"] = json!(abs);
         let mut data = serde_json::Map::new();
         data.insert("job".into(), jj);
-        data.insert("company".into(), company.as_ref().map(|co| repo::company_json(&c.s, co, 0)).unwrap_or(serde_json::Value::Null));
-        data.insert("similar".into(), json!(others.iter().filter(|o| o.id != j.id).take(4).map(|o| job_json(&c, o)).collect::<Vec<_>>()));
+        data.insert(
+            "company".into(),
+            company.as_ref().map(|co| repo::company_json(&c.s, co, 0)).unwrap_or(serde_json::Value::Null),
+        );
+        data.insert(
+            "similar".into(),
+            json!(others.iter().filter(|o| o.id != j.id).take(4).map(|o| job_json(&c, o)).collect::<Vec<_>>()),
+        );
         data.insert("forms".into(), json!({
             "apply": application,
             "alert": alert_box(&c, &Filters { category: category.as_ref().map(|x| x.slug.clone()).unwrap_or_default(), ..Default::default() }, true),
             "json_ld": format!(r#"<script type="application/ld+json">{}</script>"#, ld.to_string().replace('<', "\\u003c")),
         }));
-        let title = if j.seo_title.is_empty() { format!("{}{}", j.title, company.as_ref().map(|co| format!(" at {}", co.name)).unwrap_or_default()) } else { j.seo_title.clone() };
-        let excerpt = if !j.seo_description.is_empty() { j.seo_description.clone() } else if !j.summary.is_empty() { j.summary.clone() } else { j.description.chars().take(160).collect() };
+        let title = if j.seo_title.is_empty() {
+            format!("{}{}", j.title, company.as_ref().map(|co| format!(" at {}", co.name)).unwrap_or_default())
+        } else {
+            j.seo_title.clone()
+        };
+        let excerpt = if !j.seo_description.is_empty() {
+            j.seo_description.clone()
+        } else if !j.summary.is_empty() {
+            j.summary.clone()
+        } else {
+            j.description.chars().take(160).collect()
+        };
         let image = company.as_ref().map(|co| co.logo.clone()).filter(|l| !l.is_empty());
         return theme_page(&state, &headers, &c, &path, &title, &excerpt, image, &templates, data).await;
     }
@@ -684,31 +954,81 @@ async fn job_page(State(state): State<AppState>, headers: HeaderMap, Path(slug):
 <script type="application/ld+json">{ld}</script>"#,
         home = link(BASE),
         t = esc(&c.s.title),
-        crumb_cat = category.as_ref().map(|x| format!(r#" › <a href="{}">{}</a>"#, link(&format!("/jobs/category/{}/", x.slug)), esc(&x.name))).unwrap_or_default() + " › ",
+        crumb_cat = category
+            .as_ref()
+            .map(|x| format!(r#" › <a href="{}">{}</a>"#, link(&format!("/jobs/category/{}/", x.slug)), esc(&x.name)))
+            .unwrap_or_default()
+            + " › ",
         title = esc(&j.title),
         logo = logo(company.as_ref(), true),
-        cname = company.as_ref().map(|co| format!(r#"<a href="{}">{}</a>"#, link(&format!("/jobs/company/{}/", co.slug)), esc(&co.name))).unwrap_or_default(),
-        badges = [j.is_featured().then_some(r#"<span class="vj-badge vj-badge-feat">Featured</span>"#), j.is_filled().then_some(r#"<span class="vj-badge vj-badge-filled">Filled</span>"#)].into_iter().flatten().collect::<String>(),
+        cname = company
+            .as_ref()
+            .map(|co| format!(r#"<a href="{}">{}</a>"#, link(&format!("/jobs/company/{}/", co.slug)), esc(&co.name)))
+            .unwrap_or_default(),
+        badges = [
+            j.is_featured().then_some(r#"<span class="vj-badge vj-badge-feat">Featured</span>"#),
+            j.is_filled().then_some(r#"<span class="vj-badge vj-badge-filled">Filled</span>"#)
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<String>(),
         loc = esc(&j.location_label()),
         types = type_chips(&j),
-        sal = if salary.is_empty() { String::new() } else { format!(r#"<span class="vj-salary">{}</span>"#, esc(&salary)) },
-        summary = if j.summary.is_empty() { String::new() } else { format!(r#"<p class="vj-summary">{}</p>"#, esc(&j.summary)) },
+        sal = if salary.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="vj-salary">{}</span>"#, esc(&salary))
+        },
+        summary = if j.summary.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p class="vj-summary">{}</p>"#, esc(&j.summary))
+        },
         desc = j.description_markup(),
-        skills = if skills.is_empty() { String::new() } else { format!(r#"<section class="vj-section"><h2>Skills</h2><div class="vj-skills">{skills}</div></section>"#) },
-        benefits = if benefits.is_empty() { String::new() } else { format!(r#"<section class="vj-section"><h2>Benefits</h2><ul class="vj-benefits">{benefits}</ul></section>"#) },
+        skills = if skills.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vj-section"><h2>Skills</h2><div class="vj-skills">{skills}</div></section>"#)
+        },
+        benefits = if benefits.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vj-section"><h2>Benefits</h2><ul class="vj-benefits">{benefits}</ul></section>"#)
+        },
         abs = esc(&abs),
-        alert = alert_box(&c, &Filters { category: category.as_ref().map(|x| x.slug.clone()).unwrap_or_default(), ..Default::default() }, true),
+        alert = alert_box(
+            &c,
+            &Filters { category: category.as_ref().map(|x| x.slug.clone()).unwrap_or_default(), ..Default::default() },
+            true
+        ),
         ld = ld.to_string().replace('<', "\\u003c"),
     );
-    let title = if j.seo_title.is_empty() { format!("{}{}", j.title, company.as_ref().map(|co| format!(" at {}", co.name)).unwrap_or_default()) } else { j.seo_title.clone() };
-    let excerpt = if !j.seo_description.is_empty() { j.seo_description.clone() } else if !j.summary.is_empty() { j.summary.clone() } else { j.description.chars().take(160).collect() };
+    let title = if j.seo_title.is_empty() {
+        format!("{}{}", j.title, company.as_ref().map(|co| format!(" at {}", co.name)).unwrap_or_default())
+    } else {
+        j.seo_title.clone()
+    };
+    let excerpt = if !j.seo_description.is_empty() {
+        j.seo_description.clone()
+    } else if !j.summary.is_empty() {
+        j.summary.clone()
+    } else {
+        j.description.chars().take(160).collect()
+    };
     let image = company.as_ref().map(|co| co.logo.clone()).filter(|l| !l.is_empty());
     page(&state, &headers, &path, &title, &excerpt, image, shell(&c, "jobs", &main)).await
 }
 
 /// `JobPosting` — what Google for Jobs reads. Only what the page shows.
-fn job_posting_ld(state: &AppState, c: &Ctx, j: &repo::Job, company: Option<&repo::Company>, url: &str) -> serde_json::Value {
-    let types: Vec<&str> = j.type_keys().iter().filter_map(|k| rules::JOB_TYPES.iter().find(|t| t.0 == *k)).map(|t| t.2).collect();
+fn job_posting_ld(
+    state: &AppState,
+    c: &Ctx,
+    j: &repo::Job,
+    company: Option<&repo::Company>,
+    url: &str,
+) -> serde_json::Value {
+    let types: Vec<&str> =
+        j.type_keys().iter().filter_map(|k| rules::JOB_TYPES.iter().find(|t| t.0 == *k)).map(|t| t.2).collect();
     let site = state.settings.get_str("title").unwrap_or_default();
     let mut ld = json!({
         "@context": "https://schema.org/",
@@ -740,9 +1060,15 @@ fn job_posting_ld(state: &AppState, c: &Ctx, j: &repo::Job, company: Option<&rep
     if c.s.show_salary && j.salary_hidden == 0 && (j.salary_min_cents > 0 || j.salary_max_cents > 0) {
         let unit = rules::salary_period(&j.salary_period).3;
         let value = match (j.salary_min_cents > 0, j.salary_max_cents > 0) {
-            (true, true) => json!({ "@type": "QuantitativeValue", "minValue": j.salary_min_cents as f64 / 100.0, "maxValue": j.salary_max_cents as f64 / 100.0, "unitText": unit }),
-            (true, false) => json!({ "@type": "QuantitativeValue", "minValue": j.salary_min_cents as f64 / 100.0, "unitText": unit }),
-            _ => json!({ "@type": "QuantitativeValue", "maxValue": j.salary_max_cents as f64 / 100.0, "unitText": unit }),
+            (true, true) => {
+                json!({ "@type": "QuantitativeValue", "minValue": j.salary_min_cents as f64 / 100.0, "maxValue": j.salary_max_cents as f64 / 100.0, "unitText": unit })
+            }
+            (true, false) => {
+                json!({ "@type": "QuantitativeValue", "minValue": j.salary_min_cents as f64 / 100.0, "unitText": unit })
+            }
+            _ => {
+                json!({ "@type": "QuantitativeValue", "maxValue": j.salary_max_cents as f64 / 100.0, "unitText": unit })
+            }
         };
         o.insert("baseSalary".into(), json!({ "@type": "MonetaryAmount", "currency": c.s.currency, "value": value }));
     }
@@ -822,7 +1148,12 @@ async fn read_parts(mut m: Multipart) -> Result<Parts, String> {
     Ok(Parts { fields, file })
 }
 
-async fn apply(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, multipart: Multipart) -> Response {
+async fn apply(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    multipart: Multipart,
+) -> Response {
     let back = format!("{BASE}{slug}/#apply");
     let s = Settings::read(|k| state.settings.get_str(k));
     if !s.enabled || !s.applications {
@@ -832,7 +1163,9 @@ async fn apply(State(state): State<AppState>, headers: HeaderMap, Path(slug): Pa
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
     let today = today();
-    let Some(j) = repo::by_slug(&state.db, &slug).await.filter(|j| j.is_open(&today) && j.apply_method() == ApplyMethod::Form) else {
+    let Some(j) =
+        repo::by_slug(&state.db, &slug).await.filter(|j| j.is_open(&today) && j.apply_method() == ApplyMethod::Form)
+    else {
         return back_to(BASE, "error", "That job is no longer taking applications.");
     };
     let parts = match read_parts(multipart).await {
@@ -857,14 +1190,23 @@ async fn apply(State(state): State<AppState>, headers: HeaderMap, Path(slug): Pa
     if repo::applications_since(&state.db, &input.email, &since).await >= 10 {
         return back_to(&back, "error", "You've sent a lot of applications today. Please try again tomorrow.");
     }
-    if vuuut_api::brute::check(&state.db, &format!("jobs:apply:{}", input.email.to_lowercase()), &vuuut_api::brute::Budget { free_retries: 10, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 }).await.is_err() {
+    if vuuut_api::brute::check(
+        &state.db,
+        &format!("jobs:apply:{}", input.email.to_lowercase()),
+        &vuuut_api::brute::Budget { free_retries: 10, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 },
+    )
+    .await
+    .is_err()
+    {
         return back_to(&back, "error", "Please wait a little before sending another application.");
     }
     let resume = match (&parts.file, s.resume) {
-        (Some((name, bytes)), m) if m != ResumeMode::Off => match vuuut_api::jobs::store_resume(&state, name, bytes).await {
-            Ok(r) => Some(r),
-            Err(m) => return back_to(&back, "error", &m),
-        },
+        (Some((name, bytes)), m) if m != ResumeMode::Off => {
+            match vuuut_api::jobs::store_resume(&state, name, bytes).await {
+                Ok(r) => Some(r),
+                Err(m) => return back_to(&back, "error", &m),
+            }
+        }
         _ => None,
     };
     let id = match repo::insert_application(&state.db, &j, &input, resume.as_ref()).await {
@@ -888,7 +1230,11 @@ async fn apply(State(state): State<AppState>, headers: HeaderMap, Path(slug): Pa
 // companies
 // ---------------------------------------------------------------------------
 
-async fn companies_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn companies_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}companies/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -900,7 +1246,13 @@ async fn companies_page(State(state): State<AppState>, headers: HeaderMap, Query
         let mut data = serde_json::Map::new();
         let mut list: Vec<&repo::Company> = c.companies.iter().filter(|co| co.is_active()).collect();
         list.sort_by_key(|co| (co.featured == 0, std::cmp::Reverse(counts.get(&co.id).copied().unwrap_or(0))));
-        data.insert("companies".into(), json!(list.iter().map(|co| repo::company_json(&c.s, co, counts.get(&co.id).copied().unwrap_or(0))).collect::<Vec<_>>()));
+        data.insert(
+            "companies".into(),
+            json!(list
+                .iter()
+                .map(|co| repo::company_json(&c.s, co, counts.get(&co.id).copied().unwrap_or(0)))
+                .collect::<Vec<_>>()),
+        );
         return theme_page(&state, &headers, &c, &path, "Companies", "", None, &templates, data).await;
     }
     let cards: String = c
@@ -926,7 +1278,12 @@ async fn companies_page(State(state): State<AppState>, headers: HeaderMap, Query
     page(&state, &headers, &path, "Companies", "", None, shell(&c, "companies", &main)).await
 }
 
-async fn company_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn company_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}company/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -935,7 +1292,18 @@ async fn company_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
     let Some(co) = c.companies.iter().find(|x| x.slug == slug && x.is_active()).cloned() else {
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
     };
-    let (jobs, total) = repo::browse(&state.db, &repo::Browse { company_id: Some(&co.id), public: true, hide_filled: c.s.hide_filled, limit: 100, ..Default::default() }).await.unwrap_or_default();
+    let (jobs, total) = repo::browse(
+        &state.db,
+        &repo::Browse {
+            company_id: Some(&co.id),
+            public: true,
+            hide_filled: c.s.hide_filled,
+            limit: 100,
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap_or_default();
     let templates = theme_templates(&state, &["jobs/company"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
@@ -943,7 +1311,18 @@ async fn company_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
         data.insert("list".into(), json!(jobs.iter().map(|j| job_json(&c, j)).collect::<Vec<_>>()));
         data.insert("total".into(), json!(total));
         let image = Some(co.logo.clone()).filter(|l| !l.is_empty());
-        return theme_page(&state, &headers, &c, &path, &format!("Jobs at {}", co.name), &co.tagline, image, &templates, data).await;
+        return theme_page(
+            &state,
+            &headers,
+            &c,
+            &path,
+            &format!("Jobs at {}", co.name),
+            &co.tagline,
+            image,
+            &templates,
+            data,
+        )
+        .await;
     }
     let links: String = [
         (!co.website.is_empty()).then(|| ("Website", co.website.clone())),
@@ -954,7 +1333,14 @@ async fn company_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
     .flatten()
     .map(|(l, u)| format!(r#"<a class="vj-chip" href="{}" target="_blank" rel="noopener nofollow">{l} ↗</a>"#, esc(&u)))
     .collect();
-    let facts: Vec<String> = [co.industry.clone(), if co.size.is_empty() { String::new() } else { format!("{} people", co.size) }, co.location.clone()].into_iter().filter(|x| !x.is_empty()).collect();
+    let facts: Vec<String> = [
+        co.industry.clone(),
+        if co.size.is_empty() { String::new() } else { format!("{} people", co.size) },
+        co.location.clone(),
+    ]
+    .into_iter()
+    .filter(|x| !x.is_empty())
+    .collect();
     let rows: String = jobs.iter().map(|j| row(&c, j)).collect();
     let main = format!(
         r#"<header class="vj-company-hero">{logo}<div><h1>{name}</h1>{tag}<p class="vj-muted">{facts}</p><div class="vj-row-btns">{links}</div></div></header>
@@ -962,20 +1348,37 @@ async fn company_page(State(state): State<AppState>, headers: HeaderMap, Path(sl
 <aside class="vj-detail-side">{about}</aside></div>"#,
         logo = logo(Some(&co), true),
         name = esc(&co.name),
-        tag = if co.tagline.is_empty() { String::new() } else { format!(r#"<p class="vj-lede">{}</p>"#, esc(&co.tagline)) },
+        tag = if co.tagline.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p class="vj-lede">{}</p>"#, esc(&co.tagline))
+        },
         facts = esc(&facts.join(" · ")),
         none = if jobs.is_empty() { r#"<div class="vj-empty"><b>No open jobs right now.</b></div>"# } else { "" },
-        about = if co.description.is_empty() { String::new() } else { format!(r#"<div class="vj-card"><h3>About {}</h3><div class="vj-prose">{}</div></div>"#, esc(&co.name), vuuut_core::directory::paragraphs(&co.description)) },
+        about = if co.description.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="vj-card"><h3>About {}</h3><div class="vj-prose">{}</div></div>"#,
+                esc(&co.name),
+                vuuut_core::directory::paragraphs(&co.description)
+            )
+        },
     );
     let image = Some(co.logo.clone()).filter(|l| !l.is_empty());
-    page(&state, &headers, &path, &format!("Jobs at {}", co.name), &co.tagline, image, shell(&c, "companies", &main)).await
+    page(&state, &headers, &path, &format!("Jobs at {}", co.name), &co.tagline, image, shell(&c, "companies", &main))
+        .await
 }
 
 // ---------------------------------------------------------------------------
 // posting a job
 // ---------------------------------------------------------------------------
 
-async fn post_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn post_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}post/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -984,9 +1387,32 @@ async fn post_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
     if c.s.submissions == Submissions::Off {
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
     }
-    let cats: String = std::iter::once(opt("", "Choose a category", "")).chain(c.categories.iter().map(|x| opt(&x.id, &x.name, ""))).collect();
-    let types: String = rules::JOB_TYPES.iter().enumerate().map(|(i, t)| format!(r#"<label class="vj-check"><input type="checkbox" name="job_type" value="{}"{}> {}</label>"#, t.0, if i == 0 { " checked" } else { "" }, esc(t.1))).collect();
-    let workplaces: String = Workplace::ALL.iter().map(|w| format!(r#"<label class="vj-check"><input type="radio" name="workplace" value="{}"{}> {}</label>"#, w.key(), if *w == Workplace::Onsite { " checked" } else { "" }, w.label())).collect();
+    let cats: String = std::iter::once(opt("", "Choose a category", ""))
+        .chain(c.categories.iter().map(|x| opt(&x.id, &x.name, "")))
+        .collect();
+    let types: String = rules::JOB_TYPES
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            format!(
+                r#"<label class="vj-check"><input type="checkbox" name="job_type" value="{}"{}> {}</label>"#,
+                t.0,
+                if i == 0 { " checked" } else { "" },
+                esc(t.1)
+            )
+        })
+        .collect();
+    let workplaces: String = Workplace::ALL
+        .iter()
+        .map(|w| {
+            format!(
+                r#"<label class="vj-check"><input type="radio" name="workplace" value="{}"{}> {}</label>"#,
+                w.key(),
+                if *w == Workplace::Onsite { " checked" } else { "" },
+                w.label()
+            )
+        })
+        .collect();
     let periods: String = rules::SALARY_PERIODS.iter().map(|p| opt(p.0, &format!("per {}", p.0), "year")).collect();
     let levels: String = rules::EXPERIENCE.iter().map(|(k, l)| opt(k, l, "")).collect();
     let m = c.member.as_ref();
@@ -1017,7 +1443,11 @@ async fn post_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
 <div class="vj-grid2"><label class="vj-label">Your name<input class="vj-input" name="your_name" required maxlength="120" value="{yn}" autocomplete="name"></label><label class="vj-label">Your email<input class="vj-input" name="your_email" type="email" required maxlength="191" value="{ye}" autocomplete="email"></label></div>
 <p class="vj-fine">{fine}</p>
 <button class="vj-btn vj-btn-lg" type="submit">{btn}</button></section></form>"#,
-        lede = if c.s.submissions == Submissions::Review { "Tell us about the role. We'll review it and publish it on the board, usually within a working day." } else { "Tell us about the role. It goes live on the board as soon as you submit." },
+        lede = if c.s.submissions == Submissions::Review {
+            "Tell us about the role. We'll review it and publish it on the board, usually within a working day."
+        } else {
+            "Tell us about the role. It goes live on the board as soon as you submit."
+        },
         a = link("/jobs/post/"),
         g = guard_fields(),
         cur = esc(&c.s.currency),
@@ -1027,7 +1457,10 @@ async fn post_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
         today = c.today,
         yn = esc(m.and_then(|m| m.name.clone()).as_deref().unwrap_or("")),
         ye = esc(m.map(|m| m.email.as_str()).unwrap_or("")),
-        fine = format!("The listing runs for {} days. We'll email you about it — nothing else.", if c.s.duration_days > 0 { c.s.duration_days.to_string() } else { "30".into() }),
+        fine = format!(
+            "The listing runs for {} days. We'll email you about it — nothing else.",
+            if c.s.duration_days > 0 { c.s.duration_days.to_string() } else { "30".into() }
+        ),
         btn = if c.s.submissions == Submissions::Review { "Submit for review" } else { "Publish job" },
     );
     let templates = theme_templates(&state, &["jobs/post"]).await;
@@ -1044,7 +1477,11 @@ async fn post_page(State(state): State<AppState>, headers: HeaderMap, Query(q): 
     page(&state, &headers, &path, "Post a job", "", None, shell(&c, "post", &main)).await
 }
 
-async fn post_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+async fn post_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     let back = format!("{BASE}post/");
     let s = Settings::read(|k| state.settings.get_str(k));
     if !s.enabled || s.submissions == Submissions::Off {
@@ -1066,7 +1503,12 @@ async fn post_save(State(state): State<AppState>, headers: HeaderMap, Form(form)
         }
     };
     let categories = repo::categories(&state.db).await;
-    let input = match rules::SubmissionInput::from_form(get, &today(), if s.duration_days > 0 { s.duration_days } else { rules::DEFAULT_DURATION }, |id| categories.iter().any(|x| x.id == id)) {
+    let input = match rules::SubmissionInput::from_form(
+        get,
+        &today(),
+        if s.duration_days > 0 { s.duration_days } else { rules::DEFAULT_DURATION },
+        |id| categories.iter().any(|x| x.id == id),
+    ) {
         Ok(i) => i,
         Err(m) => return back_to(&back, "error", &m),
     };
@@ -1075,7 +1517,14 @@ async fn post_save(State(state): State<AppState>, headers: HeaderMap, Form(form)
     if posted_today >= 5 {
         return back_to(&back, "error", "You've posted several jobs today. Please wait for them to be reviewed.");
     }
-    if vuuut_api::brute::check(&state.db, &format!("jobs:post:{}", input.job.submitter_email.to_lowercase()), &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 }).await.is_err() {
+    if vuuut_api::brute::check(
+        &state.db,
+        &format!("jobs:post:{}", input.job.submitter_email.to_lowercase()),
+        &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 },
+    )
+    .await
+    .is_err()
+    {
         return back_to(&back, "error", "Please wait a little before posting another job.");
     }
     let live = s.submissions == Submissions::Publish;
@@ -1099,7 +1548,11 @@ async fn post_save(State(state): State<AppState>, headers: HeaderMap, Form(form)
     if let Some(saved) = repo::find(&state.db, &id).await {
         vuuut_api::jobs::notify_submission(&state, &s, &saved, &company.name, live).await;
         if live {
-            return back_to(&format!("{BASE}{}/", saved.slug), "ok", "Your job is live. We've emailed you a link to it.");
+            return back_to(
+                &format!("{BASE}{}/", saved.slug),
+                "ok",
+                "Your job is live. We've emailed you a link to it.",
+            );
         }
     }
     back_to(BASE, "ok", "Thanks — your job has been received and will appear once it has been reviewed.")
@@ -1109,7 +1562,11 @@ async fn post_save(State(state): State<AppState>, headers: HeaderMap, Form(form)
 // alerts
 // ---------------------------------------------------------------------------
 
-async fn alerts_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn alerts_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}alerts/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -1118,9 +1575,14 @@ async fn alerts_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     if !c.s.alerts {
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
     }
-    let cats: String = std::iter::once(opt("", "Any category", "")).chain(c.categories.iter().map(|x| opt(&x.id, &x.name, ""))).collect();
-    let types: String = std::iter::once(opt("", "Any type", "")).chain(rules::JOB_TYPES.iter().map(|t| opt(t.0, t.1, ""))).collect();
-    let wps: String = std::iter::once(opt("", "On-site, hybrid or remote", "")).chain(Workplace::ALL.iter().map(|w| opt(w.key(), w.label(), ""))).collect();
+    let cats: String = std::iter::once(opt("", "Any category", ""))
+        .chain(c.categories.iter().map(|x| opt(&x.id, &x.name, "")))
+        .collect();
+    let types: String =
+        std::iter::once(opt("", "Any type", "")).chain(rules::JOB_TYPES.iter().map(|t| opt(t.0, t.1, ""))).collect();
+    let wps: String = std::iter::once(opt("", "On-site, hybrid or remote", ""))
+        .chain(Workplace::ALL.iter().map(|w| opt(w.key(), w.label(), "")))
+        .collect();
     let main = format!(
         r#"<div class="vj-narrow"><header class="vj-hero"><h1>Job alerts</h1><p class="vj-lede">Tell us what you're looking for. We'll email you new jobs that match — daily or weekly — and nothing else.</p></header>
 <form class="vj-card vj-post" method="post" action="{a}">{g}
@@ -1135,7 +1597,10 @@ async fn alerts_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     );
     let templates = theme_templates(&state, &["jobs/alerts"]).await;
     if !templates.is_empty() {
-        let form = main.find(r#"<form class="vj-card vj-post""#).and_then(|i| main[i..].rfind("</form>").map(|e| main[i..i + e + 7].to_string())).unwrap_or_default();
+        let form = main
+            .find(r#"<form class="vj-card vj-post""#)
+            .and_then(|i| main[i..].rfind("</form>").map(|e| main[i..i + e + 7].to_string()))
+            .unwrap_or_default();
         let mut data = serde_json::Map::new();
         data.insert("forms".into(), json!({ "alert": form }));
         return theme_page(&state, &headers, &c, &path, "Job alerts", "", None, &templates, data).await;
@@ -1143,7 +1608,11 @@ async fn alerts_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     page(&state, &headers, &path, "Job alerts", "", None, shell(&c, "alerts", &main)).await
 }
 
-async fn alert_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn alert_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let back = format!("{BASE}alerts/");
     let s = Settings::read(|k| state.settings.get_str(k));
     if !s.enabled || !s.alerts {
@@ -1153,22 +1622,39 @@ async fn alert_save(State(state): State<AppState>, headers: HeaderMap, Form(form
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
     let done = "Almost there — check your inbox and confirm your alert.";
-    if looks_automated(form.get("website").map(String::as_str).unwrap_or(""), form.get("started").map(String::as_str).unwrap_or("")) {
+    if looks_automated(
+        form.get("website").map(String::as_str).unwrap_or(""),
+        form.get("started").map(String::as_str).unwrap_or(""),
+    ) {
         return back_to(BASE, "ok", done);
     }
     let categories = repo::categories(&state.db).await;
-    let input = match rules::AlertInput::from_form(|k| form.get(k).cloned(), |id| categories.iter().any(|x| x.id == id)) {
+    let input = match rules::AlertInput::from_form(|k| form.get(k).cloned(), |id| categories.iter().any(|x| x.id == id))
+    {
         Ok(i) => i,
         Err(m) => return back_to(&back, "error", &m),
     };
     let since = vuuut_core::dates::to_db_string(&(Utc::now() - chrono::Duration::days(1)));
-    if repo::alerts_since(&state.db, &input.email, &since).await >= 5 || vuuut_api::brute::check(&state.db, &format!("jobs:alert:{}", input.email.to_lowercase()), &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 }).await.is_err() {
-        return back_to(&back, "error", "You've set up several alerts today. Please check your inbox for the confirmation emails.");
+    if repo::alerts_since(&state.db, &input.email, &since).await >= 5
+        || vuuut_api::brute::check(
+            &state.db,
+            &format!("jobs:alert:{}", input.email.to_lowercase()),
+            &vuuut_api::brute::Budget { free_retries: 5, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 },
+        )
+        .await
+        .is_err()
+    {
+        return back_to(
+            &back,
+            "error",
+            "You've set up several alerts today. Please check your inbox for the confirmation emails.",
+        );
     }
     match repo::upsert_alert(&state.db, &input).await {
         Ok(a) if a.status == "active" => back_to(BASE, "ok", "You already have that alert — it's active."),
         Ok(a) => {
-            let cat = a.category_id.as_deref().and_then(|id| categories.iter().find(|x| x.id == id)).map(|x| x.name.as_str());
+            let cat =
+                a.category_id.as_deref().and_then(|id| categories.iter().find(|x| x.id == id)).map(|x| x.name.as_str());
             vuuut_api::jobs::send_alert_confirmation(&state, &s, &a, cat).await;
             back_to(BASE, "ok", done)
         }
@@ -1178,17 +1664,29 @@ async fn alert_save(State(state): State<AppState>, headers: HeaderMap, Form(form
 
 /// The confirm and unsubscribe links land on a page with one button, so a
 /// mail scanner that follows links does not confirm or unsubscribe anybody.
-async fn token_page(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>, token: &str, confirm: bool) -> Response {
+async fn token_page(
+    state: &AppState,
+    headers: &HeaderMap,
+    q: &HashMap<String, String>,
+    token: &str,
+    confirm: bool,
+) -> Response {
     let path = format!("{BASE}alerts/{}/{token}/", if confirm { "confirm" } else { "unsubscribe" });
     let c = match open(state, headers, q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
     let alert = repo::alert_by_token(&state.db, token).await;
-    let cat = |a: &repo::Alert| a.category_id.as_deref().and_then(|id| c.categories.iter().find(|x| x.id == id)).map(|x| x.name.clone());
+    let cat = |a: &repo::Alert| {
+        a.category_id.as_deref().and_then(|id| c.categories.iter().find(|x| x.id == id)).map(|x| x.name.clone())
+    };
     let body = match (&alert, confirm) {
-        (None, _) => r#"<h1>That link has expired</h1><p class="vj-lede">The alert may already have been removed.</p>"#.to_string(),
-        (Some(a), true) if a.status == "active" => format!(r#"<h1>Your alert is active</h1><p class="vj-lede">{}</p>"#, esc(&a.input().describe(cat(a).as_deref()))),
+        (None, _) => r#"<h1>That link has expired</h1><p class="vj-lede">The alert may already have been removed.</p>"#
+            .to_string(),
+        (Some(a), true) if a.status == "active" => format!(
+            r#"<h1>Your alert is active</h1><p class="vj-lede">{}</p>"#,
+            esc(&a.input().describe(cat(a).as_deref()))
+        ),
         (Some(a), true) => format!(
             r#"<h1>Confirm your job alert</h1><p class="vj-lede">{what}, emailed {freq} to {email}.</p><form method="post" action="{act}"><button class="vj-btn vj-btn-lg" type="submit">Confirm alert</button></form>"#,
             what = esc(&a.input().describe(cat(a).as_deref())),
@@ -1218,17 +1716,30 @@ async fn token_page(state: &AppState, headers: &HeaderMap, q: &HashMap<String, S
         r.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex"));
         return r;
     }
-    let main = format!(r#"<div class="vj-narrow vj-card vj-token">{body}<p><a class="vj-link" href="{}">Browse jobs →</a></p></div>"#, link(BASE));
+    let main = format!(
+        r#"<div class="vj-narrow vj-card vj-token">{body}<p><a class="vj-link" href="{}">Browse jobs →</a></p></div>"#,
+        link(BASE)
+    );
     let mut r = page(state, headers, &path, "Job alert", "", None, shell(&c, "alerts", &main)).await;
     r.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex"));
     r
 }
 
-async fn alert_confirm_page(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn alert_confirm_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     token_page(&state, &headers, &q, &token, true).await
 }
 
-async fn alert_unsubscribe_page(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn alert_unsubscribe_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     token_page(&state, &headers, &q, &token, false).await
 }
 
@@ -1264,7 +1775,12 @@ async fn feed(State(state): State<AppState>) -> Response {
     if !s.enabled {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let (jobs, _) = repo::browse(&state.db, &repo::Browse { public: true, hide_filled: true, sort: "newest", limit: 50, ..Default::default() }).await.unwrap_or_default();
+    let (jobs, _) = repo::browse(
+        &state.db,
+        &repo::Browse { public: true, hide_filled: true, sort: "newest", limit: 50, ..Default::default() },
+    )
+    .await
+    .unwrap_or_default();
     let companies = repo::companies(&state.db, false).await;
     let site = state.site_url();
     let abs = |p: &str| vuuut_core::url::absolute(&site, p);
@@ -1291,7 +1807,11 @@ async fn feed(State(state): State<AppState>) -> Response {
         x(&abs(&link(BASE))),
         x(&s.intro),
     );
-    ([(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")], xml).into_response()
+    (
+        [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")],
+        xml,
+    )
+        .into_response()
 }
 
 #[cfg(test)]
@@ -1304,11 +1824,25 @@ mod tests {
             s: Settings::default(),
             member: None,
             categories: vec![],
-            companies: vec![repo::Company { id: "c".into(), name: "<img src=x onerror=alert(1)>".into(), status: "active".into(), ..Default::default() }],
+            companies: vec![repo::Company {
+                id: "c".into(),
+                name: "<img src=x onerror=alert(1)>".into(),
+                status: "active".into(),
+                ..Default::default()
+            }],
             flash: None,
             today: "2026-11-30".into(),
         };
-        let j = repo::Job { id: "j".into(), slug: "x".into(), title: "<script>alert(1)</script>".into(), company_id: Some("c".into()), status: "published".into(), job_types: "full_time".into(), workplace: "onsite".into(), ..Default::default() };
+        let j = repo::Job {
+            id: "j".into(),
+            slug: "x".into(),
+            title: "<script>alert(1)</script>".into(),
+            company_id: Some("c".into()),
+            status: "published".into(),
+            job_types: "full_time".into(),
+            workplace: "onsite".into(),
+            ..Default::default()
+        };
         let html = row(&c, &j);
         assert!(!html.contains("<script>") && !html.contains("<img src=x"));
         assert!(html.contains("&lt;script&gt;"));
@@ -1320,7 +1854,12 @@ mod tests {
             s: Settings::default(),
             member: None,
             categories: vec![],
-            companies: vec![repo::Company { id: "c".into(), name: "Not Yet Approved".into(), status: "pending".into(), ..Default::default() }],
+            companies: vec![repo::Company {
+                id: "c".into(),
+                name: "Not Yet Approved".into(),
+                status: "pending".into(),
+                ..Default::default()
+            }],
             flash: None,
             today: "2026-11-30".into(),
         };

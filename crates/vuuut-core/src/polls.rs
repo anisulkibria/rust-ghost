@@ -86,7 +86,13 @@ pub struct Schedule {
 
 impl Default for Schedule {
     fn default() -> Self {
-        Schedule { starts_at: String::new(), ends_at: String::new(), before: "hide".into(), after: "results".into(), max_votes: 0 }
+        Schedule {
+            starts_at: String::new(),
+            ends_at: String::new(),
+            before: "hide".into(),
+            after: "results".into(),
+            max_votes: 0,
+        }
     }
 }
 
@@ -126,7 +132,14 @@ pub struct ResultsRules {
 
 impl Default for ResultsRules {
     fn default() -> Self {
-        ResultsRules { show: "after_vote".into(), counts: true, percent: true, total: true, winner: true, sort: "order".into() }
+        ResultsRules {
+            show: "after_vote".into(),
+            counts: true,
+            percent: true,
+            total: true,
+            winner: true,
+            sort: "order".into(),
+        }
     }
 }
 
@@ -158,7 +171,15 @@ pub struct Style {
 
 impl Default for Style {
     fn default() -> Self {
-        Style { theme: "auto".into(), accent: String::new(), layout: "card".into(), width: "content".into(), align: "left".into(), radius: 16, bars: "solid".into() }
+        Style {
+            theme: "auto".into(),
+            accent: String::new(),
+            layout: "card".into(),
+            width: "content".into(),
+            align: "left".into(),
+            radius: 16,
+            bars: "solid".into(),
+        }
     }
 }
 
@@ -247,10 +268,14 @@ impl Poll {
             out
         } else {
             match self.kind.as_str() {
-                "rating" => self.scale_values().into_iter().map(|v| {
-                    let label = if v == "1" { "1 star".to_string() } else { format!("{v} stars") };
-                    (v, label)
-                }).collect(),
+                "rating" => self
+                    .scale_values()
+                    .into_iter()
+                    .map(|v| {
+                        let label = if v == "1" { "1 star".to_string() } else { format!("{v} stars") };
+                        (v, label)
+                    })
+                    .collect(),
                 "nps" => self.scale_values().into_iter().map(|v| (v.clone(), v)).collect(),
                 _ => Vec::new(),
             }
@@ -270,7 +295,11 @@ impl Poll {
     }
 
     pub fn thanks_text(&self) -> &str {
-        if self.text.thanks.is_empty() { "Thanks — your vote is in." } else { &self.text.thanks }
+        if self.text.thanks.is_empty() {
+            "Thanks — your vote is in."
+        } else {
+            &self.text.thanks
+        }
     }
 }
 
@@ -287,13 +316,21 @@ fn one_line(s: &str, max: usize) -> String {
 }
 
 fn pick(v: &str, allowed: &[&str], default: &str) -> String {
-    if allowed.contains(&v) { v.to_string() } else { default.to_string() }
+    if allowed.contains(&v) {
+        v.to_string()
+    } else {
+        default.to_string()
+    }
 }
 
 /// A datetime as stored, or empty: `YYYY-MM-DD HH:MM:SS` only.
 pub fn clean_when(v: &str) -> String {
     let v = v.trim();
-    if v.len() == 19 && chrono::NaiveDateTime::parse_from_str(v, "%Y-%m-%d %H:%M:%S").is_ok() { v.to_string() } else { String::new() }
+    if v.len() == 19 && chrono::NaiveDateTime::parse_from_str(v, "%Y-%m-%d %H:%M:%S").is_ok() {
+        v.to_string()
+    } else {
+        String::new()
+    }
 }
 
 fn valid_opt_id(id: &str) -> bool {
@@ -313,7 +350,11 @@ pub fn new_opt_id(taken: &[String]) -> String {
 /// A short emoji: up to eight characters, no letters, digits or markup.
 fn clean_emoji(v: &str) -> String {
     let v: String = v.trim().chars().take(8).collect();
-    if v.chars().any(|c| c.is_ascii_alphanumeric() || matches!(c, '<' | '>' | '&' | '"' | '\'') || c.is_control()) { String::new() } else { v }
+    if v.chars().any(|c| c.is_ascii_alphanumeric() || matches!(c, '<' | '>' | '&' | '"' | '\'') || c.is_control()) {
+        String::new()
+    } else {
+        v
+    }
 }
 
 /// Make any document safe and in range. Idempotent.
@@ -347,13 +388,24 @@ pub fn normalise(mut p: Poll) -> Poll {
     match p.kind.as_str() {
         "yesno" => {
             // Always exactly two, filed as yes and no.
-            let yes = p.options.first().map(|o| o.label.clone()).filter(|l| !l.is_empty()).unwrap_or_else(|| "Yes".into());
+            let yes =
+                p.options.first().map(|o| o.label.clone()).filter(|l| !l.is_empty()).unwrap_or_else(|| "Yes".into());
             let no = p.options.get(1).map(|o| o.label.clone()).filter(|l| !l.is_empty()).unwrap_or_else(|| "No".into());
             let ye = p.options.first().map(|o| o.emoji.clone()).unwrap_or_default();
             let ne = p.options.get(1).map(|o| o.emoji.clone()).unwrap_or_default();
             p.options = vec![
-                Opt { id: "yes".into(), label: yes, image: String::new(), emoji: if ye.is_empty() { "👍".into() } else { ye } },
-                Opt { id: "no".into(), label: no, image: String::new(), emoji: if ne.is_empty() { "👎".into() } else { ne } },
+                Opt {
+                    id: "yes".into(),
+                    label: yes,
+                    image: String::new(),
+                    emoji: if ye.is_empty() { "👍".into() } else { ye },
+                },
+                Opt {
+                    id: "no".into(),
+                    label: no,
+                    image: String::new(),
+                    emoji: if ne.is_empty() { "👎".into() } else { ne },
+                },
             ];
         }
         "rating" | "nps" | "open" => p.options.clear(),
@@ -541,7 +593,9 @@ pub struct Ballot {
 /// in order: `choice` (repeated for several), `other`, `text`, and for a
 /// ranking `rank` (ids in order, comma separated) or `rank_{id}` positions.
 pub fn ballot(p: &Poll, input: &[(String, String)]) -> Result<Ballot, &'static str> {
-    let all = |k: &str| -> Vec<String> { input.iter().filter(|(key, _)| key == k).map(|(_, v)| v.trim().to_string()).collect() };
+    let all = |k: &str| -> Vec<String> {
+        input.iter().filter(|(key, _)| key == k).map(|(_, v)| v.trim().to_string()).collect()
+    };
     let first = |k: &str| all(k).into_iter().next().unwrap_or_default();
     match p.kind.as_str() {
         "open" => {
@@ -554,13 +608,18 @@ pub fn ballot(p: &Poll, input: &[(String, String)]) -> Result<Ballot, &'static s
         "rating" | "nps" => {
             let v = first("choice");
             if !p.scale_values().contains(&v) {
-                return Err(if p.kind == "rating" { "Choose a rating first." } else { "Choose a number from 0 to 10." });
+                return Err(if p.kind == "rating" {
+                    "Choose a rating first."
+                } else {
+                    "Choose a number from 0 to 10."
+                });
             }
             Ok(Ballot { picks: vec![(v, 0)], text: String::new() })
         }
         "ranking" => {
             let ids: Vec<String> = p.options.iter().map(|o| o.id.clone()).collect();
-            let mut order: Vec<String> = first("rank").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+            let mut order: Vec<String> =
+                first("rank").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
             if order.is_empty() {
                 // Without the script: a position chosen beside each answer.
                 let mut placed: Vec<(u32, usize, String)> = ids
@@ -578,7 +637,10 @@ pub fn ballot(p: &Poll, input: &[(String, String)]) -> Result<Ballot, &'static s
             if sorted != want {
                 return Err("Put every answer in order first.");
             }
-            Ok(Ballot { picks: order.into_iter().enumerate().map(|(i, id)| (id, i as u32 + 1)).collect(), text: String::new() })
+            Ok(Ballot {
+                picks: order.into_iter().enumerate().map(|(i, id)| (id, i as u32 + 1)).collect(),
+                text: String::new(),
+            })
         }
         _ => {
             let valid: Vec<String> = p.choices().into_iter().map(|(id, _)| id).collect();
@@ -663,7 +725,11 @@ pub fn summarise(p: &Poll, t: &Tally) -> Summary {
         .into_iter()
         .map(|(id, label)| {
             let count = t.counts.get(&id).copied().unwrap_or(0);
-            let points = if p.kind == "ranking" { count * (n + 1) - t.position_sums.get(&id).copied().unwrap_or(0).min(count * (n + 1)) } else { 0 };
+            let points = if p.kind == "ranking" {
+                count * (n + 1) - t.position_sums.get(&id).copied().unwrap_or(0).min(count * (n + 1))
+            } else {
+                0
+            };
             let o = opt(&id);
             Line {
                 image: o.map(|o| o.image.clone()).unwrap_or_default(),
@@ -704,7 +770,9 @@ pub fn summarise(p: &Poll, t: &Tally) -> Summary {
         s.average = Some(sum as f64 / total as f64);
     }
     if p.kind == "nps" && total > 0 {
-        let c = |r: std::ops::RangeInclusive<u64>| s.lines.iter().filter(|l| l.id.parse::<u64>().is_ok_and(|v| r.contains(&v))).map(|l| l.count).sum::<u64>();
+        let c = |r: std::ops::RangeInclusive<u64>| {
+            s.lines.iter().filter(|l| l.id.parse::<u64>().is_ok_and(|v| r.contains(&v))).map(|l| l.count).sum::<u64>()
+        };
         let (pro, pas, det) = (c(9..=10), c(7..=8), c(0..=6));
         let score = ((pro as f64 - det as f64) * 100.0 / total as f64).round() as i64;
         s.nps = Some((score, pro, pas, det));
@@ -714,7 +782,11 @@ pub fn summarise(p: &Poll, t: &Tally) -> Summary {
 
 /// A percentage as people read it: whole numbers, one decimal under 10.
 pub fn pct_label(v: f64) -> String {
-    if v > 0.0 && v < 10.0 && (v * 10.0).round() % 10.0 != 0.0 { format!("{:.1}%", v) } else { format!("{}%", v.round() as i64) }
+    if v > 0.0 && v < 10.0 && (v * 10.0).round() % 10.0 != 0.0 {
+        format!("{:.1}%", v)
+    } else {
+        format!("{}%", v.round() as i64)
+    }
 }
 
 pub fn plural(n: u64, one: &str, many: &str) -> String {
@@ -758,7 +830,11 @@ fn when_label(stored: &str, tz: chrono_tz::Tz) -> String {
 fn style_vars(p: &Poll) -> String {
     let mut s = format!("--vpl-radius:{}px", p.style.radius);
     if !p.style.accent.is_empty() {
-        s.push_str(&format!(";--vpl-accent:{};--vpl-on-accent:{}", p.style.accent, crate::sliders::on_colour(&p.style.accent)));
+        s.push_str(&format!(
+            ";--vpl-accent:{};--vpl-on-accent:{}",
+            p.style.accent,
+            crate::sliders::on_colour(&p.style.accent)
+        ));
     }
     s
 }
@@ -772,7 +848,11 @@ pub fn render(p: &Poll, o: &RenderOpts) -> String {
     }
     let input_type = if p.is_many() { "checkbox" } else { "radio" };
     let opt_label = |opt: &Opt| -> String {
-        let emoji = if opt.emoji.is_empty() { String::new() } else { format!(r#"<span class="vpl-emoji" aria-hidden="true">{}</span>"#, esc(&opt.emoji)) };
+        let emoji = if opt.emoji.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="vpl-emoji" aria-hidden="true">{}</span>"#, esc(&opt.emoji))
+        };
         format!(r#"{emoji}<span class="vpl-text">{}</span>"#, esc(&opt.label))
     };
 
@@ -898,7 +978,10 @@ pub fn render(p: &Poll, o: &RenderOpts) -> String {
         Phase::Upcoming if p.schedule.before == "notice" => {
             format!(r#"<p class="vpl-notice">Voting opens {}.</p>"#, esc(&when_label(&p.schedule.starts_at, o.tz)))
         }
-        ph if ph.is_over() => format!(r#"<p class="vpl-notice">{}</p>"#, esc(if p.text.closed.is_empty() { "This poll has closed." } else { &p.text.closed })),
+        ph if ph.is_over() => format!(
+            r#"<p class="vpl-notice">{}</p>"#,
+            esc(if p.text.closed.is_empty() { "This poll has closed." } else { &p.text.closed })
+        ),
         _ => String::new(),
     };
     let voting_open = o.phase == Phase::Open || o.phase == Phase::Draft;
@@ -907,7 +990,11 @@ pub fn render(p: &Poll, o: &RenderOpts) -> String {
         format!(
             r#"<form class="vpl-form" method="post"{action} novalidate>{body}<div class="vpl-foot">{button}<button type="button" class="vpl-peek" hidden>See results</button><span class="vpl-meta">{meta}</span></div><p class="vpl-msg" role="status" aria-live="polite"></p></form>"#,
             action = if o.api.is_empty() { String::new() } else { format!(r#" action="{}vote/""#, esc(o.api)) },
-            button = if instant { format!(r#"<button type="submit" class="vpl-vote vpl-vote-quiet">{}</button>"#, esc(p.button_label())) } else { format!(r#"<button type="submit" class="vpl-vote">{}</button>"#, esc(p.button_label())) },
+            button = if instant {
+                format!(r#"<button type="submit" class="vpl-vote vpl-vote-quiet">{}</button>"#, esc(p.button_label()))
+            } else {
+                format!(r#"<button type="submit" class="vpl-vote">{}</button>"#, esc(p.button_label()))
+            },
         )
     } else {
         String::new()
@@ -916,7 +1003,11 @@ pub fn render(p: &Poll, o: &RenderOpts) -> String {
     let desc = if p.description.is_empty() {
         String::new()
     } else {
-        let paras: String = p.description.split("\n\n").map(|para| format!("<p>{}</p>", esc(para.trim()).replace('\n', "<br>"))).collect();
+        let paras: String = p
+            .description
+            .split("\n\n")
+            .map(|para| format!("<p>{}</p>", esc(para.trim()).replace('\n', "<br>")))
+            .collect();
         format!(r#"<div class="vpl-desc">{paras}</div>"#)
     };
     format!(
@@ -937,7 +1028,11 @@ pub fn render(p: &Poll, o: &RenderOpts) -> String {
         phase = o.phase.key(),
         api = if o.api.is_empty() { String::new() } else { format!(r#" data-api="{}""#, esc(o.api)) },
         shuffle = if p.shuffle { " data-shuffle" } else { "" },
-        many = if p.is_many() { format!(r#" data-min="{}" data-max="{}""#, p.min_choices, p.max_choices) } else { String::new() },
+        many = if p.is_many() {
+            format!(r#" data-min="{}" data-max="{}""#, p.min_choices, p.max_choices)
+        } else {
+            String::new()
+        },
         hidden = if hidden { " hidden" } else { "" },
         vars = esc(&style_vars(p)),
         kicker = if o.phase.is_over() { "Poll · closed" } else { "Poll" },
@@ -957,24 +1052,50 @@ fn ends(p: &Poll) -> String {
 /// — your vote is in." after voting.
 pub fn render_results(p: &Poll, s: &Summary, note: &str) -> String {
     let r = &p.results;
-    let total = if r.total { format!(r#"<span class="vpl-total">{}</span>"#, esc(&plural(s.total, if p.kind == "open" { "answer" } else { "vote" }, if p.kind == "open" { "answers" } else { "votes" }))) } else { String::new() };
+    let total = if r.total {
+        format!(
+            r#"<span class="vpl-total">{}</span>"#,
+            esc(&plural(
+                s.total,
+                if p.kind == "open" { "answer" } else { "vote" },
+                if p.kind == "open" { "answers" } else { "votes" }
+            ))
+        )
+    } else {
+        String::new()
+    };
     let figure = |l: &Line| -> String {
         let mut parts = Vec::new();
         if r.percent {
             parts.push(format!("<b>{}</b>", pct_label(l.pct)));
         }
         if r.counts {
-            parts.push(format!(r#"<small>{}</small>"#, esc(&if p.kind == "ranking" { plural(l.points, "pt", "pts") } else { plural(l.count, "vote", "votes") })));
+            parts.push(format!(
+                r#"<small>{}</small>"#,
+                esc(&if p.kind == "ranking" {
+                    plural(l.points, "pt", "pts")
+                } else {
+                    plural(l.count, "vote", "votes")
+                })
+            ));
         }
         parts.join(" ")
     };
-    let bar = |l: &Line| format!(r#"<span class="vpl-bar"><i style="width:{:.2}%"></i></span>"#, l.pct.clamp(0.0, 100.0));
+    let bar =
+        |l: &Line| format!(r#"<span class="vpl-bar"><i style="width:{:.2}%"></i></span>"#, l.pct.clamp(0.0, 100.0));
     let label = |l: &Line| {
-        let emoji = if l.emoji.is_empty() { String::new() } else { format!(r#"<span class="vpl-emoji" aria-hidden="true">{}</span>"#, esc(&l.emoji)) };
+        let emoji = if l.emoji.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="vpl-emoji" aria-hidden="true">{}</span>"#, esc(&l.emoji))
+        };
         format!(r#"{emoji}<span class="vpl-text">{}</span>"#, esc(&l.label))
     };
     let body = match p.kind.as_str() {
-        "open" => format!(r#"<p class="vpl-open-done">{}</p>"#, esc(&plural(s.total, "reader has answered so far.", "readers have answered so far."))),
+        "open" => format!(
+            r#"<p class="vpl-open-done">{}</p>"#,
+            esc(&plural(s.total, "reader has answered so far.", "readers have answered so far."))
+        ),
         "rating" => {
             let avg = s.average.unwrap_or(0.0);
             let stars: String = (1..=p.scale)
@@ -987,7 +1108,14 @@ pub fn render_results(p: &Poll, s: &Summary, note: &str) -> String {
                 .lines
                 .iter()
                 .rev()
-                .map(|l| format!(r#"<li><span class="vpl-r-label">{n}★</span>{bar}<span class="vpl-r-fig">{fig}</span></li>"#, n = esc(&l.id), bar = bar(l), fig = figure(l)))
+                .map(|l| {
+                    format!(
+                        r#"<li><span class="vpl-r-label">{n}★</span>{bar}<span class="vpl-r-fig">{fig}</span></li>"#,
+                        n = esc(&l.id),
+                        bar = bar(l),
+                        fig = figure(l)
+                    )
+                })
                 .collect();
             format!(
                 r#"<div class="vpl-avg"><b>{avg:.1}</b><span class="vpl-astars" aria-label="{avg:.1} out of {max}">{stars}</span><small>out of {max}</small></div><ul class="vpl-dist">{rows}</ul>"#,
@@ -997,7 +1125,12 @@ pub fn render_results(p: &Poll, s: &Summary, note: &str) -> String {
         "nps" => {
             let (score, pro, pas, det) = s.nps.unwrap_or((0, 0, 0, 0));
             let t = s.total.max(1) as f64;
-            let seg = |n: u64, cls: &str, name: &str| format!(r#"<i class="vpl-nps-{cls}" style="flex:{n}" title="{name}: {}"></i>"#, pct_label(n as f64 * 100.0 / t));
+            let seg = |n: u64, cls: &str, name: &str| {
+                format!(
+                    r#"<i class="vpl-nps-{cls}" style="flex:{n}" title="{name}: {}"></i>"#,
+                    pct_label(n as f64 * 100.0 / t)
+                )
+            };
             format!(
                 r#"<div class="vpl-nps"><div class="vpl-nps-score"><b>{sign}{score}</b><small>NPS</small></div><div class="vpl-nps-bar">{a}{b}{c}</div><ul class="vpl-nps-key"><li><i class="vpl-nps-pro"></i>Promoters {pp}</li><li><i class="vpl-nps-pas"></i>Passives {pa}</li><li><i class="vpl-nps-det"></i>Detractors {pd}</li></ul></div>"#,
                 sign = if score > 0 { "+" } else { "" },
@@ -1073,7 +1206,16 @@ pub fn render_results(p: &Poll, s: &Summary, note: &str) -> String {
 // ---------------------------------------------------------------------------
 
 fn opts(labels: &[(&str, &str)]) -> Vec<Opt> {
-    labels.iter().enumerate().map(|(i, (emoji, label))| Opt { id: format!("o{}", i + 1), label: (*label).into(), image: String::new(), emoji: (*emoji).into() }).collect()
+    labels
+        .iter()
+        .enumerate()
+        .map(|(i, (emoji, label))| Opt {
+            id: format!("o{}", i + 1),
+            label: (*label).into(),
+            image: String::new(),
+            emoji: (*emoji).into(),
+        })
+        .collect()
 }
 
 /// A ready-made poll of each kind, for the new-poll screen.
@@ -1082,7 +1224,13 @@ pub fn template(kind: &str) -> Poll {
     match kind {
         "multiple" => {
             p.question = "Which topics should we cover next?".into();
-            p.options = opts(&[("", "Guides and how-tos"), ("", "Interviews"), ("", "News analysis"), ("", "Reviews"), ("", "Behind the scenes")]);
+            p.options = opts(&[
+                ("", "Guides and how-tos"),
+                ("", "Interviews"),
+                ("", "News analysis"),
+                ("", "Reviews"),
+                ("", "Behind the scenes"),
+            ]);
             p.max_choices = 3;
             p.allow_other = true;
         }
@@ -1147,7 +1295,12 @@ pub fn sample_tally(p: &Poll) -> Tally {
         "nps" => {
             for (id, _) in &choices {
                 let v: u64 = id.parse().unwrap_or(0);
-                let w = match v { 9 | 10 => 14, 7 | 8 => 9, 5 | 6 => 4, _ => 1 };
+                let w = match v {
+                    9 | 10 => 14,
+                    7 | 8 => 9,
+                    5 | 6 => 4,
+                    _ => 1,
+                };
                 t.counts.insert(id.clone(), w);
                 t.ballots += w;
             }
@@ -1188,7 +1341,11 @@ mod tests {
         assert_eq!(p.options.iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["yes", "no"]);
 
         let mut p = Poll { kind: "nonsense".into(), ..Poll::default() };
-        p.options = vec![Opt { id: "BAD ID".into(), label: "A".into(), ..Opt::default() }, Opt { id: "o1".into(), label: "B".into(), ..Opt::default() }, Opt { id: "o1".into(), label: "C".into(), ..Opt::default() }];
+        p.options = vec![
+            Opt { id: "BAD ID".into(), label: "A".into(), ..Opt::default() },
+            Opt { id: "o1".into(), label: "B".into(), ..Opt::default() },
+            Opt { id: "o1".into(), label: "C".into(), ..Opt::default() },
+        ];
         p.style.accent = "red; background:url(x)".into();
         p.schedule.starts_at = "2026-12-20 10:00:00".into();
         p.schedule.ends_at = "2026-12-01 10:00:00".into();
@@ -1223,9 +1380,15 @@ mod tests {
         let p = template("multiple");
         let ids: Vec<String> = p.options.iter().map(|o| o.id.clone()).collect();
         assert!(ballot(&p, &pairs(&[])).is_err());
-        let b = ballot(&p, &pairs(&[("choice", &ids[0]), ("choice", &ids[1]), ("choice", &ids[0]), ("choice", "nope")])).unwrap();
+        let b =
+            ballot(&p, &pairs(&[("choice", &ids[0]), ("choice", &ids[1]), ("choice", &ids[0]), ("choice", "nope")]))
+                .unwrap();
         assert_eq!(b.picks.len(), 2, "duplicates and unknown answers are dropped");
-        assert!(ballot(&p, &pairs(&[("choice", &ids[0]), ("choice", &ids[1]), ("choice", &ids[2]), ("choice", &ids[3])])).is_err(), "max 3");
+        assert!(
+            ballot(&p, &pairs(&[("choice", &ids[0]), ("choice", &ids[1]), ("choice", &ids[2]), ("choice", &ids[3])]))
+                .is_err(),
+            "max 3"
+        );
         assert!(ballot(&p, &pairs(&[("choice", OTHER)])).is_err(), "other needs words");
         assert_eq!(ballot(&p, &pairs(&[("choice", OTHER), ("other", "Poetry")])).unwrap().text, "Poetry");
 
@@ -1238,9 +1401,21 @@ mod tests {
         let order = format!("{},{},{},{}", ids[2], ids[0], ids[3], ids[1]);
         let b = ballot(&k, &pairs(&[("rank", &order)])).unwrap();
         assert_eq!(b.picks[0], (ids[2].clone(), 1));
-        assert!(ballot(&k, &pairs(&[("rank", &format!("{},{}", ids[0], ids[1]))])).is_err(), "every answer must be placed");
+        assert!(
+            ballot(&k, &pairs(&[("rank", &format!("{},{}", ids[0], ids[1]))])).is_err(),
+            "every answer must be placed"
+        );
         // Without the script: positions beside each answer.
-        let b = ballot(&k, &pairs(&[(&format!("rank_{}", ids[0]), "4"), (&format!("rank_{}", ids[1]), "1"), (&format!("rank_{}", ids[2]), "2"), (&format!("rank_{}", ids[3]), "3")])).unwrap();
+        let b = ballot(
+            &k,
+            &pairs(&[
+                (&format!("rank_{}", ids[0]), "4"),
+                (&format!("rank_{}", ids[1]), "1"),
+                (&format!("rank_{}", ids[2]), "2"),
+                (&format!("rank_{}", ids[3]), "3"),
+            ]),
+        )
+        .unwrap();
         assert_eq!(b.picks[0].0, ids[1]);
     }
 
@@ -1299,7 +1474,10 @@ mod tests {
         let mut p = template("single");
         p.question = r#"<script>alert(1)</script>"#.into();
         p.options[0].label = r#""><img src=x onerror=alert(1)>"#.into();
-        let html = render(&normalise(p), &RenderOpts { dom_id: "vpl-1", id: "abc", api: "/polls/api/abc/", phase: Phase::Open, tz: chrono_tz::UTC });
+        let html = render(
+            &normalise(p),
+            &RenderOpts { dom_id: "vpl-1", id: "abc", api: "/polls/api/abc/", phase: Phase::Open, tz: chrono_tz::UTC },
+        );
         assert!(!html.contains("<script>") && !html.contains("<img src=x"));
         assert!(html.contains(r#"action="/polls/api/abc/vote/""#));
         assert_eq!(placeholder("Bad Handle"), None);

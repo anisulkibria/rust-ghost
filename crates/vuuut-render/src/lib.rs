@@ -3,29 +3,27 @@ pub mod apps;
 pub mod color;
 pub mod context;
 pub mod get_helper;
-pub mod vscan;
-pub mod vscan_rules;
 pub mod helpers;
 pub mod language_switcher;
-/// Portal and Search in the admin's design: liquid glass over Material 3.
-pub mod system_skin;
 pub mod lexical;
 pub mod markdown;
 pub mod mobiledoc;
 pub mod preprocess;
 pub mod seo;
 pub mod social;
+/// Portal and Search in the admin's design: liquid glass over Material 3.
+pub mod system_skin;
 pub mod theme;
 pub mod util;
+pub mod vscan;
+pub mod vscan_rules;
 
 pub use helpers::HelperDeps;
 pub use theme::{list_themes, load_and_activate, read_pkg, validate, ThemePkg, ThemeState};
 
 #[cfg(test)]
 mod probe {
-    use handlebars::{
-        Context, Handlebars, Helper, HelperDef, HelperResult, Output, RenderContext, Renderable,
-    };
+    use handlebars::{Context, Handlebars, Helper, HelperDef, HelperResult, Output, RenderContext, Renderable};
 
     /// Block helper mimicking Ghost's foreach: block params, @index/@first.
     /// Mechanics mirrored from handlebars' built-in each (helper_each.rs):
@@ -91,7 +89,11 @@ mod probe {
     #[test]
     fn probe_block_helper_mechanics() {
         let mut hb = Handlebars::new();
-        hb.register_template_string("t", "{{#foreach items as |item|}}[{{item.title}} i{{@index}} {{#if @first}}F{{/if}}]{{/foreach}}").unwrap();
+        hb.register_template_string(
+            "t",
+            "{{#foreach items as |item|}}[{{item.title}} i{{@index}} {{#if @first}}F{{/if}}]{{/foreach}}",
+        )
+        .unwrap();
         hb.register_helper("foreach", Box::new(Foreach));
         let data = serde_json::json!({ "items": [ {"title": "a"}, {"title": "b"} ] });
         let out = hb.render("t", &data).unwrap();

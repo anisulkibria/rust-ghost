@@ -106,10 +106,7 @@ impl<'r> Decode<'r, Any> for Text {
 }
 
 impl<'q> Encode<'q, Any> for Text {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <Any as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<IsNull, BoxDynError> {
+    fn encode_by_ref(&self, buf: &mut <Any as sqlx::Database>::ArgumentBuffer<'q>) -> Result<IsNull, BoxDynError> {
         // Always written as text. Both engines accept a text parameter for a
         // `TEXT` column; it is only the *read* direction that diverges.
         <String as Encode<'q, Any>>::encode_by_ref(&self.0, buf)

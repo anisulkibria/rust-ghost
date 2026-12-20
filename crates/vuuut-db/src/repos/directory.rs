@@ -29,10 +29,12 @@ pub struct Category {
 const CAT_COLS: &str = "id, name, slug, description, tint, sort_order, image";
 
 pub async fn categories(pool: &Db) -> Result<Vec<Category>> {
-    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM categories WHERE app = 'directory' ORDER BY sort_order, name"))
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)
+    sqlx::query_as::<_, Category>(&format!(
+        "SELECT {CAT_COLS} FROM categories WHERE app = 'directory' ORDER BY sort_order, name"
+    ))
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
@@ -44,21 +46,51 @@ pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
         .flatten()
 }
 
-pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64) -> Result<String> {
+pub async fn save_category(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    sort: i64,
+) -> Result<String> {
     save_category_with_image(pool, id, name, slug, description, tint, sort, None).await
 }
 
 /// [`save_category`], also setting the tile picture when `image` is given.
 #[allow(clippy::too_many_arguments)]
-pub async fn save_category_with_image(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64, image: Option<&str>) -> Result<String> {
+pub async fn save_category_with_image(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    sort: i64,
+    image: Option<&str>,
+) -> Result<String> {
     let id = save_category_inner(pool, id, name, slug, description, tint, sort).await?;
     if let Some(image) = image {
-        sqlx::query("UPDATE categories SET image = ? WHERE app = 'directory' AND id = ?").bind(image).bind(&id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE categories SET image = ? WHERE app = 'directory' AND id = ?")
+            .bind(image)
+            .bind(&id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(id)
 }
 
-async fn save_category_inner(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64) -> Result<String> {
+async fn save_category_inner(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    sort: i64,
+) -> Result<String> {
     // Directory pages are served from the page cache; a change must empty it.
     crate::content::touch();
     let now = dates::now_db();
@@ -83,8 +115,16 @@ async fn save_category_inner(pool: &Db, id: Option<&str>, name: &str, slug: &str
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     // Directory pages are served from the page cache; a change must empty it.
     crate::content::touch();
-    sqlx::query("UPDATE directory_listings SET category_id = NULL WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM categories WHERE app = 'directory' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE directory_listings SET category_id = NULL WHERE category_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'directory' AND id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -201,7 +241,9 @@ impl Listing {
         let v: serde_json::Value = serde_json::from_str(&self.socials).unwrap_or_default();
         vuuut_core::directory::SOCIALS
             .iter()
-            .filter_map(|(k, _, _)| v.get(k).and_then(|x| x.as_str()).filter(|x| !x.is_empty()).map(|x| (k.to_string(), x.to_string())))
+            .filter_map(|(k, _, _)| {
+                v.get(k).and_then(|x| x.as_str()).filter(|x| !x.is_empty()).map(|x| (k.to_string(), x.to_string()))
+            })
             .collect()
     }
 
@@ -216,7 +258,12 @@ impl Listing {
 
     /// The street address in one line: street, town, region postcode, country.
     pub fn full_address(&self) -> String {
-        let region = [self.region.as_str(), self.postal_code.as_str()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" ");
+        let region = [self.region.as_str(), self.postal_code.as_str()]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" ");
         [self.address.as_str(), self.location.as_str(), region.as_str(), self.country.as_str()]
             .iter()
             .filter(|s| !s.is_empty())
@@ -294,7 +341,13 @@ pub async fn unique_slug(pool: &Db, wanted: &str, except: Option<&str>) -> Strin
 
 /// Create a listing in `status`. `expires_at` is set by the caller from the
 /// site's classified lifetime. Returns only the id (see `popups::insert`).
-pub async fn insert(pool: &Db, i: &ListingInput, status: &str, expires_at: Option<&str>, member_id: Option<&str>) -> Result<String> {
+pub async fn insert(
+    pool: &Db,
+    i: &ListingInput,
+    status: &str,
+    expires_at: Option<&str>,
+    member_id: Option<&str>,
+) -> Result<String> {
     // Directory pages are served from the page cache; a change must empty it.
     crate::content::touch();
     let id = ids::new_id();
@@ -304,11 +357,31 @@ pub async fn insert(pool: &Db, i: &ListingInput, status: &str, expires_at: Optio
     sqlx::query(&format!(
         "INSERT INTO directory_listings ({BASE_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'',0,0,?,?,?,?)"
     ))
-    .bind(&id).bind(&slug).bind(&i.title).bind(&i.kind).bind(status).bind(i.category_id.clone())
-    .bind(&i.summary).bind(&i.description).bind(&i.image).bind(&i.website).bind(&i.email).bind(&i.phone)
-    .bind(&i.address).bind(&i.location).bind(i.price_cents).bind(&i.price_type).bind(&i.keywords)
-    .bind(if i.featured { 1_i64 } else { 0 }).bind(&i.submitter_name).bind(&i.submitter_email).bind(member_id)
-    .bind(expires_at).bind(published).bind(&now).bind(&now)
+    .bind(&id)
+    .bind(&slug)
+    .bind(&i.title)
+    .bind(&i.kind)
+    .bind(status)
+    .bind(i.category_id.clone())
+    .bind(&i.summary)
+    .bind(&i.description)
+    .bind(&i.image)
+    .bind(&i.website)
+    .bind(&i.email)
+    .bind(&i.phone)
+    .bind(&i.address)
+    .bind(&i.location)
+    .bind(i.price_cents)
+    .bind(&i.price_type)
+    .bind(&i.keywords)
+    .bind(if i.featured { 1_i64 } else { 0 })
+    .bind(&i.submitter_name)
+    .bind(&i.submitter_email)
+    .bind(member_id)
+    .bind(expires_at)
+    .bind(published)
+    .bind(&now)
+    .bind(&now)
     .execute(pool)
     .await
     .map_err(dberr)?;
@@ -322,7 +395,10 @@ async fn write_details(pool: &Db, id: &str, i: &ListingInput) -> Result<()> {
     let socials = if d.socials.is_empty() {
         String::new()
     } else {
-        serde_json::Value::Object(d.socials.iter().map(|(k, v)| (k.clone(), serde_json::Value::String(v.clone()))).collect()).to_string()
+        serde_json::Value::Object(
+            d.socials.iter().map(|(k, v)| (k.clone(), serde_json::Value::String(v.clone()))).collect(),
+        )
+        .to_string()
     };
     sqlx::query(
         "UPDATE directory_listings SET description_lexical = ?, description_html = ?, logo = ?, gallery = ?, region = ?, postal_code = ?, \
@@ -498,7 +574,12 @@ pub async fn expiry_counts(pool: &Db, now: &str, week: &str) -> (i64, i64) {
         q.fetch_one(pool).await.unwrap_or(0)
     };
     let expired = one("SELECT COUNT(*) FROM directory_listings WHERE status = 'published' AND expires_at IS NOT NULL AND expires_at <= ?", now.to_string(), None).await;
-    let soon = one("SELECT COUNT(*) FROM directory_listings WHERE status = 'published' AND expires_at > ? AND expires_at <= ?", now.to_string(), Some(week.to_string())).await;
+    let soon = one(
+        "SELECT COUNT(*) FROM directory_listings WHERE status = 'published' AND expires_at > ? AND expires_at <= ?",
+        now.to_string(),
+        Some(week.to_string()),
+    )
+    .await;
     (expired, soon)
 }
 
@@ -508,18 +589,23 @@ pub async fn add_view(pool: &Db, id: &str) {
 }
 
 pub async fn add_contact_click(pool: &Db, id: &str) {
-    let _ = sqlx::query("UPDATE directory_listings SET contact_clicks = contact_clicks + 1 WHERE id = ?").bind(id).execute(pool).await;
+    let _ = sqlx::query("UPDATE directory_listings SET contact_clicks = contact_clicks + 1 WHERE id = ?")
+        .bind(id)
+        .execute(pool)
+        .await;
 }
 
 /// How many listings this address has sent since a moment — the submission
 /// form's per-person allowance.
 pub async fn submitted_since(pool: &Db, email: &str, since: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM directory_listings WHERE submitter_email = ? AND created_at >= ?")
-        .bind(email)
-        .bind(since)
-        .fetch_one(pool)
-        .await
-        .unwrap_or(0)
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM directory_listings WHERE submitter_email = ? AND created_at >= ?",
+    )
+    .bind(email)
+    .bind(since)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -572,28 +658,35 @@ pub fn listing_json(s: &Settings, l: &Listing, cats: &[Category]) -> Value {
     let hours = l.hours();
     let full_address = l.full_address();
     let point = vuuut_core::maps::coords(&l.latitude, &l.longitude);
-    let directions = point
-        .map(|(lat, lng)| vuuut_core::maps::directions_url(lat, lng))
-        .or_else(|| (!full_address.is_empty()).then(|| vuuut_core::maps::directions_to(&format!("{} {}", l.title, full_address))));
+    let directions = point.map(|(lat, lng)| vuuut_core::maps::directions_url(lat, lng)).or_else(|| {
+        (!full_address.is_empty()).then(|| vuuut_core::maps::directions_to(&format!("{} {}", l.title, full_address)))
+    });
     // Drawn by Tools → Maps in the site's style: `{{{map}}}` in a theme.
     // `map_embed_url` stays for themes written before 0079.
     let map = point.map(|(lat, lng)| vuuut_core::maps::point_placeholder(lat, lng, 15, &l.title));
     let embed = point.map(|(lat, lng)| {
         format!(
             "https://www.openstreetmap.org/export/embed.html?bbox={},{},{},{}&layer=mapnik&marker={lat},{lng}",
-            lng - 0.006, lat - 0.004, lng + 0.006, lat + 0.004
+            lng - 0.006,
+            lat - 0.004,
+            lng + 0.006,
+            lat + 0.004
         )
     });
     let level = rules::PRICE_LEVELS.iter().find(|(n, _, _)| *n == l.price_level);
     let price = rules::format_price(l.price_cents, &s.currency, PriceType::from_key(&l.price_type));
-    let plain: String = if l.summary.is_empty() { l.description.chars().take(160).collect() } else { l.summary.clone() };
+    let plain: String =
+        if l.summary.is_empty() { l.description.chars().take(160).collect() } else { l.summary.clone() };
     let socials: Vec<Value> = l
         .social_list()
         .into_iter()
         .map(|(k, v)| json!({ "network": k, "label": rules::SOCIALS.iter().find(|x| x.0 == k).map(|x| x.1).unwrap_or(""), "url": v }))
         .collect();
     let named = |list: &[(&str, &str)], stored: &str| -> Vec<Value> {
-        rules::split_keys(stored).iter().filter_map(|k| rules::label_of(list, k).map(|label| json!({ "key": k, "label": label }))).collect()
+        rules::split_keys(stored)
+            .iter()
+            .filter_map(|k| rules::label_of(list, k).map(|label| json!({ "key": k, "label": label })))
+            .collect()
     };
     let week: Vec<Value> = rules::DAYS_OF_WEEK
         .iter()

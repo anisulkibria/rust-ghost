@@ -30,12 +30,36 @@ pub struct PartOptions {
     pub radius: i64,
 }
 
-pub const TRIGGERS: &[(&str, &str)] = &[("load", "After the page loads"), ("scroll", "After scrolling"), ("exit", "On exit intent"), ("idle", "After inactivity"), ("click", "Only from a link")];
-pub const FREQS: &[(&str, &str)] = &[("session", "Once per visit"), ("day", "At most once a day"), ("week", "At most once a week"), ("once", "Only once ever"), ("always", "Every time")];
-pub const POSITIONS: &[(&str, &str)] = &[("center", "Centre"), ("top", "Top"), ("bottom", "Bottom"), ("left", "Bottom left"), ("right", "Bottom right"), ("bar", "Full-width bar"), ("full", "Full screen")];
+pub const TRIGGERS: &[(&str, &str)] = &[
+    ("load", "After the page loads"),
+    ("scroll", "After scrolling"),
+    ("exit", "On exit intent"),
+    ("idle", "After inactivity"),
+    ("click", "Only from a link"),
+];
+pub const FREQS: &[(&str, &str)] = &[
+    ("session", "Once per visit"),
+    ("day", "At most once a day"),
+    ("week", "At most once a week"),
+    ("once", "Only once ever"),
+    ("always", "Every time"),
+];
+pub const POSITIONS: &[(&str, &str)] = &[
+    ("center", "Centre"),
+    ("top", "Top"),
+    ("bottom", "Bottom"),
+    ("left", "Bottom left"),
+    ("right", "Bottom right"),
+    ("bar", "Full-width bar"),
+    ("full", "Full screen"),
+];
 
 fn pick<'a>(v: &'a str, allowed: &[(&str, &str)], default: &'a str) -> String {
-    if allowed.iter().any(|(k, _)| *k == v) { v.to_string() } else { default.to_string() }
+    if allowed.iter().any(|(k, _)| *k == v) {
+        v.to_string()
+    } else {
+        default.to_string()
+    }
 }
 
 fn path_list(v: &Value) -> Vec<String> {
@@ -45,7 +69,13 @@ fn path_list(v: &Value) -> Vec<String> {
         _ => Vec::new(),
     };
     raw.into_iter()
-        .map(|p| p.trim().chars().filter(|c| !c.is_whitespace() && !matches!(c, '<' | '>' | '"' | '\'')).take(200).collect::<String>())
+        .map(|p| {
+            p.trim()
+                .chars()
+                .filter(|c| !c.is_whitespace() && !matches!(c, '<' | '>' | '"' | '\''))
+                .take(200)
+                .collect::<String>()
+        })
         .filter(|p| p.starts_with('/'))
         .take(50)
         .collect()
@@ -54,15 +84,25 @@ fn path_list(v: &Value) -> Vec<String> {
 impl PartOptions {
     pub fn from_value(v: &Value) -> Self {
         let st = |k: &str| v[k].as_str().unwrap_or("").to_string();
-        let num = |k: &str, lo: i64, hi: i64, d: i64| v[k].as_i64().or_else(|| v[k].as_str().and_then(|s| s.parse().ok())).map(|n| n.clamp(lo, hi)).unwrap_or(d);
-        let flag = |k: &str, d: bool| v[k].as_bool().or_else(|| v[k].as_str().map(|s| s == "1" || s == "true")).unwrap_or(d);
+        let num = |k: &str, lo: i64, hi: i64, d: i64| {
+            v[k].as_i64().or_else(|| v[k].as_str().and_then(|s| s.parse().ok())).map(|n| n.clamp(lo, hi)).unwrap_or(d)
+        };
+        let flag =
+            |k: &str, d: bool| v[k].as_bool().or_else(|| v[k].as_str().map(|s| s == "1" || s == "true")).unwrap_or(d);
         PartOptions {
             include: pick(&st("include"), &[("all", ""), ("home", ""), ("paths", "")], "all"),
             paths: path_list(&v["paths"]),
             exclude: path_list(&v["exclude"]),
             who: pick(&st("who"), super::spec::WHO, "any"),
             post_types: pick(&st("post_types"), &[("all", ""), ("post", ""), ("page", "")], "post"),
-            tags: st("tags").split(',').map(|t| t.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect::<String>()).filter(|t| !t.is_empty()).take(20).collect(),
+            tags: st("tags")
+                .split(',')
+                .map(|t| {
+                    t.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect::<String>()
+                })
+                .filter(|t| !t.is_empty())
+                .take(20)
+                .collect(),
             priority: num("priority", -100, 100, 0),
             trigger: pick(&st("trigger"), TRIGGERS, "load"),
             value: num("value", 0, 3600, 3),
@@ -121,7 +161,11 @@ impl PartOptions {
                     "all" => "every post and page",
                     _ => "every post",
                 };
-                if self.tags.is_empty() { t.to_string() } else { format!("{t} tagged {}", self.tags.join(", ")) }
+                if self.tags.is_empty() {
+                    t.to_string()
+                } else {
+                    format!("{t} tagged {}", self.tags.join(", "))
+                }
             }
             _ => match self.include.as_str() {
                 "home" => "the homepage".into(),
@@ -134,7 +178,10 @@ impl PartOptions {
             out.push_str(&format!(", except {}", self.exclude.len()));
         }
         if self.who != "any" {
-            out.push_str(&format!(" · {}", super::spec::WHO.iter().find(|(k, _)| *k == self.who).map(|x| x.1).unwrap_or("")));
+            out.push_str(&format!(
+                " · {}",
+                super::spec::WHO.iter().find(|(k, _)| *k == self.who).map(|x| x.1).unwrap_or("")
+            ));
         }
         if kind == "popup" {
             let t = TRIGGERS.iter().find(|(k, _)| *k == self.trigger).map(|x| x.1).unwrap_or("");
@@ -176,7 +223,9 @@ mod tests {
 
     #[test]
     fn paths_and_conditions() {
-        let o = PartOptions::from_value(&json!({"include": "paths", "paths": "/blog/*\n/about/\njavascript:x", "exclude": ["/blog/secret/"]}));
+        let o = PartOptions::from_value(
+            &json!({"include": "paths", "paths": "/blog/*\n/about/\njavascript:x", "exclude": ["/blog/secret/"]}),
+        );
         assert_eq!(o.paths.len(), 2);
         assert!(o.applies_to_path("/blog/"));
         assert!(o.applies_to_path("/blog/a-post/"));

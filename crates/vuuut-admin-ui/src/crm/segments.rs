@@ -24,8 +24,14 @@ pub(crate) fn rule_row(r: &rules::Rule, staff: &[(String, String)], prefix: &str
         s.push_str("</optgroup>");
         s
     };
-    let sel = match kind { "stage" | "event" | "owner" | "bool" => format!("{kind}:{}", r.value), _ => String::new() };
-    let text = match kind { "stage" | "event" | "owner" | "bool" => String::new(), _ => r.value.clone() };
+    let sel = match kind {
+        "stage" | "event" | "owner" | "bool" => format!("{kind}:{}", r.value),
+        _ => String::new(),
+    };
+    let text = match kind {
+        "stage" | "event" | "owner" | "bool" => String::new(),
+        _ => r.value.clone(),
+    };
     format!(
         r#"<div class="crm-rule" data-kind="{kind}"><select name="{prefix}field" aria-label="Field" class="ec-in">{field_opts}</select>
 <select name="{prefix}op" aria-label="Comparison" class="ec-in crm-rule-op">{op_opts}</select>
@@ -44,20 +50,30 @@ pub(crate) fn read_rules(f: &F, prefix: &str) -> Vec<rules::Rule> {
     let ops = f.all(&format!("{prefix}op"));
     let choices = f.all(&format!("{prefix}choice"));
     let texts = f.all(&format!("{prefix}text"));
-    fields.iter().enumerate().filter_map(|(i, field)| {
-        let kind = rules::field_kind(field)?;
-        let value = match kind {
-            "stage" | "event" | "owner" | "bool" => choices.get(i).and_then(|c| c.strip_prefix(&format!("{kind}:"))).unwrap_or("").to_string(),
-            _ => texts.get(i).cloned().unwrap_or_default(),
-        };
-        if value.trim().is_empty() && kind != "owner" {
-            return None;
-        }
-        Some(rules::Rule { field: field.clone(), op: ops.get(i).cloned().unwrap_or_default(), value })
-    }).collect()
+    fields
+        .iter()
+        .enumerate()
+        .filter_map(|(i, field)| {
+            let kind = rules::field_kind(field)?;
+            let value = match kind {
+                "stage" | "event" | "owner" | "bool" => {
+                    choices.get(i).and_then(|c| c.strip_prefix(&format!("{kind}:"))).unwrap_or("").to_string()
+                }
+                _ => texts.get(i).cloned().unwrap_or_default(),
+            };
+            if value.trim().is_empty() && kind != "owner" {
+                return None;
+            }
+            Some(rules::Rule { field: field.clone(), op: ops.get(i).cloned().unwrap_or_default(), value })
+        })
+        .collect()
 }
 
-pub(crate) async fn segments_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn segments_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -78,30 +94,60 @@ pub(crate) async fn segments_page(State(state): State<AppState>, headers: Header
 <div class="rise" style="--i:3">{}</div>"#,
         if list.is_empty() { empty("No segments yet.") } else { format!(r#"<div class="card rows">{rows}</div>"#) }
     );
-    let head = crate::tools::tool_head_back("crm", BASE, None, &format!(r#"<a class="btn" href="{SEGMENTS}new/">{} New segment</a>"#, svg("add")));
+    let head = crate::tools::tool_head_back(
+        "crm",
+        BASE,
+        None,
+        &format!(r#"<a class="btn" href="{SEGMENTS}new/">{} New segment</a>"#, svg("add")),
+    );
     crm_page(&actor, "Segments", head, tabs_for(&state, "segments", &actor).await, flash_banner(&q), body)
 }
 
-async fn editor(state: &AppState, actor: &Actor, q: &HashMap<String, String>, saved: Option<repo::SavedSegment>) -> Response {
+async fn editor(
+    state: &AppState,
+    actor: &Actor,
+    q: &HashMap<String, String>,
+    saved: Option<repo::SavedSegment>,
+) -> Response {
     let db = &state.db;
     let staff = repo::staff(db).await;
     let s = saved.clone().unwrap_or_else(|| repo::SavedSegment {
-        segment: rules::Segment { all: true, rules: vec![rules::Rule { field: "stage".into(), op: "is".into(), value: "lead".into() }] },
+        segment: rules::Segment {
+            all: true,
+            rules: vec![rules::Rule { field: "stage".into(), op: "is".into(), value: "lead".into() }],
+        },
         ..Default::default()
     });
-    let action = match &saved { Some(s) => format!("{SEGMENTS}{}/", s.id), None => format!("{SEGMENTS}new/") };
+    let action = match &saved {
+        Some(s) => format!("{SEGMENTS}{}/", s.id),
+        None => format!("{SEGMENTS}new/"),
+    };
     let mut rows: String = s.segment.rules.iter().map(|r| rule_row(r, &staff, "")).collect();
     rows.push_str(&rule_row(&rules::Rule { field: "tag".into(), op: "is".into(), value: String::new() }, &staff, ""));
     let preview = if saved.is_some() {
         let n = repo::count_segment(db, &s.segment).await;
-        let (sample, _) = repo::browse_contacts(db, &repo::ContactQuery { segment: Some(s.segment.clone()), limit: 12, page: 1, sort: "score".into(), ..Default::default() }).await;
+        let (sample, _) = repo::browse_contacts(
+            db,
+            &repo::ContactQuery {
+                segment: Some(s.segment.clone()),
+                limit: 12,
+                page: 1,
+                sort: "score".into(),
+                ..Default::default()
+            },
+        )
+        .await;
         format!(
             r#"<div class="section">{n} · top by score</div>{list}"#,
             n = esc(&countable(n, "contact")),
-            list = if sample.is_empty() { empty("Nobody matches yet.") } else { format!(r#"<div class="card rows">{}</div><p style="margin:10px 4px"><a href="{CONTACTS}?segment={}">See all in Contacts →</a></p>"#, sample.iter().map(|c| format!(
+            list = if sample.is_empty() {
+                empty("Nobody matches yet.")
+            } else {
+                format!(r#"<div class="card rows">{}</div><p style="margin:10px 4px"><a href="{CONTACTS}?segment={}">See all in Contacts →</a></p>"#, sample.iter().map(|c| format!(
                 r#"<a class="row crm-row" href="{CONTACTS}{id}/">{av}<div class="body"><span class="title">{n}</span><span class="detail">{e}</span></div><div class="trailing">{chip}<span class="crm-score">{sc}</span></div></a>"#,
                 id = esc(&c.id), av = avatar(&c.name, &c.email, ""), n = esc(c.display_name()), e = esc(&c.email), chip = stage_chip(&c.stage), sc = c.score,
-            )).collect::<String>(), esc(&s.id)) },
+            )).collect::<String>(), esc(&s.id))
+            },
         )
     } else {
         String::new()
@@ -123,10 +169,21 @@ async fn editor(state: &AppState, actor: &Actor, q: &HashMap<String, String>, sa
         hash = contacts::script_hash(),
     ) + &*saved.as_ref().map(|s| format!(r#"<form id="crm-seg-del" method="post" action="{SEGMENTS}{}/delete/" data-confirm="Delete this segment?|Journeys limited to it will stop starting."></form>"#, esc(&s.id))).unwrap_or_default();
     let title = if saved.is_some() { s.name.clone() } else { "New segment".into() };
-    crm_page(actor, &title, crate::tools::tool_head_back("crm", SEGMENTS, None, ""), tabs_for(state, "segments", actor).await, flash_banner(q), body)
+    crm_page(
+        actor,
+        &title,
+        crate::tools::tool_head_back("crm", SEGMENTS, None, ""),
+        tabs_for(state, "segments", actor).await,
+        flash_banner(q),
+        body,
+    )
 }
 
-pub(crate) async fn segment_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn segment_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -134,21 +191,39 @@ pub(crate) async fn segment_new(State(state): State<AppState>, headers: HeaderMa
     editor(&state, &actor, &q, None).await
 }
 
-pub(crate) async fn segment_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn segment_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(id) = valid_id(&id) else { return not_found_page_for(actor.role, &actor.user, "That segment could not be found.") };
-    let Some(s) = repo::find_segment(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That segment could not be found.") };
+    let Some(id) = valid_id(&id) else {
+        return not_found_page_for(actor.role, &actor.user, "That segment could not be found.");
+    };
+    let Some(s) = repo::find_segment(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That segment could not be found.");
+    };
     editor(&state, &actor, &q, Some(s)).await
 }
 
-pub(crate) async fn segment_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn segment_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     save(state, headers, None, form).await
 }
 
-pub(crate) async fn segment_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn segment_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     match valid_id(&id) {
         Some(id) => save(state, headers, Some(id), form).await,
         None => flash_to(SEGMENTS, "error", "That segment could not be found."),
@@ -168,7 +243,11 @@ async fn save(state: AppState, headers: HeaderMap, id: Option<String>, form: Vec
     }
 }
 
-pub(crate) async fn segment_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn segment_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

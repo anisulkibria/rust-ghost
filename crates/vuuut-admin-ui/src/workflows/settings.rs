@@ -30,7 +30,13 @@ pub(crate) async fn wf_settings_page(
     let colors = |current: &str| -> String {
         rules::COLORS
             .iter()
-            .map(|c| format!(r#"<option value="{c}"{sel}>{label}</option>"#, sel = if *c == current { " selected" } else { "" }, label = c[..1].to_uppercase() + &c[1..]))
+            .map(|c| {
+                format!(
+                    r#"<option value="{c}"{sel}>{label}</option>"#,
+                    sel = if *c == current { " selected" } else { "" },
+                    label = c[..1].to_uppercase() + &c[1..]
+                )
+            })
             .collect()
     };
     let rows: String = s
@@ -60,10 +66,20 @@ pub(crate) async fn wf_settings_page(
     let approval_opts: String = s
         .stages
         .iter()
-        .map(|st| format!(r#"<option value="{k}"{sel}>{l}</option>"#, k = esc(&st.key), sel = if st.key == s.approval_stage { " selected" } else { "" }, l = esc(&st.label)))
+        .map(|st| {
+            format!(
+                r#"<option value="{k}"{sel}>{l}</option>"#,
+                k = esc(&st.key),
+                sel = if st.key == s.approval_stage { " selected" } else { "" },
+                l = esc(&st.label)
+            )
+        })
         .collect();
     let switch = |name: &str, on: bool| {
-        format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+        format!(
+            r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+            c = if on { " checked" } else { "" }
+        )
     };
     page_for_role(
         actor.role,
@@ -146,7 +162,11 @@ pub(crate) async fn wf_settings_save(
     }
     let new_label = rules::clean(get("new_label"), rules::MAX_LABEL);
     if !new_label.is_empty() {
-        ordered.push((i64::MAX, usize::MAX, rules::Stage { key: String::new(), label: new_label, color: String::new(), limit: 0 }));
+        ordered.push((
+            i64::MAX,
+            usize::MAX,
+            rules::Stage { key: String::new(), label: new_label, color: String::new(), limit: 0 },
+        ));
     }
     ordered.sort_by_key(|(o, i, _)| (*o, *i));
     let stages = rules::normalize_stages(ordered.into_iter().map(|(_, _, s)| s).collect());
@@ -177,7 +197,11 @@ pub(crate) async fn wf_settings_save(
     let gone: Vec<String> = before.stages.iter().filter(|b| s.stage(&b.key).is_none()).map(|b| b.key.clone()).collect();
     let moved = repo::rehome(&state.db, &gone, s.default_stage()).await.unwrap_or(0);
     let message = if moved > 0 {
-        format!("Workflow saved. {} moved to {}.", countable(moved as i64, "entry"), s.stage(s.default_stage()).map(|st| st.label.as_str()).unwrap_or(""))
+        format!(
+            "Workflow saved. {} moved to {}.",
+            countable(moved as i64, "entry"),
+            s.stage(s.default_stage()).map(|st| st.label.as_str()).unwrap_or("")
+        )
     } else {
         "Workflow saved.".to_string()
     };

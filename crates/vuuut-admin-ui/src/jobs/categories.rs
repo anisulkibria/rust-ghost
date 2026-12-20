@@ -6,7 +6,11 @@ use super::*;
 const CATEGORIES: &str = "/vuuut/jobs/categories/";
 const TINTS: [&str; 8] = ["blue", "teal", "green", "amber", "purple", "pink", "red", "slate"];
 
-pub(crate) async fn categories_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn categories_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -15,7 +19,16 @@ pub(crate) async fn categories_page(State(state): State<AppState>, headers: Head
     let categories = repo::categories(&state.db).await;
     let counts = repo::category_counts(&state.db, false).await;
     let tint_opts = |current: &str| -> String {
-        TINTS.iter().map(|t| format!(r#"<option value="{t}"{s}>{l}</option>"#, s = if *t == current { " selected" } else { "" }, l = t[..1].to_uppercase() + &t[1..])).collect()
+        TINTS
+            .iter()
+            .map(|t| {
+                format!(
+                    r#"<option value="{t}"{s}>{l}</option>"#,
+                    s = if *t == current { " selected" } else { "" },
+                    l = t[..1].to_uppercase() + &t[1..]
+                )
+            })
+            .collect()
     };
     let rows: String = categories
         .iter()
@@ -111,14 +124,23 @@ async fn save(state: &AppState, id: Option<&str>, f: &CategoryForm) -> Response 
     }
 }
 
-pub(crate) async fn category_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<CategoryForm>) -> Response {
+pub(crate) async fn category_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<CategoryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     save(&state, None, &f).await
 }
 
-pub(crate) async fn category_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<CategoryForm>) -> Response {
+pub(crate) async fn category_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<CategoryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -128,7 +150,11 @@ pub(crate) async fn category_save(State(state): State<AppState>, headers: Header
     save(&state, Some(&id), &f).await
 }
 
-pub(crate) async fn category_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn category_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }

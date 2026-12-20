@@ -10,52 +10,34 @@ use axum::{
     routing::{get, post, put},
     Json, Router,
 };
+use serde_json::{json, Value};
 use vuuut_core::{
     automations::{Action, ActionKind, Status, TriggerScope},
     ids,
 };
 use vuuut_db::repos::automations as repo;
-use serde_json::{json, Value};
 pub fn router() -> Router<AppState> {
     let mut r = Router::new();
     for s in ["", "/"] {
         r = r
             .route(&format!("/automated_emails{s}"), get(browse).post(add))
-            .route(
-                &format!("/automated_emails/design{s}"),
-                get(design).put(save_design),
-            )
+            .route(&format!("/automated_emails/design{s}"), get(design).put(save_design))
             .route(&format!("/automated_emails/senders{s}"), put(senders))
-            .route(
-                &format!("/automated_emails/verifications{s}"),
-                put(crate::compat::verify_email),
-            )
+            .route(&format!("/automated_emails/verifications{s}"), put(crate::compat::verify_email))
             .route(&format!("/automated_emails/{{id}}{s}"), get(read).put(edit))
-            .route(
-                &format!("/automated_emails/{{id}}/preview{s}"),
-                post(preview),
-            )
+            .route(&format!("/automated_emails/{{id}}/preview{s}"), post(preview))
             .route(&format!("/automated_emails/{{id}}/test{s}"), post(test))
-            .route(
-                &format!("/automations/{{id}}/email_preview{s}"),
-                post(preview),
-            );
+            .route(&format!("/automations/{{id}}/email_preview{s}"), post(preview));
     }
     r
 }
 fn bad(message: &str) -> Response {
-    (
-        StatusCode::UNPROCESSABLE_ENTITY,
-        Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]})),
-    )
+    (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]})))
         .into_response()
 }
 async fn value(state: &AppState, id: &str) -> Option<Value> {
     let a = repo::find(&state.db, id).await.ok().flatten()?;
-    let email = a
-        .actions
-        .iter()
-        .find(|a| matches!(a.kind, ActionKind::SendEmail { .. }));
+    let email = a.actions.iter().find(|a| matches!(a.kind, ActionKind::SendEmail { .. }));
     let (subject, lexical) = email
         .map(|a| match &a.kind {
             ActionKind::SendEmail { subject, lexical } => (subject.as_str(), lexical.as_str()),
@@ -75,21 +57,14 @@ async fn browse(State(state): State<AppState>, headers: HeaderMap) -> Response {
         Err(e) => return crate::error_json(&e),
     };
     let mut emails = Vec::new();
-    for row in rows
-        .into_iter()
-        .filter(|a| vuuut_core::automations::is_welcome_email_slug(a.slug.as_deref()))
-    {
+    for row in rows.into_iter().filter(|a| vuuut_core::automations::is_welcome_email_slug(a.slug.as_deref())) {
         if let Some(v) = value(&state, &row.id).await {
             emails.push(v)
         }
     }
     Json(json!({"automated_emails":emails})).into_response()
 }
-async fn read(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn read(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -98,11 +73,7 @@ async fn read(
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
-async fn add(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn add(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -138,10 +109,7 @@ async fn edit(
     if data.get("slug").is_some() && data["slug"].as_str() != a.summary.slug.as_deref() {
         return bad("The welcome email slug cannot be changed");
     }
-    let existing = a
-        .actions
-        .iter()
-        .find(|a| matches!(a.kind, ActionKind::SendEmail { .. }));
+    let existing = a.actions.iter().find(|a| matches!(a.kind, ActionKind::SendEmail { .. }));
     let (subject, lexical) = existing
         .map(|a| match &a.kind {
             ActionKind::SendEmail { subject, lexical } => (subject.as_str(), lexical.as_str()),
@@ -159,20 +127,13 @@ async fn edit(
     };
     let action = Action {
         id: existing.map(|a| a.id.clone()).unwrap_or_else(ids::new_id),
-        kind: ActionKind::SendEmail {
-            subject: subject.into(),
-            lexical: lexical.into(),
-        },
+        kind: ActionKind::SendEmail { subject: subject.into(), lexical: lexical.into() },
     };
     let input = repo::AutomationInput {
         name: data["name"].as_str().unwrap_or(&a.summary.name),
         description: &a.summary.description,
         status,
-        trigger_tier_scope: a
-            .summary
-            .trigger_tier_scope
-            .as_deref()
-            .and_then(TriggerScope::parse),
+        trigger_tier_scope: a.summary.trigger_tier_scope.as_deref().and_then(TriggerScope::parse),
         trigger_tier_ids: &a.trigger_tier_ids,
         actions: &[action],
         edges: &[],
@@ -204,11 +165,7 @@ async fn design(State(state): State<AppState>, headers: HeaderMap) -> Response {
         Err(e) => crate::error_json(&e),
     }
 }
-async fn save_design(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn save_design(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -229,20 +186,12 @@ async fn save_design(
     if let Err(e) = crate::automations::designs::validate(&data) {
         return crate::error_json(&e);
     }
-    match state
-        .settings
-        .set(&state.db, "automated_email_design", &data)
-        .await
-    {
+    match state.settings.set(&state.db, "automated_email_design", &data).await {
         Ok(()) => design(State(state), headers).await,
         Err(e) => crate::error_json(&e),
     }
 }
-async fn senders(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn senders(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -254,26 +203,13 @@ async fn senders(
                 if value.len() > 191 || value.contains(['\r', '\n']) {
                     return bad("Invalid sender name");
                 }
-                if let Err(e) = state
-                    .settings
-                    .set(
-                        &state.db,
-                        &format!("automated_email_{field}"),
-                        &json!(value),
-                    )
-                    .await
+                if let Err(e) = state.settings.set(&state.db, &format!("automated_email_{field}"), &json!(value)).await
                 {
                     return crate::error_json(&e);
                 }
             } else {
-                if let Err(e) = crate::compat::request_email_verification(
-                    &state,
-                    "automated",
-                    "default",
-                    field,
-                    value,
-                )
-                .await
+                if let Err(e) =
+                    crate::compat::request_email_verification(&state, "automated", "default", field, value).await
                 {
                     return crate::error_json(&e);
                 }
@@ -296,8 +232,7 @@ async fn preview(
         return StatusCode::NOT_FOUND.into_response();
     };
     let email = a.actions.iter().find(|a| {
-        matches!(a.kind, ActionKind::SendEmail { .. })
-            && body["action_id"].as_str().is_none_or(|id| a.id == id)
+        matches!(a.kind, ActionKind::SendEmail { .. }) && body["action_id"].as_str().is_none_or(|id| a.id == id)
     });
     let (saved_subject, saved_lexical) = email
         .map(|a| match &a.kind {
@@ -325,6 +260,10 @@ async fn test(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> Response {
-    let response=crate::automations::send_test_email(State(state), Path(id), headers, Json(body)).await;
-    if response.status().is_success(){StatusCode::NO_CONTENT.into_response()}else{response}
+    let response = crate::automations::send_test_email(State(state), Path(id), headers, Json(body)).await;
+    if response.status().is_success() {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        response
+    }
 }

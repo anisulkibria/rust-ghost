@@ -37,17 +37,66 @@ pub const MAX_DEPTH: usize = 200;
 /// `foreignObject`, `iframe`, `embed`, `object`, `metadata`, editor-private
 /// elements (`sodipodi:*`, `inkscape:*`) and anything not yet invented.
 const ELEMENTS: &[&str] = &[
-    "svg", "g", "defs", "symbol", "use", "title", "desc", "switch", "view",
-    "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
-    "text", "tspan", "textPath",
-    "linearGradient", "radialGradient", "stop", "pattern", "clipPath", "mask", "marker",
-    "image", "a", "style",
-    "filter", "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix",
-    "feDiffuseLighting", "feDisplacementMap", "feDistantLight", "feDropShadow", "feFlood", "feFuncA",
-    "feFuncB", "feFuncG", "feFuncR", "feGaussianBlur", "feImage", "feMerge", "feMergeNode",
-    "feMorphology", "feOffset", "fePointLight", "feSpecularLighting", "feSpotLight", "feTile",
+    "svg",
+    "g",
+    "defs",
+    "symbol",
+    "use",
+    "title",
+    "desc",
+    "switch",
+    "view",
+    "path",
+    "rect",
+    "circle",
+    "ellipse",
+    "line",
+    "polyline",
+    "polygon",
+    "text",
+    "tspan",
+    "textPath",
+    "linearGradient",
+    "radialGradient",
+    "stop",
+    "pattern",
+    "clipPath",
+    "mask",
+    "marker",
+    "image",
+    "a",
+    "style",
+    "filter",
+    "feBlend",
+    "feColorMatrix",
+    "feComponentTransfer",
+    "feComposite",
+    "feConvolveMatrix",
+    "feDiffuseLighting",
+    "feDisplacementMap",
+    "feDistantLight",
+    "feDropShadow",
+    "feFlood",
+    "feFuncA",
+    "feFuncB",
+    "feFuncG",
+    "feFuncR",
+    "feGaussianBlur",
+    "feImage",
+    "feMerge",
+    "feMergeNode",
+    "feMorphology",
+    "feOffset",
+    "fePointLight",
+    "feSpecularLighting",
+    "feSpotLight",
+    "feTile",
     "feTurbulence",
-    "animate", "animateMotion", "animateTransform", "set", "mpath",
+    "animate",
+    "animateMotion",
+    "animateTransform",
+    "set",
+    "mpath",
 ];
 
 /// Why a file was refused, in words for the person who uploaded it.
@@ -63,9 +112,13 @@ pub enum Refusal {
 impl Refusal {
     pub fn message(self) -> &'static str {
         match self {
-            Refusal::NotText => "This SVG is not plain text (a compressed .svgz is not accepted). Export it again as a plain SVG.",
+            Refusal::NotText => {
+                "This SVG is not plain text (a compressed .svgz is not accepted). Export it again as a plain SVG."
+            }
             Refusal::NotSvg => "This file does not contain an SVG drawing.",
-            Refusal::Entities => "This SVG declares its own entities, which are not accepted. Export it again without a DOCTYPE.",
+            Refusal::Entities => {
+                "This SVG declares its own entities, which are not accepted. Export it again without a DOCTYPE."
+            }
             Refusal::Malformed => "This SVG is damaged and could not be read. Export it again and try once more.",
             Refusal::TooDeep => "This SVG nests its elements too deeply to be accepted.",
         }
@@ -159,13 +212,22 @@ fn href_ok(element: &str, value: &str) -> bool {
     let s = squash(v);
     match element {
         "a" => {
-            (s.starts_with("https://") || s.starts_with("http://") || s.starts_with("mailto:")
+            (s.starts_with("https://")
+                || s.starts_with("http://")
+                || s.starts_with("mailto:")
                 || (s.starts_with('/') && !s.starts_with("//")))
                 && !has_active_scheme(v)
         }
-        "image" => ["data:image/png;", "data:image/jpeg;", "data:image/jpg;", "data:image/gif;", "data:image/webp;", "data:image/avif;"]
-            .iter()
-            .any(|ok| s.starts_with(ok)),
+        "image" => [
+            "data:image/png;",
+            "data:image/jpeg;",
+            "data:image/jpg;",
+            "data:image/gif;",
+            "data:image/webp;",
+            "data:image/avif;",
+        ]
+        .iter()
+        .any(|ok| s.starts_with(ok)),
         _ => false,
     }
 }
@@ -215,7 +277,13 @@ fn allowed_name(qname: &str) -> Option<&'static str> {
     ELEMENTS.iter().copied().find(|e| *e == local)
 }
 
-fn write_open(e: &BytesStart<'_>, name: &str, root: bool, out: &mut String, removed: &mut usize) -> Result<(), Refusal> {
+fn write_open(
+    e: &BytesStart<'_>,
+    name: &str,
+    root: bool,
+    out: &mut String,
+    removed: &mut usize,
+) -> Result<(), Refusal> {
     out.push('<');
     out.push_str(name);
     if root {
@@ -399,7 +467,9 @@ mod tests {
 
     #[test]
     fn an_ordinary_drawing_survives_intact() {
-        let s = clean(r##"<?xml version="1.0"?><!-- logo --><svg viewBox="0 0 10 10" width="10"><defs><linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/><text x="1" y="9">A &amp; B</text></svg>"##);
+        let s = clean(
+            r##"<?xml version="1.0"?><!-- logo --><svg viewBox="0 0 10 10" width="10"><defs><linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/><text x="1" y="9">A &amp; B</text></svg>"##,
+        );
         assert!(s.starts_with(r#"<svg xmlns="http://www.w3.org/2000/svg""#), "{s}");
         assert!(s.contains(r##"fill="url(#g)""##));
         assert!(s.contains("<linearGradient id=\"g\">"), "case kept: {s}");
@@ -420,7 +490,14 @@ mod tests {
 
     #[test]
     fn links_may_not_run_code_however_they_are_spelled() {
-        for href in ["javascript:alert(1)", " JaVa\tScRiPt:alert(1)", "&#106;avascript:alert(1)", "data:text/html,<script>", "data:image/svg+xml;base64,AAAA", "vbscript:x"] {
+        for href in [
+            "javascript:alert(1)",
+            " JaVa\tScRiPt:alert(1)",
+            "&#106;avascript:alert(1)",
+            "data:text/html,<script>",
+            "data:image/svg+xml;base64,AAAA",
+            "vbscript:x",
+        ] {
             let s = clean(&format!(r#"<svg><a href="{href}"><rect width="1" height="1"/></a></svg>"#));
             assert!(!s.contains("href"), "{href} survived: {s}");
         }
@@ -430,23 +507,31 @@ mod tests {
 
     #[test]
     fn nothing_is_fetched_from_elsewhere() {
-        let s = clean(r##"<svg><use href="https://evil.test/x.svg#a"/><use xlink:href="other.svg#b"/><use href="#ok"/><image href="https://tracker.test/p.gif"/><image href="data:image/png;base64,iVBOR"/></svg>"##);
+        let s = clean(
+            r##"<svg><use href="https://evil.test/x.svg#a"/><use xlink:href="other.svg#b"/><use href="#ok"/><image href="https://tracker.test/p.gif"/><image href="data:image/png;base64,iVBOR"/></svg>"##,
+        );
         assert!(!s.contains("evil.test") && !s.contains("other.svg") && !s.contains("tracker.test"), "{s}");
         assert!(s.contains(r##"href="#ok""##) && s.contains("data:image/png;base64,iVBOR"));
-        let s = clean(r##"<svg><rect style="fill:url(https://t.test/a)" width="1"/><style>@import url(https://t.test/a.css); rect{fill:red}</style><style>.a > .b{fill:url(#g)}</style></svg>"##);
+        let s = clean(
+            r##"<svg><rect style="fill:url(https://t.test/a)" width="1"/><style>@import url(https://t.test/a.css); rect{fill:red}</style><style>.a > .b{fill:url(#g)}</style></svg>"##,
+        );
         assert!(!s.contains("t.test"), "{s}");
         assert!(s.contains(".a &gt; .b{fill:url(#g)}"), "safe CSS kept: {s}");
     }
 
     #[test]
     fn an_animation_cannot_rewrite_a_link() {
-        let s = clean(r##"<svg><a href="#x"><animate attributeName="href" values="javascript:alert(1)"/><set attributeName="onmouseover" to="alert(1)"/><text>t</text></a></svg>"##);
+        let s = clean(
+            r##"<svg><a href="#x"><animate attributeName="href" values="javascript:alert(1)"/><set attributeName="onmouseover" to="alert(1)"/><text>t</text></a></svg>"##,
+        );
         assert!(!s.contains("javascript") && !s.contains("onmouseover") && !s.contains("attributeName"), "{s}");
     }
 
     #[test]
     fn editor_extras_are_dropped_but_the_drawing_is_kept() {
-        let s = clean(r#"<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:version="1.3"><sodipodi:namedview/><metadata><rdf:RDF/></metadata><svg:path d="M0 0h1"/></svg>"#);
+        let s = clean(
+            r#"<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:version="1.3"><sodipodi:namedview/><metadata><rdf:RDF/></metadata><svg:path d="M0 0h1"/></svg>"#,
+        );
         assert!(!s.contains("inkscape") && !s.contains("sodipodi") && !s.contains("metadata"), "{s}");
         assert!(s.contains(r#"<path d="M0 0h1"/>"#));
     }
@@ -466,13 +551,17 @@ mod tests {
 
     #[test]
     fn a_public_doctype_from_an_old_editor_is_accepted() {
-        let s = clean(r#"<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg version="1.1"><rect width="1" height="1"/></svg>"#);
+        let s = clean(
+            r#"<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg version="1.1"><rect width="1" height="1"/></svg>"#,
+        );
         assert!(!s.contains("DOCTYPE") && s.contains("<rect"));
     }
 
     #[test]
     fn cleaning_twice_changes_nothing_more() {
-        let once = clean(r##"<svg onload="x"><script>y</script><text x="1">a &lt; b</text><style>.a{fill:url(#g)}</style></svg>"##);
+        let once = clean(
+            r##"<svg onload="x"><script>y</script><text x="1">a &lt; b</text><style>.a{fill:url(#g)}</style></svg>"##,
+        );
         let twice = clean(&once);
         assert_eq!(once, twice);
         assert_eq!(sanitize(once.as_bytes()).unwrap().removed, 0);

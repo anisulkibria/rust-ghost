@@ -54,7 +54,12 @@ pub const MAX_STAGES: usize = 10;
 pub const MAX_LABEL: usize = 40;
 
 pub fn default_stages() -> Vec<Stage> {
-    let s = |key: &str, label: &str, color: &str| Stage { key: key.into(), label: label.into(), color: color.into(), limit: 0 };
+    let s = |key: &str, label: &str, color: &str| Stage {
+        key: key.into(),
+        label: label.into(),
+        color: color.into(),
+        limit: 0,
+    };
     vec![
         s("idea", "Ideas", "slate"),
         s("writing", "Writing", "blue"),
@@ -64,12 +69,8 @@ pub fn default_stages() -> Vec<Stage> {
 }
 
 pub fn slug(raw: &str) -> String {
-    let s: String = raw
-        .trim()
-        .to_lowercase()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
+    let s: String =
+        raw.trim().to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
     s.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-").chars().take(30).collect()
 }
 
@@ -94,13 +95,18 @@ pub fn normalize_stages(stages: Vec<Stage>) -> Vec<Stage> {
             unique = format!("{key}-{n}");
             n += 1;
         }
-        let color = if COLORS.contains(&st.color.as_str()) { st.color } else { COLORS[out.len() % COLORS.len()].to_string() };
+        let color =
+            if COLORS.contains(&st.color.as_str()) { st.color } else { COLORS[out.len() % COLORS.len()].to_string() };
         out.push(Stage { key: unique, label, color, limit: st.limit.clamp(0, 999) });
         if out.len() == MAX_STAGES {
             break;
         }
     }
-    if out.len() < MIN_STAGES { default_stages() } else { out }
+    if out.len() < MIN_STAGES {
+        default_stages()
+    } else {
+        out
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -420,13 +426,7 @@ pub const MAX_NOTE: usize = 2_000;
 pub const MAX_IDEA: usize = 200;
 
 pub fn clean(raw: &str, max: usize) -> String {
-    raw.trim()
-        .chars()
-        .filter(|c| !c.is_control() || *c == '\n')
-        .take(max)
-        .collect::<String>()
-        .trim()
-        .to_string()
+    raw.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(max).collect::<String>().trim().to_string()
 }
 
 #[cfg(test)]

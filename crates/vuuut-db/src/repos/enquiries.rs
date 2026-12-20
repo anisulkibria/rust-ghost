@@ -9,11 +9,12 @@
 //! one of four stages — new, in progress, closed, spam ([`stage`]).
 
 use std::collections::HashMap;
-use vuuut_core::{VuuutError, Result};
+use vuuut_core::{Result, VuuutError};
 
 use crate::Db;
 
-pub const SOURCES: &[(&str, &str)] = &[("properties", "Real Estate"), ("portfolio", "Portfolio"), ("podcast", "Podcast")];
+pub const SOURCES: &[(&str, &str)] =
+    &[("properties", "Real Estate"), ("portfolio", "Portfolio"), ("podcast", "Podcast")];
 
 pub const STAGES: &[(&str, &str)] = &[("new", "New"), ("open", "In progress"), ("closed", "Closed"), ("spam", "Spam")];
 
@@ -24,7 +25,9 @@ pub fn source_label(key: &str) -> &'static str {
 /// The source's own statuses, as (key, label).
 pub fn statuses(source: &str) -> Vec<(String, String)> {
     match source {
-        "properties" => vuuut_core::properties::ENQUIRY_STATUSES.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect(),
+        "properties" => {
+            vuuut_core::properties::ENQUIRY_STATUSES.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect()
+        }
         "portfolio" => vuuut_core::portfolio::EnquiryStatus::options(),
         "podcast" => vuuut_core::podcast::RequestStatus::options(),
         _ => Vec::new(),
@@ -36,7 +39,9 @@ pub fn stage(source: &str, status: &str) -> &'static str {
     match (source, status) {
         (_, "new") => "new",
         (_, "spam") => "spam",
-        ("properties", "contacted" | "viewing") | ("portfolio", "replied" | "proposal") | ("podcast", "accepted") => "open",
+        ("properties", "contacted" | "viewing") | ("portfolio", "replied" | "proposal") | ("podcast", "accepted") => {
+            "open"
+        }
         _ => "closed",
     }
 }
@@ -71,27 +76,60 @@ impl Item {
     }
 
     pub fn status_label(&self) -> String {
-        statuses(self.source).into_iter().find(|(k, _)| *k == self.status).map(|(_, l)| l).unwrap_or_else(|| self.status.clone())
+        statuses(self.source)
+            .into_iter()
+            .find(|(k, _)| *k == self.status)
+            .map(|(_, l)| l)
+            .unwrap_or_else(|| self.status.clone())
     }
 }
 
 fn kv(label: &str, value: &str) -> Option<(String, String)> {
     let v = value.trim();
-    if v.is_empty() { None } else { Some((label.to_string(), v.to_string())) }
+    if v.is_empty() {
+        None
+    } else {
+        Some((label.to_string(), v.to_string()))
+    }
 }
 
 async fn properties(pool: &Db) -> Vec<Item> {
     use super::properties as p;
-    let mut rows = p::browse_enquiries(pool, &p::EnquiryQuery { status: None, property_id: None, kind: None, limit: 500, offset: 0 }).await.0;
-    rows.extend(p::browse_enquiries(pool, &p::EnquiryQuery { status: Some("spam"), property_id: None, kind: None, limit: 200, offset: 0 }).await.0);
+    let mut rows = p::browse_enquiries(
+        pool,
+        &p::EnquiryQuery { status: None, property_id: None, kind: None, limit: 500, offset: 0 },
+    )
+    .await
+    .0;
+    rows.extend(
+        p::browse_enquiries(
+            pool,
+            &p::EnquiryQuery { status: Some("spam"), property_id: None, kind: None, limit: 200, offset: 0 },
+        )
+        .await
+        .0,
+    );
     rows.into_iter()
         .map(|e| {
             let viewing = e.kind == "viewing";
-            let when = [e.preferred_date.as_str(), e.preferred_time.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ");
+            let when = [e.preferred_date.as_str(), e.preferred_time.as_str()]
+                .iter()
+                .filter(|x| !x.is_empty())
+                .copied()
+                .collect::<Vec<_>>()
+                .join(" · ");
             Item {
                 source: "properties",
                 admin_href: Some(format!("/vuuut/properties/enquiries/{}/", e.id)),
-                subject: if e.property_title.is_empty() { if e.property_id.is_some() { "A deleted property".into() } else { "General enquiry".into() } } else { e.property_title },
+                subject: if e.property_title.is_empty() {
+                    if e.property_id.is_some() {
+                        "A deleted property".into()
+                    } else {
+                        "General enquiry".into()
+                    }
+                } else {
+                    e.property_title
+                },
                 kind: if viewing { "Viewing request".into() } else { "Enquiry".into() },
                 details: [kv("Preferred time", &when)].into_iter().flatten().collect(),
                 about_id: e.property_id,
@@ -115,13 +153,31 @@ async fn portfolio(pool: &Db) -> Vec<Item> {
         .map(|e| Item {
             source: "portfolio",
             admin_href: Some(format!("/vuuut/portfolio/enquiries/{}/", e.id)),
-            subject: [e.project.trim(), e.company.trim(), e.services.trim()].into_iter().find(|s| !s.is_empty()).map(str::to_string).unwrap_or_else(|| {
-                let m: String = e.message.split_whitespace().collect::<Vec<_>>().join(" ");
-                if m.chars().count() > 60 { format!("{}…", m.chars().take(60).collect::<String>()) } else if m.is_empty() { "No subject".into() } else { m }
-            }),
+            subject: [e.project.trim(), e.company.trim(), e.services.trim()]
+                .into_iter()
+                .find(|s| !s.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    let m: String = e.message.split_whitespace().collect::<Vec<_>>().join(" ");
+                    if m.chars().count() > 60 {
+                        format!("{}…", m.chars().take(60).collect::<String>())
+                    } else if m.is_empty() {
+                        "No subject".into()
+                    } else {
+                        m
+                    }
+                }),
             kind: "Project brief".into(),
             about_id: None,
-            details: [kv("Company", &e.company), kv("Services", &e.services), kv("Budget", &e.budget), kv("Timeline", &e.timeline)].into_iter().flatten().collect(),
+            details: [
+                kv("Company", &e.company),
+                kv("Services", &e.services),
+                kv("Budget", &e.budget),
+                kv("Timeline", &e.timeline),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
             id: e.id,
             name: e.name,
             email: e.email,
@@ -135,17 +191,28 @@ async fn portfolio(pool: &Db) -> Vec<Item> {
 }
 
 async fn podcast(pool: &Db) -> Vec<Item> {
-    let shows: HashMap<String, String> = super::podcast::shows(pool, false).await.into_iter().map(|s| (s.id, s.title)).collect();
+    let shows: HashMap<String, String> =
+        super::podcast::shows(pool, false).await.into_iter().map(|s| (s.id, s.title)).collect();
     super::podcast::requests(pool, None, None, 700)
         .await
         .into_iter()
         .map(|r| Item {
             source: "podcast",
             admin_href: None,
-            subject: if r.topic.trim().is_empty() { r.show_id.as_ref().and_then(|s| shows.get(s)).cloned().unwrap_or_else(|| "The podcast".into()) } else { r.topic.clone() },
+            subject: if r.topic.trim().is_empty() {
+                r.show_id.as_ref().and_then(|s| shows.get(s)).cloned().unwrap_or_else(|| "The podcast".into())
+            } else {
+                r.topic.clone()
+            },
             kind: vuuut_core::podcast::RequestKind::from_key(&r.kind).label().to_string(),
             about_id: r.show_id.clone(),
-            details: [kv("Show", r.show_id.as_ref().and_then(|s| shows.get(s)).map(String::as_str).unwrap_or("")), kv("Link", &r.link)].into_iter().flatten().collect(),
+            details: [
+                kv("Show", r.show_id.as_ref().and_then(|s| shows.get(s)).map(String::as_str).unwrap_or("")),
+                kv("Link", &r.link),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
             id: r.id,
             name: r.name,
             email: r.email,

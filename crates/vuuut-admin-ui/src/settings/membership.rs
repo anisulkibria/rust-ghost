@@ -33,9 +33,7 @@ pub(crate) struct TierForm {
 }
 
 pub(crate) fn tier_flash(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/memberships/settings/tiers/{id}/?{encoded}")).into_response()
 }
 
@@ -62,10 +60,7 @@ pub(crate) async fn tier_benefits(state: &AppState, tier_id: &str) -> Vec<String
 
 /// Replace a tier's benefits with the lines given, creating any that are new.
 pub(crate) async fn set_tier_benefits(state: &AppState, tier_id: &str, lines: &str) {
-    let _ = sqlx::query("DELETE FROM products_benefits WHERE product_id = ?")
-        .bind(tier_id)
-        .execute(&state.db)
-        .await;
+    let _ = sqlx::query("DELETE FROM products_benefits WHERE product_id = ?").bind(tier_id).execute(&state.db).await;
     let now = vuuut_core::dates::now_db();
     for (i, raw) in lines.lines().enumerate() {
         let name = raw.trim();
@@ -86,17 +81,28 @@ pub(crate) async fn set_tier_benefits(state: &AppState, tier_id: &str, lines: &s
                 // collision between two similarly-named benefits
                 let slug = format!("{}-{}", vuuut_core::slug::safe_string(name), &bid[..6]);
                 if sqlx::query("INSERT INTO benefits (id, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
-                    .bind(&bid).bind(name).bind(&slug).bind(&now).bind(&now)
-                    .execute(&state.db).await.is_err()
+                    .bind(&bid)
+                    .bind(name)
+                    .bind(&slug)
+                    .bind(&now)
+                    .bind(&now)
+                    .execute(&state.db)
+                    .await
+                    .is_err()
                 {
                     continue;
                 }
                 bid
             }
         };
-        let _ = sqlx::query("INSERT INTO products_benefits (id, product_id, benefit_id, sort_order) VALUES (?, ?, ?, ?)")
-            .bind(vuuut_core::ids::new_id()).bind(tier_id).bind(&bid).bind(i as i64)
-            .execute(&state.db).await;
+        let _ =
+            sqlx::query("INSERT INTO products_benefits (id, product_id, benefit_id, sort_order) VALUES (?, ?, ?, ?)")
+                .bind(vuuut_core::ids::new_id())
+                .bind(tier_id)
+                .bind(&bid)
+                .bind(i as i64)
+                .execute(&state.db)
+                .await;
     }
 }
 
@@ -112,20 +118,49 @@ pub(crate) async fn tier_create(State(state): State<AppState>, headers: HeaderMa
         "INSERT INTO products (id, name, slug, active, visibility, type, currency, created_at, updated_at) \
          VALUES (?, 'New tier', ?, 0, 'public', 'paid', ?, ?, ?)",
     )
-    .bind(&id).bind(&slug).bind(&currency).bind(&now).bind(&now)
-    .execute(&state.db).await;
+    .bind(&id)
+    .bind(&slug)
+    .bind(&currency)
+    .bind(&now)
+    .bind(&now)
+    .execute(&state.db)
+    .await;
     match res {
         Ok(_) => Redirect::to(&format!("/vuuut/memberships/settings/tiers/{id}/")).into_response(),
         Err(e) => membership_flash("error", &format!("Could not create the tier: {e}")),
     }
 }
 
-pub(crate) type TierRowData = (String, String, Option<String>, String, bool, Option<String>, Option<i64>, Option<i64>, Option<String>, i64, Option<String>);
+pub(crate) type TierRowData = (
+    String,
+    String,
+    Option<String>,
+    String,
+    bool,
+    Option<String>,
+    Option<i64>,
+    Option<i64>,
+    Option<String>,
+    i64,
+    Option<String>,
+);
 
 pub(crate) async fn load_tier(state: &AppState, id: &str) -> Option<TierRowData> {
     // `active` is SMALLINT; the Any driver will not decode an integer as a
     // `bool` on MySQL, so it is read as i64 and converted here.
-    type Raw = (String, String, Option<String>, String, i64, Option<String>, Option<i64>, Option<i64>, Option<String>, i64, Option<String>);
+    type Raw = (
+        String,
+        String,
+        Option<String>,
+        String,
+        i64,
+        Option<String>,
+        Option<i64>,
+        Option<i64>,
+        Option<String>,
+        i64,
+        Option<String>,
+    );
     sqlx::query_as::<_, Raw>(
         "SELECT id, name, description, type, active, currency, monthly_price, yearly_price, \
          welcome_page_url, trial_days, visibility FROM products WHERE id = ? LIMIT 1",
@@ -163,15 +198,15 @@ pub(crate) async fn tier_edit_page(
     } else if stripe_on {
         "Saving a changed price creates a new price in Stripe. Existing subscribers stay on the price they signed up at, which is how Stripe works.".to_string()
     } else {
-        "Connect Stripe on the Membership screen before setting prices — without it a paid tier cannot be sold.".to_string()
+        "Connect Stripe on the Membership screen before setting prices — without it a paid tier cannot be sold."
+            .to_string()
     };
 
     let tier_currency = currency.as_deref().unwrap_or("usd");
     let tier_code = tier_currency.to_ascii_uppercase();
-    let currency_options: Vec<_> = vuuut_core::currency::OPTIONS.iter()
-        .map(|(code, label)| (code.to_ascii_lowercase(), *label)).collect();
-    let currency_options: Vec<_> = currency_options.iter()
-        .map(|(code, label)| (code.as_str(), *label)).collect();
+    let currency_options: Vec<_> =
+        vuuut_core::currency::OPTIONS.iter().map(|(code, label)| (code.to_ascii_lowercase(), *label)).collect();
+    let currency_options: Vec<_> = currency_options.iter().map(|(code, label)| (code.as_str(), *label)).collect();
     let price_fields = if is_free {
         String::new()
     } else {
@@ -198,7 +233,7 @@ pub(crate) async fn tier_edit_page(
         )
     };
 
-    page_for_role(actor_role, 
+    page_for_role(actor_role,
         "Tier",
         "tools",
         Some(&user),
@@ -274,12 +309,22 @@ pub(crate) async fn tier_edit_save(
         return tier_flash(&tid, "error", "A tier needs a name.");
     }
     let is_free = ttype == "free";
-    let currency = if form.currency.trim().is_empty() { old_currency.clone().unwrap_or_else(|| "usd".into()) } else { form.currency.trim().to_ascii_lowercase() };
-    let parse = |raw| parse_price_cents(raw).and_then(|value| vuuut_core::currency::fixed_price_to_minor(value, &currency.to_ascii_uppercase()));
+    let currency = if form.currency.trim().is_empty() {
+        old_currency.clone().unwrap_or_else(|| "usd".into())
+    } else {
+        form.currency.trim().to_ascii_lowercase()
+    };
+    let parse = |raw| {
+        parse_price_cents(raw)
+            .and_then(|value| vuuut_core::currency::fixed_price_to_minor(value, &currency.to_ascii_uppercase()))
+    };
     let monthly = if is_free { None } else { parse(&form.monthly_price) };
     let yearly = if is_free { None } else { parse(&form.yearly_price) };
-    if !is_free && vuuut_core::ecom::zero_decimal(&currency.to_ascii_uppercase())
-        && [(&form.monthly_price, monthly), (&form.yearly_price, yearly)].into_iter().any(|(raw, value)| parse_price_cents(raw).is_some() && value.is_none())
+    if !is_free
+        && vuuut_core::ecom::zero_decimal(&currency.to_ascii_uppercase())
+        && [(&form.monthly_price, monthly), (&form.yearly_price, yearly)]
+            .into_iter()
+            .any(|(raw, value)| parse_price_cents(raw).is_some() && value.is_none())
     {
         return tier_flash(&tid, "error", "Enter whole prices for this currency.");
     }
@@ -307,9 +352,12 @@ pub(crate) async fn tier_edit_save(
         return tier_flash(&tid, "error", &format!("Could not save: {e}"));
     }
     if is_free {
-        let mut plans: Vec<String> = state.settings.get("portal_plans").and_then(|value| serde_json::from_value(value).ok()).unwrap_or_default();
+        let mut plans: Vec<String> =
+            state.settings.get("portal_plans").and_then(|value| serde_json::from_value(value).ok()).unwrap_or_default();
         plans.retain(|plan| plan != "free");
-        if form.active.is_some() && form.visibility != "none" { plans.insert(0, "free".into()); }
+        if form.active.is_some() && form.visibility != "none" {
+            plans.insert(0, "free".into());
+        }
         if let Err(error) = state.settings.set(&state.db, "portal_plans", &serde_json::json!(plans)).await {
             return tier_flash(&tid, "error", &error.message());
         }
@@ -320,9 +368,7 @@ pub(crate) async fn tier_edit_save(
     // Stripe prices are immutable, so every save would otherwise pile up new
     // ones.
     if !is_free {
-        let changed = monthly != old_monthly
-            || yearly != old_yearly
-            || currency != old_currency.unwrap_or_default();
+        let changed = monthly != old_monthly || yearly != old_yearly || currency != old_currency.unwrap_or_default();
         let missing_prices: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products WHERE id = ? AND ((monthly_price > 0 AND monthly_price_id IS NULL) OR (yearly_price > 0 AND yearly_price_id IS NULL))")
             .bind(&tid).fetch_one(&state.db).await.unwrap_or(0);
         if changed || missing_prices > 0 {
@@ -338,16 +384,19 @@ pub(crate) async fn tier_edit_save(
 
 /// Create the Stripe product and prices for a tier and record their ids.
 pub(crate) async fn sync_tier_to_stripe(
-    state: &AppState, cfg: &vuuut_payments::StripeConfig, tier_id: &str, name: &str,
-    currency: &str, monthly: Option<i64>, yearly: Option<i64>,
+    state: &AppState,
+    cfg: &vuuut_payments::StripeConfig,
+    tier_id: &str,
+    name: &str,
+    currency: &str,
+    monthly: Option<i64>,
+    yearly: Option<i64>,
 ) -> vuuut_core::Result<()> {
     vuuut_api::stripe::tiers::sync_tier(state, cfg, tier_id, name, currency, monthly, yearly).await
 }
 
 pub(crate) fn membership_flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/memberships/settings/?{encoded}")).into_response()
 }
 
@@ -388,11 +437,7 @@ pub(crate) fn portal_links_card(
     let base = site_url.trim_end_matches('/');
     let row = |name: &str, path: &str| {
         let attr = path.trim_start_matches('/');
-        let attr = if attr.is_empty() {
-            "data-portal".to_string()
-        } else {
-            format!(r#"data-portal="{attr}""#)
-        };
+        let attr = if attr.is_empty() { "data-portal".to_string() } else { format!(r#"data-portal="{attr}""#) };
         portal_link_row(name, &format!("{base}/#/portal{path}"), &attr)
     };
 
@@ -464,11 +509,7 @@ pub(crate) fn portal_links_card(
 {account}
 <p class="muted" style="margin:18px 0 0">An offer has a link of its own, <code>{base}/&lt;offer code&gt;</code>, which sends the visitor to <code>#/portal/offers/&lt;id&gt;</code> — find it on the offer in <a href="/vuuut/memberships/offers/">Memberships → Offers</a>.{gift_note}</p>
 </div>"#,
-        seg = segmented(
-            "portal_link_mode",
-            &[("links", "Links"), ("attrs", "Data attributes")],
-            "links",
-        ),
+        seg = segmented("portal_link_mode", &[("links", "Links"), ("attrs", "Data attributes")], "links",),
         generic = generic,
         tiers = tiers,
         account = account,
@@ -483,7 +524,11 @@ pub(crate) fn portal_links_card(
     )
 }
 
-pub(crate) async fn membership_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn membership_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -616,9 +661,7 @@ Changing it — including regenerating — signs out everyone who had the old on
     .into_iter()
     .collect();
     let selected_tiers: Vec<String> = match state.settings.get("default_content_visibility_tiers") {
-        Some(serde_json::Value::Array(a)) => {
-            a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()
-        }
+        Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
         Some(serde_json::Value::String(s)) => serde_json::from_str(&s).unwrap_or_default(),
         _ => Vec::new(),
     };
@@ -659,12 +702,11 @@ Changing it — including regenerating — signs out everyone who had the old on
             // An empty flow cannot be turned on — the automation engine
             // refuses it — so offer the editor instead of a switch that is
             // guaranteed to bounce.
-            let written: i64 =
-                sqlx::query_scalar("SELECT COUNT(*) FROM automation_actions WHERE automation_id = ?")
-                    .bind(id)
-                    .fetch_one(&state.db)
-                    .await
-                    .unwrap_or(0);
+            let written: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM automation_actions WHERE automation_id = ?")
+                .bind(id)
+                .fetch_one(&state.db)
+                .await
+                .unwrap_or(0);
             let trailing = if written == 0 {
                 format!(
                     r#"<span class="chip draft">not written</span><a class="btn tonal small" href="/vuuut/crm/automations/{id}/">Write it</a>"#,
@@ -840,14 +882,18 @@ addresses like <code>hello@spam.xyz</code>. Members who already signed up are no
     };
 
     let tips_card = if stripe_on {
-        format!(r#"<div class="section">Tips &amp; donations</div>
-<div class="card rows"><a class="row" href="/vuuut/payments/#tips"><span class="ic tint-green">{}</span><span class="body"><span class="title">Tip settings</span><span class="detail">Set the currency and suggested amount in Payments</span></span>{}</a></div>"#, svg("card"), svg("chevron"))
+        format!(
+            r#"<div class="section">Tips &amp; donations</div>
+<div class="card rows"><a class="row" href="/vuuut/payments/#tips"><span class="ic tint-green">{}</span><span class="body"><span class="title">Tip settings</span><span class="detail">Set the currency and suggested amount in Payments</span></span>{}</a></div>"#,
+            svg("card"),
+            svg("chevron")
+        )
     } else {
         String::new()
     };
 
     let members_n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members").fetch_one(&state.db).await.unwrap_or(0);
-    page_for_role(actor_role, 
+    page_for_role(actor_role,
         "Members",
         "settings",
         Some(&user),
@@ -1053,26 +1099,29 @@ engines and asks every visitor for one shared access code.</p>
     .into_response()
 }
 
-pub(crate) async fn membership_save(State(state): State<AppState>, headers: HeaderMap, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn membership_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
     // Checkbox chips repeat under one name, so the body is read as pairs; the
     // map is only for the fields that appear once.
-    let many = |k: &str| -> Vec<String> {
-        pairs.iter().filter(|(n, _)| n == k).map(|(_, v)| v.clone()).collect()
-    };
+    let many = |k: &str| -> Vec<String> { pairs.iter().filter(|(n, _)| n == k).map(|(_, v)| v.clone()).collect() };
     let form: HashMap<String, String> = pairs.iter().cloned().collect();
     let get = |k: &str| form.get(k).cloned().unwrap_or_default();
     let one_of = |v: String, allowed: &[&str], fallback: String| {
-        if allowed.contains(&v.as_str()) { v } else { fallback }
+        if allowed.contains(&v.as_str()) {
+            v
+        } else {
+            fallback
+        }
     };
     let access = one_of(get("members_signup_access"), &["all", "invite", "none"], "all".into());
-    let visibility = one_of(
-        get("default_content_visibility"),
-        &["public", "members", "paid", "tiers"],
-        "public".into(),
-    );
+    let visibility =
+        one_of(get("default_content_visibility"), &["public", "members", "paid", "tiers"], "public".into());
     let style = one_of(get("portal_button_style"), &["icon-and-text", "icon", "text"], "icon-and-text".into());
     let commenting = one_of(get("comments_enabled"), &["off", "all", "paid"], "off".into());
 
@@ -1104,22 +1153,20 @@ pub(crate) async fn membership_save(State(state): State<AppState>, headers: Head
     // Which tiers a "Specific tiers" default applies to. Only meaningful at
     // that setting, so it is cleared otherwise rather than left to go stale.
     let tiers = if visibility == "tiers" { many("default_content_visibility_tiers") } else { vec![] };
-    ok &= state
-        .settings
-        .set(&state.db, "default_content_visibility_tiers", &serde_json::json!(tiers))
-        .await
-        .is_ok();
+    ok &= state.settings.set(&state.db, "default_content_visibility_tiers", &serde_json::json!(tiers)).await.is_ok();
 
     // Portal plans. Ghost keeps a JSON array, and guarantees the default is
     // one of the offered prices — a default nobody can pick would leave the
     // portal preselecting a price it does not show.
-    let plans: Vec<String> = many("portal_plans")
-        .into_iter()
-        .filter(|p| ["free", "monthly", "yearly"].contains(&p.as_str()))
-        .collect();
+    let plans: Vec<String> =
+        many("portal_plans").into_iter().filter(|p| ["free", "monthly", "yearly"].contains(&p.as_str())).collect();
     // Open signup with nothing that can be sold would leave Portal saying
     // "invite-only": keep the free plan on in that case.
-    let plans = vuuut_core::memberships::offered_plans(&access, &plans, vuuut_payments::StripeConfig::from_settings(&state.settings).is_some());
+    let plans = vuuut_core::memberships::offered_plans(
+        &access,
+        &plans,
+        vuuut_payments::StripeConfig::from_settings(&state.settings).is_some(),
+    );
     let default_plan = one_of(get("portal_default_plan"), &["monthly", "yearly"], "monthly".into());
     let default_plan = if plans.contains(&default_plan) {
         default_plan
@@ -1130,13 +1177,11 @@ pub(crate) async fn membership_save(State(state): State<AppState>, headers: Head
     } else {
         default_plan
     };
-    ok &= vuuut_db::repos::tiers::set_free_signup_visibility(&state.db, plans.iter().any(|plan| plan == "free")).await.is_ok();
-    ok &= state.settings.set(&state.db, "portal_plans", &serde_json::json!(plans)).await.is_ok();
-    ok &= state
-        .settings
-        .set(&state.db, "portal_default_plan", &serde_json::json!(default_plan))
+    ok &= vuuut_db::repos::tiers::set_free_signup_visibility(&state.db, plans.iter().any(|plan| plan == "free"))
         .await
         .is_ok();
+    ok &= state.settings.set(&state.db, "portal_plans", &serde_json::json!(plans)).await.is_ok();
+    ok &= state.settings.set(&state.db, "portal_default_plan", &serde_json::json!(default_plan)).await.is_ok();
 
     // Private site. Turning it on with no code yet generates one, the way
     // Ghost does — a private site with an empty code would be one nobody,
@@ -1166,22 +1211,17 @@ pub(crate) async fn membership_save(State(state): State<AppState>, headers: Head
     // Spam filters. Stored as a JSON array, so the textarea is parsed rather
     // than saved verbatim.
     let domains = vuuut_db::settings_cache::parse_blocked_email_domains(&get("blocked_email_domains"));
-    ok &= state
-        .settings
-        .set(&state.db, "blocked_email_domains", &serde_json::json!(domains))
-        .await
-        .is_ok();
+    ok &= state.settings.set(&state.db, "blocked_email_domains", &serde_json::json!(domains)).await.is_ok();
 
     // Accept the tip fields from older versions of the membership form.
     if form.contains_key("donations_currency") {
         let currency = vuuut_core::currency::donations(|key| state.settings.get_str(key))
             .unwrap_or_else(|| vuuut_core::currency::DEFAULT.into());
         let amount = get("donations_suggested_amount").trim().parse::<i64>().unwrap_or(0);
-        let minor_amount = amount.clamp(0, 10_000) * vuuut_core::currency::minor_unit_scale(&currency.to_ascii_uppercase());
-        ok &= state.settings
-            .set(&state.db, "donations_suggested_amount", &serde_json::json!(minor_amount))
-            .await
-            .is_ok();
+        let minor_amount =
+            amount.clamp(0, 10_000) * vuuut_core::currency::minor_unit_scale(&currency.to_ascii_uppercase());
+        ok &=
+            state.settings.set(&state.db, "donations_suggested_amount", &serde_json::json!(minor_amount)).await.is_ok();
     }
 
     // the primary newsletter's editable fields
@@ -1236,11 +1276,7 @@ pub(crate) async fn metafield_new(
     // against it, so it cannot follow a later rename.
     let key = vuuut_core::metafields::key_from_name(&name);
     if !vuuut_core::metafields::is_valid_key(&key) {
-        return settings_flash(
-            "memberships",
-            "error",
-            "That name has no letters or digits to build a key from.",
-        );
+        return settings_flash("memberships", "error", "That name has no letters or digits to build a key from.");
     }
     if !vuuut_core::metafields::is_known_type(&form.field_type) {
         return settings_flash("memberships", "error", "Choose a field type.");
@@ -1258,15 +1294,11 @@ pub(crate) async fn metafield_new(
                 &format!("Another field already uses the key “{key}” — pick a different name."),
             )
         }
-        Ok(Some(_)) => {
-            return settings_flash("memberships", "error", "Another field already has that name.")
-        }
+        Ok(Some(_)) => return settings_flash("memberships", "error", "Another field already has that name."),
         Err(e) => return settings_flash("memberships", "error", &e.message()),
         Ok(None) => {}
     }
-    match repos::metafields::create_definition(&state.db, &key, &name, &form.field_type, access)
-        .await
-    {
+    match repos::metafields::create_definition(&state.db, &key, &name, &form.field_type, access).await {
         Ok(f) => settings_flash("memberships", "ok", &format!("Added “{}”.", f.name)),
         Err(e) => settings_flash("memberships", "error", &e.message()),
     }
@@ -1296,9 +1328,7 @@ pub(crate) async fn metafield_save(
     if name.is_empty() {
         return settings_flash("memberships", "error", "A custom field needs a name.");
     }
-    if let Ok(Some(_)) =
-        repos::metafields::definition_conflict(&state.db, "", &name, Some(&id)).await
-    {
+    if let Ok(Some(_)) = repos::metafields::definition_conflict(&state.db, "", &name, Some(&id)).await {
         return settings_flash("memberships", "error", "Another field already has that name.");
     }
     let access = if vuuut_core::metafields::is_member_access(&form.member_access) {

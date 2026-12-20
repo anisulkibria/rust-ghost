@@ -1,11 +1,11 @@
 //! Reused SMTP connections and send pacing for personalized newsletter delivery.
 use crate::{build_email, MailConfig, Message, SmtpSecurity, Transport};
-use vuuut_core::{VuuutError, Result};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 use std::time::Duration;
 use tokio::sync::Mutex;
 use tokio::time::Instant;
+use vuuut_core::{Result, VuuutError};
 
 /// One sender for the entire newsletter, retained across progress batches.
 /// Each recipient gets their own MIME message and envelope; no recipient list
@@ -30,25 +30,13 @@ impl RelaySender {
                 user,
                 pass,
             ),
-            Transport::Smtp {
-                host,
-                port,
-                security,
-                user,
-                pass,
-            } => (host.clone(), *port, *security, user, pass),
-            Transport::Direct => {
-                return Err(VuuutError::EmailError(
-                    "Newsletter delivery requires a relay".into(),
-                ))
-            }
+            Transport::Smtp { host, port, security, user, pass } => (host.clone(), *port, *security, user, pass),
+            Transport::Direct => return Err(VuuutError::EmailError("Newsletter delivery requires a relay".into())),
         };
         let mut builder = match security {
             SmtpSecurity::Tls => AsyncSmtpTransport::<Tokio1Executor>::relay(&host),
             SmtpSecurity::StartTls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&host),
-            SmtpSecurity::None => Ok(AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(
-                &host,
-            )),
+            SmtpSecurity::None => Ok(AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&host)),
         }
         .map_err(|e| VuuutError::EmailError(format!("newsletter SMTP configuration: {e}")))?
         .port(port)
@@ -75,17 +63,23 @@ impl RelaySender {
     }
 
     pub async fn send(&self, message: &Message, unsubscribe_url: Option<&str>) -> Result<()> {
-        crate::metered(self.config.meter.as_ref(), "newsletter", crate::provider(&self.config), 1, self.send_unmetered(message, unsubscribe_url)).await
+        crate::metered(
+            self.config.meter.as_ref(),
+            "newsletter",
+            crate::provider(&self.config),
+            1,
+            self.send_unmetered(message, unsubscribe_url),
+        )
+        .await
     }
 
     async fn send_unmetered(&self, message: &Message, unsubscribe_url: Option<&str>) -> Result<()> {
         let mut email = build_email(&self.config, message)?;
         if let Some(url) = unsubscribe_url {
             use lettre::message::header::{HeaderName, HeaderValue};
-            email.headers_mut().insert_raw(HeaderValue::new(
-                HeaderName::new_from_ascii_str("List-Unsubscribe"),
-                format!("<{url}>"),
-            ));
+            email
+                .headers_mut()
+                .insert_raw(HeaderValue::new(HeaderName::new_from_ascii_str("List-Unsubscribe"), format!("<{url}>")));
         }
         // Retry only explicit SMTP 4xx refusals: a network error can occur
         // after acceptance and retrying it could send a duplicate message.
@@ -96,9 +90,7 @@ impl RelaySender {
                 Err(error) if error.is_transient() && attempt < 4 => {
                     tokio::time::sleep(Duration::from_secs(1 << attempt)).await;
                 }
-                Err(error) => {
-                    return Err(VuuutError::EmailError(format!("newsletter SMTP: {error}")))
-                }
+                Err(error) => return Err(VuuutError::EmailError(format!("newsletter SMTP: {error}"))),
             }
         }
         unreachable!("last attempt returns")

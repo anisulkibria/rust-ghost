@@ -78,18 +78,11 @@ fn section(label: &str, hits: &[Hit], more: Option<(&str, &str)>) -> String {
     let rows: String = hits.iter().map(|h| row(h, label)).collect();
     // "See all 42 posts" — the way out of a deliberately short list.
     let tail = more
-        .map(|(text, url)| {
-            format!(
-                r#"<a class="omni-more" href="{url}">{text}</a>"#,
-                url = esc(url),
-                text = esc(text),
-            )
-        })
+        .map(
+            |(text, url)| format!(r#"<a class="omni-more" href="{url}">{text}</a>"#, url = esc(url), text = esc(text),),
+        )
         .unwrap_or_default();
-    format!(
-        r#"<div class="omni-group"><p class="omni-label">{label}</p>{rows}{tail}</div>"#,
-        label = esc(label),
-    )
+    format!(r#"<div class="omni-group"><p class="omni-label">{label}</p>{rows}{tail}</div>"#, label = esc(label),)
 }
 
 /// `GET /vuuut/omnisearch/?q=…` — the modal's result list, as HTML.
@@ -172,14 +165,20 @@ pub(crate) async fn search_results(
         let may_apps = crate::tools::APPS.iter().any(|k| grants.tools.access(k).may_read());
         let mut apps: Vec<Hit> = Vec::new();
         if may_apps {
-            apps.extend(hub("Apps", "/vuuut/apps/", "Every app: shop, courses, bookings, events, forums and more", "dashboard", "purple"));
+            apps.extend(hub(
+                "Apps",
+                "/vuuut/apps/",
+                "Every app: shop, courses, bookings, events, forums and more",
+                "dashboard",
+                "purple",
+            ));
         }
         apps.extend(app_hits.iter().take(PER_KIND).map(hit));
         let more = (app_hits.len() > PER_KIND).then_some(("See all apps", "/vuuut/apps/"));
         out.push_str(&section("Apps", &apps, more));
 
-        let may_tools = crate::permissions::any_readable(&grants, crate::permissions::Family::Tool)
-            || role == Role::Owner;
+        let may_tools =
+            crate::permissions::any_readable(&grants, crate::permissions::Family::Tool) || role == Role::Owner;
         let mut tools: Vec<Hit> = Vec::new();
         if may_tools {
             tools.extend(hub("Tools", "/vuuut/tools/", "Every tool for building and running the site", "tune", "teal"));
@@ -189,7 +188,9 @@ pub(crate) async fn search_results(
         // inside Staffs, Roles & Permissions) but keep their Owner-only
         // address, so the Owner is offered the door directly.
         if role == Role::Owner
-            && ["permissions", "user roles", "custom roles", "capabilities"].iter().any(|w| matches(w, &needle) || needle.contains(w))
+            && ["permissions", "user roles", "custom roles", "capabilities"]
+                .iter()
+                .any(|w| matches(w, &needle) || needle.contains(w))
         {
             tools.push(Hit {
                 url: "/vuuut/permissions/".to_string(),
@@ -200,7 +201,8 @@ pub(crate) async fn search_results(
             });
         }
         tools.extend(
-            crate::settings::SETTINGS_GROUPS.iter()
+            crate::settings::SETTINGS_GROUPS
+                .iter()
                 .filter(|g| g.tool.is_some() && grants.settings.access(g.slug).may_read())
                 .filter(|g| {
                     matches(&format!("{} settings", g.title), &needle)
@@ -240,17 +242,14 @@ pub(crate) async fn search_results(
             .collect();
         // Only when there is actually more to see: a "see all" under three
         // results is an invitation to a page that shows the same three.
-        let more = (matched.len() > settings.len())
-            .then_some(("Search all settings", "/vuuut/settings/"));
+        let more = (matched.len() > settings.len()).then_some(("Search all settings", "/vuuut/settings/"));
         out.push_str(&section("Settings", &settings, more));
     }
 
     // ---- the content half ----
     // An Author or Contributor sees their own entries, the same narrowing the
     // posts list and the dashboard apply.
-    for (post_type, label, list_url) in
-        [("post", "Posts", "/vuuut/posts/"), ("page", "Pages", "/vuuut/pages/")]
-    {
+    for (post_type, label, list_url) in [("post", "Posts", "/vuuut/posts/"), ("page", "Pages", "/vuuut/pages/")] {
         let content = if post_type == "page" { grants.pages } else { grants.posts };
         if !content.may_read() {
             continue;
@@ -290,13 +289,8 @@ pub(crate) async fn search_results(
                 tint: if post_type == "post" { "blue" } else { "green" },
             })
             .collect();
-        let more = (total > hits.len() as i64)
-            .then(|| (format!("See all {total} {}", label.to_lowercase()), list_url));
-        out.push_str(&section(
-            label,
-            &hits,
-            more.as_ref().map(|(t, u)| (t.as_str(), *u)),
-        ));
+        let more = (total > hits.len() as i64).then(|| (format!("See all {total} {}", label.to_lowercase()), list_url));
+        out.push_str(&section(label, &hits, more.as_ref().map(|(t, u)| (t.as_str(), *u))));
     }
 
     // Tags are an Editor's screen and there are rarely many, so they are read
@@ -306,8 +300,7 @@ pub(crate) async fn search_results(
         let hits: Vec<Hit> = tags
             .iter()
             .filter(|t| {
-                matches(t.name.as_deref().unwrap_or(""), &needle)
-                    || matches(t.slug.as_deref().unwrap_or(""), &needle)
+                matches(t.name.as_deref().unwrap_or(""), &needle) || matches(t.slug.as_deref().unwrap_or(""), &needle)
             })
             .take(PER_KIND)
             .map(|t| Hit {
@@ -329,9 +322,8 @@ pub(crate) async fn search_results(
 
     if role.is_admin() {
         let filter = crate::members::members_nql("", term, "");
-        let (members, total) = repos::members::browse(&state.db, filter.as_deref(), PER_KIND as i64, 1)
-            .await
-            .unwrap_or_default();
+        let (members, total) =
+            repos::members::browse(&state.db, filter.as_deref(), PER_KIND as i64, 1).await.unwrap_or_default();
         let hits: Vec<Hit> = members
             .iter()
             .map(|m| Hit {
@@ -345,20 +337,12 @@ pub(crate) async fn search_results(
                 tint: "purple",
             })
             .collect();
-        let more = (total > hits.len() as i64)
-            .then(|| (format!("See all {total} members"), "/vuuut/members/"));
-        out.push_str(&section(
-            "Members",
-            &hits,
-            more.as_ref().map(|(t, u)| (t.as_str(), *u)),
-        ));
+        let more = (total > hits.len() as i64).then(|| (format!("See all {total} members"), "/vuuut/members/"));
+        out.push_str(&section("Members", &hits, more.as_ref().map(|(t, u)| (t.as_str(), *u))));
     }
 
     if out.is_empty() {
-        out = format!(
-            r#"<p class="omni-empty">Nothing matches <b>{}</b>.</p>"#,
-            esc(term)
-        );
+        out = format!(r#"<p class="omni-empty">Nothing matches <b>{}</b>.</p>"#, esc(term));
     }
     html_fragment(out)
 }

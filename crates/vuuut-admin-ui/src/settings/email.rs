@@ -8,7 +8,8 @@ use super::*;
 /// the page (the field shows a "saved" placeholder instead), are masked by
 /// the Admin API, and are absent from the theme/Content API allowlist — so a
 /// password typed here cannot leak back out through any read path.
-pub const SECRET_SETTINGS: &[&str] = &["mail_smtp_pass", "ses_smtp_user", "ses_smtp_pass", "mailgun_api_key", "mailgun_webhook_signing_key"];
+pub const SECRET_SETTINGS: &[&str] =
+    &["mail_smtp_pass", "ses_smtp_user", "ses_smtp_pass", "mailgun_api_key", "mailgun_webhook_signing_key"];
 
 /// A posted credential field. An empty box means "leave what is stored"
 /// rather than "clear it", because the form never shows the current value —
@@ -35,10 +36,16 @@ pub(crate) fn secret_state(state: &AppState, key: &str) -> &'static str {
 pub(crate) fn mail_management_notice(state: &AppState) -> &'static str {
     if state.settings.mail_is_managed() {
         r#"<div class="banner info">Email delivery is managed by your hosting provider. Amazon SES and Mailgun settings are locked; no credentials are required from you.</div>"#
-    } else { "" }
+    } else {
+        ""
+    }
 }
 
-pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn email_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -46,19 +53,15 @@ pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap
     let s = |k: &str| esc(&state.settings.get_str(k).unwrap_or_default());
     let group = SETTINGS_GROUPS.iter().find(|g| g.slug == "emails").unwrap();
     // Blank means Direct, the same fallback the mailer itself applies.
-    let transport = state
-        .settings
-        .get_str("mail_transport")
-        .filter(|v| !v.trim().is_empty())
-        .unwrap_or_else(|| "Direct".into());
+    let transport =
+        state.settings.get_str("mail_transport").filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "Direct".into());
     let transport = match transport.to_ascii_lowercase().as_str() {
-        "ses" => "SES", "smtp" => "SMTP", _ => "Direct",
+        "ses" => "SES",
+        "smtp" => "SMTP",
+        _ => "Direct",
     };
-    let security = state
-        .settings
-        .get_str("mail_smtp_security")
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| "starttls".into());
+    let security =
+        state.settings.get_str("mail_smtp_security").filter(|v| !v.is_empty()).unwrap_or_else(|| "starttls".into());
     let site_url = state.site_url();
     let cfg = vuuut_mail::MailConfig::from_settings(
         &state.settings,
@@ -82,7 +85,7 @@ pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap
         )
     };
 
-    page_for_role(actor_role, 
+    page_for_role(actor_role,
         "Emails",
         "settings",
         Some(&user),
@@ -203,7 +206,11 @@ pub(crate) async fn email_page(State(state): State<AppState>, headers: HeaderMap
     .into_response()
 }
 
-pub(crate) async fn email_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn email_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -219,11 +226,20 @@ pub(crate) async fn email_save(State(state): State<AppState>, headers: HeaderMap
         ok &= state.settings.set(&state.db, "ses_max_send_rate", &serde_json::json!(rate.to_string())).await.is_ok();
     }
     for key in [
-        "ses_region", "ses_smtp_endpoint", "mail_transport", "mail_smtp_host", "mail_smtp_port", "mail_smtp_security",
-        "mail_smtp_user", "mail_from_address", "mail_from_name", "mail_reply_to",
+        "ses_region",
+        "ses_smtp_endpoint",
+        "mail_transport",
+        "mail_smtp_host",
+        "mail_smtp_port",
+        "mail_smtp_security",
+        "mail_smtp_user",
+        "mail_from_address",
+        "mail_from_name",
+        "mail_reply_to",
         // Mailgun moved here from Newsletters: every transport's credentials
         // in one place, with Newsletters left to pick between them.
-        "mailgun_domain", "mailgun_base_url",
+        "mailgun_domain",
+        "mailgun_base_url",
     ] {
         let value = form.get(key).cloned().unwrap_or_default().trim().to_string();
         ok &= state.settings.set(&state.db, key, &serde_json::json!(value)).await.is_ok();
@@ -243,7 +259,11 @@ pub(crate) async fn email_save(State(state): State<AppState>, headers: HeaderMap
 /// Send a test message with the saved settings, reporting the transport's
 /// own error. This is the one place a mail failure is surfaced to a human —
 /// magic-link sends stay silent on purpose.
-pub(crate) async fn email_test(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn email_test(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }

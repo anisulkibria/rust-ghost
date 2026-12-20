@@ -61,8 +61,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Builder test")),
@@ -74,8 +73,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -95,9 +93,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -132,8 +128,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -154,8 +149,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -164,12 +158,7 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
 
@@ -189,7 +178,13 @@ async fn site(state: &vuuut_api::AppState, uri: &str) -> Site {
 }
 
 /// A multipart post from the editor: fields, then files.
-async fn multipart(state: &vuuut_api::AppState, uri: &str, cookie: &str, fields: &[(&str, &str)], files: &[(&str, &[u8])]) -> Reply {
+async fn multipart(
+    state: &vuuut_api::AppState,
+    uri: &str,
+    cookie: &str,
+    fields: &[(&str, &str)],
+    files: &[(&str, &[u8])],
+) -> Reply {
     let boundary = "----vuuut-notices-test";
     let mut body: Vec<u8> = Vec::new();
     for (k, v) in fields {
@@ -248,21 +243,57 @@ async fn a_notice_with_downloads_is_published_listed_downloaded_and_deleted() {
 
     // hidden: nothing public yet
     assert_eq!(site(&f.state, "/notices/").await.status, StatusCode::NOT_FOUND);
-    let on = post(&f.state, "/notices/boards/", &owner, &[("id", &main), ("name", "Notice board"), ("path", "notices"), ("visible", "1"), ("archive", "1"), ("show_counts", "1"), ("per_page", "20"), ("new_days", "7")]).await;
+    let on = post(
+        &f.state,
+        "/notices/boards/",
+        &owner,
+        &[
+            ("id", &main),
+            ("name", "Notice board"),
+            ("path", "notices"),
+            ("visible", "1"),
+            ("archive", "1"),
+            ("show_counts", "1"),
+            ("per_page", "20"),
+            ("new_days", "7"),
+        ],
+    )
+    .await;
     assert!(on.flash().contains("Saved"), "{}", on.flash());
 
     // a category on that board
-    let cat = post(&f.state, "/notices/categories/", &owner, &[("board_id", &main), ("name", "Exams & results"), ("tint", "purple"), ("sort_order", "0")]).await;
+    let cat = post(
+        &f.state,
+        "/notices/categories/",
+        &owner,
+        &[("board_id", &main), ("name", "Exams & results"), ("tint", "purple"), ("sort_order", "0")],
+    )
+    .await;
     assert!(cat.flash().contains("Saved"));
     let cat_id = one(&f, "SELECT id FROM categories WHERE app = 'notices' AND slug = 'exams-results'").await;
 
     // a notice with a PDF and a CSV; an .exe is refused
     let pdf = vuuut_core::notices::sample_pdf("Test School", "Exam routine", "Ref. T/1", "Body");
-    let made = multipart(&f.state, "/notices/new/", &owner, &[
-        ("title", "Half-yearly exam routine"), ("summary", "Exams begin on Sunday."), ("body", "Bring your admit card."),
-        ("reference", "TS/EXM/2026/12"), ("issued_by", "Examinations Office"), ("audience", "Students"),
-        ("board_id", &main), ("status", "published"), ("category_id", &cat_id), ("priority", "urgent"), ("pinned", "1"),
-    ], &[("exam_routine.pdf", &pdf), ("routine.csv", b"Day,Subject\r\nSun,English"), ("setup.exe", b"MZ")]).await;
+    let made = multipart(
+        &f.state,
+        "/notices/new/",
+        &owner,
+        &[
+            ("title", "Half-yearly exam routine"),
+            ("summary", "Exams begin on Sunday."),
+            ("body", "Bring your admit card."),
+            ("reference", "TS/EXM/2026/12"),
+            ("issued_by", "Examinations Office"),
+            ("audience", "Students"),
+            ("board_id", &main),
+            ("status", "published"),
+            ("category_id", &cat_id),
+            ("priority", "urgent"),
+            ("pinned", "1"),
+        ],
+        &[("exam_routine.pdf", &pdf), ("routine.csv", b"Day,Subject\r\nSun,English"), ("setup.exe", b"MZ")],
+    )
+    .await;
     assert_eq!(made.status, StatusCode::SEE_OTHER);
     assert!(made.flash().contains("setup.exe"), "{}", made.flash());
     let id = one(&f, "SELECT id FROM notices WHERE slug = 'half-yearly-exam-routine'").await;
@@ -303,12 +334,25 @@ async fn a_notice_with_downloads_is_published_listed_downloaded_and_deleted() {
     assert!(feed.body.contains("<title>Half-yearly exam routine</title>") && feed.body.contains("<enclosure"));
 
     // a draft and a scheduled notice show nowhere; an expired one is archived
-    for (title, status, at, expires) in [("A quiet draft", "draft", "", ""), ("Next week's notice", "published", "2099-01-01T09:00", ""), ("Last term's notice", "published", "2020-01-01T09:00", "2020-02-01")] {
-        let r = multipart(&f.state, "/notices/new/", &owner, &[("title", title), ("board_id", &main), ("status", status), ("published_at", at), ("expires_on", expires)], &[]).await;
+    for (title, status, at, expires) in [
+        ("A quiet draft", "draft", "", ""),
+        ("Next week's notice", "published", "2099-01-01T09:00", ""),
+        ("Last term's notice", "published", "2020-01-01T09:00", "2020-02-01"),
+    ] {
+        let r = multipart(
+            &f.state,
+            "/notices/new/",
+            &owner,
+            &[("title", title), ("board_id", &main), ("status", status), ("published_at", at), ("expires_on", expires)],
+            &[],
+        )
+        .await;
         assert_eq!(r.status, StatusCode::SEE_OTHER, "{title}: {}", r.flash());
     }
     let board = site(&f.state, "/notices/").await;
-    assert!(!board.body.contains("A quiet draft") && !board.body.contains("Next week") && !board.body.contains("Last term"));
+    assert!(
+        !board.body.contains("A quiet draft") && !board.body.contains("Next week") && !board.body.contains("Last term")
+    );
     let archive = site(&f.state, "/notices/?archive=1").await;
     assert!(archive.body.contains("Last term") && !archive.body.contains("Half-yearly"));
     assert_eq!(site(&f.state, "/notices/a-quiet-draft/").await.status, StatusCode::NOT_FOUND);
@@ -323,11 +367,23 @@ async fn a_notice_with_downloads_is_published_listed_downloaded_and_deleted() {
 
     // a rename and a removal through the editor
     let csv_id = one(&f, "SELECT id FROM notice_files WHERE ext = 'csv'").await;
-    let saved = multipart(&f.state, &format!("/notices/{id}/"), &owner, &[
-        ("title", "Half-yearly exam routine"), ("board_id", &main), ("status", "published"), ("category_id", &cat_id),
-        ("file_id", &csv_id), (&format!("file_name_{csv_id}"), "Routine as a spreadsheet"),
-        ("file_id", &file_id), (&format!("file_remove_{file_id}"), "1"),
-    ], &[]).await;
+    let saved = multipart(
+        &f.state,
+        &format!("/notices/{id}/"),
+        &owner,
+        &[
+            ("title", "Half-yearly exam routine"),
+            ("board_id", &main),
+            ("status", "published"),
+            ("category_id", &cat_id),
+            ("file_id", &csv_id),
+            (&format!("file_name_{csv_id}"), "Routine as a spreadsheet"),
+            ("file_id", &file_id),
+            (&format!("file_remove_{file_id}"), "1"),
+        ],
+        &[],
+    )
+    .await;
     assert!(saved.flash().contains("Saved"), "{}", saved.flash());
     assert_eq!(one(&f, "SELECT name FROM notice_files").await, "Routine as a spreadsheet");
     assert!(!f.content.join(&pdf_path).exists(), "a removed file leaves the disk");
@@ -350,30 +406,72 @@ async fn a_site_runs_several_boards_each_at_its_own_address() {
     let _ = get(&f.state, "/notices/", &owner).await;
 
     // addresses are checked
-    for (path, why) in [("jobs", "available address"), ("notices", "already has that address"), ("ghost", "available address")] {
-        let r = post(&f.state, "/notices/boards/", &owner, &[("name", "Tenders"), ("path", path), ("visible", "1")]).await;
+    for (path, why) in
+        [("jobs", "available address"), ("notices", "already has that address"), ("ghost", "available address")]
+    {
+        let r =
+            post(&f.state, "/notices/boards/", &owner, &[("name", "Tenders"), ("path", path), ("visible", "1")]).await;
         assert!(r.flash().contains(why), "{path}: {}", r.flash());
     }
-    let r = post(&f.state, "/notices/boards/", &owner, &[("name", "Tenders"), ("path", "tenders"), ("visible", "1"), ("archive", "1")]).await;
+    let r = post(
+        &f.state,
+        "/notices/boards/",
+        &owner,
+        &[("name", "Tenders"), ("path", "tenders"), ("visible", "1"), ("archive", "1")],
+    )
+    .await;
     assert!(r.flash().contains("Saved"), "{}", r.flash());
-    let r = post(&f.state, "/notices/boards/", &owner, &[("name", "Circulars"), ("path", "about/circulars"), ("visible", "1")]).await;
+    let r = post(
+        &f.state,
+        "/notices/boards/",
+        &owner,
+        &[("name", "Circulars"), ("path", "about/circulars"), ("visible", "1")],
+    )
+    .await;
     assert!(r.flash().contains("Saved"), "{}", r.flash());
     let tenders = board_id(&f, "tenders").await;
     let circulars = board_id(&f, "about/circulars").await;
 
     // the same category name on two boards
     for b in [&tenders, &circulars] {
-        let r = post(&f.state, "/notices/categories/", &owner, &[("board_id", b), ("name", "Open"), ("tint", "red")]).await;
+        let r =
+            post(&f.state, "/notices/categories/", &owner, &[("board_id", b), ("name", "Open"), ("tint", "red")]).await;
         assert!(r.flash().contains("Saved"));
     }
     assert_eq!(count(&f, "SELECT COUNT(*) FROM categories WHERE app = 'notices' AND slug = 'open'").await, 2);
-    let tender_cat = one(&f, &format!("SELECT id FROM categories WHERE app = 'notices' AND board_id = '{tenders}'")).await;
-    let circular_cat = one(&f, &format!("SELECT id FROM categories WHERE app = 'notices' AND board_id = '{circulars}'")).await;
+    let tender_cat =
+        one(&f, &format!("SELECT id FROM categories WHERE app = 'notices' AND board_id = '{tenders}'")).await;
+    let circular_cat =
+        one(&f, &format!("SELECT id FROM categories WHERE app = 'notices' AND board_id = '{circulars}'")).await;
 
     // a notice goes to its board; another board's category is dropped
-    let r = multipart(&f.state, "/notices/new/", &owner, &[("title", "Road repair tender"), ("board_id", &tenders), ("status", "published"), ("category_id", &tender_cat)], &[("bid.pdf", b"%PDF-1.4 x")]).await;
+    let r = multipart(
+        &f.state,
+        "/notices/new/",
+        &owner,
+        &[
+            ("title", "Road repair tender"),
+            ("board_id", &tenders),
+            ("status", "published"),
+            ("category_id", &tender_cat),
+        ],
+        &[("bid.pdf", b"%PDF-1.4 x")],
+    )
+    .await;
     assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.flash());
-    let r = multipart(&f.state, "/notices/new/", &owner, &[("title", "Office hours circular"), ("board_id", &circulars), ("status", "published"), ("category_id", &tender_cat)], &[]).await;
+    let r = multipart(
+        &f.state,
+        "/notices/new/",
+        &owner,
+        &[
+            ("title", "Office hours circular"),
+            ("board_id", &circulars),
+            ("status", "published"),
+            ("category_id", &tender_cat),
+        ],
+        &[],
+    )
+    .await;
     assert_eq!(r.status, StatusCode::SEE_OTHER, "{}", r.flash());
     assert_eq!(one(&f, "SELECT category_id FROM notices WHERE slug = 'office-hours-circular'").await, "");
     let _ = circular_cat;
@@ -387,22 +485,37 @@ async fn a_site_runs_several_boards_each_at_its_own_address() {
     assert_eq!(c.status, StatusCode::OK, "a nested address");
     assert!(c.body.contains("Office hours circular") && !c.body.contains("Road repair tender"));
     assert_eq!(site(&f.state, "/tenders/road-repair-tender/").await.status, StatusCode::OK);
-    assert_eq!(site(&f.state, "/tenders/office-hours-circular/").await.status, StatusCode::NOT_FOUND, "not on this board");
+    assert_eq!(
+        site(&f.state, "/tenders/office-hours-circular/").await.status,
+        StatusCode::NOT_FOUND,
+        "not on this board"
+    );
     assert!(site(&f.state, "/tenders/rss/").await.body.contains("Road repair tender"));
 
     // a file is only downloaded through its own board
     let file = one(&f, "SELECT id FROM notice_files").await;
     assert!(site(&f.state, &format!("/tenders/download/{file}/bid.pdf")).await.status.is_redirection());
-    assert_eq!(site(&f.state, &format!("/about/circulars/download/{file}/bid.pdf")).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        site(&f.state, &format!("/about/circulars/download/{file}/bid.pdf")).await.status,
+        StatusCode::NOT_FOUND
+    );
 
     // a board moves; the old address is gone
-    let r = post(&f.state, "/notices/boards/", &owner, &[("id", &tenders), ("name", "Tenders"), ("path", "procurement"), ("visible", "1")]).await;
+    let r = post(
+        &f.state,
+        "/notices/boards/",
+        &owner,
+        &[("id", &tenders), ("name", "Tenders"), ("path", "procurement"), ("visible", "1")],
+    )
+    .await;
     assert!(r.flash().contains("Saved"));
     assert!(site(&f.state, "/procurement/").await.body.contains("Road repair tender"));
     assert_eq!(site(&f.state, "/tenders/").await.status, StatusCode::NOT_FOUND);
 
     // a hidden board shows nothing
-    let r = post(&f.state, "/notices/boards/", &owner, &[("id", &tenders), ("name", "Tenders"), ("path", "procurement")]).await;
+    let r =
+        post(&f.state, "/notices/boards/", &owner, &[("id", &tenders), ("name", "Tenders"), ("path", "procurement")])
+            .await;
     assert!(r.flash().contains("Saved"));
     assert_eq!(site(&f.state, "/procurement/").await.status, StatusCode::NOT_FOUND);
     assert_eq!(site(&f.state, "/procurement/road-repair-tender/").await.status, StatusCode::NOT_FOUND);
@@ -431,12 +544,26 @@ async fn the_office_sample_makes_three_boards_and_loads_once() {
     assert!(tenders.body.contains("embankment road"));
     // a tenders board words its deadlines as closing dates, on the list itself
     assert!(tenders.body.contains(r#"<span class="vn-deadline">Closes "#), "closing date on the list");
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM notice_boards WHERE path = 'recruitment' AND deadline = 'last'").await, 1);
+    assert_eq!(
+        count(&f, "SELECT COUNT(*) FROM notice_boards WHERE path = 'recruitment' AND deadline = 'last'").await,
+        1
+    );
     // a memo's own date is kept apart from the day it was posted
-    assert!(count(&f, "SELECT COUNT(*) FROM notices WHERE issued_on <> '' AND issued_on < substr(published_at, 1, 10)").await >= 1);
-    let tender = vuuut_db::repos::notices::all(&f.state.db).await.into_iter().find(|n| n.title.to_lowercase().contains("embankment road") && n.phase() == vuuut_core::notices::Phase::Live).expect("an open tender");
+    assert!(
+        count(&f, "SELECT COUNT(*) FROM notices WHERE issued_on <> '' AND issued_on < substr(published_at, 1, 10)")
+            .await
+            >= 1
+    );
+    let tender = vuuut_db::repos::notices::all(&f.state.db)
+        .await
+        .into_iter()
+        .find(|n| n.title.to_lowercase().contains("embankment road") && n.phase() == vuuut_core::notices::Phase::Live)
+        .expect("an open tender");
     let page = site(&f.state, &format!("/tenders/{}/", tender.slug)).await;
-    assert!(page.body.contains("<dt>Dated</dt>") && page.body.contains("<dt>Closes</dt>"), "memo date and closing date on the notice");
+    assert!(
+        page.body.contains("<dt>Dated</dt>") && page.body.contains("<dt>Closes</dt>"),
+        "memo date and closing date on the notice"
+    );
     assert!(site(&f.state, "/recruitment/").await.body.contains("community health workers"));
     let general = site(&f.state, "/notices/").await;
     assert!(general.body.contains("water supply") && !general.body.contains("embankment road"));

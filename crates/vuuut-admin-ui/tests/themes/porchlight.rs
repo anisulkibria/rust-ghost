@@ -26,7 +26,8 @@ async fn state() -> (vuuut_db::TestDb, vuuut_api::AppState) {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/porchlight");
     let deps = vuuut_render::HelperDeps {
@@ -63,7 +64,12 @@ struct Reply {
 }
 
 async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option<&[(&str, &str)]>) -> Reply {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html").header("origin", ORIGIN);
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("origin", ORIGIN);
     let body = match form {
         Some(pairs) => {
             req = req.header("content-type", "application/x-www-form-urlencoded");
@@ -97,16 +103,25 @@ async fn the_community_renders_through_porchlight() {
     // Home: every section is fed by the community resources.
     let home = page(&state, "/").await;
     assert!(home.contains(r#"class="hero-kicker""#) && home.contains(" members in "), "the live counts");
-    assert!(home.contains(r#"class="star s1""#) && home.contains(r#"class="orbit-card""#), "the constellation and the newest post");
+    assert!(
+        home.contains(r#"class="star s1""#) && home.contains(r#"class="orbit-card""#),
+        "the constellation and the newest post"
+    );
     assert!(home.contains(r#"class="note"#), "posts from {{#get \"community_posts\"}}");
     assert!(home.contains(r#"class="grp"#), "groups from {{#get \"community_groups\"}}");
     assert!(home.contains(r#"<a class="t1" href="#), "tags from {{#get \"community_tags\"}}");
     assert!(home.contains(r#"class="mem"#), "people from {{#get \"community_members\"}}");
-    assert!(home.contains("Founders Circle") && home.contains("Private"), "private groups are listed (as Vuuut lists them), marked private");
+    assert!(
+        home.contains("Founders Circle") && home.contains("Private"),
+        "private groups are listed (as Vuuut lists them), marked private"
+    );
 
     // The community pages, inside the theme's frame.
     let feed = page(&state, "/network/").await;
-    assert!(feed.contains(r#"class="app pl"#) && feed.contains(r#"class="rail-item on" href="/network/""#), "the frame, with Feed current");
+    assert!(
+        feed.contains(r#"class="app pl"#) && feed.contains(r#"class="rail-item on" href="/network/""#),
+        "the frame, with Feed current"
+    );
     assert!(feed.contains(r#"<div class="vc pl-vc">"#) && feed.contains("vc-post"), "Vuuut's feed inside it");
     assert!(feed.contains(r#"class="tabbar""#) && feed.contains("rail-join"), "the phone tab bar and the join card");
     let members = page(&state, "/network/members/").await;
@@ -117,10 +132,18 @@ async fn the_community_renders_through_porchlight() {
     assert!(page(&state, "/network/groups/photography-club/").await.contains("Photography Club"), "a group");
 
     // Members-only: the homepage shows nothing from inside.
-    state.settings.set(&state.db, vuuut_core::community::SETTING_VISIBILITY, &serde_json::json!("members")).await.unwrap();
+    state
+        .settings
+        .set(&state.db, vuuut_core::community::SETTING_VISIBILITY, &serde_json::json!("members"))
+        .await
+        .unwrap();
     let closed = page(&state, "/").await;
     assert!(!closed.contains(r#"class="note"#), "no posts");
     assert!(!closed.contains(r#"class="star"#) && !closed.contains(r#"class="orbit""#), "no people");
-    assert!(!closed.contains("Maya Chen"), "nobody named: {}", &closed[closed.find("Maya Chen").unwrap_or(0).saturating_sub(300)..][..400.min(closed.len())]);
+    assert!(
+        !closed.contains("Maya Chen"),
+        "nobody named: {}",
+        &closed[closed.find("Maya Chen").unwrap_or(0).saturating_sub(300)..][..400.min(closed.len())]
+    );
     assert!(closed.contains("Pull up a chair"), "only the invitation");
 }

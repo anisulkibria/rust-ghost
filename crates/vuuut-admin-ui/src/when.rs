@@ -37,14 +37,28 @@ pub(crate) struct When<'a> {
 }
 
 fn select(name: &str, label: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l))).collect();
-    format!(r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
 pub(crate) fn fields(w: &When) -> String {
-    let zones: Vec<(String, String)> = std::iter::once((String::new(), format!("Default ({})", w.default_zone.replace('_', " "))))
-        .chain(chrono_tz::TZ_VARIANTS.iter().map(|z| (z.name().to_string(), z.name().replace('_', " "))))
-        .collect();
+    let zones: Vec<(String, String)> =
+        std::iter::once((String::new(), format!("Default ({})", w.default_zone.replace('_', " "))))
+            .chain(chrono_tz::TZ_VARIANTS.iter().map(|z| (z.name().to_string(), z.name().replace('_', " "))))
+            .collect();
     let rec = w.rule.clone().unwrap_or_default();
     let freq = if rec.freq.is_empty() { "none".to_string() } else { rec.freq.clone() };
     let days: String = WEEKDAYS
@@ -57,7 +71,13 @@ pub(crate) fn fields(w: &When) -> String {
             )
         })
         .collect();
-    let repeat_end = if rec.until.is_some() { "until" } else if rec.count > 0 { "count" } else { "never" };
+    let repeat_end = if rec.until.is_some() {
+        "until"
+    } else if rec.count > 0 {
+        "count"
+    } else {
+        "never"
+    };
     let exdates = w.exdates.iter().map(|d| d.format("%Y-%m-%d").to_string()).collect::<Vec<_>>().join("\n");
     let freqs: Vec<(String, String)> = Freq::ALL.iter().map(|f| (f.key().to_string(), f.label().to_string())).collect();
     format!(

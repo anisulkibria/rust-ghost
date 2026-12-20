@@ -94,18 +94,20 @@ pub async fn insert(pool: &Db, name: &str, status: &str, data: &Slider) -> Resul
     let slug = free_slug(pool, name, None).await?;
     let data = rules::normalise(data.clone());
     let json = serde_json::to_string(&data).unwrap_or_else(|_| "{}".into());
-    sqlx::query("INSERT INTO sliders (id, name, slug, status, kind, data, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
-        .bind(&id)
-        .bind(name)
-        .bind(&slug)
-        .bind(status)
-        .bind(&data.kind)
-        .bind(Text(json))
-        .bind(&now)
-        .bind(&now)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query(
+        "INSERT INTO sliders (id, name, slug, status, kind, data, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+    )
+    .bind(&id)
+    .bind(name)
+    .bind(&slug)
+    .bind(status)
+    .bind(&data.kind)
+    .bind(Text(json))
+    .bind(&now)
+    .bind(&now)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     crate::content::touch();
     Ok(id)
 }

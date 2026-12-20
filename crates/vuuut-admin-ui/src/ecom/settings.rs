@@ -8,7 +8,10 @@ static EDITOR_HASH: std::sync::LazyLock<String> =
     std::sync::LazyLock::new(|| crate::asset_hash(crate::assets::ECOM_EDITOR_JS));
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -54,7 +57,11 @@ fn delivery_countries(selected: &[String]) -> String {
     )
 }
 
-pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn ecom_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -138,8 +145,22 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
 <input class="ec-in" name="countries" aria-label="Countries" placeholder="All countries" maxlength="1000">
 <button class="btn small ec-rate-add" type="submit">{add} Add rate</button></form>
 </div>"#,
-            app_sidebar = crate::tools::sidebar_card("ecom"),
-        open = row("store", if s.enabled { "green" } else { "slate" }, "Open the store", &if s.enabled { format!(r#"Live at <a href="{0}" target="_blank" rel="noopener">{1}</a>, inside your theme."#, vuuut_core::url::base(&vuuut_api::ecom::paths(&state).public_path("/shop/")), esc(&vuuut_api::ecom::paths(&state).public_path("/shop/"))) } else { format!("Off: {} is a 404.", esc(&vuuut_api::ecom::paths(&state).public_path("/shop/"))) }, &switch("ecom_enabled", s.enabled)),
+        app_sidebar = crate::tools::sidebar_card("ecom"),
+        open = row(
+            "store",
+            if s.enabled { "green" } else { "slate" },
+            "Open the store",
+            &if s.enabled {
+                format!(
+                    r#"Live at <a href="{0}" target="_blank" rel="noopener">{1}</a>, inside your theme."#,
+                    vuuut_core::url::base(&vuuut_api::ecom::paths(&state).public_path("/shop/")),
+                    esc(&vuuut_api::ecom::paths(&state).public_path("/shop/"))
+                )
+            } else {
+                format!("Off: {} is a 404.", esc(&vuuut_api::ecom::paths(&state).public_path("/shop/")))
+            },
+            &switch("ecom_enabled", s.enabled)
+        ),
         pol_ship = esc(&vuuut_api::ecom::paths(&state).public_path("/shop/policies/shipping/")),
         pol_refund = esc(&vuuut_api::ecom::paths(&state).public_path("/shop/policies/refund/")),
         addr = address_section(&state, &s),
@@ -153,22 +174,56 @@ pub(crate) async fn ecom_settings_page(State(state): State<AppState>, headers: H
         payment_icon = svg("card"),
         doc_icon = svg("receipt"),
         payment_chevron = svg("chevron"),
-        rate = esc(&if s.tax_rate_bp > 0 { rules::format_rate(s.tax_rate_bp).trim_end_matches('%').to_string() } else { String::new() }),
-        incl = row("sell", "green", "Prices include tax", "On for VAT/GST-style pricing: the tax is the share already in the price.", &switch("ecom_tax_included", s.tax_included)),
+        rate = esc(&if s.tax_rate_bp > 0 {
+            rules::format_rate(s.tax_rate_bp).trim_end_matches('%').to_string()
+        } else {
+            String::new()
+        }),
+        incl = row(
+            "sell",
+            "green",
+            "Prices include tax",
+            "On for VAT/GST-style pricing: the tax is the share already in the price.",
+            &switch("ecom_tax_included", s.tax_included)
+        ),
         taxship = row("truck", "blue", "Charge tax on shipping", "", &switch("ecom_tax_shipping", s.tax_shipping)),
         countries = delivery_countries(&s.countries),
-        phone = row("person", "teal", "Require a phone number", "For couriers that need one.", &switch("ecom_require_phone", s.require_phone)),
-        receipts = row("mail", "pink", "Email buyers their receipt and shipping updates", "Sent through the site's mail settings.", &switch("ecom_send_receipts", s.send_receipts)),
+        phone = row(
+            "person",
+            "teal",
+            "Require a phone number",
+            "For couriers that need one.",
+            &switch("ecom_require_phone", s.require_phone)
+        ),
+        receipts = row(
+            "mail",
+            "pink",
+            "Email buyers their receipt and shipping updates",
+            "Sent through the site's mail settings.",
+            &switch("ecom_send_receipts", s.send_receipts)
+        ),
         notify = esc(&s.notify_email),
         pship = esc(&s.policy_shipping),
         prefund = esc(&s.policy_refund),
         check = svg("check"),
         add = svg("add"),
     );
-    ecom_page(&actor, "Store settings", "settings", &q, "", Some(BASE), &format!(r#"{body}<script src="{ASSETS}/ecom-editor.js?v={hash}" defer></script>"#, hash = &*EDITOR_HASH))
+    ecom_page(
+        &actor,
+        "Store settings",
+        "settings",
+        &q,
+        "",
+        Some(BASE),
+        &format!(r#"{body}<script src="{ASSETS}/ecom-editor.js?v={hash}" defer></script>"#, hash = &*EDITOR_HASH),
+    )
 }
 
-pub(crate) async fn ecom_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn ecom_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -183,10 +238,8 @@ pub(crate) async fn ecom_settings_save(State(state): State<AppState>, headers: H
         },
     };
     let countries = if form.get("delivery_countries_present").is_some_and(|value| value == "1") {
-        let selected: Vec<&str> = pairs.iter()
-            .filter(|(key, _)| key == "delivery_country")
-            .map(|(_, country)| country.as_str())
-            .collect();
+        let selected: Vec<&str> =
+            pairs.iter().filter(|(key, _)| key == "delivery_country").map(|(_, country)| country.as_str()).collect();
         if selected.iter().any(|code| {
             !code.bytes().all(|ch| ch.is_ascii_uppercase())
                 || (vuuut_core::countries::country_name(code).is_none()
@@ -195,10 +248,14 @@ pub(crate) async fn ecom_settings_save(State(state): State<AppState>, headers: H
             return flash_to(SETTINGS, "error", "Choose delivery countries from the list.");
         }
         // Keep the order of existing countries, including checkout's first choice.
-        current.countries.iter().map(String::as_str)
+        current
+            .countries
+            .iter()
+            .map(String::as_str)
             .filter(|code| selected.contains(code))
             .chain(selected.iter().copied())
-            .collect::<Vec<_>>().join(", ")
+            .collect::<Vec<_>>()
+            .join(", ")
     } else {
         // Older forms still send the comma-separated setting.
         form.get("ecom_countries").cloned().unwrap_or_else(|| current.countries.join(", "))
@@ -214,7 +271,8 @@ pub(crate) async fn ecom_settings_save(State(state): State<AppState>, headers: H
     // The addresses are checked as typed, so a bad one is said, not dropped.
     let base_raw = form.get("ecom_base_path").cloned().unwrap_or_default();
     let product_raw = form.get("ecom_product_path").cloned().unwrap_or_default();
-    let Some(base_path) = rules::clean_path(if base_raw.trim().is_empty() { rules::DEFAULT_BASE } else { &base_raw }) else {
+    let Some(base_path) = rules::clean_path(if base_raw.trim().is_empty() { rules::DEFAULT_BASE } else { &base_raw })
+    else {
         return flash_to(&format!("{SETTINGS}#address"), "error", "The store address can use letters, numbers and dashes, one to three parts, and not a path the site already uses (ghost, members, content, tag, author…).");
     };
     let product_path = match form.get("ecom_product_style").map(String::as_str) {
@@ -222,12 +280,22 @@ pub(crate) async fn ecom_settings_save(State(state): State<AppState>, headers: H
         Some("direct") => base_path.clone(),
         Some("custom") => match rules::clean_path(&product_raw) {
             Some(p) => p,
-            None => return flash_to(&format!("{SETTINGS}#address"), "error", "The product address can use letters, numbers and dashes, one to three parts."),
+            None => {
+                return flash_to(
+                    &format!("{SETTINGS}#address"),
+                    "error",
+                    "The product address can use letters, numbers and dashes, one to three parts.",
+                )
+            }
         },
         // A form without the address section keeps what is set.
         _ => rules::clean_path(&product_raw).unwrap_or_else(|| current.product_path.clone()),
     };
-    let base_path = if base_raw.trim().is_empty() && !form.contains_key("ecom_product_style") { current.base_path.clone() } else { base_path };
+    let base_path = if base_raw.trim().is_empty() && !form.contains_key("ecom_product_style") {
+        current.base_path.clone()
+    } else {
+        base_path
+    };
     if base_path != current.base_path || product_path != current.product_path {
         let admin = state.admin_slug();
         if [&base_path, &product_path].iter().any(|path| vuuut_core::admin_address::suffix(path, &admin).is_some()) {
@@ -239,8 +307,12 @@ pub(crate) async fn ecom_settings_save(State(state): State<AppState>, headers: H
         }
     }
     let s = Settings::read(|key| match key {
-        "ecom_enabled" | "ecom_tax_included" | "ecom_tax_shipping" | "ecom_send_receipts" | "ecom_require_phone" => Some(flag(key).to_string()),
-        "ecom_pay_manual" | "ecom_pay_bank" | "ecom_pay_stripe" if form.contains_key("ecom_bank_details") => Some(flag(key).to_string()),
+        "ecom_enabled" | "ecom_tax_included" | "ecom_tax_shipping" | "ecom_send_receipts" | "ecom_require_phone" => {
+            Some(flag(key).to_string())
+        }
+        "ecom_pay_manual" | "ecom_pay_bank" | "ecom_pay_stripe" if form.contains_key("ecom_bank_details") => {
+            Some(flag(key).to_string())
+        }
         "ecom_pay_manual" | "ecom_pay_bank" | "ecom_pay_stripe" | "ecom_bank_details" => {
             form.get(key).cloned().or_else(|| state.settings.get_str(key))
         }
@@ -280,7 +352,8 @@ pub(crate) async fn ecom_settings_save(State(state): State<AppState>, headers: H
         // The Payments form owns these fields. Keep accepting older forms
         // that submitted some or all of them with the Ecommerce settings.
         if matches!(key, "ecom_pay_manual" | "ecom_pay_bank" | "ecom_pay_stripe" | "ecom_bank_details")
-            && !form.contains_key("ecom_bank_details") && !form.contains_key(key)
+            && !form.contains_key("ecom_bank_details")
+            && !form.contains_key(key)
         {
             continue;
         }
@@ -315,20 +388,39 @@ async fn save_rate(state: &AppState, id: Option<&str>, f: &RateForm) -> Response
         return flash_to(SETTINGS, "error", "The maximum subtotal has to be above the minimum.");
     }
     let countries = rules::parse_countries(&f.countries).join(", ");
-    match repo::save_shipping_rate(&state.db, id, &name, rules::money_or_zero(&f.price, &s.currency), min, max, &countries).await {
+    match repo::save_shipping_rate(
+        &state.db,
+        id,
+        &name,
+        rules::money_or_zero(&f.price, &s.currency),
+        min,
+        max,
+        &countries,
+    )
+    .await
+    {
         Ok(_) => flash_to(SETTINGS, "ok", "Shipping rate saved."),
         Err(e) => flash_to(SETTINGS, "error", &e.to_string()),
     }
 }
 
-pub(crate) async fn shipping_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<RateForm>) -> Response {
+pub(crate) async fn shipping_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<RateForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     save_rate(&state, None, &f).await
 }
 
-pub(crate) async fn shipping_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<RateForm>) -> Response {
+pub(crate) async fn shipping_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<RateForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -338,7 +430,11 @@ pub(crate) async fn shipping_save(State(state): State<AppState>, headers: Header
     save_rate(&state, Some(&id), &f).await
 }
 
-pub(crate) async fn shipping_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn shipping_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -382,8 +478,11 @@ fn address_section(state: &AppState, s: &Settings) -> String {
         site_e = esc(site),
         base = esc(&s.base_path),
         product = esc(&s.product_path),
-        under = radio("under", "Under “products”", &format!("{}/{}/products/product-name/", esc(site), esc(&s.base_path))),
-        direct = radio("direct", "Directly in the store", &format!("{}/{}/product-name/", esc(site), esc(&s.base_path))),
-        custom = radio("custom", "A path of their own", &format!("{}/{}/product-name/", esc(site), esc(&s.product_path))),
+        under =
+            radio("under", "Under “products”", &format!("{}/{}/products/product-name/", esc(site), esc(&s.base_path))),
+        direct =
+            radio("direct", "Directly in the store", &format!("{}/{}/product-name/", esc(site), esc(&s.base_path))),
+        custom =
+            radio("custom", "A path of their own", &format!("{}/{}/product-name/", esc(site), esc(&s.product_path))),
     )
 }

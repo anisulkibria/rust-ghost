@@ -30,11 +30,7 @@ pub(crate) const MEMBER_FILTERS: &[(&str, &str, Option<&str>)] = &[
 /// `O'Brien (VIP)` must be findable by typing exactly that, without their
 /// name breaking out of the quoted value.
 pub(crate) fn members_nql(filter: &str, search: &str, nql: &str) -> Option<String> {
-    let clean: String = search
-        .chars()
-        .filter(|c| !"[](),+~<>'\"\\".contains(*c))
-        .take(60)
-        .collect();
+    let clean: String = search.chars().filter(|c| !"[](),+~<>'\"\\".contains(*c)).take(60).collect();
     let clean = clean.trim();
     let mut parts: Vec<String> = Vec::new();
     if matches!(filter, "free" | "paid" | "comped") {
@@ -60,17 +56,18 @@ pub(crate) fn members_nql(filter: &str, search: &str, nql: &str) -> Option<Strin
     }
 }
 
-pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn members_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
     let mut banner = flash_banner(&q);
 
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members")
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members").fetch_one(&state.db).await.unwrap_or(0);
     let status_rows: Vec<(String, i64)> = sqlx::query_as("SELECT status, COUNT(*) FROM members GROUP BY status")
         .fetch_all(&state.db)
         .await
@@ -100,10 +97,11 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
         );
     }
     let page = q.get("page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(1).max(1);
-    let (members, filtered_count) = match repos::members::browse(&state.db, members_nql(filter, &search, &nql).as_deref(), 100, page).await {
-        Ok(result) => result,
-        Err(e) => return (StatusCode::UNPROCESSABLE_ENTITY, e.message()).into_response(),
-    };
+    let (members, filtered_count) =
+        match repos::members::browse(&state.db, members_nql(filter, &search, &nql).as_deref(), 100, page).await {
+            Ok(result) => result,
+            Err(e) => return (StatusCode::UNPROCESSABLE_ENTITY, e.message()).into_response(),
+        };
 
     // Labels: the page's rows need their own, the remove-label popover needs
     // every label there is. One query for both — a join table at site scale
@@ -206,25 +204,14 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
         }
         s.finish()
     };
-    let seg_suffix = if search.is_empty() {
-        String::new()
-    } else {
-        format!("&amp;search={}", esc(&search))
-    };
+    let seg_suffix = if search.is_empty() { String::new() } else { format!("&amp;search={}", esc(&search)) };
 
     let pager = if total_pages > 1 || (filtered_count != count) {
         format!(
             r#"<div class="pager"><span>{matching}{page_of}</span>{prev}{next}</div>"#,
-            matching = if filtered_count != count {
-                format!("{} matching", filtered_count)
-            } else {
-                String::new()
-            },
-            page_of = if total_pages > 1 {
-                format!(" · page {} of {}", page, total_pages.max(1))
-            } else {
-                String::new()
-            },
+            matching = if filtered_count != count { format!("{} matching", filtered_count) } else { String::new() },
+            page_of =
+                if total_pages > 1 { format!(" · page {} of {}", page, total_pages.max(1)) } else { String::new() },
             prev = if page > 1 {
                 format!(r#"<a class="btn tonal small" href="?{}">Previous</a>"#, carry(page - 1))
             } else {
@@ -386,10 +373,7 @@ pub(crate) fn pill(name: &str) -> String {
 /// bar — and refuses silently, the radio being inside a closed `<details>`
 /// and therefore not focusable enough to complain about.
 pub(crate) fn member_batch_bar(all_labels: &[String]) -> String {
-    let options: String = all_labels
-        .iter()
-        .map(|l| format!("<option value=\"{}\">", esc(l)))
-        .collect();
+    let options: String = all_labels.iter().map(|l| format!("<option value=\"{}\">", esc(l))).collect();
     let remove_chips: String = if all_labels.is_empty() {
         r#"<p class="muted" style="margin:4px 0 0;font-size:12.5px">No labels exist yet.</p>"#.to_string()
     } else {
@@ -473,9 +457,8 @@ impl BulkMembersForm {
 impl<S: Send + Sync> axum::extract::FromRequest<S> for BulkMembersForm {
     type Rejection = Response;
     async fn from_request(req: axum::extract::Request, state: &S) -> Result<Self, Self::Rejection> {
-        let bytes = axum::body::Bytes::from_request(req, state)
-            .await
-            .map_err(axum::response::IntoResponse::into_response)?;
+        let bytes =
+            axum::body::Bytes::from_request(req, state).await.map_err(axum::response::IntoResponse::into_response)?;
         Ok(BulkMembersForm::parse(&String::from_utf8_lossy(&bytes)))
     }
 }
@@ -491,12 +474,7 @@ pub(crate) async fn members_bulk(State(state): State<AppState>, headers: HeaderM
     if form.ids.is_empty() {
         return members_flash("error", "Nothing was selected.");
     }
-    let label = form
-        .label
-        .iter()
-        .rev()
-        .map(|l| l.trim().to_string())
-        .find(|l| !l.is_empty());
+    let label = form.label.iter().rev().map(|l| l.trim().to_string()).find(|l| !l.is_empty());
 
     let mut done = 0usize;
     match form.action.as_str() {
@@ -532,17 +510,15 @@ pub(crate) async fn members_bulk(State(state): State<AppState>, headers: HeaderM
                     .flatten()
                 {
                     Some(lid) => lid,
-                    None => {
-                        return members_flash("ok", &format!("No member has the label “{label}”."))
-                    }
+                    None => return members_flash("ok", &format!("No member has the label “{label}”.")),
                 }
             };
             for id in &form.ids {
                 if adding {
-                    let _ = sqlx::query(
-                        vuuut_db::dialect::sql("INSERT INTO members_labels (id, member_id, label_id, sort_order) VALUES (?, ?, ?, 0) \
-                         ON CONFLICT DO NOTHING"),
-                    )
+                    let _ = sqlx::query(vuuut_db::dialect::sql(
+                        "INSERT INTO members_labels (id, member_id, label_id, sort_order) VALUES (?, ?, ?, 0) \
+                         ON CONFLICT DO NOTHING",
+                    ))
                     .bind(vuuut_core::ids::new_id())
                     .bind(id)
                     .bind(&label_id)
@@ -589,8 +565,6 @@ pub(crate) async fn members_bulk(State(state): State<AppState>, headers: HeaderM
 
 /// Redirect back to the members page carrying a one-shot banner.
 pub(crate) fn members_flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/members/?{encoded}")).into_response()
 }

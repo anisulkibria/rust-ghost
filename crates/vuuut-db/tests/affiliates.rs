@@ -5,7 +5,13 @@ use vuuut_db::pool::connect_test;
 use vuuut_db::repos::affiliates as repo;
 
 fn person(code: &str) -> AffiliateInput {
-    AffiliateInput { name: "Jane Doe".into(), email: format!("{code}@example.com"), code: code.into(), status: "active".into(), ..Default::default() }
+    AffiliateInput {
+        name: "Jane Doe".into(),
+        email: format!("{code}@example.com"),
+        code: code.into(),
+        status: "active".into(),
+        ..Default::default()
+    }
 }
 
 #[tokio::test]
@@ -16,9 +22,22 @@ async fn a_reference_is_credited_once_and_payouts_pay_exactly_what_was_owed() {
     // Codes are unique.
     let b = repo::insert(&db, "000000000000000000000002", &person("jane")).await.unwrap();
     assert_eq!(repo::find(&db, &b).await.unwrap().code, "jane-2");
-    let new = |reference: &'static str, cents: i64, status: &'static str| repo::NewReferral { affiliate_id: Box::leak(a.clone().into_boxed_str()), kind: "sale", reference, description: "x", amount_cents: cents * 5, commission_cents: cents, currency: "USD", status, ..Default::default() };
+    let new = |reference: &'static str, cents: i64, status: &'static str| repo::NewReferral {
+        affiliate_id: Box::leak(a.clone().into_boxed_str()),
+        kind: "sale",
+        reference,
+        description: "x",
+        amount_cents: cents * 5,
+        commission_cents: cents,
+        currency: "USD",
+        status,
+        ..Default::default()
+    };
     assert!(repo::insert_referral(&db, &new("order-1", 1_000, "unpaid")).await.unwrap().is_some());
-    assert!(repo::insert_referral(&db, &new("order-1", 9_999, "unpaid")).await.unwrap().is_none(), "the same order twice");
+    assert!(
+        repo::insert_referral(&db, &new("order-1", 9_999, "unpaid")).await.unwrap().is_none(),
+        "the same order twice"
+    );
     repo::insert_referral(&db, &new("order-2", 500, "unpaid")).await.unwrap();
     repo::insert_referral(&db, &new("order-3", 700, "pending")).await.unwrap();
     assert_eq!(repo::owed(&db).await, vec![(a.clone(), 1_500, 2)]);
@@ -38,7 +57,19 @@ async fn a_reference_is_credited_once_and_payouts_pay_exactly_what_was_owed() {
 async fn clicks_are_counted_per_link_and_per_day() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
-    let id = repo::save_link(&db, None, &LinkInput { slug: "cam".into(), target_url: "https://x.example.com/".into(), redirect: 307, status: "active".into(), ..Default::default() }).await.unwrap();
+    let id = repo::save_link(
+        &db,
+        None,
+        &LinkInput {
+            slug: "cam".into(),
+            target_url: "https://x.example.com/".into(),
+            redirect: 307,
+            status: "active".into(),
+            ..Default::default()
+        },
+    )
+    .await
+    .unwrap();
     for _ in 0..3 {
         repo::record_click(&db, &id).await;
     }

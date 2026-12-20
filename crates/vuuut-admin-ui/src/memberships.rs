@@ -80,11 +80,11 @@ use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::memberships as rules;
 use vuuut_core::memberships::{Funnel, Gap, Severity};
 use vuuut_db::repos::memberships as repo;
-use std::collections::HashMap;
 
 use crate::{countable, esc, flash_banner, money, page_for_role, require_role, svg, Actor, Role};
 
@@ -115,10 +115,7 @@ fn head(active: &str) -> String {
     let action = match active {
         "tiers" => create_button("/vuuut/memberships/settings/tiers/new/", "New tier"),
         "offers" => create_button("/vuuut/memberships/offers/new/", "New offer"),
-        _ => format!(
-            r#"<a class="btn" href="/vuuut/members/new/">{add} New member</a>"#,
-            add = svg("add"),
-        ),
+        _ => format!(r#"<a class="btn" href="/vuuut/members/new/">{add} New member</a>"#, add = svg("add"),),
     };
     format!(
         r#"<header class="page-head rise"><div><h1>Memberships</h1>
@@ -356,13 +353,7 @@ fn growth_chart(days: &[Day]) -> String {
         let base = (pad_t + plot_h) as f64;
         let y_total = y(total);
         let y_free = y(d.free);
-        let title = format!(
-            "{}: {} joined — {} free, {} paying",
-            esc(&d.day),
-            total,
-            d.free,
-            d.paying,
-        );
+        let title = format!("{}: {} joined — {} free, {} paying", esc(&d.day), total, d.free, d.paying,);
         bars.push_str(&format!(r#"<g><title>{title}</title>"#));
         if d.free > 0 {
             bars.push_str(&format!(
@@ -412,10 +403,7 @@ fn fill_days(rows: &[(String, String, i64)], days: i64) -> Vec<Day> {
         .map(|back| {
             let day = (today - chrono::Duration::days(back)).format("%Y-%m-%d").to_string();
             let on = |status: &str| {
-                rows.iter()
-                    .filter(|(d, s, _)| *d == day && s == status)
-                    .map(|(_, _, n)| *n)
-                    .sum::<i64>()
+                rows.iter().filter(|(d, s, _)| *d == day && s == status).map(|(_, _, n)| *n).sum::<i64>()
             };
             // Everything that is not `free` is somebody with a tier —
             // `paid`, `comped`, and any status an import invented. Counting
@@ -472,20 +460,14 @@ fn funnel_of(state: &AppState, counts: &repo::Counts, mrr_cents: i64) -> Funnel 
         visible_paid_tiers: counts.visible_paid_tiers,
         active_offers: counts.active_offers,
         newsletters: counts.newsletters,
-        signup_access: state
-            .settings
-            .get_str("members_signup_access")
-            .unwrap_or_else(|| "all".into()),
+        signup_access: state.settings.get_str("members_signup_access").unwrap_or_else(|| "all".into()),
         portal_plans,
         // Both ways of being connected, as the dashboard's checklist has it:
         // the OAuth flow leaves an account id, a pasted key leaves a secret.
         stripe_connected: has("stripe_connect_account_id") || has("stripe_secret_key"),
         comments_enabled: state.settings.get_str("comments_enabled").unwrap_or_else(|| "off".into()),
         donations_on,
-        default_visibility: state
-            .settings
-            .get_str("default_content_visibility")
-            .unwrap_or_else(|| "public".into()),
+        default_visibility: state.settings.get_str("default_content_visibility").unwrap_or_else(|| "public".into()),
     }
 }
 
@@ -518,9 +500,7 @@ pub async fn memberships_page(
     };
     let days = rules::window_days(q.get("days").map(|s| s.as_str()));
     // The same window `measure` counts over, for the charts below it.
-    let since = vuuut_core::dates::to_db_string(
-        &(chrono::Utc::now() - chrono::Duration::days(days)),
-    );
+    let since = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(days)));
     let funnel = match measure(&state, days).await {
         Ok(f) => f,
         Err(e) => return server_error(&e),
@@ -549,17 +529,11 @@ pub async fn memberships_page(
         )
     };
     let verdict = if blocking > 0 {
-        format!(
-            "{} stopping somebody joining or paying right now.",
-            countable(blocking as i64, "gap"),
-        )
+        format!("{} stopping somebody joining or paying right now.", countable(blocking as i64, "gap"),)
     } else if gaps.is_empty() {
         "Nothing is in the way of a signup. Every check this screen makes passes.".to_string()
     } else {
-        format!(
-            "Nothing is blocking a signup. {} worth looking at.",
-            countable(gaps.len() as i64, "suggestion"),
-        )
+        format!("Nothing is blocking a signup. {} worth looking at.", countable(gaps.len() as i64, "suggestion"),)
     };
 
     // --- the tiles ---
@@ -827,10 +801,7 @@ async fn newsletters_card(state: &AppState) -> String {
                 subs = esc(&countable(n.subscribers, "subscriber")),
             );
             if vuuut_core::ids::is_objectid(&n.id) {
-                format!(
-                    r#"<a class="row" href="/vuuut/newsletters/settings/{id}/">{inner}</a>"#,
-                    id = esc(&n.id),
-                )
+                format!(r#"<a class="row" href="/vuuut/newsletters/settings/{id}/">{inner}</a>"#, id = esc(&n.id),)
             } else {
                 format!(r#"<div class="row">{inner}</div>"#)
             }

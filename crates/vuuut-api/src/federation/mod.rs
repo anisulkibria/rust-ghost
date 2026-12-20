@@ -12,9 +12,9 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use vuuut_core::{dates, ids, Result, VuuutError};
 const PUBLIC: &str = "https://www.w3.org/ns/activitystreams#Public";
 pub fn enabled(state: &AppState) -> bool {
     state.settings.get_bool("social_web_enabled")
@@ -50,13 +50,7 @@ fn endpoint(state: &AppState, path: &str) -> String {
 }
 fn ap(value: Value) -> Response {
     (
-        [
-            (
-                header::CONTENT_TYPE,
-                "application/activity+json; charset=utf-8",
-            ),
-            (header::CACHE_CONTROL, "no-cache"),
-        ],
+        [(header::CONTENT_TYPE, "application/activity+json; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")],
         value.to_string(),
     )
         .into_response()
@@ -65,10 +59,7 @@ fn object_id(value: &Value) -> Option<&str> {
     value.as_str().or_else(|| value["id"].as_str())
 }
 fn same_origin(a: &str, b: &str) -> bool {
-    reqwest::Url::parse(a)
-        .ok()
-        .zip(reqwest::Url::parse(b).ok())
-        .is_some_and(|(a, b)| a.origin() == b.origin())
+    reqwest::Url::parse(a).ok().zip(reqwest::Url::parse(b).ok()).is_some_and(|(a, b)| a.origin() == b.origin())
 }
 pub fn public_router() -> Router<AppState> {
     Router::new()
@@ -99,10 +90,7 @@ async fn actor(State(state): State<AppState>) -> Response {
         json!({"@context":["https://www.w3.org/ns/activitystreams","https://w3id.org/security/v1"],"id":id,"type":"Service","preferredUsername":"publication","name":state.settings.site_name(),"summary":state.settings.get_str("description").unwrap_or_default(),"url":state.site_url(),"inbox":endpoint(&state,"inbox"),"outbox":endpoint(&state,"outbox"),"followers":endpoint(&state,"followers"),"following":endpoint(&state,"following"),"manuallyApprovesFollowers":false,"discoverable":true,"published":state.settings.get_str("site_created_at"),"icon":state.settings.get_str("icon").filter(|v|!v.is_empty()).map(|url|json!({"type":"Image","url":vuuut_core::url::absolute(&state.site_url(),&url)})),"image":state.settings.get_str("cover_image").filter(|v|!v.is_empty()).map(|url|json!({"type":"Image","url":vuuut_core::url::absolute(&state.site_url(),&url)})),"publicKey":{"id":format!("{id}#main-key"),"owner":id,"publicKeyPem":public}}),
     )
 }
-async fn webfinger(
-    State(state): State<AppState>,
-    Query(q): Query<HashMap<String, String>>,
-) -> Response {
+async fn webfinger(State(state): State<AppState>, Query(q): Query<HashMap<String, String>>) -> Response {
     if !enabled(&state) {
         return StatusCode::NOT_FOUND.into_response();
     }
@@ -115,10 +103,7 @@ async fn webfinger(
         None => site.host_str().unwrap_or("").to_owned(),
     };
     let account = format!("acct:publication@{host}");
-    if !q
-        .get("resource")
-        .is_some_and(|resource| resource == &account || resource == &actor_id(&state))
-    {
+    if !q.get("resource").is_some_and(|resource| resource == &account || resource == &actor_id(&state)) {
         return StatusCode::NOT_FOUND.into_response();
     }
     ([(header::CONTENT_TYPE,"application/jrd+json")],json!({"subject":account,"aliases":[actor_id(&state),state.site_url()],"links":[{"rel":"self","type":"application/activity+json","href":actor_id(&state)},{"rel":"http://webfinger.net/rel/profile-page","type":"text/html","href":state.site_url()}]}).to_string()).into_response()
@@ -144,10 +129,7 @@ async fn collection(state: &AppState, kind: &str) -> Response {
         json!({"@context":"https://www.w3.org/ns/activitystreams","id":endpoint(state,kind),"type":"OrderedCollection","totalItems":count}),
     )
 }
-async fn outbox(
-    State(state): State<AppState>,
-    Query(q): Query<HashMap<String, String>>,
-) -> Response {
+async fn outbox(State(state): State<AppState>, Query(q): Query<HashMap<String, String>>) -> Response {
     if !enabled(&state) {
         return StatusCode::NOT_FOUND.into_response();
     }
@@ -157,11 +139,7 @@ async fn outbox(
             json!({"@context":"https://www.w3.org/ns/activitystreams","id":endpoint(&state,"outbox"),"type":"OrderedCollection","totalItems":count,"first":format!("{}?page=1",endpoint(&state,"outbox"))}),
         );
     }
-    let page = q
-        .get("page")
-        .and_then(|s| s.parse::<i64>().ok())
-        .unwrap_or(1)
-        .clamp(1, 100000);
+    let page = q.get("page").and_then(|s| s.parse::<i64>().ok()).unwrap_or(1).clamp(1, 100000);
     let bodies=sqlx::query_scalar::<_,String>("SELECT body FROM federation_activities WHERE undone=0 AND activity_type IN ('Create','Update','Delete','Announce') ORDER BY created_at DESC,id DESC LIMIT 20 OFFSET ?").bind((page-1)*20).fetch_all(&state.db).await.unwrap_or_default();
     let mut items = Vec::new();
     for body in bodies {
@@ -180,7 +158,14 @@ async fn object(State(state): State<AppState>, Path(id): Path<String>) -> Respon
         return StatusCode::NOT_FOUND.into_response();
     }
     let url = endpoint(&state, &format!("objects/{id}"));
-    let row=sqlx::query_as::<_,(String,String,Option<String>,String,i64)>("SELECT content,url,in_reply_to,published_at,deleted FROM federation_objects WHERE id=? AND local=1").bind(&url).fetch_optional(&state.db).await.ok().flatten();
+    let row = sqlx::query_as::<_, (String, String, Option<String>, String, i64)>(
+        "SELECT content,url,in_reply_to,published_at,deleted FROM federation_objects WHERE id=? AND local=1",
+    )
+    .bind(&url)
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten();
     if let Some((content, url, reply, published, deleted)) = row {
         if deleted != 0 {
             return (StatusCode::GONE,ap(json!({"@context":"https://www.w3.org/ns/activitystreams","id":endpoint(&state,&format!("objects/{id}")),"type":"Tombstone"}))).into_response();
@@ -208,22 +193,34 @@ async fn post_object(state: &AppState, post: &vuuut_core::models::Post) -> Value
     let mut data = vuuut_core::models::post_to_json(post, &[], &[], "");
     let resolver = crate::content::resolve(state).await;
     data["url"] = json!(resolver(&data));
-    let html =
-        vuuut_core::url::absolutize_html(&state.site_url(), &vuuut_core::models::public_html(post));
+    let html = vuuut_core::url::absolutize_html(&state.site_url(), &vuuut_core::models::public_html(post));
     json!({"@context":"https://www.w3.org/ns/activitystreams","id":endpoint(state,&format!("objects/{}",post.id)),"type":"Article","attributedTo":actor_id(state),"name":post.title,"summary":post.custom_excerpt,"content":html,"url":data["url"],"published":post.published_at.as_deref().and_then(dates::from_db_string).map(|d|d.to_rfc3339()),"updated":post.updated_at.as_deref().and_then(dates::from_db_string).map(|d|d.to_rfc3339()),"to":[PUBLIC],"cc":[endpoint(state,"followers")],"sensitive":false})
 }
-async fn enqueue_tx(
-    tx: &mut sqlx::Transaction<'_, sqlx::Any>,
-    body: &Value,
-    inboxes: &[String],
-) -> Result<()> {
-    let id = body["id"]
-        .as_str()
-        .ok_or_else(|| bad("Missing activity id"))?;
+async fn enqueue_tx(tx: &mut sqlx::Transaction<'_, sqlx::Any>, body: &Value, inboxes: &[String]) -> Result<()> {
+    let id = body["id"].as_str().ok_or_else(|| bad("Missing activity id"))?;
     let now = dates::now_db();
-    sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO federation_activities (id,activity_type,object_id,body,created_at) VALUES (?,?,?,?,?)")).bind(id).bind(body["type"].as_str().unwrap_or("")).bind(object_id(&body["object"])).bind(body.to_string()).bind(&now).execute(&mut **tx).await.map_err(db_error)?;
+    sqlx::query(vuuut_db::dialect::sql(
+        "INSERT OR IGNORE INTO federation_activities (id,activity_type,object_id,body,created_at) VALUES (?,?,?,?,?)",
+    ))
+    .bind(id)
+    .bind(body["type"].as_str().unwrap_or(""))
+    .bind(object_id(&body["object"]))
+    .bind(body.to_string())
+    .bind(&now)
+    .execute(&mut **tx)
+    .await
+    .map_err(db_error)?;
     for inbox in inboxes {
-        sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO federation_deliveries (id,activity_id,inbox,next_attempt_at) VALUES (?,?,?,?)")).bind(ids::new_id()).bind(id).bind(inbox).bind(&now).execute(&mut **tx).await.map_err(db_error)?;
+        sqlx::query(vuuut_db::dialect::sql(
+            "INSERT OR IGNORE INTO federation_deliveries (id,activity_id,inbox,next_attempt_at) VALUES (?,?,?,?)",
+        ))
+        .bind(ids::new_id())
+        .bind(id)
+        .bind(inbox)
+        .bind(&now)
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
     }
     Ok(())
 }
@@ -242,8 +239,7 @@ async fn follower_inboxes(state: &AppState) -> Vec<String> {
 fn activity_body(state: &AppState, kind: &str, object: Value) -> Value {
     json!({"@context":"https://www.w3.org/ns/activitystreams","id":endpoint(state,&format!("activities/{}",ids::uuid_v4())),"type":kind,"actor":actor_id(state),"object":object,"to":[PUBLIC],"cc":[endpoint(state,"followers")],"published":chrono::Utc::now().to_rfc3339()})
 }
-static INBOX_WORKERS: std::sync::OnceLock<std::sync::Arc<tokio::sync::Semaphore>> =
-    std::sync::OnceLock::new();
+static INBOX_WORKERS: std::sync::OnceLock<std::sync::Arc<tokio::sync::Semaphore>> = std::sync::OnceLock::new();
 async fn inbox(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
@@ -253,9 +249,7 @@ async fn inbox(
     if !enabled(&state) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let pool = INBOX_WORKERS
-        .get_or_init(|| std::sync::Arc::new(tokio::sync::Semaphore::new(8)))
-        .clone();
+    let pool = INBOX_WORKERS.get_or_init(|| std::sync::Arc::new(tokio::sync::Semaphore::new(8))).clone();
     let Ok(_permit) = pool.try_acquire_owned() else {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     };
@@ -266,17 +260,17 @@ async fn inbox(
     let Some(actor) = activity["actor"].as_str() else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let Some(id) = activity["id"]
-        .as_str()
-        .filter(|id| id.len() < 2000 && same_origin(id, actor))
-    else {
+    let Some(id) = activity["id"].as_str().filter(|id| id.len() < 2000 && same_origin(id, actor)) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let blocked: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)")
-            .bind(actor)
-            .fetch_one(&state.db)
-            .await
-            .unwrap_or(1) != 0;
+    let blocked: bool = sqlx::query_scalar::<_, i64>(
+        "SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)",
+    )
+    .bind(actor)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(1)
+        != 0;
     if blocked {
         return StatusCode::ACCEPTED.into_response();
     }
@@ -293,24 +287,20 @@ async fn inbox(
         return StatusCode::UNAUTHORIZED.into_response();
     }
     let base = vuuut_core::url::subdir();
-    let path = uri
-        .path_and_query()
-        .map(|p| p.as_str())
-        .unwrap_or(uri.path());
-    let path = if !base.is_empty() && !path.starts_with(&format!("{base}/")) {
-        format!("{base}{path}")
-    } else {
-        path.into()
-    };
-    let authority = headers
-        .get(axum::http::header::HOST)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default()
-        .to_string();
+    let path = uri.path_and_query().map(|p| p.as_str()).unwrap_or(uri.path());
+    let path =
+        if !base.is_empty() && !path.starts_with(&format!("{base}/")) { format!("{base}{path}") } else { path.into() };
+    let authority = headers.get(axum::http::header::HOST).and_then(|v| v.to_str().ok()).unwrap_or_default().to_string();
     if !crypto::verify_any(&headers, "POST", &authority, &path, &body, &key, &actor.public_key) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
-    let count:i64=sqlx::query_scalar(vuuut_db::dialect::sql("SELECT COUNT(*) FROM federation_received WHERE actor=? AND datetime(created_at)>datetime('now','-1 hour')")).bind(&actor.id).fetch_one(&state.db).await.unwrap_or(1001);
+    let count: i64 = sqlx::query_scalar(vuuut_db::dialect::sql(
+        "SELECT COUNT(*) FROM federation_received WHERE actor=? AND datetime(created_at)>datetime('now','-1 hour')",
+    ))
+    .bind(&actor.id)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(1001);
     if count >= 1000 {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     }
@@ -329,7 +319,17 @@ async fn receive(
     let kind = activity["type"].as_str().unwrap_or("");
     let now = dates::now_db();
     let mut tx = pool.begin().await.map_err(db_error)?;
-    let stored=sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO federation_received (id,actor,activity_type,body,created_at) VALUES (?,?,?,?,?)")).bind(id).bind(&actor.id).bind(kind).bind(activity.to_string()).bind(&now).execute(&mut *tx).await.map_err(db_error)?;
+    let stored = sqlx::query(vuuut_db::dialect::sql(
+        "INSERT OR IGNORE INTO federation_received (id,actor,activity_type,body,created_at) VALUES (?,?,?,?,?)",
+    ))
+    .bind(id)
+    .bind(&actor.id)
+    .bind(kind)
+    .bind(activity.to_string())
+    .bind(&now)
+    .execute(&mut *tx)
+    .await
+    .map_err(db_error)?;
     if stored.rows_affected() == 0 {
         return Ok(());
     }
@@ -382,20 +382,17 @@ async fn receive(
         "Create" | "Update" => {
             if matches!(object["type"].as_str(), Some("Note" | "Article")) {
                 if object["attributedTo"].as_str() != Some(&actor.id) {
-                    return Err(bad(
-                        "Object attribution does not match its authenticated actor",
-                    ));
+                    return Err(bad("Object attribution does not match its authenticated actor"));
                 }
                 let object_id = object["id"]
                     .as_str()
                     .filter(|id| id.len() < 2000 && same_origin(id, &actor.id))
                     .ok_or_else(|| bad("Invalid object id"))?;
-                let existing: Option<String> =
-                    sqlx::query_scalar("SELECT actor FROM federation_objects WHERE id=?")
-                        .bind(object_id)
-                        .fetch_optional(&mut *tx)
-                        .await
-                        .map_err(db_error)?;
+                let existing: Option<String> = sqlx::query_scalar("SELECT actor FROM federation_objects WHERE id=?")
+                    .bind(object_id)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(db_error)?;
                 if existing.as_ref().is_some_and(|id| id != &actor.id) {
                     return Err(bad("Object belongs to another actor"));
                 }
@@ -436,10 +433,10 @@ async fn receive(
         // retries a delivery does not inflate the number.
         "Like" | "Announce" => {
             if let Some(object) = object_id(object).filter(|id| id.len() < 2000) {
-                sqlx::query(
-                    vuuut_db::dialect::sql("INSERT INTO federation_interactions (id,actor,object,kind,activity,created_at) \
-                     VALUES (?,?,?,?,?,?) ON CONFLICT(actor,object,kind) DO NOTHING"),
-                )
+                sqlx::query(vuuut_db::dialect::sql(
+                    "INSERT INTO federation_interactions (id,actor,object,kind,activity,created_at) \
+                     VALUES (?,?,?,?,?,?) ON CONFLICT(actor,object,kind) DO NOTHING",
+                ))
                 .bind(ids::new_id())
                 .bind(&actor.id)
                 .bind(object)
@@ -469,15 +466,13 @@ async fn receive(
         // which case the object it acted on is what identifies it here.
         if let Some(target) = object_id(&activity["object"]["object"]) {
             if let Some(undone_kind) = activity["object"]["type"].as_str() {
-                sqlx::query(
-                    "DELETE FROM federation_interactions WHERE actor=? AND object=? AND kind=?",
-                )
-                .bind(&actor.id)
-                .bind(target)
-                .bind(undone_kind)
-                .execute(&mut *tx)
-                .await
-                .map_err(db_error)?;
+                sqlx::query("DELETE FROM federation_interactions WHERE actor=? AND object=? AND kind=?")
+                    .bind(&actor.id)
+                    .bind(target)
+                    .bind(undone_kind)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(db_error)?;
             }
         }
     }
@@ -494,10 +489,7 @@ fn object_id_ref(value: &Value) -> Option<&str> {
 }
 fn addresses_public(value: &Value) -> bool {
     ["to", "cc"].iter().any(|key| {
-        value[*key]
-            .as_array()
-            .is_some_and(|list| list.iter().any(|id| id == PUBLIC))
-            || value[*key] == PUBLIC
+        value[*key].as_array().is_some_and(|list| list.iter().any(|id| id == PUBLIC)) || value[*key] == PUBLIC
     })
 }
 
@@ -519,7 +511,14 @@ async fn publish_post(state: &AppState, id: &str, deleted: bool) -> Result<()> {
         return Ok(());
     }
     let object_uri = endpoint(state, &format!("objects/{id}"));
-    let existed: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_activities WHERE object_id=? AND activity_type IN ('Create','Update'))").bind(&object_uri).fetch_one(&state.db).await.map_err(db_error)? != 0;
+    let existed: bool = sqlx::query_scalar::<_, i64>(
+        "SELECT EXISTS(SELECT 1 FROM federation_activities WHERE object_id=? AND activity_type IN ('Create','Update'))",
+    )
+    .bind(&object_uri)
+    .fetch_one(&state.db)
+    .await
+    .map_err(db_error)?
+        != 0;
     let post = vuuut_db::repos::posts::find_by_id(&state.db, id).await?;
     let published = post.as_ref().is_some_and(|post| post.status == "published");
     if (!published || deleted) && !existed {
@@ -528,24 +527,16 @@ async fn publish_post(state: &AppState, id: &str, deleted: bool) -> Result<()> {
     let (kind, object) = if deleted || !published {
         ("Delete", json!({"id":object_uri,"type":"Tombstone"}))
     } else {
-        (
-            if existed { "Update" } else { "Create" },
-            post_object(state, post.as_ref().unwrap()).await,
-        )
+        (if existed { "Update" } else { "Create" }, post_object(state, post.as_ref().unwrap()).await)
     };
     let mut activity = activity_body(state, kind, object);
     use sha2::{Digest, Sha256};
-    let revision = post
-        .as_ref()
-        .and_then(|p| p.updated_at.as_deref())
-        .unwrap_or("deleted");
+    let revision = post.as_ref().and_then(|p| p.updated_at.as_deref()).unwrap_or("deleted");
     activity["id"] = json!(endpoint(
         state,
         &format!(
             "activities/{}",
-            hex::encode(Sha256::digest(
-                format!("{id}:{revision}:{kind}:{}", activity["object"]).as_bytes()
-            ))
+            hex::encode(Sha256::digest(format!("{id}:{revision}:{kind}:{}", activity["object"]).as_bytes()))
         )
     ));
     enqueue(state, &activity, &follower_inboxes(state).await).await
@@ -577,22 +568,17 @@ async fn deliver(state: &AppState) -> Result<()> {
         if !claimed {
             continue;
         }
-        let body = current_activity(
-            state,
-            serde_json::from_str(&body).map_err(|_| bad("Invalid queued activity"))?,
-        )
-        .await
-        .to_string();
+        let body = current_activity(state, serde_json::from_str(&body).map_err(|_| bad("Invalid queued activity"))?)
+            .await
+            .to_string();
         match send(state, &private, &inbox, &body).await {
             Ok(()) => {
-                sqlx::query(
-                    "UPDATE federation_deliveries SET delivered_at=?,last_error=NULL WHERE id=?",
-                )
-                .bind(dates::now_db())
-                .bind(id)
-                .execute(&state.db)
-                .await
-                .map_err(db_error)?;
+                sqlx::query("UPDATE federation_deliveries SET delivered_at=?,last_error=NULL WHERE id=?")
+                    .bind(dates::now_db())
+                    .bind(id)
+                    .execute(&state.db)
+                    .await
+                    .map_err(db_error)?;
             }
             Err(error) => {
                 sqlx::query("UPDATE federation_deliveries SET last_error=? WHERE id=?")
@@ -618,8 +604,7 @@ async fn send(state: &AppState, private: &str, inbox: &str, body: &str) -> Resul
         Some(query) => format!("{}?{query}", url.path()),
         None => url.path().to_string(),
     };
-    let canonical =
-        format!("(request-target): post {path}\nhost: {host}\ndate: {date}\ndigest: {digest}");
+    let canonical = format!("(request-target): post {path}\nhost: {host}\ndate: {date}\ndigest: {digest}");
     let signature = crypto::sign(private, &canonical)?;
     let signature=format!("keyId=\"{}#main-key\",algorithm=\"rsa-sha256\",headers=\"(request-target) host date digest\",signature=\"{signature}\"",actor_id(state));
     let response = client
@@ -653,9 +638,7 @@ async fn current_activity(state: &AppState, mut activity: Value) -> Value {
     };
     if vuuut_core::ids::is_objectid(id) {
         match vuuut_db::repos::posts::find_by_id(&state.db, id).await {
-            Ok(Some(post)) if post.status == "published" => {
-                activity["object"] = post_object(state, &post).await
-            }
+            Ok(Some(post)) if post.status == "published" => activity["object"] = post_object(state, &post).await,
             _ => {
                 activity["type"] = json!("Delete");
                 activity["object"] = json!({"id":object,"type":"Tombstone"});
@@ -668,7 +651,8 @@ async fn current_activity(state: &AppState, mut activity: Value) -> Value {
         .bind(&object)
         .fetch_one(&state.db)
         .await
-        .unwrap_or(1) != 0;
+        .unwrap_or(1)
+            != 0;
         if deleted {
             activity["type"] = json!("Delete");
             activity["object"] = json!({"id":object,"type":"Tombstone"});
@@ -691,13 +675,8 @@ async fn note_page(State(state): State<AppState>, Path(id): Path<String>) -> Res
     let Some((content, date)) = row else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let escape = |value: &str| {
-        value
-            .replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
-            .replace('"', "&quot;")
-    };
+    let escape =
+        |value: &str| value.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     axum::response::Html(format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Note — {}</title><style>body{{max-width:700px;margin:48px auto;padding:0 24px;font:18px/1.7 system-ui;color:#242127}}a{{color:inherit}}img,video{{max-width:100%}}header{{margin-bottom:48px}}time{{font-size:14px;color:#666}}</style></head><body><header><a href=\"{}\">{}</a></header><article>{content}</article><time>{}</time><script src=\"{}\" defer></script></body></html>",escape(&state.settings.site_name()),escape(&state.site_url()),escape(&state.settings.site_name()),escape(&date),vuuut_core::url::base("/public/staff-toolbar.js"))).into_response()
 }
 
@@ -714,43 +693,27 @@ mod receive_tests {
             inbox: "https://remote.example/inbox".into(),
             key_id: String::new(),
             public_key: String::new(),
-            profile: network::Profile {
-                handle: "@remote@remote.example".into(),
-                ..Default::default()
-            },
+            profile: network::Profile { handle: "@remote@remote.example".into(), ..Default::default() },
         };
         let follow = json!({"id":"https://remote.example/follow/1","type":"Follow","actor":actor.id,"object":local});
-        receive(&db, local, &actor, follow["id"].as_str().unwrap(), &follow)
-            .await
-            .unwrap();
+        receive(&db, local, &actor, follow["id"].as_str().unwrap(), &follow).await.unwrap();
         let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_relations WHERE kind='follower'")
             .fetch_one(&db)
             .await
             .unwrap();
         assert_eq!(count, 1);
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_deliveries")
-            .fetch_one(&db)
-            .await
-            .unwrap();
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_deliveries").fetch_one(&db).await.unwrap();
         assert_eq!(count, 1);
         let undo = json!({"id":"https://remote.example/undo/1","type":"Undo","actor":actor.id,"object":follow});
-        receive(&db, local, &actor, undo["id"].as_str().unwrap(), &undo)
-            .await
-            .unwrap();
-        receive(&db, local, &actor, follow["id"].as_str().unwrap(), &follow)
-            .await
-            .unwrap();
+        receive(&db, local, &actor, undo["id"].as_str().unwrap(), &undo).await.unwrap();
+        receive(&db, local, &actor, follow["id"].as_str().unwrap(), &follow).await.unwrap();
         let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_relations WHERE kind='follower'")
             .fetch_one(&db)
             .await
             .unwrap();
         assert_eq!(count, 0);
         let spoof = json!({"id":"https://remote.example/create/spoof","type":"Create","actor":actor.id,"object":{"id":"https://remote.example/note/1","type":"Note","attributedTo":"https://victim.example/actor","content":"Spoofed","to":[PUBLIC]}});
-        assert!(
-            receive(&db, local, &actor, spoof["id"].as_str().unwrap(), &spoof)
-                .await
-                .is_err()
-        );
+        assert!(receive(&db, local, &actor, spoof["id"].as_str().unwrap(), &spoof).await.is_err());
         let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM federation_received WHERE id=?")
             .bind(spoof["id"].as_str())
             .fetch_one(&db)
@@ -758,20 +721,18 @@ mod receive_tests {
             .unwrap();
         assert_eq!(count, 0);
         let create = json!({"id":"https://remote.example/create/1","type":"Create","actor":actor.id,"object":{"id":"https://remote.example/note/1","type":"Note","attributedTo":actor.id,"content":"Original","to":[PUBLIC]}});
-        receive(&db, local, &actor, create["id"].as_str().unwrap(), &create)
-            .await
-            .unwrap();
+        receive(&db, local, &actor, create["id"].as_str().unwrap(), &create).await.unwrap();
         let delete = json!({"id":"https://remote.example/delete/1","type":"Delete","actor":actor.id,"object":"https://remote.example/note/1"});
-        receive(&db, local, &actor, delete["id"].as_str().unwrap(), &delete)
-            .await
-            .unwrap();
+        receive(&db, local, &actor, delete["id"].as_str().unwrap(), &delete).await.unwrap();
         let mut stale = create.clone();
         stale["id"] = json!("https://remote.example/create/stale");
-        receive(&db, local, &actor, stale["id"].as_str().unwrap(), &stale)
-            .await
-            .unwrap();
+        receive(&db, local, &actor, stale["id"].as_str().unwrap(), &stale).await.unwrap();
         // `deleted` is a 0/1 column; `Any` does not decode an integer as a bool.
-        let(deleted,content):(i64,String)=sqlx::query_as("SELECT deleted,content FROM federation_objects WHERE id='https://remote.example/note/1'").fetch_one(&db).await.unwrap();
+        let (deleted, content): (i64, String) =
+            sqlx::query_as("SELECT deleted,content FROM federation_objects WHERE id='https://remote.example/note/1'")
+                .fetch_one(&db)
+                .await
+                .unwrap();
         assert!(deleted != 0);
         assert!(content.is_empty());
     }
@@ -796,14 +757,12 @@ mod receive_tests {
         let count = |kind: &'static str| {
             let db = db.clone();
             async move {
-                sqlx::query_scalar::<_, i64>(
-                    "SELECT COUNT(*) FROM federation_interactions WHERE object=? AND kind=?",
-                )
-                .bind(note)
-                .bind(kind)
-                .fetch_one(&db)
-                .await
-                .unwrap()
+                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM federation_interactions WHERE object=? AND kind=?")
+                    .bind(note)
+                    .bind(kind)
+                    .fetch_one(&db)
+                    .await
+                    .unwrap()
             }
         };
 

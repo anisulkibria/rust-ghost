@@ -30,8 +30,8 @@
 //! in that language, so a theme draws a switcher without knowing it is one.
 
 use crate::*;
-use vuuut_core::locales::{self, Locales};
 use std::collections::BTreeMap;
+use vuuut_core::locales::{self, Locales};
 
 /// One menu entry (`{"label": …, "url": …}` in the stored JSON array).
 ///
@@ -218,9 +218,8 @@ impl<S: Send + Sync> axum::extract::FromRequest<S> for NavForm {
     type Rejection = Response;
 
     async fn from_request(req: axum::extract::Request, state: &S) -> Result<Self, Self::Rejection> {
-        let bytes = axum::body::Bytes::from_request(req, state)
-            .await
-            .map_err(axum::response::IntoResponse::into_response)?;
+        let bytes =
+            axum::body::Bytes::from_request(req, state).await.map_err(axum::response::IntoResponse::into_response)?;
         let body = String::from_utf8_lossy(&bytes);
         Ok(NavForm::parse(&body))
     }
@@ -315,7 +314,11 @@ pub(crate) fn apply_row_action(list: &mut Vec<NavItem>, verb: &str, idx: Option<
         // language twice.
         ("switcher", None) => {
             if !list.iter().any(NavItem::is_switcher) && list.len() < NAV_MAX_ITEMS {
-                list.push(NavItem { label: SWITCHER_LABEL.into(), url: locales::SWITCHER_URL.into(), ..Default::default() });
+                list.push(NavItem {
+                    label: SWITCHER_LABEL.into(),
+                    url: locales::SWITCHER_URL.into(),
+                    ..Default::default()
+                });
             }
         }
         // A row goes with everything under it.
@@ -445,7 +448,10 @@ pub(crate) fn nav_clean(items: &[NavItem]) -> Vec<serde_json::Value> {
 }
 
 /// Flat `(depth, item)` rows → items carrying their sub-rows in `children`.
-fn nest(rows: &mut std::iter::Peekable<impl Iterator<Item = (usize, serde_json::Value)>>, depth: usize) -> Vec<serde_json::Value> {
+fn nest(
+    rows: &mut std::iter::Peekable<impl Iterator<Item = (usize, serde_json::Value)>>,
+    depth: usize,
+) -> Vec<serde_json::Value> {
     let mut out = Vec::new();
     while let Some((d, _)) = rows.peek() {
         if *d < depth {
@@ -562,10 +568,7 @@ pub(crate) async fn localise_menu(state: &AppState, locales: &Locales, items: &[
         // neutral path under that prefix.
         let (_, neutral) = locales.split_path(path);
         let segments: Vec<&str> = neutral.split('/').filter(|s| !s.is_empty()).collect();
-        let prefixed = |p: &str| NavItem {
-            url: format!("{}{suffix}", locales.localise(p, code)),
-            ..item.clone()
-        };
+        let prefixed = |p: &str| NavItem { url: format!("{}{suffix}", locales.localise(p, code)), ..item.clone() };
         let Some(last) = segments.last() else {
             out.push(prefixed("/"));
             continue;
@@ -577,7 +580,13 @@ pub(crate) async fn localise_menu(state: &AppState, locales: &Locales, items: &[
         match entry_for_slug(state, last).await {
             Some(entry) => out.push(match translated(state, locales, &entry, code).await {
                 Some(t) => NavItem {
-                    label: t.title.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(&item.label).to_string(),
+                    label: t
+                        .title
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or(&item.label)
+                        .to_string(),
                     url: format!("{}{suffix}", crate::languages::public_path(state, &t).await),
                     ..item.clone()
                 },
@@ -654,7 +663,10 @@ pub(crate) async fn ensure_locale_menus(state: &AppState) -> vuuut_core::Result<
 
     if (primary_map.clone(), secondary_map.clone()) != before {
         state.settings.set(&state.db, "navigation_locales", &serde_json::Value::Object(primary_map)).await?;
-        state.settings.set(&state.db, "secondary_navigation_locales", &serde_json::Value::Object(secondary_map)).await?;
+        state
+            .settings
+            .set(&state.db, "secondary_navigation_locales", &serde_json::Value::Object(secondary_map))
+            .await?;
     }
     Ok(())
 }
@@ -665,9 +677,7 @@ pub(crate) async fn ensure_locale_menus(state: &AppState) -> vuuut_core::Result<
 
 /// Redirect back to the navigation page carrying a one-shot banner.
 pub(crate) fn navigation_flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/navigations/?{encoded}")).into_response()
 }
 
@@ -808,9 +818,8 @@ pub(crate) fn language_anchor(locales: &Locales, code: &str) -> String {
 /// and, on a multilingual site, for every other language beneath it.
 pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &str) -> String {
     let multilingual = locales.multilingual();
-    let languages = multilingual.then(|| {
-        locales.enabled().iter().map(|c| locales::native_name(c)).collect::<Vec<_>>().join(" · ")
-    });
+    let languages =
+        multilingual.then(|| locales.enabled().iter().map(|c| locales::native_name(c)).collect::<Vec<_>>().join(" · "));
     let default_name = crate::settings::locale_label(locales.default_locale());
 
     let section = |title: &str, code: Option<&str>, menus: (&[NavItem], &[NavItem])| -> String {
@@ -882,11 +891,7 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
         )
     };
 
-    let mut body = section(
-        &format!("{default_name} · default"),
-        None,
-        (&form.primary, &form.secondary),
-    );
+    let mut body = section(&format!("{default_name} · default"), None, (&form.primary, &form.secondary));
     let mut jump = String::new();
     if multilingual {
         jump.push_str(&format!(
@@ -932,7 +937,10 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
         head = crate::tools::tool_head(
             "navigations",
             None,
-            &format!(r#"<button class="btn" type="submit" form="nav-form" name="action" value="save">{} Save</button>"#, svg("check")),
+            &format!(
+                r#"<button class="btn" type="submit" form="nav-form" name="action" value="save">{} Save</button>"#,
+                svg("check")
+            ),
         ),
         tabs = crate::menus::mega::tabs("menus"),
         banner = banner,
@@ -943,14 +951,22 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
     )
 }
 
-pub(crate) async fn navigation_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn navigation_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
     let banner = match (q.get("ok"), q.get("error")) {
-        (Some(m), _) => format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check")),
-        (_, Some(m)) => format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag")),
+        (Some(m), _) => {
+            format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check"))
+        }
+        (_, Some(m)) => {
+            format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag"))
+        }
         _ => String::new(),
     };
     // A language enabled before menus were generated gets them now, so the
@@ -961,7 +977,8 @@ pub(crate) async fn navigation_page(State(state): State<AppState>, headers: Head
     let banner = format!("{}{banner}", crate::menus::mega::active_notice(&state).await);
     let locales = crate::settings::site_locales(&state);
     let form = stored_form(&state, &locales);
-    page_for_role(actor_role,
+    page_for_role(
+        actor_role,
         "Navigations & Menus",
         "tools",
         Some(&user),
@@ -980,7 +997,8 @@ pub(crate) async fn navigation_save(State(state): State<AppState>, headers: Head
     let mut form = form;
     let action = form.action.clone();
     let rerender = |form: &NavForm, banner: &str| {
-        page_for_role(actor_role,
+        page_for_role(
+            actor_role,
             "Navigations & Menus",
             "tools",
             Some(&user),
@@ -1067,7 +1085,10 @@ mod tests {
              &primary.xx%2F.._label=Evil&primary.xx%2F.._url=%2F",
         );
         assert_eq!(form.primary.len(), 1);
-        assert_eq!(form.locales["de"].primary, vec![NavItem { label: "Start".into(), url: "/de/".into(), ..Default::default() }]);
+        assert_eq!(
+            form.locales["de"].primary,
+            vec![NavItem { label: "Start".into(), url: "/de/".into(), ..Default::default() }]
+        );
         assert_eq!(form.locales["pt-BR"].secondary[0].label, "Sobre");
         // A kind that is not a canonical language code is not a field this
         // page wrote, and is dropped rather than stored under a strange key.
@@ -1149,14 +1170,18 @@ mod tests {
 
     #[test]
     fn sub_items_are_stored_nested_and_read_back_flat() {
-        let items = vec![row("Home", 0), row("Shop", 0), row("Women", 1), row("Dresses", 2), row("Men", 1), row("About", 0)];
+        let items =
+            vec![row("Home", 0), row("Shop", 0), row("Women", 1), row("Dresses", 2), row("Men", 1), row("About", 0)];
         let mut with_class = items.clone();
         with_class[1].class = "nav-shop \"><x".into();
         let stored = nav_clean(&with_class);
         assert_eq!(stored.len(), 3, "three top-level items: {stored:?}");
         assert_eq!(stored[1]["class"], "nav-shop x");
         assert_eq!(stored[1]["children"][0]["children"][0]["label"], "Dresses");
-        assert!(stored[0].get("class").is_none() && stored[0].get("children").is_none(), "a plain item is stored as Ghost stores it");
+        assert!(
+            stored[0].get("class").is_none() && stored[0].get("children").is_none(),
+            "a plain item is stored as Ghost stores it"
+        );
         let back = items_from_array(&stored);
         assert_eq!(shape(&back), shape(&items));
         assert_eq!(back[1].class, "nav-shop x");
@@ -1164,7 +1189,8 @@ mod tests {
 
     #[test]
     fn a_dropped_parent_lifts_its_children_and_depths_cannot_skip() {
-        let items = vec![row("A", 0), NavItem { label: " ".into(), depth: 1, ..Default::default() }, row("C", 2), row("D", 2)];
+        let items =
+            vec![row("A", 0), NavItem { label: " ".into(), depth: 1, ..Default::default() }, row("C", 2), row("D", 2)];
         let stored = nav_clean(&items);
         assert_eq!(stored[0]["children"][0]["label"], "C");
         assert_eq!(stored[0]["children"][1]["label"], "D");
@@ -1175,7 +1201,8 @@ mod tests {
 
     #[test]
     fn rows_move_indent_and_outdent_with_their_sub_rows() {
-        let mut form = NavForm { primary: vec![row("A", 0), row("B", 0), row("B1", 1), row("C", 0)], ..Default::default() };
+        let mut form =
+            NavForm { primary: vec![row("A", 0), row("B", 0), row("B1", 1), row("C", 0)], ..Default::default() };
         assert!(nav_apply_action(&mut form, "up-primary-1"));
         assert_eq!(shape(&form.primary), vec!["B", "-B1", "A", "C"], "B moves with B1");
         assert!(nav_apply_action(&mut form, "down-primary-0"));

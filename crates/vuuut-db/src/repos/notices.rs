@@ -91,10 +91,23 @@ const FILE_COLS: &str = "id, notice_id, name, ext, family, size, path, url, down
 type BoardRow = (String, String, String, String, i64, i64, i64, i64, i64, String, i64);
 
 fn board_of(r: BoardRow) -> Board {
-    Board { id: r.0, name: r.1, path: r.2, intro: r.3, visible: r.4 != 0, archive: r.5 != 0, show_counts: r.6 != 0, per_page: r.7.clamp(5, 100), new_days: r.8.clamp(0, 90), deadline: rules::deadline_key(&r.9).to_string(), sort_order: r.10 }
+    Board {
+        id: r.0,
+        name: r.1,
+        path: r.2,
+        intro: r.3,
+        visible: r.4 != 0,
+        archive: r.5 != 0,
+        show_counts: r.6 != 0,
+        per_page: r.7.clamp(5, 100),
+        new_days: r.8.clamp(0, 90),
+        deadline: rules::deadline_key(&r.9).to_string(),
+        sort_order: r.10,
+    }
 }
 
-const BOARD_COLS: &str = "id, name, path, intro, visible, archive, show_counts, per_page, new_days, deadline, sort_order";
+const BOARD_COLS: &str =
+    "id, name, path, intro, visible, archive, show_counts, per_page, new_days, deadline, sort_order";
 
 pub async fn boards(pool: &Db) -> Vec<Board> {
     sqlx::query_as::<_, BoardRow>(&format!("SELECT {BOARD_COLS} FROM notice_boards ORDER BY sort_order, name"))
@@ -107,11 +120,23 @@ pub async fn boards(pool: &Db) -> Vec<Board> {
 }
 
 pub async fn board(pool: &Db, id: &str) -> Option<Board> {
-    sqlx::query_as::<_, BoardRow>(&format!("SELECT {BOARD_COLS} FROM notice_boards WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten().map(board_of)
+    sqlx::query_as::<_, BoardRow>(&format!("SELECT {BOARD_COLS} FROM notice_boards WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .map(board_of)
 }
 
 pub async fn board_by_path(pool: &Db, path: &str) -> Option<Board> {
-    sqlx::query_as::<_, BoardRow>(&format!("SELECT {BOARD_COLS} FROM notice_boards WHERE path = ?")).bind(path).fetch_optional(pool).await.ok().flatten().map(board_of)
+    sqlx::query_as::<_, BoardRow>(&format!("SELECT {BOARD_COLS} FROM notice_boards WHERE path = ?"))
+        .bind(path)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .map(board_of)
 }
 
 /// Insert (empty `id`) or update a board; returns its id. The caller has
@@ -137,11 +162,19 @@ pub async fn save_board(pool: &Db, b: &Board) -> Result<String> {
 /// Delete an empty board and its categories. Refused (`Ok(false)`) while it
 /// still has notices.
 pub async fn delete_board(pool: &Db, id: &str) -> Result<bool> {
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notices WHERE board_id = ?").bind(id).fetch_one(pool).await.map_err(dberr)?;
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notices WHERE board_id = ?")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
     if n > 0 {
         return Ok(false);
     }
-    sqlx::query("DELETE FROM categories WHERE app = 'notices' AND board_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'notices' AND board_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM notice_boards WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     crate::content::touch();
     Ok(true)
@@ -149,7 +182,12 @@ pub async fn delete_board(pool: &Db, id: &str) -> Result<bool> {
 
 /// How many notices (any phase) each board has.
 pub async fn board_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT board_id, COUNT(*) FROM notices GROUP BY board_id").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT board_id, COUNT(*) FROM notices GROUP BY board_id")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -158,18 +196,30 @@ pub async fn board_counts(pool: &Db) -> HashMap<String, i64> {
 
 /// Every notice, newest first — the admin's list.
 pub async fn all(pool: &Db) -> Vec<Notice> {
-    sqlx::query_as::<_, Notice>(&format!("SELECT {COLS} FROM notices ORDER BY CASE WHEN published_at = '' THEN created_at ELSE published_at END DESC"))
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Notice>(&format!(
+        "SELECT {COLS} FROM notices ORDER BY CASE WHEN published_at = '' THEN created_at ELSE published_at END DESC"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn find(pool: &Db, id: &str) -> Option<Notice> {
-    sqlx::query_as::<_, Notice>(&format!("SELECT {COLS} FROM notices WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Notice>(&format!("SELECT {COLS} FROM notices WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn by_slug(pool: &Db, slug: &str) -> Option<Notice> {
-    sqlx::query_as::<_, Notice>(&format!("SELECT {COLS} FROM notices WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Notice>(&format!("SELECT {COLS} FROM notices WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// A slug no other notice has, from the wanted one or the title.
@@ -177,7 +227,12 @@ pub async fn unique_slug(pool: &Db, wanted: &str, title: &str, except: Option<&s
     let base = rules::base_slug(wanted, title);
     let mut slug = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notices WHERE slug = ? AND id <> ?").bind(&slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notices WHERE slug = ? AND id <> ?")
+            .bind(&slug)
+            .bind(except.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             break;
         }
@@ -221,7 +276,13 @@ pub async fn delete(pool: &Db, id: &str) -> Result<Vec<String>> {
 }
 
 pub async fn set_pinned(pool: &Db, id: &str, pinned: bool) -> Result<()> {
-    sqlx::query("UPDATE notices SET pinned = ?, updated_at = ? WHERE id = ?").bind(pinned as i64).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE notices SET pinned = ?, updated_at = ? WHERE id = ?")
+        .bind(pinned as i64)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -235,7 +296,9 @@ pub async fn count_view(pool: &Db, id: &str) {
 pub async fn public_page(pool: &Db, b: &Board, f: &Filters, category_id: Option<&str>) -> (Vec<Notice>, i64) {
     let now = dates::now_db();
     let today = now[..10].to_string();
-    let mut sql = String::from(" FROM notices WHERE board_id = ? AND status = 'published' AND published_at <> '' AND published_at <= ?");
+    let mut sql = String::from(
+        " FROM notices WHERE board_id = ? AND status = 'published' AND published_at <> '' AND published_at <= ?",
+    );
     let mut binds: Vec<String> = vec![b.id.clone(), now.clone()];
     if f.archive {
         if !b.archive {
@@ -344,7 +407,12 @@ pub async fn category_by_slug(pool: &Db, board_id: &str, slug: &str) -> Option<C
 
 /// How many notices (of any phase) each category has.
 pub async fn category_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT category_id, COUNT(*) FROM notices GROUP BY category_id").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT category_id, COUNT(*) FROM notices GROUP BY category_id")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 pub async fn save_category(pool: &Db, id: Option<&str>, c: &Category) -> Result<String> {
@@ -354,7 +422,15 @@ pub async fn save_category(pool: &Db, id: Option<&str>, c: &Category) -> Result<
         let base = if base.is_empty() { "category".to_string() } else { base };
         let mut slug = base.clone();
         for n in 2..200 {
-            let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM categories WHERE app = 'notices' AND board_id = ? AND slug = ? AND id <> ?").bind(&c.board_id).bind(&slug).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+            let taken: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM categories WHERE app = 'notices' AND board_id = ? AND slug = ? AND id <> ?",
+            )
+            .bind(&c.board_id)
+            .bind(&slug)
+            .bind(id.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
             if taken == 0 {
                 break;
             }
@@ -383,8 +459,16 @@ pub async fn save_category(pool: &Db, id: Option<&str>, c: &Category) -> Result<
 
 /// Delete a category; its notices become uncategorised.
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("UPDATE notices SET category_id = '' WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM categories WHERE app = 'notices' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE notices SET category_id = '' WHERE category_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'notices' AND id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -394,11 +478,13 @@ pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
 // ---------------------------------------------------------------------------
 
 pub async fn files(pool: &Db, notice_id: &str) -> Vec<File> {
-    sqlx::query_as::<_, File>(&format!("SELECT {FILE_COLS} FROM notice_files WHERE notice_id = ? ORDER BY sort_order, created_at"))
-        .bind(notice_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, File>(&format!(
+        "SELECT {FILE_COLS} FROM notice_files WHERE notice_id = ? ORDER BY sort_order, created_at"
+    ))
+    .bind(notice_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// The files of many notices at once, by notice id.
@@ -409,7 +495,9 @@ pub async fn files_for(pool: &Db, notice_ids: &[&str]) -> HashMap<String, Vec<Fi
             continue;
         }
         let marks = vec!["?"; chunk.len()].join(",");
-        let sql = format!("SELECT {FILE_COLS} FROM notice_files WHERE notice_id IN ({marks}) ORDER BY sort_order, created_at");
+        let sql = format!(
+            "SELECT {FILE_COLS} FROM notice_files WHERE notice_id IN ({marks}) ORDER BY sort_order, created_at"
+        );
         let mut q = sqlx::query_as::<_, File>(&sql);
         for id in chunk {
             q = q.bind(*id);
@@ -422,12 +510,21 @@ pub async fn files_for(pool: &Db, notice_ids: &[&str]) -> HashMap<String, Vec<Fi
 }
 
 pub async fn find_file(pool: &Db, id: &str) -> Option<File> {
-    sqlx::query_as::<_, File>(&format!("SELECT {FILE_COLS} FROM notice_files WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, File>(&format!("SELECT {FILE_COLS} FROM notice_files WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn add_file(pool: &Db, f: &File) -> Result<String> {
     let id = ids::new_id();
-    let next: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notice_files WHERE notice_id = ?").bind(&f.notice_id).fetch_one(pool).await.unwrap_or(0);
+    let next: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notice_files WHERE notice_id = ?")
+        .bind(&f.notice_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     sqlx::query("INSERT INTO notice_files (id, notice_id, name, ext, family, size, path, url, downloads, sort_order, created_at) VALUES (?,?,?,?,?,?,?,?,0,?,?)")
         .bind(&id).bind(&f.notice_id).bind(&f.name).bind(&f.ext).bind(&f.family).bind(f.size).bind(&f.path).bind(&f.url).bind(next).bind(dates::now_db())
         .execute(pool).await.map_err(dberr)?;
@@ -436,7 +533,13 @@ pub async fn add_file(pool: &Db, f: &File) -> Result<String> {
 }
 
 pub async fn update_file(pool: &Db, id: &str, name: &str, sort_order: i64) -> Result<()> {
-    sqlx::query("UPDATE notice_files SET name = ?, sort_order = ? WHERE id = ?").bind(name).bind(sort_order).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE notice_files SET name = ?, sort_order = ? WHERE id = ?")
+        .bind(name)
+        .bind(sort_order)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -456,12 +559,22 @@ pub async fn count_download(pool: &Db, id: &str) {
 /// Whether another notice's file row points at the same stored file (a
 /// duplicated notice shares its files).
 pub async fn path_in_use(pool: &Db, path: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM notice_files WHERE path = ?").bind(path).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM notice_files WHERE path = ?")
+        .bind(path)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0
 }
 
 /// Every file's downloads, added up here.
 pub async fn total_downloads(pool: &Db) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT downloads FROM notice_files").fetch_all(pool).await.unwrap_or_default().into_iter().sum()
+    sqlx::query_scalar::<_, i64>("SELECT downloads FROM notice_files")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .sum()
 }
 
 // ---------------------------------------------------------------------------
@@ -537,7 +650,12 @@ pub async fn notices_json(pool: &Db, boards: &[Board], list: &[Notice]) -> Vec<s
     list.iter()
         .filter_map(|n| {
             let b = boards.iter().find(|b| b.id == n.board_id)?;
-            Some(notice_json(b, n, files.get(&n.id).map(Vec::as_slice).unwrap_or(&[]), cats.iter().find(|c| c.id == n.category_id)))
+            Some(notice_json(
+                b,
+                n,
+                files.get(&n.id).map(Vec::as_slice).unwrap_or(&[]),
+                cats.iter().find(|c| c.id == n.category_id),
+            ))
         })
         .collect()
 }

@@ -28,9 +28,20 @@ const BULK_JS: &str = r#"<script>
 })();
 </script>"#;
 
-const VIEWS: &[(&str, &str)] = &[("all", "All"), ("unfulfilled", "Unfulfilled"), ("unpaid", "Unpaid"), ("open", "Open"), ("archived", "Archived"), ("cancelled", "Cancelled")];
+const VIEWS: &[(&str, &str)] = &[
+    ("all", "All"),
+    ("unfulfilled", "Unfulfilled"),
+    ("unpaid", "Unpaid"),
+    ("open", "Open"),
+    ("archived", "Archived"),
+    ("cancelled", "Cancelled"),
+];
 
-pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn orders_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -40,7 +51,11 @@ pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMa
     let terms = rules::search_terms(&query);
     let page_no: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).clamp(1, 10_000);
     let per = 50;
-    let (orders, total) = repo::browse_orders(&state.db, &repo::OrderBrowse { terms: &terms, view, limit: per, offset: (page_no - 1) * per, ..Default::default() }).await;
+    let (orders, total) = repo::browse_orders(
+        &state.db,
+        &repo::OrderBrowse { terms: &terms, view, limit: per, offset: (page_no - 1) * per, ..Default::default() },
+    )
+    .await;
     let counts = repo::order_counts(&state.db).await;
     let mut item_counts: HashMap<String, i64> = HashMap::new();
     for o in &orders {
@@ -68,15 +83,29 @@ pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMa
         .collect();
     let tabs_html: String = VIEWS
         .iter()
-        .map(|(k, l)| format!(r#"<a class="ec-subtab{on}" href="{ORDERS}?view={k}">{l} <span>{n}</span></a>"#, on = if *k == view { " on" } else { "" }, n = counts.get(k).copied().unwrap_or(0)))
+        .map(|(k, l)| {
+            format!(
+                r#"<a class="ec-subtab{on}" href="{ORDERS}?view={k}">{l} <span>{n}</span></a>"#,
+                on = if *k == view { " on" } else { "" },
+                n = counts.get(k).copied().unwrap_or(0)
+            )
+        })
         .collect();
     let pages = (total + per - 1) / per;
     let pager = if pages > 1 {
         let mk = |n: i64| format!("?view={view}&amp;q={}&amp;page={n}", vuuut_core::social_media::encode(&query));
         format!(
             r#"<nav class="ec-pager">{}<span>Page {page_no} of {pages}</span>{}</nav>"#,
-            if page_no > 1 { format!(r#"<a class="btn text" href="{}">Previous</a>"#, mk(page_no - 1)) } else { String::new() },
-            if page_no < pages { format!(r#"<a class="btn text" href="{}">Next</a>"#, mk(page_no + 1)) } else { String::new() }
+            if page_no > 1 {
+                format!(r#"<a class="btn text" href="{}">Previous</a>"#, mk(page_no - 1))
+            } else {
+                String::new()
+            },
+            if page_no < pages {
+                format!(r#"<a class="btn text" href="{}">Next</a>"#, mk(page_no + 1))
+            } else {
+                String::new()
+            }
         )
     } else {
         String::new()
@@ -91,11 +120,18 @@ pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMa
         bulk_js = BULK_JS,
         search = svg("search"),
         table = if orders.is_empty() {
-            format!(r#"<div class="ec-empty">{}<p><b>No orders here</b></p><p class="muted">Orders from your store appear here as they come in. You can also create one for a customer by hand.</p></div>"#, svg("receipt"))
+            format!(
+                r#"<div class="ec-empty">{}<p><b>No orders here</b></p><p class="muted">Orders from your store appear here as they come in. You can also create one for a customer by hand.</p></div>"#,
+                svg("receipt")
+            )
         } else {
-            format!(r#"<form id="ec-bulk" method="get" action="{ORDERS}documents.pdf" target="_blank"><input type="hidden" name="view" value="{view}"><input type="hidden" name="q" value="{qv}">
+            format!(
+                r#"<form id="ec-bulk" method="get" action="{ORDERS}documents.pdf" target="_blank"><input type="hidden" name="view" value="{view}"><input type="hidden" name="q" value="{qv}">
 <div class="ec-bulk-bar"><span class="muted" data-bulk-count>PDFs of every order in this list (up to 200), or tick some.</span><button class="btn text small" type="submit" name="kind" value="invoice">{file} Invoices</button><button class="btn text small" type="submit" name="kind" value="packing-slip">{file} Packing slips</button></div></form>
-<table class="ec-table ec-list"><thead><tr><th class="ec-check"><input type="checkbox" aria-label="Select all orders" data-bulk-all form="ec-bulk-none"></th><th>Order</th><th>Date</th><th>Customer</th><th class="ec-num">Total</th><th>Payment</th><th>Fulfillment</th><th>Items</th><th>Method</th></tr></thead><tbody>{rows}</tbody></table>"#, qv = esc(&query), file = svg("file"))
+<table class="ec-table ec-list"><thead><tr><th class="ec-check"><input type="checkbox" aria-label="Select all orders" data-bulk-all form="ec-bulk-none"></th><th>Order</th><th>Date</th><th>Customer</th><th class="ec-num">Total</th><th>Payment</th><th>Fulfillment</th><th>Items</th><th>Method</th></tr></thead><tbody>{rows}</tbody></table>"#,
+                qv = esc(&query),
+                file = svg("file")
+            )
         },
     );
     ecom_page(
@@ -103,41 +139,92 @@ pub(crate) async fn orders_page(State(state): State<AppState>, headers: HeaderMa
         "Orders",
         "orders",
         &q,
-        &format!(r#"<a class="btn text" href="{ORDERS}export.csv?view={view}">{} Export</a><a class="btn" href="{ORDERS}new/">{} Create order</a>"#, svg("import"), svg("add")),
+        &format!(
+            r#"<a class="btn text" href="{ORDERS}export.csv?view={view}">{} Export</a><a class="btn" href="{ORDERS}new/">{} Create order</a>"#,
+            svg("import"),
+            svg("add")
+        ),
         Some(BASE),
         &body,
     )
 }
 
-pub(crate) async fn orders_export(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn orders_export(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
     let view = q.get("view").map(String::as_str).filter(|v| VIEWS.iter().any(|(k, _)| k == v)).unwrap_or("all");
-    let (orders, _) = repo::browse_orders(&state.db, &repo::OrderBrowse { view, limit: 10_000, ..Default::default() }).await;
+    let (orders, _) =
+        repo::browse_orders(&state.db, &repo::OrderBrowse { view, limit: 10_000, ..Default::default() }).await;
     let mut out = String::from("Number,Date,Email,Name,Status,Payment,Fulfillment,Currency,Subtotal,Discount,Shipping,Tax,Total,Refunded,Discount code,Shipping method,Payment method,Country,Lines\n");
     let cell = |v: &str| format!("\"{}\"", rules::csv_cell(v).replace('"', "\"\""));
     for o in &orders {
         let a = o.address();
         let items = repo::order_items(&state.db, &o.id).await;
-        let lines = items.iter().map(|i| format!("{} x{}", if i.variant_title == rules::DEFAULT_VARIANT { i.title.clone() } else { format!("{} ({})", i.title, i.variant_title) }, i.quantity)).collect::<Vec<_>>().join("; ");
+        let lines = items
+            .iter()
+            .map(|i| {
+                format!(
+                    "{} x{}",
+                    if i.variant_title == rules::DEFAULT_VARIANT {
+                        i.title.clone()
+                    } else {
+                        format!("{} ({})", i.title, i.variant_title)
+                    },
+                    i.quantity
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("; ");
         let d = |c: i64| rules::decimal(c, &o.currency);
         let row = [
-            o.number.to_string(), o.created_at.clone(), o.email.clone(), a.name(), o.status.clone(), o.financial_status.clone(), o.fulfillment_status.clone(), o.currency.clone(),
-            d(o.subtotal_cents), d(o.discount_cents), d(o.shipping_cents), d(o.tax_cents), d(o.total_cents), d(o.refunded_cents), o.discount_code.clone(), o.shipping_method.clone(),
-            o.payment_method.clone(), a.country.clone(), lines,
+            o.number.to_string(),
+            o.created_at.clone(),
+            o.email.clone(),
+            a.name(),
+            o.status.clone(),
+            o.financial_status.clone(),
+            o.fulfillment_status.clone(),
+            o.currency.clone(),
+            d(o.subtotal_cents),
+            d(o.discount_cents),
+            d(o.shipping_cents),
+            d(o.tax_cents),
+            d(o.total_cents),
+            d(o.refunded_cents),
+            o.discount_code.clone(),
+            o.shipping_method.clone(),
+            o.payment_method.clone(),
+            a.country.clone(),
+            lines,
         ];
         out.push_str(&row.iter().map(|c| cell(c)).collect::<Vec<_>>().join(","));
         out.push('\n');
     }
-    ([(header::CONTENT_TYPE, "text/csv; charset=utf-8"), (header::CONTENT_DISPOSITION, "attachment; filename=\"orders.csv\"")], out).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
+            (header::CONTENT_DISPOSITION, "attachment; filename=\"orders.csv\""),
+        ],
+        out,
+    )
+        .into_response()
 }
 
 // ---------------------------------------------------------------------------
 // one order
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn order_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -181,13 +268,23 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         format!(
             r#"<div class="ec-fulfilled"><p>{ic} Fulfilled {when}{track}</p><form method="post" action="{act}unfulfil/"><button class="btn text small" type="submit">Mark as unfulfilled</button></form></div>"#,
             ic = svg("check"),
-            when = o.fulfilled_at.as_deref().map(|d| format!("on {}", esc(d.get(..10).unwrap_or(d)))).unwrap_or_default(),
-            track = if o.tracking_number.is_empty() { String::new() } else {
+            when =
+                o.fulfilled_at.as_deref().map(|d| format!("on {}", esc(d.get(..10).unwrap_or(d)))).unwrap_or_default(),
+            track = if o.tracking_number.is_empty() {
+                String::new()
+            } else {
                 format!(
                     r#" · {} <b>{}</b>{}"#,
                     esc(&o.tracking_company),
                     esc(&o.tracking_number),
-                    if o.tracking_url.is_empty() { String::new() } else { format!(r#" · <a href="{}" target="_blank" rel="noopener nofollow">Track</a>"#, esc(&o.tracking_url)) }
+                    if o.tracking_url.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            r#" · <a href="{}" target="_blank" rel="noopener nofollow">Track</a>"#,
+                            esc(&o.tracking_url)
+                        )
+                    }
                 )
             },
         )
@@ -222,7 +319,11 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
             max = esc(&rules::money_input(o.total_cents - o.refunded_cents, &o.currency)),
             maxf = m(o.total_cents - o.refunded_cents),
             rs = if o.restocked != 0 { " disabled" } else { "" },
-            card = if o.payment_method == "stripe" && o.payment_ref.starts_with("pi_") { r#"<p class="muted ec-hint">The money goes back to the customer's card through Stripe.</p>"# } else { r#"<p class="muted ec-hint">Records the refund; return the money the way it was paid.</p>"# },
+            card = if o.payment_method == "stripe" && o.payment_ref.starts_with("pi_") {
+                r#"<p class="muted ec-hint">The money goes back to the customer's card through Stripe.</p>"#
+            } else {
+                r#"<p class="muted ec-hint">Records the refund; return the money the way it was paid.</p>"#
+            },
         )
     } else {
         String::new()
@@ -245,27 +346,54 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
                 id = esc(&c.id),
                 n = esc(&c.name()),
                 orders = countable(st.as_ref().map(|s| s.orders).unwrap_or(0), "order"),
-                spent = st.as_ref().map(|s| format!(" · {} spent", esc(&super::customers::spending(s, &o.currency, false)))).unwrap_or_default(),
+                spent = st
+                    .as_ref()
+                    .map(|s| format!(" · {} spent", esc(&super::customers::spending(s, &o.currency, false))))
+                    .unwrap_or_default(),
             ),
             _ => r#"<p class="muted ec-p">Guest</p>"#.to_string(),
         },
         email = esc(&o.email),
         phone = if o.phone.is_empty() { String::new() } else { format!("<br>{}", esc(&o.phone)) },
-        addr = if addr.is_empty() { "No shipping address".into() } else { addr.lines().iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br>") },
+        addr = if addr.is_empty() {
+            "No shipping address".into()
+        } else {
+            addr.lines().iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br>")
+        },
         edit = contact_form(&act, &o, &addr),
         notes = svg("notes"),
-        cnote = if o.note.is_empty() { String::new() } else { format!(r#"<p class="ec-p ec-cnote"><span class="muted">From the customer:</span><br>{}</p>"#, esc(&o.note).replace('\n', "<br>")) },
+        cnote = if o.note.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<p class="ec-p ec-cnote"><span class="muted">From the customer:</span><br>{}</p>"#,
+                esc(&o.note).replace('\n', "<br>")
+            )
+        },
         snote = esc(&o.staff_note),
         tune = svg("tune"),
         status_url = esc(&vuuut_api::ecom::order_url(&state, &o)),
         open = svg("open"),
-        resend = format!(r#"<form method="post" action="{act}resend/"><button class="btn text" type="submit">{} Resend receipt</button></form>"#, svg("send")),
-        archive = if o.is_cancelled() { String::new() } else if o.status == "archived" {
-            format!(r#"<form method="post" action="{act}archive/"><input type="hidden" name="to" value="open"><button class="btn text" type="submit">{} Unarchive</button></form>"#, svg("archive"))
+        resend = format!(
+            r#"<form method="post" action="{act}resend/"><button class="btn text" type="submit">{} Resend receipt</button></form>"#,
+            svg("send")
+        ),
+        archive = if o.is_cancelled() {
+            String::new()
+        } else if o.status == "archived" {
+            format!(
+                r#"<form method="post" action="{act}archive/"><input type="hidden" name="to" value="open"><button class="btn text" type="submit">{} Unarchive</button></form>"#,
+                svg("archive")
+            )
         } else {
-            format!(r#"<form method="post" action="{act}archive/"><input type="hidden" name="to" value="archived"><button class="btn text" type="submit">{} Archive</button></form>"#, svg("archive"))
+            format!(
+                r#"<form method="post" action="{act}archive/"><input type="hidden" name="to" value="archived"><button class="btn text" type="submit">{} Archive</button></form>"#,
+                svg("archive")
+            )
         },
-        cancel = if o.is_cancelled() { String::new() } else {
+        cancel = if o.is_cancelled() {
+            String::new()
+        } else {
             format!(
                 r#"<details class="ec-more"><summary class="btn text danger">{x} Cancel order</summary><form method="post" action="{act}cancel/" class="ec-cancel-form">
 <label class="ec-check"><input type="checkbox" name="restock" value="1"{rs}> Put the items back in stock</label>
@@ -276,7 +404,11 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
             )
         },
         delete = if o.is_cancelled() || o.status == "archived" {
-            format!(r#"<form method="post" action="{act}delete/" data-confirm="Delete order|Order #{n} and its timeline will be permanently deleted."><button class="btn text danger" type="submit">{d} Delete</button></form>"#, n = o.number, d = svg("delete"))
+            format!(
+                r#"<form method="post" action="{act}delete/" data-confirm="Delete order|Order #{n} and its timeline will be permanently deleted."><button class="btn text danger" type="submit">{d} Delete</button></form>"#,
+                n = o.number,
+                d = svg("delete")
+            )
         } else {
             String::new()
         },
@@ -300,14 +432,46 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         fstat = rules::fulfillment_label(&o.fulfillment_status),
         method = if o.shipping_method.is_empty() { "No shipping needed".to_string() } else { esc(&o.shipping_method) },
         card_ic = svg("card"),
-        pstat = if o.is_cancelled() { "Cancelled".to_string() } else { rules::financial_label(&o.financial_status).to_string() },
+        pstat = if o.is_cancelled() {
+            "Cancelled".to_string()
+        } else {
+            rules::financial_label(&o.financial_status).to_string()
+        },
         sub = m(o.subtotal_cents),
-        disc = if o.discount_cents > 0 { format!(r#"<tr><td>Discount <span class="chip tonal">{}</span></td><td>−{}</td></tr>"#, esc(&o.discount_code), m(o.discount_cents)) } else { String::new() },
-        smeth = if o.shipping_method.is_empty() { String::new() } else { format!(r#" <span class="muted">({})</span>"#, esc(&o.shipping_method)) },
+        disc = if o.discount_cents > 0 {
+            format!(
+                r#"<tr><td>Discount <span class="chip tonal">{}</span></td><td>−{}</td></tr>"#,
+                esc(&o.discount_code),
+                m(o.discount_cents)
+            )
+        } else {
+            String::new()
+        },
+        smeth = if o.shipping_method.is_empty() {
+            String::new()
+        } else {
+            format!(r#" <span class="muted">({})</span>"#, esc(&o.shipping_method))
+        },
         ship = m(o.shipping_cents),
-        tax = if o.tax_cents > 0 { format!("<tr><td>{}</td><td>{}</td></tr>", if o.tax_included != 0 { "Tax (included)" } else { "Tax" }, m(o.tax_cents)) } else { String::new() },
+        tax = if o.tax_cents > 0 {
+            format!(
+                "<tr><td>{}</td><td>{}</td></tr>",
+                if o.tax_included != 0 { "Tax (included)" } else { "Tax" },
+                m(o.tax_cents)
+            )
+        } else {
+            String::new()
+        },
         total = m(o.total_cents),
-        refund = if o.refunded_cents > 0 { format!("<tr><td>Refunded</td><td>−{}</td></tr><tr class=\"ec-strong\"><td>Net</td><td>{}</td></tr>", m(o.refunded_cents), m(o.net())) } else { String::new() },
+        refund = if o.refunded_cents > 0 {
+            format!(
+                "<tr><td>Refunded</td><td>−{}</td></tr><tr class=\"ec-strong\"><td>Net</td><td>{}</td></tr>",
+                m(o.refunded_cents),
+                m(o.net())
+            )
+        } else {
+            String::new()
+        },
         paid = if o.is_paid() { m(o.total_cents) } else { m(0) },
         pm = esc(rules::payment_label(&o.payment_method)),
         pref = if o.payment_ref.is_empty() { String::new() } else { format!(" · ref {}", esc(&o.payment_ref)) },
@@ -322,7 +486,11 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
 <div class="ec-edit"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{side}</aside></div>"#,
         back = svg("chevron"),
         h = esc(&heading),
-        fin = if o.is_cancelled() { r#"<span class="chip draft">Cancelled</span>"#.to_string() } else { chip_for_financial(&o.financial_status) },
+        fin = if o.is_cancelled() {
+            r#"<span class="chip draft">Cancelled</span>"#.to_string()
+        } else {
+            chip_for_financial(&o.financial_status)
+        },
         ful = chip_for_fulfillment(&o.fulfillment_status),
         when = date(&o.created_at),
         src = if o.source == "admin" { "the admin" } else { "the online store" },
@@ -336,11 +504,17 @@ pub(crate) async fn order_page(State(state): State<AppState>, headers: HeaderMap
         ),
         banner = flash_banner(&q),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 fn contact_form(act: &str, o: &repo::Order, a: &rules::Address) -> String {
-    let f = |n: &str, l: &str, v: &str| format!(r#"<label class="field"><input name="{n}" value="{}" placeholder=" " maxlength="120"><span>{l}</span></label>"#, esc(v));
+    let f = |n: &str, l: &str, v: &str| {
+        format!(
+            r#"<label class="field"><input name="{n}" value="{}" placeholder=" " maxlength="120"><span>{l}</span></label>"#,
+            esc(v)
+        )
+    };
     format!(
         r#"<form method="post" action="{act}contact/" class="ec-contact">{email}<div class="ec-grid2">{fname}{lname}</div>{company}{l1}{l2}<div class="ec-grid3">{city}{region}{postal}</div><div class="ec-grid2">{country}{phone}</div><button class="btn tonal small" type="submit">Save</button></form>"#,
         email = f("email", "Email", &o.email),
@@ -371,7 +545,19 @@ pub(crate) async fn order_print(State(state): State<AppState>, headers: HeaderMa
     let rows: String = items
         .iter()
         .filter(|i| i.requires_shipping != 0)
-        .map(|i| format!("<tr><td>{}{}</td><td>{}</td><td style=\"text-align:right\">{}</td></tr>", esc(&i.title), if i.variant_title == rules::DEFAULT_VARIANT { String::new() } else { format!(" — {}", esc(&i.variant_title)) }, esc(&i.sku), i.quantity))
+        .map(|i| {
+            format!(
+                "<tr><td>{}{}</td><td>{}</td><td style=\"text-align:right\">{}</td></tr>",
+                esc(&i.title),
+                if i.variant_title == rules::DEFAULT_VARIANT {
+                    String::new()
+                } else {
+                    format!(" — {}", esc(&i.variant_title))
+                },
+                esc(&i.sku),
+                i.quantity
+            )
+        })
         .collect();
     Html(format!(
         r#"<!doctype html><html><head><meta charset="utf-8"><title>Packing slip #{n}</title><style>
@@ -423,7 +609,12 @@ pub(crate) struct ActionForm {
     to: String,
 }
 
-pub(crate) async fn order_paid(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn order_paid(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -435,12 +626,32 @@ pub(crate) async fn order_paid(State(state): State<AppState>, headers: HeaderMap
     if let Err(e) = repo::mark_paid(&state.db, &o.id, &reference).await {
         return flash_to(&back(&o), "error", &e.to_string());
     }
-    repo::add_event(&state.db, &o.id, "paid", &format!("Marked as paid: {}{}.", rules::format_money(o.total_cents, &o.currency), if reference.is_empty() { String::new() } else { format!(" (ref {reference})") }), &who(&actor)).await;
+    repo::add_event(
+        &state.db,
+        &o.id,
+        "paid",
+        &format!(
+            "Marked as paid: {}{}.",
+            rules::format_money(o.total_cents, &o.currency),
+            if reference.is_empty() { String::new() } else { format!(" (ref {reference})") }
+        ),
+        &who(&actor),
+    )
+    .await;
     let digital = vuuut_api::ecom::on_paid(&state, &o).await;
-    flash_to(&back(&o), "ok", if digital { "Marked as paid. Downloads unlocked and emailed to the buyer." } else { "Marked as paid." })
+    flash_to(
+        &back(&o),
+        "ok",
+        if digital { "Marked as paid. Downloads unlocked and emailed to the buyer." } else { "Marked as paid." },
+    )
 }
 
-pub(crate) async fn order_fulfil(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn order_fulfil(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -455,17 +666,33 @@ pub(crate) async fn order_fulfil(State(state): State<AppState>, headers: HeaderM
     if let Err(e) = repo::fulfil(&state.db, &o.id, &company, &number, &url).await {
         return flash_to(&back(&o), "error", &e.to_string());
     }
-    repo::add_event(&state.db, &o.id, "fulfilled", &if number.is_empty() { "Items fulfilled.".to_string() } else { format!("Items fulfilled — {company} {number}.") }, &who(&actor)).await;
+    repo::add_event(
+        &state.db,
+        &o.id,
+        "fulfilled",
+        &if number.is_empty() {
+            "Items fulfilled.".to_string()
+        } else {
+            format!("Items fulfilled — {company} {number}.")
+        },
+        &who(&actor),
+    )
+    .await;
     if f.notify.is_some() {
         if let Some(fresh) = repo::find_order(&state.db, &o.id).await {
             vuuut_api::ecom::shipped(&state, &fresh).await;
-            repo::add_event(&state.db, &o.id, "email", &format!("Shipping confirmation sent to {}.", o.email), "").await;
+            repo::add_event(&state.db, &o.id, "email", &format!("Shipping confirmation sent to {}.", o.email), "")
+                .await;
         }
     }
     flash_to(&back(&o), "ok", "Marked as fulfilled.")
 }
 
-pub(crate) async fn order_unfulfil(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn order_unfulfil(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -475,7 +702,12 @@ pub(crate) async fn order_unfulfil(State(state): State<AppState>, headers: Heade
     flash_to(&back(&o), "ok", "Marked as unfulfilled.")
 }
 
-pub(crate) async fn order_refund(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn order_refund(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -485,7 +717,15 @@ pub(crate) async fn order_refund(State(state): State<AppState>, headers: HeaderM
     }
     let left = o.total_cents - o.refunded_cents;
     let Some(amount) = rules::parse_money(&f.amount, &o.currency).filter(|a| *a > 0 && *a <= left) else {
-        return flash_to(&back(&o), "error", &format!("Enter an amount between {} and {}.", rules::format_money(1, &o.currency), rules::format_money(left, &o.currency)));
+        return flash_to(
+            &back(&o),
+            "error",
+            &format!(
+                "Enter an amount between {} and {}.",
+                rules::format_money(1, &o.currency),
+                rules::format_money(left, &o.currency)
+            ),
+        );
     };
     if o.payment_method == "stripe" && o.payment_ref.starts_with("pi_") {
         if let Err(e) = vuuut_api::ecom::refund_card(&state, &o, amount).await {
@@ -508,14 +748,24 @@ pub(crate) async fn order_refund(State(state): State<AppState>, headers: HeaderM
         &state.db,
         &o.id,
         "refund",
-        &format!("Refunded {}{}{}.", rules::format_money(amount, &o.currency), if reason.is_empty() { String::new() } else { format!(" — {reason}") }, if f.restock.is_some() && o.restocked == 0 { "; items restocked" } else { "" }),
+        &format!(
+            "Refunded {}{}{}.",
+            rules::format_money(amount, &o.currency),
+            if reason.is_empty() { String::new() } else { format!(" — {reason}") },
+            if f.restock.is_some() && o.restocked == 0 { "; items restocked" } else { "" }
+        ),
         &who(&actor),
     )
     .await;
     flash_to(&back(&o), "ok", "Refund recorded.")
 }
 
-pub(crate) async fn order_cancel(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn order_cancel(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -531,11 +781,31 @@ pub(crate) async fn order_cancel(State(state): State<AppState>, headers: HeaderM
     }
     vuuut_api::ecom::set_downloads_revoked(&state, &o, true, "order cancelled", &who(&actor)).await;
     let reason = rules::clean(&f.reason, 300);
-    repo::add_event(&state.db, &o.id, "cancelled", &format!("Order cancelled{}.", if reason.is_empty() { String::new() } else { format!(" — {reason}") }), &who(&actor)).await;
-    flash_to(&back(&o), "ok", if o.is_paid() { "Order cancelled. It was paid — refund it if the money should go back." } else { "Order cancelled." })
+    repo::add_event(
+        &state.db,
+        &o.id,
+        "cancelled",
+        &format!("Order cancelled{}.", if reason.is_empty() { String::new() } else { format!(" — {reason}") }),
+        &who(&actor),
+    )
+    .await;
+    flash_to(
+        &back(&o),
+        "ok",
+        if o.is_paid() {
+            "Order cancelled. It was paid — refund it if the money should go back."
+        } else {
+            "Order cancelled."
+        },
+    )
 }
 
-pub(crate) async fn order_archive(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn order_archive(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -545,11 +815,23 @@ pub(crate) async fn order_archive(State(state): State<AppState>, headers: Header
     }
     let to = if f.to == "open" { "open" } else { "archived" };
     let _ = repo::set_order_status(&state.db, &o.id, to).await;
-    repo::add_event(&state.db, &o.id, "status", if to == "open" { "Order unarchived." } else { "Order archived." }, &who(&actor)).await;
+    repo::add_event(
+        &state.db,
+        &o.id,
+        "status",
+        if to == "open" { "Order unarchived." } else { "Order archived." },
+        &who(&actor),
+    )
+    .await;
     flash_to(&back(&o), "ok", if to == "open" { "Unarchived." } else { "Archived." })
 }
 
-pub(crate) async fn order_note(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn order_note(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     let (_, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -558,7 +840,12 @@ pub(crate) async fn order_note(State(state): State<AppState>, headers: HeaderMap
     flash_to(&back(&o), "ok", "Note saved.")
 }
 
-pub(crate) async fn order_comment(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn order_comment(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -570,7 +857,12 @@ pub(crate) async fn order_comment(State(state): State<AppState>, headers: Header
     Redirect::to(&back(&o)).into_response()
 }
 
-pub(crate) async fn order_contact(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn order_contact(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -585,7 +877,11 @@ pub(crate) async fn order_contact(State(state): State<AppState>, headers: Header
     flash_to(&back(&o), "ok", "Saved.")
 }
 
-pub(crate) async fn order_resend(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn order_resend(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -595,7 +891,11 @@ pub(crate) async fn order_resend(State(state): State<AppState>, headers: HeaderM
     flash_to(&back(&o), "ok", "Receipt sent (if receipts are on in Settings).")
 }
 
-pub(crate) async fn order_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn order_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let (_, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -611,13 +911,20 @@ pub(crate) async fn order_delete(State(state): State<AppState>, headers: HeaderM
 // staff-created orders
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn order_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn order_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = store_settings(&state);
-    let (products, _) = repo::browse_products(&state.db, &repo::ProductBrowse { sort: "title", limit: 1000, ..Default::default() }).await.unwrap_or_default();
+    let (products, _) =
+        repo::browse_products(&state.db, &repo::ProductBrowse { sort: "title", limit: 1000, ..Default::default() })
+            .await
+            .unwrap_or_default();
     let ids: Vec<String> = products.iter().map(|p| p.id.clone()).collect();
     let vs = repo::variants_for(&state.db, &ids).await;
     let currency = s.currency.clone();
@@ -630,7 +937,8 @@ pub(crate) async fn order_new(State(state): State<AppState>, headers: HeaderMap,
                     r#"<option value="{id}">{t}{vt} — {price}{stock}</option>"#,
                     id = esc(&v.id),
                     t = esc(&p.title),
-                    vt = if v.title == rules::DEFAULT_VARIANT { String::new() } else { format!(" ({})", esc(&v.title)) },
+                    vt =
+                        if v.title == rules::DEFAULT_VARIANT { String::new() } else { format!(" ({})", esc(&v.title)) },
                     price = esc(&rules::format_money(v.price_cents, currency)),
                     stock = if v.tracked() { format!(" · {} in stock", v.inventory) } else { String::new() },
                 )
@@ -638,7 +946,8 @@ pub(crate) async fn order_new(State(state): State<AppState>, headers: HeaderMap,
         })
         .collect();
     let preset_email = q.get("email").cloned().unwrap_or_default();
-    let customer = if rules::is_email(&preset_email) { repo::customer_by_email(&state.db, &preset_email).await } else { None };
+    let customer =
+        if rules::is_email(&preset_email) { repo::customer_by_email(&state.db, &preset_email).await } else { None };
     let a = customer.as_ref().map(|c| c.address()).unwrap_or_default();
     let line = |i: usize| {
         format!(
@@ -647,7 +956,12 @@ pub(crate) async fn order_new(State(state): State<AppState>, headers: HeaderMap,
             n = i + 1
         )
     };
-    let f = |n: &str, l: &str, v: &str| format!(r#"<label class="field"><input name="{n}" value="{}" placeholder=" " maxlength="120"><span>{l}</span></label>"#, esc(v));
+    let f = |n: &str, l: &str, v: &str| {
+        format!(
+            r#"<label class="field"><input name="{n}" value="{}" placeholder=" " maxlength="120"><span>{l}</span></label>"#,
+            esc(v)
+        )
+    };
     let body = format!(
         r#"<form method="post" action="{ORDERS}new/" class="ec-edit"><div class="ec-edit-main">
 <section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-pink">{bag}</span>Products</h2><div id="ec-newlines">{lines}</div>
@@ -673,7 +987,8 @@ pub(crate) async fn order_new(State(state): State<AppState>, headers: HeaderMap,
         cur = esc(&s.currency),
         person = svg("person"),
         email = f("email", "Email", &preset_email),
-        fname = f("first_name", "First name", customer.as_ref().map(|c| c.first_name.as_str()).unwrap_or(&a.first_name)),
+        fname =
+            f("first_name", "First name", customer.as_ref().map(|c| c.first_name.as_str()).unwrap_or(&a.first_name)),
         lname = f("last_name", "Last name", customer.as_ref().map(|c| c.last_name.as_str()).unwrap_or(&a.last_name)),
         l1 = f("line1", "Address", &a.line1),
         l2 = f("line2", "Apartment, suite", &a.line2),
@@ -686,7 +1001,11 @@ pub(crate) async fn order_new(State(state): State<AppState>, headers: HeaderMap,
     ecom_page(&actor, "Create order", "orders", &q, "", Some(ORDERS), &body)
 }
 
-pub(crate) async fn order_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn order_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -698,7 +1017,10 @@ pub(crate) async fn order_create(State(state): State<AppState>, headers: HeaderM
     let mut lines: Vec<rules::CartLine> = Vec::new();
     for (i, v) in variants.iter().enumerate() {
         if valid_id(v) {
-            lines.push(rules::CartLine { variant_id: v.clone(), qty: qtys.get(i).and_then(|q| q.trim().parse().ok()).unwrap_or(1) });
+            lines.push(rules::CartLine {
+                variant_id: v.clone(),
+                qty: qtys.get(i).and_then(|q| q.trim().parse().ok()).unwrap_or(1),
+            });
         }
     }
     let lines = rules::normalise_cart(lines);
@@ -746,7 +1068,8 @@ pub(crate) async fn order_create(State(state): State<AppState>, headers: HeaderM
     if !code.is_empty() {
         match repo::discount_by_code(&state.db, &code).await {
             Some(d) => {
-                let (a, b) = rules::discount_amount(rules::DiscountKind::from_key(&d.kind), d.value, subtotal, shipping);
+                let (a, b) =
+                    rules::discount_amount(rules::DiscountKind::from_key(&d.kind), d.value, subtotal, shipping);
                 item_off = a;
                 ship_off = b;
                 used_code = d.code;
@@ -754,7 +1077,8 @@ pub(crate) async fn order_create(State(state): State<AppState>, headers: HeaderM
             None => return flash_to(&back_to, "error", "That discount code does not exist."),
         }
     }
-    let totals = rules::totals(subtotal, taxable, item_off, shipping, ship_off, s.tax_rate_bp, s.tax_included, s.tax_shipping);
+    let totals =
+        rules::totals(subtotal, taxable, item_off, shipping, ship_off, s.tax_rate_bp, s.tax_included, s.tax_shipping);
     let address = rules::Address::from_form(|k| f.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone()));
     let paid = get("paid") == "1";
     let order = repo::place_order(
@@ -800,7 +1124,11 @@ pub(crate) async fn order_create(State(state): State<AppState>, headers: HeaderM
 // abandoned checkouts
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn abandoned_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn abandoned_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -811,12 +1139,19 @@ pub(crate) async fn abandoned_page(State(state): State<AppState>, headers: Heade
     let mut rows = String::new();
     for c in &carts {
         let lines = c.lines();
-        let vs = repo::variants_by_ids(&state.db, &lines.iter().map(|l| l.variant_id.clone()).collect::<Vec<_>>()).await;
+        let vs =
+            repo::variants_by_ids(&state.db, &lines.iter().map(|l| l.variant_id.clone()).collect::<Vec<_>>()).await;
         let ps = repo::products_by_ids(&state.db, &vs.iter().map(|v| v.product_id.clone()).collect::<Vec<_>>()).await;
-        let value: i64 = lines.iter().filter_map(|l| vs.iter().find(|v| v.id == l.variant_id).map(|v| v.price_cents * l.qty)).sum();
+        let value: i64 =
+            lines.iter().filter_map(|l| vs.iter().find(|v| v.id == l.variant_id).map(|v| v.price_cents * l.qty)).sum();
         let what = lines
             .iter()
-            .filter_map(|l| vs.iter().find(|v| v.id == l.variant_id).and_then(|v| ps.iter().find(|p| p.id == v.product_id)).map(|p| format!("{} × {}", p.title, l.qty)))
+            .filter_map(|l| {
+                vs.iter()
+                    .find(|v| v.id == l.variant_id)
+                    .and_then(|v| ps.iter().find(|p| p.id == v.product_id))
+                    .map(|p| format!("{} × {}", p.title, l.qty))
+            })
             .collect::<Vec<_>>()
             .join(", ");
         rows.push_str(&format!(
@@ -831,9 +1166,19 @@ pub(crate) async fn abandoned_page(State(state): State<AppState>, headers: Heade
     let body = format!(
         r#"<p class="muted rise" style="--i:2">Checkouts where the shopper gave an email, then left without ordering, more than an hour ago. Carts untouched for 60 days are forgotten.</p>
 <div class="card ec-table-card rise" style="--i:3">{}</div>"#,
-        if carts.is_empty() { format!(r#"<div class="ec-empty">{}<p><b>No abandoned checkouts</b></p></div>"#, svg("cart")) } else { format!(r#"<table class="ec-table ec-list"><thead><tr><th>Email</th><th>Last active</th><th>Cart</th><th class="ec-num">Value</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#) }
+        if carts.is_empty() {
+            format!(r#"<div class="ec-empty">{}<p><b>No abandoned checkouts</b></p></div>"#, svg("cart"))
+        } else {
+            format!(
+                r#"<table class="ec-table ec-list"><thead><tr><th>Email</th><th>Last active</th><th>Cart</th><th class="ec-num">Value</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
+        }
     );
-    let _ = repo::purge_carts(&state.db, &vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(60)))).await;
+    let _ = repo::purge_carts(
+        &state.db,
+        &vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(60))),
+    )
+    .await;
     ecom_page(&actor, "Abandoned checkouts", "orders", &q, "", Some(ORDERS), &body)
 }
 
@@ -892,7 +1237,14 @@ async fn downloads_card(state: &AppState, o: &repo::Order, act: &str) -> String 
         } else {
             format!(
                 r#"<details class="ec-more"><summary>Download log</summary><table class="ec-table">{}</table></details>"#,
-                log.iter().map(|(when, f, ip)| format!("<tr><td>{}</td><td>{}</td><td class=\"muted\">{}</td></tr>", date(when), esc(f), esc(ip))).collect::<String>()
+                log.iter()
+                    .map(|(when, f, ip)| format!(
+                        "<tr><td>{}</td><td>{}</td><td class=\"muted\">{}</td></tr>",
+                        date(when),
+                        esc(f),
+                        esc(ip)
+                    ))
+                    .collect::<String>()
             )
         },
     )
@@ -905,7 +1257,12 @@ pub(crate) struct DownloadsForm {
     grant: String,
 }
 
-pub(crate) async fn order_downloads(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<DownloadsForm>) -> Response {
+pub(crate) async fn order_downloads(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<DownloadsForm>,
+) -> Response {
     let (actor, o) = match load(&state, &headers, &id).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -916,23 +1273,29 @@ pub(crate) async fn order_downloads(State(state): State<AppState>, headers: Head
                 return flash_to(&back(&o), "error", "The order is not paid, so there is nothing to send.");
             }
             vuuut_api::ecom::send_download_email(&state, &o).await;
-            repo::add_event(&state.db, &o.id, "email", &format!("Download link sent to {}.", o.email), &who(&actor)).await;
+            repo::add_event(&state.db, &o.id, "email", &format!("Download link sent to {}.", o.email), &who(&actor))
+                .await;
             flash_to(&back(&o), "ok", "Download email sent.")
         }
         "revoke" | "restore" => {
             vuuut_api::ecom::set_downloads_revoked(&state, &o, f.op == "revoke", "", &who(&actor)).await;
             flash_to(&back(&o), "ok", if f.op == "revoke" { "Downloads revoked." } else { "Downloads restored." })
         }
-        "reset" => {
-            match repo::find_grant(&state.db, &f.grant).await.filter(|g| g.order_id == o.id) {
-                Some(g) => {
-                    let _ = repo::reset_download_count(&state.db, &g.id).await;
-                    repo::add_event(&state.db, &o.id, "download", &format!("Download count reset for {}.", g.title), &who(&actor)).await;
-                    flash_to(&back(&o), "ok", "Download count reset.")
-                }
-                None => flash_to(&back(&o), "error", "That download no longer exists."),
+        "reset" => match repo::find_grant(&state.db, &f.grant).await.filter(|g| g.order_id == o.id) {
+            Some(g) => {
+                let _ = repo::reset_download_count(&state.db, &g.id).await;
+                repo::add_event(
+                    &state.db,
+                    &o.id,
+                    "download",
+                    &format!("Download count reset for {}.", g.title),
+                    &who(&actor),
+                )
+                .await;
+                flash_to(&back(&o), "ok", "Download count reset.")
             }
-        }
+            None => flash_to(&back(&o), "error", "That download no longer exists."),
+        },
         _ => Redirect::to(&back(&o)).into_response(),
     }
 }

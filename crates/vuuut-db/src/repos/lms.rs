@@ -41,15 +41,34 @@ pub struct Category {
 const CAT_COLS: &str = "id, name, slug, description, tint, image, sort_order";
 
 pub async fn categories(pool: &Db) -> Result<Vec<Category>> {
-    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM categories WHERE app = 'lms' ORDER BY sort_order, name")).fetch_all(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Category>(&format!(
+        "SELECT {CAT_COLS} FROM categories WHERE app = 'lms' ORDER BY sort_order, name"
+    ))
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM categories WHERE app = 'lms' AND slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Category>(&format!("SELECT {CAT_COLS} FROM categories WHERE app = 'lms' AND slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, image: &str, sort: i64) -> Result<String> {
+pub async fn save_category(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    image: &str,
+    sort: i64,
+) -> Result<String> {
     touch();
     let now = dates::now_db();
     match id {
@@ -71,13 +90,23 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE lms_courses SET category_id = NULL WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE lms_courses SET category_id = NULL WHERE category_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM categories WHERE app = 'lms' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn category_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'lms' AND slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM categories WHERE app = 'lms' AND slug = ? AND id <> ?")
+        .bind(slug)
+        .bind(except.unwrap_or(""))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0
 }
 
 /// `(category_id, published courses)`.
@@ -150,11 +179,19 @@ impl Course {
     }
     /// The description as HTML: the editor's, or the plain copy as paragraphs.
     pub fn description_markup(&self) -> String {
-        if self.description_html.trim().is_empty() { vuuut_core::directory::paragraphs(&self.description) } else { self.description_html.clone() }
+        if self.description_html.trim().is_empty() {
+            vuuut_core::directory::paragraphs(&self.description)
+        } else {
+            self.description_html.clone()
+        }
     }
     /// The price a student pays: nothing unless access is Paid.
     pub fn price(&self) -> i64 {
-        if self.access() == rules::Access::Paid { self.price_cents } else { 0 }
+        if self.access() == rules::Access::Paid {
+            self.price_cents
+        } else {
+            0
+        }
     }
 }
 
@@ -165,11 +202,21 @@ COALESCE(audience, '') AS audience, keywords, featured, sequential, certificate,
 views, sort_order, published_at, created_at, updated_at";
 
 pub async fn find_course(pool: &Db, id: &str) -> Option<Course> {
-    sqlx::query_as::<_, Course>(&format!("SELECT {COURSE_COLS} FROM lms_courses WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Course>(&format!("SELECT {COURSE_COLS} FROM lms_courses WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn course_by_slug(pool: &Db, slug: &str) -> Option<Course> {
-    sqlx::query_as::<_, Course>(&format!("SELECT {COURSE_COLS} FROM lms_courses WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Course>(&format!("SELECT {COURSE_COLS} FROM lms_courses WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn courses_by_ids(pool: &Db, ids: &[String]) -> Vec<Course> {
@@ -207,7 +254,12 @@ pub async fn unique_course_slug(pool: &Db, wanted: &str, except: Option<&str>) -
     };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM lms_courses WHERE slug = ? AND id <> ?").bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM lms_courses WHERE slug = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -220,8 +272,15 @@ pub async fn insert_course(pool: &Db, i: &CourseInput) -> Result<String> {
     let id = ids::new_id();
     let now = dates::now_db();
     sqlx::query("INSERT INTO lms_courses (id, slug, title, status, created_at, updated_at) VALUES (?,?,?,?,?,?)")
-        .bind(&id).bind(ids::new_id()).bind(&i.title).bind("draft").bind(&now).bind(&now)
-        .execute(pool).await.map_err(dberr)?;
+        .bind(&id)
+        .bind(ids::new_id())
+        .bind(&i.title)
+        .bind("draft")
+        .bind(&now)
+        .bind(&now)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     update_course(pool, &id, i).await?;
     Ok(id)
 }
@@ -365,7 +424,9 @@ pub async fn browse(pool: &Db, b: &Browse<'_>) -> Result<(Vec<Course>, i64)> {
             binds.push(format!("%{}%", t.replace(['%', '_'], "")));
         }
     }
-    for (col, v) in [("category_id", b.category_id), ("status", b.status), ("level", b.level), ("instructor_id", b.instructor_id)] {
+    for (col, v) in
+        [("category_id", b.category_id), ("status", b.status), ("level", b.level), ("instructor_id", b.instructor_id)]
+    {
         if let Some(v) = v {
             sql.push_str(&format!(" AND {col} = ?"));
             binds.push(v.to_string());
@@ -405,7 +466,12 @@ pub async fn browse(pool: &Db, b: &Browse<'_>) -> Result<(Vec<Course>, i64)> {
 
 /// `(status, count)`.
 pub async fn course_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM lms_courses GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM lms_courses GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 pub async fn add_view(pool: &Db, id: &str) {
@@ -434,7 +500,12 @@ pub async fn add_section(pool: &Db, course_id: &str, title: &str) -> Result<Stri
     touch();
     let id = ids::new_id();
     let now = dates::now_db();
-    let next: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM lms_sections WHERE course_id = ?").bind(course_id).fetch_one(pool).await.unwrap_or(0);
+    let next: i64 =
+        sqlx::query_scalar("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM lms_sections WHERE course_id = ?")
+            .bind(course_id)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
     sqlx::query("INSERT INTO lms_sections (id, course_id, title, summary, sort_order, created_at, updated_at) VALUES (?,?,?,'',?,?,?)")
         .bind(&id).bind(course_id).bind(title).bind(next).bind(&now).bind(&now)
         .execute(pool).await.map_err(dberr)?;
@@ -444,31 +515,61 @@ pub async fn add_section(pool: &Db, course_id: &str, title: &str) -> Result<Stri
 /// The section is removed; its lessons stay in the course, outside any section.
 pub async fn delete_section(pool: &Db, course_id: &str, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE lms_lessons SET section_id = NULL WHERE section_id = ? AND course_id = ?").bind(id).bind(course_id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM lms_sections WHERE id = ? AND course_id = ?").bind(id).bind(course_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE lms_lessons SET section_id = NULL WHERE section_id = ? AND course_id = ?")
+        .bind(id)
+        .bind(course_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM lms_sections WHERE id = ? AND course_id = ?")
+        .bind(id)
+        .bind(course_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// The curriculum as the builder sends it: sections in order with their
 /// titles, each with its lessons in order. Ids not in this course are
 /// ignored, so the form cannot move another course's lessons.
-pub async fn save_curriculum(pool: &Db, course_id: &str, plan: &[(String, String, Vec<String>)], loose: &[String]) -> Result<()> {
+pub async fn save_curriculum(
+    pool: &Db,
+    course_id: &str,
+    plan: &[(String, String, Vec<String>)],
+    loose: &[String],
+) -> Result<()> {
     touch();
     let now = dates::now_db();
     for (si, (sid, title, lessons)) in plan.iter().enumerate() {
         sqlx::query("UPDATE lms_sections SET title = ?, sort_order = ?, updated_at = ? WHERE id = ? AND course_id = ?")
-            .bind(title).bind(si as i64).bind(&now).bind(sid).bind(course_id)
-            .execute(pool).await.map_err(dberr)?;
+            .bind(title)
+            .bind(si as i64)
+            .bind(&now)
+            .bind(sid)
+            .bind(course_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
         for (li, lid) in lessons.iter().enumerate() {
             sqlx::query("UPDATE lms_lessons SET section_id = ?, sort_order = ? WHERE id = ? AND course_id = ?")
-                .bind(sid).bind(li as i64).bind(lid).bind(course_id)
-                .execute(pool).await.map_err(dberr)?;
+                .bind(sid)
+                .bind(li as i64)
+                .bind(lid)
+                .bind(course_id)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
         }
     }
     for (li, lid) in loose.iter().enumerate() {
         sqlx::query("UPDATE lms_lessons SET section_id = NULL, sort_order = ? WHERE id = ? AND course_id = ?")
-            .bind(li as i64).bind(lid).bind(course_id)
-            .execute(pool).await.map_err(dberr)?;
+            .bind(li as i64)
+            .bind(lid)
+            .bind(course_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(())
 }
@@ -522,23 +623,40 @@ attempts, time_limit, shuffle, reveal, points, sort_order";
 /// Every lesson of a course in curriculum order: by section, then within it;
 /// lessons outside a section last.
 pub async fn lessons(pool: &Db, course_id: &str) -> Vec<Lesson> {
-    let mut all = sqlx::query_as::<_, Lesson>(&format!("SELECT {LESSON_COLS} FROM lms_lessons WHERE course_id = ? ORDER BY sort_order, created_at"))
-        .bind(course_id).fetch_all(pool).await.unwrap_or_default();
-    let order: HashMap<String, i64> = sections(pool, course_id).await.into_iter().map(|s| (s.id, s.sort_order)).collect();
+    let mut all = sqlx::query_as::<_, Lesson>(&format!(
+        "SELECT {LESSON_COLS} FROM lms_lessons WHERE course_id = ? ORDER BY sort_order, created_at"
+    ))
+    .bind(course_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
+    let order: HashMap<String, i64> =
+        sections(pool, course_id).await.into_iter().map(|s| (s.id, s.sort_order)).collect();
     all.sort_by_key(|l| (l.section_id.as_ref().and_then(|s| order.get(s).copied()).unwrap_or(i64::MAX), l.sort_order));
     all
 }
 
 pub async fn find_lesson(pool: &Db, id: &str) -> Option<Lesson> {
-    sqlx::query_as::<_, Lesson>(&format!("SELECT {LESSON_COLS} FROM lms_lessons WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Lesson>(&format!("SELECT {LESSON_COLS} FROM lms_lessons WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn unique_lesson_slug(pool: &Db, course_id: &str, wanted: &str, except: Option<&str>) -> String {
     let base = if wanted.is_empty() { "lesson".to_string() } else { wanted.to_string() };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM lms_lessons WHERE course_id = ? AND slug = ? AND id <> ?")
-            .bind(course_id).bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM lms_lessons WHERE course_id = ? AND slug = ? AND id <> ?")
+                .bind(course_id)
+                .bind(&candidate)
+                .bind(except.unwrap_or(""))
+                .fetch_one(pool)
+                .await
+                .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -661,13 +779,18 @@ pub async fn questions(pool: &Db, lesson_id: &str) -> Vec<Question> {
 /// already had one (so past attempts still line up).
 pub async fn save_questions(pool: &Db, lesson_id: &str, qs: &[Question]) -> Result<()> {
     let keep: Vec<&str> = qs.iter().map(|q| q.id.as_str()).filter(|i| !i.is_empty()).collect();
-    let existing: Vec<String> = sqlx::query_scalar("SELECT id FROM lms_questions WHERE lesson_id = ?").bind(lesson_id).fetch_all(pool).await.unwrap_or_default();
+    let existing: Vec<String> = sqlx::query_scalar("SELECT id FROM lms_questions WHERE lesson_id = ?")
+        .bind(lesson_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     for old in existing.iter().filter(|o| !keep.contains(&o.as_str())) {
         sqlx::query("DELETE FROM lms_questions WHERE id = ?").bind(old).execute(pool).await.map_err(dberr)?;
     }
     let now = dates::now_db();
     for (n, q) in qs.iter().enumerate() {
-        let options = if q.options.is_empty() { String::new() } else { serde_json::to_string(&q.options).unwrap_or_default() };
+        let options =
+            if q.options.is_empty() { String::new() } else { serde_json::to_string(&q.options).unwrap_or_default() };
         let answer = q.answers.join("|");
         if !q.id.is_empty() && existing.contains(&q.id) {
             sqlx::query("UPDATE lms_questions SET kind = ?, prompt = ?, options = ?, answer = ?, explanation = ?, points = ?, sort_order = ?, updated_at = ? WHERE id = ? AND lesson_id = ?")
@@ -719,16 +842,33 @@ impl Enrollment {
 const ENROL_COLS: &str = "id, course_id, member_id, status, source, order_id, progress, last_lesson_id, certificate_code, enrolled_at, completed_at, expires_at, last_active_at";
 
 pub async fn enrollment(pool: &Db, course_id: &str, member_id: &str) -> Option<Enrollment> {
-    sqlx::query_as::<_, Enrollment>(&format!("SELECT {ENROL_COLS} FROM lms_enrollments WHERE course_id = ? AND member_id = ?"))
-        .bind(course_id).bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Enrollment>(&format!(
+        "SELECT {ENROL_COLS} FROM lms_enrollments WHERE course_id = ? AND member_id = ?"
+    ))
+    .bind(course_id)
+    .bind(member_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn find_enrollment(pool: &Db, id: &str) -> Option<Enrollment> {
-    sqlx::query_as::<_, Enrollment>(&format!("SELECT {ENROL_COLS} FROM lms_enrollments WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Enrollment>(&format!("SELECT {ENROL_COLS} FROM lms_enrollments WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn enrollment_by_certificate(pool: &Db, code: &str) -> Option<Enrollment> {
-    sqlx::query_as::<_, Enrollment>(&format!("SELECT {ENROL_COLS} FROM lms_enrollments WHERE certificate_code = ?")).bind(code).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Enrollment>(&format!("SELECT {ENROL_COLS} FROM lms_enrollments WHERE certificate_code = ?"))
+        .bind(code)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn enrollments_for_member(pool: &Db, member_id: &str) -> Vec<Enrollment> {
@@ -739,9 +879,16 @@ pub async fn enrollments_for_member(pool: &Db, member_id: &str) -> Vec<Enrollmen
 /// Enrol (or re-enrol) a member. An existing enrolment that still grants
 /// access is left as it is, so buying twice never resets progress; a
 /// cancelled or expired one is made active again with a fresh expiry.
-pub async fn enroll(pool: &Db, course: &Course, member_id: &str, source: &str, order_id: Option<&str>) -> Result<Enrollment> {
+pub async fn enroll(
+    pool: &Db,
+    course: &Course,
+    member_id: &str,
+    source: &str,
+    order_id: Option<&str>,
+) -> Result<Enrollment> {
     let now = dates::now_db();
-    let expires = (course.access_days > 0).then(|| dates::to_db_string(&(chrono::Utc::now() + chrono::Duration::days(course.access_days))));
+    let expires = (course.access_days > 0)
+        .then(|| dates::to_db_string(&(chrono::Utc::now() + chrono::Duration::days(course.access_days))));
     if let Some(e) = enrollment(pool, &course.id, member_id).await {
         if e.grants_access(&now) {
             return Ok(e);
@@ -760,14 +907,24 @@ pub async fn enroll(pool: &Db, course: &Course, member_id: &str, source: &str, o
 }
 
 pub async fn set_enrollment_status(pool: &Db, id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE lms_enrollments SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE lms_enrollments SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// Forget everything this enrolment did: progress, attempts, submissions,
 /// completion and certificate.
 pub async fn reset_enrollment(pool: &Db, id: &str) -> Result<()> {
-    for sql in ["DELETE FROM lms_progress WHERE enrollment_id = ?", "DELETE FROM lms_attempts WHERE enrollment_id = ?", "DELETE FROM lms_submissions WHERE enrollment_id = ?"] {
+    for sql in [
+        "DELETE FROM lms_progress WHERE enrollment_id = ?",
+        "DELETE FROM lms_attempts WHERE enrollment_id = ?",
+        "DELETE FROM lms_submissions WHERE enrollment_id = ?",
+    ] {
         sqlx::query(sql).bind(id).execute(pool).await.map_err(dberr)?;
     }
     sqlx::query("UPDATE lms_enrollments SET status = 'active', progress = 0, completed_at = NULL, certificate_code = NULL, last_lesson_id = NULL, updated_at = ? WHERE id = ?")
@@ -783,8 +940,14 @@ pub async fn delete_enrollment(pool: &Db, id: &str) -> Result<()> {
 
 /// `(course_id, students)` — active and completed.
 pub async fn student_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT course_id, COUNT(*) FROM lms_enrollments WHERE status IN ('active', 'completed') GROUP BY course_id")
-        .fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>(
+        "SELECT course_id, COUNT(*) FROM lms_enrollments WHERE status IN ('active', 'completed') GROUP BY course_id",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .collect()
 }
 
 /// An enrolment with who and what, for the admin's lists.
@@ -856,7 +1019,11 @@ pub async fn enrollment_stats(pool: &Db, since: &str) -> (i64, i64, i64, i64) {
     let students = one("SELECT COUNT(DISTINCT member_id) FROM lms_enrollments").await;
     let active = one("SELECT COUNT(*) FROM lms_enrollments WHERE status = 'active'").await;
     let done = one("SELECT COUNT(*) FROM lms_enrollments WHERE status = 'completed'").await;
-    let recent = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM lms_enrollments WHERE enrolled_at >= ?").bind(since).fetch_one(pool).await.unwrap_or(0);
+    let recent = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM lms_enrollments WHERE enrolled_at >= ?")
+        .bind(since)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     (students, active, done, recent)
 }
 
@@ -871,34 +1038,74 @@ pub async fn enrollments_per_day(pool: &Db, since: &str) -> Vec<(String, i64)> {
 // ---------------------------------------------------------------------------
 
 pub async fn completed_lessons(pool: &Db, enrollment_id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT lesson_id FROM lms_progress WHERE enrollment_id = ?").bind(enrollment_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT lesson_id FROM lms_progress WHERE enrollment_id = ?")
+        .bind(enrollment_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn touch_enrollment(pool: &Db, enrollment_id: &str, lesson_id: &str) {
     let _ = sqlx::query("UPDATE lms_enrollments SET last_lesson_id = ?, last_active_at = ? WHERE id = ?")
-        .bind(lesson_id).bind(dates::now_db()).bind(enrollment_id).execute(pool).await;
+        .bind(lesson_id)
+        .bind(dates::now_db())
+        .bind(enrollment_id)
+        .execute(pool)
+        .await;
 }
 
 /// Mark a lesson done and recompute the enrolment. Returns the enrolment
 /// afterwards; when this finished the course, `completed_at` is set and —
 /// if `certificate` — a certificate code is issued (once).
-pub async fn complete_lesson(pool: &Db, e: &Enrollment, lesson_id: &str, course_lessons: &[String], certificate: bool) -> Result<Enrollment> {
+pub async fn complete_lesson(
+    pool: &Db,
+    e: &Enrollment,
+    lesson_id: &str,
+    course_lessons: &[String],
+    certificate: bool,
+) -> Result<Enrollment> {
     let now = dates::now_db();
-    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM lms_progress WHERE enrollment_id = ? AND lesson_id = ?").bind(&e.id).bind(lesson_id).fetch_one(pool).await.unwrap_or(0);
+    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM lms_progress WHERE enrollment_id = ? AND lesson_id = ?")
+        .bind(&e.id)
+        .bind(lesson_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     if exists == 0 {
         sqlx::query("INSERT INTO lms_progress (id, enrollment_id, lesson_id, completed_at) VALUES (?,?,?,?)")
-            .bind(ids::new_id()).bind(&e.id).bind(lesson_id).bind(&now)
-            .execute(pool).await.map_err(dberr)?;
+            .bind(ids::new_id())
+            .bind(&e.id)
+            .bind(lesson_id)
+            .bind(&now)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     recompute(pool, e, course_lessons, certificate, Some(lesson_id)).await
 }
 
-pub async fn uncomplete_lesson(pool: &Db, e: &Enrollment, lesson_id: &str, course_lessons: &[String]) -> Result<Enrollment> {
-    sqlx::query("DELETE FROM lms_progress WHERE enrollment_id = ? AND lesson_id = ?").bind(&e.id).bind(lesson_id).execute(pool).await.map_err(dberr)?;
+pub async fn uncomplete_lesson(
+    pool: &Db,
+    e: &Enrollment,
+    lesson_id: &str,
+    course_lessons: &[String],
+) -> Result<Enrollment> {
+    sqlx::query("DELETE FROM lms_progress WHERE enrollment_id = ? AND lesson_id = ?")
+        .bind(&e.id)
+        .bind(lesson_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     recompute(pool, e, course_lessons, false, Some(lesson_id)).await
 }
 
-async fn recompute(pool: &Db, e: &Enrollment, course_lessons: &[String], certificate: bool, last: Option<&str>) -> Result<Enrollment> {
+async fn recompute(
+    pool: &Db,
+    e: &Enrollment,
+    course_lessons: &[String],
+    certificate: bool,
+    last: Option<&str>,
+) -> Result<Enrollment> {
     let now = dates::now_db();
     let done = completed_lessons(pool, &e.id).await;
     let n = course_lessons.iter().filter(|l| done.contains(l)).count();
@@ -909,7 +1116,13 @@ async fn recompute(pool: &Db, e: &Enrollment, course_lessons: &[String], certifi
     } else {
         (if e.status == "completed" { "active".into() } else { e.status.clone() }, None)
     };
-    let code = if finished && certificate { Some(e.certificate_code.clone().unwrap_or_else(rules::certificate_code)) } else if finished { e.certificate_code.clone() } else { None };
+    let code = if finished && certificate {
+        Some(e.certificate_code.clone().unwrap_or_else(rules::certificate_code))
+    } else if finished {
+        e.certificate_code.clone()
+    } else {
+        None
+    };
     sqlx::query("UPDATE lms_enrollments SET progress = ?, status = ?, completed_at = ?, certificate_code = ?, last_lesson_id = COALESCE(?, last_lesson_id), last_active_at = ?, updated_at = ? WHERE id = ?")
         .bind(pct).bind(&status).bind(completed_at).bind(code).bind(last).bind(&now).bind(&now).bind(&e.id)
         .execute(pool).await.map_err(dberr)?;
@@ -938,11 +1151,35 @@ pub struct Attempt {
 const ATTEMPT_COLS: &str = "id, enrollment_id, lesson_id, score, points, max_points, passed, COALESCE(answers, '') AS answers, started_at, submitted_at";
 
 #[allow(clippy::too_many_arguments)]
-pub async fn add_attempt(pool: &Db, enrollment_id: &str, lesson_id: &str, score: i64, points: i64, max: i64, passed: bool, answers: &str, started_at: Option<&str>) -> Result<String> {
+pub async fn add_attempt(
+    pool: &Db,
+    enrollment_id: &str,
+    lesson_id: &str,
+    score: i64,
+    points: i64,
+    max: i64,
+    passed: bool,
+    answers: &str,
+    started_at: Option<&str>,
+) -> Result<String> {
     let id = ids::new_id();
-    sqlx::query(&format!("INSERT INTO lms_attempts ({ATTEMPT_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?)").replace("COALESCE(answers, '') AS answers", "answers"))
-        .bind(&id).bind(enrollment_id).bind(lesson_id).bind(score).bind(points).bind(max).bind(flag(passed)).bind(answers).bind(started_at).bind(dates::now_db())
-        .execute(pool).await.map_err(dberr)?;
+    sqlx::query(
+        &format!("INSERT INTO lms_attempts ({ATTEMPT_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?)")
+            .replace("COALESCE(answers, '') AS answers", "answers"),
+    )
+    .bind(&id)
+    .bind(enrollment_id)
+    .bind(lesson_id)
+    .bind(score)
+    .bind(points)
+    .bind(max)
+    .bind(flag(passed))
+    .bind(answers)
+    .bind(started_at)
+    .bind(dates::now_db())
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(id)
 }
 
@@ -999,12 +1236,24 @@ pub struct Submission {
 const SUB_COLS: &str = "s.id, s.enrollment_id, s.lesson_id, COALESCE(s.body, '') AS body, s.link, s.status, s.grade, s.feedback, s.submitted_at, s.reviewed_at";
 
 pub async fn submission(pool: &Db, enrollment_id: &str, lesson_id: &str) -> Option<Submission> {
-    sqlx::query_as::<_, Submission>(&format!("SELECT {SUB_COLS} FROM lms_submissions s WHERE s.enrollment_id = ? AND s.lesson_id = ?"))
-        .bind(enrollment_id).bind(lesson_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Submission>(&format!(
+        "SELECT {SUB_COLS} FROM lms_submissions s WHERE s.enrollment_id = ? AND s.lesson_id = ?"
+    ))
+    .bind(enrollment_id)
+    .bind(lesson_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn find_submission(pool: &Db, id: &str) -> Option<Submission> {
-    sqlx::query_as::<_, Submission>(&format!("SELECT {SUB_COLS} FROM lms_submissions s WHERE s.id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Submission>(&format!("SELECT {SUB_COLS} FROM lms_submissions s WHERE s.id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Hand in (again). A resubmission goes back to waiting for a grade.
@@ -1023,10 +1272,26 @@ pub async fn submit(pool: &Db, enrollment_id: &str, lesson_id: &str, body: &str,
     Ok(())
 }
 
-pub async fn grade_submission(pool: &Db, id: &str, status: &str, grade: i64, feedback: &str, staff_id: &str) -> Result<()> {
-    sqlx::query("UPDATE lms_submissions SET status = ?, grade = ?, feedback = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?")
-        .bind(status).bind(grade).bind(feedback).bind(dates::now_db()).bind(staff_id).bind(id)
-        .execute(pool).await.map_err(dberr)?;
+pub async fn grade_submission(
+    pool: &Db,
+    id: &str,
+    status: &str,
+    grade: i64,
+    feedback: &str,
+    staff_id: &str,
+) -> Result<()> {
+    sqlx::query(
+        "UPDATE lms_submissions SET status = ?, grade = ?, feedback = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
+    )
+    .bind(status)
+    .bind(grade)
+    .bind(feedback)
+    .bind(dates::now_db())
+    .bind(staff_id)
+    .bind(id)
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(())
 }
 
@@ -1064,7 +1329,10 @@ pub async fn submissions(pool: &Db, status: Option<&str>, limit: i64) -> Vec<Sub
 }
 
 pub async fn waiting_submissions(pool: &Db) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM lms_submissions WHERE status = 'submitted'").fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM lms_submissions WHERE status = 'submitted'")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -1101,20 +1369,36 @@ pub async fn reviews_for_course(pool: &Db, course_id: &str, limit: i64) -> Vec<R
 }
 
 pub async fn review_by(pool: &Db, course_id: &str, member_id: &str) -> Option<Review> {
-    sqlx::query_as::<_, Review>(&format!("{REVIEW_SELECT} AND r.subject_id = ? AND r.member_id = ?")).bind(course_id).bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Review>(&format!("{REVIEW_SELECT} AND r.subject_id = ? AND r.member_id = ?"))
+        .bind(course_id)
+        .bind(member_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// A student's review of a course: one per student, a second replaces the
 /// first. Their name and address come from their member record.
-pub async fn save_review(pool: &Db, course_id: &str, member_id: &str, rating: i64, title: &str, body: &str, status: &str) -> Result<()> {
-    let (name, email): (String, String) = sqlx::query_as::<_, (String, String)>("SELECT COALESCE(name, ''), email FROM members WHERE id = ?")
-        .bind(member_id)
-        .fetch_optional(pool)
-        .await
-        .map_err(dberr)?
-        .unwrap_or_default();
+pub async fn save_review(
+    pool: &Db,
+    course_id: &str,
+    member_id: &str,
+    rating: i64,
+    title: &str,
+    body: &str,
+    status: &str,
+) -> Result<()> {
+    let (name, email): (String, String) =
+        sqlx::query_as::<_, (String, String)>("SELECT COALESCE(name, ''), email FROM members WHERE id = ?")
+            .bind(member_id)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?
+            .unwrap_or_default();
     let author = if name.trim().is_empty() { email.split('@').next().unwrap_or("Student").to_string() } else { name };
-    let v = vuuut_core::reviews::VisitorReview { rating, author, email, title: title.to_string(), body: body.to_string() };
+    let v =
+        vuuut_core::reviews::VisitorReview { rating, author, email, title: title.to_string(), body: body.to_string() };
     crate::repos::reviews::upsert_by_member(pool, "course", course_id, member_id, &v, status).await?;
     touch();
     Ok(())
@@ -1122,11 +1406,18 @@ pub async fn save_review(pool: &Db, course_id: &str, member_id: &str, rating: i6
 
 /// `(course_id, (average × 10, count))` over published reviews.
 pub async fn ratings(pool: &Db) -> HashMap<String, (i64, i64)> {
-    crate::repos::reviews::summaries(pool, "course").await.into_iter().map(|(c, s)| (c, (s.average10(), s.count))).collect()
+    crate::repos::reviews::summaries(pool, "course")
+        .await
+        .into_iter()
+        .map(|(c, s)| (c, (s.average10(), s.count)))
+        .collect()
 }
 
 pub async fn pending_reviews(pool: &Db) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM reviews WHERE subject = 'course' AND status = 'pending'").fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM reviews WHERE subject = 'course' AND status = 'pending'")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -1158,11 +1449,23 @@ pub struct MemberLite {
 }
 
 pub async fn member(pool: &Db, id: &str) -> Option<MemberLite> {
-    sqlx::query_as::<_, MemberLite>("SELECT id, email, COALESCE(name, '') AS name, status FROM members WHERE id = ?").bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, MemberLite>("SELECT id, email, COALESCE(name, '') AS name, status FROM members WHERE id = ?")
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn member_by_email(pool: &Db, email: &str) -> Option<MemberLite> {
-    sqlx::query_as::<_, MemberLite>("SELECT id, email, COALESCE(name, '') AS name, status FROM members WHERE LOWER(email) = ?").bind(email.trim().to_lowercase()).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, MemberLite>(
+        "SELECT id, email, COALESCE(name, '') AS name, status FROM members WHERE LOWER(email) = ?",
+    )
+    .bind(email.trim().to_lowercase())
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 // ---------------------------------------------------------------------------
@@ -1223,7 +1526,8 @@ pub fn course_json(s: &Settings, c: &Course, x: &Extras) -> Value {
     let price = c.price();
     let level = rules::Level::from_key(&c.level);
     let instructor = c.instructor_id.as_deref().and_then(|id| x.instructors.iter().find(|i| i.id == id));
-    let plain: String = if c.subtitle.is_empty() { c.description.chars().take(180).collect() } else { c.subtitle.clone() };
+    let plain: String =
+        if c.subtitle.is_empty() { c.description.chars().take(180).collect() } else { c.subtitle.clone() };
     json!({
         "id": c.id,
         "slug": c.slug,
@@ -1271,19 +1575,36 @@ pub fn course_json(s: &Settings, c: &Course, x: &Extras) -> Value {
 /// product is a plain one (exactly one variant). A product with options is
 /// left alone — its prices are the store's business.
 pub async fn sync_product_price(pool: &Db, product_id: &str, price: i64, compare: i64) {
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_variants WHERE product_id = ?").bind(product_id).fetch_one(pool).await.unwrap_or(0);
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_variants WHERE product_id = ?")
+        .bind(product_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     if n == 1 {
         touch();
-        let _ = sqlx::query("UPDATE ecom_variants SET price_cents = ?, compare_at_cents = ? WHERE product_id = ?").bind(price).bind(compare).bind(product_id).execute(pool).await;
+        let _ = sqlx::query("UPDATE ecom_variants SET price_cents = ?, compare_at_cents = ? WHERE product_id = ?")
+            .bind(price)
+            .bind(compare)
+            .bind(product_id)
+            .execute(pool)
+            .await;
     }
 }
 
 /// Store products for the "Sold as" picker: `(id, title, status)`.
 pub async fn store_products(pool: &Db) -> Vec<(String, String, String)> {
-    sqlx::query_as::<_, (String, String, String)>("SELECT id, title, status FROM ecom_products ORDER BY title LIMIT 500").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, (String, String, String)>(
+        "SELECT id, title, status FROM ecom_products ORDER BY title LIMIT 500",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Membership tiers: `(id, name)`.
 pub async fn tiers(pool: &Db) -> Vec<(String, String)> {
-    sqlx::query_as::<_, (String, String)>("SELECT id, name FROM products WHERE type = 'paid' ORDER BY name").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, (String, String)>("SELECT id, name FROM products WHERE type = 'paid' ORDER BY name")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }

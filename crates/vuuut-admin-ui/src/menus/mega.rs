@@ -51,7 +51,8 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 }
 
 fn editor_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/megamenu-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/megamenu-editor.js")));
     &HASH
 }
 
@@ -95,9 +96,17 @@ pub(crate) async fn active_notice(state: &AppState) -> String {
 /// on a light or dark page, in the site's accent colour.
 async fn preview_doc(state: &AppState, name: &str, data: &MegaMenu, open: Option<&str>, dark: bool) -> String {
     let html = vuuut_front::menus::render(state, name, data, "vmm-preview", "/", open).await;
-    let accent = state.settings.get_str("accent_color").map(|c| rules::colour(&c, "#ff1a75")).unwrap_or_else(|| "#ff1a75".into());
+    let accent = state
+        .settings
+        .get_str("accent_color")
+        .map(|c| rules::colour(&c, "#ff1a75"))
+        .unwrap_or_else(|| "#ff1a75".into());
     let title = state.settings.get_str("title").unwrap_or_else(|| "Your site".into());
-    let body = if data.items.is_empty() { r#"<p class="pv-empty">Add an item to see the menu here.</p>"#.to_string() } else { html };
+    let body = if data.items.is_empty() {
+        r#"<p class="pv-empty">Add an item to see the menu here.</p>"#.to_string()
+    } else {
+        html
+    };
     format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview</title>
 <style>:root{{--ghost-accent-color:{accent}}}
@@ -133,7 +142,10 @@ fn first_open(data: &MegaMenu) -> Option<&str> {
 /// A scaled-down live picture: the preview page in a frame drawn at
 /// desktop width and shrunk to fit its card.
 fn thumb_frame(doc: &str) -> String {
-    format!(r#"<div class="mme-thumb" data-mme-thumb><iframe title="Mega menu preview" loading="lazy" tabindex="-1" aria-hidden="true" srcdoc="{}"></iframe></div>"#, esc(doc))
+    format!(
+        r#"<div class="mme-thumb" data-mme-thumb><iframe title="Mega menu preview" loading="lazy" tabindex="-1" aria-hidden="true" srcdoc="{}"></iframe></div>"#,
+        esc(doc)
+    )
 }
 
 const THUMB_SCRIPT: &str = r#"<script>(function(){function fit(){document.querySelectorAll('[data-mme-thumb]').forEach(function(t){var f=t.querySelector('iframe');if(f)f.style.transform='scale('+(t.clientWidth/1280)+')'})}fit();addEventListener('resize',fit);document.addEventListener('vuuut:patched',fit)})();</script>"#;
@@ -146,7 +158,11 @@ fn usage_line(slug: &str) -> String {
 // the list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn list_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn list_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -170,7 +186,9 @@ pub(crate) async fn list_page(State(state): State<AppState>, headers: HeaderMap,
             let live = in_use.as_deref() == Some(r.id.as_str());
             let doc = preview_doc(&state, &r.name, &r.data, first_open(&r.data), false).await;
             let toggle = if live {
-                format!(r#"<form method="post" action="{BASE}primary/"><input type="hidden" name="id" value=""><button class="btn small text" type="submit">Stop using</button></form>"#)
+                format!(
+                    r#"<form method="post" action="{BASE}primary/"><input type="hidden" name="id" value=""><button class="btn small text" type="submit">Stop using</button></form>"#
+                )
             } else {
                 format!(
                     r#"<form method="post" action="{BASE}primary/"><input type="hidden" name="id" value="{id}"><button class="btn small tonal" type="submit">{ic} Use as primary menu</button></form>"#,
@@ -233,7 +251,11 @@ pub(crate) async fn list_page(State(state): State<AppState>, headers: HeaderMap,
 // new
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn new_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn new_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -315,7 +337,9 @@ pub(crate) async fn create(State(state): State<AppState>, headers: HeaderMap, Fo
     match repo::insert(&state.db, name, &doc).await {
         Ok(id) => {
             if f.primary == "1" {
-                if let Err(e) = state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(id.clone())).await {
+                if let Err(e) =
+                    state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(id.clone())).await
+                {
                     tracing::error!("megamenu: set primary failed: {}", e.message());
                 }
                 fire_site_changed(&state);
@@ -363,7 +387,12 @@ fn editor_meta(id: &str) -> serde_json::Value {
     })
 }
 
-pub(crate) async fn edit_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn edit_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -393,7 +422,13 @@ pub(crate) async fn edit_page(State(state): State<AppState>, headers: HeaderMap,
         .settings
         .get_str("admin_session_secret")
         .filter(|s| !s.is_empty())
-        .map(|secret| format!("{}?vmm_preview={}", vuuut_core::url::base("/"), rules::preview_token(&secret, &row.id, chrono::Utc::now().timestamp())))
+        .map(|secret| {
+            format!(
+                "{}?vmm_preview={}",
+                vuuut_core::url::base("/"),
+                rules::preview_token(&secret, &row.id, chrono::Utc::now().timestamp())
+            )
+        })
         .unwrap_or_default();
     let preview = preview_doc(&state, &row.name, &row.data, first_open(&row.data), false).await;
 
@@ -483,7 +518,12 @@ fn posted_doc(data: &str, raw: &str) -> Option<MegaMenu> {
     serde_json::from_str::<MegaMenu>(text).ok().map(rules::normalise)
 }
 
-pub(crate) async fn save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<SaveForm>) -> Response {
+pub(crate) async fn save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<SaveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -505,9 +545,17 @@ pub(crate) async fn save(State(state): State<AppState>, headers: HeaderMap, Path
     }
     // The switch: on names this menu; off clears it only if it was this one.
     let current = state.settings.get_str("mega_menu_primary").unwrap_or_default();
-    let wanted = if f.primary == "1" { id.clone() } else if current == id { String::new() } else { current.clone() };
+    let wanted = if f.primary == "1" {
+        id.clone()
+    } else if current == id {
+        String::new()
+    } else {
+        current.clone()
+    };
     if wanted != current {
-        if let Err(e) = state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(wanted.clone())).await {
+        if let Err(e) =
+            state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(wanted.clone())).await
+        {
             return flash_to(&here, "error", &e.message());
         }
     }
@@ -525,7 +573,12 @@ pub(crate) struct PreviewForm {
     dark: String,
 }
 
-pub(crate) async fn preview(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<PreviewForm>) -> Response {
+pub(crate) async fn preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<PreviewForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -536,7 +589,8 @@ pub(crate) async fn preview(State(state): State<AppState>, headers: HeaderMap, P
     let name = if f.name.trim().is_empty() { "Menu".to_string() } else { f.name.trim().chars().take(120).collect() };
     let open: String = f.open.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect();
     let open = if open.is_empty() { None } else { Some(open.as_str()) };
-    ([(header::CACHE_CONTROL, "no-store")], Html(preview_doc(&state, &name, &doc, open, f.dark == "1").await)).into_response()
+    ([(header::CACHE_CONTROL, "no-store")], Html(preview_doc(&state, &name, &doc, open, f.dark == "1").await))
+        .into_response()
 }
 
 #[derive(Deserialize, Default)]
@@ -545,7 +599,11 @@ pub(crate) struct PrimaryForm {
     id: String,
 }
 
-pub(crate) async fn set_primary(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<PrimaryForm>) -> Response {
+pub(crate) async fn set_primary(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<PrimaryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -554,19 +612,30 @@ pub(crate) async fn set_primary(State(state): State<AppState>, headers: HeaderMa
         .get(header::REFERER)
         .and_then(|r| r.to_str().ok())
         .filter(|r| r.contains("/navigations/") && !r.contains("/mega/new/"))
-        .map(|r| if r.ends_with("/navigations/") || r.contains("/navigations/?") { "/vuuut/navigations/" } else { BASE })
+        .map(
+            |r| if r.ends_with("/navigations/") || r.contains("/navigations/?") { "/vuuut/navigations/" } else { BASE },
+        )
         .unwrap_or(BASE);
     if !id.is_empty() {
         if !vuuut_core::ids::is_objectid(id) || repo::find(&state.db, id).await.ok().flatten().is_none() {
             return flash_to(back, "error", "That mega menu does not exist.");
         }
     }
-    if let Err(e) = state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(id.to_string())).await {
+    if let Err(e) = state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(id.to_string())).await
+    {
         return flash_to(back, "error", &e.message());
     }
     vuuut_db::content::touch();
     fire_site_changed(&state);
-    flash_to(back, "ok", if id.is_empty() { "The site shows its ordinary menu again." } else { "Done. That mega menu is the primary menu on every page now." })
+    flash_to(
+        back,
+        "ok",
+        if id.is_empty() {
+            "The site shows its ordinary menu again."
+        } else {
+            "Done. That mega menu is the primary menu on every page now."
+        },
+    )
 }
 
 pub(crate) async fn duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
@@ -597,10 +666,15 @@ pub(crate) async fn delete(State(state): State<AppState>, headers: HeaderMap, Pa
     match repo::delete(&state.db, &id).await {
         Ok(()) => {
             if was_primary {
-                let _ = state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(String::new())).await;
+                let _ =
+                    state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(String::new())).await;
             }
             fire_site_changed(&state);
-            flash_to(BASE, "ok", if was_primary { "Deleted. The site shows its ordinary menu again." } else { "Deleted." })
+            flash_to(
+                BASE,
+                "ok",
+                if was_primary { "Deleted. The site shows its ordinary menu again." } else { "Deleted." },
+            )
         }
         Err(e) => {
             tracing::error!("megamenu: delete failed: {e}");
@@ -615,7 +689,9 @@ mod tests {
 
     #[test]
     fn a_posted_document_is_normalised_before_it_is_used() {
-        let doc = posted_doc(r#"{"items":[{"label":"A","url":"javascript:x","kind":"mega","panel":{"columns":99}}]}"#, "").expect("parses");
+        let doc =
+            posted_doc(r#"{"items":[{"label":"A","url":"javascript:x","kind":"mega","panel":{"columns":99}}]}"#, "")
+                .expect("parses");
         assert_eq!(doc.items[0].url, "");
         assert_eq!(doc.items[0].panel.columns, 6);
     }

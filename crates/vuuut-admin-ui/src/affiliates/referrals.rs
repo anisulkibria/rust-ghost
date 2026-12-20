@@ -9,7 +9,12 @@ use super::*;
 pub(crate) fn referral_row(_s: &Settings, r: &repo::Referral, actions: bool) -> String {
     let (chip, label) = referral_chip(&r.status);
     let buttons = if actions && r.status != "paid" {
-        let b = |st: &str, text: &str, cls: &str| format!(r#"<form method="post" action="{REFERRALS}{id}/status/"><input type="hidden" name="status" value="{st}"><button class="btn {cls} small" type="submit">{text}</button></form>"#, id = esc(&r.id));
+        let b = |st: &str, text: &str, cls: &str| {
+            format!(
+                r#"<form method="post" action="{REFERRALS}{id}/status/"><input type="hidden" name="status" value="{st}"><button class="btn {cls} small" type="submit">{text}</button></form>"#,
+                id = esc(&r.id)
+            )
+        };
         match r.status.as_str() {
             "pending" => format!("{}{}", b("unpaid", "Approve", ""), b("rejected", "Reject", "tonal")),
             "unpaid" => b("rejected", "Reject", "tonal"),
@@ -36,13 +41,21 @@ pub(crate) fn referral_row(_s: &Settings, r: &repo::Referral, actions: bool) -> 
         }),
         amt = esc(&rules::amount(r.commission_cents, &r.currency)),
         kind = esc(rules::kind_label(&r.kind)),
-        who = if r.affiliate_name.is_empty() { String::new() } else { format!(r#"<a href="{PEOPLE}{}/">{}</a> · "#, esc(&r.affiliate_id), esc(&r.affiliate_name)) },
+        who = if r.affiliate_name.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<a href="{PEOPLE}{}/">{}</a> · "#, esc(&r.affiliate_id), esc(&r.affiliate_name))
+        },
         desc = esc(&r.description),
         when = date(&r.created_at),
     )
 }
 
-pub(crate) async fn referrals_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn referrals_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -54,7 +67,18 @@ pub(crate) async fn referrals_page(State(state): State<AppState>, headers: Heade
     let affiliate = q.get("affiliate").filter(|id| people.iter().any(|a| &a.id == *id)).cloned();
     let page: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).clamp(1, 10_000);
     let per = 50;
-    let (rows, total) = repo::referrals(&state.db, &repo::ReferralQuery { status, kind, affiliate_id: affiliate.as_deref(), limit: per, offset: (page - 1) * per, ..Default::default() }).await;
+    let (rows, total) = repo::referrals(
+        &state.db,
+        &repo::ReferralQuery {
+            status,
+            kind,
+            affiliate_id: affiliate.as_deref(),
+            limit: per,
+            offset: (page - 1) * per,
+            ..Default::default()
+        },
+    )
+    .await;
     let counts = repo::referral_counts(&state.db).await;
     let keep = affiliate.as_ref().map(|a| format!("&amp;affiliate={a}")).unwrap_or_default();
     let seg = |key: Option<&str>, label: &str| {
@@ -62,16 +86,35 @@ pub(crate) async fn referrals_page(State(state): State<AppState>, headers: Heade
             Some(k) => counts.get(k).copied().unwrap_or(0),
             None => counts.values().sum(),
         };
-        format!(r#"<a class="chip{on}" href="{REFERRALS}?{st}{keep}">{label} <b>{n}</b></a>"#, on = if status == key { " on" } else { "" }, st = key.map(|k| format!("status={k}")).unwrap_or_default(), label = esc(label))
+        format!(
+            r#"<a class="chip{on}" href="{REFERRALS}?{st}{keep}">{label} <b>{n}</b></a>"#,
+            on = if status == key { " on" } else { "" },
+            st = key.map(|k| format!("status={k}")).unwrap_or_default(),
+            label = esc(label)
+        )
     };
-    let people_opts: String = people.iter().filter(|a| a.is_active()).map(|a| format!(r#"<option value="{}">{}</option>"#, esc(&a.id), esc(&a.name))).collect();
+    let people_opts: String = people
+        .iter()
+        .filter(|a| a.is_active())
+        .map(|a| format!(r#"<option value="{}">{}</option>"#, esc(&a.id), esc(&a.name)))
+        .collect();
     let pages = (total + per - 1) / per;
     let pager = if pages > 1 {
-        let l = |n: i64| format!("{REFERRALS}?page={n}{}{}", status.map(|s| format!("&amp;status={s}")).unwrap_or_default(), keep);
+        let l = |n: i64| {
+            format!("{REFERRALS}?page={n}{}{}", status.map(|s| format!("&amp;status={s}")).unwrap_or_default(), keep)
+        };
         format!(
             r#"<nav class="pr-pager">{}<span class="muted">Page {page} of {pages}</span>{}</nav>"#,
-            if page > 1 { format!(r#"<a class="btn text small" href="{}">← Newer</a>"#, l(page - 1)) } else { String::new() },
-            if page < pages { format!(r#"<a class="btn text small" href="{}">Older →</a>"#, l(page + 1)) } else { String::new() },
+            if page > 1 {
+                format!(r#"<a class="btn text small" href="{}">← Newer</a>"#, l(page - 1))
+            } else {
+                String::new()
+            },
+            if page < pages {
+                format!(r#"<a class="btn text small" href="{}">Older →</a>"#, l(page + 1))
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -111,7 +154,12 @@ pub(crate) struct ReferralStatusForm {
     status: String,
 }
 
-pub(crate) async fn referral_status(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ReferralStatusForm>) -> Response {
+pub(crate) async fn referral_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ReferralStatusForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -119,11 +167,15 @@ pub(crate) async fn referral_status(State(state): State<AppState>, headers: Head
         return flash_to(REFERRALS, "error", "That referral could not be found.");
     }
     match repo::set_referral_status(&state.db, &id, &f.status).await {
-        Ok(true) => flash_to(REFERRALS, "ok", match rules::referral_status(&f.status) {
-            "unpaid" => "Approved — it will be in the next payout.",
-            "rejected" => "Rejected.",
-            _ => "Reopened.",
-        }),
+        Ok(true) => flash_to(
+            REFERRALS,
+            "ok",
+            match rules::referral_status(&f.status) {
+                "unpaid" => "Approved — it will be in the next payout.",
+                "rejected" => "Rejected.",
+                _ => "Reopened.",
+            },
+        ),
         _ => flash_to(REFERRALS, "error", "A paid referral cannot be changed. Undo its payout first."),
     }
 }
@@ -137,18 +189,26 @@ pub(crate) struct ManualForm {
     commission: String,
 }
 
-pub(crate) async fn referral_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<ManualForm>) -> Response {
+pub(crate) async fn referral_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<ManualForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let s = aff_settings(&state);
-    let Some(a) = Some(f.affiliate_id.trim()).filter(|i| vuuut_core::ids::is_objectid(i)) else { return flash_to(REFERRALS, "error", "Choose an affiliate.") };
+    let Some(a) = Some(f.affiliate_id.trim()).filter(|i| vuuut_core::ids::is_objectid(i)) else {
+        return flash_to(REFERRALS, "error", "Choose an affiliate.");
+    };
     let Some(a) = repo::find(&state.db, a).await else { return flash_to(REFERRALS, "error", "Choose an affiliate.") };
     let description = vuuut_core::directory::clean(&f.description, 300);
     if description.is_empty() {
         return flash_to(REFERRALS, "error", "Say what the referral is for.");
     }
-    let Some(amount) = vuuut_core::directory::parse_price(&f.amount) else { return flash_to(REFERRALS, "error", "The sale amount is not a number.") };
+    let Some(amount) = vuuut_core::directory::parse_price(&f.amount) else {
+        return flash_to(REFERRALS, "error", "The sale amount is not a number.");
+    };
     let commission = if f.commission.trim().is_empty() {
         rules::commission(amount, a.rate(&s))
     } else {
@@ -158,16 +218,41 @@ pub(crate) async fn referral_create(State(state): State<AppState>, headers: Head
         }
     };
     if commission <= 0 {
-        return flash_to(REFERRALS, "error", "That would be a commission of nothing — give a sale amount or a commission.");
+        return flash_to(
+            REFERRALS,
+            "error",
+            "That would be a commission of nothing — give a sale amount or a commission.",
+        );
     }
     let reference = vuuut_core::ids::new_id();
-    match repo::insert_referral(&state.db, &repo::NewReferral { affiliate_id: &a.id, visit_id: None, kind: "manual", reference: &reference, description: &description, amount_cents: amount, commission_cents: commission, currency: &s.currency, status: "unpaid" }).await {
-        Ok(Some(_)) => flash_to(REFERRALS, "ok", &format!("Added {} for {}.", rules::amount(commission, &s.currency), a.name)),
+    match repo::insert_referral(
+        &state.db,
+        &repo::NewReferral {
+            affiliate_id: &a.id,
+            visit_id: None,
+            kind: "manual",
+            reference: &reference,
+            description: &description,
+            amount_cents: amount,
+            commission_cents: commission,
+            currency: &s.currency,
+            status: "unpaid",
+        },
+    )
+    .await
+    {
+        Ok(Some(_)) => {
+            flash_to(REFERRALS, "ok", &format!("Added {} for {}.", rules::amount(commission, &s.currency), a.name))
+        }
         _ => flash_to(REFERRALS, "error", "That could not be added."),
     }
 }
 
-pub(crate) async fn referral_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn referral_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -187,17 +272,43 @@ pub(crate) async fn referrals_csv(State(state): State<AppState>, headers: Header
     let cents = |c: i64| format!("{}.{:02}", c / 100, (c % 100).abs());
     let mut out = String::from("date,affiliate,kind,description,status,sale_amount,commission,currency\n");
     for r in &rows {
-        out.push_str(&[cell(&r.created_at), cell(&r.affiliate_name), cell(&r.kind), cell(&r.description), cell(&r.status), cell(&cents(r.amount_cents)), cell(&cents(r.commission_cents)), cell(&r.currency)].join(","));
+        out.push_str(
+            &[
+                cell(&r.created_at),
+                cell(&r.affiliate_name),
+                cell(&r.kind),
+                cell(&r.description),
+                cell(&r.status),
+                cell(&cents(r.amount_cents)),
+                cell(&cents(r.commission_cents)),
+                cell(&r.currency),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
-    ([(header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"affiliate-referrals-{}.csv\"", crate::export_date_stamp()))], out).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"affiliate-referrals-{}.csv\"", crate::export_date_stamp()),
+            ),
+        ],
+        out,
+    )
+        .into_response()
 }
 
 // ---------------------------------------------------------------------------
 // visits
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn visits_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn visits_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -221,7 +332,16 @@ pub(crate) async fn visits_page(State(state): State<AppState>, headers: HeaderMa
             )
         })
         .collect();
-    let opts: String = std::iter::once(r#"<option value="">Everyone</option>"#.to_string()).chain(people.iter().map(|a| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&a.id), s = if affiliate.as_deref() == Some(a.id.as_str()) { " selected" } else { "" }, n = esc(&a.name)))).collect();
+    let opts: String = std::iter::once(r#"<option value="">Everyone</option>"#.to_string())
+        .chain(people.iter().map(|a| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&a.id),
+                s = if affiliate.as_deref() == Some(a.id.as_str()) { " selected" } else { "" },
+                n = esc(&a.name)
+            )
+        }))
+        .collect();
     let pages = repo::top_pages(&state.db, affiliate.as_deref(), 8).await;
     page_for_role(
         actor.role,

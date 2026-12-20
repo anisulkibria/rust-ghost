@@ -33,12 +33,9 @@ async fn fixture_with(
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
-    let mut values: Vec<(String, serde_json::Value)> = vec![
-        ("site_url".into(), serde_json::json!(ORIGIN)),
-        ("title".into(), serde_json::json!("Newsletter test")),
-    ];
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let mut values: Vec<(String, serde_json::Value)> =
+        vec![("site_url".into(), serde_json::json!(ORIGIN)), ("title".into(), serde_json::json!("Newsletter test"))];
     values.extend(extra_settings);
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(values));
     let config = serde_json::from_value(serde_json::json!({
@@ -49,13 +46,10 @@ async fn fixture_with(
             .to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(
-        vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML,
-    )
-    .unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -73,9 +67,7 @@ async fn fixture_with(
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -98,11 +90,7 @@ async fn admin(
     origin: Option<&str>,
     form: Option<&str>,
 ) -> Reply {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(uri)
-        .header("host", HOST)
-        .header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -119,14 +107,8 @@ async fn admin(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location = response
-        .headers()
-        .get("location")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-    let body = String::from_utf8_lossy(&to_bytes(response.into_body(), 5_000_000).await.unwrap())
-        .into_owned();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let body = String::from_utf8_lossy(&to_bytes(response.into_body(), 5_000_000).await.unwrap()).into_owned();
     Reply { status, location, body }
 }
 
@@ -149,11 +131,8 @@ async fn staff(state: &vuuut_api::AppState, name: &str, email: &str, role: &str)
     .execute(&state.db)
     .await
     .unwrap();
-    let role_id: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = ?")
-        .bind(role)
-        .fetch_one(&state.db)
-        .await
-        .unwrap();
+    let role_id: String =
+        sqlx::query_scalar("SELECT id FROM roles WHERE name = ?").bind(role).fetch_one(&state.db).await.unwrap();
     sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
         .bind(vuuut_core::ids::new_id())
         .bind(&role_id)
@@ -191,10 +170,8 @@ async fn post(state: &vuuut_api::AppState, title: &str) -> String {
 
 async fn edition(state: &vuuut_api::AppState, post_id: &str, status: &str, subject: &str) -> String {
     let id = vuuut_core::ids::new_id();
-    let news: Option<String> = sqlx::query_scalar("SELECT id FROM newsletters LIMIT 1")
-        .fetch_optional(&state.db)
-        .await
-        .unwrap();
+    let news: Option<String> =
+        sqlx::query_scalar("SELECT id FROM newsletters LIMIT 1").fetch_optional(&state.db).await.unwrap();
     sqlx::query(
         "INSERT INTO emails (id, post_id, status, subject, newsletter_id, error, created_at) \
          VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -227,10 +204,7 @@ async fn member_on_the_newsletter(state: &vuuut_api::AppState, email: &str) -> S
     .execute(&state.db)
     .await
     .unwrap();
-    let news: String = sqlx::query_scalar("SELECT id FROM newsletters LIMIT 1")
-        .fetch_one(&state.db)
-        .await
-        .unwrap();
+    let news: String = sqlx::query_scalar("SELECT id FROM newsletters LIMIT 1").fetch_one(&state.db).await.unwrap();
     sqlx::query(
         "INSERT INTO members_newsletters (id, member_id, newsletter_id, status) \
          VALUES (?, ?, ?, 'confirmed')",
@@ -268,8 +242,7 @@ async fn the_module_is_closed_to_anyone_who_is_not_a_signed_in_administrator() {
         for cookie in [None, Some("vuuut-admin-session=not-a-session")] {
             let r = admin(&state, "GET", uri, cookie, Some(ORIGIN), None).await;
             assert!(
-                r.status.is_redirection() && r.location.contains("signin")
-                    || r.status == StatusCode::UNAUTHORIZED,
+                r.status.is_redirection() && r.location.contains("signin") || r.status == StatusCode::UNAUTHORIZED,
                 "GET {uri} answered {} to a stranger",
                 r.status
             );
@@ -281,8 +254,7 @@ async fn the_module_is_closed_to_anyone_who_is_not_a_signed_in_administrator() {
     // before the guard does.
     let r = admin(&state, "POST", RETRY, None, Some(ORIGIN), Some("")).await;
     assert!(
-        r.status.is_redirection() && r.location.contains("signin")
-            || r.status == StatusCode::UNAUTHORIZED,
+        r.status.is_redirection() && r.location.contains("signin") || r.status == StatusCode::UNAUTHORIZED,
         "the retry answered {} to a stranger rather than sending them to signin",
         r.status
     );
@@ -297,8 +269,7 @@ async fn a_contributor_an_author_and_an_editor_are_all_refused() {
         for uri in READ_SCREENS {
             let r = get(&state, uri, &cookie).await;
             assert!(
-                r.status.is_redirection() || r.status == StatusCode::UNAUTHORIZED
-                    || r.body.contains("Not allowed"),
+                r.status.is_redirection() || r.status == StatusCode::UNAUTHORIZED || r.body.contains("Not allowed"),
                 "{role} opened {uri} and got {}",
                 r.status
             );
@@ -322,8 +293,7 @@ async fn a_retry_from_another_origin_is_refused_and_sends_nothing() {
     // `vuuut_api::forms::same_origin`, which treats it as same-origin because
     // a non-browser client omits it, and which the whole admin relies on.
     for origin in ["https://evil.test", "null"] {
-        let r = admin(&state, "POST", RETRY, Some(&cookie), Some(origin), Some(&format!("id={e}")))
-            .await;
+        let r = admin(&state, "POST", RETRY, Some(&cookie), Some(origin), Some(&format!("id={e}"))).await;
         assert_eq!(r.status, StatusCode::FORBIDDEN, "origin {origin} was accepted");
         assert_eq!(recipient_rows(&state, &e).await, 0, "a refused retry still sent");
     }
@@ -436,11 +406,8 @@ async fn switching_tracking_on_turns_the_dashes_into_numbers() {
 
 #[tokio::test]
 async fn switching_sending_off_is_reported_as_blocking() {
-    let (_db, state, owner) = fixture_with(vec![(
-        "editor_default_email_recipients".into(),
-        serde_json::json!("disabled"),
-    )])
-    .await;
+    let (_db, state, owner) =
+        fixture_with(vec![("editor_default_email_recipients".into(), serde_json::json!("disabled"))]).await;
     let cookie = owner_cookie(&state, &owner).await;
     let r = get(&state, "/newsletters/", &cookie).await;
     assert!(r.body.contains("gap-sending-off"));
@@ -537,15 +504,10 @@ async fn a_retry_of_an_edition_that_did_not_fail_is_refused_and_sends_nothing() 
     for status in ["submitted", "pending"] {
         let p = post(&state, &format!("A {status} edition")).await;
         let e = edition(&state, &p, status, "Subject").await;
-        let r = admin(&state, "POST", RETRY, Some(&cookie), Some(ORIGIN), Some(&format!("id={e}")))
-            .await;
+        let r = admin(&state, "POST", RETRY, Some(&cookie), Some(ORIGIN), Some(&format!("id={e}"))).await;
         assert!(r.status.is_redirection(), "{status} answered {}", r.status);
         assert!(r.location.contains("error="), "{status} was not refused: {}", r.location);
-        assert!(
-            r.location.contains("nothing+to+send+again"),
-            "{status} gave the wrong reason: {}",
-            r.location
-        );
+        assert!(r.location.contains("nothing+to+send+again"), "{status} gave the wrong reason: {}", r.location);
         assert_eq!(recipient_rows(&state, &e).await, 0, "a refused retry still sent");
     }
 }

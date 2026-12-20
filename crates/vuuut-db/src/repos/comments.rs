@@ -19,15 +19,16 @@
 //! Relations are batch-loaded per page rather than per row: a page of 20
 //! comments with 5 replies each is 4 queries here, against 100+ if each
 //! comment loaded its own.
-use vuuut_core::{dates, ids, VuuutError, Result};
-use vuuut_nql::Expr;
 use crate::Db;
 use sqlx::{Any, QueryBuilder};
+use vuuut_core::{dates, ids, Result, VuuutError};
+use vuuut_nql::Expr;
 
 use super::dberr;
 use super::posts::push_clause_with_binds;
 
-const COMMENT_COLS: &str = "id, post_id, member_id, parent_id, in_reply_to_id, status, html, edited_at, pinned_at, created_at, updated_at";
+const COMMENT_COLS: &str =
+    "id, post_id, member_id, parent_id, in_reply_to_id, status, html, edited_at, pinned_at, created_at, updated_at";
 
 /// Date keys whose filter values arrive ISO-shaped and must be normalised to
 /// the DB's `YYYY-MM-DD HH:MM:SS` before they can be compared as text.
@@ -316,11 +317,7 @@ pub async fn browse(pool: &Db, q: &BrowseComments) -> Result<CommentsPage> {
 
 /// Attach members, counts, reply threads and (optionally) posts to a page of
 /// bare comment rows.
-async fn hydrate(
-    pool: &Db,
-    rows: Vec<Comment>,
-    q: &BrowseComments,
-) -> Result<Vec<CommentWithRelations>> {
+async fn hydrate(pool: &Db, rows: Vec<Comment>, q: &BrowseComments) -> Result<Vec<CommentWithRelations>> {
     if rows.is_empty() {
         return Ok(Vec::new());
     }
@@ -363,8 +360,7 @@ async fn hydrate(
 
     let reply_ids: Vec<String> = reply_rows.iter().map(|c| c.id.clone()).collect();
     let reply_counts = load_counts(pool, &reply_ids, q.is_admin, q.member_id.as_deref()).await?;
-    let reply_members =
-        load_members(pool, reply_rows.iter().filter_map(|c| c.member_id.clone()).collect()).await?;
+    let reply_members = load_members(pool, reply_rows.iter().filter_map(|c| c.member_id.clone()).collect()).await?;
     let reply_referenced =
         load_by_ids(pool, reply_rows.iter().filter_map(|c| c.in_reply_to_id.clone()).collect()).await?;
 
@@ -461,18 +457,7 @@ async fn load_counts(
     Ok(rows
         .into_iter()
         .map(|(id, replies, direct_replies, likes, dislikes, reports, liked, disliked)| {
-            (
-                id,
-                Counts {
-                    replies,
-                    direct_replies,
-                    likes,
-                    dislikes,
-                    reports,
-                    liked: liked > 0,
-                    disliked: disliked > 0,
-                },
-            )
+            (id, Counts { replies, direct_replies, likes, dislikes, reports, liked: liked > 0, disliked: disliked > 0 })
         })
         .collect())
 }
@@ -612,9 +597,7 @@ pub async fn insert(pool: &Db, new: NewComment<'_>) -> Result<Comment> {
     .await
     .map_err(dberr)?;
 
-    find_raw(pool, &id)
-        .await?
-        .ok_or_else(|| VuuutError::Internal("comment vanished after insert".into()))
+    find_raw(pool, &id).await?.ok_or_else(|| VuuutError::Internal("comment vanished after insert".into()))
 }
 
 /// Remove a comment for good — the moderator's action, as opposed to hiding,
@@ -626,12 +609,8 @@ pub async fn insert(pool: &Db, new: NewComment<'_>) -> Result<Comment> {
 /// why the admin UI confirms before calling this. Returns `false` when the
 /// comment did not exist.
 pub async fn delete(pool: &Db, id: &str) -> Result<bool> {
-    let changed = sqlx::query("DELETE FROM comments WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?
-        .rows_affected();
+    let changed =
+        sqlx::query("DELETE FROM comments WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?.rows_affected();
     Ok(changed > 0)
 }
 
@@ -698,21 +677,15 @@ impl Reaction {
     }
 }
 
-pub async fn has_reacted(
-    pool: &Db,
-    comment_id: &str,
-    member_id: &str,
-    reaction: Reaction,
-) -> Result<bool> {
-    let n: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM comment_likes WHERE comment_id = ? AND member_id = ? AND score = ?",
-    )
-    .bind(comment_id)
-    .bind(member_id)
-    .bind(reaction.score())
-    .fetch_one(pool)
-    .await
-    .map_err(dberr)?;
+pub async fn has_reacted(pool: &Db, comment_id: &str, member_id: &str, reaction: Reaction) -> Result<bool> {
+    let n: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM comment_likes WHERE comment_id = ? AND member_id = ? AND score = ?")
+            .bind(comment_id)
+            .bind(member_id)
+            .bind(reaction.score())
+            .fetch_one(pool)
+            .await
+            .map_err(dberr)?;
     Ok(n > 0)
 }
 
@@ -721,16 +694,11 @@ pub async fn has_reacted(
 /// A member has one reaction per comment, so liking something they had
 /// disliked moves it rather than leaving both — the unique index on
 /// `(comment_id, member_id)` would refuse the second row anyway.
-pub async fn react(
-    pool: &Db,
-    comment_id: &str,
-    member_id: &str,
-    reaction: Reaction,
-) -> Result<()> {
-    sqlx::query(
-        crate::dialect::sql("INSERT INTO comment_likes (id, comment_id, member_id, score, created_at) VALUES (?, ?, ?, ?, ?) \
-         ON CONFLICT(comment_id, member_id) DO UPDATE SET score = excluded.score"),
-    )
+pub async fn react(pool: &Db, comment_id: &str, member_id: &str, reaction: Reaction) -> Result<()> {
+    sqlx::query(crate::dialect::sql(
+        "INSERT INTO comment_likes (id, comment_id, member_id, score, created_at) VALUES (?, ?, ?, ?, ?) \
+         ON CONFLICT(comment_id, member_id) DO UPDATE SET score = excluded.score",
+    ))
     .bind(ids::new_id())
     .bind(comment_id)
     .bind(member_id)
@@ -744,12 +712,7 @@ pub async fn react(
 
 /// Returns false when there was no such reaction to remove, which the API
 /// turns into Ghost's "Unable to find like" 404.
-pub async fn unreact(
-    pool: &Db,
-    comment_id: &str,
-    member_id: &str,
-    reaction: Reaction,
-) -> Result<bool> {
+pub async fn unreact(pool: &Db, comment_id: &str, member_id: &str, reaction: Reaction) -> Result<bool> {
     let res = sqlx::query("DELETE FROM comment_likes WHERE comment_id = ? AND member_id = ? AND score = ?")
         .bind(comment_id)
         .bind(member_id)
@@ -763,14 +726,13 @@ pub async fn unreact(
 /// Record a report. Returns false if this member had already reported this
 /// comment, so the caller can skip sending the owner a second email.
 pub async fn report(pool: &Db, comment_id: &str, member_id: &str) -> Result<bool> {
-    let existing: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM comment_reports WHERE comment_id = ? AND member_id = ?",
-    )
-    .bind(comment_id)
-    .bind(member_id)
-    .fetch_one(pool)
-    .await
-    .map_err(dberr)?;
+    let existing: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM comment_reports WHERE comment_id = ? AND member_id = ?")
+            .bind(comment_id)
+            .bind(member_id)
+            .fetch_one(pool)
+            .await
+            .map_err(dberr)?;
     if existing > 0 {
         return Ok(false);
     }
@@ -818,22 +780,19 @@ pub async fn members_for(
     };
     let limit = if limit > 0 { limit } else { 15 };
     let page = page.max(1);
-    let rows: Vec<MemberWithTimestamp> =
-        sqlx::query_as(&format!(
-            "SELECT m.id, m.uuid, m.name, m.email, m.expertise, m.status, m.commenting, \
+    let rows: Vec<MemberWithTimestamp> = sqlx::query_as(&format!(
+        "SELECT m.id, m.uuid, m.name, m.email, m.expertise, m.status, m.commenting, \
              m.enable_comment_notifications, x.created_at \
              FROM {table} x JOIN members m ON m.id = x.member_id \
              WHERE x.comment_id = ?{scored} ORDER BY x.created_at DESC LIMIT ? OFFSET ?"
-        ))
-        .bind(comment_id)
-        .bind(limit)
-        .bind((page - 1) * limit)
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
-    let total: i64 = sqlx::query_scalar(&format!(
-        "SELECT COUNT(*) FROM {table} x WHERE x.comment_id = ?{scored}"
     ))
+    .bind(comment_id)
+    .bind(limit)
+    .bind((page - 1) * limit)
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)?;
+    let total: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} x WHERE x.comment_id = ?{scored}"))
         .bind(comment_id)
         .fetch_one(pool)
         .await
@@ -871,9 +830,8 @@ pub async fn counts_by_post(pool: &Db, post_ids: &[String]) -> Result<Vec<(Strin
     if post_ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut qb = QueryBuilder::<Any>::new(
-        "SELECT post_id, COUNT(*) FROM comments WHERE status = 'published' AND post_id IN (",
-    );
+    let mut qb =
+        QueryBuilder::<Any>::new("SELECT post_id, COUNT(*) FROM comments WHERE status = 'published' AND post_id IN (");
     let mut sep = qb.separated(", ");
     for id in post_ids {
         sep.push_bind(id.clone());
@@ -948,9 +906,6 @@ mod tests {
         assert!(best.starts_with("(SELECT COUNT(*) FROM comment_likes"));
         assert!(best.contains("comments.created_at DESC"));
         // an injection attempt contributes nothing and falls back to default
-        assert_eq!(
-            order_clause(Some("id; DROP TABLE comments")),
-            "comments.created_at DESC, comments.id DESC"
-        );
+        assert_eq!(order_clause(Some("id; DROP TABLE comments")), "comments.created_at DESC, comments.id DESC");
     }
 }

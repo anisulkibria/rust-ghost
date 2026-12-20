@@ -32,8 +32,17 @@ impl Fixture {
         let id = vuuut_core::ids::new_id();
         sqlx::query("INSERT INTO users (id, name, slug, password, email, status, created_at) VALUES (?, 'An author', ?, 'unused', ?, 'active', '2026-11-01 00:00:00')")
             .bind(&id).bind(format!("an-author-{id}")).bind(format!("author-{id}@example.test")).execute(&self.state.db).await.unwrap();
-        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1").fetch_one(&self.state.db).await.unwrap();
-        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)").bind(vuuut_core::ids::new_id()).bind(&role).bind(&id).execute(&self.state.db).await.unwrap();
+        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1")
+            .fetch_one(&self.state.db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&role)
+            .bind(&id)
+            .execute(&self.state.db)
+            .await
+            .unwrap();
         let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
@@ -60,7 +69,8 @@ async fn fixture() -> Fixture {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {"content_path": content_dir()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -99,11 +109,22 @@ struct Reply {
 impl Reply {
     fn flash(&self) -> String {
         let Some(query) = self.location.split_once('?').map(|(_, q)| q) else { return String::new() };
-        form_urlencoded::parse(query.as_bytes()).filter(|(k, _)| k == "ok" || k == "error").map(|(_, v)| v.into_owned()).collect::<Vec<_>>().join(" ")
+        form_urlencoded::parse(query.as_bytes())
+            .filter(|(k, _)| k == "ok" || k == "error")
+            .map(|(_, v)| v.into_owned())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
-async fn admin(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, form: Option<&[(&str, &str)]>) -> Reply {
+async fn admin(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(c) = cookie {
         request = request.header("cookie", c);
@@ -140,7 +161,13 @@ async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&s
 }
 
 #[allow(dead_code)]
-async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(&str, &str)], form: Option<&[(&str, &str)]>) -> Reply {
+async fn site(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    headers: &[(&str, &str)],
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     for (k, v) in headers {
         req = req.header(*k, *v);
@@ -163,7 +190,6 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, headers, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
-
 
 const SITE: &[(&str, &str)] = &[("origin", ORIGIN)];
 
@@ -191,7 +217,14 @@ fn multipart(fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> (Str
     (format!("multipart/form-data; boundary={boundary}"), out)
 }
 
-async fn send(f: &Fixture, method: &str, uri: &str, cookie: Option<&str>, body: Option<(String, Vec<u8>)>, extra: &[(&str, &str)]) -> Reply {
+async fn send(
+    f: &Fixture,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    body: Option<(String, Vec<u8>)>,
+    extra: &[(&str, &str)],
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST);
     if !extra.iter().any(|(k, _)| *k == "accept") {
         req = req.header("accept", "text/html");
@@ -226,14 +259,26 @@ async fn form(f: &Fixture, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> R
     for (k, v) in pairs {
         s.append_pair(k, v);
     }
-    send(f, "POST", uri, Some(cookie), Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())), SITE).await
+    send(
+        f,
+        "POST",
+        uri,
+        Some(cookie),
+        Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())),
+        SITE,
+    )
+    .await
 }
 
-async fn multi(f: &Fixture, uri: &str, cookie: &str, fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> Reply {
+async fn multi(
+    f: &Fixture,
+    uri: &str,
+    cookie: &str,
+    fields: &[(&str, &str)],
+    file: Option<(&str, &str, &[u8])>,
+) -> Reply {
     send(f, "POST", uri, Some(cookie), Some(multipart(fields, file)), SITE).await
 }
-
-
 
 use vuuut_db::repos::jobs as repo;
 
@@ -252,7 +297,18 @@ fn started_long_ago() -> String {
 async fn staff_screens_are_closed_and_categories_and_settings_are_for_administrators() {
     let f = fixture().await;
     let author = f.author_session().await;
-    let screens = ["/jobs/", "/jobs/listings/", "/jobs/listings/new/", "/jobs/applications/", "/jobs/applications/?view=board", "/jobs/companies/", "/jobs/companies/new/", "/jobs/alerts/", "/jobs/categories/", "/jobs/settings/"];
+    let screens = [
+        "/jobs/",
+        "/jobs/listings/",
+        "/jobs/listings/new/",
+        "/jobs/applications/",
+        "/jobs/applications/?view=board",
+        "/jobs/companies/",
+        "/jobs/companies/new/",
+        "/jobs/alerts/",
+        "/jobs/categories/",
+        "/jobs/settings/",
+    ];
     for uri in screens {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
@@ -274,13 +330,24 @@ async fn staff_screens_are_closed_and_categories_and_settings_are_for_administra
     assert_eq!(edit.status, StatusCode::OK);
     assert!(edit.body.contains("koenig-mount") && edit.body.contains("jobs-editor.js"));
     // A write from another site is refused.
-    let forged = admin(&f.state, "POST", &format!("/jobs/listings/{}/state/", one.id), Some(&cookie), Some("https://elsewhere.example"), Some(&[("action", "close")])).await;
+    let forged = admin(
+        &f.state,
+        "POST",
+        &format!("/jobs/listings/{}/state/", one.id),
+        Some(&cookie),
+        Some("https://elsewhere.example"),
+        Some(&[("action", "close")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
     assert!(repo::find(&f.state.db, &one.id).await.unwrap().is_published());
     // The hub card shows the state.
     // Jobs is an app since 2026-12-10: the Apps hub lists it.
     let hub = get(&f.state, "/apps/", &cookie).await;
-    assert!(hub.body.contains("/vuuut/jobs/") && hub.body.contains("Job Boards &amp; Recruitment"), "the Apps hub lists the board");
+    assert!(
+        hub.body.contains("/vuuut/jobs/") && hub.body.contains("Job Boards &amp; Recruitment"),
+        "the Apps hub lists the board"
+    );
 }
 
 #[tokio::test]
@@ -331,7 +398,12 @@ async fn applications_are_checked_stored_privately_and_moved_through_the_pipelin
     let uri = "/jobs/product-designer/apply/";
     let started = started_long_ago();
     let good = |extra: &[(&'static str, &'static str)]| {
-        let mut v: Vec<(&str, &str)> = vec![("name", "Ada Lovelace"), ("email", "ada@example.com"), ("answer_0", "https://ada.example.com/work"), ("cover_letter", "I'd love to.")];
+        let mut v: Vec<(&str, &str)> = vec![
+            ("name", "Ada Lovelace"),
+            ("email", "ada@example.com"),
+            ("answer_0", "https://ada.example.com/work"),
+            ("cover_letter", "I'd love to."),
+        ];
         v.extend_from_slice(extra);
         v
     };
@@ -349,7 +421,11 @@ async fn applications_are_checked_stored_privately_and_moved_through_the_pipelin
     let mut fields = good(&[]);
     fields.push(("started", &now));
     assert!(multi(&f, uri, "", &fields, Some(("resume", "cv.pdf", pdf))).await.flash().contains("Thanks"));
-    assert_eq!(repo::find(&f.state.db, &job.id).await.unwrap().applications, 2, "only the sample's own two applicants so far");
+    assert_eq!(
+        repo::find(&f.state.db, &job.id).await.unwrap().applications,
+        2,
+        "only the sample's own two applicants so far"
+    );
     // A missing screening answer, and an HTML file dressed as a PDF.
     let fields: Vec<(&str, &str)> = vec![("name", "Ada"), ("email", "ada@example.com"), ("started", &started)];
     assert!(multi(&f, uri, "", &fields, None).await.flash().contains("Please answer"));
@@ -364,32 +440,64 @@ async fn applications_are_checked_stored_privately_and_moved_through_the_pipelin
     // Once per job per address.
     assert!(multi(&f, uri, "", &fields, Some(("resume", "cv.pdf", pdf))).await.flash().contains("already applied"));
 
-    let (apps, _) = repo::browse_applications(&f.state.db, &repo::ApplicationQuery { job_id: Some(&job.id), q: Some("ada@example.com"), limit: 5, ..Default::default() }).await;
+    let (apps, _) = repo::browse_applications(
+        &f.state.db,
+        &repo::ApplicationQuery { job_id: Some(&job.id), q: Some("ada@example.com"), limit: 5, ..Default::default() },
+    )
+    .await;
     let app = apps.first().unwrap().clone();
     assert_eq!(app.resume_name, "ada-cv.pdf");
     assert!(vuuut_core::jobs::valid_resume_path(&app.resume_path));
     let stored = f.state.config.data_dir().join("job-resumes").join(&app.resume_path);
     assert_eq!(std::fs::read(&stored).unwrap(), pdf);
     // Nothing public serves it.
-    assert_eq!(page(&f, &format!("/content/data/job-resumes/{}", app.resume_path), None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        page(&f, &format!("/content/data/job-resumes/{}", app.resume_path), None).await.status,
+        StatusCode::NOT_FOUND
+    );
 
     // Staff read it, download the CV as an attachment, rate and move it.
     let detail = get(&f.state, &format!("/jobs/applications/{}/", app.id), &cookie).await;
-    assert!(detail.body.contains("Ada Lovelace") && detail.body.contains("ada.example.com/work") && detail.body.contains("ada-cv.pdf"));
+    assert!(
+        detail.body.contains("Ada Lovelace")
+            && detail.body.contains("ada.example.com/work")
+            && detail.body.contains("ada-cv.pdf")
+    );
     let cv = get(&f.state, &format!("/jobs/applications/{}/resume/", app.id), &cookie).await;
     assert_eq!(cv.status, StatusCode::OK);
-    assert_eq!(cv.headers.get("content-disposition").and_then(|v| v.to_str().ok()), Some("attachment; filename=\"ada-cv.pdf\""));
+    assert_eq!(
+        cv.headers.get("content-disposition").and_then(|v| v.to_str().ok()),
+        Some("attachment; filename=\"ada-cv.pdf\"")
+    );
     assert_eq!(cv.headers.get("x-content-type-options").and_then(|v| v.to_str().ok()), Some("nosniff"));
     let author = f.author_session().await;
     assert_ne!(get(&f.state, &format!("/jobs/applications/{}/resume/", app.id), &author).await.status, StatusCode::OK);
 
-    post(&f.state, &format!("/jobs/applications/{}/", app.id), &cookie, &[("status", "shortlisted"), ("rating", "4"), ("note", "Strong")]).await;
+    post(
+        &f.state,
+        &format!("/jobs/applications/{}/", app.id),
+        &cookie,
+        &[("status", "shortlisted"), ("rating", "4"), ("note", "Strong")],
+    )
+    .await;
     let a = repo::find_application(&f.state.db, &app.id).await.unwrap();
     assert_eq!((a.status.as_str(), a.rating, a.note.as_str()), ("shortlisted", 4, "Strong"));
     // The board's move form returns to the board — and never anywhere else.
-    let moved = post(&f.state, &format!("/jobs/applications/{}/stage/", app.id), &cookie, &[("status", "interview"), ("back", "/vuuut/jobs/applications/?view=board")]).await;
+    let moved = post(
+        &f.state,
+        &format!("/jobs/applications/{}/stage/", app.id),
+        &cookie,
+        &[("status", "interview"), ("back", "/vuuut/jobs/applications/?view=board")],
+    )
+    .await;
     assert!(moved.location.starts_with("/vuuut/jobs/applications/?view=board"), "{}", moved.location);
-    let evil = post(&f.state, &format!("/jobs/applications/{}/stage/", app.id), &cookie, &[("status", "interview"), ("back", "https://evil.example/")]).await;
+    let evil = post(
+        &f.state,
+        &format!("/jobs/applications/{}/stage/", app.id),
+        &cookie,
+        &[("status", "interview"), ("back", "https://evil.example/")],
+    )
+    .await;
     assert!(evil.location.starts_with("/vuuut/jobs/applications/"), "{}", evil.location);
     assert_eq!(repo::find_application(&f.state.db, &app.id).await.unwrap().status, "interview");
     let board = get(&f.state, &format!("/jobs/applications/?view=board&job={}", job.id), &cookie).await;
@@ -439,7 +547,13 @@ async fn a_job_posted_from_the_site_waits_for_review_and_approval_shows_its_comp
     assert_eq!(repo::find_company(&f.state.db, &company.id).await.unwrap().status, "active");
 
     // Staff only: posting off returns 404.
-    post(&f.state, "/jobs/settings/", &cookie, &[("jobs_enabled", "1"), ("jobs_submissions", "off"), ("jobs_base_path", "jobs")]).await;
+    post(
+        &f.state,
+        "/jobs/settings/",
+        &cookie,
+        &[("jobs_enabled", "1"), ("jobs_submissions", "off"), ("jobs_base_path", "jobs")],
+    )
+    .await;
     assert_eq!(page(&f, "/jobs/post/", None).await.status, StatusCode::NOT_FOUND);
 }
 
@@ -448,7 +562,13 @@ async fn an_alert_is_confirmed_by_a_button_not_by_following_the_link() {
     let f = fixture().await;
     let _cookie = open_board(&f).await;
     let started = started_long_ago();
-    let r = form(&f, "/jobs/alerts/", "", &[("email", "Sam@Example.com"), ("keywords", "designer"), ("frequency", "weekly"), ("started", &started)]).await;
+    let r = form(
+        &f,
+        "/jobs/alerts/",
+        "",
+        &[("email", "Sam@Example.com"), ("keywords", "designer"), ("frequency", "weekly"), ("started", &started)],
+    )
+    .await;
     assert!(r.flash().contains("confirm"), "{}", r.location);
     let alert = repo::alerts(&f.state.db, 10).await.into_iter().find(|a| a.email == "sam@example.com").unwrap();
     assert_eq!((alert.status.as_str(), alert.frequency.as_str()), ("pending", "weekly"));
@@ -462,9 +582,17 @@ async fn an_alert_is_confirmed_by_a_button_not_by_following_the_link() {
     // A new matching job is what the next digest would carry.
     let s = vuuut_api::jobs::settings(&f.state);
     let since = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(30)));
-    let matches = vuuut_api::jobs::alert_matches(&f.state, &s, &repo::alert_by_token(&f.state.db, &alert.token).await.unwrap(), &since).await;
+    let matches = vuuut_api::jobs::alert_matches(
+        &f.state,
+        &s,
+        &repo::alert_by_token(&f.state.db, &alert.token).await.unwrap(),
+        &since,
+    )
+    .await;
     assert!(matches.iter().any(|j| j.slug == "product-designer"));
-    assert!(matches.iter().all(|j| j.title.to_lowercase().contains("design") || j.summary.to_lowercase().contains("design") || j.skills.to_lowercase().contains("design")));
+    assert!(matches.iter().all(|j| j.title.to_lowercase().contains("design")
+        || j.summary.to_lowercase().contains("design")
+        || j.skills.to_lowercase().contains("design")));
     // Unsubscribing, the same way.
     let r = form(&f, &format!("/jobs/alerts/unsubscribe/{}/", alert.token), "", &[]).await;
     assert!(r.flash().contains("unsubscribed"));
@@ -475,7 +603,21 @@ async fn an_alert_is_confirmed_by_a_button_not_by_following_the_link() {
 async fn the_board_moves_to_another_address() {
     let f = fixture().await;
     let cookie = open_board(&f).await;
-    let r = post(&f.state, "/jobs/settings/", &cookie, &[("jobs_enabled", "1"), ("jobs_base_path", "careers"), ("jobs_submissions", "review"), ("jobs_alerts", "1"), ("jobs_applications", "1"), ("jobs_resume", "required"), ("jobs_show_salary", "1")]).await;
+    let r = post(
+        &f.state,
+        "/jobs/settings/",
+        &cookie,
+        &[
+            ("jobs_enabled", "1"),
+            ("jobs_base_path", "careers"),
+            ("jobs_submissions", "review"),
+            ("jobs_alerts", "1"),
+            ("jobs_applications", "1"),
+            ("jobs_resume", "required"),
+            ("jobs_show_salary", "1"),
+        ],
+    )
+    .await;
     assert!(r.flash().contains("saved"), "{}", r.location);
     let moved = page(&f, "/careers/senior-rust-engineer/", None).await;
     assert_eq!(moved.status, StatusCode::OK);

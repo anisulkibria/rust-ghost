@@ -51,7 +51,8 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 }
 
 fn editor_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/sliders-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/sliders-editor.js")));
     &HASH
 }
 
@@ -62,17 +63,28 @@ fn kind_label(kind: &str) -> &'static str {
 /// The first slide as a small picture: its photo, else its colours.
 fn thumb(data: &Slider) -> String {
     if data.source.kind != "manual" {
-        return format!(r#"<div class="sle-thumb sle-thumb-dyn">{}<span>{}</span></div>"#, svg("posts"), if data.source.kind == "pages" { "Pages" } else { "Latest posts" });
+        return format!(
+            r#"<div class="sle-thumb sle-thumb-dyn">{}<span>{}</span></div>"#,
+            svg("posts"),
+            if data.source.kind == "pages" { "Pages" } else { "Latest posts" }
+        );
     }
     let first = data.slides.iter().find(|s| !s.hidden);
     let Some(s) = first else { return format!(r#"<div class="sle-thumb sle-thumb-empty">{}</div>"#, svg("carousel")) };
     let pic = rules::safe_media(&s.image);
     if !pic.is_empty() && !pic.to_ascii_lowercase().contains(".mp4") {
-        return format!(r#"<div class="sle-thumb"><img src="{}" alt="" loading="lazy"><b>{}</b></div>"#, esc(&pic), esc(&s.heading.replace('|', "")));
+        return format!(
+            r#"<div class="sle-thumb"><img src="{}" alt="" loading="lazy"><b>{}</b></div>"#,
+            esc(&pic),
+            esc(&s.heading.replace('|', ""))
+        );
     }
     let a = rules::colour(&s.bg, "#334155");
     let b = rules::colour(&s.bg2, &a);
-    format!(r#"<div class="sle-thumb" style="background:linear-gradient(135deg,{a},{b})"><b>{}</b></div>"#, esc(&s.heading.replace('|', "")))
+    format!(
+        r#"<div class="sle-thumb" style="background:linear-gradient(135deg,{a},{b})"><b>{}</b></div>"#,
+        esc(&s.heading.replace('|', ""))
+    )
 }
 
 fn usage_line(slug: &str) -> String {
@@ -83,7 +95,11 @@ fn usage_line(slug: &str) -> String {
 // the list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn sliders_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn sliders_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -157,7 +173,11 @@ pub(crate) async fn sliders_page(State(state): State<AppState>, headers: HeaderM
 // new
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn slider_new_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn slider_new_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -205,7 +225,11 @@ pub(crate) struct NewForm {
     template: String,
 }
 
-pub(crate) async fn slider_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<NewForm>) -> Response {
+pub(crate) async fn slider_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<NewForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -260,7 +284,8 @@ fn editor_meta() -> serde_json::Value {
 async fn preview_doc(state: &AppState, name: &str, data: &Slider) -> String {
     let html = vuuut_front::sliders::render(state, name, data, "vsl-preview").await;
     let body = if html.is_empty() {
-        let why = if data.source.kind == "manual" { "Add a slide to see it here." } else { "No published posts match yet." };
+        let why =
+            if data.source.kind == "manual" { "Add a slide to see it here." } else { "No published posts match yet." };
         format!(r#"<p class="pv-empty">{why}</p>"#)
     } else {
         html
@@ -273,7 +298,12 @@ async fn preview_doc(state: &AppState, name: &str, data: &Slider) -> String {
     )
 }
 
-pub(crate) async fn slider_edit_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn slider_edit_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -286,7 +316,8 @@ pub(crate) async fn slider_edit_page(State(state): State<AppState>, headers: Hea
     };
     let json = serde_json::to_string(&row.data).unwrap_or_else(|_| "{}".into());
     let mut meta = editor_meta();
-    meta["previewUrl"] = serde_json::Value::String(vuuut_core::url::base(&format!("/vuuut/sliders/{}/preview/", row.id)));
+    meta["previewUrl"] =
+        serde_json::Value::String(vuuut_core::url::base(&format!("/vuuut/sliders/{}/preview/", row.id)));
     // Unsplash, when the site has it switched on, beside Upload and the
     // media library in every photo field.
     meta["unsplash"] = crate::editor::unsplash_headers(&state);
@@ -385,7 +416,12 @@ fn posted_doc(data: &str, raw: &str) -> Option<Slider> {
     serde_json::from_str::<Slider>(text).ok().map(rules::normalise)
 }
 
-pub(crate) async fn slider_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<SaveForm>) -> Response {
+pub(crate) async fn slider_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<SaveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -418,7 +454,12 @@ pub(crate) struct PreviewForm {
     data: String,
 }
 
-pub(crate) async fn slider_preview(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<PreviewForm>) -> Response {
+pub(crate) async fn slider_preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<PreviewForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -430,7 +471,11 @@ pub(crate) async fn slider_preview(State(state): State<AppState>, headers: Heade
     ([(header::CACHE_CONTROL, "no-store")], Html(preview_doc(&state, &name, &doc).await)).into_response()
 }
 
-pub(crate) async fn slider_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn slider_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -438,7 +483,10 @@ pub(crate) async fn slider_duplicate(State(state): State<AppState>, headers: Hea
         return flash_to(BASE, "error", "That slider does not exist.");
     }
     match repo::duplicate(&state.db, &id).await {
-        Ok(Some(new_id)) => Redirect::to(&format!("{BASE}{new_id}/?ok=Copied.+The+copy+is+a+draft+until+you+make+it+live.")).into_response(),
+        Ok(Some(new_id)) => {
+            Redirect::to(&format!("{BASE}{new_id}/?ok=Copied.+The+copy+is+a+draft+until+you+make+it+live."))
+                .into_response()
+        }
         Ok(None) => flash_to(BASE, "error", "That slider does not exist."),
         Err(e) => {
             tracing::error!("sliders: duplicate failed: {e}");
@@ -447,7 +495,11 @@ pub(crate) async fn slider_duplicate(State(state): State<AppState>, headers: Hea
     }
 }
 
-pub(crate) async fn slider_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn slider_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -495,7 +547,8 @@ mod tests {
 
     #[test]
     fn a_posted_document_is_normalised_before_it_is_used() {
-        let doc = posted_doc(r#"{"kind":"nope","slides":[{"url":"javascript:x","heading":"<b>"}]}"#, "").expect("parses");
+        let doc =
+            posted_doc(r#"{"kind":"nope","slides":[{"url":"javascript:x","heading":"<b>"}]}"#, "").expect("parses");
         assert_eq!(doc.kind, "slider");
         assert_eq!(doc.slides[0].url, "");
     }

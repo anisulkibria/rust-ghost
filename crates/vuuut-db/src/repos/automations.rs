@@ -20,10 +20,10 @@
 //!   against the run table, which is why runs are kept even after a member is
 //!   deleted.
 
-use vuuut_core::automations::{Action, ActionKind, Edge, Status, TriggerScope};
-use vuuut_core::{dates, ids, VuuutError, Result};
 use crate::Db;
 use sqlx::{Any, QueryBuilder};
+use vuuut_core::automations::{Action, ActionKind, Edge, Status, TriggerScope};
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 use super::dberr;
 
@@ -157,17 +157,7 @@ type ActionRow = (String, String, Option<i64>, Option<String>, Option<crate::typ
 
 /// A recorded step joined to the revision it ran, plus the earliest send
 /// timestamp recorded against it.
-type RunStepRow = (
-    String,
-    String,
-    String,
-    Option<String>,
-    String,
-    String,
-    Option<i64>,
-    Option<String>,
-    Option<String>,
-);
+type RunStepRow = (String, String, String, Option<String>, String, String, Option<i64>, Option<String>, Option<String>);
 
 /// One recorded step of a run, for the history panel.
 #[derive(Debug, Clone)]
@@ -187,19 +177,9 @@ pub struct RunStep {
 // reading
 // ---------------------------------------------------------------------------
 
-type SummaryRow = (
-    String,
-    Option<String>,
-    String,
-    String,
-    String,
-    Option<String>,
-    String,
-    Option<String>,
-);
+type SummaryRow = (String, Option<String>, String, String, String, Option<String>, String, Option<String>);
 
-const SUMMARY_COLS: &str =
-    "id, slug, name, description, status, trigger_tier_scope, created_at, updated_at";
+const SUMMARY_COLS: &str = "id, slug, name, description, status, trigger_tier_scope, created_at, updated_at";
 
 fn row_to_summary(r: SummaryRow, stats: RunStats) -> AutomationSummary {
     AutomationSummary {
@@ -289,21 +269,16 @@ pub async fn last_run_at(pool: &Db, automation_id: &str) -> Result<Option<String
 }
 
 pub async fn count(pool: &Db) -> Result<i64> {
-    sqlx::query_scalar("SELECT COUNT(*) FROM automations")
-        .fetch_one(pool)
-        .await
-        .map_err(dberr)
+    sqlx::query_scalar("SELECT COUNT(*) FROM automations").fetch_one(pool).await.map_err(dberr)
 }
 
 /// One automation with its chain, in running order.
 pub async fn find(pool: &Db, id: &str) -> Result<Option<Automation>> {
-    let Some(row) = sqlx::query_as::<_, SummaryRow>(&format!(
-        "SELECT {SUMMARY_COLS} FROM automations WHERE id = ?"
-    ))
-    .bind(id)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?
+    let Some(row) = sqlx::query_as::<_, SummaryRow>(&format!("SELECT {SUMMARY_COLS} FROM automations WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?
     else {
         return Ok(None);
     };
@@ -380,17 +355,13 @@ fn build_kind(
 ) -> Result<ActionKind> {
     match action_type {
         "wait" => Ok(ActionKind::Wait {
-            wait_hours: wait_hours.ok_or_else(|| {
-                VuuutError::Internal(format!("wait action {action_id} has no wait_hours"))
-            })?,
+            wait_hours: wait_hours
+                .ok_or_else(|| VuuutError::Internal(format!("wait action {action_id} has no wait_hours")))?,
         }),
-        "send_email" => Ok(ActionKind::SendEmail {
-            subject: subject.unwrap_or_default(),
-            lexical: lexical.unwrap_or_default(),
-        }),
-        other => Err(VuuutError::Internal(format!(
-            "unexpected automation action type {other}"
-        ))),
+        "send_email" => {
+            Ok(ActionKind::SendEmail { subject: subject.unwrap_or_default(), lexical: lexical.unwrap_or_default() })
+        }
+        other => Err(VuuutError::Internal(format!("unexpected automation action type {other}"))),
     }
 }
 
@@ -600,14 +571,12 @@ async fn replace_trigger_tiers(
         if !seen.insert(product_id.as_str()) {
             continue;
         }
-        sqlx::query(
-            "INSERT INTO automation_trigger_tiers (automation_id, product_id) VALUES (?, ?)",
-        )
-        .bind(automation_id)
-        .bind(product_id)
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+        sqlx::query("INSERT INTO automation_trigger_tiers (automation_id, product_id) VALUES (?, ?)")
+            .bind(automation_id)
+            .bind(product_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(())
 }
@@ -623,24 +592,17 @@ async fn replace_trigger_tiers(
 ///
 /// Actions no longer in the chain are soft-deleted, never removed: a finished
 /// run still points at their revisions.
-async fn replace_graph(
-    pool: &Db,
-    automation_id: &str,
-    actions: &[Action],
-    edges: &[Edge],
-) -> Result<()> {
+async fn replace_graph(pool: &Db, automation_id: &str, actions: &[Action], edges: &[Edge]) -> Result<()> {
     let now = dates::now_db();
 
-    let existing: Vec<(String, String)> = sqlx::query_as(
-        "SELECT id, type FROM automation_actions WHERE automation_id = ? AND deleted_at IS NULL",
-    )
-    .bind(automation_id)
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
+    let existing: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, type FROM automation_actions WHERE automation_id = ? AND deleted_at IS NULL")
+            .bind(automation_id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
 
-    let submitted: std::collections::HashSet<&str> =
-        actions.iter().map(|a| a.id.as_str()).collect();
+    let submitted: std::collections::HashSet<&str> = actions.iter().map(|a| a.id.as_str()).collect();
 
     for (id, _) in existing.iter().filter(|(id, _)| !submitted.contains(id.as_str())) {
         sqlx::query("UPDATE automation_actions SET deleted_at = ?, updated_at = ? WHERE id = ?")
@@ -689,9 +651,9 @@ async fn replace_graph(
     .await
     .map_err(dberr)?;
     for edge in edges {
-        sqlx::query(
-            crate::dialect::sql("INSERT OR IGNORE INTO automation_action_edges (source_action_id, target_action_id) VALUES (?, ?)"),
-        )
+        sqlx::query(crate::dialect::sql(
+            "INSERT OR IGNORE INTO automation_action_edges (source_action_id, target_action_id) VALUES (?, ?)",
+        ))
         .bind(&edge.source_action_id)
         .bind(&edge.target_action_id)
         .execute(pool)
@@ -723,9 +685,7 @@ async fn insert_revision_if_changed(pool: &Db, action: &Action, now: &str) -> Re
 
     let (wait_hours, subject, lexical) = match &action.kind {
         ActionKind::Wait { wait_hours } => (Some(*wait_hours), None, None),
-        ActionKind::SendEmail { subject, lexical } => {
-            (None, Some(subject.clone()), Some(lexical.clone()))
-        }
+        ActionKind::SendEmail { subject, lexical } => (None, Some(subject.clone()), Some(lexical.clone())),
     };
 
     if let Some((latest_at, prev_wait, prev_subject, prev_lexical)) = &latest {
@@ -875,8 +835,7 @@ pub async fn trigger(
     }
     qb.push(") ORDER BY act.created_at, act.id");
 
-    let rows: Vec<(String, String, String, Option<i64>)> =
-        qb.build_query_as().fetch_all(pool).await.map_err(dberr)?;
+    let rows: Vec<(String, String, String, Option<i64>)> = qb.build_query_as().fetch_all(pool).await.map_err(dberr)?;
     let firsts: Vec<FirstAction> = rows
         .into_iter()
         .map(|(automation_id, revision_id, kind_type, wait_hours)| FirstAction {
@@ -892,14 +851,13 @@ pub async fn trigger(
         // One entry per member per automation, for all time. Re-running
         // someone who already received the emails is the failure mode this
         // prevents.
-        let already: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM automation_runs WHERE automation_id = ? AND member_id = ?",
-        )
-        .bind(&first.automation_id)
-        .bind(member_id)
-        .fetch_one(pool)
-        .await
-        .map_err(dberr)?;
+        let already: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM automation_runs WHERE automation_id = ? AND member_id = ?")
+                .bind(&first.automation_id)
+                .bind(member_id)
+                .fetch_one(pool)
+                .await
+                .map_err(dberr)?;
         if already > 0 {
             continue;
         }
@@ -921,11 +879,7 @@ pub async fn trigger(
         .await
         .map_err(dberr)?;
 
-        let wait_secs = if first.kind_type == "wait" {
-            first.wait_hours.unwrap_or(0) * 3600
-        } else {
-            0
-        };
+        let wait_secs = if first.kind_type == "wait" { first.wait_hours.unwrap_or(0) * 3600 } else { 0 };
         let ready_at = dates::to_db_string(&(now + chrono::Duration::seconds(wait_secs)));
         insert_step(pool, &run_id, &first.revision_id, &ready_at).await?;
         started += 1;
@@ -933,12 +887,7 @@ pub async fn trigger(
     Ok(started)
 }
 
-async fn insert_step(
-    pool: &Db,
-    run_id: &str,
-    revision_id: &str,
-    ready_at: &str,
-) -> Result<()> {
+async fn insert_step(pool: &Db, run_id: &str, revision_id: &str, ready_at: &str) -> Result<()> {
     let now = dates::now_db();
     sqlx::query(
         "INSERT INTO automation_run_steps \
@@ -987,15 +936,10 @@ pub async fn claim_steps(pool: &Db, limit: i64) -> Result<ClaimedSteps> {
     .map_err(dberr)?;
 
     if candidates.is_empty() {
-        return Ok(ClaimedSteps {
-            steps: Vec::new(),
-            next_ready_at: next_pending_ready_at(pool, &stale).await?,
-        });
+        return Ok(ClaimedSteps { steps: Vec::new(), next_ready_at: next_pending_ready_at(pool, &stale).await? });
     }
 
-    let mut qb = QueryBuilder::<Any>::new(
-        "UPDATE automation_run_steps SET locked_by = ",
-    );
+    let mut qb = QueryBuilder::<Any>::new("UPDATE automation_run_steps SET locked_by = ");
     qb.push_bind(lock_id.clone());
     qb.push(", locked_at = ");
     qb.push_bind(now.clone());
@@ -1057,13 +1001,11 @@ pub async fn claim_steps(pool: &Db, limit: i64) -> Result<ClaimedSteps> {
     for r in rows {
         let kind = build_kind(&r.10, r.11, r.12, r.13.map(|t| t.0), &r.8)?;
         let tier_ids = if r.6.as_deref() == Some("selected_paid") {
-            sqlx::query_scalar::<_, String>(
-                "SELECT product_id FROM automation_trigger_tiers WHERE automation_id = ?",
-            )
-            .bind(&r.4)
-            .fetch_all(pool)
-            .await
-            .map_err(dberr)?
+            sqlx::query_scalar::<_, String>("SELECT product_id FROM automation_trigger_tiers WHERE automation_id = ?")
+                .bind(&r.4)
+                .fetch_all(pool)
+                .await
+                .map_err(dberr)?
         } else {
             Vec::new()
         };
@@ -1083,10 +1025,7 @@ pub async fn claim_steps(pool: &Db, limit: i64) -> Result<ClaimedSteps> {
         });
     }
 
-    Ok(ClaimedSteps {
-        steps,
-        next_ready_at: next_pending_ready_at(pool, &stale).await?,
-    })
+    Ok(ClaimedSteps { steps, next_ready_at: next_pending_ready_at(pool, &stale).await? })
 }
 
 async fn next_pending_ready_at(pool: &Db, stale: &str) -> Result<Option<String>> {
@@ -1165,10 +1104,7 @@ pub async fn retry_step(pool: &Db, step: &StepToRun, retry_at: &str) -> Result<b
 ///
 /// Returns the moment the next step comes due, so the poller can sleep until
 /// then instead of guessing. `None` means this run is over.
-pub async fn finish_and_enqueue_next(
-    pool: &Db,
-    step: &StepToRun,
-) -> Result<Option<String>> {
+pub async fn finish_and_enqueue_next(pool: &Db, step: &StepToRun) -> Result<Option<String>> {
     if !finish_step(pool, step, "finished").await? {
         return Ok(None);
     }
@@ -1348,10 +1284,7 @@ fn push_search(qb: &mut QueryBuilder<'_, Any>, search: Option<&str>) {
     let Some(search) = search.map(str::trim).filter(|s| !s.is_empty()) else {
         return;
     };
-    let pattern = format!(
-        "%{}%",
-        search.replace('!', "!!").replace('%', "!%").replace('_', "!_")
-    );
+    let pattern = format!("%{}%", search.replace('!', "!!").replace('%', "!%").replace('_', "!_"));
     qb.push(" AND (m.name LIKE ");
     qb.push_bind(pattern.clone());
     qb.push(" ESCAPE '!' OR m.email LIKE ");
@@ -1362,7 +1295,7 @@ fn push_search(qb: &mut QueryBuilder<'_, Any>, search: Option<&str>) {
 /// The recorded steps of one run, oldest first.
 pub async fn run_history(pool: &Db, run_id: &str) -> Result<Vec<RunStep>> {
     let rows: Vec<RunStepRow> = sqlx::query_as(
-            "SELECT s.id, s.created_at, s.ready_at, s.finished_at, s.status, act.type, \
+        "SELECT s.id, s.created_at, s.ready_at, s.finished_at, s.status, act.type, \
                     rev.wait_hours, rev.email_subject, \
                     (SELECT MIN(created_at) FROM automated_email_recipients aer \
                      WHERE aer.automation_run_step_id = s.id) \
@@ -1370,36 +1303,34 @@ pub async fn run_history(pool: &Db, run_id: &str) -> Result<Vec<RunStep>> {
              JOIN automation_action_revisions rev ON rev.id = s.automation_action_revision_id \
              JOIN automation_actions act ON act.id = rev.action_id \
              WHERE s.automation_run_id = ? ORDER BY s.created_at, s.id",
-        )
-        .bind(run_id)
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    )
+    .bind(run_id)
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)?;
 
     Ok(rows
         .into_iter()
-        .map(|(id, created_at, ready_at, finished_at, status, action_type, wait_hours, email_subject, email_sent_at)| {
-            RunStep {
-                id,
-                created_at,
-                ready_at,
-                finished_at,
-                status,
-                action_type,
-                wait_hours,
-                email_subject,
-                email_sent_at,
-            }
-        })
+        .map(
+            |(id, created_at, ready_at, finished_at, status, action_type, wait_hours, email_subject, email_sent_at)| {
+                RunStep {
+                    id,
+                    created_at,
+                    ready_at,
+                    finished_at,
+                    status,
+                    action_type,
+                    wait_hours,
+                    email_subject,
+                    email_sent_at,
+                }
+            },
+        )
         .collect())
 }
 
 /// Entry counts per day, for the chart on the automation screen.
-pub async fn entries_by_day(
-    pool: &Db,
-    automation_id: &str,
-    days: i64,
-) -> Result<Vec<(String, i64)>> {
+pub async fn entries_by_day(pool: &Db, automation_id: &str, days: i64) -> Result<Vec<(String, i64)>> {
     let since = dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(days)));
     let rows: Vec<(String, i64)> = sqlx::query_as(
         "SELECT substr(created_at, 1, 10), COUNT(*) FROM automation_runs \

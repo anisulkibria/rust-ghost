@@ -50,7 +50,10 @@ async fn load(state: &AppState, id: &str) -> Option<Calendar> {
 fn tabs(cal: &Calendar, active: &str) -> String {
     seg_tabs(
         &cal.name,
-        &[("entries", "Entries", format!("{BASE}{}/", cal.id)), ("settings", "Settings", format!("{BASE}{}/settings/", cal.id))],
+        &[
+            ("entries", "Entries", format!("{BASE}{}/", cal.id)),
+            ("settings", "Settings", format!("{BASE}{}/settings/", cal.id)),
+        ],
         active,
     )
 }
@@ -68,7 +71,11 @@ fn app_label(app: &str) -> &'static str {
 // the list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn calendars_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn calendars_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -164,7 +171,11 @@ pub(crate) async fn calendars_page(State(state): State<AppState>, headers: Heade
     screen(&actor, "Calendars & Schedules", body)
 }
 
-pub(crate) async fn calendar_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn calendar_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -189,12 +200,21 @@ pub(crate) async fn calendar_create(State(state): State<AppState>, headers: Head
 fn cal_sub(cal: &Calendar, n: usize, u: repo::Uses) -> String {
     let mut parts = vec![format!("{n} date{}", if n == 1 { "" } else { "s" })];
     if u.events > 0 {
-        parts.push(format!(r#"<a href="/vuuut/calendars/all/?calendar={}">{} event{}</a>"#, esc(&cal.id), u.events, if u.events == 1 { "" } else { "s" }));
+        parts.push(format!(
+            r#"<a href="/vuuut/calendars/all/?calendar={}">{} event{}</a>"#,
+            esc(&cal.id),
+            u.events,
+            if u.events == 1 { "" } else { "s" }
+        ));
     }
     if u.bookings > 0 {
         parts.push(format!("{} booking{}", u.bookings, if u.bookings == 1 { "" } else { "s" }));
     }
-    parts.push(if cal.is_public() { format!("public at <code>{}</code>", esc(&vuuut_front::calendars::page_url(cal))) } else { "private — staff only".into() });
+    parts.push(if cal.is_public() {
+        format!("public at <code>{}</code>", esc(&vuuut_front::calendars::page_url(cal)))
+    } else {
+        "private — staff only".into()
+    });
     if !cal.app.is_empty() {
         parts.push(format!("used by {}", app_label(&cal.app)));
     }
@@ -223,7 +243,8 @@ fn entry_when(e: &EntryRow) -> String {
 
 fn entry_form(cal: &Calendar, e: &EntryRow, site_zone: &str) -> String {
     let action = format!("{BASE}{}/entries/", cal.id);
-    let kinds: Vec<(String, String)> = rules::KINDS.iter().map(|(k, l, _)| ((*k).to_string(), (*l).to_string())).collect();
+    let kinds: Vec<(String, String)> =
+        rules::KINDS.iter().map(|(k, l, _)| ((*k).to_string(), (*l).to_string())).collect();
     let parsed = e.entry();
     let start = rules::date(&e.starts_on).unwrap_or_else(|| chrono::Utc::now().date_naive());
     // The same "When" as an event, so a date here is scheduled the way an
@@ -248,7 +269,11 @@ fn entry_form(cal: &Calendar, e: &EntryRow, site_zone: &str) -> String {
 <div class="ec-sublabel">Details</div>{location}{url}{summary}<div class="cl-entry-actions"><button class="btn" type="submit">{save}</button></div></form>"#,
         id = esc(&e.id),
         heading = if e.id.is_empty() { "Add a date" } else { "Edit this date" },
-        cancel = if e.id.is_empty() { String::new() } else { format!(r#"<a class="btn text small" href="{BASE}{}/">New date instead</a>"#, esc(&cal.id)) },
+        cancel = if e.id.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<a class="btn text small" href="{BASE}{}/">New date instead</a>"#, esc(&cal.id))
+        },
         title = input("title", "Title", &e.title, r#" required maxlength="200""#),
         kind = select("kind", "Kind", &kinds, if e.kind.is_empty() { "event" } else { &e.kind }),
         location = input("location", "Where (optional)", &e.location, r#" maxlength="300""#),
@@ -258,7 +283,12 @@ fn entry_form(cal: &Calendar, e: &EntryRow, site_zone: &str) -> String {
     )
 }
 
-pub(crate) async fn calendar_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn calendar_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -269,9 +299,20 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
     let rows = repo::entries(&state.db, &cal.id).await;
     let today = vuuut_front::calendars::today(&state).format("%Y-%m-%d").to_string();
     let editing = q.get("entry").and_then(|eid| rows.iter().find(|r| &r.id == eid)).cloned();
-    let blank = EntryRow { starts_on: q.get("on").filter(|d| rules::date(d).is_some()).cloned().unwrap_or_else(|| today.clone()), kind: "event".into(), recur: "none".into(), ..Default::default() };
+    let blank = EntryRow {
+        starts_on: q.get("on").filter(|d| rules::date(d).is_some()).cloned().unwrap_or_else(|| today.clone()),
+        kind: "event".into(),
+        recur: "none".into(),
+        ..Default::default()
+    };
     let (upcoming, past): (Vec<&EntryRow>, Vec<&EntryRow>) = rows.iter().partition(|r| {
-        let last = if !r.recur_until.is_empty() { &r.recur_until } else if !r.ends_on.is_empty() { &r.ends_on } else { &r.starts_on };
+        let last = if !r.recur_until.is_empty() {
+            &r.recur_until
+        } else if !r.ends_on.is_empty() {
+            &r.ends_on
+        } else {
+            &r.starts_on
+        };
         r.recur != "none" && r.recur_until.is_empty() || last.as_str() >= today.as_str()
     });
     let item = |r: &EntryRow| {
@@ -295,19 +336,39 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
         format!(
             r#"<div class="section">Its own dates · coming up <span class="muted">{}</span></div><ul class="cl-items card">{}</ul>{}"#,
             upcoming.len(),
-            if upcoming.is_empty() { r#"<li class="cl-item muted">Nothing ahead.</li>"#.to_string() } else { upcoming.iter().map(|r| item(r)).collect() },
-            if past.is_empty() { String::new() } else { format!(r#"<details class="cl-past"><summary class="section">Past <span class="muted">{}</span></summary><ul class="cl-items card">{}</ul></details>"#, past.len(), past.iter().rev().map(|r| item(r)).collect::<String>()) },
+            if upcoming.is_empty() {
+                r#"<li class="cl-item muted">Nothing ahead.</li>"#.to_string()
+            } else {
+                upcoming.iter().map(|r| item(r)).collect()
+            },
+            if past.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<details class="cl-past"><summary class="section">Past <span class="muted">{}</span></summary><ul class="cl-items card">{}</ul></details>"#,
+                    past.len(),
+                    past.iter().rev().map(|r| item(r)).collect::<String>()
+                )
+            },
         )
     };
     let view = if cal.is_public() {
-        format!(r#"<a class="btn text" target="_blank" href="{}">{} View calendar</a>"#, esc(&vuuut_core::url::base(&vuuut_front::calendars::page_url(&cal))), svg("open"))
+        format!(
+            r#"<a class="btn text" target="_blank" href="{}">{} View calendar</a>"#,
+            esc(&vuuut_core::url::base(&vuuut_front::calendars::page_url(&cal))),
+            svg("open")
+        )
     } else {
         r#"<span class="chip draft">Private</span>"#.to_string()
     };
     let app_note = if cal.app.is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="banner info rise" style="--i:2">{}<span class="msg">The {} app shows this calendar. Its dates are edited here.</span></div>"#, svg("info"), app_label(&cal.app))
+        format!(
+            r#"<div class="banner info rise" style="--i:2">{}<span class="msg">The {} app shows this calendar. Its dates are edited here.</span></div>"#,
+            svg("info"),
+            app_label(&cal.app)
+        )
     };
     // What the apps filed here, edited in this page (`apps`).
     let on = q.get("event").or(q.get("booking")).cloned().unwrap_or_default();
@@ -327,22 +388,44 @@ pub(crate) async fn calendar_page(State(state): State<AppState>, headers: Header
     let list = format!("{list}{apps_block}");
     let body = format!(
         r#"{head}{tabs}{banner}{app_note}<div class="cl-split rise" style="--i:3"><div>{list}</div><div>{form}<div class="section">Preview</div><div class="card cl-preview"><iframe src="{BASE}{id}/preview/" title="Preview" loading="lazy"></iframe></div></div></div>{script}"#,
-        head = crate::tools::item_head("calendars", BASE, &cal.name, &cal_sub(&cal, rows.len(), repo::uses(&state.db).await.get(&cal.id).copied().unwrap_or_default()), None, &view),
+        head = crate::tools::item_head(
+            "calendars",
+            BASE,
+            &cal.name,
+            &cal_sub(&cal, rows.len(), repo::uses(&state.db).await.get(&cal.id).copied().unwrap_or_default()),
+            None,
+            &view
+        ),
         tabs = tabs(&cal, "entries"),
         banner = flash_banner(&q),
-        form = format!("{}{}", apps::kind_tabs(&cal, kind_now), side.unwrap_or_else(|| entry_form(&cal, editing.as_ref().unwrap_or(&blank), vuuut_front::calendars::site_tz(&state).name()))),
+        form = format!(
+            "{}{}",
+            apps::kind_tabs(&cal, kind_now),
+            side.unwrap_or_else(|| entry_form(
+                &cal,
+                editing.as_ref().unwrap_or(&blank),
+                vuuut_front::calendars::site_tz(&state).name()
+            ))
+        ),
         id = esc(&cal.id),
         script = crate::when::SCRIPT,
     );
     screen(&actor, &cal.name, body)
 }
 
-pub(crate) async fn entry_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn entry_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     let f: HashMap<String, String> = pairs.iter().cloned().collect();
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(cal) = load(&state, &id).await else { return flash_to(BASE, "error", "That calendar could not be found.") };
+    let Some(cal) = load(&state, &id).await else {
+        return flash_to(BASE, "error", "That calendar could not be found.");
+    };
     let back = format!("{BASE}{}/", cal.id);
     let entry_id = f.get("entry_id").filter(|v| is_id(v)).cloned();
     if let Some(eid) = &entry_id {
@@ -363,11 +446,17 @@ pub(crate) async fn entry_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn entry_delete(State(state): State<AppState>, headers: HeaderMap, Path((id, eid)): Path<(String, String)>) -> Response {
+pub(crate) async fn entry_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, eid)): Path<(String, String)>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(cal) = load(&state, &id).await else { return flash_to(BASE, "error", "That calendar could not be found.") };
+    let Some(cal) = load(&state, &id).await else {
+        return flash_to(BASE, "error", "That calendar could not be found.");
+    };
     let back = format!("{BASE}{}/", cal.id);
     if !is_id(&eid) || !repo::entry(&state.db, &eid).await.is_some_and(|e| e.calendar_id == cal.id) {
         return flash_to(&back, "error", "That date could not be found.");
@@ -381,7 +470,11 @@ pub(crate) async fn entry_delete(State(state): State<AppState>, headers: HeaderM
 /// The public calendar as a standalone document, for the preview frame.
 /// Its arrows and tabs fetch `/calendars/api/{slug}/`, which answers only
 /// for a public calendar; a private one previews its opening month.
-pub(crate) async fn calendar_preview(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn calendar_preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
@@ -401,7 +494,12 @@ pub(crate) async fn calendar_preview(State(state): State<AppState>, headers: Hea
 // settings
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn calendar_settings(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn calendar_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -418,14 +516,28 @@ pub(crate) async fn calendar_settings(State(state): State<AppState>, headers: He
             del = svg("delete"),
         )
     } else {
-        format!(r#"<p class="muted cl-none">The {} app reads this calendar, so it can't be deleted.</p>"#, app_label(&cal.app))
+        format!(
+            r#"<p class="muted cl-none">The {} app reads this calendar, so it can't be deleted.</p>"#,
+            app_label(&cal.app)
+        )
     };
     let body = format!(
         r#"{head}{tabs}{banner}<form id="cl-settings" method="post" action="{BASE}{id}/settings/" class="dr-split rise" style="--i:2">
 <div><div class="card padded">{name}{slug}{desc}</div></div>
 <div><div class="section">How it looks</div><div class="card padded">{tint}{view}{week}</div>
 <div class="section">What it shows</div><div class="card rows">{public}{events}</div></div></form>{danger}"#,
-        head = crate::tools::item_head("calendars", BASE, &cal.name, &cal_sub(&cal, repo::entries(&state.db, &cal.id).await.len(), repo::uses(&state.db).await.get(&cal.id).copied().unwrap_or_default()), Some("cl-settings"), ""),
+        head = crate::tools::item_head(
+            "calendars",
+            BASE,
+            &cal.name,
+            &cal_sub(
+                &cal,
+                repo::entries(&state.db, &cal.id).await.len(),
+                repo::uses(&state.db).await.get(&cal.id).copied().unwrap_or_default()
+            ),
+            Some("cl-settings"),
+            ""
+        ),
         tabs = tabs(&cal, "settings"),
         banner = flash_banner(&q),
         id = esc(&cal.id),
@@ -434,10 +546,27 @@ pub(crate) async fn calendar_settings(State(state): State<AppState>, headers: He
         desc = textarea("description", "Description (shown above it)", &cal.description, 3, 500),
         tint = select("tint", "Colour", &pairs(rules::TINTS), &cal.tint),
         view = select("default_view", "Opens on", &pairs(rules::VIEWS), &cal.default_view),
-        week = select("week_start", "Weeks start on", &[("1".into(), "Monday".into()), ("0".into(), "Sunday".into())], &cal.week_start.to_string()),
-        public = row("globe", "green", "Public", "It has its own page and feed, and pages can show it. Off: staff only.", &switch("public", cal.is_public())),
+        week = select(
+            "week_start",
+            "Weeks start on",
+            &[("1".into(), "Monday".into()), ("0".into(), "Sunday".into())],
+            &cal.week_start.to_string()
+        ),
+        public = row(
+            "globe",
+            "green",
+            "Public",
+            "It has its own page and feed, and pages can show it. Off: staff only.",
+            &switch("public", cal.is_public())
+        ),
         events = if events_on || cal.shows_events() {
-            row("event", "blue", "Include Events sessions", "Every published session from the Events app shows here too, linked to its event.", &switch("events", cal.shows_events()))
+            row(
+                "event",
+                "blue",
+                "Include Events sessions",
+                "Every published session from the Events app shows here too, linked to its event.",
+                &switch("events", cal.shows_events()),
+            )
         } else {
             String::new()
         },
@@ -445,11 +574,18 @@ pub(crate) async fn calendar_settings(State(state): State<AppState>, headers: He
     screen(&actor, &format!("{} settings", cal.name), body)
 }
 
-pub(crate) async fn calendar_settings_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn calendar_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(cal) = load(&state, &id).await else { return flash_to(BASE, "error", "That calendar could not be found.") };
+    let Some(cal) = load(&state, &id).await else {
+        return flash_to(BASE, "error", "That calendar could not be found.");
+    };
     let back = format!("{BASE}{}/settings/", cal.id);
     let i = match CalendarInput::from_form(&f) {
         Ok(i) => i,
@@ -461,25 +597,38 @@ pub(crate) async fn calendar_settings_save(State(state): State<AppState>, header
     }
 }
 
-pub(crate) async fn calendar_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn calendar_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(cal) = load(&state, &id).await else { return flash_to(BASE, "error", "That calendar could not be found.") };
+    let Some(cal) = load(&state, &id).await else {
+        return flash_to(BASE, "error", "That calendar could not be found.");
+    };
     match repo::delete(&state.db, &cal.id).await {
         Ok(true) => flash_to(BASE, "ok", "Calendar deleted."),
-        Ok(false) => flash_to(&format!("{BASE}{}/settings/", cal.id), "error", "An app reads this calendar, so it can't be deleted."),
+        Ok(false) => flash_to(
+            &format!("{BASE}{}/settings/", cal.id),
+            "error",
+            "An app reads this calendar, so it can't be deleted.",
+        ),
         Err(e) => flash_to(BASE, "error", &e.message()),
     }
 }
 
 pub(crate) async fn hub_state(state: &AppState) -> (bool, String) {
     let n = repo::list(&state.db).await.map(|l| l.len()).unwrap_or(0);
-    (n > 0, match n {
-        0 => "None yet".into(),
-        1 => "1 calendar".into(),
-        n => format!("{n} calendars"),
-    })
+    (
+        n > 0,
+        match n {
+            0 => "None yet".into(),
+            1 => "1 calendar".into(),
+            n => format!("{n} calendars"),
+        },
+    )
 }
 
 /// What the editor's Calendar card offers.

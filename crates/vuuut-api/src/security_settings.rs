@@ -24,8 +24,8 @@
 //! they need and skip the snapshot for that reason.
 
 use crate::AppState;
-use vuuut_core::security as rules;
 use serde_json::Value;
+use vuuut_core::security as rules;
 
 /// Every `security_*` key the rules read, as one JSON object.
 ///

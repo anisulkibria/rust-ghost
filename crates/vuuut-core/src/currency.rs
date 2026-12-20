@@ -66,10 +66,7 @@ pub fn minor_unit_scale(currency: &str) -> i64 {
 
 pub fn normalize(value: &str) -> Option<String> {
     let code = value.trim().trim_matches('"').to_ascii_uppercase();
-    OPTIONS
-        .iter()
-        .any(|(option, _)| *option == code)
-        .then_some(code)
+    OPTIONS.iter().any(|(option, _)| *option == code).then_some(code)
 }
 
 pub fn configured(get: impl Fn(&str) -> Option<String>) -> Option<String> {

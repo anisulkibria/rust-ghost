@@ -1,4 +1,4 @@
-use vuuut_db::{SettingsCache, connect_test, connect_test_at, pool::migrate, repos, seed};
+use vuuut_db::{connect_test, connect_test_at, pool::migrate, repos, seed, SettingsCache};
 
 // The upgrade tests below build a database as it was just before the
 // migration they test, set rows the way an old site had them, then run every
@@ -39,10 +39,7 @@ async fn fresh_install_has_valid_settings_and_public_paths() {
     assert_eq!(settings.get("cache_ttl"), Some(json!(300)));
     assert_eq!(settings.get_str("ecom_base_path").as_deref(), Some("shop"));
     assert_eq!(settings.get("ecom_per_page"), Some(json!(10)));
-    assert_eq!(
-        settings.get_str("ecom_product_path").as_deref(),
-        Some("shop/products")
-    );
+    assert_eq!(settings.get_str("ecom_product_path").as_deref(), Some("shop/products"));
 }
 
 #[tokio::test]
@@ -73,10 +70,7 @@ async fn upgrade_repairs_reversed_rows_and_keeps_saved_preferences() {
     assert_eq!(settings.get("cache_ttl"), Some(json!(300)));
     assert_eq!(settings.get("directory_moderate"), Some(json!(true)));
     assert!(settings.get_bool("cache_pages"));
-    assert_eq!(
-        settings.get_str("directory_title").as_deref(),
-        Some("Local listings")
-    );
+    assert_eq!(settings.get_str("directory_title").as_deref(), Some("Local listings"));
     assert!(settings.get_bool("ecom_enabled"));
     assert_eq!(settings.get_str("ecom_base_path").as_deref(), Some("store"));
 }
@@ -102,38 +96,27 @@ async fn upgrade_adds_directory_addresses_and_preserves_saved_paths() {
     assert_eq!(settings.get_str("directory_listing_path").as_deref(), Some(""));
 }
 
-
 #[tokio::test]
 async fn upgrades_change_original_page_sizes_and_preserve_saved_choices() {
     for (key, before, sqlite, mysql) in [
-        (
-            "ecom_per_page",
-            37,
-            legacy("sqlite", 38),
-            legacy("mysql", 38),
-        ),
-        (
-            "directory_per_page",
-            38,
-            legacy("sqlite", 39),
-            legacy("mysql", 39),
-        ),
+        ("ecom_per_page", 37, legacy("sqlite", 38), legacy("mysql", 38)),
+        ("directory_per_page", 38, legacy("sqlite", 39), legacy("mysql", 39)),
     ] {
         assert_eq!(sqlite, mysql);
-        for (value, updated_at, expected) in [
-            ("24", "2026-01-01 00:00:00", 10),
-            ("24", "2026-01-02 00:00:00", 24),
-            ("12", "2026-01-02 00:00:00", 12),
-        ] {
+        for (value, updated_at, expected) in
+            [("24", "2026-01-01 00:00:00", 10), ("24", "2026-01-02 00:00:00", 24), ("12", "2026-01-02 00:00:00", 12)]
+        {
             let test = connect_test_at(before).await.unwrap();
             let db = test.pool();
-            sqlx::query("UPDATE settings SET value = ?, created_at = '2026-01-01 00:00:00', updated_at = ? WHERE `key` = ?")
-                .bind(value)
-                .bind(updated_at)
-                .bind(key)
-                .execute(&db)
-                .await
-                .unwrap();
+            sqlx::query(
+                "UPDATE settings SET value = ?, created_at = '2026-01-01 00:00:00', updated_at = ? WHERE `key` = ?",
+            )
+            .bind(value)
+            .bind(updated_at)
+            .bind(key)
+            .execute(&db)
+            .await
+            .unwrap();
             migrate(&db).await.unwrap();
             let settings = SettingsCache::load(&db).await.unwrap();
             assert_eq!(settings.get(key), Some(json!(expected)));

@@ -7,20 +7,17 @@ use axum::{
     routing::post,
     Json, Router,
 };
-use vuuut_core::{dates, ids};
-use vuuut_db::repos;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use vuuut_core::{dates, ids};
+use vuuut_db::repos;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/authentication/password_reset/", post(request).put(reset))
         .route("/authentication/password_reset", post(request).put(reset))
 }
 fn error(message: &str) -> Response {
-    (
-        StatusCode::UNPROCESSABLE_ENTITY,
-        Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]})),
-    )
+    (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]})))
         .into_response()
 }
 /// Ghost's 429 for a throttled reset request.
@@ -70,10 +67,17 @@ async fn request(
             let token = ids::random_hex(32);
             let hash = hex::encode(Sha256::digest(token.as_bytes()));
             let now = dates::now_db();
-            let expires = (chrono::Utc::now() + chrono::Duration::minutes(30))
-                .format("%Y-%m-%d %H:%M:%S")
-                .to_string();
-            let saved=sqlx::query("INSERT INTO staff_password_resets (token_hash,user_id,expires_at,created_at) VALUES (?,?,?,?)").bind(hash).bind(&user.id).bind(expires).bind(now).execute(&state.db).await.is_ok();
+            let expires = (chrono::Utc::now() + chrono::Duration::minutes(30)).format("%Y-%m-%d %H:%M:%S").to_string();
+            let saved = sqlx::query(
+                "INSERT INTO staff_password_resets (token_hash,user_id,expires_at,created_at) VALUES (?,?,?,?)",
+            )
+            .bind(hash)
+            .bind(&user.id)
+            .bind(expires)
+            .bind(now)
+            .execute(&state.db)
+            .await
+            .is_ok();
             if saved {
                 let title = state.settings.site_name();
                 let site = state.site_url();
@@ -98,10 +102,7 @@ async fn request(
 async fn reset(State(state): State<AppState>, Json(body): Json<Value>) -> Response {
     let data = body.pointer("/password_reset/0").unwrap_or(&body);
     let token = data["token"].as_str().unwrap_or("");
-    let password = data["newPassword"]
-        .as_str()
-        .or_else(|| data["password"].as_str())
-        .unwrap_or("");
+    let password = data["newPassword"].as_str().or_else(|| data["password"].as_str()).unwrap_or("");
     if password.chars().count() < 10 || password.len() > 72 {
         return error("Use a password of at least 10 characters and at most 72 bytes.");
     }
@@ -136,10 +137,8 @@ async fn reset(State(state): State<AppState>, Json(body): Json<Value>) -> Respon
     .flatten();
     let user = match user {
         Some(user) => {
-            let claimed = sqlx::query("DELETE FROM staff_password_resets WHERE token_hash=?")
-                .bind(&hash)
-                .execute(&mut *tx)
-                .await;
+            let claimed =
+                sqlx::query("DELETE FROM staff_password_resets WHERE token_hash=?").bind(&hash).execute(&mut *tx).await;
             claimed.is_ok_and(|r| r.rows_affected() == 1).then_some(user)
         }
         None => None,
@@ -147,26 +146,17 @@ async fn reset(State(state): State<AppState>, Json(body): Json<Value>) -> Respon
     let Some(user) = user else {
         return error("This reset link is invalid or expired.");
     };
-    let updated =
-        sqlx::query("UPDATE users SET password=?,updated_at=? WHERE id=? AND status='active'")
-            .bind(password)
-            .bind(dates::now_db())
-            .bind(&user)
-            .execute(&mut *tx)
-            .await;
+    let updated = sqlx::query("UPDATE users SET password=?,updated_at=? WHERE id=? AND status='active'")
+        .bind(password)
+        .bind(dates::now_db())
+        .bind(&user)
+        .execute(&mut *tx)
+        .await;
     if !updated.is_ok_and(|r| r.rows_affected() == 1) {
         return error("This reset link is invalid or expired.");
     }
-    if sqlx::query("DELETE FROM sessions WHERE user_id=?")
-        .bind(&user)
-        .execute(&mut *tx)
-        .await
-        .is_err()
-        || sqlx::query("DELETE FROM staff_password_resets WHERE user_id=?")
-            .bind(&user)
-            .execute(&mut *tx)
-            .await
-            .is_err()
+    if sqlx::query("DELETE FROM sessions WHERE user_id=?").bind(&user).execute(&mut *tx).await.is_err()
+        || sqlx::query("DELETE FROM staff_password_resets WHERE user_id=?").bind(&user).execute(&mut *tx).await.is_err()
     {
         return error("Could not reset password");
     }

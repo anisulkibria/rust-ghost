@@ -16,11 +16,8 @@ use crate::Db;
 use vuuut_core::{dates, ids, Result};
 
 /// The audiences Ghost's bar knows, in Ghost's words.
-pub const AUDIENCES: &[(&str, &str)] = &[
-    ("visitors", "Visitors"),
-    ("free_members", "Free members"),
-    ("paid_members", "Paid members"),
-];
+pub const AUDIENCES: &[(&str, &str)] =
+    &[("visitors", "Visitors"), ("free_members", "Free members"), ("paid_members", "Paid members")];
 
 /// Ghost's three backgrounds.
 pub const BACKGROUNDS: &[(&str, &str)] = &[("dark", "Dark"), ("light", "Light"), ("accent", "Accent colour")];
@@ -109,7 +106,17 @@ impl Input {
     pub fn clean(mut self) -> std::result::Result<Input, String> {
         self.title = self.title.trim().chars().take(191).collect();
         if self.title.is_empty() {
-            self.title = self.content.trim().lines().next().unwrap_or("Announcement").chars().take(60).collect::<String>().trim().to_string();
+            self.title = self
+                .content
+                .trim()
+                .lines()
+                .next()
+                .unwrap_or("Announcement")
+                .chars()
+                .take(60)
+                .collect::<String>()
+                .trim()
+                .to_string();
         }
         if self.title.is_empty() {
             self.title = "Announcement".into();
@@ -144,9 +151,12 @@ pub fn parse_visibility(raw: &str) -> Vec<String> {
 }
 
 type Row = (String, String, Text, String, String, Option<String>, Option<String>, String, i64, String, String);
-const COLS: &str = "id, title, content, background, visibility, starts_at, ends_at, status, priority, created_at, updated_at";
+const COLS: &str =
+    "id, title, content, background, visibility, starts_at, ends_at, status, priority, created_at, updated_at";
 
-fn to_row((id, title, content, background, visibility, starts_at, ends_at, status, priority, created_at, updated_at): Row) -> Announcement {
+fn to_row(
+    (id, title, content, background, visibility, starts_at, ends_at, status, priority, created_at, updated_at): Row,
+) -> Announcement {
     Announcement {
         id,
         title,
@@ -164,10 +174,11 @@ fn to_row((id, title, content, background, visibility, starts_at, ends_at, statu
 
 /// Every announcement: the strongest first, then the newest.
 pub async fn list(pool: &Db) -> Result<Vec<Announcement>> {
-    let rows: Vec<Row> = sqlx::query_as(&format!("SELECT {COLS} FROM announcements ORDER BY priority DESC, created_at DESC"))
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    let rows: Vec<Row> =
+        sqlx::query_as(&format!("SELECT {COLS} FROM announcements ORDER BY priority DESC, created_at DESC"))
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     Ok(rows.into_iter().map(to_row).collect())
 }
 
@@ -297,13 +308,27 @@ mod tests {
 
     #[test]
     fn input_is_cleaned_and_a_backwards_window_refused() {
-        let i = Input { content: " Big sale \n more ".into(), background: "neon".into(), visibility: vec!["visitors".into(), "robots".into()], status: "maybe".into(), ..Default::default() };
+        let i = Input {
+            content: " Big sale \n more ".into(),
+            background: "neon".into(),
+            visibility: vec!["visitors".into(), "robots".into()],
+            status: "maybe".into(),
+            ..Default::default()
+        };
         let c = i.clean().unwrap();
         assert_eq!((c.title.as_str(), c.background.as_str(), c.status.as_str()), ("Big sale", "dark", "on"));
         assert_eq!(c.visibility, vec!["visitors".to_string()]);
-        let bad = Input { content: "x".into(), starts_at: Some("2026-12-10 00:00:00".into()), ends_at: Some("2026-12-09 00:00:00".into()), ..Default::default() };
+        let bad = Input {
+            content: "x".into(),
+            starts_at: Some("2026-12-10 00:00:00".into()),
+            ends_at: Some("2026-12-09 00:00:00".into()),
+            ..Default::default()
+        };
         assert!(bad.clean().is_err());
         assert_eq!(parse_visibility(r#"["visitors","paid_members"]"#).len(), 2);
-        assert_eq!(parse_visibility("visitors, free_members"), vec!["visitors".to_string(), "free_members".to_string()]);
+        assert_eq!(
+            parse_visibility("visitors, free_members"),
+            vec!["visitors".to_string(), "free_members".to_string()]
+        );
     }
 }

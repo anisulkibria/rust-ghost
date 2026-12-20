@@ -160,7 +160,10 @@ pub(crate) async fn setup_submit(State(state): State<AppState>, Form(form): Form
     let pw = form.password.clone();
     let hash = match tokio::task::spawn_blocking(move || bcrypt::hash(pw.as_str(), 12)).await {
         Ok(Ok(h)) => h,
-        _ => return page_u("Setup", "", None, "<div class='banner error'>Password hashing failed</div>", false).into_response(),
+        _ => {
+            return page_u("Setup", "", None, "<div class='banner error'>Password hashing failed</div>", false)
+                .into_response()
+        }
     };
     match repos::users::setup_owner(&state.db, &form.name, &form.email, &hash).await {
         Ok(_) => {
@@ -169,15 +172,23 @@ pub(crate) async fn setup_submit(State(state): State<AppState>, Form(form): Form
             // Only here: the seeded newsletter takes the site's real name at
             // setup and keeps whatever it is called after that.
             let _ = repos::newsletters::name_after_site(&state.db, &seeded_title, &form.blog_title).await;
-            let _ = sqlx::query("UPDATE posts SET title = ? WHERE slug = 'coming-soon'").bind(&form.blog_title).execute(&state.db).await;
+            let _ = sqlx::query("UPDATE posts SET title = ? WHERE slug = 'coming-soon'")
+                .bind(&form.blog_title)
+                .execute(&state.db)
+                .await;
             state.refresh_setup_flag().await;
             Redirect::to("/vuuut/signin/").into_response()
         }
-        Err(e) => page_u("Setup", "", None, &format!("<div class='banner error'>{}</div>", esc(&e.message())), false).into_response(),
+        Err(e) => page_u("Setup", "", None, &format!("<div class='banner error'>{}</div>", esc(&e.message())), false)
+            .into_response(),
     }
 }
 
-pub(crate) async fn login_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn login_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if !repos::users::is_setup(&state.db).await.unwrap_or(false) {
         return Redirect::to("/vuuut/setup/").into_response();
     }
@@ -271,8 +282,7 @@ pub(crate) async fn login_submit(
     if vuuut_api::brute::check(&state.db, &login_key, &vuuut_api::brute::USER_LOGIN).await.is_err() {
         return Redirect::to("/vuuut/signin/?throttled=1").into_response();
     }
-    let Ok(Some(user)) = repos::users::verify_password(&state.db, &form.email, &form.password).await
-    else {
+    let Ok(Some(user)) = repos::users::verify_password(&state.db, &form.email, &form.password).await else {
         return Redirect::to("/vuuut/signin/?invalid=1").into_response();
     };
     vuuut_api::brute::reset(&state.db, &login_key).await;
@@ -300,8 +310,8 @@ pub(crate) async fn login_submit(
         return Redirect::to("/vuuut/signin/?invalid=1").into_response();
     };
     let sent = issue_signin_code(&state, &sid, &user).await;
-    let mut resp = Redirect::to(if sent { "/vuuut/signin/verify/" } else { "/vuuut/signin/verify/?send=failed" })
-        .into_response();
+    let mut resp =
+        Redirect::to(if sent { "/vuuut/signin/verify/" } else { "/vuuut/signin/verify/?send=failed" }).into_response();
     set_session_cookie(&state, &mut resp, &sid);
     resp
 }
@@ -362,7 +372,11 @@ pub(crate) fn session_id_from(headers: &HeaderMap) -> Option<String> {
 
 /// The code-entry screen, shown between password and session when email 2FA
 /// is on. Reached with an unverified session cookie already set.
-pub(crate) async fn verify_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn verify_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let Some(sid) = session_id_from(&headers) else {
         return Redirect::to("/vuuut/signin/").into_response();
     };
@@ -390,9 +404,9 @@ pub(crate) async fn verify_page(State(state): State<AppState>, headers: HeaderMa
             Some("expired") => auth_error("That code has expired. Send yourself a new one."),
             // As on the sign-in screen, deliberately silent about how long:
             // naming the wait tells a guesser exactly when to resume.
-            Some("throttled") => auth_error(
-                "Too many attempts. Wait a while before trying again, or start signing in afresh.",
-            ),
+            Some("throttled") => {
+                auth_error("Too many attempts. Wait a while before trying again, or start signing in afresh.")
+            }
             _ => String::new(),
         },
     };
@@ -457,10 +471,7 @@ pub(crate) async fn verify_submit(
     };
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     let verify_key = format!("user_verification:{ip}");
-    if vuuut_api::brute::check(&state.db, &verify_key, &vuuut_api::brute::USER_VERIFICATION)
-        .await
-        .is_err()
-    {
+    if vuuut_api::brute::check(&state.db, &verify_key, &vuuut_api::brute::USER_VERIFICATION).await.is_err() {
         return Redirect::to("/vuuut/signin/verify/?error=throttled").into_response();
     }
     match repos::sessions::verify_auth_code(&state.db, &sid, &form.code).await {

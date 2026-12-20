@@ -71,7 +71,8 @@ const WELLNESS: Business = Business {
     customers: CUSTOMERS,
     address: ADDRESS,
     title: "Book a treatment or class",
-    intro: "Choose what you'd like, pick a time that suits you, and you'll have a confirmation in your inbox in seconds.",
+    intro:
+        "Choose what you'd like, pick a time that suits you, and you'll have a confirmation in your inbox in seconds.",
     video_cats: &[3],
     any_cats: &[2],
     urgent_cats: &[],
@@ -124,7 +125,20 @@ const SERVICES: &[Svc] = &[
         body: &[P("By video, from wherever you are. We'll talk about your routine, what you enjoy eating and what you'd like to change, and agree two or three simple next steps.")] },
 ];
 
-const CUSTOMERS: &[&str] = &["Amara Okafor", "Lucas Bernard", "Priya Raman", "Tomás Ortega", "Hannah Weiss", "Kenji Watanabe", "Sofia Lindqvist", "Daniel Mensah", "Leila Haddad", "Ethan Clarke", "Chloe Martin", "Noah Fischer"];
+const CUSTOMERS: &[&str] = &[
+    "Amara Okafor",
+    "Lucas Bernard",
+    "Priya Raman",
+    "Tomás Ortega",
+    "Hannah Weiss",
+    "Kenji Watanabe",
+    "Sofia Lindqvist",
+    "Daniel Mensah",
+    "Leila Haddad",
+    "Ethan Clarke",
+    "Chloe Martin",
+    "Noah Fischer",
+];
 
 fn html_of(blocks: &[Block]) -> (String, String) {
     let lexical = document(blocks.iter().map(|b| b.node()).collect());
@@ -137,7 +151,11 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
         return r;
     }
     match seed_sample_business(&state.db, &state.settings).await {
-        Ok(n) => crate::tools::tool_saved(&state, BASE, &format!("Sample business loaded: {n} services, ready to edit. Online booking is switched on.")),
+        Ok(n) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!("Sample business loaded: {n} services, ready to edit. Online booking is switched on."),
+        ),
         Err(e) => {
             tracing::error!("booking: sample failed: {}", e.message());
             flash_to(BASE, "error", "The sample business could not be loaded.")
@@ -174,11 +192,20 @@ pub struct Loaded {
 /// Up to `limit` sample services with their categories, team and bookings.
 /// Anything whose address is already taken is reused or skipped. Switches
 /// booking on when it made any services.
-pub async fn load_business(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, limit: usize) -> vuuut_core::Result<Loaded> {
+pub async fn load_business(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    limit: usize,
+) -> vuuut_core::Result<Loaded> {
     load(db, settings, &WELLNESS, limit).await
 }
 
-async fn load(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, b: &Business, limit: usize) -> vuuut_core::Result<Loaded> {
+async fn load(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    b: &Business,
+    limit: usize,
+) -> vuuut_core::Result<Loaded> {
     let mut out = Loaded::default();
     let mut cat_ids = Vec::new();
     for (i, (name, tint, desc)) in b.cats.iter().enumerate() {
@@ -286,24 +313,80 @@ async fn load(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, b: &Busines
             let name = b.customers[(n * 5 + k) % b.customers.len()];
             let email = format!("{}@example.com", vuuut_core::directory::slugify(name).replace('-', "."));
             let seats = if v.capacity > 1 { 1 + (n as i64 % 3) } else { 1 };
-            let input = rules::BookingInput { name: name.into(), email, phone: String::new(), notes: String::new(), answers: Vec::new(), seats };
-            let status = if day < 0 { if n % 9 == 0 { "no_show" } else if n % 7 == 0 { "cancelled" } else { "completed" } } else if v.payment == "online" { "confirmed" } else if n % 6 == 0 { "pending" } else { "confirmed" };
-            let pay = if svc.price_cents == 0 { "none" } else if v.payment == "online" || day < 0 { "paid" } else { "unpaid" };
-            let booked = repo::insert_booking(db, &repo::NewBooking { service: &svc, staff_id: staff_ids.get(who).map(String::as_str), start, input: &input, status, payment_status: pay, timezone: tz.name(), member_id: None, source: "site" }).await?;
+            let input = rules::BookingInput {
+                name: name.into(),
+                email,
+                phone: String::new(),
+                notes: String::new(),
+                answers: Vec::new(),
+                seats,
+            };
+            let status = if day < 0 {
+                if n % 9 == 0 {
+                    "no_show"
+                } else if n % 7 == 0 {
+                    "cancelled"
+                } else {
+                    "completed"
+                }
+            } else if v.payment == "online" {
+                "confirmed"
+            } else if n % 6 == 0 {
+                "pending"
+            } else {
+                "confirmed"
+            };
+            let pay = if svc.price_cents == 0 {
+                "none"
+            } else if v.payment == "online" || day < 0 {
+                "paid"
+            } else {
+                "unpaid"
+            };
+            let booked = repo::insert_booking(
+                db,
+                &repo::NewBooking {
+                    service: &svc,
+                    staff_id: staff_ids.get(who).map(String::as_str),
+                    start,
+                    input: &input,
+                    status,
+                    payment_status: pay,
+                    timezone: tz.name(),
+                    member_id: None,
+                    source: "site",
+                },
+            )
+            .await?;
             // Back-date when it was made, for the Overview's chart.
             let made_at = repo::db_time(start - Duration::days(3 + (n as i64 % 9)));
-            let _ = sqlx::query("UPDATE booking_bookings SET created_at = ?, reminded_at = ? WHERE id = ?").bind(&made_at).bind(&made_at).bind(&booked.id).execute(db).await;
+            let _ = sqlx::query("UPDATE booking_bookings SET created_at = ?, reminded_at = ? WHERE id = ?")
+                .bind(&made_at)
+                .bind(&made_at)
+                .bind(&booked.id)
+                .execute(db)
+                .await;
             n += 1;
         }
     }
-    settings.set_many(db, &[
-        (rules::SETTING_ENABLED, serde_json::json!(true)),
-        (rules::SETTING_TITLE, serde_json::json!(b.title)),
-        (rules::SETTING_INTRO, serde_json::json!(b.intro)),
-        (rules::SETTING_ADDRESS, serde_json::json!(b.address)),
-    ]).await?;
+    settings
+        .set_many(
+            db,
+            &[
+                (rules::SETTING_ENABLED, serde_json::json!(true)),
+                (rules::SETTING_TITLE, serde_json::json!(b.title)),
+                (rules::SETTING_INTRO, serde_json::json!(b.intro)),
+                (rules::SETTING_ADDRESS, serde_json::json!(b.address)),
+            ],
+        )
+        .await?;
     if let Some(hours) = b.hours {
-        settings.set_many(db, &[(rules::SETTING_HOURS, serde_json::json!(vuuut_core::directory::Hours::from_json(hours).to_json()))]).await?;
+        settings
+            .set_many(
+                db,
+                &[(rules::SETTING_HOURS, serde_json::json!(vuuut_core::directory::Hours::from_json(hours).to_json()))],
+            )
+            .await?;
     }
     Ok(out)
 }
@@ -316,8 +399,15 @@ fn dental_questions(cat: usize) -> Vec<rules::Question> {
     let health = question("Any medical conditions, medicines or allergies we should know about?", "long", false);
     match cat {
         0 => vec![health, question("Do you feel nervous about dental visits?", "yesno", false)],
-        1 => vec![question("Where does it hurt, and since when?", "long", true), question("Is there swelling in your face or neck?", "yesno", true), health],
-        2 => vec![question("Child's name and age", "text", true), question("Is this their first dental visit?", "yesno", false)],
+        1 => vec![
+            question("Where does it hurt, and since when?", "long", true),
+            question("Is there swelling in your face or neck?", "yesno", true),
+            health,
+        ],
+        2 => vec![
+            question("Child's name and age", "text", true),
+            question("Is this their first dental visit?", "yesno", false),
+        ],
         3 => vec![question("What would you like to change about your smile?", "long", false), health],
         _ => vec![question("What worries you most about the dentist? Anything helps.", "long", false)],
     }
@@ -342,7 +432,11 @@ const DENTAL_CATS: &[(&str, &str, &str)] = &[
     ("Check-ups & hygiene", "teal", "Routine exams, X-rays when they are due, and a thorough, gentle clean."),
     ("Urgent care", "red", "Toothache, swelling, a broken tooth or a lost filling — seen the same day where we can."),
     ("Children", "amber", "Calm, playful first visits and check-ups for children up to 16."),
-    ("Cosmetic & restorative", "pink", "Whitening, clear aligners, implants and dentures — always a consultation first."),
+    (
+        "Cosmetic & restorative",
+        "pink",
+        "Whitening, clear aligners, implants and dentures — always a consultation first.",
+    ),
     ("Talk it through", "purple", "A no-pressure video chat before you ever sit in the chair."),
 ];
 
@@ -395,12 +489,27 @@ const DENTAL_SERVICES: &[Svc] = &[
 /// conflict-of-interest check before the meeting, and about deadlines,
 /// which decide how urgent a matter is.
 fn legal_questions(cat: usize) -> Vec<rules::Question> {
-    let conflict = question("Names of the other people or businesses involved (for our conflict-of-interest check)", "text", cat != 7);
+    let conflict = question(
+        "Names of the other people or businesses involved (for our conflict-of-interest check)",
+        "text",
+        cat != 7,
+    );
     let deadline = question("Is there a court date or deadline? If so, when?", "text", false);
     match cat {
-        5 => vec![question("Has anyone been arrested or charged? Where are they being held?", "long", true), conflict, deadline],
+        5 => vec![
+            question("Has anyone been arrested or charged? Where are they being held?", "long", true),
+            conflict,
+            deadline,
+        ],
         6 => vec![question("Current immigration status and country of citizenship", "text", true), deadline],
-        7 => vec![question("In a sentence or two, what's happening? Please leave out confidential details for now.", "long", true), conflict],
+        7 => vec![
+            question(
+                "In a sentence or two, what's happening? Please leave out confidential details for now.",
+                "long",
+                true,
+            ),
+            conflict,
+        ],
         _ => vec![conflict, deadline],
     }
 }
@@ -495,7 +604,11 @@ fn interior_questions(cat: usize) -> Vec<rules::Question> {
     let project = question("What's the project? (rooms, renovation or furnishing)", "long", true);
     match cat {
         0 => vec![project, question("Have you already filled in our project brief?", "yesno", false)],
-        1 => vec![project, question("The address of the home", "text", true), question("Is there parking near the door?", "yesno", false)],
+        1 => vec![
+            project,
+            question("The address of the home", "text", true),
+            question("Is there parking near the door?", "yesno", false),
+        ],
         _ => vec![question("What would you like to see or touch? (stone, timber, fabric…)", "long", false)],
     }
 }
@@ -522,12 +635,30 @@ const INTERIOR_CATS: &[(&str, &str, &str)] = &[
 ];
 
 const INTERIOR_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
-    ("Clara Vale", "Founder & principal designer", "1534528741775-53994a69daeb", "amber", r#"{"mon":"09:00-13:00,14:00-17:00","tue":"09:00-13:00,14:00-17:00","wed":"closed","thu":"09:00-13:00,14:00-17:00","fri":"09:00-13:00","sat":"closed","sun":"closed"}"#,
-        "Clara trained as an architect in Lisbon and opened the studio in 2014. She leads every first meeting."),
-    ("Mateo Ruiz", "Senior designer · renovations", "1500648767791-00dcc994a43e", "blue", r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"09:00-17:00","thu":"closed","fri":"09:00-16:00","sat":"10:00-14:00","sun":"closed"}"#,
-        "Mateo plans kitchens, bathrooms and extensions, and speaks fluent contractor."),
-    ("Ines Moreau", "Designer · furnishing & styling", "1494790108377-be9c29b29330", "pink", r#"{"mon":"closed","tue":"10:00-18:00","wed":"10:00-18:00","thu":"10:00-18:00","fri":"10:00-16:00","sat":"10:00-14:00","sun":"closed"}"#,
-        "Ines sources furniture, art and textiles, and runs the material library."),
+    (
+        "Clara Vale",
+        "Founder & principal designer",
+        "1534528741775-53994a69daeb",
+        "amber",
+        r#"{"mon":"09:00-13:00,14:00-17:00","tue":"09:00-13:00,14:00-17:00","wed":"closed","thu":"09:00-13:00,14:00-17:00","fri":"09:00-13:00","sat":"closed","sun":"closed"}"#,
+        "Clara trained as an architect in Lisbon and opened the studio in 2014. She leads every first meeting.",
+    ),
+    (
+        "Mateo Ruiz",
+        "Senior designer · renovations",
+        "1500648767791-00dcc994a43e",
+        "blue",
+        r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"09:00-17:00","thu":"closed","fri":"09:00-16:00","sat":"10:00-14:00","sun":"closed"}"#,
+        "Mateo plans kitchens, bathrooms and extensions, and speaks fluent contractor.",
+    ),
+    (
+        "Ines Moreau",
+        "Designer · furnishing & styling",
+        "1494790108377-be9c29b29330",
+        "pink",
+        r#"{"mon":"closed","tue":"10:00-18:00","wed":"10:00-18:00","thu":"10:00-18:00","fri":"10:00-16:00","sat":"10:00-14:00","sun":"closed"}"#,
+        "Ines sources furniture, art and textiles, and runs the material library.",
+    ),
 ];
 
 const INTERIOR_SERVICES: &[Svc] = &[
@@ -547,8 +678,14 @@ const INTERIOR_SERVICES: &[Svc] = &[
 
 fn photo_questions(cat: usize) -> Vec<rules::Question> {
     match cat {
-        0 => vec![question("Who is the session for? (just you, a couple, a family…)", "text", true), question("Anywhere in Lisbon you'd love to be photographed?", "long", false)],
-        1 => vec![question("Your date and where you're getting married", "text", true), question("Roughly how many guests?", "text", false)],
+        0 => vec![
+            question("Who is the session for? (just you, a couple, a family…)", "text", true),
+            question("Anywhere in Lisbon you'd love to be photographed?", "long", false),
+        ],
+        1 => vec![
+            question("Your date and where you're getting married", "text", true),
+            question("Roughly how many guests?", "text", false),
+        ],
         _ => vec![question("How many people, and how many children?", "text", true)],
     }
 }
@@ -569,16 +706,32 @@ const PHOTO: Business = Business {
 };
 
 const PHOTO_CATS: &[(&str, &str, &str)] = &[
-    ("Portrait sessions", "amber", "Unhurried portraits in Lisbon's streets, gardens and miradouros, or in the studio."),
+    (
+        "Portrait sessions",
+        "amber",
+        "Unhurried portraits in Lisbon's streets, gardens and miradouros, or in the studio.",
+    ),
     ("Wedding calls", "pink", "A free video call to talk about your day, your place and your plans."),
     ("Mini sessions", "green", "Short, seasonal sessions on set dates — perfect for families."),
 ];
 
 const PHOTO_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
-    ("Maren Holt", "Photographer", "1554080353-a576cf803bda", "amber", r#"{"mon":"closed","tue":"09:00-13:00,15:00-19:00","wed":"09:00-13:00,15:00-19:00","thu":"09:00-13:00","fri":"15:00-19:00","sat":"08:00-11:00,17:00-20:00","sun":"08:00-11:00"}"#,
-        "Maren photographs weddings, portraits and landscapes from her studio in Príncipe Real."),
-    ("Tomás Reis", "Second photographer", "1521119989659-a83eee488004", "blue", r#"{"mon":"closed","tue":"closed","wed":"10:00-18:00","thu":"10:00-18:00","fri":"10:00-18:00","sat":"08:00-20:00","sun":"closed"}"#,
-        "Tomás shoots alongside Maren at weddings and runs the family mini sessions."),
+    (
+        "Maren Holt",
+        "Photographer",
+        "1554080353-a576cf803bda",
+        "amber",
+        r#"{"mon":"closed","tue":"09:00-13:00,15:00-19:00","wed":"09:00-13:00,15:00-19:00","thu":"09:00-13:00","fri":"15:00-19:00","sat":"08:00-11:00,17:00-20:00","sun":"08:00-11:00"}"#,
+        "Maren photographs weddings, portraits and landscapes from her studio in Príncipe Real.",
+    ),
+    (
+        "Tomás Reis",
+        "Second photographer",
+        "1521119989659-a83eee488004",
+        "blue",
+        r#"{"mon":"closed","tue":"closed","wed":"10:00-18:00","thu":"10:00-18:00","fri":"10:00-18:00","sat":"08:00-20:00","sun":"closed"}"#,
+        "Tomás shoots alongside Maren at weddings and runs the family mini sessions.",
+    ),
 ];
 
 const PHOTO_SERVICES: &[Svc] = &[
@@ -604,6 +757,9 @@ pub async fn seed_photo_sessions(db: &vuuut_db::Db, settings: &vuuut_db::Setting
 
 /// The consultations behind the Limewash theme's demo (part of the
 /// `interior-studio` theme-demo tool). Services already on the site are skipped.
-pub async fn seed_interior_consultations(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+pub async fn seed_interior_consultations(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+) -> vuuut_core::Result<usize> {
     Ok(load(db, settings, &INTERIOR, usize::MAX).await?.services.len())
 }

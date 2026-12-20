@@ -2,12 +2,12 @@
 use axum::extract::{Path, State};
 use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Redirect, Response};
+use serde_json::{json, Value};
 use vuuut_api::AppState;
 use vuuut_core::models;
 use vuuut_core::VuuutError;
 use vuuut_db::repos;
 use vuuut_routing::tree::{RouteMatch, TaxonomyKind};
-use serde_json::{json, Value};
 
 use crate::render::{render_template, RenderCtx};
 use crate::resolver_now;
@@ -77,9 +77,9 @@ pub(crate) async fn translations_for(
                 }
             }
             // An entry nobody has translated exists in its own language only.
-            PageScope::Entry(None) => code
-                .eq_ignore_ascii_case(current)
-                .then(|| vuuut_core::url::base(&locales.localise(neutral_path, code))),
+            PageScope::Entry(None) => {
+                code.eq_ignore_ascii_case(current).then(|| vuuut_core::url::base(&locales.localise(neutral_path, code)))
+            }
             PageScope::Archive => Some(vuuut_core::url::base(&locales.localise(neutral_path, code))),
         };
         if let Some(url) = url {
@@ -108,11 +108,7 @@ fn sitemap_resource_name(path: &str) -> Option<String> {
 /// axum's `Redirect::permanent`/`temporary` 308/307 — the number is the point
 /// of the rule, not an implementation detail.
 fn redirect_response(target: String, permanent: bool) -> Response {
-    let status = if permanent {
-        StatusCode::MOVED_PERMANENTLY
-    } else {
-        StatusCode::FOUND
-    };
+    let status = if permanent { StatusCode::MOVED_PERMANENTLY } else { StatusCode::FOUND };
     (status, [(header::LOCATION, target)]).into_response()
 }
 
@@ -136,13 +132,9 @@ mod tests {
         std::fs::write(base.parent().unwrap().join("package.json"), "{}").unwrap();
 
         assert!(resolve_within(&base, "built/screen.css").is_some(), "an ordinary asset still resolves");
-        for climb in [
-            "built/../../package.json",
-            "../package.json",
-            "built/../../../../../../etc/passwd",
-            "/etc/passwd",
-            "",
-        ] {
+        for climb in
+            ["built/../../package.json", "../package.json", "built/../../../../../../etc/passwd", "/etc/passwd", ""]
+        {
             assert!(resolve_within(&base, climb).is_none(), "{climb} must not resolve");
         }
 
@@ -151,14 +143,8 @@ mod tests {
 
     #[test]
     fn redirects_answer_with_the_status_code_their_rule_was_written_under() {
-        assert_eq!(
-            redirect_response("/new/".into(), true).status(),
-            StatusCode::MOVED_PERMANENTLY
-        );
-        assert_eq!(
-            redirect_response("/new/".into(), false).status(),
-            StatusCode::FOUND
-        );
+        assert_eq!(redirect_response("/new/".into(), true).status(), StatusCode::MOVED_PERMANENTLY);
+        assert_eq!(redirect_response("/new/".into(), false).status(), StatusCode::FOUND);
     }
 }
 
@@ -202,8 +188,10 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
         let locales = site_locales(&state);
         let (md_locale, md_routed) = locales.split_path(&md_path);
         let router = state.router.read().await.clone();
-        if let Some(vuuut_routing::tree::RouteMatch::CollectionEntry { slug, .. } | vuuut_routing::tree::RouteMatch::StaticPage { slug }) =
-            router.match_path(&md_routed)
+        if let Some(
+            vuuut_routing::tree::RouteMatch::CollectionEntry { slug, .. }
+            | vuuut_routing::tree::RouteMatch::StaticPage { slug },
+        ) = router.match_path(&md_routed)
         {
             let found = match repos::posts::find_by_slug(&state.db, &slug, "post", true).await {
                 Ok(Some(p)) => Ok(Some(p)),
@@ -211,23 +199,40 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
             };
             let found = found.map(|post| {
                 post.filter(|p| {
-                    !locales.multilingual()
-                        || locales.resolve(p.locale.as_deref()).eq_ignore_ascii_case(&md_locale)
+                    !locales.multilingual() || locales.resolve(p.locale.as_deref()).eq_ignore_ascii_case(&md_locale)
                 })
             });
             if let Ok(Some(post)) = found {
-                if let Some(response)=vuuut_api::stripe::machine_payments::serve(&state,&post,&uri,&headers).await{return response}
+                if let Some(response) = vuuut_api::stripe::machine_payments::serve(&state, &post, &uri, &headers).await
+                {
+                    return response;
+                }
                 // Markdown is a public representation, like Ghost's LLM feed:
                 // browser membership must never put private bodies into it.
                 let html = vuuut_api::content::public_html(&post);
                 let gated = post.visibility != "public";
                 let status = if gated && html.trim().is_empty() { StatusCode::FORBIDDEN } else { StatusCode::OK };
                 let mut source = if !gated && html == post.html.as_deref().unwrap_or("") {
-                    post.markdown.clone().filter(|m| !m.is_empty()).unwrap_or_else(|| vuuut_render::markdown::html_to_plaintext(&html))
-                } else { vuuut_render::markdown::html_to_plaintext(&html) };
-                if gated { source.push_str("\n\nThis content requires a subscription.\n"); }
-                return (status, [(header::CONTENT_TYPE, "text/markdown; charset=UTF-8"),
-                    (header::CACHE_CONTROL, "private, no-store"), (header::VARY, "Cookie")], source).into_response();
+                    post.markdown
+                        .clone()
+                        .filter(|m| !m.is_empty())
+                        .unwrap_or_else(|| vuuut_render::markdown::html_to_plaintext(&html))
+                } else {
+                    vuuut_render::markdown::html_to_plaintext(&html)
+                };
+                if gated {
+                    source.push_str("\n\nThis content requires a subscription.\n");
+                }
+                return (
+                    status,
+                    [
+                        (header::CONTENT_TYPE, "text/markdown; charset=UTF-8"),
+                        (header::CACHE_CONTROL, "private, no-store"),
+                        (header::VARY, "Cookie"),
+                    ],
+                    source,
+                )
+                    .into_response();
             }
         }
     }
@@ -236,11 +241,7 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
     if path == "/feed" || path == "/feed/" {
         // Ghost's own redirect is a literal 301 (rss-router.js), not the 308
         // axum's `Redirect::permanent` would send.
-        return (
-            StatusCode::MOVED_PERMANENTLY,
-            [(header::LOCATION, vuuut_core::url::base("/rss/"))],
-        )
-            .into_response();
+        return (StatusCode::MOVED_PERMANENTLY, [(header::LOCATION, vuuut_core::url::base("/rss/"))]).into_response();
     }
 
     // 1. redirects.yaml
@@ -285,7 +286,10 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
     if path == "/" {
         let homepage = state.settings.get_str(vuuut_core::builder::SETTING_HOMEPAGE).unwrap_or_default();
         if !homepage.is_empty() {
-            if let Some(post) = repos::posts::find_by_id(&state.db, &homepage).await.ok().flatten()
+            if let Some(post) = repos::posts::find_by_id(&state.db, &homepage)
+                .await
+                .ok()
+                .flatten()
                 .filter(|p| p.post_type == "page" && p.status == "published")
             {
                 return render_resolved_entry(&state, &post, &path, &locale, query.as_deref(), headers, true).await;
@@ -308,7 +312,9 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
         RouteMatch::Channel { name, filter, order, limit, templates, page, .. } => {
             render_collection(state, name, filter, order, limit, templates, None, page, &path, &locale, headers).await
         }
-        RouteMatch::CollectionEntry { slug, .. } => render_entry(state, slug, &path, &locale, query.as_deref(), headers).await,
+        RouteMatch::CollectionEntry { slug, .. } => {
+            render_entry(state, slug, &path, &locale, query.as_deref(), headers).await
+        }
         RouteMatch::StaticPage { slug } => render_entry(state, slug, &path, &locale, query.as_deref(), headers).await,
         RouteMatch::Taxonomy { kind, slug, page, .. } => {
             render_taxonomy(state, kind, slug, page, &path, &locale, headers).await
@@ -360,12 +366,7 @@ fn page_data(post_json: &Value, show_title_and_feature_image: bool) -> Value {
     page
 }
 
-async fn post_json(
-    state: &AppState,
-    post: &vuuut_core::models::Post,
-    url: Option<&str>,
-    member: &Value,
-) -> Value {
+async fn post_json(state: &AppState, post: &vuuut_core::models::Post, url: Option<&str>, member: &Value) -> Value {
     let rel: vuuut_db::repos::PostRelations =
         repos::posts::load_relations(&state.db, std::slice::from_ref(post)).await.unwrap_or_default();
     let authors = rel.authors_for(&post.id);
@@ -393,13 +394,21 @@ async fn post_json(
     }
     vuuut_render::util::resolve_nested_urls(&mut j, &*resolver);
     if let Some((_, from_template)) = &entry {
-        let path = j["url"].as_str().and_then(|u| u.split_once("://").map(|(_, r)| r)).and_then(|r| r.find('/').map(|i| r[i..].to_string())).unwrap_or_else(|| "/".into());
+        let path = j["url"]
+            .as_str()
+            .and_then(|u| u.split_once("://").map(|(_, r)| r))
+            .and_then(|r| r.find('/').map(|i| r[i..].to_string()))
+            .unwrap_or_else(|| "/".into());
         let html = j["html"].as_str().unwrap_or("").to_string();
         let orig = if *from_template { original.as_deref() } else { None };
         let expanded = crate::builder_site::expand(state, &html, Some(&j), orig, member, &path).await;
         j["html"] = json!(expanded);
     }
-    crate::render::apply_member_tier_access(&mut j, crate::render::member_status(member), &crate::render::member_tiers(member));
+    crate::render::apply_member_tier_access(
+        &mut j,
+        crate::render::member_status(member),
+        &crate::render::member_tiers(member),
+    );
     j
 }
 
@@ -535,7 +544,8 @@ pub(crate) async fn home_details(
         return out;
     };
     let j = models::post_to_json(&page, &[], &[], "");
-    let field = |key: &str| j.get(key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+    let field =
+        |key: &str| j.get(key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     let first = |keys: &[&str]| keys.iter().find_map(|k| field(k));
     let mut put = |key: &str, value: Option<String>| {
         if let Some(v) = value {
@@ -598,7 +608,14 @@ async fn resolve_data_entry(state: &AppState, short: &str, member: &Value) -> Op
     }
 }
 
-async fn render_entry(state: AppState, slug: String, path: &str, locale: &str, query: Option<&str>, headers: HeaderMap) -> Response {
+async fn render_entry(
+    state: AppState,
+    slug: String,
+    path: &str,
+    locale: &str,
+    query: Option<&str>,
+    headers: HeaderMap,
+) -> Response {
     // posts first, then pages (Ghost's router fallthrough)
     let post = match repos::posts::find_by_slug(&state.db, &slug, "post", true).await {
         Ok(Some(p)) => p,
@@ -610,14 +627,9 @@ async fn render_entry(state: AppState, slug: String, path: &str, locale: &str, q
                 // to the homepage with Portal opened on the offer. A post or
                 // page of the same slug wins, which is why this is checked
                 // only once both have missed.
-                if let Ok(Some(offer)) =
-                    repos::offers::find_redeemable_by_code(&state.db, &slug).await
-                {
-                    return Redirect::to(&vuuut_core::url::base(&format!(
-                        "/#/portal/offers/{}",
-                        offer.id
-                    )))
-                    .into_response();
+                if let Ok(Some(offer)) = repos::offers::find_redeemable_by_code(&state.db, &slug).await {
+                    return Redirect::to(&vuuut_core::url::base(&format!("/#/portal/offers/{}", offer.id)))
+                        .into_response();
                 }
                 return crate::render::error_page(&state, StatusCode::NOT_FOUND, path, headers).await;
             }
@@ -658,8 +670,14 @@ async fn render_resolved_entry(
     let slug = post.slug.as_deref().unwrap_or_default();
     let locales = site_locales(state);
     let member = crate::render::member_context(state, &headers).await;
-    let gift_token = form_urlencoded::parse(query.unwrap_or("").as_bytes()).find(|(key,_)|key=="gift").map(|(_,value)|value.into_owned());
-    let gifted = if let Some(token) = &gift_token { vuuut_api::publishing::valid_gift(state,&post.id,token).await } else { false };
+    let gift_token = form_urlencoded::parse(query.unwrap_or("").as_bytes())
+        .find(|(key, _)| key == "gift")
+        .map(|(_, value)| value.into_owned());
+    let gifted = if let Some(token) = &gift_token {
+        vuuut_api::publishing::valid_gift(state, &post.id, token).await
+    } else {
+        false
+    };
     let post_member = if gifted { json!({"status":"paid","tiers":post.tier_ids}) } else { member.clone() };
     let url = home.then(|| format!("{}/", state.site_url()));
     let post_json = post_json(state, post, url.as_deref(), &post_member).await;
@@ -714,7 +732,7 @@ async fn render_resolved_entry(
                 response.headers_mut().insert("referrer-policy", "no-referrer".parse().unwrap());
             }
             response
-        },
+        }
         Err(e) => error_response(e),
     }
 }
@@ -850,12 +868,7 @@ async fn render_custom(
     }
     let mut candidates = templates.clone();
     candidates.push(name.clone());
-    let rctx = RenderCtx {
-        context: vec![name],
-        relative_url: path.to_string(),
-        member,
-        ..Default::default()
-    };
+    let rctx = RenderCtx { context: vec![name], relative_url: path.to_string(), member, ..Default::default() };
     match render_template(&state, &theme, &candidates, Value::Object(root), &rctx).await {
         Ok(html) => {
             let mut resp = html_response(html);
@@ -875,20 +888,26 @@ async fn render_custom(
 /// shared cache in front of this server from handing one visitor's variant to
 /// another.
 fn html_response(mut html: String) -> Response {
-    let script=format!("<script src=\"{}\" defer></script>",vuuut_core::url::base("/public/staff-toolbar.js"));
-    if let Some(index)=html.rfind("</body>"){html.insert_str(index,&script);}else{html.push_str(&script);}
+    let script = format!("<script src=\"{}\" defer></script>", vuuut_core::url::base("/public/staff-toolbar.js"));
+    if let Some(index) = html.rfind("</body>") {
+        html.insert_str(index, &script);
+    } else {
+        html.push_str(&script);
+    }
     site_html_response(html)
 }
 
 fn site_html_response(html: String) -> Response {
-    (
-        [(header::VARY, header::COOKIE.as_str())],
-        Html(html),
-    )
-        .into_response()
+    ([(header::VARY, header::COOKIE.as_str())], Html(html)).into_response()
 }
 
-async fn render_preview(state: AppState, uuid: String, path: &str, query: Option<&str>, headers: HeaderMap) -> Response {
+async fn render_preview(
+    state: AppState,
+    uuid: String,
+    path: &str,
+    query: Option<&str>,
+    headers: HeaderMap,
+) -> Response {
     // P1: previews are open (admin gating arrives with the admin API in P3)
     let Some(post) = repos::posts::find_by_uuid(&state.db, &uuid).await.unwrap_or(None) else {
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, path, headers).await;
@@ -897,7 +916,7 @@ async fn render_preview(state: AppState, uuid: String, path: &str, query: Option
     // here the way the resolver would have
     let preview_url = vuuut_core::url::base(&format!("/p/{uuid}/"));
     let member = crate::render::member_context(&state, &headers).await;
-    let preview_member=json!({"status":"paid","tiers":post.tier_ids});
+    let preview_member = json!({"status":"paid","tiers":post.tier_ids});
     let mut post_json = post_json(&state, &post, Some(&preview_url), &preview_member).await;
     // The page builder's canvas: the page as the theme draws it, with an
     // empty layout root where the content goes. The editor (same origin)
@@ -962,21 +981,12 @@ pub(crate) async fn render_preview_snapshot(
     }
 
     let theme = state.theme.read().await.clone();
-    let mut candidates = if post.post_type == "page" {
-        vec!["page".to_string(), "post".into()]
-    } else {
-        vec!["post".to_string()]
-    };
-    if let Some(custom) = post.custom_template.as_ref().filter(|name|!name.is_empty()) {
-        candidates.insert(0,custom.clone());
+    let mut candidates =
+        if post.post_type == "page" { vec!["page".to_string(), "post".into()] } else { vec!["post".to_string()] };
+    if let Some(custom) = post.custom_template.as_ref().filter(|name| !name.is_empty()) {
+        candidates.insert(0, custom.clone());
     }
-    let rctx = RenderCtx {
-        fragment: false,
-        context,
-        relative_url: path.to_string(),
-        member,
-        ..Default::default()
-    };
+    let rctx = RenderCtx { fragment: false, context, relative_url: path.to_string(), member, ..Default::default() };
     render_template(state, &theme, &candidates, Value::Object(root), &rctx).await
 }
 
@@ -987,7 +997,13 @@ pub(crate) async fn render_preview_snapshot(
 /// typography without knowing it exists.
 /// [`render_virtual_page`] without the theme's title and feature image —
 /// for a builder page standing in for the whole site (maintenance mode).
-pub(crate) async fn render_virtual_page_hidden(state: &AppState, headers: &HeaderMap, path: &str, title: &str, html: String) -> Response {
+pub(crate) async fn render_virtual_page_hidden(
+    state: &AppState,
+    headers: &HeaderMap,
+    path: &str,
+    title: &str,
+    html: String,
+) -> Response {
     render_virtual_page_with(state, headers, path, title, "", html, None, false).await
 }
 
@@ -1014,7 +1030,20 @@ pub(crate) async fn render_virtual_page_with(
     image: Option<String>,
     show_title: bool,
 ) -> Response {
-    render_virtual_page_as(state, headers, path, title, excerpt, html, image, show_title, &[], serde_json::Map::new(), &[]).await
+    render_virtual_page_as(
+        state,
+        headers,
+        path,
+        title,
+        excerpt,
+        html,
+        image,
+        show_title,
+        &[],
+        serde_json::Map::new(),
+        &[],
+    )
+    .await
 }
 
 /// [`render_virtual_page_with`], tried first against the theme's own
@@ -1135,9 +1164,7 @@ fn serve_file(base: &std::path::Path, rel: &str, cache: Option<&str>) -> Respons
     match std::fs::read(&file_path) {
         Ok(bytes) => {
             let mime = mime_guess::from_path(&file_path).first_or_octet_stream();
-            let mut builder = Response::builder()
-                .status(StatusCode::OK)
-                .header(header::CONTENT_TYPE, mime.as_ref());
+            let mut builder = Response::builder().status(StatusCode::OK).header(header::CONTENT_TYPE, mime.as_ref());
             // An SVG is a document, not a picture: it may carry <script>, and
             // uploading one only takes a Contributor. Opened directly it would
             // run that script on this site's origin, which is enough to drive
@@ -1146,9 +1173,8 @@ fn serve_file(base: &std::path::Path, rel: &str, cache: Option<&str>) -> Respons
             // on. Nothing legitimate is lost — an SVG referenced as an <img>
             // never ran script in the first place.
             if mime.as_ref() == "image/svg+xml" {
-                builder = builder
-                    .header("content-security-policy", "sandbox")
-                    .header("x-content-type-options", "nosniff");
+                builder =
+                    builder.header("content-security-policy", "sandbox").header("x-content-type-options", "nosniff");
             }
             if let Some(cache) = cache {
                 builder = builder.header(header::CACHE_CONTROL, cache);
@@ -1177,7 +1203,6 @@ pub async fn content_media(State(state): State<AppState>, Path(path): Path<Strin
 pub async fn content_file(State(state): State<AppState>, Path(path): Path<String>) -> Response {
     serve_file(&state.config.files_dir(), &path, None)
 }
-
 
 pub async fn public_file(State(state): State<AppState>, Path(path): Path<String>) -> Response {
     serve_file(&state.config.content_path().join("public"), &path, None)

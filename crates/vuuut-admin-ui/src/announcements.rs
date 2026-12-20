@@ -25,11 +25,7 @@ async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Ac
 }
 
 fn tz(state: &AppState) -> chrono_tz::Tz {
-    state
-        .settings
-        .get_str("timezone")
-        .and_then(|t| t.parse().ok())
-        .unwrap_or(chrono_tz::UTC)
+    state.settings.get_str("timezone").and_then(|t| t.parse().ok()).unwrap_or(chrono_tz::UTC)
 }
 
 /// A stored UTC time as a `datetime-local` value in the site's zone.
@@ -80,7 +76,11 @@ fn relative(stored: &str, now: &str) -> String {
     } else {
         countable(a / 86_400, "day")
     };
-    if secs >= 0 { format!("in {span}") } else { format!("{span} ago") }
+    if secs >= 0 {
+        format!("in {span}")
+    } else {
+        format!("{span} ago")
+    }
 }
 
 fn state_chip(s: AnnState) -> (&'static str, &'static str) {
@@ -148,9 +148,7 @@ fn matches_tab(s: AnnState, tab: &str) -> bool {
 
 /// A small form button that posts to one of the row actions.
 fn action_btn(id: &str, action: &str, icon: &str, label: &str, class: &str, confirm: Option<&str>) -> String {
-    let onsubmit = confirm
-        .map(|c| format!(r#" onsubmit="return confirm('{}')""#, esc(c)))
-        .unwrap_or_default();
+    let onsubmit = confirm.map(|c| format!(r#" onsubmit="return confirm('{}')""#, esc(c))).unwrap_or_default();
     format!(
         r#"<form method="post" action="{PATH}{id}/{action}/"{onsubmit}><button class="btn {class} sm" type="submit" title="{label}">{ic}<span>{label}</span></button></form>"#,
         id = esc(id),
@@ -165,10 +163,7 @@ fn card(a: &Announcement, now: &str, tz: chrono_tz::Tz) -> String {
     let audiences: String = if a.visibility.is_empty() {
         r#"<span class="an-aud none">Nobody</span>"#.into()
     } else {
-        a.visibility
-            .iter()
-            .map(|v| format!(r#"<span class="an-aud">{}</span>"#, esc(audience_label(v))))
-            .collect()
+        a.visibility.iter().map(|v| format!(r#"<span class="an-aud">{}</span>"#, esc(audience_label(v)))).collect()
     };
     let toggle = if a.status == "on" {
         action_btn(&a.id, "off", "lock", "Turn off", "text", None)
@@ -176,12 +171,22 @@ fn card(a: &Announcement, now: &str, tz: chrono_tz::Tz) -> String {
         action_btn(&a.id, "on", "check", "Turn on", "tonal", None)
     };
     let expire = if matches!(s, AnnState::Live | AnnState::Scheduled | AnnState::Empty) {
-        action_btn(&a.id, "expire", "history", "Expire now", "text", Some("End this announcement now? Its end time becomes now."))
+        action_btn(
+            &a.id,
+            "expire",
+            "history",
+            "Expire now",
+            "text",
+            Some("End this announcement now? Its end time becomes now."),
+        )
     } else {
         String::new()
     };
     let priority = if a.priority != 0 {
-        format!(r#"<span class="an-pri" title="Priority — the higher wins when two are live for the same people">P{}</span>"#, a.priority)
+        format!(
+            r#"<span class="an-pri" title="Priority — the higher wins when two are live for the same people">P{}</span>"#,
+            a.priority
+        )
     } else {
         String::new()
     };
@@ -205,7 +210,14 @@ fn card(a: &Announcement, now: &str, tz: chrono_tz::Tz) -> String {
         eye = svg("eye"),
         edit = svg("edit"),
         dup = action_btn(&a.id, "duplicate", "copy", "Duplicate", "text", None),
-        del = action_btn(&a.id, "delete", "delete", "Delete", "text danger", Some("Delete this announcement? This cannot be undone.")),
+        del = action_btn(
+            &a.id,
+            "delete",
+            "delete",
+            "Delete",
+            "text danger",
+            Some("Delete this announcement? This cannot be undone.")
+        ),
     )
 }
 
@@ -230,11 +242,8 @@ pub(crate) async fn list_page(
     let scheduled: Vec<&Announcement> = list.iter().filter(|a| a.state_at(&now) == AnnState::Scheduled).collect();
     let next_start = scheduled.iter().filter_map(|a| a.starts_at.as_deref()).min();
     let next_end = live.iter().filter_map(|a| a.ends_at.as_deref()).min();
-    let reached: Vec<&str> = AUDIENCES
-        .iter()
-        .filter(|(k, _)| live.iter().any(|a| a.shown_to(k)))
-        .map(|(_, l)| *l)
-        .collect();
+    let reached: Vec<&str> =
+        AUDIENCES.iter().filter(|(k, _)| live.iter().any(|a| a.shown_to(k))).map(|(_, l)| *l).collect();
 
     let tiles = format!(
         r#"<div class="dr-tiles rise" style="--i:1">{}{}{}{}</div>"#,
@@ -252,7 +261,9 @@ pub(crate) async fn list_page(
         crate::crm::tile(
             "Scheduled",
             &scheduled.len().to_string(),
-            &next_start.map(|s| format!("Next starts {}", relative(s, &now))).unwrap_or_else(|| "Nothing queued".into()),
+            &next_start
+                .map(|s| format!("Next starts {}", relative(s, &now)))
+                .unwrap_or_else(|| "Nothing queued".into()),
             Some(&format!("{PATH}?show=scheduled")),
             "calendar",
             "blue",
@@ -405,7 +416,14 @@ fn editor(state: &AppState, actor: &Actor, a: &Announcement, new: bool, q: &Hash
 <div class="an-actions">{expire}{dup}{del}</div></div>"#,
             expire = action_btn(&a.id, "expire", "history", "Expire now", "tonal", Some("End this announcement now?")),
             dup = action_btn(&a.id, "duplicate", "copy", "Duplicate", "text", None),
-            del = action_btn(&a.id, "delete", "delete", "Delete", "text danger", Some("Delete this announcement? This cannot be undone.")),
+            del = action_btn(
+                &a.id,
+                "delete",
+                "delete",
+                "Delete",
+                "text danger",
+                Some("Delete this announcement? This cannot be undone.")
+            ),
         )
     };
     let zone = state.settings.get_str("timezone").unwrap_or_else(|| "UTC".into());
@@ -619,7 +637,14 @@ pub(crate) async fn act(
                 priority: a.priority,
             };
             match repo::create(&state.db, &copy).await {
-                Ok(new_id) => return done(&state, &format!("{PATH}{new_id}/"), "Duplicated — the copy is off until you turn it on.").await,
+                Ok(new_id) => {
+                    return done(
+                        &state,
+                        &format!("{PATH}{new_id}/"),
+                        "Duplicated — the copy is off until you turn it on.",
+                    )
+                    .await
+                }
                 Err(e) => Err(e),
             }
         }

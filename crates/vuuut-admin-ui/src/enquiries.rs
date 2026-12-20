@@ -17,7 +17,9 @@ use vuuut_db::repos::enquiries::{self as repo, Item, SOURCES, STAGES};
 pub(crate) const BASE: &str = "/vuuut/enquiries/";
 
 fn ago(t: &str) -> String {
-    vuuut_db::repos::community::parse_time(t).map(|d| vuuut_core::community::ago(d, chrono::Utc::now())).unwrap_or_default()
+    vuuut_db::repos::community::parse_time(t)
+        .map(|d| vuuut_core::community::ago(d, chrono::Utc::now()))
+        .unwrap_or_default()
 }
 
 fn initials(name: &str) -> String {
@@ -39,18 +41,37 @@ fn href(stage: &str, source: &str, q: &str, about: &str) -> String {
         s.append_pair("property", about);
     }
     let qs = s.finish();
-    if qs.is_empty() { BASE.to_string() } else { format!("{BASE}?{qs}") }
+    if qs.is_empty() {
+        BASE.to_string()
+    } else {
+        format!("{BASE}?{qs}")
+    }
 }
 
 fn item_card(i: &Item, back: &str) -> String {
     let subject: String = format!("Re: {}", i.subject);
-    let mailto = format!("mailto:{}?subject={}", i.email, form_urlencoded::byte_serialize(subject.as_bytes()).collect::<String>().replace('+', "%20"));
+    let mailto = format!(
+        "mailto:{}?subject={}",
+        i.email,
+        form_urlencoded::byte_serialize(subject.as_bytes()).collect::<String>().replace('+', "%20")
+    );
     let opts: String = repo::statuses(i.source)
         .iter()
-        .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, k = esc(k), l = esc(l), s = if *k == i.status { " selected" } else { "" }))
+        .map(|(k, l)| {
+            format!(
+                r#"<option value="{k}"{s}>{l}</option>"#,
+                k = esc(k),
+                l = esc(l),
+                s = if *k == i.status { " selected" } else { "" }
+            )
+        })
         .collect();
     let details: String = i.details.iter().map(|(k, v)| format!("<dt>{}</dt><dd>{}</dd>", esc(k), esc(v))).collect();
-    let tint = match i.source { "properties" => "green", "portfolio" => "blue", _ => "pink" };
+    let tint = match i.source {
+        "properties" => "green",
+        "portfolio" => "blue",
+        _ => "pink",
+    };
     format!(
         r#"<details class="card eq-item eq-{stage}" id="e-{id}"><summary><span class="lm-avatar tint-{tint}">{ini}</span><span class="eq-who"><b>{name}</b><small>{kind} · {subject}</small></span><span class="eq-meta"><span class="chip">{src}</span><span class="chip {chip}">{status}</span><time>{ago}</time></span></summary>
 <div class="eq-body"><div>{msg}{details}<div class="eq-contact"><a class="btn tonal small" href="{mailto}">{mail} Reply by email</a>{phone}{open}</div></div>
@@ -66,10 +87,19 @@ fn item_card(i: &Item, back: &str) -> String {
         kind = esc(&i.kind),
         subject = esc(&i.subject),
         src = esc(repo::source_label(i.source)),
-        chip = match i.stage() { "new" => "scheduled", "open" => "published", "spam" => "error", _ => "draft" },
+        chip = match i.stage() {
+            "new" => "scheduled",
+            "open" => "published",
+            "spam" => "error",
+            _ => "draft",
+        },
         status = esc(&i.status_label()),
         ago = esc(&ago(&i.created_at)),
-        msg = if i.message.trim().is_empty() { r#"<p class="muted eq-msg">No message.</p>"#.to_string() } else { format!(r#"<p class="eq-msg">{}</p>"#, esc(i.message.trim())) },
+        msg = if i.message.trim().is_empty() {
+            r#"<p class="muted eq-msg">No message.</p>"#.to_string()
+        } else {
+            format!(r#"<p class="eq-msg">{}</p>"#, esc(i.message.trim()))
+        },
         details = {
             let mut all = format!("<dt>Email</dt><dd>{}</dd>", esc(&i.email));
             if !i.phone.is_empty() {
@@ -80,8 +110,20 @@ fn item_card(i: &Item, back: &str) -> String {
         },
         mailto = esc(&mailto),
         mail = svg("mail"),
-        phone = if i.phone.is_empty() { String::new() } else { format!(r#"<a class="btn text small" href="tel:{}">Call</a>"#, esc(&i.phone.replace(' ', ""))) },
-        open = i.admin_href.as_ref().map(|h| format!(r#"<a class="btn text small" href="{}">Open in {}</a>"#, esc(h), esc(repo::source_label(i.source)))).unwrap_or_default(),
+        phone = if i.phone.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<a class="btn text small" href="tel:{}">Call</a>"#, esc(&i.phone.replace(' ', "")))
+        },
+        open = i
+            .admin_href
+            .as_ref()
+            .map(|h| format!(
+                r#"<a class="btn text small" href="{}">Open in {}</a>"#,
+                esc(h),
+                esc(repo::source_label(i.source))
+            ))
+            .unwrap_or_default(),
         source = i.source,
         back = esc(back),
         note = esc(&i.note),
@@ -90,18 +132,27 @@ fn item_card(i: &Item, back: &str) -> String {
     )
 }
 
-pub(crate) async fn enquiries_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn enquiries_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let stage = q.get("stage").map(String::as_str).filter(|s| *s == "all" || STAGES.iter().any(|(k, _)| k == s)).unwrap_or("new");
+    let stage = q
+        .get("stage")
+        .map(String::as_str)
+        .filter(|s| *s == "all" || STAGES.iter().any(|(k, _)| k == s))
+        .unwrap_or("new");
     let source = q.get("source").map(String::as_str).filter(|s| SOURCES.iter().any(|(k, _)| k == s)).unwrap_or("");
     let about = q.get("property").map(String::as_str).filter(|s| vuuut_core::ids::is_objectid(s)).unwrap_or("");
     let needle = q.get("q").map(|s| s.trim().to_string()).unwrap_or_default();
     let low = needle.to_lowercase();
     let all = repo::all(&state.db, if source.is_empty() { None } else { Some(source) }).await;
-    let in_scope: Vec<&Item> = all.iter().filter(|i| about.is_empty() || i.about_id.as_deref() == Some(about)).collect();
+    let in_scope: Vec<&Item> =
+        all.iter().filter(|i| about.is_empty() || i.about_id.as_deref() == Some(about)).collect();
     let shown: Vec<&Item> = in_scope
         .iter()
         .copied()
@@ -109,7 +160,10 @@ pub(crate) async fn enquiries_page(State(state): State<AppState>, headers: Heade
             "all" => i.stage() != "spam",
             s => i.stage() == s,
         })
-        .filter(|i| low.is_empty() || [&i.name, &i.email, &i.subject, &i.message, &i.kind].iter().any(|f| f.to_lowercase().contains(&low)))
+        .filter(|i| {
+            low.is_empty()
+                || [&i.name, &i.email, &i.subject, &i.message, &i.kind].iter().any(|f| f.to_lowercase().contains(&low))
+        })
         .collect();
     let here = href(stage, source, &needle, about);
     let counts = repo::new_counts(&state.db).await;
@@ -118,7 +172,14 @@ pub(crate) async fn enquiries_page(State(state): State<AppState>, headers: Heade
     let this_month = all.iter().filter(|i| i.stage() != "spam" && i.created_at.as_str() >= month_ago.as_str()).count();
     let open = all.iter().filter(|i| i.stage() == "open").count();
 
-    let seg = |label: &str, n: usize, h: String, on: bool| format!(r#"<a class="seg{}" href="{}">{label}{}<span style="width:8px"></span></a>"#, if on { " on" } else { "" }, esc(&h), if n > 0 { format!(r#" <span class="lm-badge">{n}</span>"#) } else { String::new() });
+    let seg = |label: &str, n: usize, h: String, on: bool| {
+        format!(
+            r#"<a class="seg{}" href="{}">{label}{}<span style="width:8px"></span></a>"#,
+            if on { " on" } else { "" },
+            esc(&h),
+            if n > 0 { format!(r#" <span class="lm-badge">{n}</span>"#) } else { String::new() }
+        )
+    };
     let mut stages = String::new();
     for (k, l) in STAGES {
         let n = if *k == "new" || *k == "open" { in_scope.iter().filter(|i| i.stage() == *k).count() } else { 0 };
@@ -127,14 +188,24 @@ pub(crate) async fn enquiries_page(State(state): State<AppState>, headers: Heade
     stages.push_str(&seg("Everything", 0, href("all", source, &needle, about), stage == "all"));
     let mut sources = seg("Every app", 0, href(stage, "", &needle, ""), source.is_empty());
     for (k, l) in SOURCES {
-        sources.push_str(&seg(l, counts.get(k).copied().unwrap_or(0) as usize, href(stage, k, &needle, ""), source == *k));
+        sources.push_str(&seg(
+            l,
+            counts.get(k).copied().unwrap_or(0) as usize,
+            href(stage, k, &needle, ""),
+            source == *k,
+        ));
     }
     let list: String = shown.iter().take(300).map(|i| item_card(i, &here)).collect();
     let property_line = if about.is_empty() {
         String::new()
     } else {
-        let title = all.iter().find(|i| i.about_id.as_deref() == Some(about)).map(|i| i.subject.clone()).unwrap_or_default();
-        format!(r#"<p class="dr-lead">About <b>{}</b> · <a href="{}">every enquiry</a></p>"#, esc(&title), esc(&href(stage, source, &needle, "")))
+        let title =
+            all.iter().find(|i| i.about_id.as_deref() == Some(about)).map(|i| i.subject.clone()).unwrap_or_default();
+        format!(
+            r#"<p class="dr-lead">About <b>{}</b> · <a href="{}">every enquiry</a></p>"#,
+            esc(&title),
+            esc(&href(stage, source, &needle, ""))
+        )
     };
     let body = format!(
         r#"{head}{banner}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}</div>
@@ -176,11 +247,24 @@ pub(crate) struct SaveForm {
 }
 
 fn back_to(b: &str, id: &str) -> String {
-    let base = if b.starts_with(BASE) && !b.contains("//") && !b.contains(['"', '<', '>', '\\', '#']) { b.to_string() } else { BASE.to_string() };
-    if id.is_empty() { base } else { format!("{base}#e-{id}") }
+    let base = if b.starts_with(BASE) && !b.contains("//") && !b.contains(['"', '<', '>', '\\', '#']) {
+        b.to_string()
+    } else {
+        BASE.to_string()
+    };
+    if id.is_empty() {
+        base
+    } else {
+        format!("{base}#e-{id}")
+    }
 }
 
-pub(crate) async fn enquiry_save(State(state): State<AppState>, headers: HeaderMap, Path((source, id)): Path<(String, String)>, Form(f): Form<SaveForm>) -> Response {
+pub(crate) async fn enquiry_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((source, id)): Path<(String, String)>,
+    Form(f): Form<SaveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -193,7 +277,12 @@ pub(crate) async fn enquiry_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn enquiry_delete(State(state): State<AppState>, headers: HeaderMap, Path((source, id)): Path<(String, String)>, Form(f): Form<SaveForm>) -> Response {
+pub(crate) async fn enquiry_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((source, id)): Path<(String, String)>,
+    Form(f): Form<SaveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -209,7 +298,8 @@ pub(crate) async fn enquiry_delete(State(state): State<AppState>, headers: Heade
 /// The apps' old inbox addresses, sent here filtered to them.
 pub(crate) async fn from_properties(Query(q): Query<HashMap<String, String>>) -> Response {
     let about = q.get("property").map(String::as_str).filter(|s| vuuut_core::ids::is_objectid(s)).unwrap_or("");
-    axum::response::Redirect::permanent(&href(if about.is_empty() { "new" } else { "all" }, "properties", "", about)).into_response()
+    axum::response::Redirect::permanent(&href(if about.is_empty() { "new" } else { "all" }, "properties", "", about))
+        .into_response()
 }
 
 pub(crate) async fn from_portfolio() -> Response {

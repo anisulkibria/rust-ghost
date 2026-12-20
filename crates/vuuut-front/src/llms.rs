@@ -74,11 +74,7 @@ pub async fn llms_txt(State(state): State<AppState>) -> Response {
 
     let site_url = state.site_url();
     let origin = site_url.trim_end_matches('/').to_string();
-    let title = state
-        .settings
-        .get_str("title")
-        .filter(|t| !t.is_empty())
-        .unwrap_or_else(|| origin.clone());
+    let title = state.settings.get_str("title").filter(|t| !t.is_empty()).unwrap_or_else(|| origin.clone());
     let description = state
         .settings
         .get_str("meta_description")
@@ -135,7 +131,11 @@ pub async fn llms_txt(State(state): State<AppState>) -> Response {
 
     let pages_section = {
         let lines = entries(&pages);
-        if lines.is_empty() { EMPTY_SECTION.to_string() } else { lines.join("\n") }
+        if lines.is_empty() {
+            EMPTY_SECTION.to_string()
+        } else {
+            lines.join("\n")
+        }
     };
 
     let optional = {
@@ -162,17 +162,10 @@ pub async fn llms_txt(State(state): State<AppState>) -> Response {
         used += cost;
         post_lines.push(line);
     }
-    let posts_section =
-        if post_lines.is_empty() { EMPTY_SECTION.to_string() } else { post_lines.join("\n") };
+    let posts_section = if post_lines.is_empty() { EMPTY_SECTION.to_string() } else { post_lines.join("\n") };
 
     let body = format!("{}\n", scaffold(&posts_section).trim_end());
-    (
-        [
-            (header::CONTENT_TYPE, "text/plain; charset=UTF-8"),
-            (header::CACHE_CONTROL, "public, max-age=900"),
-        ],
-        body,
-    )
+    ([(header::CONTENT_TYPE, "text/plain; charset=UTF-8"), (header::CACHE_CONTROL, "public, max-age=900")], body)
         .into_response()
 }
 
@@ -193,10 +186,7 @@ mod tests {
             "- [Hello](https://x.test/hello.md) - About things"
         );
         // no excerpt, no dash
-        assert_eq!(
-            index_line("Hello", "https://x.test/hello/", ""),
-            "- [Hello](https://x.test/hello.md)"
-        );
+        assert_eq!(index_line("Hello", "https://x.test/hello/", ""), "- [Hello](https://x.test/hello.md)");
     }
 
     #[test]

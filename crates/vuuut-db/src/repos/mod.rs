@@ -1,75 +1,75 @@
 //! Repositories: async data access returning vuuut-core domain models.
 //!
 //! Row structs are private to vuuut-db; repos map them to domain structs.
-pub mod posts;
+pub mod actions;
+pub mod ads;
+pub mod affiliates;
+pub mod announcements;
+pub mod api_keys;
+pub mod automations;
+pub mod booking;
+pub mod builder;
+pub mod caching;
+pub mod calendars;
+pub mod comments;
+pub mod community;
+pub mod cookies;
+pub mod crm;
 pub mod custom_fields;
-pub mod publishing;
+pub mod dashboard;
+pub mod demos;
+pub mod directory;
+pub mod ecom;
+pub mod enquiries;
+pub mod events;
+pub mod firewall;
+pub mod forms;
+pub mod forums;
 pub mod gift_links;
+pub mod ims;
+pub mod integrations;
+pub mod jobs;
+pub mod lms;
+pub mod locales;
+pub mod maps;
+pub mod media;
 pub mod members;
+pub mod memberships;
+pub mod menus;
+pub mod metafields;
+pub mod moderation;
+pub mod newsletters;
+pub mod notices;
+pub mod offers;
+pub mod payments;
+pub mod people;
+pub mod podcast;
+pub mod polls;
+pub mod popups;
+pub mod portfolio;
+pub mod posts;
+pub mod properties;
+pub mod property_feeds;
+pub mod publishing;
+pub mod recommendations;
+pub mod reviews;
+pub mod security;
+pub mod seo;
+pub mod sessions;
+pub mod settings;
+pub mod site_search;
+pub mod sliders;
+pub mod social_media;
+pub mod staff;
+pub mod staff_roles;
 pub mod subscriptions;
+pub mod support;
+pub mod tables;
 pub mod tags;
 pub mod tiers;
 pub mod users;
-pub mod settings;
-pub mod staff;
-pub mod api_keys;
-pub mod sessions;
-pub mod actions;
-pub mod automations;
-pub mod comments;
-pub mod dashboard;
-pub mod firewall;
-pub mod forms;
-pub mod integrations;
-pub mod locales;
-pub mod media;
-pub mod memberships;
-pub mod metafields;
-pub mod newsletters;
-pub mod popups;
-pub mod cookies;
-pub mod site_search;
-pub mod ads;
-pub mod workflows;
-pub mod announcements;
-pub mod sliders;
-pub mod notices;
-pub mod polls;
-pub mod people;
-pub mod moderation;
-pub mod enquiries;
-pub mod reviews;
-pub mod calendars;
-pub mod maps;
-pub mod menus;
-pub mod tables;
-pub mod social_media;
-pub mod caching;
-pub mod directory;
-pub mod lms;
-pub mod booking;
-pub mod events;
-pub mod community;
-pub mod forums;
-pub mod ims;
-pub mod jobs;
-pub mod affiliates;
-pub mod support;
-pub mod staff_roles;
-pub mod crm;
-pub mod podcast;
-pub mod portfolio;
-pub mod properties;
-pub mod property_feeds;
-pub mod demos;
-pub mod ecom;
-pub mod payments;
-pub mod builder;
-pub mod offers;
-pub mod recommendations;
-pub mod security;
-pub mod seo;
 pub mod webhooks;
+pub mod workflows;
 
 use vuuut_core::models::{Post, PostMeta, Tag, User};
 
@@ -202,7 +202,11 @@ impl From<PostRow> for Post {
             translation_group: r.translation_group,
             comment_id: None,
             newsletter_id: r.newsletter_id,
-            custom_fields: r.custom_fields.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(serde_json::Value::Null),
+            custom_fields: r
+                .custom_fields
+                .as_deref()
+                .and_then(|s| serde_json::from_str(s).ok())
+                .unwrap_or(serde_json::Value::Null),
         }
     }
 }

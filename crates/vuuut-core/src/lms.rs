@@ -65,7 +65,9 @@ impl Access {
         match self {
             Access::Open => "Anyone can read every lesson. Nothing is tracked.",
             Access::Free => "Students enrol in one click; a member account is made for them if they have none.",
-            Access::Members => "Signed-in members enrol in one click. Choose “paid members only” to keep it for paying members.",
+            Access::Members => {
+                "Signed-in members enrol in one click. Choose “paid members only” to keep it for paying members."
+            }
             Access::Tiers => "Only members of the tiers ticked below can enrol.",
             Access::Paid => "Students buy the linked store product. Paying for it enrols them, whoever marks it paid.",
         }
@@ -168,7 +170,8 @@ pub enum QuestionKind {
 }
 
 impl QuestionKind {
-    pub const ALL: [QuestionKind; 4] = [QuestionKind::Single, QuestionKind::Multiple, QuestionKind::TrueFalse, QuestionKind::Text];
+    pub const ALL: [QuestionKind; 4] =
+        [QuestionKind::Single, QuestionKind::Multiple, QuestionKind::TrueFalse, QuestionKind::Text];
     pub fn key(self) -> &'static str {
         match self {
             QuestionKind::Single => "single",
@@ -300,10 +303,13 @@ impl Settings {
         };
         let num = |k: &str| get(k).and_then(|v| v.trim().trim_matches('"').parse::<i64>().ok());
         let title = clean(get(SETTING_TITLE).unwrap_or_default().trim_matches('"'), 60);
-        let currency = crate::currency::configured(&get).or_else(|| get(SETTING_CURRENCY)
-            .map(|c| c.trim().trim_matches('"').to_uppercase())
-            .filter(|c| crate::directory::CURRENCIES.contains(&c.as_str()))
-        ).unwrap_or_else(|| "USD".into());
+        let currency = crate::currency::configured(&get)
+            .or_else(|| {
+                get(SETTING_CURRENCY)
+                    .map(|c| c.trim().trim_matches('"').to_uppercase())
+                    .filter(|c| crate::directory::CURRENCIES.contains(&c.as_str()))
+            })
+            .unwrap_or_else(|| "USD".into());
         Settings {
             enabled: flag(SETTING_ENABLED, false),
             title: if title.is_empty() { DEFAULT_TITLE.into() } else { title },
@@ -355,7 +361,8 @@ pub fn attachments(stored: &str) -> Vec<(String, String)> {
         .filter_map(|l| {
             let (label, url) = l.split_once('|').unwrap_or(("", l));
             let url = url.trim();
-            let ok = (url.starts_with("/content/") && !url.contains("..")) || safe_url(url).is_some_and(|u| !u.is_empty());
+            let ok =
+                (url.starts_with("/content/") && !url.contains("..")) || safe_url(url).is_some_and(|u| !u.is_empty());
             if !ok || url.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>')) {
                 return None;
             }
@@ -374,10 +381,15 @@ pub fn attachments(stored: &str) -> Vec<(String, String)> {
 pub fn video_embed(url: &str) -> Option<(String, bool)> {
     let u = url.trim();
     let lower = u.to_ascii_lowercase();
-    if !(lower.starts_with("https://") || lower.starts_with("http://") || (u.starts_with("/content/") && !u.contains(".."))) {
+    if !(lower.starts_with("https://")
+        || lower.starts_with("http://")
+        || (u.starts_with("/content/") && !u.contains("..")))
+    {
         return None;
     }
-    let id_ok = |s: &str| !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let id_ok = |s: &str| {
+        !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    };
     let after = |marker: &str| lower.find(marker).map(|i| &u[i + marker.len()..]);
     let first = |s: &str| s.split(['?', '&', '#', '/']).next().unwrap_or("").to_string();
     if lower.contains("youtube.com/watch") {
@@ -394,7 +406,8 @@ pub fn video_embed(url: &str) -> Option<(String, bool)> {
     for marker in ["player.vimeo.com/video/", "vimeo.com/"] {
         if let Some(rest) = after(marker) {
             let id = first(rest);
-            return (id_ok(&id) && id.chars().all(|c| c.is_ascii_digit())).then(|| (format!("https://player.vimeo.com/video/{id}?dnt=1"), true));
+            return (id_ok(&id) && id.chars().all(|c| c.is_ascii_digit()))
+                .then(|| (format!("https://player.vimeo.com/video/{id}?dnt=1"), true));
         }
     }
     for marker in ["loom.com/share/", "loom.com/embed/"] {
@@ -408,7 +421,9 @@ pub fn video_embed(url: &str) -> Option<(String, bool)> {
         return id_ok(&id).then(|| (format!("https://fast.wistia.net/embed/iframe/{id}"), true));
     }
     let path = lower.split(['?', '#']).next().unwrap_or("");
-    if [".mp4", ".webm", ".m4v", ".mov"].iter().any(|e| path.ends_with(e)) && !u.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>')) {
+    if [".mp4", ".webm", ".m4v", ".mov"].iter().any(|e| path.ends_with(e))
+        && !u.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>'))
+    {
         return Some((u.to_string(), false));
     }
     None
@@ -437,14 +452,25 @@ pub fn certificate_code() -> String {
     (0..12)
         .map(|i| {
             let c = ALPHABET[crate::ids::random_below(ALPHABET.len() as u32) as usize] as char;
-            if i == 4 || i == 8 { format!("-{c}") } else { c.to_string() }
+            if i == 4 || i == 8 {
+                format!("-{c}")
+            } else {
+                c.to_string()
+            }
         })
         .collect()
 }
 
 /// Whether a stored code could be one (for the verification address).
 pub fn is_certificate_code(s: &str) -> bool {
-    s.len() == 14 && s.chars().enumerate().all(|(i, c)| if i == 4 || i == 9 { c == '-' } else { c.is_ascii_uppercase() || c.is_ascii_digit() })
+    s.len() == 14
+        && s.chars().enumerate().all(|(i, c)| {
+            if i == 4 || i == 9 {
+                c == '-'
+            } else {
+                c.is_ascii_uppercase() || c.is_ascii_digit()
+            }
+        })
 }
 
 // ---------------------------------------------------------------------------
@@ -517,8 +543,13 @@ impl CourseInput {
             return Err("Give the course a title.".into());
         }
         let money = |k: &str, what: &str| -> Result<i64, String> {
-            let p = crate::directory::parse_price(get(k)).ok_or(format!("The {what} must be a number, like 49 or 19.50."))?;
-            if p > MAX_PRICE_CENTS { Err(format!("The {what} is too high.")) } else { Ok(p) }
+            let p = crate::directory::parse_price(get(k))
+                .ok_or(format!("The {what} must be a number, like 49 or 19.50."))?;
+            if p > MAX_PRICE_CENTS {
+                Err(format!("The {what} is too high."))
+            } else {
+                Ok(p)
+            }
         };
         let num = |k: &str, max: i64| get(k).trim().parse::<i64>().ok().map(|n| n.clamp(0, max)).unwrap_or(0);
         let access = Access::from_key(get("access"));
@@ -557,7 +588,8 @@ impl CourseInput {
             image: safe_image(get("image")).ok_or("The cover image must be an image address.")?,
             intro_video,
             category_id: Some(get("category_id").trim().to_string()).filter(|c| !c.is_empty() && exists("category", c)),
-            instructor_id: Some(get("instructor_id").trim().to_string()).filter(|c| !c.is_empty() && exists("instructor", c)),
+            instructor_id: Some(get("instructor_id").trim().to_string())
+                .filter(|c| !c.is_empty() && exists("instructor", c)),
             level: Level::from_key(get("level")).key().into(),
             language: clean(get("language"), 40),
             duration_minutes: num("duration_minutes", 100_000),
@@ -617,13 +649,21 @@ impl LessonInput {
     pub fn from_form(pairs: &[(String, String)], section_exists: impl Fn(&str) -> bool) -> Result<LessonInput, String> {
         let form: HashMap<&str, &str> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         let get = |k: &str| form.get(k).copied().unwrap_or("");
-        let num = |k: &str, d: i64, lo: i64, hi: i64| get(k).trim().parse::<i64>().ok().map(|n| n.clamp(lo, hi)).unwrap_or(d);
+        let num =
+            |k: &str, d: i64, lo: i64, hi: i64| get(k).trim().parse::<i64>().ok().map(|n| n.clamp(lo, hi)).unwrap_or(d);
         let title = clean(get("title"), MAX_TITLE);
         if title.chars().count() < 2 {
             return Err("Give the lesson a title.".into());
         }
         let video_url = safe_url(get("video_url")).ok_or("The video must be an http(s) link.")?;
-        let video_url = if video_url.is_empty() { clean(get("video_url"), 500).starts_with("/content/").then(|| clean(get("video_url"), 500)).unwrap_or_default() } else { video_url };
+        let video_url = if video_url.is_empty() {
+            clean(get("video_url"), 500)
+                .starts_with("/content/")
+                .then(|| clean(get("video_url"), 500))
+                .unwrap_or_default()
+        } else {
+            video_url
+        };
         if !video_url.is_empty() && video_embed(&video_url).is_none() {
             return Err("The video must be a YouTube, Vimeo, Loom or Wistia link, or a video file.".into());
         }
@@ -633,7 +673,9 @@ impl LessonInput {
             .iter()
             .enumerate()
             .filter(|(_, u)| !u.trim().is_empty())
-            .map(|(i, u)| format!("{}|{}", clean(labels.get(i).copied().unwrap_or(""), 120).replace('|', "/"), u.trim()))
+            .map(|(i, u)| {
+                format!("{}|{}", clean(labels.get(i).copied().unwrap_or(""), 120).replace('|', "/"), u.trim())
+            })
             .collect::<Vec<_>>()
             .join("\n");
         let attachments = attachments(&stored);
@@ -702,7 +744,8 @@ impl Question {
         if raw.trim().is_empty() {
             return Ok(Vec::new());
         }
-        let v: serde_json::Value = serde_json::from_str(raw).map_err(|_| "The questions could not be read. Reload the page and try again.")?;
+        let v: serde_json::Value =
+            serde_json::from_str(raw).map_err(|_| "The questions could not be read. Reload the page and try again.")?;
         let arr = v.as_array().ok_or("The questions could not be read.")?;
         let mut out = Vec::new();
         for (i, q) in arr.iter().take(200).enumerate() {
@@ -715,12 +758,19 @@ impl Question {
             let mut options: Vec<Choice> = q
                 .get("options")
                 .and_then(|o| o.as_array())
-                .map(|a| a.iter().filter_map(|c| {
-                    let t = clean(c.get("t").and_then(|x| x.as_str()).unwrap_or(""), 300);
-                    (!t.is_empty()).then(|| Choice { t, c: c.get("c").and_then(|x| x.as_bool()).unwrap_or(false) })
-                }).take(12).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|c| {
+                            let t = clean(c.get("t").and_then(|x| x.as_str()).unwrap_or(""), 300);
+                            (!t.is_empty())
+                                .then(|| Choice { t, c: c.get("c").and_then(|x| x.as_bool()).unwrap_or(false) })
+                        })
+                        .take(12)
+                        .collect()
+                })
                 .unwrap_or_default();
-            let answers: Vec<String> = s("answer").split('|').map(|a| clean(a, 100)).filter(|a| !a.is_empty()).take(10).collect();
+            let answers: Vec<String> =
+                s("answer").split('|').map(|a| clean(a, 100)).filter(|a| !a.is_empty()).take(10).collect();
             match kind {
                 QuestionKind::TrueFalse => {
                     let truth = options.iter().find(|o| o.c).map(|o| o.t.eq_ignore_ascii_case("true")).unwrap_or(true);
@@ -753,7 +803,11 @@ impl Question {
                 options,
                 answers,
                 explanation: clean(s("explanation"), 1000),
-                points: q.get("points").and_then(|p| p.as_i64().or_else(|| p.as_str().and_then(|s| s.trim().parse().ok()))).unwrap_or(1).clamp(1, 100),
+                points: q
+                    .get("points")
+                    .and_then(|p| p.as_i64().or_else(|| p.as_str().and_then(|s| s.trim().parse().ok())))
+                    .unwrap_or(1)
+                    .clamp(1, 100),
             });
         }
         Ok(out)
@@ -787,9 +841,15 @@ pub fn grade(questions: &[Question], answer: impl Fn(&str) -> Vec<String>) -> (i
         max += q.points;
         let given = answer(&q.id);
         let correct = match q.kind() {
-            QuestionKind::Text => given.first().is_some_and(|g| !g.trim().is_empty() && q.answers.iter().any(|a| fold(a) == fold(g))),
+            QuestionKind::Text => {
+                given.first().is_some_and(|g| !g.trim().is_empty() && q.answers.iter().any(|a| fold(a) == fold(g)))
+            }
             _ => {
-                let mut chosen: Vec<usize> = given.iter().filter_map(|g| g.trim().parse::<usize>().ok()).filter(|i| *i < q.options.len()).collect();
+                let mut chosen: Vec<usize> = given
+                    .iter()
+                    .filter_map(|g| g.trim().parse::<usize>().ok())
+                    .filter(|i| *i < q.options.len())
+                    .collect();
                 chosen.sort_unstable();
                 chosen.dedup();
                 let right: Vec<usize> = q.options.iter().enumerate().filter(|(_, o)| o.c).map(|(i, _)| i).collect();
@@ -801,7 +861,11 @@ pub fn grade(questions: &[Question], answer: impl Fn(&str) -> Vec<String>) -> (i
         }
         let shown = match q.kind() {
             QuestionKind::Text => given.iter().take(1).map(|g| clean(g, 100)).collect(),
-            _ => given.iter().filter_map(|g| g.trim().parse::<usize>().ok()).filter_map(|i| q.options.get(i).map(|o| o.t.clone())).collect(),
+            _ => given
+                .iter()
+                .filter_map(|g| g.trim().parse::<usize>().ok())
+                .filter_map(|i| q.options.get(i).map(|o| o.t.clone()))
+                .collect(),
         };
         out.push(Marked { id: q.id.clone(), correct, points: if correct { q.points } else { 0 }, given: shown });
     }
@@ -810,7 +874,11 @@ pub fn grade(questions: &[Question], answer: impl Fn(&str) -> Vec<String>) -> (i
 
 /// A review from the site: 1–5 stars and words.
 pub fn review_from_form(form: &HashMap<String, String>) -> Result<(i64, String, String), String> {
-    let rating = form.get("rating").and_then(|r| r.trim().parse::<i64>().ok()).filter(|r| (1..=5).contains(r)).ok_or("Choose from one to five stars.")?;
+    let rating = form
+        .get("rating")
+        .and_then(|r| r.trim().parse::<i64>().ok())
+        .filter(|r| (1..=5).contains(r))
+        .ok_or("Choose from one to five stars.")?;
     let body = clean_text(form.get("body").map(String::as_str).unwrap_or(""), 2000);
     Ok((rating, clean(form.get("title").map(String::as_str).unwrap_or(""), 120), body))
 }
@@ -818,7 +886,8 @@ pub fn review_from_form(form: &HashMap<String, String>) -> Result<(i64, String, 
 /// An assignment handed in: words and/or a link.
 pub fn submission_from_form(form: &HashMap<String, String>) -> Result<(String, String), String> {
     let body = clean_text(form.get("body").map(String::as_str).unwrap_or(""), MAX_PLAIN);
-    let link = safe_url(form.get("link").map(String::as_str).unwrap_or("")).ok_or("The link must be an http(s) address.")?;
+    let link =
+        safe_url(form.get("link").map(String::as_str).unwrap_or("")).ok_or("The link must be an http(s) address.")?;
     if body.chars().count() < 2 && link.is_empty() {
         return Err("Write your answer, or add a link to your work.".into());
     }
@@ -838,7 +907,10 @@ mod tests {
         let s = Settings::default();
         assert!(!s.enabled);
         assert!(s.reviews && s.certificates && !s.moderate_reviews && s.show_students);
-        assert_eq!((s.title.as_str(), s.per_page, s.currency.as_str(), s.paths.base.as_str()), ("Courses", 12, "USD", "courses"));
+        assert_eq!(
+            (s.title.as_str(), s.per_page, s.currency.as_str(), s.paths.base.as_str()),
+            ("Courses", 12, "USD", "courses")
+        );
     }
 
     #[test]
@@ -855,9 +927,17 @@ mod tests {
     #[test]
     fn a_course_form_is_rebuilt() {
         let p = pairs(&[
-            ("title", "  Watercolour <i>basics</i> "), ("access", "tiers"), ("tier", "t1"), ("tier", "bogus"),
-            ("price", "49"), ("compare_price", "30"), ("level", "advanced"), ("outcomes", "- One\n\n* Two\n"),
-            ("intro_video", "https://youtu.be/dQw4w9WgXcQ"), ("opens_at", "2026-12-01"), ("closes_at", "2026-12-31T18:00"),
+            ("title", "  Watercolour <i>basics</i> "),
+            ("access", "tiers"),
+            ("tier", "t1"),
+            ("tier", "bogus"),
+            ("price", "49"),
+            ("compare_price", "30"),
+            ("level", "advanced"),
+            ("outcomes", "- One\n\n* Two\n"),
+            ("intro_video", "https://youtu.be/dQw4w9WgXcQ"),
+            ("opens_at", "2026-12-01"),
+            ("closes_at", "2026-12-31T18:00"),
         ]);
         let c = CourseInput::from_form(&p, |k, id| k == "tier" && id == "t1").unwrap();
         assert_eq!(c.slug, "watercolour-i-basics-i");
@@ -865,15 +945,33 @@ mod tests {
         assert_eq!((c.price_cents, c.compare_cents), (4900, 0), "a lower regular price is dropped");
         assert_eq!(c.outcomes, ["One", "Two"]);
         assert_eq!(c.opens_at.as_deref(), Some("2026-12-01 00:00:00"));
-        assert!(CourseInput::from_form(&pairs(&[("title", "Abc"), ("access", "tiers")]), |_, _| true).unwrap_err().contains("tier"));
-        assert!(CourseInput::from_form(&pairs(&[("title", "Abc"), ("intro_video", "https://example.com/x")]), |_, _| true).unwrap_err().contains("YouTube"));
-        assert!(CourseInput::from_form(&pairs(&[("title", "Abc"), ("opens_at", "2026-12-02"), ("closes_at", "2026-12-01")]), |_, _| true).unwrap_err().contains("close"));
+        assert!(CourseInput::from_form(&pairs(&[("title", "Abc"), ("access", "tiers")]), |_, _| true)
+            .unwrap_err()
+            .contains("tier"));
+        assert!(CourseInput::from_form(
+            &pairs(&[("title", "Abc"), ("intro_video", "https://example.com/x")]),
+            |_, _| true
+        )
+        .unwrap_err()
+        .contains("YouTube"));
+        assert!(CourseInput::from_form(
+            &pairs(&[("title", "Abc"), ("opens_at", "2026-12-02"), ("closes_at", "2026-12-01")]),
+            |_, _| true
+        )
+        .unwrap_err()
+        .contains("close"));
     }
 
     #[test]
     fn videos_become_safe_players() {
-        assert_eq!(video_embed("https://www.youtube.com/watch?v=abc_123&t=9").unwrap().0, "https://www.youtube-nocookie.com/embed/abc_123?rel=0");
-        assert_eq!(video_embed("https://vimeo.com/76979871").unwrap().0, "https://player.vimeo.com/video/76979871?dnt=1");
+        assert_eq!(
+            video_embed("https://www.youtube.com/watch?v=abc_123&t=9").unwrap().0,
+            "https://www.youtube-nocookie.com/embed/abc_123?rel=0"
+        );
+        assert_eq!(
+            video_embed("https://vimeo.com/76979871").unwrap().0,
+            "https://player.vimeo.com/video/76979871?dnt=1"
+        );
         assert_eq!(video_embed("https://cdn.example.com/a.mp4"), Some(("https://cdn.example.com/a.mp4".into(), false)));
         assert!(video_embed("javascript:alert(1)").is_none());
         assert!(video_embed("https://youtu.be/\"><script>").is_none());
@@ -901,8 +999,14 @@ mod tests {
         assert_eq!((p, max), (4, 5));
         assert!(marks[2].correct && !marks[3].correct);
         assert_eq!(marks[0].given, ["4"]);
-        assert!(Question::list_from_json(r#"[{"kind":"single","prompt":"x","options":[{"t":"a"},{"t":"b"}]}]"#).unwrap_err().contains("no right answer"));
-        assert!(Question::list_from_json(r#"[{"kind":"single","prompt":"x","options":[{"t":"a","c":true},{"t":"b","c":true}]}]"#).unwrap_err().contains("Several"));
+        assert!(Question::list_from_json(r#"[{"kind":"single","prompt":"x","options":[{"t":"a"},{"t":"b"}]}]"#)
+            .unwrap_err()
+            .contains("no right answer"));
+        assert!(Question::list_from_json(
+            r#"[{"kind":"single","prompt":"x","options":[{"t":"a","c":true},{"t":"b","c":true}]}]"#
+        )
+        .unwrap_err()
+        .contains("Several"));
         assert!(Question::list_from_json(r#"[{"kind":"text","prompt":"x"}]"#).unwrap_err().contains("accepted"));
     }
 
@@ -914,7 +1018,10 @@ mod tests {
         assert_eq!(progress(0, 0), 0);
         let c = certificate_code();
         assert!(is_certificate_code(&c), "{c}");
-        assert_eq!(attachments("Slides|https://x.io/a.pdf\nbad|javascript:x\n|/content/files/b.zip"), vec![("Slides".into(), "https://x.io/a.pdf".into()), ("b.zip".into(), "/content/files/b.zip".into())]);
+        assert_eq!(
+            attachments("Slides|https://x.io/a.pdf\nbad|javascript:x\n|/content/files/b.zip"),
+            vec![("Slides".into(), "https://x.io/a.pdf".into()), ("b.zip".into(), "/content/files/b.zip".into())]
+        );
         assert_eq!(unlocks_at("2026-01-01 10:00:00", 3).as_deref(), Some("2026-01-04 10:00:00"));
         assert_eq!(format_price(0, "USD"), "Free");
         assert_eq!(format_price(4900, "USD"), "$49");

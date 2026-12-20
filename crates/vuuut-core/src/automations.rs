@@ -12,7 +12,7 @@
 //! `automations-schemas.ts` for the bounds, `automations-api.ts` for the
 //! graph rules, and `util/get-ready-at-for-action.ts` for the timing.
 
-use crate::{VuuutError, Result};
+use crate::{Result, VuuutError};
 use std::collections::{HashMap, HashSet};
 
 /// Ghost's `MAX_AUTOMATION_ACTIONS`.
@@ -113,12 +113,7 @@ impl TriggerScope {
 /// user-made automations carry no slug at all.
 pub const DEFAULT_WELCOME_AUTOMATIONS: &[(&str, &str, &str, &str)] = &[
     // (name, description, slug, trigger scope)
-    (
-        "Free member welcome flow",
-        "Welcome new free members after they sign up.",
-        "member-welcome-email-free",
-        "free",
-    ),
+    ("Free member welcome flow", "Welcome new free members after they sign up.", "member-welcome-email-free", "free"),
     (
         "Paid member welcome flow",
         "Welcome new paid members after they start their subscription.",
@@ -183,41 +178,23 @@ pub struct Edge {
 }
 
 fn invalid(message: &str, property: &str) -> VuuutError {
-    VuuutError::ValidationError {
-        message: message.to_string(),
-        context: Some(property.to_string()),
-    }
+    VuuutError::ValidationError { message: message.to_string(), context: Some(property.to_string()) }
 }
 
 /// Validate a whole submitted automation, as Ghost's `validateAutomationData`
 /// does: shape first, then the stricter rules that only apply once it is live.
-pub fn validate(
-    status: Status,
-    name: &str,
-    description: &str,
-    actions: &[Action],
-    edges: &[Edge],
-) -> Result<()> {
+pub fn validate(status: Status, name: &str, description: &str, actions: &[Action], edges: &[Edge]) -> Result<()> {
     if name.trim().is_empty() {
         return Err(invalid("Automation name is required.", "name"));
     }
     if name.chars().count() > MAX_NAME_LEN {
-        return Err(invalid(
-            "Automation name must be 191 characters or less.",
-            "name",
-        ));
+        return Err(invalid("Automation name must be 191 characters or less.", "name"));
     }
     if description.chars().count() > MAX_DESCRIPTION_LEN {
-        return Err(invalid(
-            "Automation description must be 2000 characters or less.",
-            "description",
-        ));
+        return Err(invalid("Automation description must be 2000 characters or less.", "description"));
     }
     if actions.len() > MAX_ACTIONS {
-        return Err(invalid(
-            "Automations cannot have more than 50 actions.",
-            "actions",
-        ));
+        return Err(invalid("Automations cannot have more than 50 actions.", "actions"));
     }
     for action in actions {
         validate_action(action)?;
@@ -225,10 +202,7 @@ pub fn validate(
     // An active automation with no actions would enrol members into nothing
     // and never let them out.
     if status == Status::Active && actions.is_empty() {
-        return Err(invalid(
-            "Active automations require at least one action.",
-            "actions",
-        ));
+        return Err(invalid("Active automations require at least one action.", "actions"));
     }
     validate_graph(actions, edges)?;
     validate_active_emails(status, actions)
@@ -243,18 +217,12 @@ fn validate_action(action: &Action) -> Result<()> {
         }
         ActionKind::SendEmail { subject, lexical } => {
             if subject.chars().count() > MAX_SUBJECT_LEN {
-                return Err(invalid(
-                    "Email subject cannot be longer than 300 characters.",
-                    "actions",
-                ));
+                return Err(invalid("Email subject cannot be longer than 300 characters.", "actions"));
             }
             // An empty document is valid draft state, but malformed JSON is
             // not — it would fail at send time, with nobody watching.
             if !lexical.trim().is_empty() && serde_json::from_str::<serde_json::Value>(lexical).is_err() {
-                return Err(invalid(
-                    "Email lexical must be a well-formed Lexical document.",
-                    "actions",
-                ));
+                return Err(invalid("Email lexical must be a well-formed Lexical document.", "actions"));
             }
         }
     }
@@ -270,16 +238,10 @@ fn validate_active_emails(status: Status, actions: &[Action]) -> Result<()> {
     for action in actions {
         if let ActionKind::SendEmail { subject, lexical } = &action.kind {
             if subject.trim().is_empty() {
-                return Err(invalid(
-                    "Active automations require a subject line for every email.",
-                    "actions",
-                ));
+                return Err(invalid("Active automations require a subject line for every email.", "actions"));
             }
             if is_empty_lexical(lexical) {
-                return Err(invalid(
-                    "Active automations require a body for every email.",
-                    "actions",
-                ));
+                return Err(invalid("Active automations require a body for every email.", "actions"));
             }
         }
     }
@@ -295,8 +257,7 @@ pub fn is_empty_lexical(lexical: &str) -> bool {
     let Ok(parsed) = serde_json::from_str::<serde_json::Value>(lexical) else {
         return true;
     };
-    let Some(children) = parsed.get("root").and_then(|r| r.get("children")).and_then(|c| c.as_array())
-    else {
+    let Some(children) = parsed.get("root").and_then(|r| r.get("children")).and_then(|c| c.as_array()) else {
         return true;
     };
     if children.is_empty() {
@@ -305,11 +266,7 @@ pub fn is_empty_lexical(lexical: &str) -> bool {
     if children.len() != 1 || children[0].get("type").and_then(|t| t.as_str()) != Some("paragraph") {
         return false;
     }
-    children[0]
-        .get("children")
-        .and_then(|c| c.as_array())
-        .map(|c| c.is_empty())
-        .unwrap_or(false)
+    children[0].get("children").and_then(|c| c.as_array()).map(|c| c.is_empty()).unwrap_or(false)
 }
 
 /// Ghost's `validateGraph` + `validateLinearGraph`.
@@ -323,10 +280,7 @@ pub fn validate_graph(actions: &[Action], edges: &[Edge]) -> Result<()> {
     for action in actions {
         // Edges name nodes by id, so a duplicate id makes an edge ambiguous.
         if !identities.insert(action.id.as_str()) {
-            return Err(invalid(
-                "Automation action identifiers must be unique.",
-                "actions",
-            ));
+            return Err(invalid("Automation action identifiers must be unique.", "actions"));
         }
     }
 
@@ -337,26 +291,17 @@ pub fn validate_graph(actions: &[Action], edges: &[Edge]) -> Result<()> {
     for edge in edges {
         let (source, target) = (edge.source_action_id.as_str(), edge.target_action_id.as_str());
         if !identities.contains(source) || !identities.contains(target) {
-            return Err(invalid(
-                "Automation edges must reference actions in the submitted graph.",
-                "edges",
-            ));
+            return Err(invalid("Automation edges must reference actions in the submitted graph.", "edges"));
         }
         if source == target {
-            return Err(invalid(
-                "Automation edges cannot connect an action to itself.",
-                "edges",
-            ));
+            return Err(invalid("Automation edges cannot connect an action to itself.", "edges"));
         }
         if !seen_edges.insert((source, target)) {
             return Err(invalid("Automation edges must be unique.", "edges"));
         }
         // A second edge out of one node, or into one node, is a branch.
         if outgoing.contains_key(source) || incoming.contains_key(target) {
-            return Err(invalid(
-                "Automation graph must be a single linear path without branches or cycles.",
-                "edges",
-            ));
+            return Err(invalid("Automation graph must be a single linear path without branches or cycles.", "edges"));
         }
         outgoing.insert(source, target);
         incoming.insert(target, source);
@@ -370,12 +315,7 @@ fn validate_linear(
     outgoing: &HashMap<&str, &str>,
     incoming: &HashMap<&str, &str>,
 ) -> Result<()> {
-    let shape_error = || {
-        invalid(
-            "Automation graph must be a single linear path without branches or cycles.",
-            "edges",
-        )
-    };
+    let shape_error = || invalid("Automation graph must be a single linear path without branches or cycles.", "edges");
 
     // Nothing to connect: a lone action, or none at all.
     if identities.len() <= 1 {
@@ -418,10 +358,8 @@ fn validate_linear(
 /// order rather than dropping nodes.
 pub fn ordered_actions<'a>(actions: &'a [Action], edges: &[Edge]) -> Vec<&'a Action> {
     let by_id: HashMap<&str, &Action> = actions.iter().map(|a| (a.id.as_str(), a)).collect();
-    let outgoing: HashMap<&str, &str> = edges
-        .iter()
-        .map(|e| (e.source_action_id.as_str(), e.target_action_id.as_str()))
-        .collect();
+    let outgoing: HashMap<&str, &str> =
+        edges.iter().map(|e| (e.source_action_id.as_str(), e.target_action_id.as_str())).collect();
     let has_incoming: HashSet<&str> = edges.iter().map(|e| e.target_action_id.as_str()).collect();
 
     let Some(head) = actions.iter().find(|a| !has_incoming.contains(a.id.as_str())) else {
@@ -453,10 +391,7 @@ pub fn ordered_actions<'a>(actions: &'a [Action], edges: &[Edge]) -> Vec<&'a Act
 pub fn edges_for_chain(actions: &[Action]) -> Vec<Edge> {
     actions
         .windows(2)
-        .map(|pair| Edge {
-            source_action_id: pair[0].id.clone(),
-            target_action_id: pair[1].id.clone(),
-        })
+        .map(|pair| Edge { source_action_id: pair[0].id.clone(), target_action_id: pair[1].id.clone() })
         .collect()
 }
 
@@ -494,7 +429,8 @@ mod tests {
             id: id.into(),
             kind: ActionKind::SendEmail {
                 subject: "Hello".into(),
-                lexical: r#"{"root":{"children":[{"type":"paragraph","children":[{"type":"text","text":"hi"}]}]}}"#.into(),
+                lexical: r#"{"root":{"children":[{"type":"paragraph","children":[{"type":"text","text":"hi"}]}]}}"#
+                    .into(),
             },
         }
     }
@@ -575,10 +511,8 @@ mod tests {
 
     #[test]
     fn active_automations_must_be_complete() {
-        let blank = Action {
-            id: "a".into(),
-            kind: ActionKind::SendEmail { subject: "   ".into(), lexical: "{}".into() },
-        };
+        let blank =
+            Action { id: "a".into(), kind: ActionKind::SendEmail { subject: "   ".into(), lexical: "{}".into() } };
         // a draft may hold a half-written email
         assert!(validate(Status::Inactive, "Welcome", "", &[blank.clone()], &[]).is_ok());
         // turning it on may not
@@ -644,10 +578,7 @@ mod tests {
     #[test]
     fn timing_matches_ghost() {
         assert_eq!(ready_in_seconds(&ActionKind::Wait { wait_hours: 48 }), 172_800);
-        assert_eq!(
-            ready_in_seconds(&ActionKind::SendEmail { subject: String::new(), lexical: String::new() }),
-            0
-        );
+        assert_eq!(ready_in_seconds(&ActionKind::SendEmail { subject: String::new(), lexical: String::new() }), 0);
     }
 
     #[test]

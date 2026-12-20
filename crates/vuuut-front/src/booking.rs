@@ -60,8 +60,32 @@ pub fn router() -> Router<AppState> {
         .route("/book/", get(index))
         .route("/book/catalog.json", get(catalog))
         .route("/book", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/book/assets/{v}/booking.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/booking.css")).into_response() }))
-        .route("/book/assets/{v}/booking.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/booking.js")).into_response() }))
+        .route(
+            "/book/assets/{v}/booking.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/booking.css"),
+                )
+                    .into_response()
+            }),
+        )
+        .route(
+            "/book/assets/{v}/booking.js",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/booking.js"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/book/staff/{slug}/", get(staff_page))
         .route("/book/manage/{token}/", get(manage))
         .route("/book/manage/{token}/cancel/", post(cancel))
@@ -93,7 +117,11 @@ fn link(path: &str) -> String {
 }
 
 /// Moves the booking pages to the address chosen in Settings.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -103,7 +131,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/book" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -137,14 +166,20 @@ fn back_to(path: &str, kind: &str, msg: &str) -> Response {
 
 fn day_hours(d: &vuuut_core::directory::Day) -> String {
     let l = d.label();
-    if l.is_empty() { "Closed".into() } else { l }
+    if l.is_empty() {
+        "Closed".into()
+    } else {
+        l
+    }
 }
 
 /// `booking` on every page while booking is on (its title and address), so
 /// a theme's header can offer "Book a session" only when there is one.
 pub(crate) fn site_booking(state: &AppState) -> Option<Value> {
     let s = settings(state);
-    s.enabled.then(|| json!({ "title": s.title, "intro": s.intro, "url": vuuut_core::url::base(&s.paths.public_path(BASE)) }))
+    s.enabled.then(
+        || json!({ "title": s.title, "intro": s.intro, "url": vuuut_core::url::base(&s.paths.public_path(BASE)) }),
+    )
 }
 
 fn booking_json(s: &Settings, tz: chrono_tz::Tz) -> Value {
@@ -170,14 +205,25 @@ struct Catalog {
 
 impl Catalog {
     async fn load(state: &AppState) -> Catalog {
-        Catalog { services: repo::services(&state.db, true).await, staff: repo::staff(&state.db, true).await, cats: repo::categories(&state.db).await, links: repo::links(&state.db).await }
+        Catalog {
+            services: repo::services(&state.db, true).await,
+            staff: repo::staff(&state.db, true).await,
+            cats: repo::categories(&state.db).await,
+            links: repo::links(&state.db).await,
+        }
     }
     fn people_for(&self, service_id: &str) -> Vec<&repo::Staff> {
         let linked: Vec<&String> = self.links.iter().filter(|(s, _)| s == service_id).map(|(_, p)| p).collect();
         self.staff.iter().filter(|p| linked.is_empty() || linked.contains(&&p.id)).collect()
     }
     fn services_of(&self, staff_id: &str) -> Vec<&repo::Service> {
-        self.services.iter().filter(|v| { let l: Vec<&String> = self.links.iter().filter(|(s, _)| s == &v.id).map(|(_, p)| p).collect(); l.is_empty() || l.iter().any(|p| *p == staff_id) }).collect()
+        self.services
+            .iter()
+            .filter(|v| {
+                let l: Vec<&String> = self.links.iter().filter(|(s, _)| s == &v.id).map(|(_, p)| p).collect();
+                l.is_empty() || l.iter().any(|p| *p == staff_id)
+            })
+            .collect()
     }
     fn service_json(&self, s: &Settings, v: &repo::Service) -> Value {
         repo::service_json(s, v, &self.cats, &self.people_for(&v.id))
@@ -194,10 +240,18 @@ fn service_card(v: &Value) -> String {
 <b>{name}</b><span class="vk-card-sub">{sub}</span><span class="vk-card-foot"><span class="vk-price">{price}</span><span class="vk-go">{go}</span></span></span></a>"#,
         href = esc(&st("book_url")),
         ext = if v["external"].as_bool() == Some(true) { r#" target="_blank" rel="noopener""# } else { "" },
-        img = v.get("feature_image").and_then(Value::as_str).map(|u| format!(r#"<span class="vk-card-art"><img src="{}" alt="" loading="lazy"></span>"#, esc(u))).unwrap_or_default(),
+        img = v
+            .get("feature_image")
+            .and_then(Value::as_str)
+            .map(|u| format!(r#"<span class="vk-card-art"><img src="{}" alt="" loading="lazy"></span>"#, esc(u)))
+            .unwrap_or_default(),
         cat = v["category"]["name"].as_str().map(|n| format!("<span>{}</span>", esc(n))).unwrap_or_default(),
         dur = esc(&st("duration")),
-        group = if v["group"].as_bool() == Some(true) { format!("<span>Group · {} places</span>", v["capacity"]) } else { String::new() },
+        group = if v["group"].as_bool() == Some(true) {
+            format!("<span>Group · {} places</span>", v["capacity"])
+        } else {
+            String::new()
+        },
         name = esc(&st("name")),
         sub = esc(&st("summary")),
         price = esc(&st("price_label")),
@@ -221,14 +275,24 @@ async fn index(State(state): State<AppState>, headers: HeaderMap) -> Response {
         .cats
         .iter()
         .map(|k| {
-            let list: Vec<Value> = c.services.iter().filter(|v| v.category_id.as_deref() == Some(k.id.as_str())).map(|v| c.service_json(&s, v)).collect();
+            let list: Vec<Value> = c
+                .services
+                .iter()
+                .filter(|v| v.category_id.as_deref() == Some(k.id.as_str()))
+                .map(|v| c.service_json(&s, v))
+                .collect();
             let mut j = repo::category_json(&s, k, list.len());
             j["services"] = json!(list);
             j
         })
         .filter(|g| g["count"].as_u64().unwrap_or(0) > 0)
         .collect();
-    let loose: Vec<Value> = c.services.iter().filter(|v| v.category_id.as_ref().is_none_or(|id| !c.cats.iter().any(|k| &k.id == id))).map(|v| c.service_json(&s, v)).collect();
+    let loose: Vec<Value> = c
+        .services
+        .iter()
+        .filter(|v| v.category_id.as_ref().is_none_or(|id| !c.cats.iter().any(|k| &k.id == id)))
+        .map(|v| c.service_json(&s, v))
+        .collect();
     if !loose.is_empty() {
         groups.push(json!({ "name": if groups.is_empty() { "Services" } else { "More" }, "slug": "more", "count": loose.len(), "services": loose, "tint": "slate", "description": "" }));
     }
@@ -240,9 +304,25 @@ async fn index(State(state): State<AppState>, headers: HeaderMap) -> Response {
         data.insert("booking".into(), booking_json(&s, tz));
         data.insert("services".into(), json!(services));
         data.insert("groups".into(), json!(groups));
-        data.insert("featured".into(), json!(services.iter().filter(|v| v["featured"].as_bool() == Some(true)).cloned().collect::<Vec<_>>()));
+        data.insert(
+            "featured".into(),
+            json!(services.iter().filter(|v| v["featured"].as_bool() == Some(true)).cloned().collect::<Vec<_>>()),
+        );
         data.insert("team".into(), json!(team));
-        return render_virtual_page_as(&state, &headers, &public(BASE), &s.title, &s.intro, String::new(), None, false, &templates, data, &["booking"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(BASE),
+            &s.title,
+            &s.intro,
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["booking"],
+        )
+        .await;
     }
     let body = format!(
         r#"{assets}<div class="vk"><header class="vk-hero"><h1>{title}</h1>{intro}</header>
@@ -266,7 +346,20 @@ async fn index(State(state): State<AppState>, headers: HeaderMap) -> Response {
             t = esc(p["title"].as_str().unwrap_or("")),
         )).collect::<String>()) },
     );
-    render_virtual_page_as(&state, &headers, &public(BASE), &s.title, &s.intro, body, None, false, &[], serde_json::Map::new(), &["booking"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(BASE),
+        &s.title,
+        &s.intro,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["booking"],
+    )
+    .await
 }
 
 /// The public catalogue as JSON — what `/book/` shows, for page-builder
@@ -286,20 +379,34 @@ async fn catalog(State(state): State<AppState>) -> Response {
         .cats
         .iter()
         .map(|k| {
-            let list: Vec<Value> = c.services.iter().filter(|v| v.category_id.as_deref() == Some(k.id.as_str())).map(|v| c.service_json(&s, v)).collect();
+            let list: Vec<Value> = c
+                .services
+                .iter()
+                .filter(|v| v.category_id.as_deref() == Some(k.id.as_str()))
+                .map(|v| c.service_json(&s, v))
+                .collect();
             let mut j = repo::category_json(&s, k, list.len());
             j["services"] = json!(list);
             j
         })
         .filter(|g| g["count"].as_u64().unwrap_or(0) > 0)
         .collect();
-    let loose: Vec<Value> = c.services.iter().filter(|v| v.category_id.as_ref().is_none_or(|id| !c.cats.iter().any(|k| &k.id == id))).map(|v| c.service_json(&s, v)).collect();
+    let loose: Vec<Value> = c
+        .services
+        .iter()
+        .filter(|v| v.category_id.as_ref().is_none_or(|id| !c.cats.iter().any(|k| &k.id == id)))
+        .map(|v| c.service_json(&s, v))
+        .collect();
     if !loose.is_empty() {
         groups.push(json!({ "name": if groups.is_empty() { "Services" } else { "More" }, "slug": "more", "count": loose.len(), "services": loose, "tint": "slate", "description": "" }));
     }
     let team: Vec<Value> = c.staff.iter().map(|p| c.staff_json(&s, p)).collect();
     let body = json!({ "booking": booking_json(&s, tz), "groups": groups, "services": services, "team": team });
-    ([(header::CONTENT_TYPE, "application/json; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=60")], body.to_string()).into_response()
+    (
+        [(header::CONTENT_TYPE, "application/json; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=60")],
+        body.to_string(),
+    )
+        .into_response()
 }
 
 async fn staff_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {
@@ -308,7 +415,11 @@ async fn staff_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
-    let Some(p) = repo::staff_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await.filter(|p| p.status == "active") else { return not_found(&state, &path, headers).await };
+    let Some(p) =
+        repo::staff_by_slug(&state.db, &vuuut_core::directory::slugify(&slug)).await.filter(|p| p.status == "active")
+    else {
+        return not_found(&state, &path, headers).await;
+    };
     let tz = vuuut_api::booking::tz(&state, &s);
     let c = Catalog::load(&state).await;
     let pj = c.staff_json(&s, &p);
@@ -319,7 +430,20 @@ async fn staff_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         data.insert("booking".into(), booking_json(&s, tz));
         data.insert("person".into(), pj);
         data.insert("services".into(), json!(offered));
-        return render_virtual_page_as(&state, &headers, &public(&path), &p.name, &p.title, String::new(), (!p.photo.is_empty()).then(|| p.photo.clone()), false, &templates, data, &["booking"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &p.name,
+            &p.title,
+            String::new(),
+            (!p.photo.is_empty()).then(|| p.photo.clone()),
+            false,
+            &templates,
+            data,
+            &["booking"],
+        )
+        .await;
     }
     let body = format!(
         r#"{assets}<div class="vk"><nav class="vk-crumbs"><a href="{home}">{t}</a></nav><header class="vk-person-head">{img}<div><h1>{n}</h1><p class="vk-lede">{title}</p></div></header>
@@ -327,14 +451,42 @@ async fn staff_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         assets = assets(),
         home = link(BASE),
         t = esc(&s.title),
-        img = if p.photo.is_empty() { format!(r#"<i class="vk-face">{}</i>"#, esc(&p.initials())) } else { format!(r#"<img class="vk-face" src="{}" alt="">"#, esc(&p.photo)) },
+        img = if p.photo.is_empty() {
+            format!(r#"<i class="vk-face">{}</i>"#, esc(&p.initials()))
+        } else {
+            format!(r#"<img class="vk-face" src="{}" alt="">"#, esc(&p.photo))
+        },
         n = esc(&p.name),
         title = esc(&p.title),
         bio = vuuut_core::directory::paragraphs(&p.bio),
         first = esc(p.name.split_whitespace().next().unwrap_or("")),
-        cards = offered.iter().map(|v| { let mut v = v.clone(); if let Some(u) = v["url"].as_str() { if v["external"].as_bool() != Some(true) { v["book_url"] = json!(format!("{u}?staff={}", p.id)); } } service_card(&v) }).collect::<String>(),
+        cards = offered
+            .iter()
+            .map(|v| {
+                let mut v = v.clone();
+                if let Some(u) = v["url"].as_str() {
+                    if v["external"].as_bool() != Some(true) {
+                        v["book_url"] = json!(format!("{u}?staff={}", p.id));
+                    }
+                }
+                service_card(&v)
+            })
+            .collect::<String>(),
     );
-    render_virtual_page_as(&state, &headers, &public(&path), &p.name, &p.title, body, None, false, &[], serde_json::Map::new(), &["booking"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        &p.name,
+        &p.title,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["booking"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -352,14 +504,25 @@ struct Pick {
 fn read_pick(q: &HashMap<String, String>, today: NaiveDate, staff_ok: impl Fn(&str) -> bool) -> Pick {
     let staff = q.get("staff").map(|s| s.trim().to_string()).filter(|s| !s.is_empty() && staff_ok(s));
     let date = q.get("date").and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok()).filter(|d| *d >= today);
-    let month = q.get("month").and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok()).or_else(|| date.map(|d| d.with_day(1).unwrap_or(d))).unwrap_or_else(|| today.with_day(1).unwrap_or(today));
+    let month = q
+        .get("month")
+        .and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok())
+        .or_else(|| date.map(|d| d.with_day(1).unwrap_or(d)))
+        .unwrap_or_else(|| today.with_day(1).unwrap_or(today));
     let at = q.get("at").and_then(|a| a.parse::<i64>().ok());
     Pick { staff, date, month, at }
 }
 
 /// The picker: who, a month of days, and the times on the chosen day. Plain
 /// links and radio buttons; `action` is the page the links point at.
-async fn picker_html(state: &AppState, s: &Settings, svc: &repo::Service, people: &[&repo::Staff], pick: &Pick, action: &str) -> String {
+async fn picker_html(
+    state: &AppState,
+    s: &Settings,
+    svc: &repo::Service,
+    people: &[&repo::Staff],
+    pick: &Pick,
+    action: &str,
+) -> String {
     let tz = vuuut_api::booking::tz(state, s);
     let today = Utc::now().with_timezone(&tz).date_naive();
     let staff_id = pick.staff.as_deref();
@@ -391,7 +554,13 @@ async fn picker_html(state: &AppState, s: &Settings, svc: &repo::Service, people
     };
     let step = |n: usize| if who.is_empty() { n - 1 } else { n };
     let free_days = vuuut_api::booking::month_days(state, svc, pick.month.year(), pick.month.month(), staff_id).await;
-    let date = pick.date.filter(|d| free_days.contains(d)).or_else(|| if pick.date.is_none() { free_days.first().copied() } else { None });
+    let date = pick.date.filter(|d| free_days.contains(d)).or_else(|| {
+        if pick.date.is_none() {
+            free_days.first().copied()
+        } else {
+            None
+        }
+    });
     // Weekday headers, then the month starting on Monday.
     let first_wd = pick.month.weekday().num_days_from_monday() as i64;
     let mut cells = String::new();
@@ -401,17 +570,35 @@ async fn picker_html(state: &AppState, s: &Settings, svc: &repo::Service, people
     let mut d = pick.month;
     while d.month() == pick.month.month() {
         let free = free_days.contains(&d);
-        let cls = format!("{}{}{}", if free { " free" } else { "" }, if Some(d) == date { " on" } else { "" }, if d == today { " today" } else { "" });
+        let cls = format!(
+            "{}{}{}",
+            if free { " free" } else { "" },
+            if Some(d) == date { " on" } else { "" },
+            if d == today { " today" } else { "" }
+        );
         cells.push_str(&if free {
-            format!(r#"<a class="vk-day{cls}" href="{h}" data-pick aria-label="{l}">{n}</a>"#, h = q(Some(d), pick.month, staff_id), l = d.format("%A %-d %B"), n = d.day())
+            format!(
+                r#"<a class="vk-day{cls}" href="{h}" data-pick aria-label="{l}">{n}</a>"#,
+                h = q(Some(d), pick.month, staff_id),
+                l = d.format("%A %-d %B"),
+                n = d.day()
+            )
         } else {
             format!(r#"<span class="vk-day{cls}" aria-hidden="true">{}</span>"#, d.day())
         });
-        d = match d.succ_opt() { Some(n) => n, None => break };
+        d = match d.succ_opt() {
+            Some(n) => n,
+            None => break,
+        };
     }
-    let prev = pick.month.checked_sub_months(chrono::Months::new(1)).filter(|m| *m >= today.with_day(1).unwrap_or(today));
-    let next = pick.month.checked_add_months(chrono::Months::new(1)).filter(|m| *m <= today + Duration::days(svc.max_advance));
-    let slots = match date { Some(d) => vuuut_api::booking::day_slots(state, svc, d, staff_id).await, None => Vec::new() };
+    let prev =
+        pick.month.checked_sub_months(chrono::Months::new(1)).filter(|m| *m >= today.with_day(1).unwrap_or(today));
+    let next =
+        pick.month.checked_add_months(chrono::Months::new(1)).filter(|m| *m <= today + Duration::days(svc.max_advance));
+    let slots = match date {
+        Some(d) => vuuut_api::booking::day_slots(state, svc, d, staff_id).await,
+        None => Vec::new(),
+    };
     let times = if let Some(d) = date {
         if slots.is_empty() {
             r#"<p class="vk-note">No free times that day.</p>"#.to_string()
@@ -449,16 +636,28 @@ async fn picker_html(state: &AppState, s: &Settings, svc: &repo::Service, people
         frag = esc(&format!("{}picker/", action)),
         n1 = step(2),
         n2 = step(3),
-        prev_l = prev.map(|m| format!(r#"<a href="{}" data-pick aria-label="Previous month">‹</a>"#, q(None, m, staff_id))).unwrap_or_else(|| "<span></span>".into()),
-        next_l = next.map(|m| format!(r#"<a href="{}" data-pick aria-label="Next month">›</a>"#, q(None, m, staff_id))).unwrap_or_else(|| "<span></span>".into()),
+        prev_l = prev
+            .map(|m| format!(r#"<a href="{}" data-pick aria-label="Previous month">‹</a>"#, q(None, m, staff_id)))
+            .unwrap_or_else(|| "<span></span>".into()),
+        next_l = next
+            .map(|m| format!(r#"<a href="{}" data-pick aria-label="Next month">›</a>"#, q(None, m, staff_id)))
+            .unwrap_or_else(|| "<span></span>".into()),
         month = pick.month.format("%B %Y"),
-        day_label = date.map(|d| format!("Choose a time · {}", d.format("%a %-d %b"))).unwrap_or_else(|| "Choose a time".into()),
+        day_label = date
+            .map(|d| format!("Choose a time · {}", d.format("%a %-d %b")))
+            .unwrap_or_else(|| "Choose a time".into()),
         tzname = esc(&tz.name().replace('_', " ")),
         staff = esc(staff_id.unwrap_or("")),
     )
 }
 
-fn details_html(s: &Settings, svc: &repo::Service, error: Option<&str>, form: &HashMap<String, String>, step_n: usize) -> String {
+fn details_html(
+    s: &Settings,
+    svc: &repo::Service,
+    error: Option<&str>,
+    form: &HashMap<String, String>,
+    step_n: usize,
+) -> String {
     let v = |k: &str| esc(form.get(k).map(String::as_str).unwrap_or(""));
     let qs = svc.questions();
     let questions: String = qs.iter().enumerate().map(|(i, q)| {
@@ -497,11 +696,29 @@ fn details_html(s: &Settings, svc: &repo::Service, error: Option<&str>, form: &H
         phone = v("phone"),
         req_phone = if s.require_phone { " *" } else { "" },
         req_attr = if s.require_phone { " required" } else { "" },
-        seats = if svc.capacity > 1 { format!(r#"<label class="vk-field"><span>Places</span><input name="seats" type="number" min="1" max="{}" value="{}"></label>"#, svc.capacity.min(20), form.get("seats").cloned().unwrap_or_else(|| "1".into())) } else { String::new() },
+        seats = if svc.capacity > 1 {
+            format!(
+                r#"<label class="vk-field"><span>Places</span><input name="seats" type="number" min="1" max="{}" value="{}"></label>"#,
+                svc.capacity.min(20),
+                form.get("seats").cloned().unwrap_or_else(|| "1".into())
+            )
+        } else {
+            String::new()
+        },
         notes = v("notes"),
         t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0),
-        terms = if s.terms.is_empty() { String::new() } else { format!(r#"<div class="vk-terms">{}</div>"#, vuuut_core::directory::paragraphs(&s.terms)) },
-        cta = if svc.payment() == rules::Payment::Online && svc.price_cents > 0 { "Continue to payment" } else if svc.approval != 0 { "Request booking" } else { "Confirm booking" },
+        terms = if s.terms.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="vk-terms">{}</div>"#, vuuut_core::directory::paragraphs(&s.terms))
+        },
+        cta = if svc.payment() == rules::Payment::Online && svc.price_cents > 0 {
+            "Continue to payment"
+        } else if svc.approval != 0 {
+            "Request booking"
+        } else {
+            "Confirm booking"
+        },
     )
 }
 
@@ -510,26 +727,44 @@ async fn service_ctx(state: &AppState, slug: &str) -> Option<(Settings, repo::Se
     if !s.enabled {
         return None;
     }
-    let svc = repo::service_by_slug(&state.db, &vuuut_core::directory::slugify(slug)).await.filter(|v| v.status != "draft")?;
+    let svc = repo::service_by_slug(&state.db, &vuuut_core::directory::slugify(slug))
+        .await
+        .filter(|v| v.status != "draft")?;
     let c = Catalog::load(state).await;
     Some((s, svc, c))
 }
 
-async fn service_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn service_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}{slug}/");
     let Some((s, svc, c)) = service_ctx(&state, &slug).await else { return not_found(&state, &path, headers).await };
     render_service(&state, headers, &s, &svc, &c, &q, None, &HashMap::new()).await
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn render_service(state: &AppState, headers: HeaderMap, s: &Settings, svc: &repo::Service, c: &Catalog, q: &HashMap<String, String>, error: Option<&str>, form: &HashMap<String, String>) -> Response {
+async fn render_service(
+    state: &AppState,
+    headers: HeaderMap,
+    s: &Settings,
+    svc: &repo::Service,
+    c: &Catalog,
+    q: &HashMap<String, String>,
+    error: Option<&str>,
+    form: &HashMap<String, String>,
+) -> Response {
     let path = format!("{BASE}{}/", svc.slug);
     let tz = vuuut_api::booking::tz(state, s);
     let today = Utc::now().with_timezone(&tz).date_naive();
     let people = c.people_for(&svc.id);
     let mut pick = read_pick(q, today, |id| people.iter().any(|p| p.id == id));
     if pick.date.is_none() && !q.contains_key("month") {
-        if let Some(d) = vuuut_api::booking::next_free_day(state, svc, pick.staff.as_deref(), svc.max_advance.min(90)).await {
+        if let Some(d) =
+            vuuut_api::booking::next_free_day(state, svc, pick.staff.as_deref(), svc.max_advance.min(90)).await
+        {
             pick.date = Some(d);
             pick.month = d.with_day(1).unwrap_or(d);
         }
@@ -537,13 +772,20 @@ async fn render_service(state: &AppState, headers: HeaderMap, s: &Settings, svc:
     let action = link(&path);
     let sj = c.service_json(s, svc);
     let booking_form = if !svc.external_url.is_empty() {
-        format!(r#"<div class="vk-external"><p>Bookings for this service are taken on our scheduling page.</p><a class="vk-btn" href="{}" target="_blank" rel="noopener">Choose a time ↗</a></div>"#, esc(&svc.external_url))
+        format!(
+            r#"<div class="vk-external"><p>Bookings for this service are taken on our scheduling page.</p><a class="vk-btn" href="{}" target="_blank" rel="noopener">Choose a time ↗</a></div>"#,
+            esc(&svc.external_url)
+        )
     } else {
         let picker = picker_html(state, s, svc, &people, &pick, &action).await;
         let steps = if svc.staff_mode == "choose" && people.len() > 1 { 4 } else { 3 };
         format!(
             r#"<form class="vk-form" method="post" action="{action}" data-booking-form>{err_top}{picker}{details}</form>"#,
-            err_top = if error.is_some() && form.is_empty() { format!(r#"<p class="vk-error" role="alert">{}</p>"#, esc(error.unwrap_or(""))) } else { String::new() },
+            err_top = if error.is_some() && form.is_empty() {
+                format!(r#"<p class="vk-error" role="alert">{}</p>"#, esc(error.unwrap_or("")))
+            } else {
+                String::new()
+            },
             details = details_html(s, svc, if form.is_empty() { None } else { error }, form, steps),
         )
     };
@@ -557,8 +799,30 @@ async fn render_service(state: &AppState, headers: HeaderMap, s: &Settings, svc:
         data.insert("service".into(), sj);
         data.insert("forms".into(), json!({ "booking": booking_form }));
         data.insert("flash".into(), flash.map(|m| json!({ "error": true, "message": m })).unwrap_or(Value::Null));
-        data.insert("related".into(), json!(c.services.iter().filter(|x| x.id != svc.id && x.category_id == svc.category_id).take(3).map(|x| c.service_json(s, x)).collect::<Vec<_>>()));
-        return render_virtual_page_as(state, &headers, &public(&path), &title, &excerpt, String::new(), (!svc.image.is_empty()).then(|| svc.image.clone()), false, &templates, data, &["booking"]).await;
+        data.insert(
+            "related".into(),
+            json!(c
+                .services
+                .iter()
+                .filter(|x| x.id != svc.id && x.category_id == svc.category_id)
+                .take(3)
+                .map(|x| c.service_json(s, x))
+                .collect::<Vec<_>>()),
+        );
+        return render_virtual_page_as(
+            state,
+            &headers,
+            &public(&path),
+            &title,
+            &excerpt,
+            String::new(),
+            (!svc.image.is_empty()).then(|| svc.image.clone()),
+            false,
+            &templates,
+            data,
+            &["booking"],
+        )
+        .await;
     }
     let body = format!(
         r#"{assets}<div class="vk vk-service"><nav class="vk-crumbs"><a href="{home}">{t}</a></nav>
@@ -567,8 +831,13 @@ async fn render_service(state: &AppState, headers: HeaderMap, s: &Settings, svc:
         assets = assets(),
         home = link(BASE),
         t = esc(&s.title),
-        flash = flash.as_ref().map(|m| format!(r#"<p class="vk-error" role="alert">{}</p>"#, esc(m))).unwrap_or_default(),
-        img = if svc.image.is_empty() { String::new() } else { format!(r#"<img class="vk-cover" src="{}" alt="">"#, esc(&svc.image)) },
+        flash =
+            flash.as_ref().map(|m| format!(r#"<p class="vk-error" role="alert">{}</p>"#, esc(m))).unwrap_or_default(),
+        img = if svc.image.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<img class="vk-cover" src="{}" alt="">"#, esc(&svc.image))
+        },
         name = esc(&svc.name),
         dur = esc(&rules::duration_label(svc.duration_minutes)),
         price = esc(&rules::format_price(svc.price_cents, &s.currency)),
@@ -576,24 +845,52 @@ async fn render_service(state: &AppState, headers: HeaderMap, s: &Settings, svc:
         where_ = esc(&svc.where_label(s)),
         desc = svc.description_markup(),
     );
-    render_virtual_page_as(state, &headers, &public(&path), &title, &excerpt, body, (!svc.image.is_empty()).then(|| svc.image.clone()), false, &[], serde_json::Map::new(), &["booking"]).await
+    render_virtual_page_as(
+        state,
+        &headers,
+        &public(&path),
+        &title,
+        &excerpt,
+        body,
+        (!svc.image.is_empty()).then(|| svc.image.clone()),
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["booking"],
+    )
+    .await
 }
 
-async fn picker_fragment(State(state): State<AppState>, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn picker_fragment(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let Some((s, svc, c)) = service_ctx(&state, &slug).await else { return StatusCode::NOT_FOUND.into_response() };
     let tz = vuuut_api::booking::tz(&state, &s);
     let today = Utc::now().with_timezone(&tz).date_naive();
     let people = c.people_for(&svc.id);
     let pick = read_pick(&q, today, |id| people.iter().any(|p| p.id == id));
     let target = q.get("target").map(String::as_str).unwrap_or("");
-    let action = if rules::is_token(target) { link(&format!("{BASE}manage/{target}/reschedule/")) } else { link(&format!("{BASE}{}/", svc.slug)) };
+    let action = if rules::is_token(target) {
+        link(&format!("{BASE}manage/{target}/reschedule/"))
+    } else {
+        link(&format!("{BASE}{}/", svc.slug))
+    };
     let html = picker_html(&state, &s, &svc, &people, &pick, &action).await;
     ([(header::CONTENT_TYPE, "text/html; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], html).into_response()
 }
 
-const PER_IP: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 8, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
+const PER_IP: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 8, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 
-async fn book(State(state): State<AppState>, vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr, headers: HeaderMap, Path(slug): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn book(
+    State(state): State<AppState>,
+    vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}{slug}/");
     let Some((s, svc, c)) = service_ctx(&state, &slug).await else { return not_found(&state, &path, headers).await };
     if !same_origin(&state, &headers) {
@@ -611,26 +908,42 @@ async fn book(State(state): State<AppState>, vuuut_api::brute::ClientAddr(peer):
     // A bot that fills the decoy, or a form sent in under two seconds, is
     // shown the page again with nothing booked.
     let started = form.get("t").and_then(|t| t.parse::<i64>().ok()).unwrap_or(0);
-    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    let now_ms =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
     if form.get("website_url").is_some_and(|v| !v.is_empty()) || now_ms - started < 2000 {
         return render_service(&state, headers, &s, &svc, &c, &q, Some("Please try again."), &form).await;
     }
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     if vuuut_api::brute::check(&state.db, &format!("booking:{ip}"), &PER_IP).await.is_err() {
-        return render_service(&state, headers, &s, &svc, &c, &q, Some("Too many bookings from here. Please wait a little."), &form).await;
+        return render_service(
+            &state,
+            headers,
+            &s,
+            &svc,
+            &c,
+            &q,
+            Some("Too many bookings from here. Please wait a little."),
+            &form,
+        )
+        .await;
     }
-    let Some(at) = form.get("at").and_then(|a| a.parse::<i64>().ok()).and_then(|a| DateTime::<Utc>::from_timestamp(a, 0)) else {
+    let Some(at) =
+        form.get("at").and_then(|a| a.parse::<i64>().ok()).and_then(|a| DateTime::<Utc>::from_timestamp(a, 0))
+    else {
         return render_service(&state, headers, &s, &svc, &c, &q, Some("Please choose a time."), &form).await;
     };
     let input = match rules::BookingInput::from_form(&form, &svc.questions(), s.require_phone, svc.capacity) {
         Ok(i) => i,
         Err(m) => return render_service(&state, headers, &s, &svc, &c, &q, Some(&m), &form).await,
     };
-    let customer_tz = form.get("tz").map(|t| t.trim()).filter(|t| t.parse::<chrono_tz::Tz>().is_ok()).unwrap_or("").to_string();
+    let customer_tz =
+        form.get("tz").map(|t| t.trim()).filter(|t| t.parse::<chrono_tz::Tz>().is_ok()).unwrap_or("").to_string();
     let member = vuuut_api::members::current_member(&state, &headers).await.map(|m| m.id);
     let staff = form.get("staff").map(|s| s.trim()).filter(|s| !s.is_empty());
     match vuuut_api::booking::book(&state, &svc, at, staff, &input, &customer_tz, member.as_deref(), "site").await {
-        Ok(vuuut_api::booking::Booked::Done(b)) => Redirect::to(&format!("{}?new=1", link(&format!("{BASE}manage/{}/", b.token)))).into_response(),
+        Ok(vuuut_api::booking::Booked::Done(b)) => {
+            Redirect::to(&format!("{}?new=1", link(&format!("{BASE}manage/{}/", b.token)))).into_response()
+        }
         Ok(vuuut_api::booking::Booked::Pay(_, url)) => Redirect::to(&url).into_response(),
         Err(m) => {
             q.remove("at");
@@ -657,22 +970,46 @@ fn can_change(s: &Settings, b: &repo::Booking) -> bool {
     matches!(b.status.as_str(), "confirmed" | "pending") && b.start() - Duration::hours(s.cancel_hours) > Utc::now()
 }
 
-async fn manage(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn manage(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}manage/{token}/");
     let Some((s, b, svc)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     let tz = vuuut_api::booking::tz(&state, &s);
-    let staff = match &b.staff_id { Some(id) => repo::find_staff(&state.db, id).await, None => None };
+    let staff = match &b.staff_id {
+        Some(id) => repo::find_staff(&state.db, id).await,
+        None => None,
+    };
     let site = state.settings.get_str("title").unwrap_or_default();
     let summary = format!("{} — {}", svc.name, site);
-    let place = if svc.location_type == "video" && !svc.location.is_empty() && b.status == "confirmed" { svc.location.clone() } else { svc.where_label(&s) };
+    let place = if svc.location_type == "video" && !svc.location.is_empty() && b.status == "confirmed" {
+        svc.location.clone()
+    } else {
+        svc.where_label(&s)
+    };
     let manage_abs = vuuut_api::booking::manage_url(&state, &s, &b);
-    let gcal = vuuut_core::calendars::google_calendar_url(b.start(), b.end(), false, chrono_tz::UTC, &summary, &format!("Reference {}\n{}", b.r#ref, manage_abs), &place);
+    let gcal = vuuut_core::calendars::google_calendar_url(
+        b.start(),
+        b.end(),
+        false,
+        chrono_tz::UTC,
+        &summary,
+        &format!("Reference {}\n{}", b.r#ref, manage_abs),
+        &place,
+    );
     let changeable = can_change(&s, &b);
     let (head, lede) = match b.status.as_str() {
-        "confirmed" if q.contains_key("new") || q.contains_key("paid") => ("You're booked!", "A confirmation is on its way to your inbox."),
+        "confirmed" if q.contains_key("new") || q.contains_key("paid") => {
+            ("You're booked!", "A confirmation is on its way to your inbox.")
+        }
         "confirmed" => ("Your booking", "Everything you need, in one place."),
         "pending" => ("Request received", "We'll confirm shortly and email you."),
-        "awaiting_payment" => ("Payment not finished", "Your time is held for a few minutes. Complete the payment to confirm it."),
+        "awaiting_payment" => {
+            ("Payment not finished", "Your time is held for a few minutes. Complete the payment to confirm it.")
+        }
         "cancelled" => ("Booking cancelled", "This booking is cancelled."),
         "completed" => ("Thanks for visiting", "We hope to see you again soon."),
         _ => ("Your booking", ""),
@@ -701,7 +1038,10 @@ async fn manage(State(state): State<AppState>, headers: HeaderMap, Path(token): 
     } else {
         String::new()
     };
-    let flash = q.get("ok").or_else(|| q.get("error")).map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
+    let flash = q
+        .get("ok")
+        .or_else(|| q.get("error"))
+        .map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
     let templates = theme_templates(&state, &["booking/manage"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
@@ -709,7 +1049,20 @@ async fn manage(State(state): State<AppState>, headers: HeaderMap, Path(token): 
         data.insert("appointment".into(), bj);
         data.insert("forms".into(), json!({ "cancel": cancel_form }));
         data.insert("flash".into(), flash.map(|(e, m)| json!({ "error": e, "message": m })).unwrap_or(Value::Null));
-        return render_virtual_page_as(&state, &headers, &public(&path), head, "", String::new(), None, false, &templates, data, &["booking"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            head,
+            "",
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["booking"],
+        )
+        .await;
     }
     let body = format!(
         r#"{assets}<div class="vk vk-manage{celebrate}">{flash}<header class="vk-done"><span class="vk-done-ic">{ic}</span><h1>{head}</h1><p class="vk-lede">{lede}</p></header>
@@ -719,7 +1072,14 @@ async fn manage(State(state): State<AppState>, headers: HeaderMap, Path(token): 
 <p class="vk-note">{policy}</p></div>"#,
         assets = assets(),
         celebrate = if q.contains_key("new") || q.contains_key("paid") { " vk-new" } else { "" },
-        flash = flash.as_ref().map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vk-error" } else { "vk-ok" }, esc(m))).unwrap_or_default(),
+        flash = flash
+            .as_ref()
+            .map(|(e, m)| format!(
+                r#"<p class="{}" role="status">{}</p>"#,
+                if *e { "vk-error" } else { "vk-ok" },
+                esc(m)
+            ))
+            .unwrap_or_default(),
         ic = if b.status == "cancelled" { "✕" } else { "✓" },
         dom = local.format("%-d"),
         mon = local.format("%b"),
@@ -730,14 +1090,52 @@ async fn manage(State(state): State<AppState>, headers: HeaderMap, Path(token): 
         tzn = esc(tz.name()),
         place = esc(&place),
         with = staff.as_ref().map(|p| format!("<p>With {}</p>", esc(&p.name))).unwrap_or_default(),
-        price = if b.price_cents > 0 { format!("<p>{}{}</p>", esc(&rules::format_price(b.price_cents, &s.currency)), if b.payment_status == "paid" { " · paid" } else { "" }) } else { String::new() },
+        price = if b.price_cents > 0 {
+            format!(
+                "<p>{}{}</p>",
+                esc(&rules::format_price(b.price_cents, &s.currency)),
+                if b.payment_status == "paid" { " · paid" } else { "" }
+            )
+        } else {
+            String::new()
+        },
         r = esc(&b.r#ref),
         ics = link(&format!("{BASE}manage/{}/event.ics", b.token)),
         gcal = esc(&gcal),
-        resched = if changeable { format!(r#"<a class="vk-btn vk-btn-ghost" href="{}">Reschedule</a>"#, link(&format!("{BASE}manage/{}/reschedule/", b.token))) } else { String::new() },
-        policy = if changeable { if s.cancel_hours > 0 { format!("You can reschedule or cancel online until {} hours before.", s.cancel_hours) } else { "You can reschedule or cancel online any time before.".into() } } else if matches!(b.status.as_str(), "confirmed" | "pending") { "It's too close to the time to change online — please get in touch.".into() } else { String::new() },
+        resched = if changeable {
+            format!(
+                r#"<a class="vk-btn vk-btn-ghost" href="{}">Reschedule</a>"#,
+                link(&format!("{BASE}manage/{}/reschedule/", b.token))
+            )
+        } else {
+            String::new()
+        },
+        policy = if changeable {
+            if s.cancel_hours > 0 {
+                format!("You can reschedule or cancel online until {} hours before.", s.cancel_hours)
+            } else {
+                "You can reschedule or cancel online any time before.".into()
+            }
+        } else if matches!(b.status.as_str(), "confirmed" | "pending") {
+            "It's too close to the time to change online — please get in touch.".into()
+        } else {
+            String::new()
+        },
     );
-    render_virtual_page_as(&state, &headers, &public(&path), head, "", body, None, false, &[], serde_json::Map::new(), &["booking"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        head,
+        "",
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["booking"],
+    )
+    .await
 }
 
 async fn cancel(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>) -> Response {
@@ -758,7 +1156,12 @@ async fn cancel(State(state): State<AppState>, headers: HeaderMap, Path(token): 
     back_to(&path, "ok", "Your booking is cancelled. We've emailed you a note.")
 }
 
-async fn reschedule_page(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn reschedule_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}manage/{token}/reschedule/");
     let Some((s, b, svc)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     if !can_change(&s, &b) {
@@ -776,14 +1179,22 @@ async fn reschedule_page(State(state): State<AppState>, headers: HeaderMap, Path
     }
     let mut pick = read_pick(&q2, today, |id| people.iter().any(|p| p.id == id));
     if pick.date.is_none() && !q.contains_key("month") {
-        if let Some(d) = vuuut_api::booking::next_free_day(&state, &svc, pick.staff.as_deref(), svc.max_advance.min(90)).await {
+        if let Some(d) =
+            vuuut_api::booking::next_free_day(&state, &svc, pick.staff.as_deref(), svc.max_advance.min(90)).await
+        {
             pick.date = Some(d);
             pick.month = d.with_day(1).unwrap_or(d);
         }
     }
     let action = link(&path);
-    let picker = picker_html(&state, &s, &svc, &people, &pick, &action).await.replace(&format!("{action}picker/"), &format!("{}?target={token}", link(&format!("{BASE}{}/picker/", svc.slug))));
-    let err = q.get("error").map(|e| format!(r#"<p class="vk-error" role="alert">{}</p>"#, esc(&e.chars().take(200).collect::<String>()))).unwrap_or_default();
+    let picker = picker_html(&state, &s, &svc, &people, &pick, &action).await.replace(
+        &format!("{action}picker/"),
+        &format!("{}?target={token}", link(&format!("{BASE}{}/picker/", svc.slug))),
+    );
+    let err = q
+        .get("error")
+        .map(|e| format!(r#"<p class="vk-error" role="alert">{}</p>"#, esc(&e.chars().take(200).collect::<String>())))
+        .unwrap_or_default();
     let body = format!(
         r#"{assets}<div class="vk vk-service"><nav class="vk-crumbs"><a href="{back}">← Your booking</a></nav>{err}
 <div class="vk-service-grid"><aside class="vk-summary"><h1>Choose a new time</h1><p class="vk-facts"><span>{svc}</span><span>{dur}</span></p><p class="vk-where">Now: {now}</p></aside>
@@ -800,12 +1211,43 @@ async fn reschedule_page(State(state): State<AppState>, headers: HeaderMap, Path
         data.insert("booking".into(), booking_json(&s, tz));
         data.insert("service".into(), c.service_json(&s, &svc));
         data.insert("forms".into(), json!({ "picker": format!(r#"<form class="vk-form" method="post" action="{action}" data-booking-form>{picker}<div class="vk-confirm"><span></span><button class="vk-btn" type="submit">Move my booking</button></div></form>"#) }));
-        return render_virtual_page_as(&state, &headers, &public(&path), "Reschedule", "", String::new(), None, false, &templates, data, &["booking"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            "Reschedule",
+            "",
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["booking"],
+        )
+        .await;
     }
-    render_virtual_page_as(&state, &headers, &public(&path), "Reschedule", "", body, None, false, &[], serde_json::Map::new(), &["booking"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        "Reschedule",
+        "",
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["booking"],
+    )
+    .await
 }
 
-async fn reschedule(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn reschedule(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}manage/{token}/reschedule/");
     let Some((s, b, svc)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     if !same_origin(&state, &headers) {
@@ -814,7 +1256,9 @@ async fn reschedule(State(state): State<AppState>, headers: HeaderMap, Path(toke
     if !can_change(&s, &b) {
         return back_to(&format!("{BASE}manage/{token}/"), "error", "This booking can no longer be moved online.");
     }
-    let Some(at) = form.get("at").and_then(|a| a.parse::<i64>().ok()).and_then(|a| DateTime::<Utc>::from_timestamp(a, 0)) else {
+    let Some(at) =
+        form.get("at").and_then(|a| a.parse::<i64>().ok()).and_then(|a| DateTime::<Utc>::from_timestamp(a, 0))
+    else {
         return back_to(&path, "error", "Please choose a new time.");
     };
     let tz = vuuut_api::booking::tz(&state, &s);
@@ -823,9 +1267,14 @@ async fn reschedule(State(state): State<AppState>, headers: HeaderMap, Path(toke
     let _ = repo::set_status(&state.db, &b.id, "cancelled", "").await;
     let slots = vuuut_api::booking::day_slots(&state, &svc, at.with_timezone(&tz).date_naive(), staff_pref).await;
     let _ = repo::set_status(&state.db, &b.id, &b.status, "").await;
-    let Some(slot) = slots.iter().find(|x| x.start == at) else { return back_to(&path, "error", "Sorry — that time has just been taken. Please choose another.") };
+    let Some(slot) = slots.iter().find(|x| x.start == at) else {
+        return back_to(&path, "error", "Sorry — that time has just been taken. Please choose another.");
+    };
     let staff = staff_pref.map(str::to_string).or_else(|| slot.staff.first().cloned()).filter(|x| !x.is_empty());
-    if repo::reschedule(&state.db, &b.id, at, at + Duration::minutes(svc.duration_minutes), staff.as_deref()).await.is_err() {
+    if repo::reschedule(&state.db, &b.id, at, at + Duration::minutes(svc.duration_minutes), staff.as_deref())
+        .await
+        .is_err()
+    {
         return back_to(&path, "error", "That did not work. Please try again.");
     }
     if let Some(after) = repo::find_booking(&state.db, &b.id).await {
@@ -838,7 +1287,11 @@ async fn ics(State(state): State<AppState>, headers: HeaderMap, Path(token): Pat
     let path = format!("{BASE}manage/{token}/event.ics");
     let Some((s, b, svc)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     let site = state.settings.get_str("title").unwrap_or_default();
-    let place = if svc.location_type == "video" && !svc.location.is_empty() { svc.location.clone() } else { svc.where_label(&s) };
+    let place = if svc.location_type == "video" && !svc.location.is_empty() {
+        svc.location.clone()
+    } else {
+        svc.where_label(&s)
+    };
     let manage = vuuut_api::booking::manage_url(&state, &s, &b);
     let host = state.site_url().split("://").nth(1).unwrap_or("vuuut").split('/').next().unwrap_or("vuuut").to_string();
     let body = vuuut_core::calendars::ics_calendar(
@@ -855,16 +1308,31 @@ async fn ics(State(state): State<AppState>, headers: HeaderMap, Path(token): Pat
             ..Default::default()
         }],
     );
-    ([(header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}.ics\"", b.r#ref))], body).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}.ics\"", b.r#ref)),
+        ],
+        body,
+    )
+        .into_response()
 }
 
-async fn paid(State(state): State<AppState>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn paid(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(token): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}paid/{token}/");
     let Some((_, b, _)) = by_token(&state, &token).await else { return not_found(&state, &path, headers).await };
     let session = q.get("session").map(String::as_str).unwrap_or("");
     if vuuut_api::booking::settle_payment(&state, &b, session).await {
         return Redirect::to(&format!("{}?paid=1", link(&format!("{BASE}manage/{token}/")))).into_response();
     }
-    back_to(&format!("{BASE}manage/{token}/"), "error", "We could not confirm the payment yet. If you were charged, it will show here shortly.")
+    back_to(
+        &format!("{BASE}manage/{token}/"),
+        "error",
+        "We could not confirm the payment yet. If you were charged, it will show here shortly.",
+    )
 }
-

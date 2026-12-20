@@ -32,7 +32,11 @@ fn actor_name(a: &Actor) -> String {
 }
 
 /// One order's invoice or packing slip, opened in the browser's viewer.
-pub(crate) async fn order_document(State(state): State<AppState>, headers: HeaderMap, Path((id, file)): Path<(String, String)>) -> Response {
+pub(crate) async fn order_document(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, file)): Path<(String, String)>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -49,7 +53,11 @@ pub(crate) async fn order_document(State(state): State<AppState>, headers: Heade
 }
 
 /// Many orders in one PDF.
-pub(crate) async fn orders_documents(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<Vec<(String, String)>>) -> Response {
+pub(crate) async fn orders_documents(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<Vec<(String, String)>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -58,22 +66,38 @@ pub(crate) async fn orders_documents(State(state): State<AppState>, headers: Hea
     let Some(kind) = kind_of(get("kind")) else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
-    let ids: Vec<&str> = q.iter().filter(|(k, _)| k == "id").map(|(_, v)| v.as_str()).filter(|v| valid_id(v)).take(BULK_MAX as usize).collect();
+    let ids: Vec<&str> = q
+        .iter()
+        .filter(|(k, _)| k == "id")
+        .map(|(_, v)| v.as_str())
+        .filter(|v| valid_id(v))
+        .take(BULK_MAX as usize)
+        .collect();
     let mut orders: Vec<repo::Order> = Vec::new();
     if ids.is_empty() {
         // Nothing ticked: what the list shows. A cancelled order gets no
         // invoice number this way, and a slip only when there is something
         // to pack.
         let view = get("view");
-        let view = if ["all", "unfulfilled", "unpaid", "open", "archived", "cancelled"].contains(&view) { view } else { "all" };
+        let view = if ["all", "unfulfilled", "unpaid", "open", "archived", "cancelled"].contains(&view) {
+            view
+        } else {
+            "all"
+        };
         let query: String = get("q").chars().take(100).collect();
         let terms = rules::search_terms(&query);
-        let (found, _) = repo::browse_orders(&state.db, &repo::OrderBrowse { terms: &terms, view, limit: BULK_MAX, ..Default::default() }).await;
+        let (found, _) = repo::browse_orders(
+            &state.db,
+            &repo::OrderBrowse { terms: &terms, view, limit: BULK_MAX, ..Default::default() },
+        )
+        .await;
         for o in found {
             if kind == Kind::Invoice && o.is_cancelled() {
                 continue;
             }
-            if kind == Kind::PackingSlip && !repo::order_items(&state.db, &o.id).await.iter().any(|i| i.requires_shipping != 0) {
+            if kind == Kind::PackingSlip
+                && !repo::order_items(&state.db, &o.id).await.iter().any(|i| i.requires_shipping != 0)
+            {
                 continue;
             }
             orders.push(o);
@@ -106,7 +130,10 @@ pub(crate) async fn orders_documents(State(state): State<AppState>, headers: Hea
 // ---------------------------------------------------------------------------
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -125,7 +152,11 @@ async fn next_seq(state: &AppState, s: &DocSettings) -> (i64, i64) {
     (count, max.map(|m| m + 1).unwrap_or(s.start).max(s.start))
 }
 
-pub(crate) async fn documents_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn documents_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -146,8 +177,11 @@ pub(crate) async fn documents_page(State(state): State<AppState>, headers: Heade
         )
     };
     let logo_url = if s.logo.is_empty() { String::new() } else { vuuut_core::url::base(&s.logo) };
-    let paper = |k: &str, l: &str| format!(r#"<option value="{k}"{sel}>{l}</option>"#, sel = if s.paper.key() == k { " selected" } else { "" });
-    let latest = repo::browse_orders(&state.db, &repo::OrderBrowse { view: "all", limit: 1, ..Default::default() }).await.0;
+    let paper = |k: &str, l: &str| {
+        format!(r#"<option value="{k}"{sel}>{l}</option>"#, sel = if s.paper.key() == k { " selected" } else { "" })
+    };
+    let latest =
+        repo::browse_orders(&state.db, &repo::OrderBrowse { view: "all", limit: 1, ..Default::default() }).await.0;
     let preview = if latest.is_empty() {
         r#"<p class="muted ec-hint">Previews use your latest order, so they appear once there is one.</p>"#.to_string()
     } else {
@@ -232,7 +266,11 @@ pub(crate) async fn documents_page(State(state): State<AppState>, headers: Heade
 }})();
 </script>
 <script src="{ASSETS}/media-picker.js?v={mp}" defer></script>"#,
-        logo_img = if logo_url.is_empty() { "No logo".to_string() } else { format!(r#"<img src="{}" alt="">"#, esc(&logo_url)) },
+        logo_img = if logo_url.is_empty() {
+            "No logo".to_string()
+        } else {
+            format!(r#"<img src="{}" alt="">"#, esc(&logo_url))
+        },
         clear_hidden = if s.logo.is_empty() { " hidden" } else { "" },
         lib = svg("library"),
         logo = esc(&s.logo),
@@ -253,17 +291,45 @@ pub(crate) async fn documents_page(State(state): State<AppState>, headers: Heade
         a4 = paper("a4", "A4 (210 × 297 mm)"),
         letter = paper("letter", "US Letter (8.5 × 11 in)"),
         caret = crate::SELECT_CARET,
-        sku = row("box", "blue", "Show SKUs", "Under each item's name on invoices and packing slips.", &switch("ecom_doc_show_sku", s.show_sku)),
-        slip_prices = row("receipt", "amber", "Prices on packing slips", "Off by default: a slip travels in the parcel, which may be a gift.", &switch("ecom_doc_slip_prices", s.slip_prices)),
-        attach = row("mail", "pink", "Attach the invoice to the order email", "Sent with the receipt (when receipts are on in Store settings). Gives the order its invoice number.", &switch("ecom_doc_attach", s.attach)),
-        customer = row("person", "teal", "Let buyers download their invoice", "A “Download invoice” link on the buyer's order page once the order is paid.", &switch("ecom_doc_customer", s.customer)),
+        sku = row(
+            "box",
+            "blue",
+            "Show SKUs",
+            "Under each item's name on invoices and packing slips.",
+            &switch("ecom_doc_show_sku", s.show_sku)
+        ),
+        slip_prices = row(
+            "receipt",
+            "amber",
+            "Prices on packing slips",
+            "Off by default: a slip travels in the parcel, which may be a gift.",
+            &switch("ecom_doc_slip_prices", s.slip_prices)
+        ),
+        attach = row(
+            "mail",
+            "pink",
+            "Attach the invoice to the order email",
+            "Sent with the receipt (when receipts are on in Store settings). Gives the order its invoice number.",
+            &switch("ecom_doc_attach", s.attach)
+        ),
+        customer = row(
+            "person",
+            "teal",
+            "Let buyers download their invoice",
+            "A “Download invoice” link on the buyer's order page once the order is paid.",
+            &switch("ecom_doc_customer", s.customer)
+        ),
         check = svg("check"),
         mp = crate::asset_hash(include_str!("../../assets/media-picker.js")),
     );
     ecom_page(&actor, "Invoices & packing slips", "settings", &q, "", Some("/vuuut/ecom/settings/"), &body)
 }
 
-pub(crate) async fn documents_save(State(state): State<AppState>, headers: HeaderMap, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn documents_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -291,7 +357,9 @@ pub(crate) async fn documents_save(State(state): State<AppState>, headers: Heade
     let read = DocSettings::read(|k| match k {
         k if k == docs::KEY_LOGO => Some(logo.clone()),
         k if k == docs::KEY_ACCENT => Some(accent.clone()),
-        k if [docs::KEY_SHOW_SKU, docs::KEY_SLIP_PRICES, docs::KEY_ATTACH, docs::KEY_CUSTOMER].contains(&k) => Some(on(k).to_string()),
+        k if [docs::KEY_SHOW_SKU, docs::KEY_SLIP_PRICES, docs::KEY_ATTACH, docs::KEY_CUSTOMER].contains(&k) => {
+            Some(on(k).to_string())
+        }
         k => Some(get(k)),
     });
     let writes = [
@@ -325,14 +393,23 @@ pub(crate) async fn documents_save(State(state): State<AppState>, headers: Heade
 /// The latest order drawn with the saved settings. An invoice preview shows
 /// the order's real number if it has one, or the next number, marked as a
 /// preview — and gives nothing out.
-pub(crate) async fn documents_preview(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn documents_preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, false).await {
         return r;
     }
     let Some(kind) = q.get("kind").and_then(|k| kind_of(k)) else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
-    let Some(o) = repo::browse_orders(&state.db, &repo::OrderBrowse { view: "all", limit: 1, ..Default::default() }).await.0.into_iter().next() else {
+    let Some(o) = repo::browse_orders(&state.db, &repo::OrderBrowse { view: "all", limit: 1, ..Default::default() })
+        .await
+        .0
+        .into_iter()
+        .next()
+    else {
         return flash_to(DOCS, "error", "There are no orders to preview yet.");
     };
     let s = pdf::doc_settings(&state);
@@ -342,7 +419,12 @@ pub(crate) async fn documents_preview(State(state): State<AppState>, headers: He
         None => {
             let (_, next) = next_seq(&state, &s).await;
             let now = vuuut_core::dates::now_db();
-            repo::Invoice { order_id: o.id.clone(), seq: next, number: format!("{} (preview)", docs::invoice_number(next, &s.prefix, &s.suffix, s.padding, &now)), issued_at: now }
+            repo::Invoice {
+                order_id: o.id.clone(),
+                seq: next,
+                number: format!("{} (preview)", docs::invoice_number(next, &s.prefix, &s.suffix, s.padding, &now)),
+                issued_at: now,
+            }
         }
     };
     let seller = pdf::seller(&state, &s);

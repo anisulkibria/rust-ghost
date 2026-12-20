@@ -257,7 +257,11 @@ impl Settings {
         let text = |key: &str, max: usize, default: &str| {
             let raw = get(key).unwrap_or_default();
             let cleaned = clean(&raw, max);
-            if cleaned.is_empty() { default.to_string() } else { cleaned }
+            if cleaned.is_empty() {
+                default.to_string()
+            } else {
+                cleaned
+            }
         };
         Settings {
             enabled: flag(SETTING_ENABLED, false),
@@ -267,9 +271,7 @@ impl Settings {
             message: text(SETTING_MESSAGE, MAX_MESSAGE, DEFAULT_MESSAGE),
             policy_url: policy_url(&get(SETTING_POLICY_URL).unwrap_or_default()).unwrap_or_default(),
             revision: number(SETTING_REVISION).unwrap_or(1).max(1),
-            expiry_months: number(SETTING_EXPIRY_MONTHS)
-                .filter(|m| EXPIRY_MONTHS.contains(m))
-                .unwrap_or(12),
+            expiry_months: number(SETTING_EXPIRY_MONTHS).filter(|m| EXPIRY_MONTHS.contains(m)).unwrap_or(12),
             honour_gpc: flag(SETTING_HONOUR_GPC, true),
             block_embeds: flag(SETTING_BLOCK_EMBEDS, false),
             reopen: flag(SETTING_REOPEN, true),
@@ -296,9 +298,7 @@ pub fn policy_url(raw: &str) -> Option<String> {
         return None;
     }
     let lower = url.to_ascii_lowercase();
-    if (url.starts_with('/') && !url.starts_with("//"))
-        || lower.starts_with("https://")
-        || lower.starts_with("http://")
+    if (url.starts_with('/') && !url.starts_with("//")) || lower.starts_with("https://") || lower.starts_with("http://")
     {
         Some(url)
     } else {
@@ -309,13 +309,7 @@ pub fn policy_url(raw: &str) -> Option<String> {
 /// Trim, drop control characters, and bound by characters (not bytes, so a
 /// multi-byte character is never cut in half).
 pub fn clean(raw: &str, max: usize) -> String {
-    raw.trim()
-        .chars()
-        .filter(|c| !c.is_control() || *c == '\n')
-        .take(max)
-        .collect::<String>()
-        .trim()
-        .to_string()
+    raw.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(max).collect::<String>().trim().to_string()
 }
 
 // ---------------------------------------------------------------------------
@@ -361,7 +355,13 @@ pub const TRACKERS: &[Tracker] = &[
         name: "Google Analytics",
         vendor: "Google",
         category: Category::Analytics,
-        needles: &["googletagmanager.com/gtag/js", "google-analytics.com/analytics.js", "google-analytics.com/ga.js", "gtag('config'", "gtag(\"config\""],
+        needles: &[
+            "googletagmanager.com/gtag/js",
+            "google-analytics.com/analytics.js",
+            "google-analytics.com/ga.js",
+            "gtag('config'",
+            "gtag(\"config\"",
+        ],
         cookies: &[
             ("_ga", "2 years", "Tells one visitor from another for Google Analytics."),
             ("_ga_*", "2 years", "Keeps the state of a visit for one Google Analytics property."),
@@ -573,9 +573,7 @@ pub fn tracker(key: &str) -> Option<&'static Tracker> {
 /// The first tracker a piece of markup belongs to, if any.
 pub fn identify(haystack: &str) -> Option<&'static Tracker> {
     let lower = haystack.to_ascii_lowercase();
-    TRACKERS
-        .iter()
-        .find(|t| t.needles.iter().any(|n| lower.contains(&n.to_ascii_lowercase())))
+    TRACKERS.iter().find(|t| t.needles.iter().any(|n| lower.contains(&n.to_ascii_lowercase())))
 }
 
 /// Every tracker that appears anywhere in a document, each once, in library
@@ -583,10 +581,7 @@ pub fn identify(haystack: &str) -> Option<&'static Tracker> {
 /// templates.
 pub fn detect(source: &str) -> Vec<&'static Tracker> {
     let lower = source.to_ascii_lowercase();
-    TRACKERS
-        .iter()
-        .filter(|t| t.needles.iter().any(|n| lower.contains(&n.to_ascii_lowercase())))
-        .collect()
+    TRACKERS.iter().filter(|t| t.needles.iter().any(|n| lower.contains(&n.to_ascii_lowercase()))).collect()
 }
 
 /// The cookies the site itself sets. Always declared, never editable: they
@@ -602,9 +597,24 @@ pub fn builtin_cookies() -> Vec<Declared> {
     vec![
         own("vuuut_consent", "Up to 13 months", "Remembers the choices made in this banner.", Category::Necessary),
         own("vuuut-members-ssr", "6 months", "Keeps a member signed in.", Category::Necessary),
-        own("vuuut-members-ssr.sig", "6 months", "Proves the sign-in cookie was issued by this site.", Category::Necessary),
-        own("vuuut-private", "Until the browser closes", "Lets a visitor through a password-protected site.", Category::Necessary),
-        own("vuuut-popups (local storage)", "Until cleared", "Remembers which popups have been closed so they are not shown again.", Category::Preferences),
+        own(
+            "vuuut-members-ssr.sig",
+            "6 months",
+            "Proves the sign-in cookie was issued by this site.",
+            Category::Necessary,
+        ),
+        own(
+            "vuuut-private",
+            "Until the browser closes",
+            "Lets a visitor through a password-protected site.",
+            Category::Necessary,
+        ),
+        own(
+            "vuuut-popups (local storage)",
+            "Until cleared",
+            "Remembers which popups have been closed so they are not shown again.",
+            Category::Preferences,
+        ),
     ]
 }
 
@@ -625,7 +635,13 @@ pub const MAX_PURPOSE: usize = 300;
 
 /// A declaration from the admin's form, rebuilt rather than trusted. A name is
 /// a cookie name: printable, no spaces, no `;` or `=` (which would end it).
-pub fn declaration(name: &str, provider: &str, category: &str, duration: &str, purpose: &str) -> Result<Declared, &'static str> {
+pub fn declaration(
+    name: &str,
+    provider: &str,
+    category: &str,
+    duration: &str,
+    purpose: &str,
+) -> Result<Declared, &'static str> {
     let name = clean(name, MAX_COOKIE_NAME);
     if name.is_empty() {
         return Err("A cookie needs a name.");
@@ -731,7 +747,13 @@ fn next_tag(lower: &str) -> Option<usize> {
         let s = lower[from..].find("<script").map(|i| (from + i, 7));
         let f = lower[from..].find("<iframe").map(|i| (from + i, 7));
         let (pos, len) = match (s, f) {
-            (Some(a), Some(b)) => if a.0 < b.0 { a } else { b },
+            (Some(a), Some(b)) => {
+                if a.0 < b.0 {
+                    a
+                } else {
+                    b
+                }
+            }
             (Some(a), None) => a,
             (None, Some(b)) => b,
             (None, None) => return None,
@@ -866,7 +888,8 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 5] = [Action::AcceptAll, Action::RejectAll, Action::Custom, Action::Gpc, Action::Acknowledge];
+    pub const ALL: [Action; 5] =
+        [Action::AcceptAll, Action::RejectAll, Action::Custom, Action::Gpc, Action::Acknowledge];
     pub fn key(self) -> &'static str {
         match self {
             Action::AcceptAll => "accept_all",
@@ -920,12 +943,7 @@ impl Choice {
 
     /// `necessary,analytics` — the stored and logged form, in a fixed order.
     pub fn categories(&self) -> String {
-        Category::ALL
-            .into_iter()
-            .filter(|c| self.granted.contains(c))
-            .map(Category::key)
-            .collect::<Vec<_>>()
-            .join(",")
+        Category::ALL.into_iter().filter(|c| self.granted.contains(c)).map(Category::key).collect::<Vec<_>>().join(",")
     }
 }
 
@@ -943,12 +961,7 @@ pub fn is_consent_id(id: &str) -> bool {
 /// A search for the log: lowercase hex and dashes only, so it can be echoed
 /// back into a link and a `LIKE` without either being able to misread it.
 pub fn log_query(raw: &str) -> String {
-    raw.trim()
-        .chars()
-        .filter(|c| c.is_ascii_hexdigit() || *c == '-')
-        .take(36)
-        .collect::<String>()
-        .to_ascii_lowercase()
+    raw.trim().chars().filter(|c| c.is_ascii_hexdigit() || *c == '-').take(36).collect::<String>().to_ascii_lowercase()
 }
 
 // ---------------------------------------------------------------------------
@@ -1066,7 +1079,8 @@ pub const FIX_DECLARATION: (&str, &str) = ("/vuuut/cookies/declarations/", "Cook
 pub fn audit(input: &Inputs) -> Vec<Finding> {
     let s = &input.settings;
     let found: Vec<&Tracker> = input.found.iter().filter_map(|k| tracker(k)).collect();
-    let needs_consent: Vec<&&Tracker> = found.iter().filter(|t| t.gated() && (!t.embed || s.block_embeds || !s.enabled)).collect();
+    let needs_consent: Vec<&&Tracker> =
+        found.iter().filter(|t| t.gated() && (!t.embed || s.block_embeds || !s.enabled)).collect();
     let embeds: Vec<&&Tracker> = found.iter().filter(|t| t.embed && t.gated()).collect();
     let names = |ts: &[&&Tracker]| ts.iter().map(|t| t.name).collect::<Vec<_>>().join(", ");
     let mut out = Vec::new();
@@ -1083,7 +1097,10 @@ pub fn audit(input: &Inputs) -> Vec<Finding> {
         out.push(Finding {
             level: Level::Critical,
             title: "An inform-only banner is not consent".into(),
-            detail: format!("{} set cookies that need permission, and a notice does not ask for it. Switch to “Ask first”.", names(&needs_consent)),
+            detail: format!(
+                "{} set cookies that need permission, and a notice does not ask for it. Switch to “Ask first”.",
+                names(&needs_consent)
+            ),
             fix: Some(FIX_SETTINGS),
         });
     }
@@ -1116,7 +1133,10 @@ pub fn audit(input: &Inputs) -> Vec<Finding> {
         out.push(Finding {
             level: Level::Warning,
             title: format!("{} not in the cookie declaration", plural(undeclared.len(), "tracker is", "trackers are")),
-            detail: format!("Visitors cannot see what {} stores or for how long. Add them in one click.", undeclared.iter().map(|t| t.name).collect::<Vec<_>>().join(", ")),
+            detail: format!(
+                "Visitors cannot see what {} stores or for how long. Add them in one click.",
+                undeclared.iter().map(|t| t.name).collect::<Vec<_>>().join(", ")
+            ),
             fix: Some(FIX_DECLARATION),
         });
     }
@@ -1124,7 +1144,8 @@ pub fn audit(input: &Inputs) -> Vec<Finding> {
         out.push(Finding {
             level: Level::Warning,
             title: "The banner links to no privacy policy".into(),
-            detail: "Consent has to be informed. Link the page that says who you share data with and how to reach you.".into(),
+            detail: "Consent has to be informed. Link the page that says who you share data with and how to reach you."
+                .into(),
             fix: Some(FIX_SETTINGS),
         });
     }
@@ -1240,19 +1261,26 @@ mod tests {
         assert!(out.contains(r#"<script type="application/ld+json">"#), "JSON-LD untouched");
         assert!(out.contains(r#"<script src="/assets/theme.js">"#));
         assert!(out.contains(r#"<script src="https://js.stripe.com/v3/">"#), "necessary untouched");
-        assert!(out.contains(r#"<script data-cookie-category="analytics" type="text/plain">custom()"#), "author's own untouched");
+        assert!(
+            out.contains(r#"<script data-cookie-category="analytics" type="text/plain">custom()"#),
+            "author's own untouched"
+        );
         assert!(out.contains("&lt;script src=\"https://connect.facebook.net\"&gt;"), "escaped text untouched");
     }
 
     #[test]
     fn a_module_script_comes_back_as_a_module() {
         let (out, _) = gate_html(r#"<script type="module" src="https://static.hotjar.com/c/x.js"></script>"#, false);
-        assert_eq!(out, r#"<script type="text/plain" data-cookie-category="analytics" data-cookie-type="module" src="https://static.hotjar.com/c/x.js"></script>"#);
+        assert_eq!(
+            out,
+            r#"<script type="text/plain" data-cookie-category="analytics" data-cookie-type="module" src="https://static.hotjar.com/c/x.js"></script>"#
+        );
     }
 
     #[test]
     fn an_embed_is_held_back_only_when_asked() {
-        let html = r#"<iframe width="560" src="https://www.youtube.com/embed/abc?x=1&amp;y=2" allowfullscreen></iframe>"#;
+        let html =
+            r#"<iframe width="560" src="https://www.youtube.com/embed/abc?x=1&amp;y=2" allowfullscreen></iframe>"#;
         let (same, g) = gate_html(html, false);
         assert_eq!((same.as_str(), g.embeds), (html, 0));
         let (out, g) = gate_html(html, true);

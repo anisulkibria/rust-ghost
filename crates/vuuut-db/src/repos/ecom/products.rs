@@ -96,7 +96,8 @@ impl Variant {
     }
 }
 
-pub(crate) const V_COLS: &str = "id, product_id, title, option1, option2, option3, sku, barcode, price_cents, compare_at_cents, cost_cents, \
+pub(crate) const V_COLS: &str =
+    "id, product_id, title, option1, option2, option3, sku, barcode, price_cents, compare_at_cents, cost_cents, \
 track_inventory, inventory, allow_backorder, weight_grams, image, position";
 
 /// What a product save writes, already rebuilt by the caller through
@@ -146,11 +147,19 @@ pub struct VariantInput {
 }
 
 pub async fn find_product(pool: &Db, id: &str) -> Result<Option<Product>> {
-    sqlx::query_as::<_, Product>(&format!("SELECT {P_COLS} FROM ecom_products WHERE id = ?")).bind(id).fetch_optional(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Product>(&format!("SELECT {P_COLS} FROM ecom_products WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)
 }
 
 pub async fn product_by_handle(pool: &Db, handle: &str) -> Result<Option<Product>> {
-    sqlx::query_as::<_, Product>(&format!("SELECT {P_COLS} FROM ecom_products WHERE handle = ?")).bind(handle).fetch_optional(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Product>(&format!("SELECT {P_COLS} FROM ecom_products WHERE handle = ?"))
+        .bind(handle)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)
 }
 
 pub async fn products_by_ids(pool: &Db, ids: &[String]) -> Vec<Product> {
@@ -170,15 +179,22 @@ pub async fn variants(pool: &Db, product_id: &str) -> Vec<Variant> {
 }
 
 pub(in crate::repos) async fn read_variants(pool: &Db, product_id: &str) -> Result<Vec<Variant>> {
-    sqlx::query_as::<_, Variant>(&format!("SELECT {V_COLS} FROM ecom_variants WHERE product_id = ? ORDER BY position, created_at, id"))
-        .bind(product_id)
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)
+    sqlx::query_as::<_, Variant>(&format!(
+        "SELECT {V_COLS} FROM ecom_variants WHERE product_id = ? ORDER BY position, created_at, id"
+    ))
+    .bind(product_id)
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)
 }
 
 pub async fn find_variant(pool: &Db, id: &str) -> Option<Variant> {
-    sqlx::query_as::<_, Variant>(&format!("SELECT {V_COLS} FROM ecom_variants WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Variant>(&format!("SELECT {V_COLS} FROM ecom_variants WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn variants_by_ids(pool: &Db, ids: &[String]) -> Vec<Variant> {
@@ -197,7 +213,10 @@ pub async fn variants_by_ids(pool: &Db, ids: &[String]) -> Vec<Variant> {
 pub async fn variants_for(pool: &Db, product_ids: &[String]) -> HashMap<String, Vec<Variant>> {
     let mut out: HashMap<String, Vec<Variant>> = HashMap::new();
     for chunk in product_ids.chunks(500) {
-        let sql = format!("SELECT {V_COLS} FROM ecom_variants WHERE product_id IN ({}) ORDER BY position, created_at", marks(chunk.len()));
+        let sql = format!(
+            "SELECT {V_COLS} FROM ecom_variants WHERE product_id IN ({}) ORDER BY position, created_at",
+            marks(chunk.len())
+        );
         let mut q = sqlx::query_as::<_, Variant>(&sql);
         for id in chunk {
             q = q.bind(id);
@@ -236,7 +255,13 @@ pub async fn unique_handle(pool: &Db, wanted: &str, except: Option<&str>) -> Str
 /// in one transaction. Variants of this product not in `variants` (by id)
 /// are deleted; a variant id that belongs to another product is treated as
 /// new, so a crafted form cannot reach across products.
-pub async fn save_product(pool: &Db, id: Option<&str>, p: &ProductInput, variants_in: &[VariantInput], collections: &[String]) -> Result<String> {
+pub async fn save_product(
+    pool: &Db,
+    id: Option<&str>,
+    p: &ProductInput,
+    variants_in: &[VariantInput],
+    collections: &[String],
+) -> Result<String> {
     crate::content::touch();
     let now = dates::now_db();
     let handle = unique_handle(pool, &p.handle, id).await;
@@ -247,15 +272,30 @@ pub async fn save_product(pool: &Db, id: Option<&str>, p: &ProductInput, variant
         None => Vec::new(),
     };
     let existing_links: Vec<String> = match id {
-        Some(id) => sqlx::query_scalar::<_, String>("SELECT collection_id FROM ecom_collection_products WHERE product_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default(),
+        Some(id) => {
+            sqlx::query_scalar::<_, String>("SELECT collection_id FROM ecom_collection_products WHERE product_id = ?")
+                .bind(id)
+                .fetch_all(pool)
+                .await
+                .unwrap_or_default()
+        }
         None => Vec::new(),
     };
-    let manual: Vec<String> = sqlx::query_scalar::<_, String>("SELECT id FROM ecom_collections WHERE kind = 'manual'").fetch_all(pool).await.unwrap_or_default();
+    let manual: Vec<String> = sqlx::query_scalar::<_, String>("SELECT id FROM ecom_collections WHERE kind = 'manual'")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     let was_active = match id {
-        Some(id) => find_product(pool, id).await.ok().flatten().map(|x| (x.status == "active", x.published_at)).unwrap_or((false, None)),
+        Some(id) => find_product(pool, id)
+            .await
+            .ok()
+            .flatten()
+            .map(|x| (x.status == "active", x.published_at))
+            .unwrap_or((false, None)),
         None => (false, None),
     };
-    let published_at = if p.status == "active" { was_active.1.clone().or_else(|| Some(now.clone())) } else { was_active.1.clone() };
+    let published_at =
+        if p.status == "active" { was_active.1.clone().or_else(|| Some(now.clone())) } else { was_active.1.clone() };
     let images = serde_json::to_string(&p.images).unwrap_or_else(|_| "[]".into());
     let options = serde_json::to_string(&p.options).unwrap_or_else(|_| "[]".into());
     let tags = p.tags.join(", ");
@@ -276,18 +316,46 @@ pub async fn save_product(pool: &Db, id: Option<&str>, p: &ProductInput, variant
         }
         None => {
             let id = ids::new_id();
-            sqlx::query(&format!("INSERT INTO ecom_products ({P_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
-                .bind(&id).bind(&handle).bind(&p.title).bind(&p.status).bind(&p.description_lexical).bind(&p.description_html).bind(&p.excerpt)
-                .bind(&p.vendor).bind(&p.product_type).bind(&tags).bind(&images).bind(&options).bind(&p.seo_title).bind(&p.seo_description)
-                .bind(flag(p.requires_shipping)).bind(flag(p.taxable)).bind(flag(p.featured)).bind(&published_at).bind(&now).bind(&now)
-                .bind(p.download_limit).bind(p.download_days).bind(rules::clean_web_url(&p.demo_url)).bind(rules::clean_web_url(&p.purchase_url))
-                .execute(&mut *tx).await.map_err(dberr)?;
+            sqlx::query(&format!(
+                "INSERT INTO ecom_products ({P_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            ))
+            .bind(&id)
+            .bind(&handle)
+            .bind(&p.title)
+            .bind(&p.status)
+            .bind(&p.description_lexical)
+            .bind(&p.description_html)
+            .bind(&p.excerpt)
+            .bind(&p.vendor)
+            .bind(&p.product_type)
+            .bind(&tags)
+            .bind(&images)
+            .bind(&options)
+            .bind(&p.seo_title)
+            .bind(&p.seo_description)
+            .bind(flag(p.requires_shipping))
+            .bind(flag(p.taxable))
+            .bind(flag(p.featured))
+            .bind(&published_at)
+            .bind(&now)
+            .bind(&now)
+            .bind(p.download_limit)
+            .bind(p.download_days)
+            .bind(rules::clean_web_url(&p.demo_url))
+            .bind(rules::clean_web_url(&p.purchase_url))
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
             id
         }
     };
 
     let mut kept: Vec<String> = Vec::new();
-    let list: Vec<VariantInput> = if variants_in.is_empty() { vec![VariantInput { track_inventory: false, ..Default::default() }] } else { variants_in.to_vec() };
+    let list: Vec<VariantInput> = if variants_in.is_empty() {
+        vec![VariantInput { track_inventory: false, ..Default::default() }]
+    } else {
+        variants_in.to_vec()
+    };
     for (pos, v) in list.iter().enumerate() {
         let get = |i: usize| v.values.get(i).cloned().unwrap_or_default();
         let title = rules::variant_title(&v.values);
@@ -323,11 +391,26 @@ pub async fn save_product(pool: &Db, id: Option<&str>, p: &ProductInput, variant
 
     let wanted: Vec<&String> = collections.iter().filter(|c| manual.contains(c)).collect();
     for old in existing_links.iter().filter(|c| !wanted.contains(c)) {
-        sqlx::query("DELETE FROM ecom_collection_products WHERE collection_id = ? AND product_id = ?").bind(old).bind(&pid).execute(&mut *tx).await.map_err(dberr)?;
+        sqlx::query("DELETE FROM ecom_collection_products WHERE collection_id = ? AND product_id = ?")
+            .bind(old)
+            .bind(&pid)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
     }
     for c in wanted.into_iter().filter(|c| !existing_links.contains(c)) {
-        let next: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_collection_products WHERE collection_id = ?").bind(c).fetch_one(&mut *tx).await.unwrap_or(0);
-        sqlx::query("INSERT INTO ecom_collection_products (collection_id, product_id, position) VALUES (?,?,?)").bind(c).bind(&pid).bind(next).execute(&mut *tx).await.map_err(dberr)?;
+        let next: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_collection_products WHERE collection_id = ?")
+            .bind(c)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap_or(0);
+        sqlx::query("INSERT INTO ecom_collection_products (collection_id, product_id, position) VALUES (?,?,?)")
+            .bind(c)
+            .bind(&pid)
+            .bind(next)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
     }
     tx.commit().await.map_err(dberr)?;
     Ok(pid)
@@ -346,7 +429,11 @@ pub async fn set_product_status(pool: &Db, id: &str, status: &str) -> Result<()>
 /// stored names of its files, for the caller to remove from disk.
 pub async fn delete_product(pool: &Db, id: &str) -> Result<Vec<String>> {
     crate::content::touch();
-    let stored: Vec<String> = sqlx::query_scalar("SELECT stored_name FROM ecom_files WHERE product_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default();
+    let stored: Vec<String> = sqlx::query_scalar("SELECT stored_name FROM ecom_files WHERE product_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     let mut tx = pool.begin().await.map_err(dberr)?;
     for sql in [
         "DELETE FROM ecom_variants WHERE product_id = ?",
@@ -364,7 +451,12 @@ pub async fn delete_product(pool: &Db, id: &str) -> Result<Vec<String>> {
 pub async fn duplicate_product(pool: &Db, id: &str) -> Result<String> {
     let Some(p) = find_product(pool, id).await? else { return Err(VuuutError::BadRequest("No such product".into())) };
     let vs = variants(pool, id).await;
-    let links: Vec<String> = sqlx::query_scalar("SELECT collection_id FROM ecom_collection_products WHERE product_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default();
+    let links: Vec<String> =
+        sqlx::query_scalar("SELECT collection_id FROM ecom_collection_products WHERE product_id = ?")
+            .bind(id)
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
     let input = ProductInput {
         handle: format!("{}-copy", p.handle),
         title: format!("Copy of {}", p.title).chars().take(255).collect(),
@@ -430,7 +522,11 @@ pub async fn browse_storefront(pool: &Db, b: &ProductBrowse<'_>) -> Result<(Vec<
     browse_products_with_limit(pool, b, b.limit.max(1)).await
 }
 
-pub(crate) async fn browse_products_with_limit(pool: &Db, b: &ProductBrowse<'_>, limit: i64) -> Result<(Vec<Product>, i64)> {
+pub(crate) async fn browse_products_with_limit(
+    pool: &Db,
+    b: &ProductBrowse<'_>,
+    limit: i64,
+) -> Result<(Vec<Product>, i64)> {
     if b.ids.is_some_and(|i| i.is_empty()) {
         return Ok((Vec::new(), 0));
     }
@@ -485,18 +581,35 @@ pub(crate) async fn browse_products_with_limit(pool: &Db, b: &ProductBrowse<'_>,
 
 /// `(status, count)` across the catalogue.
 pub async fn product_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ecom_products GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM ecom_products GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// Distinct vendors and product types, for pickers and suggestions.
 pub async fn vendors_and_types(pool: &Db) -> (Vec<String>, Vec<String>) {
-    let v = sqlx::query_scalar::<_, String>("SELECT DISTINCT vendor FROM ecom_products WHERE vendor <> '' ORDER BY vendor").fetch_all(pool).await.unwrap_or_default();
-    let t = sqlx::query_scalar::<_, String>("SELECT DISTINCT product_type FROM ecom_products WHERE product_type <> '' ORDER BY product_type").fetch_all(pool).await.unwrap_or_default();
+    let v =
+        sqlx::query_scalar::<_, String>("SELECT DISTINCT vendor FROM ecom_products WHERE vendor <> '' ORDER BY vendor")
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
+    let t = sqlx::query_scalar::<_, String>(
+        "SELECT DISTINCT product_type FROM ecom_products WHERE product_type <> '' ORDER BY product_type",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     (v, t)
 }
 
 pub async fn all_tags(pool: &Db) -> Vec<String> {
-    let rows = sqlx::query_scalar::<_, String>("SELECT tags FROM ecom_products WHERE tags <> ''").fetch_all(pool).await.unwrap_or_default();
+    let rows = sqlx::query_scalar::<_, String>("SELECT tags FROM ecom_products WHERE tags <> ''")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     let mut out: Vec<String> = Vec::new();
     for r in rows {
         for t in rules::parse_tags(&r) {
@@ -553,7 +666,13 @@ pub async fn stock_rows(pool: &Db, terms: &[String], only_low: Option<i64>, limi
 
 pub async fn set_inventory(pool: &Db, variant_id: &str, qty: i64) -> Result<()> {
     crate::content::touch();
-    sqlx::query("UPDATE ecom_variants SET inventory = ?, updated_at = ? WHERE id = ?").bind(qty.clamp(-1_000_000, 1_000_000_000)).bind(dates::now_db()).bind(variant_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_variants SET inventory = ?, updated_at = ? WHERE id = ?")
+        .bind(qty.clamp(-1_000_000, 1_000_000_000))
+        .bind(dates::now_db())
+        .bind(variant_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -620,15 +739,28 @@ pub struct CollectionInput {
 }
 
 pub async fn collections(pool: &Db) -> Vec<Collection> {
-    sqlx::query_as::<_, Collection>(&format!("SELECT {C_COLS} FROM ecom_collections ORDER BY position, title")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Collection>(&format!("SELECT {C_COLS} FROM ecom_collections ORDER BY position, title"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_collection(pool: &Db, id: &str) -> Option<Collection> {
-    sqlx::query_as::<_, Collection>(&format!("SELECT {C_COLS} FROM ecom_collections WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Collection>(&format!("SELECT {C_COLS} FROM ecom_collections WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn collection_by_handle(pool: &Db, handle: &str) -> Option<Collection> {
-    sqlx::query_as::<_, Collection>(&format!("SELECT {C_COLS} FROM ecom_collections WHERE handle = ?")).bind(handle).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Collection>(&format!("SELECT {C_COLS} FROM ecom_collections WHERE handle = ?"))
+        .bind(handle)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_collection(pool: &Db, id: Option<&str>, c: &CollectionInput) -> Result<String> {
@@ -636,7 +768,12 @@ pub async fn save_collection(pool: &Db, id: Option<&str>, c: &CollectionInput) -
     let now = dates::now_db();
     let mut handle = if c.handle.is_empty() { "collection".to_string() } else { c.handle.clone() };
     for n in 2..200 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_collections WHERE handle = ? AND id <> ?").bind(&handle).bind(id.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_collections WHERE handle = ? AND id <> ?")
+            .bind(&handle)
+            .bind(id.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             break;
         }
@@ -656,7 +793,8 @@ pub async fn save_collection(pool: &Db, id: Option<&str>, c: &CollectionInput) -
         }
         None => {
             let id = ids::new_id();
-            let pos: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_collections").fetch_one(pool).await.unwrap_or(0);
+            let pos: i64 =
+                sqlx::query_scalar("SELECT COUNT(*) FROM ecom_collections").fetch_one(pool).await.unwrap_or(0);
             sqlx::query(&format!("INSERT INTO ecom_collections ({C_COLS}, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
                 .bind(&id).bind(&handle).bind(&c.title).bind(&c.description).bind(&c.image).bind(&c.kind).bind(&rules_json).bind(flag(c.match_all))
                 .bind(&c.sort).bind(flag(c.published)).bind(&c.seo_title).bind(&c.seo_description).bind(pos).bind(&c.parent_id).bind(&now).bind(&now)
@@ -669,28 +807,48 @@ pub async fn save_collection(pool: &Db, id: Option<&str>, c: &CollectionInput) -
 pub async fn delete_collection(pool: &Db, id: &str) -> Result<()> {
     crate::content::touch();
     // Its collections stay, at the top level.
-    sqlx::query("UPDATE ecom_collections SET parent_id = '' WHERE parent_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM ecom_collection_products WHERE collection_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_collections SET parent_id = '' WHERE parent_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM ecom_collection_products WHERE collection_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM ecom_collections WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 /// A manual collection's products in their order.
 pub async fn manual_ids(pool: &Db, collection_id: &str) -> Vec<String> {
-    sqlx::query_scalar::<_, String>("SELECT product_id FROM ecom_collection_products WHERE collection_id = ? ORDER BY position, product_id")
-        .bind(collection_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_scalar::<_, String>(
+        "SELECT product_id FROM ecom_collection_products WHERE collection_id = ? ORDER BY position, product_id",
+    )
+    .bind(collection_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Rewrite a manual collection's order to exactly `ids`.
 pub async fn set_manual_ids(pool: &Db, collection_id: &str, ids_in: &[String]) -> Result<()> {
     crate::content::touch();
     let mut tx = pool.begin().await.map_err(dberr)?;
-    sqlx::query("DELETE FROM ecom_collection_products WHERE collection_id = ?").bind(collection_id).execute(&mut *tx).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM ecom_collection_products WHERE collection_id = ?")
+        .bind(collection_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
     for (i, pid) in ids_in.iter().enumerate() {
-        sqlx::query("INSERT INTO ecom_collection_products (collection_id, product_id, position) VALUES (?,?,?)").bind(collection_id).bind(pid).bind(i as i64).execute(&mut *tx).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO ecom_collection_products (collection_id, product_id, position) VALUES (?,?,?)")
+            .bind(collection_id)
+            .bind(pid)
+            .bind(i as i64)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
     }
     tx.commit().await.map_err(dberr)?;
     Ok(())
@@ -698,13 +856,21 @@ pub async fn set_manual_ids(pool: &Db, collection_id: &str, ids_in: &[String]) -
 
 /// Which collections a product is in by hand.
 pub async fn product_collection_ids(pool: &Db, product_id: &str) -> Vec<String> {
-    sqlx::query_scalar::<_, String>("SELECT collection_id FROM ecom_collection_products WHERE product_id = ?").bind(product_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar::<_, String>("SELECT collection_id FROM ecom_collection_products WHERE product_id = ?")
+        .bind(product_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// Every product's facts, for smart collections: `(product, facts)` built
 /// from the product and its variants.
 pub async fn facts(pool: &Db, only_active: bool) -> Vec<(Product, i64, i64)> {
-    let sql = if only_active { format!("SELECT {P_COLS} FROM ecom_products WHERE status = 'active'") } else { format!("SELECT {P_COLS} FROM ecom_products") };
+    let sql = if only_active {
+        format!("SELECT {P_COLS} FROM ecom_products WHERE status = 'active'")
+    } else {
+        format!("SELECT {P_COLS} FROM ecom_products")
+    };
     let products = sqlx::query_as::<_, Product>(&sql).fetch_all(pool).await.unwrap_or_default();
     let ids: Vec<String> = products.iter().map(|p| p.id.clone()).collect();
     let vs = variants_for(pool, &ids).await;
@@ -726,7 +892,8 @@ pub async fn collection_product_ids(pool: &Db, c: &Collection, only_active: bool
         if !only_active {
             return ids;
         }
-        let active: Vec<String> = products_by_ids(pool, &ids).await.into_iter().filter(|p| p.is_active()).map(|p| p.id).collect();
+        let active: Vec<String> =
+            products_by_ids(pool, &ids).await.into_iter().filter(|p| p.is_active()).map(|p| p.id).collect();
         return ids.into_iter().filter(|i| active.contains(i)).collect();
     }
     let rules_list = c.rule_list();
@@ -734,7 +901,14 @@ pub async fn collection_product_ids(pool: &Db, c: &Collection, only_active: bool
         .await
         .into_iter()
         .filter(|(p, price, inv)| {
-            let f = rules::Facts { title: &p.title, product_type: &p.product_type, vendor: &p.vendor, tags: p.tag_list(), price: *price, inventory: *inv };
+            let f = rules::Facts {
+                title: &p.title,
+                product_type: &p.product_type,
+                vendor: &p.vendor,
+                tags: p.tag_list(),
+                price: *price,
+                inventory: *inv,
+            };
             rules::collection_matches(&rules_list, c.match_all != 0, &f)
         })
         .map(|(p, _, _)| p.id)
@@ -746,7 +920,11 @@ pub async fn collection_product_ids(pool: &Db, c: &Collection, only_active: bool
 /// links in one query, instead of once per collection (a smart collection
 /// alone reads every product and variant). Use this whenever a page needs
 /// more than one collection's products.
-pub async fn collections_product_ids(pool: &Db, cols: &[Collection], only_active: bool) -> HashMap<String, Vec<String>> {
+pub async fn collections_product_ids(
+    pool: &Db,
+    cols: &[Collection],
+    only_active: bool,
+) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
     if cols.is_empty() {
         return out;
@@ -771,7 +949,14 @@ pub async fn collections_product_ids(pool: &Db, cols: &[Collection], only_active
             all_facts
                 .iter()
                 .filter(|(p, price, inv)| {
-                    let f = rules::Facts { title: &p.title, product_type: &p.product_type, vendor: &p.vendor, tags: p.tag_list(), price: *price, inventory: *inv };
+                    let f = rules::Facts {
+                        title: &p.title,
+                        product_type: &p.product_type,
+                        vendor: &p.vendor,
+                        tags: p.tag_list(),
+                        price: *price,
+                        inventory: *inv,
+                    };
                     rules::collection_matches(&rules_list, c.match_all != 0, &f)
                 })
                 .map(|(p, _, _)| p.id.clone())

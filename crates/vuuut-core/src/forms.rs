@@ -258,7 +258,9 @@ pub fn parse_recipients(raw: &str) -> (Vec<String>, Vec<String>) {
 }
 
 fn is_http_url(s: &str) -> bool {
-    if s.len() > MAX_URL || s.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '<' | '>' | '"' | '\'' | '`')) {
+    if s.len() > MAX_URL
+        || s.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '<' | '>' | '"' | '\'' | '`'))
+    {
         return false;
     }
     let rest = s.strip_prefix("https://").or_else(|| s.strip_prefix("http://"));
@@ -273,9 +275,7 @@ fn is_http_url(s: &str) -> bool {
 
 fn is_phone(s: &str) -> bool {
     let digits = s.bytes().filter(u8::is_ascii_digit).count();
-    (3..=20).contains(&digits)
-        && s.len() <= 32
-        && s.bytes().all(|b| b.is_ascii_digit() || b" +-().".contains(&b))
+    (3..=20).contains(&digits) && s.len() <= 32 && s.bytes().all(|b| b.is_ascii_digit() || b" +-().".contains(&b))
 }
 
 fn is_date(s: &str) -> bool {
@@ -332,7 +332,10 @@ pub fn normalize_success_url(raw: &str) -> Result<String, String> {
     if url.is_empty() {
         return Ok(String::new());
     }
-    let refuse = || Err("The link must be a full address starting with https://, or a path on this site starting with /.".to_string());
+    let refuse = || {
+        Err("The link must be a full address starting with https://, or a path on this site starting with /."
+            .to_string())
+    };
     if url.chars().count() > MAX_URL
         || url.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '<' | '>' | '"' | '\'' | '`' | '\\'))
     {
@@ -353,8 +356,8 @@ pub fn normalize_success_url(raw: &str) -> Result<String, String> {
 /// render: bounded, free of control characters, with unique issued keys.
 /// An `Err` is a sentence to show the person editing the form.
 pub fn normalize_fields(raw: &str) -> Result<Vec<Field>, String> {
-    let parsed: serde_json::Value =
-        serde_json::from_str(raw).map_err(|_| "The form's fields could not be read. Reload the page and try again.".to_string())?;
+    let parsed: serde_json::Value = serde_json::from_str(raw)
+        .map_err(|_| "The form's fields could not be read. Reload the page and try again.".to_string())?;
     let Some(items) = parsed.as_array() else {
         return Err("The form's fields could not be read. Reload the page and try again.".into());
     };
@@ -464,7 +467,11 @@ pub fn validate(fields: &[Field], input: &HashMap<String, Vec<String>>) -> Resul
                 field.options.iter().filter(|o| picked.contains(*o)).cloned().collect::<Vec<_>>().join(", ")
             }
             FieldKind::Consent => {
-                if matches!(first.trim(), "1" | "on" | "yes" | "true") { "Yes".into() } else { String::new() }
+                if matches!(first.trim(), "1" | "on" | "yes" | "true") {
+                    "Yes".into()
+                } else {
+                    String::new()
+                }
             }
             FieldKind::Textarea => {
                 let value = clean(first, true);
@@ -509,7 +516,9 @@ pub fn validate(fields: &[Field], input: &HashMap<String, Vec<String>>) -> Resul
             FieldKind::Url if !is_http_url(&value) => Some("Enter a full web address, starting with https://."),
             FieldKind::Number if !is_number(&value) => Some("Enter a number."),
             FieldKind::Date if !is_date(&value) => Some("Enter a date."),
-            FieldKind::Select | FieldKind::Radio if !field.options.contains(&value) => Some("Choose from the options offered."),
+            FieldKind::Select | FieldKind::Radio if !field.options.contains(&value) => {
+                Some("Choose from the options offered.")
+            }
             _ => None,
         };
         if let Some(message) = problem {
@@ -544,7 +553,8 @@ pub fn reply_address(answers: &[Answer]) -> Option<&str> {
 
 /// A one-line summary of a response for a list row.
 pub fn summary(answers: &[Answer], max: usize) -> String {
-    let joined = answers.iter().map(|a| clean(&a.value, false)).filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" · ");
+    let joined =
+        answers.iter().map(|a| clean(&a.value, false)).filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" · ");
     if joined.chars().count() <= max {
         joined
     } else {
@@ -595,7 +605,9 @@ mod tests {
         for _ in 0..50 {
             assert!(is_field_key(&new_key()));
         }
-        for bad in ["", "f_", "f_1234567", "f_123456789", "g_12345678", "f_1234567G", "_token", "f_12 45678", "f_1234567\""] {
+        for bad in
+            ["", "f_", "f_1234567", "f_123456789", "g_12345678", "f_1234567G", "_token", "f_12 45678", "f_1234567\""]
+        {
             assert!(!is_field_key(bad), "{bad:?} was accepted");
         }
     }
@@ -613,8 +625,20 @@ mod tests {
             assert!(is_email(good), "{good}");
         }
         for bad in [
-            "", "a", "a@b", "@b.co", "a@.co", "a b@c.de", "a@b..co", "a@-b.co", "a@b.co\r\nBcc: x@y.z",
-            "a<script>@b.co", "\"a\"@b.co", "a@b.co,c@d.eu", ".a@b.co", "a..b@c.de",
+            "",
+            "a",
+            "a@b",
+            "@b.co",
+            "a@.co",
+            "a b@c.de",
+            "a@b..co",
+            "a@-b.co",
+            "a@b.co\r\nBcc: x@y.z",
+            "a<script>@b.co",
+            "\"a\"@b.co",
+            "a@b.co,c@d.eu",
+            ".a@b.co",
+            "a..b@c.de",
         ] {
             assert!(!is_email(bad), "{bad:?} was accepted");
         }
@@ -658,7 +682,8 @@ mod tests {
         assert!(normalize_fields(r#"[{"kind":"file","label":"Upload"}]"#).unwrap_err().contains("type"));
         assert!(normalize_fields(r#"[{"kind":"text","label":"  "}]"#).unwrap_err().contains("label"));
         assert!(normalize_fields(r#"[{"kind":"radio","label":"Pick","options":[]}]"#).unwrap_err().contains("option"));
-        let many = serde_json::Value::Array(vec![serde_json::json!({"kind":"text","label":"x"}); MAX_FIELDS + 1]).to_string();
+        let many =
+            serde_json::Value::Array(vec![serde_json::json!({"kind":"text","label":"x"}); MAX_FIELDS + 1]).to_string();
         assert!(normalize_fields(&many).unwrap_err().contains("at most"));
     }
 
@@ -722,8 +747,11 @@ mod tests {
         assert!(validate(&fields, &input(&[(&select.key, "Admin")])).is_err());
         assert!(validate(&fields, &input(&[(&select.key, "Sales"), (&boxes.key, "A"), (&boxes.key, "Z")])).is_err());
 
-        let answers =
-            validate(&fields, &input(&[(&select.key, "Support"), (&boxes.key, "C"), (&boxes.key, "A"), (&boxes.key, "A")])).unwrap();
+        let answers = validate(
+            &fields,
+            &input(&[(&select.key, "Support"), (&boxes.key, "C"), (&boxes.key, "A"), (&boxes.key, "A")]),
+        )
+        .unwrap();
         assert_eq!(answers[0].value, "Support");
         // de-duplicated and in the form's order
         assert_eq!(answers[1].value, "A, C");
@@ -763,14 +791,31 @@ mod tests {
 
     #[test]
     fn the_link_after_sending_is_a_web_address_or_a_path_on_this_site() {
-        for good in ["https://example.com/thanks", "http://example.com/a?b=c#d", "/thanks/", "/content/files/2026/11/guide.pdf", ""] {
+        for good in [
+            "https://example.com/thanks",
+            "http://example.com/a?b=c#d",
+            "/thanks/",
+            "/content/files/2026/11/guide.pdf",
+            "",
+        ] {
             assert_eq!(normalize_success_url(good).as_deref(), Ok(good), "{good}");
         }
         assert_eq!(normalize_success_url("  /thanks/  ").as_deref(), Ok("/thanks/"));
         for bad in [
-            "javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>alert(1)</script>", "vbscript:x",
-            "//evil.test/x", "/\\evil.test", "evil.test", "ftp://example.com/f", "https://", "https://user@evil.test/",
-            "/a b", "/a\"onclick=\"x", "https://example.com/\r\nSet-Cookie: x", "mailto:a@b.co",
+            "javascript:alert(1)",
+            "JaVaScRiPt:alert(1)",
+            "data:text/html,<script>alert(1)</script>",
+            "vbscript:x",
+            "//evil.test/x",
+            "/\\evil.test",
+            "evil.test",
+            "ftp://example.com/f",
+            "https://",
+            "https://user@evil.test/",
+            "/a b",
+            "/a\"onclick=\"x",
+            "https://example.com/\r\nSet-Cookie: x",
+            "mailto:a@b.co",
         ] {
             assert!(normalize_success_url(bad).is_err(), "{bad:?} was accepted");
         }

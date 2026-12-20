@@ -8,7 +8,11 @@ use super::*;
 
 const COLLS: &str = "/vuuut/ecom/collections/";
 
-pub(crate) async fn collections_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn collections_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -42,13 +46,27 @@ pub(crate) async fn collections_page(State(state): State<AppState>, headers: Hea
                 add = svg("add")
             )
         } else {
-            format!(r#"<table class="ec-table ec-list"><thead><tr><th>Collection</th><th>Type</th><th>Products</th><th>Store</th></tr></thead><tbody>{rows}</tbody></table>"#)
+            format!(
+                r#"<table class="ec-table ec-list"><thead><tr><th>Collection</th><th>Type</th><th>Products</th><th>Store</th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
         }
     );
-    ecom_page(&actor, "Collections", "collections", &q, &format!(r#"<a class="btn" href="{COLLS}new/">{} Create collection</a>"#, svg("add")), Some(BASE), &body)
+    ecom_page(
+        &actor,
+        "Collections",
+        "collections",
+        &q,
+        &format!(r#"<a class="btn" href="{COLLS}new/">{} Create collection</a>"#, svg("add")),
+        Some(BASE),
+        &body,
+    )
 }
 
-pub(crate) async fn collection_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn collection_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -56,7 +74,12 @@ pub(crate) async fn collection_new(State(state): State<AppState>, headers: Heade
     collection_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn collection_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn collection_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -68,8 +91,28 @@ pub(crate) async fn collection_edit(State(state): State<AppState>, headers: Head
 }
 
 fn rule_row(r: Option<&rules::Rule>, s: &Settings) -> String {
-    let fields: String = rules::RuleField::ALL.iter().map(|f| format!(r#"<option value="{}"{}>{}</option>"#, f.key(), if r.is_some_and(|r| r.field == *f) { " selected" } else { "" }, f.label())).collect();
-    let ops: String = rules::RuleOp::ALL.iter().map(|o| format!(r#"<option value="{}"{}>{}</option>"#, o.key(), if r.is_some_and(|r| r.op == *o) { " selected" } else { "" }, o.label())).collect();
+    let fields: String = rules::RuleField::ALL
+        .iter()
+        .map(|f| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                f.key(),
+                if r.is_some_and(|r| r.field == *f) { " selected" } else { "" },
+                f.label()
+            )
+        })
+        .collect();
+    let ops: String = rules::RuleOp::ALL
+        .iter()
+        .map(|o| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                o.key(),
+                if r.is_some_and(|r| r.op == *o) { " selected" } else { "" },
+                o.label()
+            )
+        })
+        .collect();
     let value = match r {
         Some(r) if r.field == rules::RuleField::Price => rules::money_input(r.value.parse().unwrap_or(0), &s.currency),
         Some(r) => r.value.clone(),
@@ -83,7 +126,12 @@ fn rule_row(r: Option<&rules::Rule>, s: &Settings) -> String {
     )
 }
 
-async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Collection>, q: &HashMap<String, String>) -> Response {
+async fn collection_editor(
+    state: &AppState,
+    actor: &Actor,
+    c: Option<repo::Collection>,
+    q: &HashMap<String, String>,
+) -> Response {
     let s = store_settings(state);
     let get = |f: fn(&repo::Collection) -> &str| c.as_ref().map(f).unwrap_or("").to_string();
     let smart = c.as_ref().map(|c| c.is_smart()).unwrap_or(q.get("kind").map(String::as_str) == Some("smart"));
@@ -92,7 +140,12 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
         Some(c) => format!("{COLLS}{}/", esc(&c.id)),
         None => format!("{COLLS}new/"),
     };
-    let sort_opts: String = rules::SORTS.iter().map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if get(|c| &c.sort) == *k { " selected" } else { "" })).collect();
+    let sort_opts: String = rules::SORTS
+        .iter()
+        .map(|(k, l)| {
+            format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if get(|c| &c.sort) == *k { " selected" } else { "" })
+        })
+        .collect();
     let members = match &c {
         Some(c) => repo::collection_product_ids(&state.db, c, false).await,
         None => Vec::new(),
@@ -127,8 +180,17 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
         .collect();
     let add_box = match &c {
         Some(col) if !col.is_smart() => {
-            let (all, _) = repo::browse_products(&state.db, &repo::ProductBrowse { sort: "title", limit: 1000, ..Default::default() }).await.unwrap_or_default();
-            let opts: String = all.iter().filter(|p| !members.contains(&p.id)).map(|p| format!(r#"<option value="{}">{}</option>"#, esc(&p.id), esc(&p.title))).collect();
+            let (all, _) = repo::browse_products(
+                &state.db,
+                &repo::ProductBrowse { sort: "title", limit: 1000, ..Default::default() },
+            )
+            .await
+            .unwrap_or_default();
+            let opts: String = all
+                .iter()
+                .filter(|p| !members.contains(&p.id))
+                .map(|p| format!(r#"<option value="{}">{}</option>"#, esc(&p.id), esc(&p.title)))
+                .collect();
             if opts.is_empty() {
                 String::new()
             } else {
@@ -157,20 +219,28 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
 <button class="btn text small" type="button" id="ec-add-rule">{add} Add another condition</button></div>"#,
         all = if c.as_ref().map(|c| c.match_all != 0).unwrap_or(true) { " checked" } else { "" },
         any = if c.as_ref().is_some_and(|c| c.match_all == 0) { " checked" } else { "" },
-        rows = if rules_list.is_empty() { rule_row(None, &s) } else { rules_list.iter().map(|r| rule_row(Some(r), &s)).collect() },
+        rows = if rules_list.is_empty() {
+            rule_row(None, &s)
+        } else {
+            rules_list.iter().map(|r| rule_row(Some(r), &s)).collect()
+        },
         blank = rule_row(None, &s),
         add = svg("add"),
     );
     let products_card = if c.is_some() {
-            format!(
-                r#"<section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-pink">{bag}</span>Products <span class="muted">· {n}</span></h2>{add_box}<div class="rows ec-coll-products">{list}</div></section>"#,
-                bag = svg("bag"),
-                n = members.len(),
-                list = if product_list.is_empty() { r#"<p class="muted">No products yet.</p>"#.to_string() } else { product_list },
-            )
-        } else {
-            String::new()
-        };
+        format!(
+            r#"<section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-pink">{bag}</span>Products <span class="muted">· {n}</span></h2>{add_box}<div class="rows ec-coll-products">{list}</div></section>"#,
+            bag = svg("bag"),
+            n = members.len(),
+            list = if product_list.is_empty() {
+                r#"<p class="muted">No products yet.</p>"#.to_string()
+            } else {
+                product_list
+            },
+        )
+    } else {
+        String::new()
+    };
     let main = format!(
         r#"<section class="card padded ec-card">{title}<label class="field"><textarea name="description" rows="4" placeholder=" " maxlength="2000">{desc}</textarea><span>Description</span></label>
 <div class="ec-sublabel">Collection type</div>{kind_picker}{conditions}</section>
@@ -185,7 +255,8 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
     let all_colls = repo::collections(&state.db).await;
     let me = c.as_ref().map(|c| c.id.clone()).unwrap_or_default();
     let has_children = !me.is_empty() && all_colls.iter().any(|x| x.parent_id == me);
-    let current_parent = c.as_ref().map(|c| c.parent_id.clone()).unwrap_or_else(|| q.get("parent").cloned().unwrap_or_default());
+    let current_parent =
+        c.as_ref().map(|c| c.parent_id.clone()).unwrap_or_else(|| q.get("parent").cloned().unwrap_or_default());
     let parent_card = if has_children {
         let kids: Vec<String> = all_colls.iter().filter(|x| x.parent_id == me).map(|x| esc(&x.title)).collect();
         format!(
@@ -197,7 +268,14 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
         let opts: String = all_colls
             .iter()
             .filter(|x| x.id != me && x.parent_id.is_empty())
-            .map(|x| format!(r#"<option value="{id}"{sel}>{t}</option>"#, id = esc(&x.id), sel = if x.id == current_parent { " selected" } else { "" }, t = esc(&x.title)))
+            .map(|x| {
+                format!(
+                    r#"<option value="{id}"{sel}>{t}</option>"#,
+                    id = esc(&x.id),
+                    sel = if x.id == current_parent { " selected" } else { "" },
+                    t = esc(&x.title)
+                )
+            })
             .collect();
         format!(
             r#"<section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-blue">{ic}</span>Department</h2><label class="field fixed"><select name="parent_id"><option value="">None: a top-level collection</option>{opts}</select><span>Sits under</span>{SELECT_CARET}</label><p class="muted ec-hint">Put Girls 8Y–15Y under Kids: Kids' page then shows it as a tile, and its page shows Home / Kids / Girls 8Y–15Y.</p></section>"#,
@@ -235,18 +313,30 @@ async fn collection_editor(state: &AppState, actor: &Actor, c: Option<repo::Coll
         &heading,
         "tools",
         Some(&actor.user),
-        &format!(r#"<div class="ec">{head}<h2 class="ec-subhead">{h}</h2>{banner}{body}</div>"#, h = esc(&heading), banner = flash_banner(q)),
+        &format!(
+            r#"<div class="ec">{head}<h2 class="ec-subhead">{h}</h2>{banner}{body}</div>"#,
+            h = esc(&heading),
+            banner = flash_banner(q)
+        ),
         true,
     )
     .into_response()
 }
 
 fn field(name: &str, label: &str, value: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn check_box(name: &str, label: &str, on: bool) -> String {
-    format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="1"{c}> {l}</label>"#, c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ec-check"><input type="checkbox" name="{name}" value="1"{c}> {l}</label>"#,
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 fn read_collection(f: &[(String, String)], s: &Settings) -> Result<repo::CollectionInput, String> {
@@ -258,7 +348,11 @@ fn read_collection(f: &[(String, String)], s: &Settings) -> Result<repo::Collect
     }
     let kind = if get("kind") == "smart" { "smart" } else { "manual" };
     let (fs, os, vs) = (all("rule_field"), all("rule_op"), all("rule_value"));
-    let triples: Vec<(String, String, String)> = fs.iter().enumerate().map(|(i, f)| (f.clone(), os.get(i).cloned().unwrap_or_default(), vs.get(i).cloned().unwrap_or_default())).collect();
+    let triples: Vec<(String, String, String)> = fs
+        .iter()
+        .enumerate()
+        .map(|(i, f)| (f.clone(), os.get(i).cloned().unwrap_or_default(), vs.get(i).cloned().unwrap_or_default()))
+        .collect();
     let rules_list = if kind == "smart" { rules::build_rules(&triples, &s.currency) } else { Vec::new() };
     if kind == "smart" && rules_list.is_empty() {
         return Err("A smart collection needs at least one condition with a value.".into());
@@ -315,7 +409,11 @@ async fn check_parent(state: &AppState, me: Option<&str>, c: &mut repo::Collecti
     Ok(())
 }
 
-pub(crate) async fn collection_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn collection_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -325,14 +423,19 @@ pub(crate) async fn collection_create(State(state): State<AppState>, headers: He
         Ok(mut c) => match check_parent(&state, None, &mut c).await {
             Err(e) => flash_to(&format!("{COLLS}new/"), "error", &e),
             Ok(()) => match repo::save_collection(&state.db, None, &c).await {
-            Ok(id) => flash_to(&format!("{COLLS}{id}/"), "ok", "Collection created."),
-            Err(e) => flash_to(&format!("{COLLS}new/"), "error", &e.to_string()),
+                Ok(id) => flash_to(&format!("{COLLS}{id}/"), "ok", "Collection created."),
+                Err(e) => flash_to(&format!("{COLLS}new/"), "error", &e.to_string()),
             },
         },
     }
 }
 
-pub(crate) async fn collection_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn collection_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -368,11 +471,18 @@ pub(crate) struct MemberForm {
     op: String,
 }
 
-pub(crate) async fn collection_products(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<MemberForm>) -> Response {
+pub(crate) async fn collection_products(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<MemberForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(c) = valid_id(&id).then_some(()).and(repo::find_collection(&state.db, &id).await).filter(|c| !c.is_smart()) else {
+    let Some(c) =
+        valid_id(&id).then_some(()).and(repo::find_collection(&state.db, &id).await).filter(|c| !c.is_smart())
+    else {
         return flash_to(COLLS, "error", "That collection cannot be edited by hand.");
     };
     let back = format!("{COLLS}{id}/");
@@ -400,7 +510,11 @@ pub(crate) async fn collection_products(State(state): State<AppState>, headers: 
     }
 }
 
-pub(crate) async fn collection_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn collection_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

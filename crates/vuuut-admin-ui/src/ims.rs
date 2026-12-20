@@ -36,9 +36,9 @@ use vuuut_db::repos::ims as repo;
 mod academics;
 mod admissions;
 mod attendance;
+mod calendar;
 mod exams;
 mod fees;
-mod calendar;
 mod sample;
 mod settings;
 mod staff;
@@ -47,9 +47,9 @@ mod timetable;
 pub(crate) use academics::*;
 pub(crate) use admissions::*;
 pub(crate) use attendance::*;
+pub(crate) use calendar::*;
 pub(crate) use exams::*;
 pub(crate) use fees::*;
-pub(crate) use calendar::*;
 pub(crate) use sample::sample_load;
 pub use sample::{seed_english_school, seed_sample_institute};
 pub(crate) use settings::*;
@@ -164,13 +164,25 @@ fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, 
 
 /// A `<select>` field. `options` are `(value, label)`; an empty first value
 /// is offered when `blank` is given.
-fn select(name: &str, label: &str, options: &[(String, String)], current: &str, blank: Option<&str>, required: bool) -> String {
+fn select(
+    name: &str,
+    label: &str,
+    options: &[(String, String)],
+    current: &str,
+    blank: Option<&str>,
+    required: bool,
+) -> String {
     let mut opts = String::new();
     if let Some(b) = blank {
         opts.push_str(&format!(r#"<option value="">{}</option>"#, esc(b)));
     }
     for (v, l) in options {
-        opts.push_str(&format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l)));
+        opts.push_str(&format!(
+            r#"<option value="{v}"{s}>{l}</option>"#,
+            v = esc(v),
+            s = if v == current { " selected" } else { "" },
+            l = esc(l)
+        ));
     }
     format!(
         r#"<label class="field fixed"><select name="{name}"{req}>{opts}</select><span>{l}</span>{SELECT_CARET}</label>"#,
@@ -185,19 +197,34 @@ fn list_options(list: &[(&str, &str)]) -> Vec<(String, String)> {
 
 /// A text field. `extra` is trusted attribute text from this module.
 fn input(name: &str, label: &str, value: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn textarea(name: &str, label: &str, value: &str, rows: u32, max: usize) -> String {
-    format!(r#"<label class="field"><textarea name="{name}" rows="{rows}" maxlength="{max}" placeholder=" ">{v}</textarea><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><textarea name="{name}" rows="{rows}" maxlength="{max}" placeholder=" ">{v}</textarea><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn checkbox(name: &str, label: &str, on: bool) -> String {
-    format!(r#"<label class="ims-check"><input type="checkbox" name="{name}" value="1"{c}> {l}</label>"#, c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ims-check"><input type="checkbox" name="{name}" value="1"{c}> {l}</label>"#,
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 /// A person's photo or initials.
@@ -210,7 +237,12 @@ fn avatar(name: &str, photo: &str) -> String {
 }
 
 /// `Grade 6 · A` for a student's section.
-fn section_label(programs: &[repo::Program], sections: &[repo::Section], section_id: Option<&str>, program_id: Option<&str>) -> String {
+fn section_label(
+    programs: &[repo::Program],
+    sections: &[repo::Section],
+    section_id: Option<&str>,
+    program_id: Option<&str>,
+) -> String {
     let sec = section_id.and_then(|id| sections.iter().find(|s| s.id == id));
     let prog = sec.map(|s| s.program_id.as_str()).or(program_id).and_then(|id| programs.iter().find(|p| p.id == id));
     match (prog, sec) {
@@ -237,11 +269,23 @@ fn program_options(programs: &[repo::Program]) -> Vec<(String, String)> {
 }
 
 fn staff_options(staff: &[repo::Staff]) -> Vec<(String, String)> {
-    staff.iter().filter(|s| s.status == "active").map(|s| (s.id.clone(), if s.designation.is_empty() { s.name.clone() } else { format!("{} — {}", s.name, s.designation) })).collect()
+    staff
+        .iter()
+        .filter(|s| s.status == "active")
+        .map(|s| {
+            (
+                s.id.clone(),
+                if s.designation.is_empty() { s.name.clone() } else { format!("{} — {}", s.name, s.designation) },
+            )
+        })
+        .collect()
 }
 
 fn session_options(sessions: &[repo::Session]) -> Vec<(String, String)> {
-    sessions.iter().map(|s| (s.id.clone(), if s.current() { format!("{} (current)", s.name) } else { s.name.clone() })).collect()
+    sessions
+        .iter()
+        .map(|s| (s.id.clone(), if s.current() { format!("{} (current)", s.name) } else { s.name.clone() }))
+        .collect()
 }
 
 fn chip(kind: &str, label: &str) -> String {
@@ -272,7 +316,10 @@ fn csv_response(name: &str, body: String) -> Response {
     (
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}-{}.csv\"", crate::export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}-{}.csv\"", crate::export_date_stamp()),
+            ),
             (header::CACHE_CONTROL, "no-store".to_string()),
         ],
         body,
@@ -293,7 +340,12 @@ fn printable(s: &Settings, title: &str, body: &str) -> Response {
         css = PRINT_CSS,
         name = esc(&s.name),
         tag = esc(&s.tagline),
-        addr = esc(&[s.address.as_str(), s.phone.as_str(), s.email.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ")),
+        addr = esc(&[s.address.as_str(), s.phone.as_str(), s.email.as_str()]
+            .iter()
+            .filter(|x| !x.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" · ")),
     );
     ([(header::CONTENT_TYPE, "text/html; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], html).into_response()
 }
@@ -317,7 +369,11 @@ button{font:inherit;background:#1e3a8a;color:#fff;border:0;border-radius:999px;p
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn ims_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -381,19 +437,28 @@ pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, 
             programs = t.programs.to_lowercase(),
             staff = t.staff_plural.to_lowercase(),
             path = esc(&s.paths.public_path("/institute/")),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/ims/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/ims/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
 
     // Fourteen days of attendance, one bar a day.
-    let by_day: HashMap<String, (i64, i64)> = repo::attendance_by_day(&state.db, &days_ago(13)).await.into_iter().map(|(d, a, c)| (d, (a, c))).collect();
+    let by_day: HashMap<String, (i64, i64)> =
+        repo::attendance_by_day(&state.db, &days_ago(13)).await.into_iter().map(|(d, a, c)| (d, (a, c))).collect();
     let bars: String = (0..14)
         .rev()
         .map(|i| {
             let d = days_ago(i);
             let (a, c) = by_day.get(&d).copied().unwrap_or((0, 0));
             let pct = if c == 0 { 0 } else { a * 100 / c };
-            format!(r#"<span title="{d}: {pct}% of {c}" style="--h:{h}%"{cls}></span>"#, h = pct.max(if c > 0 { 6 } else { 2 }), cls = if c == 0 { r#" class="ims-nodata""# } else { "" })
+            format!(
+                r#"<span title="{d}: {pct}% of {c}" style="--h:{h}%"{cls}></span>"#,
+                h = pct.max(if c > 0 { 6 } else { 2 }),
+                cls = if c == 0 { r#" class="ims-nodata""# } else { "" }
+            )
         })
         .collect();
     let chart = format!(
@@ -409,7 +474,10 @@ pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, 
     let latest_list = if latest.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">No new applications. Applications sent from the admissions page arrive here.</p></div>"#.to_string()
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, latest.iter().map(|a| admissions::application_row(a, &programs)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            latest.iter().map(|a| admissions::application_row(a, &programs)).collect::<String>()
+        )
     };
     // the latest from Tools → Notice board, every board
     let mut notices = vuuut_db::repos::notices::all(&state.db).await;
@@ -462,7 +530,11 @@ pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, 
             r#"<div class="section">Registers not taken today</div><div class="card padded ims-chips">{}</div>"#,
             pending
                 .iter()
-                .map(|x| format!(r#"<a class="chip tonal" href="/vuuut/ims/attendance/?section={}">{}</a>"#, esc(&x.id), esc(&section_label(&programs, &sections, Some(&x.id), None))))
+                .map(|x| format!(
+                    r#"<a class="chip tonal" href="/vuuut/ims/attendance/?section={}">{}</a>"#,
+                    esc(&x.id),
+                    esc(&section_label(&programs, &sections, Some(&x.id), None))
+                ))
                 .collect::<String>()
         )
     };
@@ -479,13 +551,65 @@ pub(crate) async fn ims_page(State(state): State<AppState>, headers: HeaderMap, 
 <a class="row" href="/vuuut/ims/fees/invoices/new/"><span class="ic tint-amber">{ic_fee}</span><div class="body"><span class="title">Raise fee invoices</span><span class="detail">For one student or a whole {program}</span></div></a>
 <a class="row" href="/vuuut/ims/students/new/"><span class="ic tint-blue">{ic_st}</span><div class="body"><span class="title">Admit a {student}</span><span class="detail">Or enrol one from an application</span></div></a>
 </div></div></div>"#,
-        head = head(&state, &actor, "overview", None, &format!(r#"<a class="btn tonal" href="/vuuut/ims/students/new/">{} New {}</a>"#, svg("add"), esc(&t.student.to_lowercase()))).await,
+        head = head(
+            &state,
+            &actor,
+            "overview",
+            None,
+            &format!(
+                r#"<a class="btn tonal" href="/vuuut/ims/students/new/">{} New {}</a>"#,
+                svg("add"),
+                esc(&t.student.to_lowercase())
+            )
+        )
+        .await,
         banner = flash_banner(&q),
-        a = tile(t.students, &n("students").to_string(), &format!("{} graduated", n("graduates")), Some("/vuuut/ims/students/"), "group", "blue"),
-        b = tile(t.staff_plural, &n("staff").to_string(), &format!("{} teaching", n("teaching")), Some("/vuuut/ims/staff/"), "person", "teal"),
-        c = tile("New applications", &new_apps.to_string(), &format!("{} accepted, not enrolled", apps.get("accepted").copied().unwrap_or(0)), Some("/vuuut/ims/admissions/?status=new"), "inbox", if new_apps > 0 { "amber" } else { "slate" }),
-        d = tile("Fees outstanding", &money(&s, fees.outstanding), &format!("{} overdue · {} collected", money(&s, fees.overdue), money(&s, fees.collected)), Some("/vuuut/ims/fees/invoices/?overdue=1"), "receipt", if fees.overdue > 0 { "red" } else { "green" }),
-        e = tile(t.programs, &n("programs").to_string(), &format!("{} {} · {} {}", n("sections"), t.sections.to_lowercase(), n("subjects"), t.subjects.to_lowercase()), Some("/vuuut/ims/academics/"), "school", "purple"),
+        a = tile(
+            t.students,
+            &n("students").to_string(),
+            &format!("{} graduated", n("graduates")),
+            Some("/vuuut/ims/students/"),
+            "group",
+            "blue"
+        ),
+        b = tile(
+            t.staff_plural,
+            &n("staff").to_string(),
+            &format!("{} teaching", n("teaching")),
+            Some("/vuuut/ims/staff/"),
+            "person",
+            "teal"
+        ),
+        c = tile(
+            "New applications",
+            &new_apps.to_string(),
+            &format!("{} accepted, not enrolled", apps.get("accepted").copied().unwrap_or(0)),
+            Some("/vuuut/ims/admissions/?status=new"),
+            "inbox",
+            if new_apps > 0 { "amber" } else { "slate" }
+        ),
+        d = tile(
+            "Fees outstanding",
+            &money(&s, fees.outstanding),
+            &format!("{} overdue · {} collected", money(&s, fees.overdue), money(&s, fees.collected)),
+            Some("/vuuut/ims/fees/invoices/?overdue=1"),
+            "receipt",
+            if fees.overdue > 0 { "red" } else { "green" }
+        ),
+        e = tile(
+            t.programs,
+            &n("programs").to_string(),
+            &format!(
+                "{} {} · {} {}",
+                n("sections"),
+                t.sections.to_lowercase(),
+                n("subjects"),
+                t.subjects.to_lowercase()
+            ),
+            Some("/vuuut/ims/academics/"),
+            "school",
+            "purple"
+        ),
         ic_att = svg("checkin"),
         ic_ex = svg("list"),
         ic_fee = svg("receipt"),

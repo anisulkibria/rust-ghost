@@ -55,10 +55,7 @@ pub async fn entries(db: &Db, limit: i64) -> Result<Vec<Entry>> {
 /// How many posts and pages exist in total, so the report can say when it is
 /// showing only part of them rather than quietly truncating.
 pub async fn total(db: &Db) -> Result<i64> {
-    sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE type IN ('post', 'page')")
-        .fetch_one(db)
-        .await
-        .map_err(dberr)
+    sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE type IN ('post', 'page')").fetch_one(db).await.map_err(dberr)
 }
 
 /// `plaintext` is `MEDIUMTEXT` on MySQL, so it is read through
@@ -106,10 +103,7 @@ impl From<EntryRow> for Entry {
             canonical_url: r.canonical_url,
             // Counted here rather than stored: `reading_time` is rounded to
             // whole minutes and so cannot distinguish 40 words from 200.
-            word_count: r
-                .plaintext
-                .map(|t| t.0.split_whitespace().count() as i64)
-                .unwrap_or(0),
+            word_count: r.plaintext.map(|t| t.0.split_whitespace().count() as i64).unwrap_or(0),
             tag_count: r.tag_count,
             locale: r.locale.filter(|c| !c.is_empty()),
             duplicate_title: false,

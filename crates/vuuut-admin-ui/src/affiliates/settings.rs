@@ -9,7 +9,10 @@ use vuuut_core::affiliates as a;
 const SETTINGS: &str = "/vuuut/affiliates/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -24,15 +27,28 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
 }
 
 fn small(name: &str, value: &str, label: &str, extra: &str) -> String {
-    format!(r#"<label class="field" style="margin:0;max-width:140px"><input name="{name}" value="{v}" placeholder=" "{extra} aria-label="{l}"><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field" style="margin:0;max-width:140px"><input name="{name}" value="{v}" placeholder=" "{extra} aria-label="{l}"><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn sel(name: &str, label: &str, opts: &[(&str, &str)], cur: &str) -> String {
-    let o: String = opts.iter().map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == cur { " selected" } else { "" })).collect();
-    format!(r#"<label class="field fixed" style="margin:0;min-width:190px"><select name="{name}">{o}</select><span>{label}</span>{SELECT_CARET}</label>"#)
+    let o: String = opts
+        .iter()
+        .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == cur { " selected" } else { "" }))
+        .collect();
+    format!(
+        r#"<label class="field fixed" style="margin:0;min-width:190px"><select name="{name}">{o}</select><span>{label}</span>{SELECT_CARET}</label>"#
+    )
 }
 
-pub(crate) async fn aff_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn aff_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -112,29 +128,52 @@ pub(crate) async fn aff_settings_page(State(state): State<AppState>, headers: He
     .into_response()
 }
 
-pub(crate) async fn aff_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn aff_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let current = aff_settings(&state);
     let get = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
-    let Some(paths) = a::Paths::new(if form.contains_key(a::SETTING_BASE_PATH) { get(a::SETTING_BASE_PATH) } else { &current.paths.base }) else {
-        return flash_to(SETTINGS, "error", "Enter an available portal address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) = a::Paths::new(if form.contains_key(a::SETTING_BASE_PATH) {
+        get(a::SETTING_BASE_PATH)
+    } else {
+        &current.paths.base
+    }) else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available portal address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
     }
-    let Some(param) = a::param_name(if get(a::SETTING_PARAM).is_empty() { &current.param } else { get(a::SETTING_PARAM) }) else {
-        return flash_to(SETTINGS, "error", "The link parameter must be a short word of letters, digits, - or _, and not one the site already uses.");
+    let Some(param) =
+        a::param_name(if get(a::SETTING_PARAM).is_empty() { &current.param } else { get(a::SETTING_PARAM) })
+    else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "The link parameter must be a short word of letters, digits, - or _, and not one the site already uses.",
+        );
     };
-    let Some(prefix) = a::link_prefix(if get(a::SETTING_LINK_PREFIX).is_empty() { &current.link_prefix } else { get(a::SETTING_LINK_PREFIX) }) else {
+    let Some(prefix) = a::link_prefix(if get(a::SETTING_LINK_PREFIX).is_empty() {
+        &current.link_prefix
+    } else {
+        get(a::SETTING_LINK_PREFIX)
+    }) else {
         return flash_to(SETTINGS, "error", "Choose another link prefix — that one is taken by the site.");
     };
     if prefix == paths.base.split('/').next().unwrap_or_default() {
         return flash_to(SETTINGS, "error", "The link prefix and the portal need different addresses.");
     }
     let kind = a::RateType::from_key(get(a::SETTING_RATE_TYPE));
-    let Some(rate) = a::Rate::parse(kind, if form.contains_key(a::SETTING_RATE) { get(a::SETTING_RATE) } else { "20" }) else {
+    let Some(rate) = a::Rate::parse(kind, if form.contains_key(a::SETTING_RATE) { get(a::SETTING_RATE) } else { "20" })
+    else {
         return flash_to(SETTINGS, "error", "Enter the commission as a percentage between 0 and 100, or an amount.");
     };
     let money = |k: &str| vuuut_core::directory::parse_price(get(k));
@@ -146,7 +185,12 @@ pub(crate) async fn aff_settings_save(State(state): State<AppState>, headers: He
         return flash_to(SETTINGS, "error", "That notification address does not look right.");
     }
     let flag = |k: &str| form.get(k).is_some_and(|v| v == "1");
-    let days = get(a::SETTING_COOKIE_DAYS).trim().parse::<i64>().ok().filter(|n| (1..=365).contains(n)).unwrap_or(current.cookie_days);
+    let days = get(a::SETTING_COOKIE_DAYS)
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .filter(|n| (1..=365).contains(n))
+        .unwrap_or(current.cookie_days);
     let cents = |c: i64| format!("{}.{:02}", c / 100, c % 100);
     let writes = [
         (a::SETTING_ENABLED, serde_json::json!(flag(a::SETTING_ENABLED))),

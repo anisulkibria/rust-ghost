@@ -25,7 +25,8 @@ fn esc(s: &str) -> String {
 const MAX_FEED_BYTES: usize = 40 * 1024 * 1024;
 
 async fn fetch(url: &str) -> Result<String, String> {
-    let parsed = crate::mentions::fetchable(url).ok_or("That address cannot be fetched — use the feed's public https:// address.")?;
+    let parsed = crate::mentions::fetchable(url)
+        .ok_or("That address cannot be fetched — use the feed's public https:// address.")?;
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(30))
@@ -102,7 +103,11 @@ pub async fn import_feed(state: &AppState, url: &str, into: Option<&str>) -> Res
     import_parsed(state, &feed, into).await
 }
 
-pub async fn import_parsed(state: &AppState, feed: &rules::ImportedShow, into: Option<&str>) -> Result<Imported, String> {
+pub async fn import_parsed(
+    state: &AppState,
+    feed: &rules::ImportedShow,
+    into: Option<&str>,
+) -> Result<Imported, String> {
     let db = &state.db;
     let show_id = match into {
         Some(id) => repo::find_show(db, id).await.map(|s| s.id).ok_or("That show no longer exists.")?,
@@ -124,9 +129,14 @@ pub async fn import_parsed(state: &AppState, feed: &rules::ImportedShow, into: O
                 status: "active".into(),
                 ..Default::default()
             };
-            let id = repo::save_show(db, None, &input).await.map_err(|_| "The show could not be created.".to_string())?;
+            let id =
+                repo::save_show(db, None, &input).await.map_err(|_| "The show could not be created.".to_string())?;
             if !feed.guid.is_empty() {
-                let _ = sqlx::query("UPDATE podcast_shows SET guid = ? WHERE id = ?").bind(&feed.guid).bind(&id).execute(db).await;
+                let _ = sqlx::query("UPDATE podcast_shows SET guid = ? WHERE id = ?")
+                    .bind(&feed.guid)
+                    .bind(&id)
+                    .execute(db)
+                    .await;
             }
             id
         }
@@ -166,9 +176,17 @@ pub async fn notify_request(state: &AppState, r: &repo::Request, show_title: &st
         name = esc(&r.name),
         email = esc(&r.email),
         show = if show_title.is_empty() { String::new() } else { format!(" · {}", esc(show_title)) },
-        topic = if r.topic.is_empty() { String::new() } else { format!("<p style=\"margin:0 0 10px\"><b>{}</b></p>", esc(&r.topic)) },
+        topic = if r.topic.is_empty() {
+            String::new()
+        } else {
+            format!("<p style=\"margin:0 0 10px\"><b>{}</b></p>", esc(&r.topic))
+        },
         msg = esc(&r.message),
-        link = if r.link.is_empty() { String::new() } else { format!(r#"<p style="margin:0 0 18px"><a href="{0}">{0}</a></p>"#, esc(&r.link)) },
+        link = if r.link.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p style="margin:0 0 18px"><a href="{0}">{0}</a></p>"#, esc(&r.link))
+        },
         admin = esc(&admin),
     );
     let html = format!(

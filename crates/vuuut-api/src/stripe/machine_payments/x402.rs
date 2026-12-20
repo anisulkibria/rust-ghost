@@ -26,17 +26,11 @@ pub fn parse(header: &str, resource: &str, required: &Value) -> Result<(Value, S
     if header.len() > 64 * 1024 {
         return Err(bad("Payment credential is too large"));
     }
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(header)
-        .map_err(|_| bad("Invalid x402 credential"))?;
-    let payload: Value =
-        serde_json::from_slice(&bytes).map_err(|_| bad("Invalid x402 credential"))?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(header).map_err(|_| bad("Invalid x402 credential"))?;
+    let payload: Value = serde_json::from_slice(&bytes).map_err(|_| bad("Invalid x402 credential"))?;
     if payload["x402Version"] != 2
         || payload["accepted"] != *required
-        || payload
-            .pointer("/resource/url")
-            .and_then(Value::as_str)
-            .is_some_and(|url| url != resource)
+        || payload.pointer("/resource/url").and_then(Value::as_str).is_some_and(|url| url != resource)
     {
         return Err(bad("Payment credential does not match this resource"));
     }
@@ -46,18 +40,15 @@ pub fn parse(header: &str, resource: &str, required: &Value) -> Result<(Value, S
         .filter(|s| s.len() >= 128 && s.len() <= 1024)
         .ok_or_else(|| bad("Missing payment signature"))?;
     let authorization = &payload["payload"]["authorization"];
-    if !authorization["to"].as_str().is_some_and(|to| {
-        required["payTo"]
-            .as_str()
-            .is_some_and(|payee| to.eq_ignore_ascii_case(payee))
-    }) || authorization["value"] != required["amount"]
+    if !authorization["to"]
+        .as_str()
+        .is_some_and(|to| required["payTo"].as_str().is_some_and(|payee| to.eq_ignore_ascii_case(payee)))
+        || authorization["value"] != required["amount"]
     {
         return Err(bad("Payment recipient or amount mismatch"));
     }
-    let from = authorization["from"]
-        .as_str()
-        .filter(|s| config::valid_address(s))
-        .ok_or_else(|| bad("Invalid payer"))?;
+    let from =
+        authorization["from"].as_str().filter(|s| config::valid_address(s)).ok_or_else(|| bad("Invalid payer"))?;
     let nonce = authorization["nonce"]
         .as_str()
         .filter(|s| s.len() == 66 && s.starts_with("0x"))
@@ -69,9 +60,7 @@ pub fn parse(header: &str, resource: &str, required: &Value) -> Result<(Value, S
         .or_else(|| authorization["validBefore"].as_i64())
         .ok_or_else(|| bad("Missing payment expiry"))?;
     if expiry <= now || expiry > now + 3600 {
-        return Err(bad(
-            "Payment credential is expired or its expiry is too far away",
-        ));
+        return Err(bad("Payment credential is expired or its expiry is too far away"));
     }
     let key = hash(&format!(
         "x402:{}:{}:{}:{}",
@@ -100,10 +89,7 @@ pub async fn settle(config: &Config, payload: &Value, required: &Value) -> Resul
     if !verification.status().is_success() {
         return Err(bad("Payment verification failed"));
     }
-    let verification: Value = verification
-        .json()
-        .await
-        .map_err(|_| bad("Invalid verifier response"))?;
+    let verification: Value = verification.json().await.map_err(|_| bad("Invalid verifier response"))?;
     if verification["isValid"] != true {
         return Err(bad("Payment credential rejected"));
     }
@@ -116,15 +102,10 @@ pub async fn settle(config: &Config, payload: &Value, required: &Value) -> Resul
     if !settled.status().is_success() {
         return Err(bad("Payment settlement failed"));
     }
-    let settled: Value = settled
-        .json()
-        .await
-        .map_err(|_| bad("Invalid settlement response"))?;
+    let settled: Value = settled.json().await.map_err(|_| bad("Invalid settlement response"))?;
     if settled["success"] != true
         || settled["network"] != required["network"]
-        || settled["transaction"]
-            .as_str()
-            .is_none_or(|s| s.len() != 66 || !s.starts_with("0x"))
+        || settled["transaction"].as_str().is_none_or(|s| s.len() != 66 || !s.starts_with("0x"))
     {
         return Err(bad("Payment was not settled on the required network"));
     }

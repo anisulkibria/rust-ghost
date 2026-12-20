@@ -54,9 +54,7 @@ impl Fixture {
                 if path.is_dir() {
                     stack.push(path);
                 } else if path.is_file() {
-                    out.push(
-                        path.strip_prefix(&self.content).unwrap().to_string_lossy().replace('\\', "/"),
-                    );
+                    out.push(path.strip_prefix(&self.content).unwrap().to_string_lossy().replace('\\', "/"));
                 }
             }
         }
@@ -88,7 +86,8 @@ async fn fixture() -> Fixture {
         "paths": {"contentPath": content.to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -178,15 +177,8 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
 
 async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     let form = encode(pairs);
-    send(
-        state,
-        "POST",
-        uri,
-        Some(cookie),
-        Some(ORIGIN),
-        Some(("application/x-www-form-urlencoded", form.into_bytes())),
-    )
-    .await
+    send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(("application/x-www-form-urlencoded", form.into_bytes())))
+        .await
 }
 
 fn encode(pairs: &[(&str, &str)]) -> String {
@@ -220,13 +212,7 @@ fn multipart(fields: &[(&str, &str)], files: &[(&str, &str, &str, &[u8])]) -> (S
     (format!("multipart/form-data; boundary={BOUNDARY}"), body)
 }
 
-async fn upload(
-    state: &vuuut_api::AppState,
-    cookie: &str,
-    filename: &str,
-    content_type: &str,
-    bytes: &[u8],
-) -> Reply {
+async fn upload(state: &vuuut_api::AppState, cookie: &str, filename: &str, content_type: &str, bytes: &[u8]) -> Reply {
     let (ct, body) = multipart(&[], &[("file", filename, content_type, bytes)]);
     send(state, "POST", "/media/upload/", Some(cookie), Some(ORIGIN), Some((&ct, body))).await
 }
@@ -537,10 +523,8 @@ async fn a_file_is_uploaded_described_renamed_replaced_and_deleted() {
     assert_eq!(f.read(&renamed), b"the first version");
 
     // --- replace the bytes, keeping the name
-    let (ct, body) = multipart(
-        &[("path", &renamed)],
-        &[("file", "whatever-it-is-called.png", "image/png", b"the second version")],
-    );
+    let (ct, body) =
+        multipart(&[("path", &renamed)], &[("file", "whatever-it-is-called.png", "image/png", b"the second version")]);
     let r = send(&f.state, "POST", "/media/item/replace/", Some(&cookie), Some(ORIGIN), Some((&ct, body))).await;
     assert!(r.redirected_ok(), "{}", r.location);
     assert_eq!(f.read(&renamed), b"the second version");
@@ -576,7 +560,11 @@ async fn each_upload_is_filed_by_what_it_is_so_nobody_has_to_choose() {
         ("notes.txt", "application/octet-stream", "files/"),
     ] {
         // An SVG is checked for a drawing (and cleaned) before it is kept.
-        let body: &[u8] = if filename.ends_with(".svg") { br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>"# } else { b"bytes" };
+        let body: &[u8] = if filename.ends_with(".svg") {
+            br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>"#
+        } else {
+            b"bytes"
+        };
         let r = upload(&f.state, &cookie, filename, content_type, body).await;
         assert!(r.redirected_ok(), "{filename} was refused: {}", r.flash());
         assert!(
@@ -709,7 +697,8 @@ async fn a_replacement_has_to_be_the_same_kind_of_file() {
     let cookie = f.session().await;
     let path = f.put("images/2026/11/cover-ab12.png", b"the original");
 
-    for (filename, content_type) in [("other.jpg", "image/jpeg"), ("page.html", "text/html"), ("clip.mp4", "video/mp4")] {
+    for (filename, content_type) in [("other.jpg", "image/jpeg"), ("page.html", "text/html"), ("clip.mp4", "video/mp4")]
+    {
         let (ct, body) = multipart(&[("path", &path)], &[("file", filename, content_type, b"something else")]);
         let r = send(&f.state, "POST", "/media/item/replace/", Some(&cookie), Some(ORIGIN), Some((&ct, body))).await;
         assert!(r.location.contains("error="), "a {content_type} replaced a PNG: {}", r.location);
@@ -793,7 +782,12 @@ async fn what_someone_typed_about_a_file_is_escaped_everywhere_it_is_shown() {
     }
 
     // A search term comes back into the page and into every filter link.
-    let r = get(&f.state, &format!("/media/?q={}", form_urlencoded::byte_serialize(HOSTILE.as_bytes()).collect::<String>()), &cookie).await;
+    let r = get(
+        &f.state,
+        &format!("/media/?q={}", form_urlencoded::byte_serialize(HOSTILE.as_bytes()).collect::<String>()),
+        &cookie,
+    )
+    .await;
     assert!(!r.body.contains("<img src=x"), "a search term was rendered as markup");
     assert!(!r.body.contains("<script>alert(2)"), "a search term was rendered as a script");
 }

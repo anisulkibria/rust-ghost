@@ -44,13 +44,7 @@ pub enum Feed {
 ///
 /// Counts come from one grouped query rather than three per row: a feed of
 /// thirty notes was otherwise ninety round trips to SQLite.
-pub async fn notes(
-    pool: &vuuut_db::Db,
-    feed: Feed,
-    parent: Option<&str>,
-    page: i64,
-    per_page: i64,
-) -> Vec<Note> {
+pub async fn notes(pool: &vuuut_db::Db, feed: Feed, parent: Option<&str>, page: i64, per_page: i64) -> Vec<Note> {
     let offset = (page - 1).max(0) * per_page;
     let rows = match feed {
         Feed::Replies => {
@@ -105,10 +99,7 @@ pub async fn notes(
             likes: likes.get(&id).copied().unwrap_or(0),
             boosts: boosts.get(&id).copied().unwrap_or(0),
             replies: replies.get(&id).copied().unwrap_or(0),
-            author: who
-                .get(&actor)
-                .cloned()
-                .unwrap_or_else(|| profiles::Profile::unknown(&actor)),
+            author: who.get(&actor).cloned().unwrap_or_else(|| profiles::Profile::unknown(&actor)),
             text: vuuut_core::comments::to_plaintext(&content),
             id,
             url,
@@ -208,12 +199,7 @@ pub enum Relation {
 }
 
 /// One page of a relationship list, with profiles resolved.
-pub async fn accounts(
-    pool: &vuuut_db::Db,
-    relation: Relation,
-    page: i64,
-    per_page: i64,
-) -> Vec<Account> {
+pub async fn accounts(pool: &vuuut_db::Db, relation: Relation, page: i64, per_page: i64) -> Vec<Account> {
     let offset = (page - 1).max(0) * per_page;
     // Booleans are 0/1 integers; `Any` does not decode one as a `bool`.
     let rows: Vec<(String, i64, String)> = match relation {
@@ -255,10 +241,7 @@ pub async fn accounts(
     rows.into_iter()
         .map(|(actor, accepted, since)| Account {
             // 0/1 from the database; see the annotation above.
-            profile: who
-                .get(&actor)
-                .cloned()
-                .unwrap_or_else(|| profiles::Profile::unknown(&actor)),
+            profile: who.get(&actor).cloned().unwrap_or_else(|| profiles::Profile::unknown(&actor)),
             delivery_error: if accepted != 0 { None } else { trouble.get(&actor).cloned() },
             accepted: accepted != 0,
             since,
@@ -283,11 +266,7 @@ pub struct Notification {
 ///
 /// `kind` filters to one type — Ghost's notification screen has the same
 /// tabs, because a hundred likes otherwise bury the one reply worth reading.
-pub async fn notifications(
-    pool: &vuuut_db::Db,
-    kind: Option<&str>,
-    limit: i64,
-) -> Vec<Notification> {
+pub async fn notifications(pool: &vuuut_db::Db, kind: Option<&str>, limit: i64) -> Vec<Notification> {
     let allowed = ["Follow", "Like", "Announce", "Create"];
     let filter = kind.filter(|k| allowed.contains(k));
     let sql = format!(
@@ -296,8 +275,7 @@ pub async fn notifications(
          ORDER BY created_at DESC LIMIT ?",
         if filter.is_some() { " AND activity_type=?" } else { "" }
     );
-    let mut query =
-        sqlx::query_as::<_, (String, String, String, String, Option<String>, String)>(&sql);
+    let mut query = sqlx::query_as::<_, (String, String, String, String, Option<String>, String)>(&sql);
     if let Some(kind) = filter {
         query = query.bind(kind);
     }
@@ -310,19 +288,14 @@ pub async fn notifications(
             let body = serde_json::from_str::<Value>(&body).unwrap_or(Value::Null);
             Notification {
                 id,
-                actor: who
-                    .get(&actor)
-                    .cloned()
-                    .unwrap_or_else(|| profiles::Profile::unknown(&actor)),
+                actor: who.get(&actor).cloned().unwrap_or_else(|| profiles::Profile::unknown(&actor)),
                 text: vuuut_core::comments::to_plaintext(
                     body.pointer("/object/content").and_then(Value::as_str).unwrap_or(""),
                 ),
                 object: match kind.as_str() {
                     // A like or a boost points at the note it acted on; a
                     // reply points at itself, which is where the thread is.
-                    "Like" | "Announce" => {
-                        object_id(&body["object"]).map(str::to_string)
-                    }
+                    "Like" | "Announce" => object_id(&body["object"]).map(str::to_string),
                     "Create" => body.pointer("/object/id").and_then(Value::as_str).map(str::to_string),
                     _ => None,
                 },
@@ -347,9 +320,7 @@ pub async fn unread(pool: &vuuut_db::Db) -> i64 {
 
 /// Counts for the publication's own profile header.
 pub async fn summary(pool: &vuuut_db::Db) -> (i64, i64, i64) {
-    let one = |sql: &'static str| async move {
-        sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0)
-    };
+    let one = |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await.unwrap_or(0) };
     (
         one("SELECT COUNT(*) FROM federation_relations WHERE kind='follower'").await,
         one("SELECT COUNT(*) FROM federation_relations WHERE kind='following' AND accepted=1").await,
@@ -406,9 +377,7 @@ pub async fn publish_note(
         return Err(bad("Write a note of 1–10000 characters"));
     }
     let reply = in_reply_to.filter(|url| !url.is_empty());
-    if reply.is_some_and(|url| {
-        url.len() > 2000 || !reqwest::Url::parse(url).is_ok_and(|u| u.scheme() == "https")
-    }) {
+    if reply.is_some_and(|url| url.len() > 2000 || !reqwest::Url::parse(url).is_ok_and(|u| u.scheme() == "https")) {
         return Err(bad("Invalid reply target"));
     }
     let content = vuuut_render::markdown::to_html(markdown);
@@ -456,10 +425,11 @@ pub async fn delete_note(state: &AppState, uuid: &str) -> Result<()> {
         return Err(bad("That note no longer exists"));
     }
     let activity = activity_body(state, "Delete", json!({"id":object,"type":"Tombstone"}));
-    let inboxes = sqlx::query_scalar::<_, String>("SELECT DISTINCT inbox FROM federation_relations WHERE kind='follower'")
-        .fetch_all(&mut *tx)
-        .await
-        .unwrap_or_default();
+    let inboxes =
+        sqlx::query_scalar::<_, String>("SELECT DISTINCT inbox FROM federation_relations WHERE kind='follower'")
+            .fetch_all(&mut *tx)
+            .await
+            .unwrap_or_default();
     enqueue_tx(&mut tx, &activity, &inboxes).await?;
     tx.commit().await.map_err(db_error)?;
     Ok(())
@@ -477,24 +447,28 @@ pub async fn follow(state: &AppState, handle: &str) -> Result<profiles::Profile>
     if actor.id == actor_id(state) {
         return Err(bad("Cannot follow the publication itself"));
     }
-    let blocked: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)")
-            .bind(&actor.id)
-            .fetch_one(&state.db)
-            .await
-            .unwrap_or(1) != 0;
+    let blocked: bool = sqlx::query_scalar::<_, i64>(
+        "SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='block' AND actor=?)",
+    )
+    .bind(&actor.id)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(1)
+        != 0;
     if blocked {
         return Err(bad("Unblock this account before following it"));
     }
     // Who they are is worth keeping whether or not the follow is new: it is
     // what every list will render them with.
     profiles::store(&state.db, &actor.id, &actor.profile).await;
-    let exists: bool =
-        sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='following' AND actor=?)")
-            .bind(&actor.id)
-            .fetch_one(&state.db)
-            .await
-            .unwrap_or(0) != 0;
+    let exists: bool = sqlx::query_scalar::<_, i64>(
+        "SELECT EXISTS(SELECT 1 FROM federation_relations WHERE kind='following' AND actor=?)",
+    )
+    .bind(&actor.id)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(0)
+        != 0;
     if exists {
         return Ok(profiles::one(&state.db, &actor.id).await);
     }
@@ -502,14 +476,16 @@ pub async fn follow(state: &AppState, handle: &str) -> Result<profiles::Profile>
     activity["to"] = json!([actor.id]);
     activity["cc"] = json!([]);
     let mut tx = state.db.begin().await.map_err(db_error)?;
-    sqlx::query("INSERT INTO federation_relations (kind,actor,inbox,follow_id,created_at) VALUES ('following',?,?,?,?)")
-        .bind(&actor.id)
-        .bind(&actor.inbox)
-        .bind(activity["id"].as_str().unwrap_or_default())
-        .bind(dates::now_db())
-        .execute(&mut *tx)
-        .await
-        .map_err(db_error)?;
+    sqlx::query(
+        "INSERT INTO federation_relations (kind,actor,inbox,follow_id,created_at) VALUES ('following',?,?,?,?)",
+    )
+    .bind(&actor.id)
+    .bind(&actor.inbox)
+    .bind(activity["id"].as_str().unwrap_or_default())
+    .bind(dates::now_db())
+    .execute(&mut *tx)
+    .await
+    .map_err(db_error)?;
     enqueue_tx(&mut tx, &activity, &[actor.inbox.clone()]).await?;
     tx.commit().await.map_err(db_error)?;
     Ok(profiles::one(&state.db, &actor.id).await)
@@ -528,11 +504,8 @@ pub async fn unfollow(state: &AppState, actor: &str) -> Result<()> {
     let Some((inbox, id)) = existing else {
         return Err(bad("Not following that account"));
     };
-    let mut activity = activity_body(
-        state,
-        "Undo",
-        json!({"id":id,"type":"Follow","actor":actor_id(state),"object":actor}),
-    );
+    let mut activity =
+        activity_body(state, "Undo", json!({"id":id,"type":"Follow","actor":actor_id(state),"object":actor}));
     activity["to"] = json!([actor]);
     activity["cc"] = json!([]);
     let mut tx = state.db.begin().await.map_err(db_error)?;
@@ -549,12 +522,7 @@ pub async fn unfollow(state: &AppState, actor: &str) -> Result<()> {
 /// Like, boost, or undo one of either.
 ///
 /// Returns the id of the activity sent, which is what an Undo later needs.
-pub async fn interact(
-    state: &AppState,
-    kind: &str,
-    actor: &str,
-    target: &str,
-) -> Result<String> {
+pub async fn interact(state: &AppState, kind: &str, actor: &str, target: &str) -> Result<String> {
     if !enabled(state) {
         return Err(bad("Enable the social web first"));
     }
@@ -625,12 +593,14 @@ pub async fn set_block(state: &AppState, actor: &str, blocked: bool) -> Result<(
     }
     let mut tx = state.db.begin().await.map_err(db_error)?;
     if blocked {
-        sqlx::query(vuuut_db::dialect::sql("INSERT OR IGNORE INTO federation_relations (kind,actor,created_at) VALUES ('block',?,?)"))
-            .bind(actor)
-            .bind(dates::now_db())
-            .execute(&mut *tx)
-            .await
-            .map_err(db_error)?;
+        sqlx::query(vuuut_db::dialect::sql(
+            "INSERT OR IGNORE INTO federation_relations (kind,actor,created_at) VALUES ('block',?,?)",
+        ))
+        .bind(actor)
+        .bind(dates::now_db())
+        .execute(&mut *tx)
+        .await
+        .map_err(db_error)?;
         sqlx::query("DELETE FROM federation_relations WHERE kind IN ('follower','following') AND actor=?")
             .bind(actor)
             .execute(&mut *tx)
@@ -697,19 +667,14 @@ pub async fn suggestions(pool: &vuuut_db::Db, local_actor: &str, limit: i64) -> 
     let all: Vec<String> = followers.iter().chain(in_feed.iter()).cloned().collect();
     let who = profiles::lookup(pool, &all).await;
 
-    for (actors, reason) in [
-        (followers, "Follows your publication"),
-        (in_feed, "Their notes already reach your feed"),
-    ] {
+    for (actors, reason) in [(followers, "Follows your publication"), (in_feed, "Their notes already reach your feed")]
+    {
         for actor in actors {
             if !seen.insert(actor.clone()) {
                 continue;
             }
             out.push(Suggestion {
-                profile: who
-                    .get(&actor)
-                    .cloned()
-                    .unwrap_or_else(|| profiles::Profile::unknown(&actor)),
+                profile: who.get(&actor).cloned().unwrap_or_else(|| profiles::Profile::unknown(&actor)),
                 reason: reason.to_string(),
             });
         }

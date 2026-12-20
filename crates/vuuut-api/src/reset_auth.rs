@@ -17,8 +17,8 @@
 //! reschedules its job adapter against the new scheduler key; Vuuut's
 //! scheduling is in-process and re-reads its key, so there is no equivalent
 //! step to take.
-use vuuut_core::{dates, ids};
 use serde_json::json;
+use vuuut_core::{dates, ids};
 use vuuut_db::Db;
 
 /// What a reset revoked, in upstream's shape.
@@ -42,10 +42,7 @@ pub const LOCKED: &str = "locked";
 ///
 /// Runs in a transaction so a crash cannot leave the site half-rotated: keys
 /// changed but accounts still open, or the audit row missing.
-pub async fn reset_authentication(
-    pool: &Db,
-    actor_id: Option<&str>,
-) -> Result<ResetOutcome, vuuut_core::VuuutError> {
+pub async fn reset_authentication(pool: &Db, actor_id: Option<&str>) -> Result<ResetOutcome, vuuut_core::VuuutError> {
     let db = |e: sqlx::Error| vuuut_core::VuuutError::Db(e.to_string());
     let now = dates::now_db();
     let mut tx = pool.begin().await.map_err(db)?;
@@ -105,8 +102,7 @@ pub async fn reset_authentication(
     let _ = sqlx::query("DELETE FROM sessions").execute(pool).await;
     // Members authenticate by a signed `transient_id`, so rolling it is what
     // ends their sessions; deleting rows would not.
-    let members: Vec<String> =
-        sqlx::query_scalar("SELECT id FROM members").fetch_all(pool).await.unwrap_or_default();
+    let members: Vec<String> = sqlx::query_scalar("SELECT id FROM members").fetch_all(pool).await.unwrap_or_default();
     for id in members {
         let _ = sqlx::query("UPDATE members SET transient_id = ? WHERE id = ?")
             .bind(ids::uuid_v4())

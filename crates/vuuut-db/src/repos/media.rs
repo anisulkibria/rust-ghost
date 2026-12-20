@@ -11,9 +11,9 @@
 //! functions; the bind is what keeps it out of the SQL regardless.
 use super::dberr;
 use crate::Db;
+use std::collections::HashMap;
 use vuuut_core::media::Location;
 use vuuut_core::{dates, Result};
-use std::collections::HashMap;
 
 /// What has been written about one file. Absent for a file nobody has
 /// described, which is the ordinary case.
@@ -75,10 +75,7 @@ pub async fn find(pool: &Db, at: &Location) -> Result<Option<Meta>> {
 /// random tail, so nothing new lands on a departed file's path.
 pub async fn all(pool: &Db) -> Result<HashMap<String, Meta>> {
     let rows: Vec<(String, String, String, String, String, String)> =
-        sqlx::query_as(&format!("SELECT path, {COLUMNS} FROM media_meta"))
-            .fetch_all(pool)
-            .await
-            .map_err(dberr)?;
+        sqlx::query_as(&format!("SELECT path, {COLUMNS} FROM media_meta")).fetch_all(pool).await.map_err(dberr)?;
     Ok(rows
         .into_iter()
         .map(|(path, title, alt, caption, created_at, updated_at)| {
@@ -131,11 +128,7 @@ pub async fn rename(pool: &Db, from: &Location, to: &Location) -> Result<()> {
 
 /// Forget what was written about a file.
 pub async fn delete(pool: &Db, at: &Location) -> Result<()> {
-    sqlx::query("DELETE FROM media_meta WHERE path = ?")
-        .bind(at.path())
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query("DELETE FROM media_meta WHERE path = ?").bind(at.path()).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 

@@ -46,11 +46,31 @@ pub const SETTING_WEEKEND: &str = "ims_weekend";
 
 /// Every setting this app owns, for the settings form and the tests.
 pub const SETTINGS: &[&str] = &[
-    SETTING_ENABLED, SETTING_TYPE, SETTING_NAME, SETTING_TAGLINE, SETTING_ABOUT, SETTING_LOGO, SETTING_COVER,
-    SETTING_ESTABLISHED, SETTING_ACCREDITATION, SETTING_ADDRESS, SETTING_PHONE, SETTING_EMAIL, SETTING_HEAD_NAME,
-    SETTING_HEAD_TITLE, SETTING_HEAD_PHOTO, SETTING_HEAD_MESSAGE, SETTING_BASE_PATH, SETTING_ADMISSIONS,
-    SETTING_RESULTS, SETTING_PORTAL, SETTING_SHOW_STAFF, SETTING_PASS_PERCENT, SETTING_NOTIFY_EMAIL,
-    SETTING_APPLICANT_EMAIL, SETTING_WEEKEND,
+    SETTING_ENABLED,
+    SETTING_TYPE,
+    SETTING_NAME,
+    SETTING_TAGLINE,
+    SETTING_ABOUT,
+    SETTING_LOGO,
+    SETTING_COVER,
+    SETTING_ESTABLISHED,
+    SETTING_ACCREDITATION,
+    SETTING_ADDRESS,
+    SETTING_PHONE,
+    SETTING_EMAIL,
+    SETTING_HEAD_NAME,
+    SETTING_HEAD_TITLE,
+    SETTING_HEAD_PHOTO,
+    SETTING_HEAD_MESSAGE,
+    SETTING_BASE_PATH,
+    SETTING_ADMISSIONS,
+    SETTING_RESULTS,
+    SETTING_PORTAL,
+    SETTING_SHOW_STAFF,
+    SETTING_PASS_PERCENT,
+    SETTING_NOTIFY_EMAIL,
+    SETTING_APPLICANT_EMAIL,
+    SETTING_WEEKEND,
 ];
 
 pub const DEFAULT_BASE: &str = "institute";
@@ -58,7 +78,16 @@ pub const DEFAULT_PASS: i64 = 40;
 
 /// Addresses under the base that belong to the app's own pages.
 pub const RESERVED_SLUGS: &[&str] = &[
-    "assets", "programs", "departments", "faculty", "notices", "calendar", "admissions", "results", "portal", "apply",
+    "assets",
+    "programs",
+    "departments",
+    "faculty",
+    "notices",
+    "calendar",
+    "admissions",
+    "results",
+    "portal",
+    "apply",
 ];
 
 pub const MAX_NAME: usize = 160;
@@ -210,8 +239,28 @@ impl Paths {
         let first = clean.split('/').next().unwrap_or_default();
         if matches!(
             first,
-            "ghost" | "vuuut" | "members" | "content" | "assets" | "shop" | "directory" | "courses" | "book" | "properties" | "events"
-                | "community" | "network" | "forums" | "podcast" | "portfolio" | "jobs" | "affiliates" | "tag" | "author" | "page" | "search"
+            "ghost"
+                | "vuuut"
+                | "members"
+                | "content"
+                | "assets"
+                | "shop"
+                | "directory"
+                | "courses"
+                | "book"
+                | "properties"
+                | "events"
+                | "community"
+                | "network"
+                | "forums"
+                | "podcast"
+                | "portfolio"
+                | "jobs"
+                | "affiliates"
+                | "tag"
+                | "author"
+                | "page"
+                | "search"
         ) {
             return None;
         }
@@ -305,7 +354,15 @@ impl Settings {
         Settings {
             enabled: flag(SETTING_ENABLED, false),
             kind: Kind::from_key(&raw(SETTING_TYPE)),
-            name: if name.is_empty() { if site_title.is_empty() { "Our institute".into() } else { site_title } } else { name },
+            name: if name.is_empty() {
+                if site_title.is_empty() {
+                    "Our institute".into()
+                } else {
+                    site_title
+                }
+            } else {
+                name
+            },
             tagline: clean(&raw(SETTING_TAGLINE), 160),
             about: crate::directory::clean_text(&raw(SETTING_ABOUT), 4_000),
             logo: safe_url(&raw(SETTING_LOGO)),
@@ -380,7 +437,8 @@ impl Settings {
 
     /// "Friday and Saturday".
     pub fn weekend_label(&self) -> String {
-        let names: Vec<&str> = self.week_order().into_iter().filter(|d| !self.is_school_day(*d)).map(day_name).collect();
+        let names: Vec<&str> =
+            self.week_order().into_iter().filter(|d| !self.is_school_day(*d)).map(day_name).collect();
         match names.len() {
             0 => String::new(),
             1 => names[0].to_string(),
@@ -410,7 +468,8 @@ pub fn parse_weekend(raw: &str) -> Vec<i64> {
     if raw.trim() == "none" {
         return Vec::new();
     }
-    let mut days: Vec<i64> = raw.split(',').filter_map(|d| d.trim().parse::<i64>().ok()).filter(|d| (1..=7).contains(d)).collect();
+    let mut days: Vec<i64> =
+        raw.split(',').filter_map(|d| d.trim().parse::<i64>().ok()).filter(|d| (1..=7).contains(d)).collect();
     days.sort();
     days.dedup();
     if days.is_empty() || days.len() == 7 {
@@ -424,7 +483,11 @@ pub fn weekend_value(days: &[i64]) -> String {
     let mut d: Vec<i64> = days.iter().copied().filter(|d| (1..=7).contains(d)).collect();
     d.sort();
     d.dedup();
-    if d.is_empty() { "none".into() } else { d.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",") }
+    if d.is_empty() {
+        "none".into()
+    } else {
+        d.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")
+    }
 }
 
 pub const DEFAULT_WEEKEND: [i64; 2] = [6, 7];
@@ -448,12 +511,21 @@ pub fn safe_url(raw: &str) -> String {
 
 /// `(key, label)` lists every select in the app is built from, and every
 /// submitted value is checked against.
-pub const STUDENT_STATUSES: &[(&str, &str)] = &[("active", "Active"), ("graduated", "Graduated"), ("left", "Left"), ("suspended", "Suspended")];
-pub const APPLICATION_STATUSES: &[(&str, &str)] =
-    &[("new", "New"), ("reviewing", "Reviewing"), ("accepted", "Accepted"), ("rejected", "Rejected"), ("enrolled", "Enrolled")];
-pub const ATTENDANCE: &[(&str, &str)] = &[("present", "Present"), ("absent", "Absent"), ("late", "Late"), ("excused", "Excused")];
-pub const STAFF_KINDS: &[(&str, &str)] = &[("teaching", "Teaching"), ("admin", "Administration"), ("support", "Support")];
-pub const DEPARTMENT_KINDS: &[(&str, &str)] = &[("faculty", "Faculty"), ("department", "Department"), ("office", "Office")];
+pub const STUDENT_STATUSES: &[(&str, &str)] =
+    &[("active", "Active"), ("graduated", "Graduated"), ("left", "Left"), ("suspended", "Suspended")];
+pub const APPLICATION_STATUSES: &[(&str, &str)] = &[
+    ("new", "New"),
+    ("reviewing", "Reviewing"),
+    ("accepted", "Accepted"),
+    ("rejected", "Rejected"),
+    ("enrolled", "Enrolled"),
+];
+pub const ATTENDANCE: &[(&str, &str)] =
+    &[("present", "Present"), ("absent", "Absent"), ("late", "Late"), ("excused", "Excused")];
+pub const STAFF_KINDS: &[(&str, &str)] =
+    &[("teaching", "Teaching"), ("admin", "Administration"), ("support", "Support")];
+pub const DEPARTMENT_KINDS: &[(&str, &str)] =
+    &[("faculty", "Faculty"), ("department", "Department"), ("office", "Office")];
 
 /// What the head of a department is called. The institute's own head (the
 /// Vice-Chancellor, the principal) is `Terms::head`; a faculty is led by a
@@ -465,19 +537,41 @@ pub fn department_head_title(kind: &str) -> &'static str {
         _ => "Head of department",
     }
 }
-pub const SUBJECT_KINDS: &[(&str, &str)] = &[("core", "Core"), ("elective", "Elective"), ("lab", "Lab / practical"), ("activity", "Activity")];
-pub const FEE_FREQUENCIES: &[(&str, &str)] =
-    &[("once", "One-off"), ("monthly", "Monthly"), ("term", "Per term"), ("semester", "Per semester"), ("yearly", "Yearly")];
-pub const PAYMENT_METHODS: &[(&str, &str)] =
-    &[("cash", "Cash"), ("bank", "Bank transfer"), ("card", "Card"), ("cheque", "Cheque"), ("online", "Online (store)"), ("waiver", "Waiver / scholarship")];
-pub const INVOICE_STATUSES: &[(&str, &str)] = &[("unpaid", "Unpaid"), ("partial", "Part paid"), ("paid", "Paid"), ("void", "Void")];
+pub const SUBJECT_KINDS: &[(&str, &str)] =
+    &[("core", "Core"), ("elective", "Elective"), ("lab", "Lab / practical"), ("activity", "Activity")];
+pub const FEE_FREQUENCIES: &[(&str, &str)] = &[
+    ("once", "One-off"),
+    ("monthly", "Monthly"),
+    ("term", "Per term"),
+    ("semester", "Per semester"),
+    ("yearly", "Yearly"),
+];
+pub const PAYMENT_METHODS: &[(&str, &str)] = &[
+    ("cash", "Cash"),
+    ("bank", "Bank transfer"),
+    ("card", "Card"),
+    ("cheque", "Cheque"),
+    ("online", "Online (store)"),
+    ("waiver", "Waiver / scholarship"),
+];
+pub const INVOICE_STATUSES: &[(&str, &str)] =
+    &[("unpaid", "Unpaid"), ("partial", "Part paid"), ("paid", "Paid"), ("void", "Void")];
 /// The hidden Notice board board for students and guardians: its notices
 /// show in the portal, nowhere else. The institute's public notices are the
 /// visible boards' (Tools → Notice board).
 pub const STUDENT_NOTICES_BOARD: &str = "student-notices";
-pub const CALENDAR_KINDS: &[(&str, &str)] = &[("term", "Term"), ("exam", "Exams"), ("holiday", "Holiday"), ("event", "Event"), ("admission", "Admissions")];
+pub const CALENDAR_KINDS: &[(&str, &str)] =
+    &[("term", "Term"), ("exam", "Exams"), ("holiday", "Holiday"), ("event", "Event"), ("admission", "Admissions")];
 pub const GENDERS: &[(&str, &str)] = &[("female", "Female"), ("male", "Male"), ("other", "Other")];
-pub const DAYS: &[(i64, &str, &str)] = &[(1, "Monday", "Mon"), (2, "Tuesday", "Tue"), (3, "Wednesday", "Wed"), (4, "Thursday", "Thu"), (5, "Friday", "Fri"), (6, "Saturday", "Sat"), (7, "Sunday", "Sun")];
+pub const DAYS: &[(i64, &str, &str)] = &[
+    (1, "Monday", "Mon"),
+    (2, "Tuesday", "Tue"),
+    (3, "Wednesday", "Wed"),
+    (4, "Thursday", "Thu"),
+    (5, "Friday", "Fri"),
+    (6, "Saturday", "Sat"),
+    (7, "Sunday", "Sun"),
+];
 
 /// The label of `key` in `list`, or empty when it is not one.
 pub fn label(list: &[(&str, &'static str)], key: &str) -> &'static str {
@@ -510,24 +604,42 @@ pub fn valid_time(t: &str) -> bool {
 /// A date the forms accept: a real `YYYY-MM-DD`, or empty.
 pub fn date_or_empty(raw: &str) -> String {
     let d = raw.trim();
-    if valid_date(d) { d.to_string() } else { String::new() }
+    if valid_date(d) {
+        d.to_string()
+    } else {
+        String::new()
+    }
 }
 
 /// A phone number as typed, with anything that is not part of one dropped.
 pub fn clean_phone(raw: &str) -> String {
-    raw.chars().filter(|c| c.is_ascii_digit() || matches!(c, '+' | ' ' | '-' | '(' | ')' | '.')).take(40).collect::<String>().trim().to_string()
+    raw.chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, '+' | ' ' | '-' | '(' | ')' | '.'))
+        .take(40)
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 /// An email, lower-cased, or empty when it is not one.
 pub fn clean_email(raw: &str) -> String {
     let e = raw.trim().to_lowercase();
-    if e.len() <= 191 && is_email(&e) { e } else { String::new() }
+    if e.len() <= 191 && is_email(&e) {
+        e
+    } else {
+        String::new()
+    }
 }
 
 /// A short code (subject codes, admission numbers): letters, digits and
 /// `- / . _`, upper-cased.
 pub fn clean_code(raw: &str, max: usize) -> String {
-    raw.trim().chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '/' | '.' | '_')).take(max).collect::<String>().to_uppercase()
+    raw.trim()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '/' | '.' | '_'))
+        .take(max)
+        .collect::<String>()
+        .to_uppercase()
 }
 
 /// Money typed as `1,250.50` → cents. Negative and unreadable amounts are
@@ -565,7 +677,11 @@ pub fn parse_score(raw: &str, max: i64) -> Option<f64> {
 
 /// `72.5` stays `72.5`, `80.0` is `80`.
 pub fn score_label(v: f64) -> String {
-    if (v - v.round()).abs() < 0.005 { format!("{}", v.round() as i64) } else { format!("{v:.1}") }
+    if (v - v.round()).abs() < 0.005 {
+        format!("{}", v.round() as i64)
+    } else {
+        format!("{v:.1}")
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -625,7 +741,9 @@ pub fn default_scale(kind: Kind) -> Vec<Grade> {
             ("F", 0, 0.0, "Fail"),
         ],
     };
-    rows.iter().map(|(l, m, p, r)| Grade { letter: (*l).into(), min_percent: *m, point: *p, remark: (*r).into() }).collect()
+    rows.iter()
+        .map(|(l, m, p, r)| Grade { letter: (*l).into(), min_percent: *m, point: *p, remark: (*r).into() })
+        .collect()
 }
 
 /// The grade for `percent` on `scale` — the highest step it reaches. An empty
@@ -641,7 +759,11 @@ pub fn grade_for<'a>(scale: &'a [Grade], percent: f64) -> Option<&'a Grade> {
 }
 
 pub fn percent(score: f64, max: i64) -> f64 {
-    if max <= 0 { 0.0 } else { (score / max as f64 * 1000.0).round() / 10.0 }
+    if max <= 0 {
+        0.0
+    } else {
+        (score / max as f64 * 1000.0).round() / 10.0
+    }
 }
 
 /// One subject's line on a report card.
@@ -726,7 +848,11 @@ pub fn invoice_status(current: &str, amount: i64, paid: i64) -> &'static str {
     if current == "void" {
         "void"
     } else if paid <= 0 {
-        if amount <= 0 { "paid" } else { "unpaid" }
+        if amount <= 0 {
+            "paid"
+        } else {
+            "unpaid"
+        }
     } else if paid >= amount {
         "paid"
     } else {
@@ -753,7 +879,9 @@ pub fn age(dob: &str, today: &str) -> Option<i64> {
 
 /// `14 March 2026`.
 pub fn human_date(d: &str) -> String {
-    chrono::NaiveDate::parse_from_str(d.get(..10).unwrap_or(d), "%Y-%m-%d").map(|d| d.format("%-d %B %Y").to_string()).unwrap_or_default()
+    chrono::NaiveDate::parse_from_str(d.get(..10).unwrap_or(d), "%Y-%m-%d")
+        .map(|d| d.format("%-d %B %Y").to_string())
+        .unwrap_or_default()
 }
 
 /// `14 Mar` – `2 Apr 2026`, or one day.
@@ -775,7 +903,11 @@ pub fn date_range(from: &str, to: &str) -> String {
 
 /// A person's initials for an avatar: "Amara Okafor" → "AO".
 pub fn initials(name: &str) -> String {
-    name.split_whitespace().filter_map(|w| w.chars().find(|c| c.is_alphanumeric())).take(2).collect::<String>().to_uppercase()
+    name.split_whitespace()
+        .filter_map(|w| w.chars().find(|c| c.is_alphanumeric()))
+        .take(2)
+        .collect::<String>()
+        .to_uppercase()
 }
 
 /// A stable hue for a name's avatar.
@@ -811,7 +943,11 @@ impl ApplicationInput {
             email: clean_email(&get("email")),
             phone: clean_phone(&get("phone")),
             dob: date_or_empty(&get("dob")),
-            gender: GENDERS.iter().find(|(k, _)| *k == get("gender").trim()).map(|(k, _)| (*k).to_string()).unwrap_or_default(),
+            gender: GENDERS
+                .iter()
+                .find(|(k, _)| *k == get("gender").trim())
+                .map(|(k, _)| (*k).to_string())
+                .unwrap_or_default(),
             address: clean(&get("address"), 300),
             guardian_name: clean(&get("guardian_name"), 120),
             guardian_phone: clean_phone(&get("guardian_phone")),

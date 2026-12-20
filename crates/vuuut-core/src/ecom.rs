@@ -20,7 +20,8 @@ use serde::{Deserialize, Serialize};
 // ---------------------------------------------------------------------------
 
 pub const CURRENCIES: &[&str] = &[
-    "USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "INR", "BDT", "SGD", "HKD", "CHF", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN", "ZAR", "AED",
+    "USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "INR", "BDT", "SGD", "HKD", "CHF", "SEK", "NOK", "DKK", "PLN",
+    "BRL", "MXN", "ZAR", "AED",
 ];
 
 /// Currencies with no minor unit: ¥100 is stored as 100, not 10000.
@@ -69,10 +70,13 @@ impl Settings {
         };
         let num = |k: &str| get(k).and_then(|v| v.trim().trim_matches('"').parse::<i64>().ok());
         let text = |k: &str, max: usize| clean(&get(k).unwrap_or_default(), max);
-        let currency = crate::currency::configured(&get).or_else(|| get("ecom_currency")
-            .map(|c| c.trim().trim_matches('"').to_uppercase())
-            .filter(|c| CURRENCIES.contains(&c.as_str()))
-        ).unwrap_or_else(|| "USD".into());
+        let currency = crate::currency::configured(&get)
+            .or_else(|| {
+                get("ecom_currency")
+                    .map(|c| c.trim().trim_matches('"').to_uppercase())
+                    .filter(|c| CURRENCIES.contains(&c.as_str()))
+            })
+            .unwrap_or_else(|| "USD".into());
         Settings {
             enabled: flag("ecom_enabled", false),
             store_name: text("ecom_store_name", 80),
@@ -87,20 +91,29 @@ impl Settings {
             pay_stripe: flag("ecom_pay_stripe", false),
             per_page: num("ecom_per_page").filter(|n| *n > 0).unwrap_or(DEFAULT_PER_PAGE),
             low_stock: num("ecom_low_stock").unwrap_or(5).clamp(0, 10_000),
-            notify_email: get("ecom_notify_email").map(|e| e.trim().to_lowercase()).filter(|e| is_email(e)).unwrap_or_default(),
+            notify_email: get("ecom_notify_email")
+                .map(|e| e.trim().to_lowercase())
+                .filter(|e| is_email(e))
+                .unwrap_or_default(),
             send_receipts: flag("ecom_send_receipts", true),
             countries: parse_countries(&get("ecom_countries").unwrap_or_default()),
             require_phone: flag("ecom_require_phone", false),
             policy_refund: clean_multiline(&get("ecom_policy_refund").unwrap_or_default(), 4_000),
             policy_shipping: clean_multiline(&get("ecom_policy_shipping").unwrap_or_default(), 4_000),
             base_path: get("ecom_base_path").and_then(|p| clean_path(&p)).unwrap_or_else(|| DEFAULT_BASE.into()),
-            product_path: get("ecom_product_path").and_then(|p| clean_path(&p)).unwrap_or_else(|| DEFAULT_PRODUCT_PATH.into()),
+            product_path: get("ecom_product_path")
+                .and_then(|p| clean_path(&p))
+                .unwrap_or_else(|| DEFAULT_PRODUCT_PATH.into()),
         }
     }
 
     /// The store's public name: its own, else the site's title.
     pub fn name<'a>(&'a self, site_title: &'a str) -> &'a str {
-        if self.store_name.is_empty() { site_title } else { &self.store_name }
+        if self.store_name.is_empty() {
+            site_title
+        } else {
+            &self.store_name
+        }
     }
 
     pub fn ships_to(&self, country: &str) -> bool {
@@ -257,7 +270,8 @@ pub fn paragraphs(text: &str) -> String {
 /// or absurd input is `None`. For a zero-decimal currency the number is
 /// already in minor units.
 pub fn parse_money(raw: &str, currency: &str) -> Option<i64> {
-    let s: String = raw.trim().chars().filter(|c| !matches!(c, ',' | ' ' | '$' | '€' | '£' | '¥' | '₹' | '৳')).collect();
+    let s: String =
+        raw.trim().chars().filter(|c| !matches!(c, ',' | ' ' | '$' | '€' | '£' | '¥' | '₹' | '৳')).collect();
     if s.is_empty() || s.starts_with('-') {
         return None;
     }
@@ -338,19 +352,33 @@ pub fn format_money(cents: i64, currency: &str) -> String {
     };
     let sym = symbol(currency);
     let body = if sym.is_empty() { format!("{n} {currency}") } else { format!("{sym}{n}") };
-    if neg { format!("−{body}") } else { body }
+    if neg {
+        format!("−{body}")
+    } else {
+        body
+    }
 }
 
 /// The amount as Stripe and schema.org want it: `12.50`.
 pub fn decimal(cents: i64, currency: &str) -> String {
-    if zero_decimal(currency) { cents.to_string() } else { format!("{}.{:02}", cents / 100, cents % 100) }
+    if zero_decimal(currency) {
+        cents.to_string()
+    } else {
+        format!("{}.{:02}", cents / 100, cents % 100)
+    }
 }
 
 /// `12.5%` from basis points.
 pub fn format_rate(bp: i64) -> String {
     let whole = bp / 100;
     let frac = bp % 100;
-    if frac == 0 { format!("{whole}%") } else if frac % 10 == 0 { format!("{whole}.{}%", frac / 10) } else { format!("{whole}.{frac:02}%") }
+    if frac == 0 {
+        format!("{whole}%")
+    } else if frac % 10 == 0 {
+        format!("{whole}.{}%", frac / 10)
+    } else {
+        format!("{whole}.{frac:02}%")
+    }
 }
 
 /// `"8.25"` → 825 basis points.
@@ -471,7 +499,11 @@ pub fn combinations(options: &[ProductOption]) -> Vec<Vec<String>> {
 
 pub fn variant_title(values: &[String]) -> String {
     let parts: Vec<&str> = values.iter().map(String::as_str).filter(|v| !v.is_empty()).collect();
-    if parts.is_empty() { DEFAULT_VARIANT.to_string() } else { parts.join(" / ") }
+    if parts.is_empty() {
+        DEFAULT_VARIANT.to_string()
+    } else {
+        parts.join(" / ")
+    }
 }
 
 /// Image URLs as stored (a JSON array), bounded and de-duplicated.
@@ -509,7 +541,11 @@ pub fn clean_web_url(raw: &str) -> String {
         && !rest.starts_with('/')
         && u.len() <= 500
         && !u.chars().any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'));
-    if ok { u.to_string() } else { String::new() }
+    if ok {
+        u.to_string()
+    } else {
+        String::new()
+    }
 }
 
 /// Whether a variant can be bought in `qty`.
@@ -570,7 +606,8 @@ pub struct Rule {
 }
 
 impl RuleField {
-    pub const ALL: [RuleField; 6] = [RuleField::Tag, RuleField::Type, RuleField::Vendor, RuleField::Title, RuleField::Price, RuleField::Inventory];
+    pub const ALL: [RuleField; 6] =
+        [RuleField::Tag, RuleField::Type, RuleField::Vendor, RuleField::Title, RuleField::Price, RuleField::Inventory];
     pub fn key(self) -> &'static str {
         match self {
             RuleField::Tag => "tag",
@@ -718,7 +755,11 @@ pub fn collection_matches(rules: &[Rule], match_all: bool, f: &Facts<'_>) -> boo
     if rules.is_empty() {
         return false;
     }
-    if match_all { rules.iter().all(|r| rule_matches(r, f)) } else { rules.iter().any(|r| rule_matches(r, f)) }
+    if match_all {
+        rules.iter().all(|r| rule_matches(r, f))
+    } else {
+        rules.iter().any(|r| rule_matches(r, f))
+    }
 }
 
 pub const SORTS: &[(&str, &str)] = &[
@@ -772,7 +813,12 @@ impl DiscountKind {
 
 /// A code as the buyer typed it, normalised: `  summer-10 ` → `SUMMER-10`.
 pub fn normalise_code(raw: &str) -> String {
-    raw.trim().chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_')).take(40).collect::<String>().to_uppercase()
+    raw.trim()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+        .take(40)
+        .collect::<String>()
+        .to_uppercase()
 }
 
 /// What the code needs to be checked against.
@@ -853,10 +899,20 @@ pub struct Totals {
 /// * An item discount is spread over taxable and untaxed lines in
 ///   proportion, so a discount lowers the tax as it would on a till.
 #[allow(clippy::too_many_arguments)]
-pub fn totals(subtotal: i64, taxable: i64, item_discount: i64, shipping: i64, shipping_discount: i64, rate_bp: i64, included: bool, tax_shipping: bool) -> Totals {
+pub fn totals(
+    subtotal: i64,
+    taxable: i64,
+    item_discount: i64,
+    shipping: i64,
+    shipping_discount: i64,
+    rate_bp: i64,
+    included: bool,
+    tax_shipping: bool,
+) -> Totals {
     let item_discount = item_discount.clamp(0, subtotal);
     let shipping_after = (shipping - shipping_discount).max(0);
-    let taxable_after = if subtotal > 0 { taxable - (item_discount * taxable + subtotal / 2) / subtotal } else { 0 }.max(0);
+    let taxable_after =
+        if subtotal > 0 { taxable - (item_discount * taxable + subtotal / 2) / subtotal } else { 0 }.max(0);
     let base = taxable_after + if tax_shipping { shipping_after } else { 0 };
     let tax = if rate_bp <= 0 {
         0
@@ -953,7 +1009,11 @@ impl Address {
             city: f("city", 80),
             region: f("region", 80),
             postal: f("postal", 20),
-            country: if country.len() == 2 && country.chars().all(|c| c.is_ascii_uppercase()) { country } else { String::new() },
+            country: if country.len() == 2 && country.chars().all(|c| c.is_ascii_uppercase()) {
+                country
+            } else {
+                String::new()
+            },
             phone: f("phone", 30),
         }
     }
@@ -1020,7 +1080,12 @@ impl Address {
                 out.push(l);
             }
         }
-        let city = [self.city.as_str(), self.region.as_str(), self.postal.as_str()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(", ");
+        let city = [self.city.as_str(), self.region.as_str(), self.postal.as_str()]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(", ");
         if !city.is_empty() {
             out.push(city);
         }
@@ -1097,8 +1162,6 @@ pub fn tracking_link(company: &str, number: &str) -> Option<String> {
 
 pub const CARRIERS: &[&str] = &["UPS", "USPS", "FedEx", "DHL", "Royal Mail", "Canada Post", "Other"];
 
-
-
 // ---------------------------------------------------------------------------
 // the store's addresses
 // ---------------------------------------------------------------------------
@@ -1118,12 +1181,48 @@ pub const DEFAULT_PRODUCT_PATH: &str = "shop/products";
 /// The store's own second segments. A product handle may not be one of
 /// these, because with products directly under the store
 /// (`/themes/<handle>/`) it would shadow the cart or the checkout.
-pub const RESERVED_HANDLES: &[&str] = &["cart", "checkout", "collections", "orders", "account", "downloads", "dashboard", "policies", "assets", "products"];
+pub const RESERVED_HANDLES: &[&str] = &[
+    "cart",
+    "checkout",
+    "collections",
+    "orders",
+    "account",
+    "downloads",
+    "dashboard",
+    "policies",
+    "assets",
+    "products",
+];
 
 /// First segments the site already owns; the store may not take them.
 const RESERVED_ROOTS: &[&str] = &[
-    "ghost", "vuuut", "members", "content", "assets", "public", "p", "private", "tag", "author", "rss", "sitemap.xml", "page", "email", "webmentions",
-    "unsubscribe", "r", ".well-known", ".ghost", "search", "forms", "cookies", "ads", "popups", "llms.txt", "robots.txt", "favicon.ico",
+    "ghost",
+    "vuuut",
+    "members",
+    "content",
+    "assets",
+    "public",
+    "p",
+    "private",
+    "tag",
+    "author",
+    "rss",
+    "sitemap.xml",
+    "page",
+    "email",
+    "webmentions",
+    "unsubscribe",
+    "r",
+    ".well-known",
+    ".ghost",
+    "search",
+    "forms",
+    "cookies",
+    "ads",
+    "popups",
+    "llms.txt",
+    "robots.txt",
+    "favicon.ico",
 ];
 
 /// A store path as typed (`/Themes/`, `shop/products`, `digital goods`)
@@ -1225,7 +1324,11 @@ pub fn safe_filename(raw: &str) -> String {
         .collect();
     let cleaned = cleaned.trim().trim_matches('.').trim();
     let out: String = cleaned.chars().take(180).collect();
-    if out.is_empty() { "download".into() } else { out }
+    if out.is_empty() {
+        "download".into()
+    } else {
+        out
+    }
 }
 
 /// A `Content-Disposition: attachment` value that every browser reads the
@@ -1270,11 +1373,23 @@ pub fn format_bytes(n: u64) -> String {
         v /= 1024.0;
         i += 1;
     }
-    if i == 0 { format!("{n} B") } else if v >= 10.0 { format!("{v:.0} {}", UNITS[i]) } else { format!("{v:.1} {}", UNITS[i]) }
+    if i == 0 {
+        format!("{n} B")
+    } else if v >= 10.0 {
+        format!("{v:.0} {}", UNITS[i])
+    } else {
+        format!("{v:.1} {}", UNITS[i])
+    }
 }
 
 /// Whether a grant may serve one more download, or why not (for the buyer).
-pub fn download_allowed(count: i64, limit: i64, expires_at: Option<&str>, revoked: bool, now: &str) -> Result<(), &'static str> {
+pub fn download_allowed(
+    count: i64,
+    limit: i64,
+    expires_at: Option<&str>,
+    revoked: bool,
+    now: &str,
+) -> Result<(), &'static str> {
     if revoked {
         return Err("This download is no longer available.");
     }
@@ -1299,7 +1414,9 @@ mod tests {
     fn only_full_web_addresses_are_kept_as_product_links() {
         assert_eq!(clean_web_url(" https://polar.sh/checkout/x "), "https://polar.sh/checkout/x");
         assert_eq!(clean_web_url("http://theme1.ghost-theme.com"), "http://theme1.ghost-theme.com");
-        for bad in ["javascript:alert(1)", "polar.sh", "/shop/", "https://", "https:///x", "https://a b", "https://x\"<y"] {
+        for bad in
+            ["javascript:alert(1)", "polar.sh", "/shop/", "https://", "https:///x", "https://a b", "https://x\"<y"]
+        {
             assert_eq!(clean_web_url(bad), "", "{bad}");
         }
         assert_eq!(clean_web_url(&format!("https://x.test/{}", "a".repeat(600))), "");
@@ -1359,13 +1476,26 @@ mod tests {
         assert_eq!(combinations(&[]), vec![Vec::<String>::new()]);
         assert_eq!(variant_title(&[]), DEFAULT_VARIANT);
         assert_eq!(variant_title(&["S".into(), "Red".into()]), "S / Red");
-        let big = build_options(&[("A".into(), (0..50).map(|i| i.to_string()).collect::<Vec<_>>().join(",")), ("B".into(), (0..50).map(|i| i.to_string()).collect::<Vec<_>>().join(","))]);
+        let big = build_options(&[
+            ("A".into(), (0..50).map(|i| i.to_string()).collect::<Vec<_>>().join(",")),
+            ("B".into(), (0..50).map(|i| i.to_string()).collect::<Vec<_>>().join(",")),
+        ]);
         assert_eq!(combinations(&big).len(), MAX_VARIANTS);
     }
 
     #[test]
     fn images_refuse_scripts_and_protocol_relative_urls() {
-        let i = clean_images(["/content/images/a.jpg", "javascript:alert(1)", "//evil.example/x.png", "https://cdn.example/b.png", "/content/images/a.jpg", "/x\"onerror=1"].into_iter());
+        let i = clean_images(
+            [
+                "/content/images/a.jpg",
+                "javascript:alert(1)",
+                "//evil.example/x.png",
+                "https://cdn.example/b.png",
+                "/content/images/a.jpg",
+                "/x\"onerror=1",
+            ]
+            .into_iter(),
+        );
         assert_eq!(i, vec!["/content/images/a.jpg", "https://cdn.example/b.png"]);
     }
 
@@ -1392,13 +1522,35 @@ mod tests {
 
     #[test]
     fn discount_codes_check_every_condition() {
-        let d = DiscountView { kind: DiscountKind::Percent, value: 10, min_subtotal: 5000, usage_limit: 2, used: 1, active: true, starts_at: None, ends_at: Some("2030-01-01 00:00:00"), used_by_buyer: false };
+        let d = DiscountView {
+            kind: DiscountKind::Percent,
+            value: 10,
+            min_subtotal: 5000,
+            usage_limit: 2,
+            used: 1,
+            active: true,
+            starts_at: None,
+            ends_at: Some("2030-01-01 00:00:00"),
+            used_by_buyer: false,
+        };
         let now = "2026-11-22 10:00:00";
         assert!(discount_applies(&d, 5000, now, "USD").is_ok());
         assert!(discount_applies(&d, 4999, now, "USD").unwrap_err().contains("$50.00"));
         assert!(discount_applies(&DiscountView { used: 2, ..d.clone() }, 9000, now, "USD").is_err());
-        assert!(discount_applies(&DiscountView { ends_at: Some("2020-01-01 00:00:00"), ..d.clone() }, 9000, now, "USD").is_err());
-        assert!(discount_applies(&DiscountView { starts_at: Some("2027-01-01 00:00:00"), ..d.clone() }, 9000, now, "USD").is_err());
+        assert!(discount_applies(
+            &DiscountView { ends_at: Some("2020-01-01 00:00:00"), ..d.clone() },
+            9000,
+            now,
+            "USD"
+        )
+        .is_err());
+        assert!(discount_applies(
+            &DiscountView { starts_at: Some("2027-01-01 00:00:00"), ..d.clone() },
+            9000,
+            now,
+            "USD"
+        )
+        .is_err());
         assert!(discount_applies(&DiscountView { active: false, ..d.clone() }, 9000, now, "USD").is_err());
         assert!(discount_applies(&DiscountView { used_by_buyer: true, ..d }, 9000, now, "USD").is_err());
         assert_eq!(discount_amount(DiscountKind::Percent, 15, 1000, 500), (150, 0));
@@ -1428,7 +1580,9 @@ mod tests {
     #[test]
     fn carts_are_rebuilt_from_untrusted_json() {
         let id = "0123456789abcdef01234567";
-        let c = read_cart(&format!(r#"[{{"variant_id":"{id}","qty":2}},{{"variant_id":"{id}","qty":3}},{{"variant_id":"x","qty":1}},{{"variant_id":"{id}0","qty":-1}}]"#));
+        let c = read_cart(&format!(
+            r#"[{{"variant_id":"{id}","qty":2}},{{"variant_id":"{id}","qty":3}},{{"variant_id":"x","qty":1}},{{"variant_id":"{id}0","qty":-1}}]"#
+        ));
         assert_eq!(c, vec![CartLine { variant_id: id.into(), qty: 5 }]);
         assert!(read_cart("not json").is_empty());
         assert!(is_cart_token("0123456789abcdef0123456789abcdef"));
@@ -1438,13 +1592,15 @@ mod tests {
 
     #[test]
     fn addresses_are_cleaned_and_checked() {
-        let a = Address::from_form(|k| Some(match k {
-            "first_name" => "  Ada\u{0}  ".into(),
-            "line1" => "1 Main St".into(),
-            "city" => "Springfield".into(),
-            "country" => "us".into(),
-            _ => String::new(),
-        }));
+        let a = Address::from_form(|k| {
+            Some(match k {
+                "first_name" => "  Ada\u{0}  ".into(),
+                "line1" => "1 Main St".into(),
+                "city" => "Springfield".into(),
+                "country" => "us".into(),
+                _ => String::new(),
+            })
+        });
         assert_eq!(a.first_name, "Ada");
         assert_eq!(a.country, "US");
         assert!(a.missing(false).is_empty());
@@ -1511,7 +1667,11 @@ mod tests {
         assert_eq!(t.internal_path("/themes/"), Some("/shop/".into()));
         assert_eq!(t.internal_path("/themes"), Some("/shop/".into()));
         assert_eq!(t.internal_path("/themes/asahi/"), Some("/shop/products/asahi/".into()));
-        assert_eq!(t.internal_path("/themes/cart/"), Some("/shop/cart/".into()), "the store's own words are not products");
+        assert_eq!(
+            t.internal_path("/themes/cart/"),
+            Some("/shop/cart/".into()),
+            "the store's own words are not products"
+        );
         assert_eq!(t.internal_path("/themes/collections/new/"), Some("/shop/collections/new/".into()));
         assert_eq!(t.internal_path("/themes/downloads/a/b/"), Some("/shop/downloads/a/b/".into()));
         assert_eq!(t.internal_path("/about/"), None);
@@ -1519,9 +1679,20 @@ mod tests {
         assert_eq!(split.public_path("/shop/products/hat/"), "/item/hat/");
         assert_eq!(split.internal_path("/item/hat/"), Some("/shop/products/hat/".into()));
         assert_eq!(split.internal_path("/item/hat/extra/"), None);
-        for internal in ["/shop/", "/shop/products/x/", "/shop/cart/", "/shop/downloads/g/f/", "/shop/collections/c/", "/shop/orders/t/send-link/"] {
+        for internal in [
+            "/shop/",
+            "/shop/products/x/",
+            "/shop/cart/",
+            "/shop/downloads/g/f/",
+            "/shop/collections/c/",
+            "/shop/orders/t/send-link/",
+        ] {
             assert_eq!(t.internal_path(&t.public_path(internal)).as_deref(), Some(internal), "{internal} round-trips");
-            assert_eq!(split.internal_path(&split.public_path(internal)).as_deref(), Some(internal), "{internal} round-trips");
+            assert_eq!(
+                split.internal_path(&split.public_path(internal)).as_deref(),
+                Some(internal),
+                "{internal} round-trips"
+            );
         }
     }
 }

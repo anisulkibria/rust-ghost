@@ -33,8 +33,17 @@ impl Fixture {
         let id = vuuut_core::ids::new_id();
         sqlx::query("INSERT INTO users (id, name, slug, password, email, status, created_at) VALUES (?, 'An author', ?, 'unused', ?, 'active', '2026-11-01 00:00:00')")
             .bind(&id).bind(format!("an-author-{id}")).bind(format!("author-{id}@example.test")).execute(&self.state.db).await.unwrap();
-        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1").fetch_one(&self.state.db).await.unwrap();
-        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)").bind(vuuut_core::ids::new_id()).bind(&role).bind(&id).execute(&self.state.db).await.unwrap();
+        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1")
+            .fetch_one(&self.state.db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&role)
+            .bind(&id)
+            .execute(&self.state.db)
+            .await
+            .unwrap();
         let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
@@ -54,7 +63,8 @@ async fn fixture() -> Fixture {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -93,11 +103,22 @@ struct Reply {
 impl Reply {
     fn flash(&self) -> String {
         let Some(query) = self.location.split_once('?').map(|(_, q)| q) else { return String::new() };
-        form_urlencoded::parse(query.as_bytes()).filter(|(k, _)| k == "ok" || k == "error").map(|(_, v)| v.into_owned()).collect::<Vec<_>>().join(" ")
+        form_urlencoded::parse(query.as_bytes())
+            .filter(|(k, _)| k == "ok" || k == "error")
+            .map(|(_, v)| v.into_owned())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
-async fn admin(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, form: Option<&[(&str, &str)]>) -> Reply {
+async fn admin(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(c) = cookie {
         request = request.header("cookie", c);
@@ -133,7 +154,13 @@ async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&s
     admin(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
 
-async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(&str, &str)], form: Option<&[(&str, &str)]>) -> Reply {
+async fn site(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    headers: &[(&str, &str)],
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     for (k, v) in headers {
         req = req.header(*k, *v);
@@ -165,13 +192,29 @@ fn id_from(location: &str, prefix: &str) -> String {
 async fn the_tool_is_closed_to_anyone_who_is_not_signed_in_staff_and_writes_need_the_admin_origin() {
     let f = fixture().await;
     let author = f.author_session().await;
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/people/", "/enquiries/?source=podcast", "/podcast/analytics/", "/podcast/settings/"] {
+    for uri in [
+        "/podcast/",
+        "/podcast/episodes/",
+        "/podcast/shows/",
+        "/podcast/people/",
+        "/enquiries/?source=podcast",
+        "/podcast/analytics/",
+        "/podcast/settings/",
+    ] {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
         assert_ne!(get(&f.state, uri, &author).await.status, StatusCode::OK, "{uri} opened for an Author");
     }
     let cookie = f.session().await;
-    let forged = admin(&f.state, "POST", "/podcast/shows/new/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("title", "Nope")])).await;
+    let forged = admin(
+        &f.state,
+        "POST",
+        "/podcast/shows/new/",
+        Some(&cookie),
+        Some("https://elsewhere.example"),
+        Some(&[("title", "Nope")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
     assert!(vuuut_db::repos::podcast::shows(&f.state.db, false).await.is_empty());
     // Off by default: no public pages, no feed.
@@ -184,7 +227,18 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     let cookie = f.session().await;
 
     // Every screen renders on an empty tool.
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/shows/", "/podcast/shows/new/", "/podcast/people/", "/podcast/people/new/", "/podcast/sponsors/", "/enquiries/?source=podcast", "/podcast/analytics/", "/podcast/settings/"] {
+    for uri in [
+        "/podcast/",
+        "/podcast/episodes/",
+        "/podcast/shows/",
+        "/podcast/shows/new/",
+        "/podcast/people/",
+        "/podcast/people/new/",
+        "/podcast/sponsors/",
+        "/enquiries/?source=podcast",
+        "/podcast/analytics/",
+        "/podcast/settings/",
+    ] {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
     // A new episode with no show sends you to make the show first.
@@ -193,22 +247,47 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     // People, a sponsor, the show.
     let host = post(&f.state, "/podcast/people/new/", &cookie, &[("name", "Ana Host"), ("title", "Host")]).await;
     assert_eq!(host.flash(), "Ana Host added.");
-    let guest = post(&f.state, "/podcast/people/new/", &cookie, &[("name", "Gus <Guest>"), ("bio", "Writes about rivers.")]).await;
+    let guest =
+        post(&f.state, "/podcast/people/new/", &cookie, &[("name", "Gus <Guest>"), ("bio", "Writes about rivers.")])
+            .await;
     assert!(guest.flash().contains("added"));
     let people = vuuut_db::repos::podcast::people(&f.state.db).await;
     let host_id = people.iter().find(|p| p.name == "Ana Host").unwrap().id.clone();
     let guest_id = people.iter().find(|p| p.name.starts_with("Gus")).unwrap().id.clone();
-    post(&f.state, "/podcast/sponsors/", &cookie, &[("name", "Acme Tools"), ("url", "https://acme.example"), ("promo_code", "RIVER10"), ("active", "1")]).await;
+    post(
+        &f.state,
+        "/podcast/sponsors/",
+        &cookie,
+        &[("name", "Acme Tools"), ("url", "https://acme.example"), ("promo_code", "RIVER10"), ("active", "1")],
+    )
+    .await;
     let sponsor = vuuut_db::repos::podcast::sponsors(&f.state.db).await[0].id.clone();
 
-    let bad = post(&f.state, "/podcast/shows/new/", &cookie, &[("title", "X"), ("link_spotify", "javascript:alert(1)")]).await;
+    let bad =
+        post(&f.state, "/podcast/shows/new/", &cookie, &[("title", "X"), ("link_spotify", "javascript:alert(1)")])
+            .await;
     assert!(bad.flash().contains("Spotify"), "{}", bad.flash());
-    let made = post(&f.state, "/podcast/shows/new/", &cookie, &[
-        ("title", "River Talk"), ("subtitle", "Conversations about water"), ("description", "A show about rivers, the people who live by them and the things they carry."),
-        ("category", "Science > Earth Sciences"), ("language", "en"), ("author", "Ana Host"), ("owner_email", "owner@example.test"),
-        ("link_apple", "https://podcasts.apple.com/river"), ("host", &host_id), (&format!("host_role_{host_id}"), "host"), ("status", "active"), ("tint", "teal"),
-        ("image", "https://cdn.example/art.jpg"),
-    ]).await;
+    let made = post(
+        &f.state,
+        "/podcast/shows/new/",
+        &cookie,
+        &[
+            ("title", "River Talk"),
+            ("subtitle", "Conversations about water"),
+            ("description", "A show about rivers, the people who live by them and the things they carry."),
+            ("category", "Science > Earth Sciences"),
+            ("language", "en"),
+            ("author", "Ana Host"),
+            ("owner_email", "owner@example.test"),
+            ("link_apple", "https://podcasts.apple.com/river"),
+            ("host", &host_id),
+            (&format!("host_role_{host_id}"), "host"),
+            ("status", "active"),
+            ("tint", "teal"),
+            ("image", "https://cdn.example/art.jpg"),
+        ],
+    )
+    .await;
     assert_eq!(made.flash(), "Show created. Add its first episode next.");
     let show_id = id_from(&made.location, "/shows/");
     let show = vuuut_db::repos::podcast::find_show(&f.state.db, &show_id).await.unwrap();
@@ -216,7 +295,13 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     assert!(!show.guid.is_empty());
 
     // Publishing needs audio.
-    let no_audio = post(&f.state, "/podcast/episodes/new/", &cookie, &[("title", "Empty"), ("show_id", &show_id), ("status", "published")]).await;
+    let no_audio = post(
+        &f.state,
+        "/podcast/episodes/new/",
+        &cookie,
+        &[("title", "Empty"), ("show_id", &show_id), ("status", "published")],
+    )
+    .await;
     assert!(no_audio.flash().contains("audio"));
 
     let role_key = format!("role_{guest_id}");
@@ -233,16 +318,45 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     let episode = vuuut_db::repos::podcast::find_episode(&f.state.db, &ep_id).await.unwrap();
     assert_eq!((episode.duration, episode.season, episode.number), (2530, 1, 1));
     assert_eq!(episode.chapters().len(), 2);
-    let bonus = post(&f.state, "/podcast/episodes/new/", &cookie, &[
-        ("title", "Members bonus"), ("show_id", &show_id), ("status", "published"), ("published_at", "2026-01-10T09:00"),
-        ("audio_url", "https://cdn.example/bonus.mp3"), ("access", "paid"), ("episode_type", "bonus"),
-    ]).await;
+    let bonus = post(
+        &f.state,
+        "/podcast/episodes/new/",
+        &cookie,
+        &[
+            ("title", "Members bonus"),
+            ("show_id", &show_id),
+            ("status", "published"),
+            ("published_at", "2026-01-10T09:00"),
+            ("audio_url", "https://cdn.example/bonus.mp3"),
+            ("access", "paid"),
+            ("episode_type", "bonus"),
+        ],
+    )
+    .await;
     let bonus_id = id_from(&bonus.location, "/episodes/");
     // A draft never appears anywhere public.
-    post(&f.state, "/podcast/episodes/new/", &cookie, &[("title", "Secret draft"), ("show_id", &show_id), ("status", "draft")]).await;
+    post(
+        &f.state,
+        "/podcast/episodes/new/",
+        &cookie,
+        &[("title", "Secret draft"), ("show_id", &show_id), ("status", "draft")],
+    )
+    .await;
 
     // Switch it on.
-    let saved = post(&f.state, "/podcast/settings/", &cookie, &[("podcast_enabled", "1"), ("podcast_count_downloads", "1"), ("podcast_requests", "1"), ("podcast_base_path", "podcast"), ("podcast_per_page", "12")]).await;
+    let saved = post(
+        &f.state,
+        "/podcast/settings/",
+        &cookie,
+        &[
+            ("podcast_enabled", "1"),
+            ("podcast_count_downloads", "1"),
+            ("podcast_requests", "1"),
+            ("podcast_base_path", "podcast"),
+            ("podcast_per_page", "12"),
+        ],
+    )
+    .await;
     assert!(saved.status.is_redirection(), "{}", saved.status);
 
     // One show: /podcast/ is the show.
@@ -257,7 +371,15 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     // The episode page: player, chapters, transcript, guest, sponsor.
     let page = site(&f.state, "GET", &format!("/podcast/river-talk/{}/", episode.slug), &[], None).await;
     assert_eq!(page.status, StatusCode::OK);
-    for needle in ["data-vp-stage", "data-vp-seek=\"750\"", "The spring", "Every river starts small.", "Gus &lt;Guest&gt;", "RIVER10", "PodcastEpisode"] {
+    for needle in [
+        "data-vp-stage",
+        "data-vp-seek=\"750\"",
+        "The spring",
+        "Every river starts small.",
+        "Gus &lt;Guest&gt;",
+        "RIVER10",
+        "PodcastEpisode",
+    ] {
         assert!(page.body.contains(needle), "episode page is missing {needle}");
     }
 
@@ -271,12 +393,21 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     let feed = site(&f.state, "GET", "/podcast/river-talk/feed.xml", &[], None).await;
     assert_eq!(feed.status, StatusCode::OK);
     assert!(feed.headers.get("content-type").unwrap().to_str().unwrap().contains("rss+xml"));
-    for needle in ["<itunes:category text=\"Science\"><itunes:category text=\"Earth Sciences\"/>", &format!("{ORIGIN}/podcast/play/{ep_id}.mp3"), "<itunes:duration>2530</itunes:duration>",
-        "<podcast:chapters", "<podcast:transcript", "role=\"guest\"", "<itunes:owner>", "The source &lt;script&gt;"] {
+    for needle in [
+        "<itunes:category text=\"Science\"><itunes:category text=\"Earth Sciences\"/>",
+        &format!("{ORIGIN}/podcast/play/{ep_id}.mp3"),
+        "<itunes:duration>2530</itunes:duration>",
+        "<podcast:chapters",
+        "<podcast:transcript",
+        "role=\"guest\"",
+        "<itunes:owner>",
+        "The source &lt;script&gt;",
+    ] {
         assert!(feed.body.contains(needle), "feed is missing {needle}");
     }
     assert!(!feed.body.contains("Members bonus") && !feed.body.contains("Secret draft"));
-    let chapters = site(&f.state, "GET", &format!("/podcast/river-talk/{}/chapters.json", episode.slug), &[], None).await;
+    let chapters =
+        site(&f.state, "GET", &format!("/podcast/river-talk/{}/chapters.json", episode.slug), &[], None).await;
     assert!(chapters.body.contains("\"startTime\":750"));
 
     // Downloads: an app twice in a day is one; a bot is none; gated audio is refused.
@@ -291,7 +422,12 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     assert_eq!(counted, 2, "one Overcast listener and one Spotify listener");
     let apps = vuuut_db::repos::podcast::downloads_by(&f.state.db, "app", None, "2000-01-01", 10).await;
     assert!(apps.iter().any(|(a, n)| a == "Overcast" && *n == 1));
-    assert_eq!(site(&f.state, "GET", &format!("/podcast/play/{bonus_id}.mp3"), &[("user-agent", "Overcast/3.0")], None).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(
+        site(&f.state, "GET", &format!("/podcast/play/{bonus_id}.mp3"), &[("user-agent", "Overcast/3.0")], None)
+            .await
+            .status,
+        StatusCode::FORBIDDEN
+    );
 
     // A paying member's private feed has the bonus, and its audio plays with the token.
     let uuid = vuuut_core::ids::uuid_v4();
@@ -304,13 +440,33 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     assert!(private.body.contains("Members bonus") && private.body.contains(&format!("?k={token}")));
     assert!(private.body.contains(">yes</podcast:locked>"), "a private feed is always locked");
     let forged = token.replace(&uuid, &vuuut_core::ids::uuid_v4());
-    assert_eq!(site(&f.state, "GET", &format!("/podcast/private/{forged}/river-talk.xml"), &[], None).await.status, StatusCode::NOT_FOUND);
-    assert_eq!(site(&f.state, "GET", &format!("/podcast/play/{bonus_id}.mp3?k={token}"), &[("user-agent", "Pocket Casts")], None).await.status, StatusCode::FOUND);
+    assert_eq!(
+        site(&f.state, "GET", &format!("/podcast/private/{forged}/river-talk.xml"), &[], None).await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        site(
+            &f.state,
+            "GET",
+            &format!("/podcast/play/{bonus_id}.mp3?k={token}"),
+            &[("user-agent", "Pocket Casts")],
+            None
+        )
+        .await
+        .status,
+        StatusCode::FOUND
+    );
 
     // A guest request: bots get thanks and nothing is stored; a person's is.
     let t_old = (chrono::Utc::now().timestamp_millis() - 60_000).to_string();
     let t_now = chrono::Utc::now().timestamp_millis().to_string();
-    let base = [("kind", "guest"), ("name", "Rosa Rivers"), ("email", "rosa@example.test"), ("topic", "Dams"), ("message", "I have built dams for thirty years and would love to talk.")];
+    let base = [
+        ("kind", "guest"),
+        ("name", "Rosa Rivers"),
+        ("email", "rosa@example.test"),
+        ("topic", "Dams"),
+        ("message", "I have built dams for thirty years and would love to talk."),
+    ];
     let mut honeypot = base.to_vec();
     honeypot.push(("website_url", "spam"));
     honeypot.push(("t", &t_old));
@@ -324,7 +480,9 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     let sent = site(&f.state, "POST", "/podcast/river-talk/contact/", &[("origin", ORIGIN)], Some(&good)).await;
     assert!(sent.location.contains("sent=1"), "{}", sent.location);
     assert_eq!(vuuut_db::repos::podcast::new_requests(&f.state.db).await, 1);
-    let cross = site(&f.state, "POST", "/podcast/river-talk/contact/", &[("origin", "https://elsewhere.example")], Some(&good)).await;
+    let cross =
+        site(&f.state, "POST", "/podcast/river-talk/contact/", &[("origin", "https://elsewhere.example")], Some(&good))
+            .await;
     assert_eq!(cross.status, StatusCode::FORBIDDEN);
 
     // The admin sees it all.
@@ -333,7 +491,12 @@ async fn a_show_is_built_published_listened_to_and_reported() {
     assert!(get(&f.state, "/podcast/analytics/", &cookie).await.body.contains("Overcast"));
     let inbox = get(&f.state, "/enquiries/?source=podcast", &cookie).await;
     assert!(inbox.body.contains("Rosa Rivers") && inbox.body.contains("Dams"));
-    for uri in [format!("/podcast/episodes/{ep_id}/"), format!("/podcast/shows/{show_id}/"), format!("/podcast/people/{guest_id}/"), "/podcast/episodes/".to_string()] {
+    for uri in [
+        format!("/podcast/episodes/{ep_id}/"),
+        format!("/podcast/shows/{show_id}/"),
+        format!("/podcast/people/{guest_id}/"),
+        "/podcast/episodes/".to_string(),
+    ] {
         assert_eq!(get(&f.state, &uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
     // The guest's page lists the episode.
@@ -359,7 +522,9 @@ async fn the_sample_show_loads_once_and_every_page_renders() {
     assert!(vuuut_db::repos::podcast::downloads_since(&f.state.db, None, "2000-01-01").await > 100);
     let again = post(&f.state, "/podcast/sample/", &cookie, &[]).await;
     assert!(again.flash().contains("already"));
-    for uri in ["/podcast/", "/podcast/episodes/", "/podcast/analytics/", "/enquiries/?source=podcast", "/podcast/sponsors/"] {
+    for uri in
+        ["/podcast/", "/podcast/episodes/", "/podcast/analytics/", "/enquiries/?source=podcast", "/podcast/sponsors/"]
+    {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
     let public = site(&f.state, "GET", "/podcast/", &[], None).await;

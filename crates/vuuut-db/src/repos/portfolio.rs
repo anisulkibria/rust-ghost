@@ -12,7 +12,10 @@ use crate::types::Text;
 use crate::Db;
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use vuuut_core::portfolio::{self as rules, ClientInput, EntryInput, MemberInput, ProjectInput, ServiceInput, Settings, SkillInput, TestimonialInput};
+use vuuut_core::portfolio::{
+    self as rules, ClientInput, EntryInput, MemberInput, ProjectInput, ServiceInput, Settings, SkillInput,
+    TestimonialInput,
+};
 use vuuut_core::{dates, ids, Result};
 
 fn touch() {
@@ -24,7 +27,11 @@ pub fn link(s: &Settings, internal: &str) -> String {
 }
 
 fn opt(v: &str) -> Value {
-    if v.is_empty() { Value::Null } else { json!(v) }
+    if v.is_empty() {
+        Value::Null
+    } else {
+        json!(v)
+    }
 }
 
 async fn unique_slug(pool: &Db, table: &str, wanted: &str, fallback: &str, reserved: &[&str], except: &str) -> String {
@@ -36,7 +43,12 @@ async fn unique_slug(pool: &Db, table: &str, wanted: &str, fallback: &str, reser
     let base = if base.is_empty() { "untitled".to_string() } else { base };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?")).bind(&candidate).bind(except).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?"))
+            .bind(&candidate)
+            .bind(except)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -48,7 +60,10 @@ async fn unique_slug(pool: &Db, table: &str, wanted: &str, fallback: &str, reser
 /// The key that signs unlock cookies: a SECRET row of `site_settings`
 /// (a one-row table until 0090).
 pub async fn secret(pool: &Db) -> String {
-    crate::settings_store::secret_or_create(pool, "portfolio", "portfolio_unlock_secret", || format!("{}{}", ids::new_id(), ids::new_id())).await
+    crate::settings_store::secret_or_create(pool, "portfolio", "portfolio_unlock_secret", || {
+        format!("{}{}", ids::new_id(), ids::new_id())
+    })
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -71,10 +86,25 @@ pub async fn categories(pool: &Db) -> Vec<Category> {
 }
 
 pub async fn category_by_slug(pool: &Db, slug: &str) -> Option<Category> {
-    sqlx::query_as::<_, Category>("SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'portfolio' AND slug = ?").bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Category>(
+        "SELECT id, name, slug, description, tint, sort_order FROM categories WHERE app = 'portfolio' AND slug = ?",
+    )
+    .bind(slug)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
-pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, description: &str, tint: &str, sort: i64) -> Result<String> {
+pub async fn save_category(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    slug: &str,
+    description: &str,
+    tint: &str,
+    sort: i64,
+) -> Result<String> {
     touch();
     let now = dates::now_db();
     let id = match id {
@@ -87,7 +117,8 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
     };
     // Categories live in the shared `categories` table: the slug only has to
     // be unique among the portfolio's own.
-    let slug = unique_slug(pool, "(SELECT id, slug FROM categories WHERE app = 'portfolio') c", slug, name, &[], &id).await;
+    let slug =
+        unique_slug(pool, "(SELECT id, slug FROM categories WHERE app = 'portfolio') c", slug, name, &[], &id).await;
     sqlx::query("UPDATE categories SET name = ?, slug = ?, description = ?, tint = ?, sort_order = ?, updated_at = ? WHERE app = 'portfolio' AND id = ?")
         .bind(name).bind(&slug).bind(description).bind(tint).bind(sort).bind(&now).bind(&id).execute(pool).await.map_err(dberr)?;
     Ok(id)
@@ -95,8 +126,16 @@ pub async fn save_category(pool: &Db, id: Option<&str>, name: &str, slug: &str, 
 
 pub async fn delete_category(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM portfolio_project_categories WHERE category_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM categories WHERE app = 'portfolio' AND id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM portfolio_project_categories WHERE category_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM categories WHERE app = 'portfolio' AND id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -190,7 +229,11 @@ impl Project {
         self.status == "protected" && !self.password_hash.is_empty()
     }
     pub fn body_markup(&self) -> String {
-        if self.body_html.trim().is_empty() { vuuut_core::directory::paragraphs(&self.body) } else { self.body_html.clone() }
+        if self.body_html.trim().is_empty() {
+            vuuut_core::directory::paragraphs(&self.body)
+        } else {
+            self.body_html.clone()
+        }
     }
 }
 
@@ -240,9 +283,12 @@ pub async fn projects(pool: &Db, q: &ProjectQuery<'_>) -> (Vec<Project>, i64) {
     if q.featured {
         sql.push_str(" AND featured = 1");
     }
-    let words: Vec<String> = q.search.unwrap_or("").split_whitespace().take(6).map(|w| format!("%{}%", w.to_lowercase())).collect();
+    let words: Vec<String> =
+        q.search.unwrap_or("").split_whitespace().take(6).map(|w| format!("%{}%", w.to_lowercase())).collect();
     for _ in &words {
-        sql.push_str(" AND (LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(client_name) LIKE ? OR LOWER(tools) LIKE ?)");
+        sql.push_str(
+            " AND (LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(client_name) LIKE ? OR LOWER(tools) LIKE ?)",
+        );
     }
     let order = match q.order {
         "newest" => "COALESCE(published_at, created_at) DESC",
@@ -274,24 +320,46 @@ pub async fn projects(pool: &Db, q: &ProjectQuery<'_>) -> (Vec<Project>, i64) {
 }
 
 pub async fn find_project(pool: &Db, id: &str) -> Option<Project> {
-    sqlx::query_as::<_, Project>(&format!("SELECT {PROJECT_COLS} FROM portfolio_projects WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Project>(&format!("SELECT {PROJECT_COLS} FROM portfolio_projects WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn project_by_slug(pool: &Db, slug: &str) -> Option<Project> {
-    sqlx::query_as::<_, Project>(&format!("SELECT {PROJECT_COLS} FROM portfolio_projects WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Project>(&format!("SELECT {PROJECT_COLS} FROM portfolio_projects WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn project_category_ids(pool: &Db, id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT category_id FROM portfolio_project_categories WHERE project_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT category_id FROM portfolio_project_categories WHERE project_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn project_service_ids(pool: &Db, id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT service_id FROM portfolio_project_services WHERE project_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT service_id FROM portfolio_project_services WHERE project_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 /// Every project's categories at once: `project id → [category id]`.
 pub async fn all_project_categories(pool: &Db) -> HashMap<String, Vec<String>> {
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT project_id, category_id FROM portfolio_project_categories").fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT project_id, category_id FROM portfolio_project_categories")
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
     for (p, c) in rows {
         out.entry(p).or_default().push(c);
@@ -310,19 +378,30 @@ pub async fn save_project(pool: &Db, id: Option<&str>, i: &ProjectInput) -> Resu
         Some(id) => id.to_string(),
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO portfolio_projects (id, slug, title, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(ids::new_id()).bind(&i.title).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+            sqlx::query("INSERT INTO portfolio_projects (id, slug, title, created_at, updated_at) VALUES (?,?,?,?,?)")
+                .bind(&id)
+                .bind(ids::new_id())
+                .bind(&i.title)
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             id
         }
     };
     let slug = unique_slug(pool, "portfolio_projects", &i.slug, &i.title, rules::RESERVED_SLUGS, &id).await;
-    let published_at = existing.as_ref().and_then(|p| p.published_at.clone()).or_else(|| (i.status != "draft").then(|| now.clone()));
+    let published_at =
+        existing.as_ref().and_then(|p| p.published_at.clone()).or_else(|| (i.status != "draft").then(|| now.clone()));
     let hash = if !i.password.is_empty() {
         rules::hash_password(&i.password, &ids::new_id())
     } else {
         existing.as_ref().map(|p| p.password_hash.clone()).unwrap_or_default()
     };
-    let metrics = if i.metrics.is_empty() { String::new() } else { serde_json::to_string(&i.metrics).unwrap_or_default() };
-    let credits = if i.credits.is_empty() { String::new() } else { serde_json::to_string(&i.credits).unwrap_or_default() };
+    let metrics =
+        if i.metrics.is_empty() { String::new() } else { serde_json::to_string(&i.metrics).unwrap_or_default() };
+    let credits =
+        if i.credits.is_empty() { String::new() } else { serde_json::to_string(&i.credits).unwrap_or_default() };
     sqlx::query(
         "UPDATE portfolio_projects SET slug = ?, title = ?, subtitle = ?, summary = ?, body = ?, body_lexical = ?, body_html = ?, cover = ?, gallery = ?, \
          video_url = ?, client_id = ?, client_name = ?, year = ?, duration = ?, role = ?, industry = ?, location = ?, tools = ?, live_url = ?, repo_url = ?, \
@@ -337,13 +416,31 @@ pub async fn save_project(pool: &Db, id: Option<&str>, i: &ProjectInput) -> Resu
     .execute(pool)
     .await
     .map_err(dberr)?;
-    sqlx::query("DELETE FROM portfolio_project_categories WHERE project_id = ?").bind(&id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM portfolio_project_categories WHERE project_id = ?")
+        .bind(&id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     for c in &i.category_ids {
-        sqlx::query("INSERT INTO portfolio_project_categories (project_id, category_id) VALUES (?, ?)").bind(&id).bind(c).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO portfolio_project_categories (project_id, category_id) VALUES (?, ?)")
+            .bind(&id)
+            .bind(c)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
-    sqlx::query("DELETE FROM portfolio_project_services WHERE project_id = ?").bind(&id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM portfolio_project_services WHERE project_id = ?")
+        .bind(&id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     for c in &i.service_ids {
-        sqlx::query("INSERT INTO portfolio_project_services (project_id, service_id) VALUES (?, ?)").bind(&id).bind(c).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO portfolio_project_services (project_id, service_id) VALUES (?, ?)")
+            .bind(&id)
+            .bind(c)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(id)
 }
@@ -356,10 +453,22 @@ pub async fn clear_password(pool: &Db, id: &str) -> Result<()> {
 
 pub async fn delete_project(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM portfolio_project_categories WHERE project_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM portfolio_project_services WHERE project_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM portfolio_project_categories WHERE project_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM portfolio_project_services WHERE project_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     // Its testimonials stay, as testimonials of the business.
-    sqlx::query("UPDATE reviews SET subject = 'site', subject_id = '' WHERE subject = 'project' AND subject_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE reviews SET subject = 'site', subject_id = '' WHERE subject = 'project' AND subject_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM portfolio_projects WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -369,13 +478,37 @@ pub async fn duplicate_project(pool: &Db, id: &str) -> Result<Option<String>> {
     let input = ProjectInput {
         title: format!("{} (copy)", p.title),
         slug: String::new(),
-        subtitle: p.subtitle.clone(), summary: p.summary.clone(), body: p.body.clone(), body_lexical: p.body_lexical.clone(), body_html: p.body_html.clone(),
-        cover: p.cover.clone(), gallery: p.gallery(), video_url: p.video_url.clone(), client_id: p.client_id.clone(), client_name: p.client_name.clone(),
-        year: p.year, duration: p.duration.clone(), role: p.role.clone(), industry: p.industry.clone(), location: p.location.clone(), tools: p.tools(),
-        live_url: p.live_url.clone(), repo_url: p.repo_url.clone(), metrics: p.metrics(), credits: p.credits(), testimonial_id: None,
-        category_ids: project_category_ids(pool, id).await, service_ids: project_service_ids(pool, id).await, accent: p.accent.clone(),
-        layout: p.layout.clone(), featured: false, status: "draft".into(), password: String::new(), sort_order: p.sort_order,
-        seo_title: String::new(), seo_description: String::new(),
+        subtitle: p.subtitle.clone(),
+        summary: p.summary.clone(),
+        body: p.body.clone(),
+        body_lexical: p.body_lexical.clone(),
+        body_html: p.body_html.clone(),
+        cover: p.cover.clone(),
+        gallery: p.gallery(),
+        video_url: p.video_url.clone(),
+        client_id: p.client_id.clone(),
+        client_name: p.client_name.clone(),
+        year: p.year,
+        duration: p.duration.clone(),
+        role: p.role.clone(),
+        industry: p.industry.clone(),
+        location: p.location.clone(),
+        tools: p.tools(),
+        live_url: p.live_url.clone(),
+        repo_url: p.repo_url.clone(),
+        metrics: p.metrics(),
+        credits: p.credits(),
+        testimonial_id: None,
+        category_ids: project_category_ids(pool, id).await,
+        service_ids: project_service_ids(pool, id).await,
+        accent: p.accent.clone(),
+        layout: p.layout.clone(),
+        featured: false,
+        status: "draft".into(),
+        password: String::new(),
+        sort_order: p.sort_order,
+        seo_title: String::new(),
+        seo_description: String::new(),
     };
     Ok(Some(save_project(pool, None, &input).await?))
 }
@@ -394,7 +527,10 @@ pub async fn neighbours(pool: &Db, id: &str) -> (Option<Project>, Option<Project
 }
 
 pub async fn status_counts(pool: &Db) -> HashMap<String, i64> {
-    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT status, COUNT(*) FROM portfolio_projects GROUP BY status").fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT status, COUNT(*) FROM portfolio_projects GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     rows.into_iter().collect()
 }
 
@@ -431,15 +567,28 @@ const SERVICE_COLS: &str = "id, slug, name, summary, COALESCE(description, '') A
 
 pub async fn services(pool: &Db, shown_only: bool) -> Vec<Service> {
     let f = if shown_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM portfolio_services{f} ORDER BY sort_order, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM portfolio_services{f} ORDER BY sort_order, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_service(pool: &Db, id: &str) -> Option<Service> {
-    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM portfolio_services WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM portfolio_services WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn service_by_slug(pool: &Db, slug: &str) -> Option<Service> {
-    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM portfolio_services WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Service>(&format!("SELECT {SERVICE_COLS} FROM portfolio_services WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_service(pool: &Db, id: Option<&str>, i: &ServiceInput) -> Result<String> {
@@ -449,7 +598,15 @@ pub async fn save_service(pool: &Db, id: Option<&str>, i: &ServiceInput) -> Resu
         Some(id) => id.to_string(),
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO portfolio_services (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)").bind(&id).bind(ids::new_id()).bind(&i.name).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+            sqlx::query("INSERT INTO portfolio_services (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)")
+                .bind(&id)
+                .bind(ids::new_id())
+                .bind(&i.name)
+                .bind(&now)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             id
         }
     };
@@ -463,7 +620,11 @@ pub async fn save_service(pool: &Db, id: Option<&str>, i: &ServiceInput) -> Resu
 
 pub async fn delete_service(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM portfolio_project_services WHERE service_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM portfolio_project_services WHERE service_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM portfolio_services WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -484,7 +645,12 @@ pub struct Client {
 }
 
 pub async fn clients(pool: &Db) -> Vec<Client> {
-    sqlx::query_as::<_, Client>("SELECT id, name, logo, url, industry, featured, sort_order FROM portfolio_clients ORDER BY sort_order, name").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Client>(
+        "SELECT id, name, logo, url, industry, featured, sort_order FROM portfolio_clients ORDER BY sort_order, name",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn save_client(pool: &Db, id: Option<&str>, i: &ClientInput) -> Result<String> {
@@ -545,7 +711,14 @@ pub async fn testimonials(pool: &Db) -> Vec<Testimonial> {
 }
 
 pub async fn find_testimonial(pool: &Db, id: &str) -> Option<Testimonial> {
-    sqlx::query_as::<_, Testimonial>(&format!("SELECT {TESTIMONIAL_COLS} FROM reviews WHERE id = ? AND subject IN ('site', 'project')")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Testimonial>(&format!(
+        "SELECT {TESTIMONIAL_COLS} FROM reviews WHERE id = ? AND subject IN ('site', 'project')"
+    ))
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 /// Add or change one — the sample loaders' path; staff use Tools → Reviews.
@@ -574,7 +747,11 @@ pub async fn save_testimonial(pool: &Db, id: Option<&str>, i: &TestimonialInput)
 
 pub async fn delete_testimonial(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("UPDATE portfolio_projects SET testimonial_id = NULL WHERE testimonial_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE portfolio_projects SET testimonial_id = NULL WHERE testimonial_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::repos::reviews::delete(pool, &[id.to_string()]).await.map(|_| ())
 }
 
@@ -623,8 +800,22 @@ pub async fn member_by_slug(pool: &Db, slug: &str) -> Option<Member> {
 pub async fn save_member(pool: &Db, id: Option<&str>, i: &MemberInput) -> Result<String> {
     touch();
     let links = i.links.join("\n");
-    let profile = super::people::RoleProfile { name: &i.name, slug: &i.slug, title: &i.role, bio: &i.bio, photo: &i.photo, email: Some(&i.email), links: Some(&links), ..Default::default() };
-    let role = super::people::RoleFields { status: &i.status, sort_order: i.sort_order, data: "{}".into(), ..Default::default() };
+    let profile = super::people::RoleProfile {
+        name: &i.name,
+        slug: &i.slug,
+        title: &i.role,
+        bio: &i.bio,
+        photo: &i.photo,
+        email: Some(&i.email),
+        links: Some(&links),
+        ..Default::default()
+    };
+    let role = super::people::RoleFields {
+        status: &i.status,
+        sort_order: i.sort_order,
+        data: "{}".into(),
+        ..Default::default()
+    };
     super::people::save_role(pool, "portfolio", id, &profile, &role).await
 }
 
@@ -668,7 +859,12 @@ pub async fn entries(pool: &Db) -> Vec<Entry> {
 }
 
 pub async fn find_entry(pool: &Db, id: &str) -> Option<Entry> {
-    sqlx::query_as::<_, Entry>(&format!("SELECT {ENTRY_COLS} FROM portfolio_entries WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Entry>(&format!("SELECT {ENTRY_COLS} FROM portfolio_entries WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_entry(pool: &Db, id: Option<&str>, i: &EntryInput) -> Result<String> {
@@ -707,19 +903,43 @@ pub struct Skill {
 }
 
 pub async fn skills(pool: &Db) -> Vec<Skill> {
-    sqlx::query_as::<_, Skill>("SELECT id, name, grp, level, sort_order FROM portfolio_skills ORDER BY grp, sort_order, name").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Skill>(
+        "SELECT id, name, grp, level, sort_order FROM portfolio_skills ORDER BY grp, sort_order, name",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn save_skill(pool: &Db, id: Option<&str>, i: &SkillInput) -> Result<String> {
     touch();
     match id {
         Some(id) => {
-            sqlx::query("UPDATE portfolio_skills SET name = ?, grp = ?, level = ?, sort_order = ? WHERE id = ?").bind(&i.name).bind(&i.group).bind(i.level).bind(i.sort_order).bind(id).execute(pool).await.map_err(dberr)?;
+            sqlx::query("UPDATE portfolio_skills SET name = ?, grp = ?, level = ?, sort_order = ? WHERE id = ?")
+                .bind(&i.name)
+                .bind(&i.group)
+                .bind(i.level)
+                .bind(i.sort_order)
+                .bind(id)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             Ok(id.into())
         }
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO portfolio_skills (id, name, grp, level, sort_order, created_at) VALUES (?,?,?,?,?,?)").bind(&id).bind(&i.name).bind(&i.group).bind(i.level).bind(i.sort_order).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
+            sqlx::query(
+                "INSERT INTO portfolio_skills (id, name, grp, level, sort_order, created_at) VALUES (?,?,?,?,?,?)",
+            )
+            .bind(&id)
+            .bind(&i.name)
+            .bind(&i.group)
+            .bind(i.level)
+            .bind(i.sort_order)
+            .bind(dates::now_db())
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
             Ok(id)
         }
     }
@@ -768,18 +988,45 @@ pub async fn insert_enquiry(pool: &Db, i: &rules::EnquiryInput) -> Result<String
 
 pub async fn enquiries(pool: &Db, status: Option<&str>, limit: i64) -> Vec<Enquiry> {
     match status {
-        Some(s) => sqlx::query_as::<_, Enquiry>(&format!("SELECT {ENQUIRY_COLS} FROM portfolio_enquiries WHERE status = ? ORDER BY created_at DESC LIMIT ?")).bind(s).bind(limit).fetch_all(pool).await,
-        None => sqlx::query_as::<_, Enquiry>(&format!("SELECT {ENQUIRY_COLS} FROM portfolio_enquiries WHERE status <> 'spam' ORDER BY created_at DESC LIMIT ?")).bind(limit).fetch_all(pool).await,
+        Some(s) => {
+            sqlx::query_as::<_, Enquiry>(&format!(
+                "SELECT {ENQUIRY_COLS} FROM portfolio_enquiries WHERE status = ? ORDER BY created_at DESC LIMIT ?"
+            ))
+            .bind(s)
+            .bind(limit)
+            .fetch_all(pool)
+            .await
+        }
+        None => {
+            sqlx::query_as::<_, Enquiry>(&format!(
+            "SELECT {ENQUIRY_COLS} FROM portfolio_enquiries WHERE status <> 'spam' ORDER BY created_at DESC LIMIT ?"
+        ))
+            .bind(limit)
+            .fetch_all(pool)
+            .await
+        }
     }
     .unwrap_or_default()
 }
 
 pub async fn find_enquiry(pool: &Db, id: &str) -> Option<Enquiry> {
-    sqlx::query_as::<_, Enquiry>(&format!("SELECT {ENQUIRY_COLS} FROM portfolio_enquiries WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Enquiry>(&format!("SELECT {ENQUIRY_COLS} FROM portfolio_enquiries WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn update_enquiry(pool: &Db, id: &str, status: &str, note: &str) -> Result<()> {
-    sqlx::query("UPDATE portfolio_enquiries SET status = ?, note = ?, updated_at = ? WHERE id = ?").bind(status).bind(note).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE portfolio_enquiries SET status = ?, note = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(note)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -789,12 +1036,20 @@ pub async fn delete_enquiry(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn enquiry_counts(pool: &Db) -> HashMap<String, i64> {
-    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT status, COUNT(*) FROM portfolio_enquiries GROUP BY status").fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT status, COUNT(*) FROM portfolio_enquiries GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     rows.into_iter().collect()
 }
 
 pub async fn enquiries_from_since(pool: &Db, email: &str, since: &str) -> i64 {
-    sqlx::query_scalar("SELECT COUNT(*) FROM portfolio_enquiries WHERE email = ? AND created_at >= ?").bind(email).bind(since).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar("SELECT COUNT(*) FROM portfolio_enquiries WHERE email = ? AND created_at >= ?")
+        .bind(email)
+        .bind(since)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 /// `(day, enquiries)` since `since`.
@@ -828,7 +1083,11 @@ impl Lookup {
         }
     }
     pub fn client_name(&self, p: &Project) -> String {
-        p.client_id.as_deref().and_then(|id| self.clients.iter().find(|c| c.id == id)).map(|c| c.name.clone()).unwrap_or_else(|| p.client_name.clone())
+        p.client_id
+            .as_deref()
+            .and_then(|id| self.clients.iter().find(|c| c.id == id))
+            .map(|c| c.name.clone())
+            .unwrap_or_else(|| p.client_name.clone())
     }
 }
 
@@ -848,7 +1107,8 @@ pub fn price_label(s: &Settings, v: &Service) -> String {
     if v.price_from <= 0 {
         return String::new();
     }
-    let p = vuuut_core::directory::format_price(v.price_from, &s.currency, vuuut_core::directory::PriceType::Fixed).unwrap_or_default();
+    let p = vuuut_core::directory::format_price(v.price_from, &s.currency, vuuut_core::directory::PriceType::Fixed)
+        .unwrap_or_default();
     format!("From {p}")
 }
 
@@ -900,7 +1160,11 @@ pub fn skill_json(k: &Skill) -> Value {
 /// the visitor has not unlocked: its body, gallery, video and links stay
 /// out of the JSON entirely, not just out of the template.
 pub fn project_json(s: &Settings, p: &Project, x: &Lookup, open: bool) -> Value {
-    let cats: Vec<&Category> = x.project_categories.get(&p.id).map(|ids| x.categories.iter().filter(|c| ids.contains(&c.id)).collect()).unwrap_or_default();
+    let cats: Vec<&Category> = x
+        .project_categories
+        .get(&p.id)
+        .map(|ids| x.categories.iter().filter(|c| ids.contains(&c.id)).collect())
+        .unwrap_or_default();
     let client = p.client_id.as_deref().and_then(|id| x.clients.iter().find(|c| c.id == id));
     let testimonial = p.testimonial_id.as_deref().and_then(|id| x.testimonials.iter().find(|t| t.id == id));
     let date = p.published_at.as_deref().and_then(dates::from_db_string);

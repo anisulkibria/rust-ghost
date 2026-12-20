@@ -17,12 +17,12 @@
 //! Something already deleted by hand is simply forgotten.
 
 use crate::repos;
-use std::collections::{HashMap, HashSet};
 use crate::{Db, SettingsCache};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::collections::{HashMap, HashSet};
 use vuuut_core::demos::Kind;
-use vuuut_core::{dates, ids, VuuutError, Result};
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 fn dberr(e: sqlx::Error) -> VuuutError {
     VuuutError::Db(e.to_string())
@@ -69,23 +69,26 @@ pub async fn create_batch(pool: &Db, label: &str, summary: &str, created_by: &st
 /// write the generator makes to the row, or the first removal will think it
 /// was edited.
 pub async fn record(pool: &Db, batch_id: &str, kind: Kind, item_id: &str) -> Result<()> {
-    let fingerprint = current_fingerprint(pool, kind, item_id).await?
+    let fingerprint = current_fingerprint(pool, kind, item_id)
+        .await?
         .ok_or_else(|| VuuutError::Internal("Generated item is missing".into()))?;
     record_with(pool, batch_id, kind, item_id, &fingerprint).await
 }
 
 /// Record with a fingerprint the caller already knows — a menu link's label.
 pub async fn record_with(pool: &Db, batch_id: &str, kind: Kind, item_id: &str, fingerprint: &str) -> Result<()> {
-    sqlx::query("INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-        .bind(ids::new_id())
-        .bind(batch_id)
-        .bind(kind.key())
-        .bind(item_id)
-        .bind(fingerprint)
-        .bind(dates::now_db())
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query(
+        "INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(ids::new_id())
+    .bind(batch_id)
+    .bind(kind.key())
+    .bind(item_id)
+    .bind(fingerprint)
+    .bind(dates::now_db())
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(())
 }
 
@@ -112,23 +115,50 @@ async fn current_fingerprint(pool: &Db, kind: Kind, id: &str) -> Result<Option<S
         }
         Kind::Posts | Kind::Pages => {
             let Some(post) = repos::posts::find_by_id(pool, id).await? else { return Ok(None) };
-            let authors = sqlx::query_scalar::<_, String>("SELECT author_id FROM posts_authors WHERE post_id = ? ORDER BY sort_order, id")
-                .bind(id).fetch_all(pool).await.map_err(dberr)?;
-            let tags = sqlx::query_scalar::<_, String>("SELECT tag_id FROM posts_tags WHERE post_id = ? ORDER BY sort_order, id")
-                .bind(id).fetch_all(pool).await.map_err(dberr)?;
+            let authors = sqlx::query_scalar::<_, String>(
+                "SELECT author_id FROM posts_authors WHERE post_id = ? ORDER BY sort_order, id",
+            )
+            .bind(id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
+            let tags = sqlx::query_scalar::<_, String>(
+                "SELECT tag_id FROM posts_tags WHERE post_id = ? ORDER BY sort_order, id",
+            )
+            .bind(id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
             Some(json!([post, authors, tags]))
         }
         Kind::Products => {
             let Some(product) = repos::ecom::find_product(pool, id).await? else { return Ok(None) };
             Some(json!([product, repos::ecom::read_variants(pool, id).await?]))
         }
-        Kind::ListingCategories => {
-            sqlx::query_as::<_, (String, String, String, String, String, i64, String)>("SELECT name, slug, description, tint, image, sort_order, updated_at FROM categories WHERE id = ?")
-                .bind(id).fetch_optional(pool).await.map_err(dberr)?.map(|row| json!([row.0, row.1, row.2, row.3, row.4, row.5, row.6]))
-        }
+        Kind::ListingCategories => sqlx::query_as::<_, (String, String, String, String, String, i64, String)>(
+            "SELECT name, slug, description, tint, image, sort_order, updated_at FROM categories WHERE id = ?",
+        )
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?
+        .map(|row| json!([row.0, row.1, row.2, row.3, row.4, row.5, row.6])),
         Kind::Listings => {
             let Some(l) = repos::directory::find(pool, id).await? else { return Ok(None) };
-            Some(json!([l.updated_at, l.status, l.title, l.description, l.description_lexical, l.featured, l.hours, l.image, l.gallery, l.category_id, l.website, l.phone]))
+            Some(json!([
+                l.updated_at,
+                l.status,
+                l.title,
+                l.description,
+                l.description_lexical,
+                l.featured,
+                l.hours,
+                l.image,
+                l.gallery,
+                l.category_id,
+                l.website,
+                l.phone
+            ]))
         }
         // Every save through the editors moves `updated_at`; the address and
         // name catch an edit made within the same second.
@@ -140,10 +170,20 @@ async fn current_fingerprint(pool: &Db, kind: Kind, id: &str) -> Result<Option<S
                 Kind::ServiceCategories => ("categories", "name"),
                 _ => ("people_roles r JOIN people p ON p.id = r.person_id", "p.name"),
             };
-            let cols = if kind == Kind::BookingStaff { "r.updated_at, p.slug".to_string() } else { "updated_at, slug".to_string() };
+            let cols = if kind == Kind::BookingStaff {
+                "r.updated_at, p.slug".to_string()
+            } else {
+                "updated_at, slug".to_string()
+            };
             let key = if kind == Kind::BookingStaff { "r.id" } else { "id" };
-            sqlx::query_as::<_, (String, String, String)>(&format!("SELECT {cols}, {name} FROM {table} WHERE {key} = ?"))
-                .bind(id).fetch_optional(pool).await.map_err(dberr)?.map(|row| json!([row.0, row.1, row.2]))
+            sqlx::query_as::<_, (String, String, String)>(&format!(
+                "SELECT {cols}, {name} FROM {table} WHERE {key} = ?"
+            ))
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?
+            .map(|row| json!([row.0, row.1, row.2]))
         }
         Kind::Navigation => None,
     };
@@ -185,7 +225,13 @@ pub async fn tool_rows_before(pool: &Db) -> Result<ToolRowsBefore> {
 
 /// A table's ids as text (a few settings tables count theirs as integers).
 async fn table_ids(pool: &Db, table: &str) -> Option<Vec<String>> {
-    match sqlx::query_scalar::<_, String>(&format!("SELECT CAST(id AS CHAR) FROM {}", crate::snapshot::quote_table(table))).fetch_all(pool).await {
+    match sqlx::query_scalar::<_, String>(&format!(
+        "SELECT CAST(id AS CHAR) FROM {}",
+        crate::snapshot::quote_table(table)
+    ))
+    .fetch_all(pool)
+    .await
+    {
         Ok(ids) => Some(ids),
         Err(e) => {
             tracing::warn!("demo content: cannot list the ids of {table}: {e}");
@@ -249,17 +295,18 @@ pub struct SettingsBefore(HashMap<String, Value>);
 
 async fn all_settings(pool: &Db) -> Result<HashMap<String, Value>> {
     let sql = format!("SELECT `key`, value, type FROM ({}) s", crate::settings_store::READ_ALL);
-    let rows = sqlx::query_as::<_, (String, crate::types::Text, String)>(&sql)
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    let rows = sqlx::query_as::<_, (String, crate::types::Text, String)>(&sql).fetch_all(pool).await.map_err(dberr)?;
     Ok(rows
         .into_iter()
         .map(|(key, value, typ)| {
             let value = value.0;
             let typed = match typ.as_str() {
                 "boolean" => Value::Bool(matches!(value.as_str(), "true" | "1")),
-                "number" => value.parse::<i64>().map(Value::from).or_else(|_| value.parse::<f64>().map(Value::from)).unwrap_or(Value::String(value)),
+                "number" => value
+                    .parse::<i64>()
+                    .map(Value::from)
+                    .or_else(|_| value.parse::<f64>().map(Value::from))
+                    .unwrap_or(Value::String(value)),
                 "array" | "object" => serde_json::from_str(&value).unwrap_or(Value::String(value)),
                 _ => Value::String(value),
             };
@@ -288,20 +335,36 @@ fn diff_value(path: &str, before: Option<&Value>, after: Option<&Value>, depth: 
                 diff_value(&format!("{path}|{key}"), b.get(key), a.get(key), depth + 1, out);
             }
         }
-        (Some(b), Some(a)) if depth == 0 && slug_list(a).is_some() && slug_list(b).is_some() && !(slug_list(a).unwrap().is_empty() && slug_list(b).unwrap().is_empty()) => {
+        (Some(b), Some(a))
+            if depth == 0
+                && slug_list(a).is_some()
+                && slug_list(b).is_some()
+                && !(slug_list(a).unwrap().is_empty() && slug_list(b).unwrap().is_empty()) =>
+        {
             let (b, a) = (slug_list(b).unwrap(), slug_list(a).unwrap());
             let find = |list: &[Value], slug: &str| list.iter().find(|e| e["slug"].as_str() == Some(slug)).cloned();
-            let mut all: Vec<String> = b.iter().chain(a.iter()).filter_map(|e| e["slug"].as_str().map(str::to_string)).collect();
+            let mut all: Vec<String> =
+                b.iter().chain(a.iter()).filter_map(|e| e["slug"].as_str().map(str::to_string)).collect();
             all.dedup();
             let mut seen = HashSet::new();
             for slug in all.into_iter().filter(|s| seen.insert(s.clone())) {
                 let (was, now) = (find(&b, &slug), find(&a, &slug));
                 if was != now {
-                    out.push((format!("{path}|=#{slug}"), was.is_some(), was.unwrap_or(Value::Null), now.unwrap_or(Value::Null)));
+                    out.push((
+                        format!("{path}|=#{slug}"),
+                        was.is_some(),
+                        was.unwrap_or(Value::Null),
+                        now.unwrap_or(Value::Null),
+                    ));
                 }
             }
         }
-        _ => out.push((path.to_string(), before.is_some(), before.cloned().unwrap_or(Value::Null), after.cloned().unwrap_or(Value::Null))),
+        _ => out.push((
+            path.to_string(),
+            before.is_some(),
+            before.cloned().unwrap_or(Value::Null),
+            after.cloned().unwrap_or(Value::Null),
+        )),
     }
 }
 
@@ -311,7 +374,9 @@ fn slug_list(v: &Value) -> Option<Vec<Value>> {
     match v {
         Value::Null => Some(Vec::new()),
         Value::String(s) if s.trim().is_empty() || s.trim() == "[]" => Some(Vec::new()),
-        Value::Array(list) if list.iter().all(|e| e.get("slug").and_then(Value::as_str).is_some()) => Some(list.clone()),
+        Value::Array(list) if list.iter().all(|e| e.get("slug").and_then(Value::as_str).is_some()) => {
+            Some(list.clone())
+        }
         _ => None,
     }
 }
@@ -413,15 +478,17 @@ const CORE_ROW_TABLES: &[&str] = &["products_benefits", "benefits", "products"];
 /// Record one row a demo made in a table of [`CORE_ROW_TABLES`].
 pub async fn record_row(pool: &Db, batch_id: &str, table: &str, id: &str) -> Result<()> {
     debug_assert!(CORE_ROW_TABLES.contains(&table));
-    sqlx::query("INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, created_at) VALUES (?, ?, ?, ?, '', ?)")
-        .bind(ids::new_id())
-        .bind(batch_id)
-        .bind(TOOL_ROW)
-        .bind(format!("{table}:{id}"))
-        .bind(dates::now_db())
-        .execute(pool)
-        .await
-        .map_err(dberr)?;
+    sqlx::query(
+        "INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, created_at) VALUES (?, ?, ?, ?, '', ?)",
+    )
+    .bind(ids::new_id())
+    .bind(batch_id)
+    .bind(TOOL_ROW)
+    .bind(format!("{table}:{id}"))
+    .bind(dates::now_db())
+    .execute(pool)
+    .await
+    .map_err(dberr)?;
     Ok(())
 }
 
@@ -515,7 +582,9 @@ pub async fn insert_member(pool: &Db, name: &str, email: &str, created_at: &str)
     match res {
         Ok(_) => Ok(Some(id)),
         // A unique-address clash is the one expected failure; it is skipped.
-        Err(e) if e.to_string().to_ascii_lowercase().contains("unique") || e.to_string().contains("Duplicate") => Ok(None),
+        Err(e) if e.to_string().to_ascii_lowercase().contains("unique") || e.to_string().contains("Duplicate") => {
+            Ok(None)
+        }
         Err(e) => Err(dberr(e)),
     }
 }
@@ -573,10 +642,12 @@ pub async fn batches(pool: &Db) -> Vec<Batch> {
     .fetch_all(pool)
     .await
     .unwrap_or_default();
-    let counts = sqlx::query_as::<_, (String, String, i64)>("SELECT batch_id, kind, COUNT(*) FROM dummy_items GROUP BY batch_id, kind")
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default();
+    let counts = sqlx::query_as::<_, (String, String, i64)>(
+        "SELECT batch_id, kind, COUNT(*) FROM dummy_items GROUP BY batch_id, kind",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     rows.into_iter()
         .map(|(id, label, summary, created_by, created_at)| {
             let mut remaining: Vec<(Kind, i64)> = counts
@@ -595,13 +666,14 @@ pub async fn batches(pool: &Db) -> Vec<Batch> {
 
 /// How many of each kind are tracked across every batch.
 pub async fn totals(pool: &Db) -> Vec<(Kind, i64)> {
-    let mut out: Vec<(Kind, i64)> = sqlx::query_as::<_, (String, i64)>("SELECT kind, COUNT(*) FROM dummy_items GROUP BY kind")
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|(k, n)| Kind::from_key(&k).map(|k| (k, n)))
-        .collect();
+    let mut out: Vec<(Kind, i64)> =
+        sqlx::query_as::<_, (String, i64)>("SELECT kind, COUNT(*) FROM dummy_items GROUP BY kind")
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(k, n)| Kind::from_key(&k).map(|k| (k, n)))
+            .collect();
     out.sort_by_key(|(k, _)| *k);
     out
 }
@@ -675,7 +747,9 @@ pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) ->
     let tool_rows: Vec<(String, (String, String))> = rows
         .iter()
         .filter(|(_, kind, _, _, _)| kind == TOOL_ROW)
-        .filter_map(|(id, _, item_id, _, _)| item_id.split_once(':').map(|(t, r)| (id.clone(), (t.to_string(), r.to_string()))))
+        .filter_map(|(id, _, item_id, _, _)| {
+            item_id.split_once(':').map(|(t, r)| (id.clone(), (t.to_string(), r.to_string())))
+        })
         .collect();
     // Newest first, so two demos that changed the same setting unwind in
     // reverse and the site ends up as it was before the first.
@@ -686,7 +760,9 @@ pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) ->
         .collect();
     let items: Vec<Item> = rows
         .into_iter()
-        .filter_map(|(id, kind, item_id, fingerprint, _)| Kind::from_key(&kind).map(|kind| Item { id, kind, item_id, fingerprint }))
+        .filter_map(|(id, kind, item_id, fingerprint, _)| {
+            Kind::from_key(&kind).map(|kind| Item { id, kind, item_id, fingerprint })
+        })
         .collect();
 
     let mut out = Removal::default();
@@ -761,7 +837,11 @@ async fn remove_row(pool: &Db, item: &Item) -> Result<Outcome> {
         Kind::Services => {
             // Only sample bookings remain here: a real customer's keeps the
             // service (see `in_use`).
-            sqlx::query("DELETE FROM booking_bookings WHERE service_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+            sqlx::query("DELETE FROM booking_bookings WHERE service_id = ?")
+                .bind(id)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             repos::booking::delete_service(pool, id).await?;
         }
         Kind::BookingStaff => repos::booking::delete_staff(pool, id).await?,

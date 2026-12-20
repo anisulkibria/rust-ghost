@@ -111,9 +111,8 @@ one on every page.</p>
     // Only the tiles that lead somewhere are links — see `.pu-tile` in the
     // stylesheet on why a `<div>` is used for the rest.
     let shown: i64 = popups.iter().map(|p| p.impressions).sum();
-    let rate = vuuut_core::popups::conversion_rate(shown, leads)
-        .map(|r| format!("{r:.1}%"))
-        .unwrap_or_else(|| "—".into());
+    let rate =
+        vuuut_core::popups::conversion_rate(shown, leads).map(|r| format!("{r:.1}%")).unwrap_or_else(|| "—".into());
     let summary = format!(
         r#"<div class="pu-tiles rise" style="--i:1">{live}{leads}{rate}</div>"#,
         live = tile(
@@ -335,11 +334,7 @@ pub(crate) async fn popup_edit_page(
 
 /// The editor is pure rendering: it takes the row it was handed and reads no
 /// state of its own, which is why it takes no `&AppState`.
-async fn editor(
-    actor: &Actor,
-    popup: Option<repo::Popup>,
-    q: &HashMap<String, String>,
-) -> Response {
+async fn editor(actor: &Actor, popup: Option<repo::Popup>, q: &HashMap<String, String>) -> Response {
     let new = popup.is_none();
     let p = popup.unwrap_or_else(blank);
     let action = if new { format!("{PATH}new/") } else { format!("{PATH}{}/", p.id) };
@@ -527,14 +522,7 @@ A rule covers that page and everything under it; <code>/</code> on its own means
         format!(
             r#"<div class="section">How it has done</div>
 <div class="pu-tiles rise" style="--i:5">{shown}{subscribed}{converted}</div>"#,
-            shown = tile(
-                "Shown",
-                &p.impressions.to_string(),
-                "Times it has appeared",
-                None,
-                "eye",
-                "slate",
-            ),
+            shown = tile("Shown", &p.impressions.to_string(), "Times it has appeared", None, "eye", "slate",),
             subscribed = tile(
                 "Subscribed",
                 &p.submissions.to_string(),
@@ -588,12 +576,7 @@ A rule covers that page and everything under it; <code>/</code> on its own means
             // behind "save with a switch off".
             // Back to the popups list, not the Tools hub: that list is where
             // this editor was opened from.
-            head = head(
-                Some(PATH),
-                if new { "New popup" } else { p.name.as_str() },
-                SUB,
-                &actions(&p, new),
-            ),
+            head = head(Some(PATH), if new { "New popup" } else { p.name.as_str() }, SUB, &actions(&p, new),),
             banner = flash_banner(q),
             action = esc(&action),
         ),
@@ -722,7 +705,11 @@ fn input_from(form: &HashMap<String, String>, current_status: &str) -> repo::Pop
     repo::PopupInput {
         name: {
             let name = rules::clean(get("name"), rules::MAX_NAME);
-            if name.is_empty() { "Untitled popup".into() } else { name }
+            if name.is_empty() {
+                "Untitled popup".into()
+            } else {
+                name
+            }
         },
         status: status_after(get("action"), current_status),
         kind: kind.name().into(),
@@ -738,7 +725,11 @@ fn input_from(form: &HashMap<String, String>, current_status: &str) -> repo::Pop
                 || url.starts_with("https://")
                 || url.starts_with("http://")
                 || url.starts_with("mailto:");
-            if ok && !url.starts_with("//") { url } else { String::new() }
+            if ok && !url.starts_with("//") {
+                url
+            } else {
+                String::new()
+            }
         },
         success_message: rules::clean(get("success_message"), 200),
         // 0/1 rather than a bool: see `repo::Popup::capture_email`.
@@ -796,12 +787,7 @@ pub(crate) async fn popup_save(
     }
     // Read the row first: a plain Save must not change whether it is live,
     // and only the row knows what it is now.
-    let current = repo::find(&state.db, &id)
-        .await
-        .ok()
-        .flatten()
-        .map(|p| p.status)
-        .unwrap_or_else(|| "draft".into());
+    let current = repo::find(&state.db, &id).await.ok().flatten().map(|p| p.status).unwrap_or_else(|| "draft".into());
     let input = input_from(&form, &current);
     let message = match (current.as_str(), input.status.as_str()) {
         ("draft", "live") => "Popup published — it is live now.",
@@ -854,10 +840,7 @@ pub(crate) async fn popups_settings_page(
         Ok(a) => a,
         Err(r) => return r,
     };
-    let group = crate::SETTINGS_GROUPS
-        .iter()
-        .find(|g| g.slug == "popups")
-        .expect("popups settings group");
+    let group = crate::SETTINGS_GROUPS.iter().find(|g| g.slug == "popups").expect("popups settings group");
     let site = site_settings(&state);
     let live = repo::list(&state.db).await.unwrap_or_default().iter().filter(|p| p.is_live()).count();
 
@@ -979,12 +962,8 @@ pub(crate) async fn leads_page(
         Err(r) => return r,
     };
     let leads = repo::all_leads(&state.db, LEADS_SHOWN).await.unwrap_or_default();
-    let names: HashMap<String, String> = repo::list(&state.db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|p| (p.id, p.name))
-        .collect();
+    let names: HashMap<String, String> =
+        repo::list(&state.db).await.unwrap_or_default().into_iter().map(|p| (p.id, p.name)).collect();
     leads_screen(&actor, leads, &names, None, &q).await
 }
 
@@ -1040,10 +1019,8 @@ async fn leads_screen(
                 source = esc(source),
                 when = esc(&lead.created_at),
                 member = match &lead.member_id {
-                    Some(id) if vuuut_core::ids::is_objectid(id) => format!(
-                        r#"<a class="btn text small" href="/vuuut/members/{id}/">Member</a>"#,
-                        id = esc(id),
-                    ),
+                    Some(id) if vuuut_core::ids::is_objectid(id) =>
+                        format!(r#"<a class="btn text small" href="/vuuut/members/{id}/">Member</a>"#, id = esc(id),),
                     // A lead with no member is somebody whose signup did not
                     // complete. Worth saying so rather than showing nothing.
                     _ => r#"<span class="chip">Not a member</span>"#.to_string(),
@@ -1096,12 +1073,8 @@ pub(crate) async fn leads_csv(State(state): State<AppState>, headers: HeaderMap)
         return r;
     }
     let leads = repo::all_leads(&state.db, 1000).await.unwrap_or_default();
-    let names: HashMap<String, String> = repo::list(&state.db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|p| (p.id, p.name))
-        .collect();
+    let names: HashMap<String, String> =
+        repo::list(&state.db).await.unwrap_or_default().into_iter().map(|p| (p.id, p.name)).collect();
     csv_response(&leads, &names, "popup-leads.csv")
 }
 
@@ -1117,13 +1090,8 @@ pub(crate) async fn popup_leads_csv(
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     }
     let leads = repo::leads(&state.db, &id, 1000).await.unwrap_or_default();
-    let names: HashMap<String, String> = repo::find(&state.db, &id)
-        .await
-        .ok()
-        .flatten()
-        .map(|p| (p.id, p.name))
-        .into_iter()
-        .collect();
+    let names: HashMap<String, String> =
+        repo::find(&state.db, &id).await.ok().flatten().map(|p| (p.id, p.name)).into_iter().collect();
     csv_response(&leads, &names, "popup-leads.csv")
 }
 
@@ -1146,10 +1114,7 @@ fn csv_response(leads: &[repo::Lead], names: &HashMap<String, String>, filename:
     (
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-            (
-                header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{filename}\""),
-            ),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{filename}\"")),
         ],
         out,
     )

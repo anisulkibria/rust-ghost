@@ -56,18 +56,14 @@ impl LinkType {
 
     fn lead(self, site_title: &str) -> String {
         match self {
-            LinkType::Subscribe => format!(
-                "Tap the link below to confirm your subscription to {site_title}:"
-            ),
+            LinkType::Subscribe => format!("Tap the link below to confirm your subscription to {site_title}:"),
             LinkType::Signup => format!(
                 "Tap the link below to complete the signup process for {site_title}, and be automatically signed in:"
             ),
-            LinkType::UpdateEmail => {
-                "Tap the link below to confirm your new email address:".to_string()
+            LinkType::UpdateEmail => "Tap the link below to confirm your new email address:".to_string(),
+            LinkType::Signin => {
+                format!("Welcome back! Use this link to securely sign in to your {site_title} account:")
             }
-            LinkType::Signin => format!(
-                "Welcome back! Use this link to securely sign in to your {site_title} account:"
-            ),
         }
     }
 
@@ -111,9 +107,9 @@ pub fn magic_link_text(
     // With a code, the code comes first and the link second — the code is
     // what a member on another device can actually use.
     let lead = match code {
-        Some(code) => format!(
-            "Your verification code for {site_title}: {code}\n\nOr use this link to securely sign in:"
-        ),
+        Some(code) => {
+            format!("Your verification code for {site_title}: {code}\n\nOr use this link to securely sign in:")
+        }
         None => kind.lead(site_title),
     };
     format!(
@@ -434,9 +430,6 @@ mod tests {
         assert!(!plain.contains("verification code"), "{plain}");
 
         // A confirmation is not a sign-in, so its subject is left alone.
-        assert_eq!(
-            LinkType::Subscribe.subject_with_code("Acme", "042137"),
-            LinkType::Subscribe.subject("Acme")
-        );
+        assert_eq!(LinkType::Subscribe.subject_with_code("Acme", "042137"), LinkType::Subscribe.subject("Acme"));
     }
 }

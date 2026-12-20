@@ -1,7 +1,7 @@
 //! Match missing VBuilder image URLs to the images in a companion HTML file.
 use html5ever::tokenizer::states::RawKind;
 use html5ever::tokenizer::{BufferQueue, TagKind, Token, TokenSink, TokenSinkResult, Tokenizer};
-use serde_json::{Map, Value, json};
+use serde_json::{json, Map, Value};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -34,16 +34,10 @@ impl TokenSink for Images {
             _ => return TokenSinkResult::Continue,
         }
         let attr = |name: &str| {
-            tag.attrs
-                .iter()
-                .find(|item| &*item.name.local == name)
-                .map(|item| item.value.as_ref())
-                .unwrap_or_default()
+            tag.attrs.iter().find(|item| &*item.name.local == name).map(|item| item.value.as_ref()).unwrap_or_default()
         };
         let url = attr("src").trim();
-        let scheme = url
-            .split_once("://")
-            .map(|(scheme, _)| scheme.to_ascii_lowercase());
+        let scheme = url.split_once("://").map(|(scheme, _)| scheme.to_ascii_lowercase());
         // Keep relative and non-HTTP references in the list so they cannot
         // shift the positional match for the surrounding images.
         let src = if matches!(scheme.as_deref(), Some("http" | "https")) {
@@ -51,10 +45,7 @@ impl TokenSink for Images {
         } else {
             String::new()
         };
-        self.0.borrow_mut().push(Image {
-            src,
-            alt: attr("alt").trim().to_owned(),
-        });
+        self.0.borrow_mut().push(Image { src, alt: attr("alt").trim().to_owned() });
         TokenSinkResult::Continue
     }
 }
@@ -82,9 +73,7 @@ fn label(text: &str) -> String {
 }
 
 fn existing_src(slot: &Map<String, Value>) -> Option<&str> {
-    slot.get("src")
-        .and_then(Value::as_str)
-        .filter(|src| !src.is_empty())
+    slot.get("src").and_then(Value::as_str).filter(|src| !src.is_empty())
 }
 
 /// Fill empty slots only. Exact, unique descriptions take precedence.
@@ -93,10 +82,7 @@ fn existing_src(slot: &Map<String, Value>) -> Option<&str> {
 pub(super) fn restore(layout: &mut Value, html: Option<&str>) -> usize {
     let mut slots = Vec::new();
     image_slots(layout, &mut slots);
-    let missing = slots
-        .iter()
-        .filter(|slot| existing_src(slot).is_none())
-        .count();
+    let missing = slots.iter().filter(|slot| existing_src(slot).is_none()).count();
     let Some(html) = html.filter(|_| missing > 0) else {
         return missing;
     };
@@ -113,12 +99,7 @@ pub(super) fn restore(layout: &mut Value, html: Option<&str>) -> usize {
         .map(|slot| {
             ["alt", "caption"]
                 .into_iter()
-                .find_map(|key| {
-                    slot.get(key)
-                        .and_then(Value::as_str)
-                        .map(label)
-                        .filter(|text| !text.is_empty())
-                })
+                .find_map(|key| slot.get(key).and_then(Value::as_str).map(label).filter(|text| !text.is_empty()))
                 .unwrap_or_default()
         })
         .collect();
@@ -128,17 +109,12 @@ pub(super) fn restore(layout: &mut Value, html: Option<&str>) -> usize {
     }
     let mut by_alt = HashMap::new();
     for (index, image) in images.iter().enumerate() {
-        by_alt
-            .entry(label(&image.alt))
-            .and_modify(|same| *same = None)
-            .or_insert(Some(index));
+        by_alt.entry(label(&image.alt)).and_modify(|same| *same = None).or_insert(Some(index));
     }
     let by_label: Vec<_> = labels
         .iter()
         .map(|text| {
-            (!text.is_empty() && label_count[text.as_str()] == 1)
-                .then(|| by_alt.get(text).copied().flatten())
-                .flatten()
+            (!text.is_empty() && label_count[text.as_str()] == 1).then(|| by_alt.get(text).copied().flatten()).flatten()
         })
         .collect();
     let by_position = slots.len() == images.len()
@@ -162,23 +138,11 @@ pub(super) fn restore(layout: &mut Value, html: Option<&str>) -> usize {
             continue;
         };
         slot.insert("src".into(), json!(photo.src));
-        if slot
-            .get("caption")
-            .and_then(Value::as_str)
-            .is_some_and(|text| label(text) == label(&photo.alt))
-        {
+        if slot.get("caption").and_then(Value::as_str).is_some_and(|text| label(text) == label(&photo.alt)) {
             slot.remove("caption");
         }
-        if slot
-            .get("alt")
-            .and_then(Value::as_str)
-            .is_none_or(str::is_empty)
-            && !photo.alt.is_empty()
-        {
-            slot.insert(
-                "alt".into(),
-                json!(photo.alt.chars().take(300).collect::<String>()),
-            );
+        if slot.get("alt").and_then(Value::as_str).is_none_or(str::is_empty) && !photo.alt.is_empty() {
+            slot.insert("alt".into(), json!(photo.alt.chars().take(300).collect::<String>()));
         }
         unrecovered -= 1;
     }

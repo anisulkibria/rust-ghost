@@ -29,16 +29,10 @@ impl HelperDef for DateHelper {
             .unwrap_or_else(|| "Etc/UTC".into());
         let tz: chrono_tz::Tz = timezone.parse().unwrap_or(chrono_tz::Tz::UTC);
 
-        let dt = raw
-            .as_str()
-            .and_then(parse_flexible)
-            .unwrap_or_else(chrono::Utc::now);
+        let dt = raw.as_str().and_then(parse_flexible).unwrap_or_else(chrono::Utc::now);
 
-        let formatted = if hash_flag(h, "timeago") {
-            time_ago(&dt)
-        } else {
-            format_moment(&dt.with_timezone(&tz), &format)
-        };
+        let formatted =
+            if hash_flag(h, "timeago") { time_ago(&dt) } else { format_moment(&dt.with_timezone(&tz), &format) };
         write_out(rc, out, &formatted, false)
     }
 }
@@ -49,9 +43,12 @@ pub(crate) fn parse_flexible(s: &str) -> Option<chrono::DateTime<chrono::Utc>> {
         .ok()
         .map(|d| d.with_timezone(&chrono::Utc))
         .or_else(|| {
-            chrono::NaiveDateTime::parse_from_str(s.trim_end_matches('Z').split_once('.').map(|(a, _)| a).unwrap_or(s), "%Y-%m-%dT%H:%M:%S")
-                .ok()
-                .map(|n| chrono::DateTime::from_naive_utc_and_offset(n, chrono::Utc))
+            chrono::NaiveDateTime::parse_from_str(
+                s.trim_end_matches('Z').split_once('.').map(|(a, _)| a).unwrap_or(s),
+                "%Y-%m-%dT%H:%M:%S",
+            )
+            .ok()
+            .map(|n| chrono::DateTime::from_naive_utc_and_offset(n, chrono::Utc))
         })
         .or_else(|| {
             chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
@@ -59,9 +56,9 @@ pub(crate) fn parse_flexible(s: &str) -> Option<chrono::DateTime<chrono::Utc>> {
                 .map(|n| chrono::DateTime::from_naive_utc_and_offset(n, chrono::Utc))
         })
         .or_else(|| {
-            chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d")
-                .ok()
-                .and_then(|d| d.and_hms_opt(0, 0, 0).map(|t| chrono::DateTime::from_naive_utc_and_offset(t, chrono::Utc)))
+            chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").ok().and_then(|d| {
+                d.and_hms_opt(0, 0, 0).map(|t| chrono::DateTime::from_naive_utc_and_offset(t, chrono::Utc))
+            })
         })
 }
 
@@ -116,9 +113,9 @@ pub(crate) fn expand_localized(format: &str) -> String {
 
 /// moment.js format tokens, longest match first.
 pub(crate) const MOMENT_TOKENS: &[&str] = &[
-    "YYYY", "YY", "MMMM", "MMM", "MM", "Mo", "M", "DDDD", "DDDo", "DDD", "DD", "Do", "D", "dddd",
-    "ddd", "dd", "do", "d", "Qo", "Q", "ww", "w", "HH", "H", "hh", "h", "kk", "k", "mm", "m", "ss",
-    "s", "SSS", "SS", "S", "A", "a", "ZZ", "Z", "zz", "z", "X", "x", "E", "e", "gggg", "GGGG",
+    "YYYY", "YY", "MMMM", "MMM", "MM", "Mo", "M", "DDDD", "DDDo", "DDD", "DD", "Do", "D", "dddd", "ddd", "dd", "do",
+    "d", "Qo", "Q", "ww", "w", "HH", "H", "hh", "h", "kk", "k", "mm", "m", "ss", "s", "SSS", "SS", "S", "A", "a", "ZZ",
+    "Z", "zz", "z", "X", "x", "E", "e", "gggg", "GGGG",
 ];
 
 /// moment.js formatting → the equivalent chrono output.

@@ -51,7 +51,11 @@ fn hmac(key: &[u8], msg: &[u8]) -> [u8; 32] {
 }
 
 fn mac(key: &str, ts: i64, ok: Option<&str>, error: Option<&str>) -> String {
-    let msg = format!("{ts}\n{}\n{}", ok.map(|m| format!("+{m}")).unwrap_or_default(), error.map(|m| format!("+{m}")).unwrap_or_default());
+    let msg = format!(
+        "{ts}\n{}\n{}",
+        ok.map(|m| format!("+{m}")).unwrap_or_default(),
+        error.map(|m| format!("+{m}")).unwrap_or_default()
+    );
     hmac(key.as_bytes(), msg.as_bytes()).iter().take(16).map(|b| format!("{b:02x}")).collect()
 }
 
@@ -136,7 +140,11 @@ pub(crate) async fn guard(State(state): State<AppState>, mut req: Request, next:
     }
     let mut resp = next.run(req).await;
     if resp.status().is_redirection() {
-        let signed = resp.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()).and_then(|l| sign_location(&key, l, now()));
+        let signed = resp
+            .headers()
+            .get(header::LOCATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|l| sign_location(&key, l, now()));
         if let Some(v) = signed.and_then(|s| HeaderValue::from_str(&s).ok()) {
             resp.headers_mut().insert(header::LOCATION, v);
         }
@@ -207,13 +215,21 @@ pub(crate) async fn return_to(req: Request, next: Next) -> Response {
         .then(|| req.uri().query().map(str::to_string))
         .flatten()
         .and_then(|q| form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == "return_to").map(|(_, v)| v.into_owned()))
-        .filter(|t| t.starts_with("/vuuut/") && !t.contains("//") && !t.contains('\\') && t.len() < 400 && !t.chars().any(|c| c.is_control()));
+        .filter(|t| {
+            t.starts_with("/vuuut/")
+                && !t.contains("//")
+                && !t.contains('\\')
+                && t.len() < 400
+                && !t.chars().any(|c| c.is_control())
+        });
     let mut res = next.run(req).await;
     let Some(target) = target else { return res };
     if !res.status().is_redirection() {
         return res;
     }
-    let Some(loc) = res.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()).map(str::to_string) else { return res };
+    let Some(loc) = res.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()).map(str::to_string) else {
+        return res;
+    };
     let query = loc.split_once('?').map(|(_, q)| q.split('#').next().unwrap_or("")).unwrap_or("");
     let mut keep = form_urlencoded::Serializer::new(String::new());
     let mut any = false;
@@ -227,7 +243,11 @@ pub(crate) async fn return_to(req: Request, next: Next) -> Response {
         Some((p, f)) => (p.to_string(), format!("#{f}")),
         None => (target.clone(), String::new()),
     };
-    let new = if any { format!("{path}{}{}{frag}", if path.contains('?') { '&' } else { '?' }, keep.finish()) } else { format!("{path}{frag}") };
+    let new = if any {
+        format!("{path}{}{}{frag}", if path.contains('?') { '&' } else { '?' }, keep.finish())
+    } else {
+        format!("{path}{frag}")
+    };
     if let Ok(v) = HeaderValue::from_str(&new) {
         res.headers_mut().insert(header::LOCATION, v);
     }

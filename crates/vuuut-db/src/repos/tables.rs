@@ -54,10 +54,11 @@ pub async fn list(pool: &Db) -> Result<Vec<TableRow>> {
 
 /// `(id, slug, name, active, cols, rows)` without reading the documents.
 pub async fn names(pool: &Db) -> Result<Vec<(String, String, String, bool, i64, i64)>> {
-    let rows: Vec<(String, String, String, String, i64, i64)> = sqlx::query_as("SELECT id, slug, name, status, cols, rows_count FROM data_tables ORDER BY name")
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    let rows: Vec<(String, String, String, String, i64, i64)> =
+        sqlx::query_as("SELECT id, slug, name, status, cols, rows_count FROM data_tables ORDER BY name")
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     Ok(rows.into_iter().map(|(id, slug, name, status, c, r)| (id, slug, name, status == "active", c, r)).collect())
 }
 

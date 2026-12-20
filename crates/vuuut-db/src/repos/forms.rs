@@ -74,7 +74,20 @@ const FORM_COLUMNS: &str = "id, name, status, fields, submit_label, success_mess
      success_action, success_url, success_link_label, created_at, updated_at";
 
 fn to_form(
-    (id, name, status, fields, submit_label, success_message, notify_emails, success_action, success_url, success_link_label, created_at, updated_at): FormRow,
+    (
+        id,
+        name,
+        status,
+        fields,
+        submit_label,
+        success_message,
+        notify_emails,
+        success_action,
+        success_url,
+        success_link_label,
+        created_at,
+        updated_at,
+    ): FormRow,
 ) -> Form {
     Form {
         id,
@@ -107,10 +120,11 @@ pub async fn find(pool: &Db, id: &str) -> Result<Option<Form>> {
 }
 
 pub async fn list(pool: &Db) -> Result<Vec<Form>> {
-    let rows: Vec<FormRow> = sqlx::query_as(&format!("SELECT {FORM_COLUMNS} FROM forms ORDER BY created_at DESC, id DESC"))
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    let rows: Vec<FormRow> =
+        sqlx::query_as(&format!("SELECT {FORM_COLUMNS} FROM forms ORDER BY created_at DESC, id DESC"))
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     Ok(rows.into_iter().map(to_form).collect())
 }
 
@@ -146,7 +160,11 @@ pub struct FormInput<'a> {
 }
 
 fn status_or_active(status: &str) -> &'static str {
-    if status == "closed" { "closed" } else { "active" }
+    if status == "closed" {
+        "closed"
+    } else {
+        "active"
+    }
 }
 
 pub async fn create(pool: &Db, input: &FormInput<'_>) -> Result<String> {
@@ -213,22 +231,15 @@ pub async fn delete(pool: &Db, id: &str) -> Result<bool> {
 // responses
 // ---------------------------------------------------------------------------
 
-type SubmissionRow = (
-    String,
-    String,
-    String,
-    Text,
-    String,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-    String,
-);
+type SubmissionRow =
+    (String, String, String, Text, String, Option<String>, Option<String>, Option<String>, Option<String>, String);
 
-const SUBMISSION_COLUMNS: &str = "id, form_id, form_name, data, status, ip, user_agent, page_path, member_id, created_at";
+const SUBMISSION_COLUMNS: &str =
+    "id, form_id, form_name, data, status, ip, user_agent, page_path, member_id, created_at";
 
-fn to_submission((id, form_id, form_name, data, status, ip, user_agent, page_path, member_id, created_at): SubmissionRow) -> Submission {
+fn to_submission(
+    (id, form_id, form_name, data, status, ip, user_agent, page_path, member_id, created_at): SubmissionRow,
+) -> Submission {
     Submission {
         id,
         form_id,
@@ -371,10 +382,12 @@ pub async fn browse(pool: &Db, browse: &Browse<'_>) -> Result<(Vec<Submission>, 
 /// `(new, read, spam)` across every form, or one form.
 pub async fn totals(pool: &Db, form_id: Option<&str>) -> Result<(i64, i64, i64)> {
     let rows: Vec<(String, i64)> = match form_id {
-        Some(id) => sqlx::query_as("SELECT status, COUNT(*) FROM form_submissions WHERE form_id = ? GROUP BY status")
-            .bind(id)
-            .fetch_all(pool)
-            .await,
+        Some(id) => {
+            sqlx::query_as("SELECT status, COUNT(*) FROM form_submissions WHERE form_id = ? GROUP BY status")
+                .bind(id)
+                .fetch_all(pool)
+                .await
+        }
         None => sqlx::query_as("SELECT status, COUNT(*) FROM form_submissions GROUP BY status").fetch_all(pool).await,
     }
     .map_err(dberr)?;
@@ -417,7 +430,11 @@ pub async fn purge_older_than(pool: &Db, days: i64) -> Result<u64> {
         return Ok(0);
     }
     let cutoff = dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(days)));
-    let res = sqlx::query("DELETE FROM form_submissions WHERE created_at < ?").bind(cutoff).execute(pool).await.map_err(dberr)?;
+    let res = sqlx::query("DELETE FROM form_submissions WHERE created_at < ?")
+        .bind(cutoff)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(res.rows_affected())
 }
 

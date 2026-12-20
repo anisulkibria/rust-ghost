@@ -14,10 +14,10 @@
 //! table (Ghost uses a job row for this); Vuuut serves a site from a single
 //! binary, so the loop is the whole scheduler.
 
+use std::time::Duration;
 use vuuut_api::AppState;
 use vuuut_core::dates;
 use vuuut_db::repos;
-use std::time::Duration;
 
 /// How often to look. A minute is the granularity the editor offers — the
 /// date field has no seconds — so checking more often would only burn wakeups

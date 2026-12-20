@@ -92,22 +92,38 @@ const MAP_COLS: &str = "id, name, slug, status, style, height, zoom, center_lat,
 const PLACE_COLS: &str = "id, map_id, title, latitude, longitude, address, description, url, phone, image, tint, category, sort_order, app, item_id";
 
 pub async fn list(pool: &Db) -> Result<Vec<Map>> {
-    sqlx::query_as::<_, Map>(&format!("SELECT {MAP_COLS} FROM maps ORDER BY updated_at DESC")).fetch_all(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Map>(&format!("SELECT {MAP_COLS} FROM maps ORDER BY updated_at DESC"))
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)
 }
 
 pub async fn find(pool: &Db, id: &str) -> Result<Option<Map>> {
-    sqlx::query_as::<_, Map>(&format!("SELECT {MAP_COLS} FROM maps WHERE id = ?")).bind(id).fetch_optional(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Map>(&format!("SELECT {MAP_COLS} FROM maps WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)
 }
 
 pub async fn find_by_handle(pool: &Db, handle: &str) -> Result<Option<Map>> {
-    sqlx::query_as::<_, Map>(&format!("SELECT {MAP_COLS} FROM maps WHERE id = ? OR slug = ? LIMIT 1")).bind(handle).bind(handle).fetch_optional(pool).await.map_err(dberr)
+    sqlx::query_as::<_, Map>(&format!("SELECT {MAP_COLS} FROM maps WHERE id = ? OR slug = ? LIMIT 1"))
+        .bind(handle)
+        .bind(handle)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)
 }
 
 async fn free_slug(pool: &Db, base: &str, except: Option<&str>) -> Result<String> {
     let base = if base.is_empty() { "map" } else { base };
     for n in 1..200 {
         let candidate = if n == 1 { base.to_string() } else { format!("{base}-{n}") };
-        let taken: Option<(String,)> = sqlx::query_as("SELECT id FROM maps WHERE slug = ?").bind(&candidate).fetch_optional(pool).await.map_err(dberr)?;
+        let taken: Option<(String,)> = sqlx::query_as("SELECT id FROM maps WHERE slug = ?")
+            .bind(&candidate)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
         match taken {
             None => return Ok(candidate),
             Some((id,)) if Some(id.as_str()) == except => return Ok(candidate),
@@ -122,8 +138,23 @@ pub async fn create(pool: &Db, i: &MapInput) -> Result<String> {
     let now = dates::now_db();
     let slug = free_slug(pool, &i.slug, None).await?;
     sqlx::query(&format!("INSERT INTO maps ({MAP_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"))
-        .bind(&id).bind(&i.name).bind(&slug).bind(&i.status).bind(&i.style).bind(i.height).bind(i.zoom).bind(&i.center_lat).bind(&i.center_lng)
-        .bind(&i.source).bind(&i.source_filter).bind(i.show_list as i64).bind(i.search as i64).bind(i.scroll_zoom as i64).bind(&i.pin_tint).bind(&now).bind(&now)
+        .bind(&id)
+        .bind(&i.name)
+        .bind(&slug)
+        .bind(&i.status)
+        .bind(&i.style)
+        .bind(i.height)
+        .bind(i.zoom)
+        .bind(&i.center_lat)
+        .bind(&i.center_lng)
+        .bind(&i.source)
+        .bind(&i.source_filter)
+        .bind(i.show_list as i64)
+        .bind(i.search as i64)
+        .bind(i.scroll_zoom as i64)
+        .bind(&i.pin_tint)
+        .bind(&now)
+        .bind(&now)
         .execute(pool)
         .await
         .map_err(dberr)?;
@@ -176,12 +207,26 @@ pub async fn duplicate(pool: &Db, id: &str) -> Result<Option<String>> {
     for p in places(pool, id).await {
         let link = (p.app.clone(), p.item_id.clone());
         let pi = PlaceInput {
-            title: p.title, latitude: p.latitude, longitude: p.longitude, address: p.address, description: p.description,
-            url: p.url, phone: p.phone, image: p.image, tint: p.tint, category: p.category,
+            title: p.title,
+            latitude: p.latitude,
+            longitude: p.longitude,
+            address: p.address,
+            description: p.description,
+            url: p.url,
+            phone: p.phone,
+            image: p.image,
+            tint: p.tint,
+            category: p.category,
         };
         let pid = save_place(pool, None, &new_id, &pi).await?;
         if !link.0.is_empty() {
-            sqlx::query("UPDATE map_places SET app = ?, item_id = ? WHERE id = ?").bind(&link.0).bind(&link.1).bind(&pid).execute(pool).await.map_err(dberr)?;
+            sqlx::query("UPDATE map_places SET app = ?, item_id = ? WHERE id = ?")
+                .bind(&link.0)
+                .bind(&link.1)
+                .bind(&pid)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
         }
     }
     Ok(Some(new_id))
@@ -189,19 +234,31 @@ pub async fn duplicate(pool: &Db, id: &str) -> Result<Option<String>> {
 
 /// `map id → number of places`.
 pub async fn place_counts(pool: &Db) -> std::collections::HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT map_id, COUNT(*) FROM map_places GROUP BY map_id").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
-}
-
-pub async fn places(pool: &Db, map_id: &str) -> Vec<Place> {
-    sqlx::query_as::<_, Place>(&format!("SELECT {PLACE_COLS} FROM map_places WHERE map_id = ? ORDER BY sort_order, title"))
-        .bind(map_id)
+    sqlx::query_as::<_, (String, i64)>("SELECT map_id, COUNT(*) FROM map_places GROUP BY map_id")
         .fetch_all(pool)
         .await
         .unwrap_or_default()
+        .into_iter()
+        .collect()
+}
+
+pub async fn places(pool: &Db, map_id: &str) -> Vec<Place> {
+    sqlx::query_as::<_, Place>(&format!(
+        "SELECT {PLACE_COLS} FROM map_places WHERE map_id = ? ORDER BY sort_order, title"
+    ))
+    .bind(map_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn place(pool: &Db, id: &str) -> Option<Place> {
-    sqlx::query_as::<_, Place>(&format!("SELECT {PLACE_COLS} FROM map_places WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Place>(&format!("SELECT {PLACE_COLS} FROM map_places WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_place(pool: &Db, id: Option<&str>, map_id: &str, i: &PlaceInput) -> Result<String> {
@@ -218,7 +275,11 @@ pub async fn save_place(pool: &Db, id: Option<&str>, map_id: &str, i: &PlaceInpu
         }
         None => {
             let id = ids::new_id();
-            let next: i64 = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM map_places WHERE map_id = ?").bind(map_id).fetch_one(pool).await.unwrap_or(0);
+            let next: i64 = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM map_places WHERE map_id = ?")
+                .bind(map_id)
+                .fetch_one(pool)
+                .await
+                .unwrap_or(0);
             sqlx::query(&format!("INSERT INTO map_places ({PLACE_COLS}, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'','',?,?)"))
                 .bind(&id).bind(map_id).bind(&i.title).bind(&i.latitude).bind(&i.longitude).bind(&i.address).bind(&i.description).bind(&i.url).bind(&i.phone)
                 .bind(&i.image).bind(&i.tint).bind(&i.category).bind(next).bind(&now).bind(&now)
@@ -228,13 +289,23 @@ pub async fn save_place(pool: &Db, id: Option<&str>, map_id: &str, i: &PlaceInpu
             id
         }
     };
-    sqlx::query("UPDATE maps SET updated_at = ? WHERE id = ?").bind(&now).bind(map_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE maps SET updated_at = ? WHERE id = ?")
+        .bind(&now)
+        .bind(map_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(id)
 }
 
 pub async fn delete_place(pool: &Db, map_id: &str, id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM map_places WHERE id = ? AND map_id = ?").bind(id).bind(map_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM map_places WHERE id = ? AND map_id = ?")
+        .bind(id)
+        .bind(map_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -248,7 +319,12 @@ pub async fn move_place(pool: &Db, map_id: &str, id: &str, up: bool) -> Result<(
     let mut order: Vec<&Place> = list.iter().collect();
     order.swap(at, to);
     for (n, p) in order.iter().enumerate() {
-        sqlx::query("UPDATE map_places SET sort_order = ? WHERE id = ?").bind(n as i64).bind(&p.id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE map_places SET sort_order = ? WHERE id = ?")
+            .bind(n as i64)
+            .bind(&p.id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     crate::content::touch();
     Ok(())
@@ -292,7 +368,16 @@ impl SourceRow {
             return None;
         }
         let (lat, lng) = rules::coords(&self.latitude, &self.longitude)?;
-        Some(rules::Pin { lat, lng, title: self.title.clone(), address: self.address(), phone: self.phone.clone(), image: self.image.clone(), category: self.category.clone(), ..rules::Pin::default() })
+        Some(rules::Pin {
+            lat,
+            lng,
+            title: self.title.clone(),
+            address: self.address(),
+            phone: self.phone.clone(),
+            image: self.image.clone(),
+            category: self.category.clone(),
+            ..rules::Pin::default()
+        })
     }
 }
 
@@ -369,19 +454,40 @@ pub async fn set_item_map(pool: &Db, app: &str, item_id: &str, map_id: &str, tit
     let now = dates::now_db();
     let current = item_map(pool, app, item_id).await;
     if !current.is_empty() && current == map_id {
-        sqlx::query("UPDATE map_places SET title = ?, updated_at = ? WHERE app = ? AND item_id = ?").bind(title).bind(&now).bind(app).bind(item_id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE map_places SET title = ?, updated_at = ? WHERE app = ? AND item_id = ?")
+            .bind(title)
+            .bind(&now)
+            .bind(app)
+            .bind(item_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
         crate::content::touch();
         return Ok(());
     }
-    sqlx::query("DELETE FROM map_places WHERE app = ? AND item_id = ?").bind(app).bind(item_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM map_places WHERE app = ? AND item_id = ?")
+        .bind(app)
+        .bind(item_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     if !map_id.is_empty() {
-        let next: i64 = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM map_places WHERE map_id = ?").bind(map_id).fetch_one(pool).await.unwrap_or(0);
+        let next: i64 = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM map_places WHERE map_id = ?")
+            .bind(map_id)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         sqlx::query(&format!("INSERT INTO map_places ({PLACE_COLS}, created_at, updated_at) VALUES (?,?,?,'','','','','','','','','',?,?,?,?,?)"))
             .bind(ids::new_id()).bind(map_id).bind(title).bind(next).bind(app).bind(item_id).bind(&now).bind(&now)
             .execute(pool)
             .await
             .map_err(dberr)?;
-        sqlx::query("UPDATE maps SET updated_at = ? WHERE id = ?").bind(&now).bind(map_id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE maps SET updated_at = ? WHERE id = ?")
+            .bind(&now)
+            .bind(map_id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     crate::content::touch();
     Ok(())
@@ -438,7 +544,15 @@ pub async fn unplaced_rows(pool: &Db, app: &str) -> Vec<SourceRow> {
 
 /// Move a listing, property or venue: its street, town and position, in the
 /// app's own row — the app and every map read it from there.
-pub async fn set_app_location(pool: &Db, app: &str, item_id: &str, street: &str, town: &str, lat: &str, lng: &str) -> Result<()> {
+pub async fn set_app_location(
+    pool: &Db,
+    app: &str,
+    item_id: &str,
+    street: &str,
+    town: &str,
+    lat: &str,
+    lng: &str,
+) -> Result<()> {
     let sql = match app {
         "listings" => "UPDATE directory_listings SET address = ?, location = ?, latitude = ?, longitude = ?, updated_at = ? WHERE id = ?",
         "properties" => "UPDATE properties SET address = ?, city = ?, latitude = ?, longitude = ?, updated_at = ? WHERE id = ?",
@@ -449,14 +563,29 @@ pub async fn set_app_location(pool: &Db, app: &str, item_id: &str, street: &str,
         }
         _ => return Err(vuuut_core::VuuutError::BadRequest("Not an app with places.".into())),
     };
-    sqlx::query(sql).bind(street).bind(town).bind(lat).bind(lng).bind(dates::now_db()).bind(item_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query(sql)
+        .bind(street)
+        .bind(town)
+        .bind(lat)
+        .bind(lng)
+        .bind(dates::now_db())
+        .bind(item_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
 
 /// Every map's linked places of one app: `item id → map id`.
 pub async fn items_on_maps(pool: &Db, app: &str) -> std::collections::HashMap<String, String> {
-    sqlx::query_as::<_, (String, String)>("SELECT item_id, map_id FROM map_places WHERE app = ?").bind(app).fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, String)>("SELECT item_id, map_id FROM map_places WHERE app = ?")
+        .bind(app)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// A new map named from an app's editor ("New map…"): live, its own places.
@@ -471,7 +600,12 @@ pub async fn create_named(pool: &Db, name: &str) -> Result<String> {
 
 /// An app row was deleted: off every map.
 pub async fn forget_item(pool: &Db, app: &str, item_id: &str) -> Result<()> {
-    sqlx::query("DELETE FROM map_places WHERE app = ? AND item_id = ?").bind(app).bind(item_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM map_places WHERE app = ? AND item_id = ?")
+        .bind(app)
+        .bind(item_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }

@@ -4,14 +4,14 @@
 //! recorded in the `active_theme` setting and held compiled in
 //! `AppState::theme`; activating swaps that handle so the next request
 //! renders with the new theme without a restart.
-use vuuut_core::{VuuutError, Result};
-use vuuut_render::ThemeState;
-use vuuut_routing::RouterTree;
-use vuuut_db::Db;
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use vuuut_core::{Result, VuuutError};
+use vuuut_db::Db;
+use vuuut_render::ThemeState;
+use vuuut_routing::RouterTree;
 
 use crate::state::AppState;
 
@@ -59,11 +59,17 @@ pub fn url_resolver(router: Arc<RouterTree>) -> vuuut_render::helpers::UrlResolv
 /// default's. This is the one place every theme link to an entry comes
 /// from — `{{url}}`, `{{#get}}`, prev/next, the Content API — so they
 /// cannot disagree.
-pub fn url_resolver_live(router: Arc<RouterTree>, settings: Arc<vuuut_db::SettingsCache>) -> vuuut_render::helpers::UrlResolver {
+pub fn url_resolver_live(
+    router: Arc<RouterTree>,
+    settings: Arc<vuuut_db::SettingsCache>,
+) -> vuuut_render::helpers::UrlResolver {
     resolver(router, Some(settings))
 }
 
-fn resolver(router: Arc<RouterTree>, settings: Option<Arc<vuuut_db::SettingsCache>>) -> vuuut_render::helpers::UrlResolver {
+fn resolver(
+    router: Arc<RouterTree>,
+    settings: Option<Arc<vuuut_db::SettingsCache>>,
+) -> vuuut_render::helpers::UrlResolver {
     use vuuut_routing::tree::TaxonomyKind;
 
     // The resource's path under its language's prefix.
@@ -151,11 +157,8 @@ pub async fn build_theme_state(
         settings.get("locales_enabled").as_ref(),
     );
     // `{{content_api_key}}` hands themes the public frontend key
-    let content_api_key = vuuut_db::repos::integrations::internal_content_key(&db)
-        .await
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+    let content_api_key =
+        vuuut_db::repos::integrations::internal_content_key(&db).await.ok().flatten().unwrap_or_default();
 
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db),
@@ -226,8 +229,7 @@ pub fn load_translations(theme_dir: &Path, locale: &str) -> HashMap<String, Stri
         let Ok(raw) = std::fs::read_to_string(locales.join(format!("{name}.json"))) else {
             continue;
         };
-        let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&raw)
-        else {
+        let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&raw) else {
             continue;
         };
         return map
@@ -250,10 +252,7 @@ fn theme_dir_for(state: &AppState, name: &str) -> Result<PathBuf> {
         && !name.starts_with('.')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.');
     if !valid {
-        return Err(VuuutError::ValidationError {
-            message: format!("invalid theme name '{name}'"),
-            context: None,
-        });
+        return Err(VuuutError::ValidationError { message: format!("invalid theme name '{name}'"), context: None });
     }
     Ok(state.config.themes_dir().join(name))
 }
@@ -263,14 +262,10 @@ fn theme_dir_for(state: &AppState, name: &str) -> Result<PathBuf> {
 ///
 /// Anything else (images, fonts, zips) is listed but not editable: rendering
 /// a binary into a textarea would corrupt it on save.
-pub const EDITABLE_EXTENSIONS: &[&str] =
-    &["hbs", "css", "js", "json", "md", "txt", "yaml", "yml", "svg"];
+pub const EDITABLE_EXTENSIONS: &[&str] = &["hbs", "css", "js", "json", "md", "txt", "yaml", "yml", "svg"];
 
 pub fn is_editable(path: &str) -> bool {
-    path.rsplit('.')
-        .next()
-        .map(|e| EDITABLE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
-        .unwrap_or(false)
+    path.rsplit('.').next().map(|e| EDITABLE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str())).unwrap_or(false)
 }
 
 /// Which highlighter the code editor should paint a file with.
@@ -309,10 +304,7 @@ pub fn theme_file_path(state: &AppState, theme: &str, rel: &str) -> Result<PathB
                 || !seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
         });
     if bad {
-        return Err(VuuutError::ValidationError {
-            message: format!("invalid file path '{rel}'"),
-            context: None,
-        });
+        return Err(VuuutError::ValidationError { message: format!("invalid file path '{rel}'"), context: None });
     }
     let full = dir.join(rel);
     // Belt and braces: even with the segment rules above, the resolved path
@@ -321,18 +313,13 @@ pub fn theme_file_path(state: &AppState, theme: &str, rel: &str) -> Result<PathB
         (Ok(f), Ok(d)) => f.starts_with(&d),
         // A file being created does not exist yet, so only its parent can be
         // checked.
-        (Err(_), Ok(d)) => full
-            .parent()
-            .and_then(|p| p.canonicalize().ok())
-            .map(|p| p.starts_with(&d))
-            .unwrap_or(false),
+        (Err(_), Ok(d)) => {
+            full.parent().and_then(|p| p.canonicalize().ok()).map(|p| p.starts_with(&d)).unwrap_or(false)
+        }
         _ => false,
     };
     if !inside {
-        return Err(VuuutError::ValidationError {
-            message: "that path is outside the theme".into(),
-            context: None,
-        });
+        return Err(VuuutError::ValidationError { message: "that path is outside the theme".into(), context: None });
     }
     Ok(full)
 }
@@ -412,26 +399,17 @@ pub async fn activate(state: &AppState, name: &str) -> Result<()> {
     // A hosted plan can restrict which themes a site may run. Checked here
     // rather than in the two handlers that call this, so the admin screen and
     // the REST route cannot disagree about it.
-    state
-        .limits
-        .error_if_would_go_over(&state.db, "customThemes", vuuut_db::limits::Check::value(name))
-        .await?;
+    state.limits.error_if_would_go_over(&state.db, "customThemes", vuuut_db::limits::Check::value(name)).await?;
     let dir = theme_dir_for(state, name)?;
     if !dir.is_dir() {
-        return Err(VuuutError::NotFoundError {
-            message: format!("theme '{name}' is not installed"),
-            context: None,
-        });
+        return Err(VuuutError::NotFoundError { message: format!("theme '{name}' is not installed"), context: None });
     }
 
     let router = state.router.read().await.clone();
     let theme = build_theme_state(state.db.clone(), router, state.site_url(), &dir, &state.settings).await?;
 
     *state.theme.write().await = Arc::new(theme);
-    state
-        .settings
-        .set(&state.db, "active_theme", &serde_json::json!(name))
-        .await?;
+    state.settings.set(&state.db, "active_theme", &serde_json::json!(name)).await?;
     tracing::info!("theme '{name}' activated");
     Ok(())
 }
@@ -509,17 +487,11 @@ pub async fn compiled(state: &AppState, name: &str) -> Option<Arc<ThemeState>> {
 /// Remove an installed theme. The active theme cannot be deleted.
 pub async fn delete(state: &AppState, name: &str) -> Result<()> {
     if name == active_theme_name(state) {
-        return Err(VuuutError::ValidationError {
-            message: "cannot delete the active theme".into(),
-            context: None,
-        });
+        return Err(VuuutError::ValidationError { message: "cannot delete the active theme".into(), context: None });
     }
     let dir = theme_dir_for(state, name)?;
     if !dir.is_dir() {
-        return Err(VuuutError::NotFoundError {
-            message: format!("theme '{name}' is not installed"),
-            context: None,
-        });
+        return Err(VuuutError::NotFoundError { message: format!("theme '{name}' is not installed"), context: None });
     }
     tokio::fs::remove_dir_all(&dir).await?;
     Ok(())
@@ -535,10 +507,7 @@ pub async fn install_zip(state: &AppState, filename: &str, data: Vec<u8>) -> Res
     // what is inside it yet — so on a plan that restricts themes this always
     // refuses. Ghost does the same thing by passing a name that cannot match.
     if state.limits.is_limited("customThemes") {
-        state
-            .limits
-            .error_if_would_go_over(&state.db, "customThemes", vuuut_db::limits::Check::value("."))
-            .await?;
+        state.limits.error_if_would_go_over(&state.db, "customThemes", vuuut_db::limits::Check::value(".")).await?;
     }
     install_zip_unchecked(state, filename, data).await
 }
@@ -691,24 +660,132 @@ pub struct OfficialTheme {
 
 /// Ghost's official themes, in the order the hosted admin lists them.
 pub const OFFICIAL_THEMES: &[OfficialTheme] = &[
-    OfficialTheme { name: "Source",   slug: "source",   category: "News",          preview_url: "https://source.ghost.io/",   repo: "TryGhost/Source" },
-    OfficialTheme { name: "Casper",   slug: "casper",   category: "Blog",          preview_url: "https://demo.ghost.io/",     repo: "TryGhost/Casper" },
-    OfficialTheme { name: "Edition",  slug: "edition",  category: "Newsletter",    preview_url: "https://edition.ghost.io/",  repo: "TryGhost/Edition" },
-    OfficialTheme { name: "Solo",     slug: "solo",     category: "Blog",          preview_url: "https://solo.ghost.io/",     repo: "TryGhost/Solo" },
-    OfficialTheme { name: "Taste",    slug: "taste",    category: "Blog",          preview_url: "https://taste.ghost.io/",    repo: "TryGhost/Taste" },
-    OfficialTheme { name: "Episode",  slug: "episode",  category: "Podcast",       preview_url: "https://episode.ghost.io/",  repo: "TryGhost/Episode" },
-    OfficialTheme { name: "Digest",   slug: "digest",   category: "Newsletter",    preview_url: "https://digest.ghost.io/",   repo: "TryGhost/Digest" },
-    OfficialTheme { name: "Bulletin", slug: "bulletin", category: "Newsletter",    preview_url: "https://bulletin.ghost.io/", repo: "TryGhost/Bulletin" },
-    OfficialTheme { name: "Alto",     slug: "alto",     category: "Blog",          preview_url: "https://alto.ghost.io/",     repo: "TryGhost/Alto" },
-    OfficialTheme { name: "Dope",     slug: "dope",     category: "Magazine",      preview_url: "https://dope.ghost.io/",     repo: "TryGhost/Dope" },
-    OfficialTheme { name: "Wave",     slug: "wave",     category: "Podcast",       preview_url: "https://wave.ghost.io/",     repo: "TryGhost/Wave" },
-    OfficialTheme { name: "Edge",     slug: "edge",     category: "Photography",   preview_url: "https://edge.ghost.io/",     repo: "TryGhost/Edge" },
-    OfficialTheme { name: "Dawn",     slug: "dawn",     category: "Newsletter",    preview_url: "https://dawn.ghost.io/",     repo: "TryGhost/Dawn" },
-    OfficialTheme { name: "Ease",     slug: "ease",     category: "Documentation", preview_url: "https://ease.ghost.io/",     repo: "TryGhost/Ease" },
-    OfficialTheme { name: "Headline", slug: "headline", category: "News",          preview_url: "https://headline.ghost.io/", repo: "TryGhost/Headline" },
-    OfficialTheme { name: "Ruby",     slug: "ruby",     category: "Magazine",      preview_url: "https://ruby.ghost.io/",     repo: "TryGhost/Ruby" },
-    OfficialTheme { name: "London",   slug: "london",   category: "Photography",   preview_url: "https://london.ghost.io/",   repo: "TryGhost/London" },
-    OfficialTheme { name: "Journal",  slug: "journal",  category: "Newsletter",    preview_url: "https://journal.ghost.io/",  repo: "TryGhost/Journal" },
+    OfficialTheme {
+        name: "Source",
+        slug: "source",
+        category: "News",
+        preview_url: "https://source.ghost.io/",
+        repo: "TryGhost/Source",
+    },
+    OfficialTheme {
+        name: "Casper",
+        slug: "casper",
+        category: "Blog",
+        preview_url: "https://demo.ghost.io/",
+        repo: "TryGhost/Casper",
+    },
+    OfficialTheme {
+        name: "Edition",
+        slug: "edition",
+        category: "Newsletter",
+        preview_url: "https://edition.ghost.io/",
+        repo: "TryGhost/Edition",
+    },
+    OfficialTheme {
+        name: "Solo",
+        slug: "solo",
+        category: "Blog",
+        preview_url: "https://solo.ghost.io/",
+        repo: "TryGhost/Solo",
+    },
+    OfficialTheme {
+        name: "Taste",
+        slug: "taste",
+        category: "Blog",
+        preview_url: "https://taste.ghost.io/",
+        repo: "TryGhost/Taste",
+    },
+    OfficialTheme {
+        name: "Episode",
+        slug: "episode",
+        category: "Podcast",
+        preview_url: "https://episode.ghost.io/",
+        repo: "TryGhost/Episode",
+    },
+    OfficialTheme {
+        name: "Digest",
+        slug: "digest",
+        category: "Newsletter",
+        preview_url: "https://digest.ghost.io/",
+        repo: "TryGhost/Digest",
+    },
+    OfficialTheme {
+        name: "Bulletin",
+        slug: "bulletin",
+        category: "Newsletter",
+        preview_url: "https://bulletin.ghost.io/",
+        repo: "TryGhost/Bulletin",
+    },
+    OfficialTheme {
+        name: "Alto",
+        slug: "alto",
+        category: "Blog",
+        preview_url: "https://alto.ghost.io/",
+        repo: "TryGhost/Alto",
+    },
+    OfficialTheme {
+        name: "Dope",
+        slug: "dope",
+        category: "Magazine",
+        preview_url: "https://dope.ghost.io/",
+        repo: "TryGhost/Dope",
+    },
+    OfficialTheme {
+        name: "Wave",
+        slug: "wave",
+        category: "Podcast",
+        preview_url: "https://wave.ghost.io/",
+        repo: "TryGhost/Wave",
+    },
+    OfficialTheme {
+        name: "Edge",
+        slug: "edge",
+        category: "Photography",
+        preview_url: "https://edge.ghost.io/",
+        repo: "TryGhost/Edge",
+    },
+    OfficialTheme {
+        name: "Dawn",
+        slug: "dawn",
+        category: "Newsletter",
+        preview_url: "https://dawn.ghost.io/",
+        repo: "TryGhost/Dawn",
+    },
+    OfficialTheme {
+        name: "Ease",
+        slug: "ease",
+        category: "Documentation",
+        preview_url: "https://ease.ghost.io/",
+        repo: "TryGhost/Ease",
+    },
+    OfficialTheme {
+        name: "Headline",
+        slug: "headline",
+        category: "News",
+        preview_url: "https://headline.ghost.io/",
+        repo: "TryGhost/Headline",
+    },
+    OfficialTheme {
+        name: "Ruby",
+        slug: "ruby",
+        category: "Magazine",
+        preview_url: "https://ruby.ghost.io/",
+        repo: "TryGhost/Ruby",
+    },
+    OfficialTheme {
+        name: "London",
+        slug: "london",
+        category: "Photography",
+        preview_url: "https://london.ghost.io/",
+        repo: "TryGhost/London",
+    },
+    OfficialTheme {
+        name: "Journal",
+        slug: "journal",
+        category: "Newsletter",
+        preview_url: "https://journal.ghost.io/",
+        repo: "TryGhost/Journal",
+    },
 ];
 
 /// Look up a gallery entry by the slug the install route carries.
@@ -737,10 +814,7 @@ pub async fn install_official(state: &AppState, slug: &str) -> Result<String> {
     // to stop arbitrary code rather than to pick a single design. An
     // allowlist of exactly one theme is the other case, and does mean one.
     if state.limits.allowlist_len("customThemes") == Some(1) {
-        state
-            .limits
-            .error_if_would_go_over(&state.db, "customThemes", vuuut_db::limits::Check::value(slug))
-            .await?;
+        state.limits.error_if_would_go_over(&state.db, "customThemes", vuuut_db::limits::Check::value(slug)).await?;
     }
     let data = download_zipball(theme.repo).await?;
     // The upload path's own check would refuse this, since a downloaded
@@ -806,11 +880,8 @@ async fn download_thumbnail(slug: &str) -> Result<Vec<u8>> {
         .build()
         .map_err(|e| VuuutError::Internal(e.to_string()))?;
 
-    let response = client
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| VuuutError::Internal(format!("could not reach ghost.org: {e}")))?;
+    let response =
+        client.get(&url).send().await.map_err(|e| VuuutError::Internal(format!("could not reach ghost.org: {e}")))?;
     if !response.status().is_success() {
         return Err(VuuutError::NotFoundError {
             message: format!("no gallery image for '{slug}'"),
@@ -818,16 +889,11 @@ async fn download_thumbnail(slug: &str) -> Result<Vec<u8>> {
         });
     }
     if response.content_length().is_some_and(|n| n as usize > MAX_THUMBNAIL_BYTES) {
-        return Err(VuuutError::ValidationError {
-            message: "that gallery image is too large".into(),
-            context: None,
-        });
+        return Err(VuuutError::ValidationError { message: "that gallery image is too large".into(), context: None });
     }
 
-    let bytes = response
-        .bytes()
-        .await
-        .map_err(|e| VuuutError::Internal(format!("download from ghost.org failed: {e}")))?;
+    let bytes =
+        response.bytes().await.map_err(|e| VuuutError::Internal(format!("download from ghost.org failed: {e}")))?;
     // Only ever written out and served back as image/png, so check the magic
     // rather than trusting the content type.
     if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") || bytes.len() > MAX_THUMBNAIL_BYTES {
@@ -904,10 +970,8 @@ async fn fetch_zip(url: &str, repo: &str) -> Result<Vec<u8>> {
     // Streamed rather than `bytes()` so a mis-declared (or absent)
     // content-length cannot make us buffer the whole response anyway.
     let mut data: Vec<u8> = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|e| VuuutError::Internal(format!("download from GitHub failed: {e}")))?
+    while let Some(chunk) =
+        response.chunk().await.map_err(|e| VuuutError::Internal(format!("download from GitHub failed: {e}")))?
     {
         if data.len() + chunk.len() > MAX_DOWNLOAD_BYTES {
             return Err(VuuutError::ValidationError {
@@ -1010,10 +1074,7 @@ mod tests {
             "sub/.hidden",
             "",
         ] {
-            assert!(
-                is_rejected_relative(bad),
-                "expected {bad:?} to be rejected"
-            );
+            assert!(is_rejected_relative(bad), "expected {bad:?} to be rejected");
         }
         for ok in ["index.hbs", "partials/post-card.hbs", "assets/built/screen.css"] {
             assert!(!is_rejected_relative(ok), "expected {ok:?} to be allowed");

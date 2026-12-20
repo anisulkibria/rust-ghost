@@ -34,7 +34,11 @@ fn cut(rows: &mut Vec<Vec<String>>) {
     while rows.last().is_some_and(|r| r.iter().all(|c| c.trim().is_empty())) {
         rows.pop();
     }
-    let width = rows.iter().map(|r| r.iter().rposition(|c| !c.trim().is_empty()).map(|i| i + 1).unwrap_or(0)).max().unwrap_or(0);
+    let width = rows
+        .iter()
+        .map(|r| r.iter().rposition(|c| !c.trim().is_empty()).map(|i| i + 1).unwrap_or(0))
+        .max()
+        .unwrap_or(0);
     for r in rows.iter_mut() {
         r.truncate(width);
         while r.len() < width {
@@ -124,7 +128,8 @@ pub fn delimited(text: &str) -> Vec<Vec<String>> {
         row.push(field);
         rows.push(row);
     }
-    let mut rows: Vec<Vec<String>> = rows.into_iter().map(|r| r.into_iter().map(|c| c.replace("\r\n", "\n")).collect()).collect();
+    let mut rows: Vec<Vec<String>> =
+        rows.into_iter().map(|r| r.into_iter().map(|c| c.replace("\r\n", "\n")).collect()).collect();
     cut(&mut rows);
     rows
 }
@@ -134,7 +139,10 @@ pub fn delimited(text: &str) -> Vec<Vec<String>> {
 pub struct XlsxError(pub &'static str);
 
 fn attr(e: &BytesStart<'_>, name: &str) -> Option<String> {
-    e.attributes().flatten().find(|a| a.key.as_ref() == name).and_then(|a| a.normalized_value(XmlVersion::Implicit1_0).ok().map(|v| v.into_owned()))
+    e.attributes()
+        .flatten()
+        .find(|a| a.key.as_ref() == name)
+        .and_then(|a| a.normalized_value(XmlVersion::Implicit1_0).ok().map(|v| v.into_owned()))
 }
 
 fn local(name: &str) -> &str {
@@ -231,17 +239,30 @@ pub fn date_styles(xml: &str) -> Result<Vec<bool>, XlsxError> {
                     // merely a colour or literal text holding those letters.
                     let bare: String = {
                         let mut quoted = false;
-                        code.chars().filter(|c| { if *c == '"' { quoted = !quoted; } !quoted }).collect::<String>().to_lowercase()
+                        code.chars()
+                            .filter(|c| {
+                                if *c == '"' {
+                                    quoted = !quoted;
+                                }
+                                !quoted
+                            })
+                            .collect::<String>()
+                            .to_lowercase()
                     };
                     let bare = bare.split(']').map(|s| s.split('[').next().unwrap_or("")).collect::<String>();
-                    custom.insert(id, bare.contains('d') || bare.contains('y') || (bare.contains('m') && !bare.contains("0")));
+                    custom.insert(
+                        id,
+                        bare.contains('d') || bare.contains('y') || (bare.contains('m') && !bare.contains("0")),
+                    );
                 }
             }
             "cellXfs" => in_cell_xfs = true,
             "xf" if in_cell_xfs => {
                 let id = attr(e, "numFmtId").unwrap_or_default();
                 let n: u32 = id.parse().unwrap_or(0);
-                xfs.push(matches!(n, 14..=22 | 27..=36 | 45..=47 | 50..=58) || custom.get(&id).copied().unwrap_or(false));
+                xfs.push(
+                    matches!(n, 14..=22 | 27..=36 | 45..=47 | 50..=58) || custom.get(&id).copied().unwrap_or(false),
+                );
             }
             _ => {}
         },
@@ -262,7 +283,11 @@ pub fn first_sheet_path(workbook: &str, rels: &str) -> Option<String> {
     walk(workbook, |ev| {
         if let Ev::Start(e) = ev {
             if local(e.name().as_ref()) == "sheet" && rid.is_none() {
-                rid = e.attributes().flatten().find(|a| local(a.key.as_ref()) == "id").and_then(|a| a.normalized_value(XmlVersion::Implicit1_0).ok().map(|v| v.into_owned()));
+                rid = e
+                    .attributes()
+                    .flatten()
+                    .find(|a| local(a.key.as_ref()) == "id")
+                    .and_then(|a| a.normalized_value(XmlVersion::Implicit1_0).ok().map(|v| v.into_owned()));
             }
         }
     })
@@ -322,7 +347,11 @@ fn tidy_number(v: &str) -> String {
     match v.parse::<f64>() {
         Ok(n) if n.is_finite() => {
             let r = (n * 1e10).round() / 1e10;
-            if r.fract() == 0.0 && r.abs() < 1e15 { format!("{}", r as i64) } else { format!("{r}") }
+            if r.fract() == 0.0 && r.abs() < 1e15 {
+                format!("{}", r as i64)
+            } else {
+                format!("{r}")
+            }
         }
         _ => v.to_string(),
     }
@@ -344,7 +373,9 @@ pub fn xlsx_sheet(sheet: &str, shared: &[String], dates: &[bool]) -> Result<Vec<
                 row_no = r.max(row_no + 1);
             }
             "c" => {
-                let col = attr(e, "r").and_then(|r| col_of(&r)).unwrap_or_else(|| rows.get(row_no.saturating_sub(1)).map(|r| r.len()).unwrap_or(0));
+                let col = attr(e, "r")
+                    .and_then(|r| col_of(&r))
+                    .unwrap_or_else(|| rows.get(row_no.saturating_sub(1)).map(|r| r.len()).unwrap_or(0));
                 let t = attr(e, "t").unwrap_or_else(|| "n".into());
                 let s = attr(e, "s").and_then(|s| s.parse::<usize>().ok());
                 cur = Some((col, t, s));
@@ -366,7 +397,13 @@ pub fn xlsx_sheet(sheet: &str, shared: &[String], dates: &[bool]) -> Result<Vec<
                     let v = std::mem::take(&mut value);
                     let text = match t.as_str() {
                         "s" => v.trim().parse::<usize>().ok().and_then(|i| shared.get(i)).cloned().unwrap_or_default(),
-                        "b" => if v.trim() == "1" { "TRUE".into() } else { "FALSE".into() },
+                        "b" => {
+                            if v.trim() == "1" {
+                                "TRUE".into()
+                            } else {
+                                "FALSE".into()
+                            }
+                        }
                         "e" => String::new(),
                         "str" | "inlineStr" => v,
                         _ => {

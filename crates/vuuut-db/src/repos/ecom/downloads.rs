@@ -19,21 +19,27 @@ pub struct EcomFile {
     pub created_at: String,
 }
 
-pub(crate) const F_COLS: &str = "id, product_id, name, filename, stored_name, size_bytes, content_type, position, created_at";
+pub(crate) const F_COLS: &str =
+    "id, product_id, name, filename, stored_name, size_bytes, content_type, position, created_at";
 
 pub async fn files(pool: &Db, product_id: &str) -> Vec<EcomFile> {
-    sqlx::query_as::<_, EcomFile>(&format!("SELECT {F_COLS} FROM ecom_files WHERE product_id = ? ORDER BY position, created_at"))
-        .bind(product_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, EcomFile>(&format!(
+        "SELECT {F_COLS} FROM ecom_files WHERE product_id = ? ORDER BY position, created_at"
+    ))
+    .bind(product_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Files of several products, grouped by product.
 pub async fn files_for(pool: &Db, product_ids: &[String]) -> HashMap<String, Vec<EcomFile>> {
     let mut out: HashMap<String, Vec<EcomFile>> = HashMap::new();
     for chunk in product_ids.chunks(500) {
-        let sql = format!("SELECT {F_COLS} FROM ecom_files WHERE product_id IN ({}) ORDER BY position, created_at", marks(chunk.len()));
+        let sql = format!(
+            "SELECT {F_COLS} FROM ecom_files WHERE product_id IN ({}) ORDER BY position, created_at",
+            marks(chunk.len())
+        );
         let mut q = sqlx::query_as::<_, EcomFile>(&sql);
         for id in chunk {
             q = q.bind(id);
@@ -46,21 +52,53 @@ pub async fn files_for(pool: &Db, product_ids: &[String]) -> HashMap<String, Vec
 }
 
 pub async fn find_file(pool: &Db, id: &str) -> Option<EcomFile> {
-    sqlx::query_as::<_, EcomFile>(&format!("SELECT {F_COLS} FROM ecom_files WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, EcomFile>(&format!("SELECT {F_COLS} FROM ecom_files WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Record a file already written to disk under `id` (its stored name).
-pub async fn insert_file(pool: &Db, id: &str, product_id: &str, name: &str, filename: &str, size: i64, content_type: &str) -> Result<()> {
-    let pos: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_files WHERE product_id = ?").bind(product_id).fetch_one(pool).await.unwrap_or(0);
+pub async fn insert_file(
+    pool: &Db,
+    id: &str,
+    product_id: &str,
+    name: &str,
+    filename: &str,
+    size: i64,
+    content_type: &str,
+) -> Result<()> {
+    let pos: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_files WHERE product_id = ?")
+        .bind(product_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
     sqlx::query(&format!("INSERT INTO ecom_files ({F_COLS}) VALUES (?,?,?,?,?,?,?,?,?)"))
-        .bind(id).bind(product_id).bind(name).bind(filename).bind(id).bind(size).bind(content_type).bind(pos).bind(dates::now_db())
-        .execute(pool).await.map_err(dberr)?;
+        .bind(id)
+        .bind(product_id)
+        .bind(name)
+        .bind(filename)
+        .bind(id)
+        .bind(size)
+        .bind(content_type)
+        .bind(pos)
+        .bind(dates::now_db())
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
 
 pub async fn rename_file(pool: &Db, id: &str, name: &str) -> Result<()> {
-    sqlx::query("UPDATE ecom_files SET name = ? WHERE id = ?").bind(name).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_files SET name = ? WHERE id = ?")
+        .bind(name)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -109,40 +147,68 @@ pub async fn grant_downloads(pool: &Db, order: &Order, member_id: Option<&str>) 
         let limit = p.map(|p| p.download_limit).unwrap_or(0).max(0) * i.quantity.max(1);
         let days = p.map(|p| p.download_days).unwrap_or(0);
         let expires = (days > 0).then(|| dates::to_db_string(&(chrono::Utc::now() + chrono::Duration::days(days))));
-        let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_downloads WHERE order_item_id = ?").bind(&i.id).fetch_one(pool).await.unwrap_or(0);
+        let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_downloads WHERE order_item_id = ?")
+            .bind(&i.id)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if exists == 0 {
             sqlx::query(&format!("INSERT INTO ecom_downloads ({G_COLS}) VALUES (?,?,?,?,?,?,?,0,?,?,0,NULL,?)"))
-                .bind(ids::new_id()).bind(&order.id).bind(&i.id).bind(pid).bind(&i.title).bind(order.email.to_lowercase()).bind(member_id)
-                .bind(limit).bind(&expires).bind(&now)
-                .execute(pool).await.map_err(dberr)?;
+                .bind(ids::new_id())
+                .bind(&order.id)
+                .bind(&i.id)
+                .bind(pid)
+                .bind(&i.title)
+                .bind(order.email.to_lowercase())
+                .bind(member_id)
+                .bind(limit)
+                .bind(&expires)
+                .bind(&now)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
         }
         n += 1;
     }
     if let Some(m) = member_id {
-        sqlx::query("UPDATE ecom_downloads SET member_id = ? WHERE order_id = ? AND member_id IS NULL").bind(m).bind(&order.id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE ecom_downloads SET member_id = ? WHERE order_id = ? AND member_id IS NULL")
+            .bind(m)
+            .bind(&order.id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(n)
 }
 
 pub async fn grants_for_order(pool: &Db, order_id: &str) -> Vec<Grant> {
-    sqlx::query_as::<_, Grant>(&format!("SELECT {G_COLS} FROM ecom_downloads WHERE order_id = ? ORDER BY created_at, id"))
-        .bind(order_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Grant>(&format!(
+        "SELECT {G_COLS} FROM ecom_downloads WHERE order_id = ? ORDER BY created_at, id"
+    ))
+    .bind(order_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Every grant for an email, newest first.
 pub async fn grants_for_email(pool: &Db, email: &str) -> Vec<Grant> {
-    sqlx::query_as::<_, Grant>(&format!("SELECT {G_COLS} FROM ecom_downloads WHERE email = ? ORDER BY created_at DESC, id"))
-        .bind(email.to_lowercase())
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Grant>(&format!(
+        "SELECT {G_COLS} FROM ecom_downloads WHERE email = ? ORDER BY created_at DESC, id"
+    ))
+    .bind(email.to_lowercase())
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn find_grant(pool: &Db, id: &str) -> Option<Grant> {
-    sqlx::query_as::<_, Grant>(&format!("SELECT {G_COLS} FROM ecom_downloads WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Grant>(&format!("SELECT {G_COLS} FROM ecom_downloads WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Count one download, atomically against the limit. False when the limit
@@ -166,13 +232,22 @@ pub async fn record_download(pool: &Db, g: &Grant, file_id: &str, member_id: &st
 }
 
 pub async fn set_order_downloads_revoked(pool: &Db, order_id: &str, revoked: bool) -> Result<()> {
-    sqlx::query("UPDATE ecom_downloads SET revoked = ? WHERE order_id = ?").bind(flag(revoked)).bind(order_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_downloads SET revoked = ? WHERE order_id = ?")
+        .bind(flag(revoked))
+        .bind(order_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// Reset a grant's count (staff giving a buyer more downloads).
 pub async fn reset_download_count(pool: &Db, grant_id: &str) -> Result<()> {
-    sqlx::query("UPDATE ecom_downloads SET download_count = 0 WHERE id = ?").bind(grant_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_downloads SET download_count = 0 WHERE id = ?")
+        .bind(grant_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 

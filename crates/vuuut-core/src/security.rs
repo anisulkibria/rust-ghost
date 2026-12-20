@@ -211,9 +211,7 @@ pub fn choice(container: &Value, key: &str, offered: &[(&str, &str)], default: i
         Some(Value::String(s)) => Some(s.trim().to_string()),
         _ => None,
     };
-    raw.filter(|v| offered.iter().any(|(value, _)| value == v))
-        .and_then(|v| v.parse::<i64>().ok())
-        .unwrap_or(default)
+    raw.filter(|v| offered.iter().any(|(value, _)| value == v)).and_then(|v| v.parse::<i64>().ok()).unwrap_or(default)
 }
 
 /// How long a session may live, in seconds.
@@ -294,11 +292,7 @@ pub enum Surface {
 ///   works regardless and it is here.
 /// * `X-XSS-Protection`. Every browser that implemented it has removed it,
 ///   and the one value that was ever safe (`0`) is the default anyway.
-pub fn response_headers(
-    settings: &Value,
-    surface: Surface,
-    https: bool,
-) -> Vec<(&'static str, String)> {
+pub fn response_headers(settings: &Value, surface: Surface, https: bool) -> Vec<(&'static str, String)> {
     let mut out: Vec<(&'static str, String)> = Vec::new();
 
     if flag(settings, "security_headers") {
@@ -335,10 +329,7 @@ pub fn response_headers(
     }
 
     if flag(settings, "security_hsts") && https {
-        out.push((
-            "strict-transport-security",
-            format!("max-age={HSTS_MAX_AGE}; includeSubDomains"),
-        ));
+        out.push(("strict-transport-security", format!("max-age={HSTS_MAX_AGE}; includeSubDomains")));
     }
 
     out
@@ -454,7 +445,11 @@ pub struct Posture {
 ///   finding is a [`Severity::Note`] and says so.
 pub fn audit(p: &Posture) -> Vec<Finding> {
     let mut out: Vec<Finding> = Vec::new();
-    let mut add = |severity: Severity, code: &'static str, title: &'static str, detail: String, fix: Option<(&'static str, &'static str)>| {
+    let mut add = |severity: Severity,
+                   code: &'static str,
+                   title: &'static str,
+                   detail: String,
+                   fix: Option<(&'static str, &'static str)>| {
         out.push(Finding { severity, code, title, detail, fix });
     };
 
@@ -790,9 +785,8 @@ mod tests {
         // Honoured, it would make an http-only site unreachable rather than
         // merely insecure.
         let s = json!({ "security_hsts": true });
-        let names = |https| -> Vec<&str> {
-            response_headers(&s, Surface::Admin, https).into_iter().map(|(n, _)| n).collect()
-        };
+        let names =
+            |https| -> Vec<&str> { response_headers(&s, Surface::Admin, https).into_iter().map(|(n, _)| n).collect() };
         assert!(names(true).contains(&"strict-transport-security"));
         assert!(!names(false).contains(&"strict-transport-security"));
     }
@@ -908,10 +902,8 @@ mod tests {
 
     #[test]
     fn the_score_never_goes_below_zero() {
-        let findings = vec![
-            Finding { severity: Severity::Critical, code: "a", title: "", detail: String::new(), fix: None };
-            10
-        ];
+        let findings =
+            vec![Finding { severity: Severity::Critical, code: "a", title: "", detail: String::new(), fix: None }; 10];
         assert_eq!(score(&findings), 0);
     }
 

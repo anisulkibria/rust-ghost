@@ -17,13 +17,7 @@ use vuuut_core::locales::Locales;
 use vuuut_db::pool::connect_test;
 use vuuut_db::repos::locales as repo;
 
-async fn entry(
-    db: &vuuut_db::Db,
-    slug: &str,
-    title: &str,
-    locale: Option<&str>,
-    kind: &str,
-) -> String {
+async fn entry(db: &vuuut_db::Db, slug: &str, title: &str, locale: Option<&str>, kind: &str) -> String {
     let id = vuuut_core::ids::new_id();
     sqlx::query(
         "INSERT INTO posts (id, uuid, title, slug, html, plaintext, type, status, visibility, locale, created_at, updated_at, published_at) \
@@ -119,10 +113,7 @@ async fn a_post_and_a_page_are_not_translations_of_each_other() {
     let db = test.pool();
     let post = entry(&db, "hello", "Hello", None, "post").await;
     let page = entry(&db, "hallo", "Hallo", Some("de"), "page").await;
-    assert_eq!(
-        repo::link(&db, &post, &page, "en").await.unwrap().unwrap_err(),
-        repo::LinkRefusal::KindMismatch
-    );
+    assert_eq!(repo::link(&db, &post, &page, "en").await.unwrap().unwrap_err(), repo::LinkRefusal::KindMismatch);
 }
 
 #[tokio::test]
@@ -148,10 +139,7 @@ async fn linking_a_third_language_joins_the_group_rather_than_splitting_it() {
     // Merging two groups that each already hold a language keeps the
     // invariant: a fourth entry in a language already present is refused.
     let de2 = entry(&db, "hallo-2", "Hallo 2", Some("de"), "post").await;
-    assert_eq!(
-        repo::link(&db, &fr, &de2, "en").await.unwrap().unwrap_err(),
-        repo::LinkRefusal::Occupied("de".into())
-    );
+    assert_eq!(repo::link(&db, &fr, &de2, "en").await.unwrap().unwrap_err(), repo::LinkRefusal::Occupied("de".into()));
 }
 
 #[tokio::test]

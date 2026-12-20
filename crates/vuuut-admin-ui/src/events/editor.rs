@@ -12,27 +12,61 @@ use super::*;
 use vuuut_core::events::{Mode, Registration, Status, Visibility, TINTS};
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 pub(super) fn card(title: &str, icon: &str, tint: &str, body: &str, id: &str) -> String {
-    format!(r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#, ic = svg(icon), t = esc(title))
+    format!(
+        r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#,
+        ic = svg(icon),
+        t = esc(title)
+    )
 }
 
 pub(super) fn check(name: &str, value: &str, label: &str, on: bool) -> String {
-    format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#, v = esc(value), c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#,
+        v = esc(value),
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 pub(super) fn select(name: &str, label: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l))).collect();
-    format!(r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
-fn keyed<T: Copy>(all: &[T], key: impl Fn(T) -> &'static str, label: impl Fn(T) -> &'static str) -> Vec<(String, String)> {
+fn keyed<T: Copy>(
+    all: &[T],
+    key: impl Fn(T) -> &'static str,
+    label: impl Fn(T) -> &'static str,
+) -> Vec<(String, String)> {
     all.iter().map(|x| (key(*x).to_string(), label(*x).to_string())).collect()
 }
 
-pub(crate) async fn event_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn event_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -40,7 +74,12 @@ pub(crate) async fn event_new(State(state): State<AppState>, headers: HeaderMap,
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn event_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn event_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -48,7 +87,9 @@ pub(crate) async fn event_edit(State(state): State<AppState>, headers: HeaderMap
     if !vuuut_core::ids::is_objectid(&id) {
         return not_found_page_for(actor.role, &actor.user, "That event could not be found.");
     }
-    let Some(e) = repo::find_event(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That event could not be found.") };
+    let Some(e) = repo::find_event(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That event could not be found.");
+    };
     editor(&state, &actor, Some(e), &q).await
 }
 
@@ -58,12 +99,19 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     let get = |f: fn(&repo::Event) -> &str| e.as_ref().map(f).unwrap_or("").to_string();
     let num = |f: fn(&repo::Event) -> i64, d: i64| e.as_ref().map(f).unwrap_or(d);
     let tz = e.as_ref().map(|e| e.tz(site_tz)).unwrap_or(site_tz);
-    let action = match &e { Some(e) => format!("{BASE}{}/", esc(&e.id)), None => format!("{BASE}new/") };
+    let action = match &e {
+        Some(e) => format!("{BASE}{}/", esc(&e.id)),
+        None => format!("{BASE}new/"),
+    };
 
     // Description, in Koenig.
     let lexical = get(|e| &e.description_lexical);
     let legacy = e.as_ref().map(|e| e.description_markup()).unwrap_or_default();
-    let initial = if !lexical.trim().is_empty() { Some(lexical) } else { vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy)) };
+    let initial = if !lexical.trim().is_empty() {
+        Some(lexical)
+    } else {
+        vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy))
+    };
     let initial = initial.map(|x| vuuut_core::url::base_assets(&vuuut_core::url::unbase_assets(&x)));
     let config = serde_json::json!({
         "lexical": initial,
@@ -78,7 +126,10 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
 
     // When. A new event defaults to the next full hour tomorrow (or the day
     // clicked in the calendar), two hours long.
-    let default_day = q.get("date").and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok()).unwrap_or_else(|| Utc::now().with_timezone(&tz).date_naive() + Duration::days(1));
+    let default_day = q
+        .get("date")
+        .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
+        .unwrap_or_else(|| Utc::now().with_timezone(&tz).date_naive() + Duration::days(1));
     let (start_l, end_l) = match &e {
         Some(e) => (e.start().with_timezone(&tz).naive_local(), e.end().with_timezone(&tz).naive_local()),
         None => {
@@ -91,11 +142,27 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     let end_shown = if all_day { end_l - Duration::days(1) } else { end_l };
     let rec = e.as_ref().and_then(|e| e.recurrence());
     let exdates = e.as_ref().map(|e| e.exdates()).unwrap_or_default();
-    let preview = e.as_ref().filter(|e| e.is_series()).map(|e| {
-        let now = Utc::now();
-        let next: Vec<String> = e.sessions(site_tz, now, now + Duration::days(rules::HORIZON_DAYS)).iter().take(6).map(|o| rules::when_label(o.start, o.end, e.all_day != 0, tz)).collect();
-        if next.is_empty() { r#"<p class="muted ec-hint">No sessions still to come.</p>"#.to_string() } else { format!(r#"<div class="ev-next"><span class="ec-sublabel">Next sessions</span>{}</div>"#, next.iter().map(|w| format!("<span>{}</span>", esc(w))).collect::<String>()) }
-    }).unwrap_or_default();
+    let preview = e
+        .as_ref()
+        .filter(|e| e.is_series())
+        .map(|e| {
+            let now = Utc::now();
+            let next: Vec<String> = e
+                .sessions(site_tz, now, now + Duration::days(rules::HORIZON_DAYS))
+                .iter()
+                .take(6)
+                .map(|o| rules::when_label(o.start, o.end, e.all_day != 0, tz))
+                .collect();
+            if next.is_empty() {
+                r#"<p class="muted ec-hint">No sessions still to come.</p>"#.to_string()
+            } else {
+                format!(
+                    r#"<div class="ev-next"><span class="ec-sublabel">Next sessions</span>{}</div>"#,
+                    next.iter().map(|w| format!("<span>{}</span>", esc(w))).collect::<String>()
+                )
+            }
+        })
+        .unwrap_or_default();
     let when = crate::when::fields(&crate::when::When {
         start_date: start_l.date(),
         start_time: start_l.format("%H:%M").to_string(),
@@ -113,24 +180,51 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     // Where.
     let venues = repo::venues(&state.db).await;
     let mut venue_opts = vec![(String::new(), "No saved venue — type the place below".to_string())];
-    venue_opts.extend(venues.iter().map(|v| (v.id.clone(), format!("{}{}", v.name, if v.city.is_empty() { String::new() } else { format!(" — {}", v.city) }))));
+    venue_opts.extend(venues.iter().map(|v| {
+        (
+            v.id.clone(),
+            format!("{}{}", v.name, if v.city.is_empty() { String::new() } else { format!(" — {}", v.city) }),
+        )
+    }));
     let mode = get(|e| &e.mode);
     let place = format!(
         r#"<div class="ev-place" data-mode="{m}">{modesel}<div data-inperson>{venue}{loc}</div><div data-online>{url}</div></div>
 <p class="muted ec-hint">The online link is shown only to people whose place is confirmed — on their registration page, in their confirmation and reminder. <a href="/vuuut/events/venues/">Manage venues</a>.</p>"#,
         m = if mode.is_empty() { "in_person" } else { mode.as_str() },
-        modesel = select("mode", "How people attend", &keyed(Mode::ALL, Mode::key, Mode::label), if mode.is_empty() { "in_person" } else { &mode }),
-        venue = select("venue_id", "Venue", &venue_opts, &e.as_ref().and_then(|e| e.venue_id.clone()).unwrap_or_default()),
+        modesel = select(
+            "mode",
+            "How people attend",
+            &keyed(Mode::ALL, Mode::key, Mode::label),
+            if mode.is_empty() { "in_person" } else { &mode }
+        ),
+        venue =
+            select("venue_id", "Venue", &venue_opts, &e.as_ref().and_then(|e| e.venue_id.clone()).unwrap_or_default()),
         loc = field("location", "Or the address / place", &get(|e| &e.location), "text", r#" maxlength="300""#),
-        url = field("online_url", "Joining link (Zoom, Meet, YouTube…)", &get(|e| &e.online_url), "url", r#" maxlength="500" placeholder="https://""#),
+        url = field(
+            "online_url",
+            "Joining link (Zoom, Meet, YouTube…)",
+            &get(|e| &e.online_url),
+            "url",
+            r#" maxlength="500" placeholder="https://""#
+        ),
     );
 
     // Sign-up.
-    let tickets = match &e { Some(e) => repo::tickets(&state.db, &e.id).await, None => Vec::new() };
+    let tickets = match &e {
+        Some(e) => repo::tickets(&state.db, &e.id).await,
+        None => Vec::new(),
+    };
     let stripe = vuuut_api::ecom::stripe(state).is_some();
     let ticket_row = |t: Option<&repo::Ticket>| {
-        let price = t.filter(|t| t.price_cents > 0).map(|t| format!("{}.{:02}", t.price_cents / 100, t.price_cents % 100)).unwrap_or_default();
-        let dt = |v: Option<&String>| v.and_then(|x| repo::parse_time(x)).map(|d| d.with_timezone(&tz).format("%Y-%m-%dT%H:%M").to_string()).unwrap_or_default();
+        let price = t
+            .filter(|t| t.price_cents > 0)
+            .map(|t| format!("{}.{:02}", t.price_cents / 100, t.price_cents % 100))
+            .unwrap_or_default();
+        let dt = |v: Option<&String>| {
+            v.and_then(|x| repo::parse_time(x))
+                .map(|d| d.with_timezone(&tz).format("%Y-%m-%dT%H:%M").to_string())
+                .unwrap_or_default()
+        };
         format!(
             r#"<div class="ev-trow"><input type="hidden" name="t_id" value="{id}"><input class="ec-in" name="t_name" value="{name}" placeholder="Ticket name (e.g. General admission)" maxlength="120">
 <input class="ec-in" name="t_price" value="{price}" placeholder="Price — blank is free" inputmode="decimal"><input class="ec-in" name="t_qty" value="{qty}" placeholder="Quantity — blank: no limit" inputmode="numeric">
@@ -150,8 +244,21 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     if tickets.is_empty() {
         rows.push_str(&ticket_row(None));
     }
-    let reg = { let r = get(|e| &e.registration); if r.is_empty() { "rsvp".to_string() } else { r } };
-    let rd = |d: Option<DateTime<Utc>>| d.map(|d| { let l = d.with_timezone(&tz); (l.format("%Y-%m-%d").to_string(), l.format("%H:%M").to_string()) }).unwrap_or_default();
+    let reg = {
+        let r = get(|e| &e.registration);
+        if r.is_empty() {
+            "rsvp".to_string()
+        } else {
+            r
+        }
+    };
+    let rd = |d: Option<DateTime<Utc>>| {
+        d.map(|d| {
+            let l = d.with_timezone(&tz);
+            (l.format("%Y-%m-%d").to_string(), l.format("%H:%M").to_string())
+        })
+        .unwrap_or_default()
+    };
     let (od, ot) = rd(e.as_ref().and_then(|e| e.opens()));
     let (cd, ct) = rd(e.as_ref().and_then(|e| e.closes()));
     let signup = format!(
@@ -167,22 +274,57 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
 <button class="btn tonal small" type="button" id="ev-add-ticket">{add} Add a ticket type</button>
 <p class="muted ec-hint">Prices in {cur}. {stripe} A ticket's quantity caps that type; the event's capacity caps them all.</p></div>
 <div data-external>{ext}<p class="muted ec-hint">The event shows on your site; “Get tickets” opens that page.</p></div></div>"#,
-        regsel = select("registration", "How people sign up", &keyed(Registration::ALL, Registration::key, Registration::label), &reg),
-        cap = field("capacity", "Places per session (blank: no limit)", &{ let c = num(|e| e.capacity, 0); if c > 0 { c.to_string() } else { String::new() } }, "number", r#" min="0""#),
-        max = field("max_per_order", "Places one person can take", &num(|e| e.max_per_order, 4).to_string(), "number", r#" min="1" max="50""#),
+        regsel = select(
+            "registration",
+            "How people sign up",
+            &keyed(Registration::ALL, Registration::key, Registration::label),
+            &reg
+        ),
+        cap = field(
+            "capacity",
+            "Places per session (blank: no limit)",
+            &{
+                let c = num(|e| e.capacity, 0);
+                if c > 0 {
+                    c.to_string()
+                } else {
+                    String::new()
+                }
+            },
+            "number",
+            r#" min="0""#
+        ),
+        max = field(
+            "max_per_order",
+            "Places one person can take",
+            &num(|e| e.max_per_order, 4).to_string(),
+            "number",
+            r#" min="1" max="50""#
+        ),
         wait = check("waitlist", "1", "Take a waitlist when full", num(|e| e.waitlist, 1) != 0),
         appr = check("approval", "1", "Approve each sign-up", num(|e| e.approval, 0) != 0),
         blank = ticket_row(None),
         add = svg("add"),
         cur = esc(&s.currency),
-        stripe = if stripe { "Paid tickets are paid online with your Stripe account; places are held for 30 minutes while people pay." } else { "Connect Stripe in Memberships to take payment online — until then, paid tickets are paid at the door." },
-        ext = field("external_url", "Sign-up link (Eventbrite, Luma, Meetup…)", &get(|e| &e.external_url), "url", r#" maxlength="500" placeholder="https://""#),
+        stripe = if stripe {
+            "Paid tickets are paid online with your Stripe account; places are held for 30 minutes while people pay."
+        } else {
+            "Connect Stripe in Memberships to take payment online — until then, paid tickets are paid at the door."
+        },
+        ext = field(
+            "external_url",
+            "Sign-up link (Eventbrite, Luma, Meetup…)",
+            &get(|e| &e.external_url),
+            "url",
+            r#" maxlength="500" placeholder="https://""#
+        ),
     );
     let questions = format!(
         r#"<div id="bk-questions" data-questions="{data}"></div><input type="hidden" name="questions" id="bk-questions-input" value="{data}">
 <noscript><p class="muted">The question builder needs JavaScript.</p></noscript>
 <p class="muted ec-hint">Name and email are always asked{phone}. Add what else you need — dietary needs, company, T-shirt size, accessibility.</p>"#,
-        data = esc(&serde_json::to_string(&e.as_ref().map(|e| e.questions()).unwrap_or_default()).unwrap_or_else(|_| "[]".into())),
+        data = esc(&serde_json::to_string(&e.as_ref().map(|e| e.questions()).unwrap_or_default())
+            .unwrap_or_else(|_| "[]".into())),
         phone = if s.require_phone { ", and phone (Settings)" } else { "" },
     );
     let image = get(|e| &e.image);
@@ -197,29 +339,109 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
         site = esc(state.site_url().trim_end_matches('/')),
         prefix = esc(&s.paths.public_path("/events/")),
         slug = esc(&get(|e| &e.slug)),
-        st = esc(&{ let t = get(|e| &e.seo_title); if t.is_empty() { get(|e| &e.title) } else { t } }),
-        sd = esc(&{ let d = get(|e| &e.seo_description); if d.is_empty() { get(|e| &e.summary) } else { d } }),
+        st = esc(&{
+            let t = get(|e| &e.seo_title);
+            if t.is_empty() {
+                get(|e| &e.title)
+            } else {
+                t
+            }
+        }),
+        sd = esc(&{
+            let d = get(|e| &e.seo_description);
+            if d.is_empty() {
+                get(|e| &e.summary)
+            } else {
+                d
+            }
+        }),
         t = field("seo_title", "Page title", &get(|e| &e.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = format!(r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#, esc(&get(|e| &e.seo_description))),
-        h = field("slug", "Address on the site", &get(|e| &e.slug), "text", r#" maxlength="120" pattern="[A-Za-z0-9\-]*" id="ec-handle""#),
+        d = format!(
+            r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#,
+            esc(&get(|e| &e.seo_description))
+        ),
+        h = field(
+            "slug",
+            "Address on the site",
+            &get(|e| &e.slug),
+            "text",
+            r#" maxlength="120" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+        ),
     );
 
     // The side.
-    let regs = match &e { Some(e) => repo::for_event(&state.db, &e.id, None).await, None => Vec::new() };
+    let regs = match &e {
+        Some(e) => repo::for_event(&state.db, &e.id, None).await,
+        None => Vec::new(),
+    };
     let active_regs = regs.iter().filter(|r| r.status().holds_place() || r.status == "waitlisted").count();
-    let status = select("status", "Status", &keyed(Status::ALL, Status::key, Status::label), e.as_ref().map(|e| e.status.as_str()).unwrap_or("published"));
-    let vis = select("visibility", "Who can see it", &keyed(Visibility::ALL, Visibility::key, Visibility::label), e.as_ref().map(|e| e.visibility.as_str()).unwrap_or("public"));
-    let view = e.as_ref().filter(|e| e.status != "draft" && s.enabled).map(|e| format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#, public_href(&s, &format!("/events/{}/", e.slug)), svg("open"))).unwrap_or_default();
-    let attendees = e.as_ref().map(|e| format!(r#"<a class="btn tonal small" href="{BASE}{}/attendees/">{} Attendees · {}</a>"#, esc(&e.id), svg("group"), active_regs)).unwrap_or_default();
-    let notify = if active_regs > 0 { check("notify_change", "1", &format!("Email the {} people signed up if the date, time or place changes", active_regs), true) } else { String::new() };
+    let status = select(
+        "status",
+        "Status",
+        &keyed(Status::ALL, Status::key, Status::label),
+        e.as_ref().map(|e| e.status.as_str()).unwrap_or("published"),
+    );
+    let vis = select(
+        "visibility",
+        "Who can see it",
+        &keyed(Visibility::ALL, Visibility::key, Visibility::label),
+        e.as_ref().map(|e| e.visibility.as_str()).unwrap_or("public"),
+    );
+    let view = e
+        .as_ref()
+        .filter(|e| e.status != "draft" && s.enabled)
+        .map(|e| {
+            format!(
+                r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#,
+                public_href(&s, &format!("/events/{}/", e.slug)),
+                svg("open")
+            )
+        })
+        .unwrap_or_default();
+    let attendees = e
+        .as_ref()
+        .map(|e| {
+            format!(
+                r#"<a class="btn tonal small" href="{BASE}{}/attendees/">{} Attendees · {}</a>"#,
+                esc(&e.id),
+                svg("group"),
+                active_regs
+            )
+        })
+        .unwrap_or_default();
+    let notify = if active_regs > 0 {
+        check(
+            "notify_change",
+            "1",
+            &format!("Email the {} people signed up if the date, time or place changes", active_regs),
+            true,
+        )
+    } else {
+        String::new()
+    };
     // Filed in a calendar of Calendars & Schedules — one that exists, or a
     // new one named here.
-    let current_cal = e.as_ref().and_then(|e| e.calendar_id.clone()).unwrap_or_else(|| q.get("calendar").cloned().unwrap_or_default());
+    let current_cal = e
+        .as_ref()
+        .and_then(|e| e.calendar_id.clone())
+        .unwrap_or_else(|| q.get("calendar").cloned().unwrap_or_default());
     let org = format!(
         r#"{cal}{on}{oe}{feat}"#,
         cal = crate::pick::calendar_field(state, "calendar_id", "Calendar", &current_cal).await,
-        on = field("organizer_name", "Organiser (shown on the page)", &get(|e| &e.organizer_name), "text", r#" maxlength="160""#),
-        oe = field("organizer_email", "Organiser's email (gets sign-up notices)", &get(|e| &e.organizer_email), "email", r#" maxlength="191""#),
+        on = field(
+            "organizer_name",
+            "Organiser (shown on the page)",
+            &get(|e| &e.organizer_name),
+            "text",
+            r#" maxlength="160""#
+        ),
+        oe = field(
+            "organizer_email",
+            "Organiser's email (gets sign-up notices)",
+            &get(|e| &e.organizer_email),
+            "email",
+            r#" maxlength="191""#
+        ),
         feat = check("featured", "1", "Feature on the events page", num(|e| e.featured, 0) != 0),
     );
     let _ = TINTS;
@@ -230,9 +452,17 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
 {cancel}
 <button class="btn text danger small" type="submit" form="ev-delete">{del} Delete event</button></div></section>"#,
             copy = svg("copy"),
-            cancel = if ev.status != "cancelled" { format!(r#"<details class="ev-cancel"><summary class="btn text small danger">{} Cancel the event…</summary>
+            cancel = if ev.status != "cancelled" {
+                format!(
+                    r#"<details class="ev-cancel"><summary class="btn text small danger">{} Cancel the event…</summary>
 <form method="post" action="{BASE}{id}/status/"><input type="hidden" name="status" value="cancelled"><label class="field"><textarea name="reason" rows="2" maxlength="300" placeholder=" "></textarea><span>Why (sent to attendees)</span></label>
-<p class="muted ec-hint">Everyone signed up for a session still to come is emailed and their registration cancelled. Refund paid tickets in Stripe.</p><button class="btn danger small" type="submit">Cancel event</button></form></details>"#, svg("close"), id = esc(&ev.id)) } else { String::new() },
+<p class="muted ec-hint">Everyone signed up for a session still to come is emailed and their registration cancelled. Refund paid tickets in Stripe.</p><button class="btn danger small" type="submit">Cancel event</button></form></details>"#,
+                    svg("close"),
+                    id = esc(&ev.id)
+                )
+            } else {
+                String::new()
+            },
             del = svg("delete"),
         ),
         None => String::new(),
@@ -244,7 +474,8 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
 <div id="ec-desc-fallback"><label class="field"><textarea name="description" rows="6" placeholder=" " maxlength="20000">{plain}</textarea><span>Description (plain text)</span></label></div></section>
 {when}{place}{signup}{qs}{media}{seo}"#,
         title = field("title", "Event title", &get(|e| &e.title), "text", r#" required maxlength="200" id="ec-title""#),
-        summary = field("summary", "One line for lists and calendars", &get(|e| &e.summary), "text", r#" maxlength="300""#),
+        summary =
+            field("summary", "One line for lists and calendars", &get(|e| &e.summary), "text", r#" maxlength="300""#),
         config = esc(&config.to_string()),
         plain = esc(&get(|e| &e.description)),
         when = card("When", "event", "red", &when, "ev-when"),
@@ -256,24 +487,46 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
     );
     let side = format!(
         "{st}{org}{reviews}{actions}",
-        reviews = crate::reviews::about_card(state, "event", e.as_ref().map(|x| x.id.as_str()), &e.as_ref().map(|x| format!("/vuuut/events/{}/", x.id)).unwrap_or_default()).await,
-        st = card("Status", "eye", "green", &format!("{status}{vis}{notify}<div class=\"ev-side-links\">{view}{attendees}</div>"), "ev-status"),
+        reviews = crate::reviews::about_card(
+            state,
+            "event",
+            e.as_ref().map(|x| x.id.as_str()),
+            &e.as_ref().map(|x| format!("/vuuut/events/{}/", x.id)).unwrap_or_default()
+        )
+        .await,
+        st = card(
+            "Status",
+            "eye",
+            "green",
+            &format!("{status}{vis}{notify}<div class=\"ev-side-links\">{view}{attendees}</div>"),
+            "ev-status"
+        ),
         org = card("Organisation", "folder", "purple", &org, "ev-org"),
     );
     let heading = e.as_ref().map(|e| e.title.clone()).unwrap_or_else(|| "New event".into());
     let sub = match &e {
         Some(e) => {
-            let o = e.next_session(site_tz, Utc::now()).unwrap_or(rules::Occurrence { start: e.start(), end: e.end(), index: 0 });
-            format!("{}{}", rules::when_label(o.start, o.end, e.all_day != 0, tz), e.recurrence().map(|r| format!(" · {}", r.describe(start_l.date()))).unwrap_or_default())
+            let o = e.next_session(site_tz, Utc::now()).unwrap_or(rules::Occurrence {
+                start: e.start(),
+                end: e.end(),
+                index: 0,
+            });
+            format!(
+                "{}{}",
+                rules::when_label(o.start, o.end, e.all_day != 0, tz),
+                e.recurrence().map(|r| format!(" · {}", r.describe(start_l.date()))).unwrap_or_default()
+            )
         }
         None => "One-off or repeating; free RSVP or tickets.".into(),
     };
     let editor_js = {
-        static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/events-editor.js")));
+        static HASH: std::sync::LazyLock<String> =
+            std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/events-editor.js")));
         &*HASH
     };
     let ecom_js = {
-        static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(crate::assets::ECOM_EDITOR_JS));
+        static HASH: std::sync::LazyLock<String> =
+            std::sync::LazyLock::new(|| crate::asset_hash(crate::assets::ECOM_EDITOR_JS));
         &*HASH
     };
     let body = format!(
@@ -297,14 +550,20 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
             id = esc(&e.id), t = esc(&e.title), n = regs.len(),
         )).unwrap_or_default(),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules::EventInput, String> {
     // "New calendar…" is made in Calendars & Schedules before the event is
     // read, so the event is filed in it like any other.
     let cal_id = crate::pick::calendar_id(state, crate::pick::from_pairs(pairs), "calendar_id").await?;
-    let pairs: Vec<(String, String)> = pairs.iter().filter(|(k, _)| k != "calendar_id" && k != "calendar_id__name").cloned().chain(std::iter::once(("calendar_id".to_string(), cal_id))).collect();
+    let pairs: Vec<(String, String)> = pairs
+        .iter()
+        .filter(|(k, _)| k != "calendar_id" && k != "calendar_id__name")
+        .cloned()
+        .chain(std::iter::once(("calendar_id".to_string(), cal_id)))
+        .collect();
     let pairs = pairs.as_slice();
     let cals = repo::all_calendars(&state.db).await;
     let venues = repo::venues(&state.db).await;
@@ -329,7 +588,11 @@ async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules
     Ok(input)
 }
 
-pub(crate) async fn event_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn event_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -338,7 +601,11 @@ pub(crate) async fn event_create(State(state): State<AppState>, headers: HeaderM
         Err(m) => return flash_to(&format!("{BASE}new/"), "error", &m),
     };
     match repo::save_event(&state.db, None, &input).await {
-        Ok(id) => flash_to(&format!("{BASE}{id}/"), "ok", if input.status == "published" { "Event published." } else { "Event saved." }),
+        Ok(id) => flash_to(
+            &format!("{BASE}{id}/"),
+            "ok",
+            if input.status == "published" { "Event published." } else { "Event saved." },
+        ),
         Err(e) => {
             tracing::error!("events: creating an event failed: {}", e.message());
             flash_to(&format!("{BASE}new/"), "error", "The event could not be saved.")
@@ -346,7 +613,12 @@ pub(crate) async fn event_create(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn event_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn event_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -354,7 +626,9 @@ pub(crate) async fn event_save(State(state): State<AppState>, headers: HeaderMap
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(ALL, "error", "That event could not be found.");
     }
-    let Some(before) = repo::find_event(&state.db, &id).await else { return flash_to(ALL, "error", "That event could not be found.") };
+    let Some(before) = repo::find_event(&state.db, &id).await else {
+        return flash_to(ALL, "error", "That event could not be found.");
+    };
     let input = match read_form(&state, &form).await {
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
@@ -372,17 +646,32 @@ pub(crate) async fn event_save(State(state): State<AppState>, headers: HeaderMap
         let n = vuuut_api::events::cancel_event(&state, &after, "").await.unwrap_or(0);
         return flash_to(&back, "ok", &format!("Event cancelled. {} attendee(s) emailed.", n));
     }
-    let place_changed = before.venue_id != after.venue_id || before.location != after.location || before.mode != after.mode || before.online_url != after.online_url;
-    let time_changed = before.starts_at != after.starts_at || before.ends_at != after.ends_at || before.recurrence != after.recurrence;
+    let place_changed = before.venue_id != after.venue_id
+        || before.location != after.location
+        || before.mode != after.mode
+        || before.online_url != after.online_url;
+    let time_changed =
+        before.starts_at != after.starts_at || before.ends_at != after.ends_at || before.recurrence != after.recurrence;
     let notify = form.iter().any(|(k, v)| k == "notify_change" && v == "1");
     if notify && (place_changed || time_changed) && after.status == "published" {
         let n = tell_attendees(&state, &after, place_changed, time_changed).await;
-        return flash_to(&back, "ok", &format!("Saved. {n} attendee(s) emailed about the change{}.", if moved_regs > 0 { "; their registrations moved with it" } else { "" }));
+        return flash_to(
+            &back,
+            "ok",
+            &format!(
+                "Saved. {n} attendee(s) emailed about the change{}.",
+                if moved_regs > 0 { "; their registrations moved with it" } else { "" }
+            ),
+        );
     }
     flash_to(&back, "ok", if moved_regs > 0 { "Saved — registrations moved to the new time." } else { "Saved." })
 }
 
-pub(crate) async fn event_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn event_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -390,7 +679,9 @@ pub(crate) async fn event_duplicate(State(state): State<AppState>, headers: Head
         return flash_to(ALL, "error", "That event could not be found.");
     }
     match repo::duplicate_event(&state.db, &id).await {
-        Ok(Some(new_id)) => flash_to(&format!("{BASE}{new_id}/"), "ok", "Duplicated as a draft. Set its date and publish it."),
+        Ok(Some(new_id)) => {
+            flash_to(&format!("{BASE}{new_id}/"), "ok", "Duplicated as a draft. Set its date and publish it.")
+        }
         _ => flash_to(&format!("{BASE}{id}/"), "error", "That could not be duplicated."),
     }
 }
@@ -404,7 +695,12 @@ pub(crate) struct StatusForm {
 
 /// Publish, unpublish, postpone or cancel. Cancelling emails everyone signed
 /// up for a session still to come and cancels their registrations.
-pub(crate) async fn event_status(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<StatusForm>) -> Response {
+pub(crate) async fn event_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<StatusForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -412,7 +708,9 @@ pub(crate) async fn event_status(State(state): State<AppState>, headers: HeaderM
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(ALL, "error", "That event could not be found.");
     }
-    let Some(e) = repo::find_event(&state.db, &id).await else { return flash_to(ALL, "error", "That event could not be found.") };
+    let Some(e) = repo::find_event(&state.db, &id).await else {
+        return flash_to(ALL, "error", "That event could not be found.");
+    };
     let status = rules::Status::from_key(&f.status);
     let reason = vuuut_core::directory::clean(&f.reason, 300);
     if status == rules::Status::Cancelled {
@@ -435,24 +733,39 @@ pub(crate) struct SessionForm {
 }
 
 /// Cancel one session of a series.
-pub(crate) async fn event_session_cancel(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<SessionForm>) -> Response {
+pub(crate) async fn event_session_cancel(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<SessionForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(ALL, "error", "That event could not be found.");
     }
-    let Some(e) = repo::find_event(&state.db, &id).await else { return flash_to(ALL, "error", "That event could not be found.") };
+    let Some(e) = repo::find_event(&state.db, &id).await else {
+        return flash_to(ALL, "error", "That event could not be found.");
+    };
     let Some(at) = DateTime::<Utc>::from_timestamp(f.at, 0).filter(|t| e.session_at(zone(&state), *t).is_some()) else {
         return flash_to(&format!("{BASE}{id}/attendees/"), "error", "That session could not be found.");
     };
     match vuuut_api::events::cancel_session(&state, &e, at, &vuuut_core::directory::clean(&f.reason, 300)).await {
-        Ok(n) => flash_to(&format!("{BASE}{id}/attendees/"), "ok", &format!("That session is cancelled. {n} attendee(s) emailed.")),
+        Ok(n) => flash_to(
+            &format!("{BASE}{id}/attendees/"),
+            "ok",
+            &format!("That session is cancelled. {n} attendee(s) emailed."),
+        ),
         Err(m) => flash_to(&format!("{BASE}{id}/attendees/?at={}", f.at), "error", &m),
     }
 }
 
-pub(crate) async fn event_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn event_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -469,11 +782,18 @@ pub(crate) async fn event_delete(State(state): State<AppState>, headers: HeaderM
 async fn tell_attendees(state: &AppState, after: &repo::Event, place_changed: bool, time_changed: bool) -> usize {
     let tz = after.tz(zone(state));
     let o = after.next_session(zone(state), Utc::now());
-    let venue = match &after.venue_id { Some(v) => repo::find_venue(&state.db, v).await, None => None };
+    let venue = match &after.venue_id {
+        Some(v) => repo::find_venue(&state.db, v).await,
+        None => None,
+    };
     let mut lines = Vec::new();
     if time_changed {
         if let Some(o) = o {
-            lines.push(format!("New date and time: {} ({}).", rules::when_label(o.start, o.end, after.all_day != 0, tz), tz.name()));
+            lines.push(format!(
+                "New date and time: {} ({}).",
+                rules::when_label(o.start, o.end, after.all_day != 0, tz),
+                tz.name()
+            ));
         }
     }
     if place_changed {
@@ -495,13 +815,30 @@ pub(crate) async fn reschedule(state: &AppState, id: &str, pairs: &[(String, Str
     let before = repo::find_event(&state.db, id).await.ok_or("That event could not be found.")?;
     // Read with the event's own way of reading "When"; only the schedule,
     // title and summary are kept from it.
-    let keep = ["title", "summary", "start_date", "start_time", "end_date", "end_time", "all_day", "timezone", "repeat", "repeat_interval", "repeat_days", "repeat_end", "repeat_until", "repeat_count", "exdates"];
+    let keep = [
+        "title",
+        "summary",
+        "start_date",
+        "start_time",
+        "end_date",
+        "end_time",
+        "all_day",
+        "timezone",
+        "repeat",
+        "repeat_interval",
+        "repeat_days",
+        "repeat_end",
+        "repeat_until",
+        "repeat_count",
+        "exdates",
+    ];
     let read: Vec<(String, String)> = pairs.iter().filter(|(k, _)| keep.contains(&k.as_str())).cloned().collect();
     let input = rules::EventInput::from_form(&read, zone(state), |_, _| false)?;
     repo::set_schedule(&state.db, id, &input).await.map_err(|_| "The event could not be saved.".to_string())?;
     let moved = repo::shift_registrations(&state.db, id, input.starts_at - before.start()).await.unwrap_or(0);
     let Some(after) = repo::find_event(&state.db, id).await else { return Ok("Saved.".into()) };
-    let time_changed = before.starts_at != after.starts_at || before.ends_at != after.ends_at || before.recurrence != after.recurrence;
+    let time_changed =
+        before.starts_at != after.starts_at || before.ends_at != after.ends_at || before.recurrence != after.recurrence;
     if time_changed && after.status == "published" && pairs.iter().any(|(k, v)| k == "notify_change" && v == "1") {
         let n = tell_attendees(state, &after, false, true).await;
         return Ok(format!("Saved. {n} attendee(s) emailed about the new time."));

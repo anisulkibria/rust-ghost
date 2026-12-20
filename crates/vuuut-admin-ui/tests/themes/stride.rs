@@ -26,7 +26,8 @@ async fn state() -> (vuuut_db::TestDb, vuuut_api::AppState) {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/stride");
     let deps = vuuut_render::HelperDeps {
@@ -63,7 +64,12 @@ struct Reply {
 }
 
 async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option<&[(&str, &str)]>) -> Reply {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html").header("origin", ORIGIN);
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("origin", ORIGIN);
     let body = match form {
         Some(pairs) => {
             req = req.header("content-type", "application/x-www-form-urlencoded");
@@ -121,12 +127,23 @@ async fn the_shoe_store_renders_through_stride() {
     assert_eq!(men.matches(r#"<li class="st-sub">"#).count(), 3, "shoes, clothing and accessories as tiles");
     let shoes = page(&state, "/shop/collections/men-shoes/").await;
     assert!(shoes.contains(r#"<a href="/shop/collections/mens/">Men</a>"#), "Home / Men / Men's shoes");
-    assert!(shoes.contains(r#"data-facet="sizes""#) && shoes.contains(r#"data-facet="label""#), "size and label filters");
+    assert!(
+        shoes.contains(r#"data-facet="sizes""#) && shoes.contains(r#"data-facet="label""#),
+        "size and label filters"
+    );
     assert!(shoes.contains("data-st-density") && shoes.contains("data-st-filters-toggle"));
 
     // A product: hooks, colourway photos, the fit finder, the spec strip.
     let glide = page(&state, "/shop/products/glide-2-mens/").await;
-    for hook in [r#"class="vs-buy st-config""#, r#"id="vs-variant""#, r#"id="vs-add""#, r#"id="vs-stock""#, r#"id="vs-price-row""#, r#"id="vs-main-img""#, "vs-thumb"] {
+    for hook in [
+        r#"class="vs-buy st-config""#,
+        r#"id="vs-variant""#,
+        r#"id="vs-add""#,
+        r#"id="vs-stock""#,
+        r#"id="vs-price-row""#,
+        r#"id="vs-main-img""#,
+        "vs-thumb",
+    ] {
         assert!(glide.contains(hook), "store hook {hook}");
     }
     assert!(glide.contains(r#"data-ways="Graphite::https://"#), "colourway photos for the Colour option");

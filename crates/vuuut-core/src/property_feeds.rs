@@ -25,7 +25,7 @@
 //! * [`Frequency`] — how often a member's saved search emails new matches.
 
 use crate::directory::{clean, clean_text, safe_url, slugify};
-use crate::properties::{Market, Purpose, PropertyInput};
+use crate::properties::{Market, PropertyInput, Purpose};
 use serde_json::Value;
 
 pub const SETTING_REGISTRATION: &str = "properties_idx_registration";
@@ -101,7 +101,14 @@ impl FeedKind {
 }
 
 /// How often a feed syncs, in minutes; 0 = only when asked.
-pub const SYNC_CHOICES: &[(i64, &str)] = &[(0, "Only when I press Sync"), (60, "Every hour"), (180, "Every 3 hours"), (360, "Every 6 hours"), (720, "Twice a day"), (1440, "Once a day")];
+pub const SYNC_CHOICES: &[(i64, &str)] = &[
+    (0, "Only when I press Sync"),
+    (60, "Every hour"),
+    (180, "Every 3 hours"),
+    (360, "Every 6 hours"),
+    (720, "Twice a day"),
+    (1440, "Once a day"),
+];
 
 /// Is `url` an https address on the public internet? Feeds are fetched by
 /// this server, so an address naming the machine itself or a private
@@ -114,15 +121,41 @@ pub fn public_host(url: &str) -> bool {
     if authority.contains('@') || authority.is_empty() {
         return false;
     }
-    let host = if let Some(v6) = authority.strip_prefix('[') { v6.split(']').next().unwrap_or("").to_string() } else { authority.rsplit_once(':').map(|(h, _)| h).unwrap_or(authority).to_string() };
+    let host = if let Some(v6) = authority.strip_prefix('[') {
+        v6.split(']').next().unwrap_or("").to_string()
+    } else {
+        authority.rsplit_once(':').map(|(h, _)| h).unwrap_or(authority).to_string()
+    };
     let host = host.trim_end_matches('.');
-    if host.is_empty() || host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") || host.ends_with(".internal") || host.ends_with(".lan") || !host.contains(['.', ':']) {
+    if host.is_empty()
+        || host == "localhost"
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(".internal")
+        || host.ends_with(".lan")
+        || !host.contains(['.', ':'])
+    {
         return false;
     }
     if let Ok(ip) = host.parse::<std::net::IpAddr>() {
         return match ip {
-            std::net::IpAddr::V4(v4) => !(v4.is_private() || v4.is_loopback() || v4.is_link_local() || v4.is_unspecified() || v4.is_broadcast() || v4.is_documentation() || v4.octets()[0] == 100 && (64..=127).contains(&v4.octets()[1]) || v4.octets()[0] == 0),
-            std::net::IpAddr::V6(v6) => !(v6.is_loopback() || v6.is_unspecified() || (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80 || v6.to_ipv4_mapped().is_some()),
+            std::net::IpAddr::V4(v4) => {
+                !(v4.is_private()
+                    || v4.is_loopback()
+                    || v4.is_link_local()
+                    || v4.is_unspecified()
+                    || v4.is_broadcast()
+                    || v4.is_documentation()
+                    || v4.octets()[0] == 100 && (64..=127).contains(&v4.octets()[1])
+                    || v4.octets()[0] == 0)
+            }
+            std::net::IpAddr::V6(v6) => {
+                !(v6.is_loopback()
+                    || v6.is_unspecified()
+                    || (v6.segments()[0] & 0xfe00) == 0xfc00
+                    || (v6.segments()[0] & 0xffc0) == 0xfe80
+                    || v6.to_ipv4_mapped().is_some())
+            }
         };
     }
     true
@@ -175,8 +208,14 @@ impl FeedInput {
             return Err("The office ID is letters, numbers, dots, dashes and underscores.".into());
         }
         let token = clean(&g("token"), 2000);
-        let mls_logo = crate::directory::safe_image(&g("mls_logo")).ok_or("The MLS logo must be an https:// or /content/images/ address.")?;
-        let minutes = g("sync_minutes").trim().parse::<i64>().ok().filter(|m| SYNC_CHOICES.iter().any(|(x, _)| x == m)).unwrap_or(360);
+        let mls_logo = crate::directory::safe_image(&g("mls_logo"))
+            .ok_or("The MLS logo must be an https:// or /content/images/ address.")?;
+        let minutes = g("sync_minutes")
+            .trim()
+            .parse::<i64>()
+            .ok()
+            .filter(|m| SYNC_CHOICES.iter().any(|(x, _)| x == m))
+            .unwrap_or(360);
         Ok(FeedInput {
             name,
             kind: kind.key().into(),
@@ -200,7 +239,9 @@ fn enc(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'(' | b')' | b'\'' | b',' | b':' => out.push(b as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'(' | b')' | b'\'' | b',' | b':' => {
+                out.push(b as char)
+            }
             _ => out.push_str(&format!("%{b:02X}")),
         }
     }
@@ -211,7 +252,14 @@ fn enc(s: &str) -> String {
 /// it incremental: only what changed since then, closed listings included so
 /// they can be taken down. A full sync asks for live listings only, unless
 /// closed ones are kept.
-pub fn reso_url(base: &str, resource: &str, extra_filter: &str, office_id: &str, since: Option<&str>, include_closed: bool) -> String {
+pub fn reso_url(
+    base: &str,
+    resource: &str,
+    extra_filter: &str,
+    office_id: &str,
+    since: Option<&str>,
+    include_closed: bool,
+) -> String {
     let base = base.trim().trim_end_matches('/');
     let mut filters: Vec<String> = Vec::new();
     if !extra_filter.trim().is_empty() {
@@ -229,7 +277,11 @@ pub fn reso_url(base: &str, resource: &str, extra_filter: &str, office_id: &str,
     if !filters.is_empty() {
         q.push_str(&format!("&$filter={}", enc(&filters.join(" and "))));
     }
-    if base.contains('?') { format!("{base}&{q}") } else { format!("{base}/{resource}?{q}") }
+    if base.contains('?') {
+        format!("{base}&{q}")
+    } else {
+        format!("{base}/{resource}?{q}")
+    }
 }
 
 /// The records in a JSON feed: a list, or a list under `value` (OData),
@@ -294,7 +346,14 @@ pub fn csv_records(text: &str) -> Vec<Value> {
     let rows = parse_csv(text);
     let Some((head, body)) = rows.split_first() else { return Vec::new() };
     body.iter()
-        .map(|r| Value::Object(head.iter().enumerate().map(|(i, h)| (h.trim().to_string(), Value::String(r.get(i).cloned().unwrap_or_default()))).collect()))
+        .map(|r| {
+            Value::Object(
+                head.iter()
+                    .enumerate()
+                    .map(|(i, h)| (h.trim().to_string(), Value::String(r.get(i).cloned().unwrap_or_default())))
+                    .collect(),
+            )
+        })
         .collect()
 }
 
@@ -397,9 +456,20 @@ fn squash(s: &str) -> String {
 /// RESO `StandardStatus` (or an export's status) → where it is in the market.
 pub fn market_for(status: &str, purpose: Purpose) -> Option<Market> {
     match squash(status).as_str() {
-        "" | "active" | "comingsoon" | "new" | "forsale" | "forrent" | "available" | "backonmarket" | "priceChange" => Some(Market::Available),
-        "activeundercontract" | "pending" | "undercontract" | "contingent" | "underoffer" | "sold stc" | "soldstc" | "letagreed" => Some(Market::UnderOffer),
-        "closed" | "sold" | "leased" | "rented" | "let" => Some(if purpose == Purpose::Rent { Market::Let } else { Market::Sold }),
+        "" | "active" | "comingsoon" | "new" | "forsale" | "forrent" | "available" | "backonmarket" | "priceChange" => {
+            Some(Market::Available)
+        }
+        "activeundercontract"
+        | "pending"
+        | "undercontract"
+        | "contingent"
+        | "underoffer"
+        | "sold stc"
+        | "soldstc"
+        | "letagreed" => Some(Market::UnderOffer),
+        "closed" | "sold" | "leased" | "rented" | "let" => {
+            Some(if purpose == Purpose::Rent { Market::Let } else { Market::Sold })
+        }
         _ => None,
     }
 }
@@ -407,7 +477,12 @@ pub fn market_for(status: &str, purpose: Purpose) -> Option<Market> {
 /// RESO `PropertyType` / `PropertySubType` → one of the catalogue's types.
 pub fn type_name(property_type: &str, sub_type: &str) -> &'static str {
     let s = format!("{} {}", sub_type.to_ascii_lowercase(), property_type.to_ascii_lowercase());
-    if s.contains("condo") || s.contains("apartment") || s.contains("flat") || s.contains("co-op") || s.contains("cooperative") {
+    if s.contains("condo")
+        || s.contains("apartment")
+        || s.contains("flat")
+        || s.contains("co-op")
+        || s.contains("cooperative")
+    {
         "Apartment"
     } else if s.contains("townho") || s.contains("row") || s.contains("duplex") || s.contains("attached") {
         "Townhouse"
@@ -415,7 +490,12 @@ pub fn type_name(property_type: &str, sub_type: &str) -> &'static str {
         "Multi-family"
     } else if s.contains("land") || s.contains("lot") || s.contains("farm") || s.contains("ranch") {
         "Land"
-    } else if s.contains("commercial") || s.contains("business") || s.contains("office") || s.contains("retail") || s.contains("industrial") {
+    } else if s.contains("commercial")
+        || s.contains("business")
+        || s.contains("office")
+        || s.contains("retail")
+        || s.contains("industrial")
+    {
         "Commercial"
     } else if s.contains("mobile") || s.contains("manufactured") {
         "Manufactured home"
@@ -426,24 +506,57 @@ pub fn type_name(property_type: &str, sub_type: &str) -> &'static str {
 
 /// One feed record → a listing, or why it was skipped.
 pub fn map_record(v: &Value) -> Result<IdxListing, &'static str> {
-    let key = text(v, &["ListingKey", "ListingKeyNumeric", "listing_key", "key", "id", "ID", "ListingId", "mls_number", "mls", "MLS"], 120);
+    let key = text(
+        v,
+        &["ListingKey", "ListingKeyNumeric", "listing_key", "key", "id", "ID", "ListingId", "mls_number", "mls", "MLS"],
+        120,
+    );
     if key.is_empty() {
         return Err("no listing key");
     }
     let property_type = text(v, &["PropertyType", "property_type", "type", "Type"], 80);
     let sub_type = text(v, &["PropertySubType", "property_sub_type", "subtype", "style"], 80);
     let purpose = {
-        let p = format!("{} {} {}", property_type, sub_type, text(v, &["purpose", "TransactionType", "listing_type"], 40)).to_ascii_lowercase();
-        if p.contains("lease") || p.contains("rent") || p.contains("letting") { Purpose::Rent } else { Purpose::Sale }
+        let p =
+            format!("{} {} {}", property_type, sub_type, text(v, &["purpose", "TransactionType", "listing_type"], 40))
+                .to_ascii_lowercase();
+        if p.contains("lease") || p.contains("rent") || p.contains("letting") {
+            Purpose::Rent
+        } else {
+            Purpose::Sale
+        }
     };
     let status = text(v, &["StandardStatus", "MlsStatus", "status", "Status", "market"], 40);
     let market = market_for(&status, purpose);
-    let price = number(v, &["ListPrice", "price", "Price", "list_price", "LeasePrice", "rent", "ClosePrice"]).filter(|p| *p > 0.0 && *p < 1e11).map(|p| (p * 100.0).round() as i64).unwrap_or(0);
+    let price = number(v, &["ListPrice", "price", "Price", "list_price", "LeasePrice", "rent", "ClosePrice"])
+        .filter(|p| *p > 0.0 && *p < 1e11)
+        .map(|p| (p * 100.0).round() as i64)
+        .unwrap_or(0);
     let full = count(v, &["BathroomsFull", "bathrooms_full", "full_baths"], 99);
-    let total_baths = number(v, &["BathroomsTotalInteger", "BathroomsTotalDecimal", "BathroomsTotal", "bathrooms", "baths", "Bathrooms"]).unwrap_or(0.0).clamp(0.0, 99.0);
+    let total_baths = number(
+        v,
+        &["BathroomsTotalInteger", "BathroomsTotalDecimal", "BathroomsTotal", "bathrooms", "baths", "Bathrooms"],
+    )
+    .unwrap_or(0.0)
+    .clamp(0.0, 99.0);
     let half = count(v, &["BathroomsHalf", "bathrooms_half", "half_baths"], 20);
-    let (bathrooms, half_baths) = if full > 0 { (full, half) } else { (total_baths.floor() as i64, if half > 0 { half } else if total_baths.fract() >= 0.5 { 1 } else { 0 }) };
-    let lot = number(v, &["LotSizeSquareFeet", "lot_sqft", "lot_area", "lot_size"]).or_else(|| number(v, &["LotSizeAcres", "lot_acres"]).map(|a| a * 43_560.0)).unwrap_or(0.0);
+    let (bathrooms, half_baths) = if full > 0 {
+        (full, half)
+    } else {
+        (
+            total_baths.floor() as i64,
+            if half > 0 {
+                half
+            } else if total_baths.fract() >= 0.5 {
+                1
+            } else {
+                0
+            },
+        )
+    };
+    let lot = number(v, &["LotSizeSquareFeet", "lot_sqft", "lot_area", "lot_size"])
+        .or_else(|| number(v, &["LotSizeAcres", "lot_acres"]).map(|a| a * 43_560.0))
+        .unwrap_or(0.0);
     let address = {
         let unparsed = text(v, &["UnparsedAddress", "address", "Address", "street_address"], 160);
         if !unparsed.is_empty() {
@@ -464,7 +577,12 @@ pub fn map_record(v: &Value) -> Result<IdxListing, &'static str> {
             line
         }
     };
-    let coordinate = |keys: &[&str], limit: f64| number(v, keys).filter(|n| n.abs() <= limit && *n != 0.0).map(|n| format!("{n:.6}").trim_end_matches('0').trim_end_matches('.').to_string()).unwrap_or_default();
+    let coordinate = |keys: &[&str], limit: f64| {
+        number(v, keys)
+            .filter(|n| n.abs() <= limit && *n != 0.0)
+            .map(|n| format!("{n:.6}").trim_end_matches('0').trim_end_matches('.').to_string())
+            .unwrap_or_default()
+    };
     // Photos: RESO Media (ordered), or a list / a separated string.
     let mut photos: Vec<(i64, String)> = Vec::new();
     if let Some(Value::Array(media)) = pick(v, &["Media", "media"]) {
@@ -479,7 +597,12 @@ pub fn map_record(v: &Value) -> Result<IdxListing, &'static str> {
         }
     } else if let Some(p) = pick(v, &["photos", "Photos", "images", "image_urls", "PhotoURLs"]) {
         let list: Vec<String> = match p {
-            Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(str::to_string).or_else(|| x.get("url").and_then(Value::as_str).map(str::to_string))).collect(),
+            Value::Array(a) => a
+                .iter()
+                .filter_map(|x| {
+                    x.as_str().map(str::to_string).or_else(|| x.get("url").and_then(Value::as_str).map(str::to_string))
+                })
+                .collect(),
             Value::String(s) => s.split(['|', '\n', ' ', ';']).map(str::to_string).collect(),
             _ => Vec::new(),
         };
@@ -523,19 +646,31 @@ pub fn map_record(v: &Value) -> Result<IdxListing, &'static str> {
     add(has(&["Appliances"], &["dishwasher"]), "dishwasher");
     add(has(&["LaundryFeatures"], &["in unit", "laundry room", "washer"]), "laundry");
     add(has(&["PetsAllowed"], &["yes", "cats", "dogs"]), "pets");
-    add(has(&["PatioAndPorchFeatures"], &["deck", "patio", "porch"]) && has(&["PatioAndPorchFeatures"], &["roof"]), "terrace");
+    add(
+        has(&["PatioAndPorchFeatures"], &["deck", "patio", "porch"]) && has(&["PatioAndPorchFeatures"], &["roof"]),
+        "terrace",
+    );
     add(has(&["ExteriorFeatures", "LotFeatures"], &["garden"]), "garden");
-    add(yes(v, &["Furnished"]) || has(&["Furnished"], &["furnished"]) && !has(&["Furnished"], &["unfurnished"]), "furnished");
+    add(
+        yes(v, &["Furnished"]) || has(&["Furnished"], &["furnished"]) && !has(&["Furnished"], &["unfurnished"]),
+        "furnished",
+    );
     add(has(&["GreenEnergyGeneration"], &["solar"]), "solar");
     let tour = text(v, &["VirtualTourURLUnbranded", "VirtualTourURLBranded", "virtual_tour", "tour_url"], 500);
     let list_date = text(v, &["OnMarketDate", "ListingContractDate", "list_date", "listed"], 30);
     let list_date = list_date.get(..10).filter(|d| crate::properties::valid_date(d)).unwrap_or("").to_string();
-    let money = |keys: &[&str]| number(v, keys).filter(|n| *n > 0.0 && *n < 1e10).map(|n| (n * 100.0).round() as i64).unwrap_or(0);
+    let money = |keys: &[&str]| {
+        number(v, keys).filter(|n| *n > 0.0 && *n < 1e10).map(|n| (n * 100.0).round() as i64).unwrap_or(0)
+    };
     let year = count(v, &["YearBuilt", "year_built", "built"], 2100);
     Ok(IdxListing {
         mls_number: {
             let m = text(v, &["ListingId", "mls_number", "MLSNumber", "mls"], 60);
-            if m.is_empty() { key.clone() } else { m }
+            if m.is_empty() {
+                key.clone()
+            } else {
+                m
+            }
         },
         key,
         market,
@@ -602,7 +737,11 @@ pub fn title_for(l: &IdxListing) -> String {
 /// The first sentence or so of the remarks, for cards.
 pub fn summary_for(remarks: &str) -> String {
     let flat = remarks.split_whitespace().collect::<Vec<_>>().join(" ");
-    let cut = flat.char_indices().find(|(i, c)| *i > 20 && matches!(c, '.' | '!' | '?')).map(|(i, _)| i + 1).unwrap_or(flat.len());
+    let cut = flat
+        .char_indices()
+        .find(|(i, c)| *i > 20 && matches!(c, '.' | '!' | '?'))
+        .map(|(i, _)| i + 1)
+        .unwrap_or(flat.len());
     let s: String = flat[..cut].chars().take(crate::properties::MAX_SUMMARY).collect();
     s.trim().to_string()
 }
@@ -685,7 +824,9 @@ pub fn courtesy(office: &str, agent: &str) -> String {
 /// The MLS's disclaimer with its blanks filled: `{mls}`, `{site}`, `{updated}`.
 pub fn disclaimer(template: &str, mls: &str, site: &str, updated: &str) -> String {
     let t = if template.trim().is_empty() { DEFAULT_DISCLAIMER } else { template };
-    t.replace("{mls}", if mls.is_empty() { "the MLS" } else { mls }).replace("{site}", site).replace("{updated}", updated)
+    t.replace("{mls}", if mls.is_empty() { "the MLS" } else { mls })
+        .replace("{site}", site)
+        .replace("{updated}", updated)
 }
 
 /// Days since `list_date` (YYYY-MM-DD), if known.
@@ -774,17 +915,45 @@ mod tests {
     #[test]
     fn feeds_must_be_public_https() {
         assert!(public_host("https://api.bridgedataoutput.com/api/v2/OData/test"));
-        for bad in ["http://api.example.com", "https://localhost/x", "https://127.0.0.1/x", "https://10.0.0.5/", "https://192.168.1.1", "https://169.254.169.254/latest", "https://[::1]/", "https://user@evil.com@10.0.0.1/", "https://intranet/x", "https://db.internal/", "https://100.64.0.1/", "https://[::ffff:127.0.0.1]/", "javascript:alert(1)"] {
+        for bad in [
+            "http://api.example.com",
+            "https://localhost/x",
+            "https://127.0.0.1/x",
+            "https://10.0.0.5/",
+            "https://192.168.1.1",
+            "https://169.254.169.254/latest",
+            "https://[::1]/",
+            "https://user@evil.com@10.0.0.1/",
+            "https://intranet/x",
+            "https://db.internal/",
+            "https://100.64.0.1/",
+            "https://[::ffff:127.0.0.1]/",
+            "javascript:alert(1)",
+        ] {
             assert!(!public_host(bad), "{bad}");
         }
         let form = |pairs: &[(&str, &str)]| {
-            let m: std::collections::HashMap<String, String> = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            let m: std::collections::HashMap<String, String> =
+                pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
             FeedInput::from_form(|k| m.get(k).cloned())
         };
         assert!(form(&[("name", "Maine MLS"), ("url", "https://10.1.1.1/odata")]).is_err());
-        assert!(form(&[("name", "Maine MLS"), ("url", "https://api.mls.test/odata"), ("odata_filter", "City eq 'X'&$top=1")]).is_err());
-        assert!(form(&[("name", "Maine MLS"), ("url", "https://api.mls.test/odata"), ("resource", "Property;drop")]).is_err());
-        let f = form(&[("name", "Maine MLS"), ("url", "https://api.mls.test/odata"), ("sync_minutes", "7"), ("kind", "csv"), ("keep_token", "1")]).unwrap();
+        assert!(form(&[
+            ("name", "Maine MLS"),
+            ("url", "https://api.mls.test/odata"),
+            ("odata_filter", "City eq 'X'&$top=1")
+        ])
+        .is_err());
+        assert!(form(&[("name", "Maine MLS"), ("url", "https://api.mls.test/odata"), ("resource", "Property;drop")])
+            .is_err());
+        let f = form(&[
+            ("name", "Maine MLS"),
+            ("url", "https://api.mls.test/odata"),
+            ("sync_minutes", "7"),
+            ("kind", "csv"),
+            ("keep_token", "1"),
+        ])
+        .unwrap();
         assert_eq!((f.kind.as_str(), f.sync_minutes, f.token, f.resource.as_str()), ("csv", 360, None, "Property"));
     }
 
@@ -792,10 +961,17 @@ mod tests {
     fn reso_queries_are_built_and_encoded() {
         let full = reso_url("https://api.mls.test/odata/", "Property", "City eq 'Portland'", "OFF1", None, false);
         assert!(full.starts_with("https://api.mls.test/odata/Property?$top=200&$expand=Media"), "{full}");
-        assert!(full.contains("(City%20eq%20'Portland')%20and%20ListOfficeMlsId%20eq%20'OFF1'%20and%20(StandardStatus"), "{full}");
+        assert!(
+            full.contains("(City%20eq%20'Portland')%20and%20ListOfficeMlsId%20eq%20'OFF1'%20and%20(StandardStatus"),
+            "{full}"
+        );
         let inc = reso_url("https://api.mls.test/odata", "Property", "", "", Some("2026-11-01T00:00:00Z"), false);
-        assert!(inc.contains("ModificationTimestamp%20gt%202026-11-01T00:00:00Z") && !inc.contains("StandardStatus"), "{inc}");
-        assert!(reso_url("https://x.test/feed?key=1", "Property", "", "", None, true).starts_with("https://x.test/feed?key=1&$top="));
+        assert!(
+            inc.contains("ModificationTimestamp%20gt%202026-11-01T00:00:00Z") && !inc.contains("StandardStatus"),
+            "{inc}"
+        );
+        assert!(reso_url("https://x.test/feed?key=1", "Property", "", "", None, true)
+            .starts_with("https://x.test/feed?key=1&$top="));
     }
 
     #[test]
@@ -817,15 +993,34 @@ mod tests {
         assert_eq!((l.type_name.as_str(), l.purpose.as_str(), l.price_cents), ("Apartment", "sale", 45_000_000));
         assert_eq!((l.bedrooms, l.bathrooms, l.half_baths, l.area, l.lot_area), (3, 2, 1, 1850, 10_890));
         assert_eq!(l.address, "12 Main St, Unit 4");
-        assert_eq!(l.photos, vec!["https://cdn.test/1.jpg", "https://cdn.test/2.jpg"], "ordered, https only, photos only");
-        assert!(l.features.contains(&"pool".to_string()) && l.features.contains(&"sea_view".to_string()) && l.features.contains(&"air_conditioning".to_string()));
+        assert_eq!(
+            l.photos,
+            vec!["https://cdn.test/1.jpg", "https://cdn.test/2.jpg"],
+            "ordered, https only, photos only"
+        );
+        assert!(
+            l.features.contains(&"pool".to_string())
+                && l.features.contains(&"sea_view".to_string())
+                && l.features.contains(&"air_conditioning".to_string())
+        );
         assert_eq!(l.tour_url, "");
         let input = to_input(&l, None, true);
-        assert_eq!((input.title.as_str(), input.slug.as_str(), input.summary.as_str()), ("12 Main St, Portland", "12-main-st-portland-me-1001", "Bright condo near the water."));
-        assert_eq!((input.image.as_str(), input.gallery.len(), input.market.as_str()), ("https://cdn.test/1.jpg", 1, "under_offer"));
+        assert_eq!(
+            (input.title.as_str(), input.slug.as_str(), input.summary.as_str()),
+            ("12 Main St, Portland", "12-main-st-portland-me-1001", "Bright condo near the water.")
+        );
+        assert_eq!(
+            (input.image.as_str(), input.gallery.len(), input.market.as_str()),
+            ("https://cdn.test/1.jpg", 1, "under_offer")
+        );
         // Withdrawn listings come down; a lease that closed is Let.
         assert_eq!(map_record(&json!({"ListingKey": "x", "StandardStatus": "Withdrawn"})).unwrap().market, None);
-        assert_eq!(map_record(&json!({"ListingKey": "x", "StandardStatus": "Closed", "PropertyType": "ResidentialLease"})).unwrap().market, Some(Market::Let));
+        assert_eq!(
+            map_record(&json!({"ListingKey": "x", "StandardStatus": "Closed", "PropertyType": "ResidentialLease"}))
+                .unwrap()
+                .market,
+            Some(Market::Let)
+        );
         assert!(map_record(&json!({"ListPrice": 1})).is_err());
     }
 
@@ -835,7 +1030,10 @@ mod tests {
         let recs = csv_records(csv);
         assert_eq!(recs.len(), 1);
         let l = map_record(&recs[0]).unwrap();
-        assert_eq!((l.price_cents, l.bathrooms, l.half_baths, l.address.as_str()), (120_000_000, 2, 1, "1 Shore Rd, Unit 2"));
+        assert_eq!(
+            (l.price_cents, l.bathrooms, l.half_baths, l.address.as_str()),
+            (120_000_000, 2, 1, "1 Shore Rd, Unit 2")
+        );
         assert_eq!(l.photos.len(), 2);
         assert_eq!(l.remarks, "Big \"view\".\nNew roof.");
         assert_eq!(json_records(&json!({"value": [{"a": 1}]})).len(), 1);
@@ -853,7 +1051,12 @@ mod tests {
         assert!(Frequency::Daily.due(None, now) && !Frequency::Daily.due(Some(now - chrono::Duration::hours(2)), now));
         assert!(Frequency::Weekly.due(Some(now - chrono::Duration::days(8)), now) && !Frequency::Off.due(None, now));
         assert_eq!(days_on_market("2026-11-01", chrono::NaiveDate::from_ymd_opt(2026, 11, 30).unwrap()), Some(29));
-        let f = crate::properties::Filters { beds: 3, purpose: Some("sale"), city: "Portland".into(), ..Default::default() };
+        let f = crate::properties::Filters {
+            beds: 3,
+            purpose: Some("sale"),
+            city: "Portland".into(),
+            ..Default::default()
+        };
         assert_eq!(search_name(&f, Some("House")), "3+ bed house for sale in Portland");
         assert_eq!(IdxSettings::read(|k| (k == SETTING_REGISTRATION).then(|| "999".into())).registration_after, 50);
     }

@@ -10,8 +10,8 @@
 use super::dberr;
 use crate::types::Text;
 use crate::Db;
-use vuuut_core::{dates, ids, Result};
 use sqlx::Row;
+use vuuut_core::{dates, ids, Result};
 
 /// How many earlier versions of a layout are kept.
 pub const KEEP_REVISIONS: i64 = 30;
@@ -38,11 +38,13 @@ fn layout_from(row: &sqlx::any::AnyRow) -> Layout {
 }
 
 pub async fn get(pool: &Db, post_id: &str) -> Result<Option<Layout>> {
-    let row = sqlx::query("SELECT post_id, data, html, active, updated_by, updated_at FROM builder_layouts WHERE post_id = ?")
-        .bind(post_id)
-        .fetch_optional(pool)
-        .await
-        .map_err(dberr)?;
+    let row = sqlx::query(
+        "SELECT post_id, data, html, active, updated_by, updated_at FROM builder_layouts WHERE post_id = ?",
+    )
+    .bind(post_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(dberr)?;
     Ok(row.as_ref().map(layout_from))
 }
 
@@ -67,15 +69,17 @@ pub async fn save(pool: &Db, post_id: &str, data: &str, html: &str, active: bool
     match &before {
         Some(old) => {
             if old.data != data {
-                sqlx::query("INSERT INTO builder_revisions (id, post_id, data, created_by, created_at) VALUES (?,?,?,?,?)")
-                    .bind(ids::new_id())
-                    .bind(post_id)
-                    .bind(&old.data)
-                    .bind(&old.updated_by)
-                    .bind(&old.updated_at)
-                    .execute(&mut *tx)
-                    .await
-                    .map_err(dberr)?;
+                sqlx::query(
+                    "INSERT INTO builder_revisions (id, post_id, data, created_by, created_at) VALUES (?,?,?,?,?)",
+                )
+                .bind(ids::new_id())
+                .bind(post_id)
+                .bind(&old.data)
+                .bind(&old.updated_by)
+                .bind(&old.updated_at)
+                .execute(&mut *tx)
+                .await
+                .map_err(dberr)?;
             }
             sqlx::query("UPDATE builder_layouts SET data = ?, html = ?, active = ?, updated_by = ?, updated_at = ? WHERE post_id = ?")
                 .bind(data)
@@ -109,11 +113,12 @@ pub async fn save(pool: &Db, post_id: &str, data: &str, html: &str, active: bool
 }
 
 async fn prune(pool: &Db, post_id: &str) {
-    let ids: Vec<String> = sqlx::query_scalar("SELECT id FROM builder_revisions WHERE post_id = ? ORDER BY created_at DESC, id DESC")
-        .bind(post_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default();
+    let ids: Vec<String> =
+        sqlx::query_scalar("SELECT id FROM builder_revisions WHERE post_id = ? ORDER BY created_at DESC, id DESC")
+            .bind(post_id)
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
     for id in ids.into_iter().skip(KEEP_REVISIONS as usize) {
         let _ = sqlx::query("DELETE FROM builder_revisions WHERE id = ?").bind(id).execute(pool).await;
     }
@@ -182,23 +187,31 @@ pub async fn all_data(pool: &Db) -> Result<Vec<(String, String)>> {
     let rows = sqlx::query("SELECT post_id, data FROM builder_layouts").fetch_all(pool).await.map_err(dberr)?;
     Ok(rows
         .iter()
-        .map(|r| (r.try_get("post_id").unwrap_or_default(), r.try_get::<Text, _>("data").map(|t| t.0).unwrap_or_default()))
+        .map(|r| {
+            (r.try_get("post_id").unwrap_or_default(), r.try_get::<Text, _>("data").map(|t| t.0).unwrap_or_default())
+        })
         .collect())
 }
 
 /// Existing imports whose cached HTML predates the current VBuilder styling.
 pub async fn stale_vbuilder_layouts(pool: &Db, marker: &str) -> Result<Vec<(String, String)>> {
     let rows = sqlx::query("SELECT post_id, data FROM builder_layouts WHERE data LIKE ? AND html NOT LIKE ?")
-        .bind(r#"%"vbuilder":%"#).bind(format!("%{marker}%"))
-        .fetch_all(pool).await.map_err(dberr)?;
-    Ok(rows.iter().filter_map(|r| {
-        Some((r.try_get("post_id").ok()?, r.try_get::<Text, _>("data").ok()?.0))
-    }).collect())
+        .bind(r#"%"vbuilder":%"#)
+        .bind(format!("%{marker}%"))
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
+    Ok(rows.iter().filter_map(|r| Some((r.try_get("post_id").ok()?, r.try_get::<Text, _>("data").ok()?.0))).collect())
 }
 
 pub async fn refresh_html(pool: &Db, post_id: &str, data: &str, html: &str) -> Result<()> {
     let result = sqlx::query("UPDATE builder_layouts SET html = ? WHERE post_id = ? AND data = ?")
-        .bind(html).bind(post_id).bind(data).execute(pool).await.map_err(dberr)?;
+        .bind(html)
+        .bind(post_id)
+        .bind(data)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     if result.rows_affected() != 0 {
         crate::content::touch();
     }
@@ -206,7 +219,12 @@ pub async fn refresh_html(pool: &Db, post_id: &str, data: &str, html: &str) -> R
 }
 
 pub async fn set_html(pool: &Db, post_id: &str, html: &str) -> Result<()> {
-    sqlx::query("UPDATE builder_layouts SET html = ? WHERE post_id = ?").bind(html).bind(post_id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE builder_layouts SET html = ? WHERE post_id = ?")
+        .bind(html)
+        .bind(post_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -223,11 +241,13 @@ pub struct Revision {
 }
 
 pub async fn revisions(pool: &Db, post_id: &str) -> Result<Vec<Revision>> {
-    let rows = sqlx::query("SELECT id, created_by, created_at FROM builder_revisions WHERE post_id = ? ORDER BY created_at DESC, id DESC")
-        .bind(post_id)
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    let rows = sqlx::query(
+        "SELECT id, created_by, created_at FROM builder_revisions WHERE post_id = ? ORDER BY created_at DESC, id DESC",
+    )
+    .bind(post_id)
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)?;
     Ok(rows
         .iter()
         .map(|r| Revision {
@@ -285,12 +305,19 @@ fn template_from(r: &sqlx::any::AnyRow) -> Template {
 }
 
 pub async fn templates(pool: &Db) -> Result<Vec<Template>> {
-    let rows = sqlx::query(&format!("SELECT {T_COLS} FROM builder_templates ORDER BY kind, name")).fetch_all(pool).await.map_err(dberr)?;
+    let rows = sqlx::query(&format!("SELECT {T_COLS} FROM builder_templates ORDER BY kind, name"))
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     Ok(rows.iter().map(template_from).collect())
 }
 
 pub async fn template(pool: &Db, id: &str) -> Result<Option<Template>> {
-    let row = sqlx::query(&format!("SELECT {T_COLS} FROM builder_templates WHERE id = ?")).bind(id).fetch_optional(pool).await.map_err(dberr)?;
+    let row = sqlx::query(&format!("SELECT {T_COLS} FROM builder_templates WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?;
     Ok(row.as_ref().map(template_from))
 }
 
@@ -309,20 +336,22 @@ pub async fn templates_map(pool: &Db) -> std::collections::HashMap<String, serde
 
 /// The switched-on Theme Builder parts of one kind: `(id, html, options)`.
 pub async fn active_parts(pool: &Db, kind: &str) -> Vec<(String, String, String)> {
-    sqlx::query("SELECT id, html, options FROM builder_templates WHERE kind = ? AND active = 1 ORDER BY updated_at DESC")
-        .bind(kind)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
-        .iter()
-        .map(|r| {
-            (
-                r.try_get("id").unwrap_or_default(),
-                r.try_get::<Option<Text>, _>("html").ok().flatten().map(|t| t.0).unwrap_or_default(),
-                r.try_get("options").unwrap_or_else(|_| "{}".into()),
-            )
-        })
-        .collect()
+    sqlx::query(
+        "SELECT id, html, options FROM builder_templates WHERE kind = ? AND active = 1 ORDER BY updated_at DESC",
+    )
+    .bind(kind)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    .iter()
+    .map(|r| {
+        (
+            r.try_get("id").unwrap_or_default(),
+            r.try_get::<Option<Text>, _>("html").ok().flatten().map(|t| t.0).unwrap_or_default(),
+            r.try_get("options").unwrap_or_else(|_| "{}".into()),
+        )
+    })
+    .collect()
 }
 
 pub async fn create_template(pool: &Db, name: &str, kind: &str, data: &str, user_id: &str) -> Result<String> {
@@ -330,7 +359,16 @@ pub async fn create_template(pool: &Db, name: &str, kind: &str, data: &str, user
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn create_template_full(pool: &Db, name: &str, kind: &str, data: &str, options: &str, html: &str, active: bool, user_id: &str) -> Result<String> {
+pub async fn create_template_full(
+    pool: &Db,
+    name: &str,
+    kind: &str,
+    data: &str,
+    options: &str,
+    html: &str,
+    active: bool,
+    user_id: &str,
+) -> Result<String> {
     let id = ids::new_id();
     let now = dates::now_db();
     sqlx::query("INSERT INTO builder_templates (id, name, kind, data, options, active, html, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
@@ -351,7 +389,15 @@ pub async fn create_template_full(pool: &Db, name: &str, kind: &str, data: &str,
     Ok(id)
 }
 
-pub async fn update_template(pool: &Db, id: &str, name: &str, data: &str, options: &str, html: &str, active: bool) -> Result<bool> {
+pub async fn update_template(
+    pool: &Db,
+    id: &str,
+    name: &str,
+    data: &str,
+    options: &str,
+    html: &str,
+    active: bool,
+) -> Result<bool> {
     let r = sqlx::query("UPDATE builder_templates SET name = ?, data = ?, options = ?, html = ?, active = ?, updated_at = ? WHERE id = ?")
         .bind(name)
         .bind(data)
@@ -368,13 +414,23 @@ pub async fn update_template(pool: &Db, id: &str, name: &str, data: &str, option
 }
 
 pub async fn set_template_html(pool: &Db, id: &str, html: &str) -> Result<()> {
-    sqlx::query("UPDATE builder_templates SET html = ? WHERE id = ?").bind(html).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE builder_templates SET html = ? WHERE id = ?")
+        .bind(html)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
 
 pub async fn set_template_active(pool: &Db, id: &str, active: bool) -> Result<bool> {
-    let r = sqlx::query("UPDATE builder_templates SET active = ? WHERE id = ?").bind(active as i64).bind(id).execute(pool).await.map_err(dberr)?;
+    let r = sqlx::query("UPDATE builder_templates SET active = ? WHERE id = ?")
+        .bind(active as i64)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(r.rows_affected() > 0)
 }

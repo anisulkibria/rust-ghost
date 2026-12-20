@@ -135,8 +135,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("History test")),
@@ -148,8 +147,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -169,9 +167,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -205,8 +201,7 @@ async fn send(
     cookie: Option<&str>,
     origin: Option<&str>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -216,8 +211,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(Body::empty()).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -270,7 +264,9 @@ async fn an_id_that_is_not_an_object_id_never_reaches_a_query() {
         "/posts/not-an-id/history/",
         "/posts/6553f7a1b2c3d4e5f6a7b8c9/history/not-an-id/restore/",
     ] {
-        let reply = send(&f.state, if uri.ends_with("restore/") { "POST" } else { "GET" }, uri, Some(&cookie), Some(ORIGIN)).await;
+        let reply =
+            send(&f.state, if uri.ends_with("restore/") { "POST" } else { "GET" }, uri, Some(&cookie), Some(ORIGIN))
+                .await;
         assert_ne!(reply.status, StatusCode::OK, "{uri}");
     }
 }
@@ -377,12 +373,11 @@ async fn restoring_returns_the_text_and_is_itself_undoable() {
     assert_eq!(f.title_of(&id).await, "The second title", "the restore was not undoable");
 
     // And it is recorded beside the ordinary edits in Settings → History.
-    let events: Vec<String> =
-        sqlx::query_scalar("SELECT event FROM actions WHERE resource_id = ? ORDER BY created_at")
-            .bind(&id)
-            .fetch_all(&f.state.db)
-            .await
-            .unwrap();
+    let events: Vec<String> = sqlx::query_scalar("SELECT event FROM actions WHERE resource_id = ? ORDER BY created_at")
+        .bind(&id)
+        .fetch_all(&f.state.db)
+        .await
+        .unwrap();
     assert!(events.iter().any(|e| e == "restored"), "{events:?}");
 }
 
@@ -461,11 +456,7 @@ async fn restoring_leaves_the_status_the_date_and_the_url_alone() {
     let cookie = f.session().await;
     let id = f.post("post", "the-slug", "A post", "<p>first</p>", &f.owner).await;
     f.edit(&id, "A post, revised", "<p>second</p>", Some(&f.owner)).await;
-    sqlx::query("UPDATE posts SET slug = 'the-new-slug' WHERE id = ?")
-        .bind(&id)
-        .execute(&f.state.db)
-        .await
-        .unwrap();
+    sqlx::query("UPDATE posts SET slug = 'the-new-slug' WHERE id = ?").bind(&id).execute(&f.state.db).await.unwrap();
 
     let revision = f.revision_ids(&id).await[0].clone();
     post(&f.state, &format!("/posts/{id}/history/{revision}/restore/"), &cookie).await;
@@ -492,6 +483,10 @@ async fn a_version_that_no_longer_exists_says_so_rather_than_failing() {
     let gone = vuuut_core::ids::new_id();
     let reply = post(&f.state, &format!("/posts/{id}/history/{gone}/restore/"), &cookie).await;
     assert!(!reply.flash().is_empty(), "it should redirect with a message");
-    assert!(reply.flash().contains("could not be restored") || reply.flash().contains("no longer exists"), "{}", reply.flash());
+    assert!(
+        reply.flash().contains("could not be restored") || reply.flash().contains("no longer exists"),
+        "{}",
+        reply.flash()
+    );
     assert_eq!(f.title_of(&id).await, "A post, revised", "nothing changed");
 }

@@ -142,7 +142,20 @@ impl Paths {
             return Some(Self::default());
         }
         let clean = crate::ecom::clean_address(b)?;
-        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "podcast" | "portfolio" | "book" | "tag" | "author" | "p" | "members" | "search") {
+        if matches!(
+            clean.split('/').next().unwrap_or_default(),
+            "shop"
+                | "directory"
+                | "courses"
+                | "podcast"
+                | "portfolio"
+                | "book"
+                | "tag"
+                | "author"
+                | "p"
+                | "members"
+                | "search"
+        ) {
             return None;
         }
         Some(Paths { base: clean })
@@ -211,9 +224,14 @@ impl Settings {
             Some("false") | Some("0") => false,
             _ => d,
         };
-        let num = |k: &str, d: i64, lo: i64, hi: i64| raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d);
+        let num = |k: &str, d: i64, lo: i64, hi: i64| {
+            raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d)
+        };
         let title = clean(&raw(SETTING_TITLE).unwrap_or_default(), 80);
-        let currency = raw(SETTING_CURRENCY).map(|c| c.to_uppercase()).filter(|c| crate::directory::CURRENCIES.contains(&c.as_str())).unwrap_or_else(|| "USD".into());
+        let currency = raw(SETTING_CURRENCY)
+            .map(|c| c.to_uppercase())
+            .filter(|c| crate::directory::CURRENCIES.contains(&c.as_str()))
+            .unwrap_or_else(|| "USD".into());
         let tz = raw(SETTING_TIMEZONE).unwrap_or_default();
         Settings {
             enabled: flag(SETTING_ENABLED, false),
@@ -221,7 +239,11 @@ impl Settings {
             intro: clean(&raw(SETTING_INTRO).unwrap_or_default(), 400),
             timezone: if tz.parse::<chrono_tz::Tz>().is_ok() { tz } else { String::new() },
             currency,
-            default_view: if raw(SETTING_DEFAULT_VIEW).as_deref() == Some("month") { "month".into() } else { "list".into() },
+            default_view: if raw(SETTING_DEFAULT_VIEW).as_deref() == Some("month") {
+                "month".into()
+            } else {
+                "list".into()
+            },
             week_start: if num(SETTING_WEEK_START, 1, 0, 1) == 0 { 0 } else { 1 },
             show_past: flag(SETTING_SHOW_PAST, true),
             reminder_hours: num(SETTING_REMINDER_HOURS, 24, 0, 24 * 7),
@@ -313,7 +335,11 @@ impl Recurrence {
             Freq::Once => return "Once".into(),
             Freq::Daily => unit("day", "days"),
             Freq::Weekly => {
-                let days: Vec<&str> = if self.days.is_empty() { vec![WEEKDAYS[start_local.weekday().num_days_from_monday() as usize]] } else { self.days.iter().map(|d| WEEKDAYS[*d as usize]).collect() };
+                let days: Vec<&str> = if self.days.is_empty() {
+                    vec![WEEKDAYS[start_local.weekday().num_days_from_monday() as usize]]
+                } else {
+                    self.days.iter().map(|d| WEEKDAYS[*d as usize]).collect()
+                };
                 format!("{} on {}", unit("week", "weeks"), days.join(", "))
             }
             Freq::Monthly => format!("{} on the {}", unit("month", "months"), ordinal(start_local.day())),
@@ -346,7 +372,8 @@ pub fn ordinal(n: u32) -> String {
 /// `["2027-01-05", …]` → dates; anything unparseable is dropped.
 pub fn exdates_from_json(raw: &str) -> Vec<NaiveDate> {
     let v: Vec<String> = serde_json::from_str(raw).unwrap_or_default();
-    let mut out: Vec<NaiveDate> = v.iter().filter_map(|d| NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").ok()).collect();
+    let mut out: Vec<NaiveDate> =
+        v.iter().filter_map(|d| NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").ok()).collect();
     out.sort_unstable();
     out.dedup();
     out.truncate(MAX_OCCURRENCES);
@@ -365,7 +392,11 @@ pub fn local_to_utc(tz: chrono_tz::Tz, dt: NaiveDateTime) -> DateTime<Utc> {
     match tz.from_local_datetime(&dt) {
         chrono::LocalResult::Single(x) => x.with_timezone(&Utc),
         chrono::LocalResult::Ambiguous(a, _) => a.with_timezone(&Utc),
-        chrono::LocalResult::None => tz.from_local_datetime(&(dt + Duration::hours(1))).earliest().map(|x| x.with_timezone(&Utc)).unwrap_or_else(|| Utc.from_utc_datetime(&dt)),
+        chrono::LocalResult::None => tz
+            .from_local_datetime(&(dt + Duration::hours(1)))
+            .earliest()
+            .map(|x| x.with_timezone(&Utc))
+            .unwrap_or_else(|| Utc.from_utc_datetime(&dt)),
     }
 }
 
@@ -404,10 +435,22 @@ pub struct Occurrence {
 /// is a single session. Expansion happens on local dates in `tz`, keeping the
 /// wall-clock start, so DST never moves a 7 pm event to 6 pm. Bounded by
 /// [`HORIZON_DAYS`] and [`MAX_OCCURRENCES`].
-pub fn occurrences(start: DateTime<Utc>, end: DateTime<Utc>, tz: chrono_tz::Tz, rec: Option<&Recurrence>, exdates: &[NaiveDate], from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<Occurrence> {
+pub fn occurrences(
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    tz: chrono_tz::Tz,
+    rec: Option<&Recurrence>,
+    exdates: &[NaiveDate],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> Vec<Occurrence> {
     let length = (end - start).max(Duration::zero());
     let Some(rec) = rec else {
-        return if start < to && (end > from || (length.is_zero() && start >= from)) { vec![Occurrence { start, end, index: 0 }] } else { Vec::new() };
+        return if start < to && (end > from || (length.is_zero() && start >= from)) {
+            vec![Occurrence { start, end, index: 0 }]
+        } else {
+            Vec::new()
+        };
     };
     let local = start.with_timezone(&tz).naive_local();
     let (d0, t0) = (local.date(), local.time());
@@ -435,7 +478,8 @@ pub fn occurrences(start: DateTime<Utc>, end: DateTime<Utc>, tz: chrono_tz::Tz, 
             }
         }
         Freq::Weekly => {
-            let days: Vec<u8> = if rec.days.is_empty() { vec![d0.weekday().num_days_from_monday() as u8] } else { rec.days.clone() };
+            let days: Vec<u8> =
+                if rec.days.is_empty() { vec![d0.weekday().num_days_from_monday() as u8] } else { rec.days.clone() };
             let mut monday = d0 - Duration::days(d0.weekday().num_days_from_monday() as i64);
             'weeks: loop {
                 for wd in &days {
@@ -493,7 +537,9 @@ pub fn occurrences(start: DateTime<Utc>, end: DateTime<Utc>, tz: chrono_tz::Tz, 
                     if !push(d, &mut dates) {
                         break;
                     }
-                } else if d0.with_year(d0.year() + k as i32).is_none() && NaiveDate::from_ymd_opt(d0.year() + k as i32, 1, 1).is_some_and(|y| y > last) {
+                } else if d0.with_year(d0.year() + k as i32).is_none()
+                    && NaiveDate::from_ymd_opt(d0.year() + k as i32, 1, 1).is_some_and(|y| y > last)
+                {
                     break;
                 }
                 k += n;
@@ -513,8 +559,17 @@ pub fn occurrences(start: DateTime<Utc>, end: DateTime<Utc>, tz: chrono_tz::Tz, 
 }
 
 /// The session starting exactly at `at`, if the event has one.
-pub fn occurrence_at(start: DateTime<Utc>, end: DateTime<Utc>, tz: chrono_tz::Tz, rec: Option<&Recurrence>, exdates: &[NaiveDate], at: DateTime<Utc>) -> Option<Occurrence> {
-    occurrences(start, end, tz, rec, exdates, at - Duration::seconds(1), at + Duration::seconds(1)).into_iter().find(|o| o.start == at)
+pub fn occurrence_at(
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    tz: chrono_tz::Tz,
+    rec: Option<&Recurrence>,
+    exdates: &[NaiveDate],
+    at: DateTime<Utc>,
+) -> Option<Occurrence> {
+    occurrences(start, end, tz, rec, exdates, at - Duration::seconds(1), at + Duration::seconds(1))
+        .into_iter()
+        .find(|o| o.start == at)
 }
 
 // ---------------------------------------------------------------------------
@@ -536,7 +591,11 @@ pub fn questions_from_json(raw: &str) -> Vec<Question> {
     v.into_iter()
         .filter_map(|q| {
             let label = clean(&q.label, 160);
-            (!label.is_empty()).then(|| Question { label, kind: if matches!(q.kind.as_str(), "long" | "yesno") { q.kind } else { "text".into() }, required: q.required })
+            (!label.is_empty()).then(|| Question {
+                label,
+                kind: if matches!(q.kind.as_str(), "long" | "yesno") { q.kind } else { "text".into() },
+                required: q.required,
+            })
         })
         .take(12)
         .collect()
@@ -545,7 +604,13 @@ pub fn questions_from_json(raw: &str) -> Vec<Question> {
 /// `2026-12-06` + `19:30` → a local date-time. An empty time is midnight.
 pub fn parse_local(date: &str, time: &str) -> Option<NaiveDateTime> {
     let d = NaiveDate::parse_from_str(date.trim(), "%Y-%m-%d").ok()?;
-    let t = if time.trim().is_empty() { NaiveTime::MIN } else { NaiveTime::parse_from_str(time.trim(), "%H:%M").or_else(|_| NaiveTime::parse_from_str(time.trim(), "%H:%M:%S")).ok()? };
+    let t = if time.trim().is_empty() {
+        NaiveTime::MIN
+    } else {
+        NaiveTime::parse_from_str(time.trim(), "%H:%M")
+            .or_else(|_| NaiveTime::parse_from_str(time.trim(), "%H:%M:%S"))
+            .ok()?
+    };
     Some(d.and_time(t))
 }
 
@@ -606,11 +671,16 @@ pub struct EventInput {
 impl EventInput {
     /// `exists(kind, id)` answers whether a `calendar` or `venue` id is real;
     /// `default_tz` is used when the form names no valid zone.
-    pub fn from_form(pairs: &[(String, String)], default_tz: chrono_tz::Tz, exists: impl Fn(&str, &str) -> bool) -> Result<EventInput, String> {
+    pub fn from_form(
+        pairs: &[(String, String)],
+        default_tz: chrono_tz::Tz,
+        exists: impl Fn(&str, &str) -> bool,
+    ) -> Result<EventInput, String> {
         let form: HashMap<&str, &str> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         let get = |k: &str| form.get(k).copied().unwrap_or("");
         let all = |k: &str| pairs.iter().filter(|(n, _)| n == k).map(|(_, v)| v.as_str()).collect::<Vec<_>>();
-        let num = |k: &str, d: i64, lo: i64, hi: i64| get(k).trim().parse::<i64>().ok().map(|n| n.clamp(lo, hi)).unwrap_or(d);
+        let num =
+            |k: &str, d: i64, lo: i64, hi: i64| get(k).trim().parse::<i64>().ok().map(|n| n.clamp(lo, hi)).unwrap_or(d);
         let title = clean(get("title"), 200);
         if title.chars().count() < 2 {
             return Err("Give the event a title.".into());
@@ -619,8 +689,12 @@ impl EventInput {
         let tz: chrono_tz::Tz = tz_name.parse().unwrap_or(default_tz);
         let timezone = if tz_name.parse::<chrono_tz::Tz>().is_ok() { tz_name.to_string() } else { String::new() };
         let all_day = get("all_day") == "1";
-        let start_local = parse_local(get("start_date"), if all_day { "" } else { get("start_time") }).ok_or("Choose the date the event starts.")?;
-        let end_local = match parse_local(if get("end_date").trim().is_empty() { get("start_date") } else { get("end_date") }, if all_day { "" } else { get("end_time") }) {
+        let start_local = parse_local(get("start_date"), if all_day { "" } else { get("start_time") })
+            .ok_or("Choose the date the event starts.")?;
+        let end_local = match parse_local(
+            if get("end_date").trim().is_empty() { get("start_date") } else { get("end_date") },
+            if all_day { "" } else { get("end_time") },
+        ) {
             Some(e) if all_day => e + Duration::days(1),
             Some(e) if !get("end_time").trim().is_empty() || !get("end_date").trim().is_empty() => e,
             _ if all_day => start_local + Duration::days(1),
@@ -638,7 +712,11 @@ impl EventInput {
             freq: get("repeat").to_string(),
             interval: get("repeat_interval").trim().parse().unwrap_or(1),
             days: all("repeat_days").iter().filter_map(|d| d.trim().parse::<u8>().ok()).collect(),
-            until: if get("repeat_end") == "until" { NaiveDate::parse_from_str(get("repeat_until").trim(), "%Y-%m-%d").ok() } else { None },
+            until: if get("repeat_end") == "until" {
+                NaiveDate::parse_from_str(get("repeat_until").trim(), "%Y-%m-%d").ok()
+            } else {
+                None
+            },
             count: if get("repeat_end") == "count" { get("repeat_count").trim().parse().unwrap_or(0) } else { 0 },
         }
         .normalized();
@@ -650,7 +728,10 @@ impl EventInput {
             }
         }
         let exdates: Vec<NaiveDate> = {
-            let mut v: Vec<NaiveDate> = get("exdates").split(|c: char| c == ',' || c == '\n' || c.is_whitespace()).filter_map(|d| NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").ok()).collect();
+            let mut v: Vec<NaiveDate> = get("exdates")
+                .split(|c: char| c == ',' || c == '\n' || c.is_whitespace())
+                .filter_map(|d| NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").ok())
+                .collect();
             v.sort_unstable();
             v.dedup();
             v.truncate(MAX_OCCURRENCES);
@@ -659,7 +740,8 @@ impl EventInput {
         let mode = Mode::from_key(get("mode"));
         let online_url = safe_url(get("online_url")).ok_or("The online link must be an http(s) address.")?;
         let registration = Registration::from_key(get("registration"));
-        let external_url = safe_url(get("external_url")).ok_or("The external sign-up link must be an http(s) address.")?;
+        let external_url =
+            safe_url(get("external_url")).ok_or("The external sign-up link must be an http(s) address.")?;
         if registration == Registration::External && external_url.is_empty() {
             return Err("Add the link where people sign up, or choose another kind of registration.".into());
         }
@@ -690,9 +772,14 @@ impl EventInput {
                 if name.is_empty() {
                     continue;
                 }
-                let price_cents = crate::directory::parse_price(prices.get(i).copied().unwrap_or("")).ok_or_else(|| format!("The price of “{name}” must be a number, like 25 or 12.50."))?;
-                let at = |v: Option<&&str>| v.and_then(|s| NaiveDateTime::parse_from_str(s.trim(), "%Y-%m-%dT%H:%M").ok()).map(|x| local_to_utc(tz, x));
-                let id = ids.get(i).map(|s| s.trim().to_string()).filter(|s| crate::ids::is_objectid(s)).unwrap_or_default();
+                let price_cents = crate::directory::parse_price(prices.get(i).copied().unwrap_or(""))
+                    .ok_or_else(|| format!("The price of “{name}” must be a number, like 25 or 12.50."))?;
+                let at = |v: Option<&&str>| {
+                    v.and_then(|s| NaiveDateTime::parse_from_str(s.trim(), "%Y-%m-%dT%H:%M").ok())
+                        .map(|x| local_to_utc(tz, x))
+                };
+                let id =
+                    ids.get(i).map(|s| s.trim().to_string()).filter(|s| crate::ids::is_objectid(s)).unwrap_or_default();
                 tickets.push(TicketRow {
                     id,
                     name,
@@ -715,7 +802,11 @@ impl EventInput {
             slug: if slug.is_empty() { slugify(&title) } else { slug },
             title,
             calendar_id: Some(get("calendar_id").trim().to_string()).filter(|c| !c.is_empty() && exists("calendar", c)),
-            venue_id: if mode == Mode::Online { None } else { Some(get("venue_id").trim().to_string()).filter(|c| !c.is_empty() && exists("venue", c)) },
+            venue_id: if mode == Mode::Online {
+                None
+            } else {
+                Some(get("venue_id").trim().to_string()).filter(|c| !c.is_empty() && exists("venue", c))
+            },
             summary: clean(get("summary"), 300),
             description: clean_text(get("description"), 20_000),
             description_lexical: String::new(),
@@ -769,7 +860,13 @@ impl RegistrationInput {
 
     /// `ticket_ids` are the event's ticket types (empty for an RSVP).
     /// Quantities come from `qty_<ticket id>` or, for an RSVP, `quantity`.
-    pub fn from_form(form: &HashMap<String, String>, questions: &[Question], ticket_ids: &[String], require_phone: bool, max_per_order: i64) -> Result<RegistrationInput, String> {
+    pub fn from_form(
+        form: &HashMap<String, String>,
+        questions: &[Question],
+        ticket_ids: &[String],
+        require_phone: bool,
+        max_per_order: i64,
+    ) -> Result<RegistrationInput, String> {
         let get = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
         let name = clean(get("name"), 120);
         if name.chars().count() < 2 {
@@ -797,7 +894,11 @@ impl RegistrationInput {
         let lines: Vec<(String, i64)> = if ticket_ids.is_empty() {
             vec![(String::new(), get("quantity").trim().parse::<i64>().unwrap_or(1).clamp(1, max))]
         } else {
-            ticket_ids.iter().map(|id| (id.clone(), get(&format!("qty_{id}")).trim().parse::<i64>().unwrap_or(0).clamp(0, max))).filter(|(_, q)| *q > 0).collect()
+            ticket_ids
+                .iter()
+                .map(|id| (id.clone(), get(&format!("qty_{id}")).trim().parse::<i64>().unwrap_or(0).clamp(0, max)))
+                .filter(|(_, q)| *q > 0)
+                .collect()
         };
         let total: i64 = lines.iter().map(|(_, q)| q).sum();
         if total == 0 {
@@ -820,7 +921,14 @@ pub fn places_left(capacity: i64, taken: i64) -> Option<i64> {
 }
 
 /// Why sign-up is closed right now, in words; `None` when it is open.
-pub fn closed_reason(status: Status, registration: Registration, start: DateTime<Utc>, opens: Option<DateTime<Utc>>, closes: Option<DateTime<Utc>>, now: DateTime<Utc>) -> Option<String> {
+pub fn closed_reason(
+    status: Status,
+    registration: Registration,
+    start: DateTime<Utc>,
+    opens: Option<DateTime<Utc>>,
+    closes: Option<DateTime<Utc>>,
+    now: DateTime<Utc>,
+) -> Option<String> {
     match status {
         Status::Cancelled => return Some("This event has been cancelled.".into()),
         Status::Postponed => return Some("This event is postponed — new dates are coming.".into()),
@@ -899,7 +1007,13 @@ pub fn when_label(start: DateTime<Utc>, end: DateTime<Utc>, all_day: bool, tz: c
         let tail = if end > start { format!(" – {}", time_label(end, tz)) } else { String::new() };
         return format!("{} · {}{tail}", s.format("%a %-d %b %Y"), time_label(start, tz));
     }
-    format!("{}, {} – {}, {}", s.format("%a %-d %b"), time_label(start, tz), e.format("%a %-d %b %Y"), time_label(end, tz))
+    format!(
+        "{}, {} – {}, {}",
+        s.format("%a %-d %b"),
+        time_label(start, tz),
+        e.format("%a %-d %b %Y"),
+        time_label(end, tz)
+    )
 }
 
 /// `90` → `1 hr 30 min`.
@@ -929,7 +1043,10 @@ mod tests {
         assert_eq!(occurrences(s, e, chrono_tz::UTC, None, &[], utc(2027, 1, 1, 0, 0), utc(2027, 2, 1, 0, 0)).len(), 1);
         assert!(occurrences(s, e, chrono_tz::UTC, None, &[], utc(2027, 1, 6, 0, 0), utc(2027, 2, 1, 0, 0)).is_empty());
         // Still running at the window's start: it overlaps, so it counts.
-        assert_eq!(occurrences(s, e, chrono_tz::UTC, None, &[], utc(2027, 1, 5, 19, 0), utc(2027, 2, 1, 0, 0)).len(), 1);
+        assert_eq!(
+            occurrences(s, e, chrono_tz::UTC, None, &[], utc(2027, 1, 5, 19, 0), utc(2027, 2, 1, 0, 0)).len(),
+            1
+        );
     }
 
     #[test]
@@ -937,7 +1054,9 @@ mod tests {
         let tz: chrono_tz::Tz = "Europe/London".parse().unwrap();
         // Thursday 18 March 2027, 19:00 GMT; clocks go forward on 28 March.
         let s = local_to_utc(tz, parse_local("2027-03-18", "19:00").unwrap());
-        let r = Recurrence { freq: "weekly".into(), interval: 1, days: vec![], until: None, count: 3 }.normalized().unwrap();
+        let r = Recurrence { freq: "weekly".into(), interval: 1, days: vec![], until: None, count: 3 }
+            .normalized()
+            .unwrap();
         let o = occurrences(s, s + Duration::hours(2), tz, Some(&r), &[], utc(2027, 1, 1, 0, 0), utc(2028, 1, 1, 0, 0));
         assert_eq!(o.len(), 3);
         for x in &o {
@@ -951,7 +1070,15 @@ mod tests {
     fn weekly_on_several_days_with_an_interval_until_a_date_and_exceptions() {
         let tz = chrono_tz::UTC;
         let s = utc(2027, 3, 1, 9, 0); // Monday
-        let r = Recurrence { freq: "weekly".into(), interval: 2, days: vec![0, 2], until: NaiveDate::from_ymd_opt(2027, 3, 31), count: 0 }.normalized().unwrap();
+        let r = Recurrence {
+            freq: "weekly".into(),
+            interval: 2,
+            days: vec![0, 2],
+            until: NaiveDate::from_ymd_opt(2027, 3, 31),
+            count: 0,
+        }
+        .normalized()
+        .unwrap();
         let ex = [NaiveDate::from_ymd_opt(2027, 3, 15).unwrap()];
         let o = occurrences(s, s + Duration::hours(1), tz, Some(&r), &ex, utc(2027, 1, 1, 0, 0), utc(2028, 1, 1, 0, 0));
         let days: Vec<String> = o.iter().map(|x| x.start.format("%d").to_string()).collect();
@@ -964,13 +1091,17 @@ mod tests {
     fn monthly_skips_short_months_and_nth_weekday_follows_the_weekday() {
         let tz = chrono_tz::UTC;
         let s = utc(2027, 1, 31, 10, 0);
-        let r = Recurrence { freq: "monthly".into(), interval: 1, days: vec![], until: None, count: 4 }.normalized().unwrap();
+        let r = Recurrence { freq: "monthly".into(), interval: 1, days: vec![], until: None, count: 4 }
+            .normalized()
+            .unwrap();
         let o = occurrences(s, s, tz, Some(&r), &[], utc(2027, 1, 1, 0, 0), utc(2028, 1, 1, 0, 0));
         let m: Vec<String> = o.iter().map(|x| x.start.format("%m-%d").to_string()).collect();
         assert_eq!(m, ["01-31", "03-31", "05-31", "07-31"]);
 
         let s = utc(2027, 1, 12, 18, 0); // 2nd Tuesday
-        let r = Recurrence { freq: "monthly_nth".into(), interval: 1, days: vec![], until: None, count: 3 }.normalized().unwrap();
+        let r = Recurrence { freq: "monthly_nth".into(), interval: 1, days: vec![], until: None, count: 3 }
+            .normalized()
+            .unwrap();
         let o = occurrences(s, s, tz, Some(&r), &[], utc(2027, 1, 1, 0, 0), utc(2028, 1, 1, 0, 0));
         let m: Vec<String> = o.iter().map(|x| x.start.format("%m-%d %a").to_string()).collect();
         assert_eq!(m, ["01-12 Tue", "02-09 Tue", "03-09 Tue"]);
@@ -992,12 +1123,31 @@ mod tests {
     fn the_event_form_is_rebuilt_and_bounded() {
         let tz: chrono_tz::Tz = "America/New_York".parse().unwrap();
         let f = pairs(&[
-            ("title", "  Winter Makers Meetup "), ("start_date", "2027-01-14"), ("start_time", "18:30"), ("end_time", "21:00"),
-            ("calendar_id", "cal1"), ("venue_id", "forged"), ("mode", "hybrid"), ("online_url", "https://meet.example/x"),
-            ("registration", "tickets"), ("t_name", "Early bird"), ("t_price", "10"), ("t_qty", "20"), ("t_id", "not-an-id"),
-            ("t_name", ""), ("t_price", ""), ("t_qty", ""), ("t_id", ""),
-            ("repeat", "weekly"), ("repeat_days", "3"), ("repeat_days", "9"), ("repeat_end", "count"), ("repeat_count", "6"),
-            ("status", "published"), ("visibility", "sideways"), ("capacity", "-4"),
+            ("title", "  Winter Makers Meetup "),
+            ("start_date", "2027-01-14"),
+            ("start_time", "18:30"),
+            ("end_time", "21:00"),
+            ("calendar_id", "cal1"),
+            ("venue_id", "forged"),
+            ("mode", "hybrid"),
+            ("online_url", "https://meet.example/x"),
+            ("registration", "tickets"),
+            ("t_name", "Early bird"),
+            ("t_price", "10"),
+            ("t_qty", "20"),
+            ("t_id", "not-an-id"),
+            ("t_name", ""),
+            ("t_price", ""),
+            ("t_qty", ""),
+            ("t_id", ""),
+            ("repeat", "weekly"),
+            ("repeat_days", "3"),
+            ("repeat_days", "9"),
+            ("repeat_end", "count"),
+            ("repeat_count", "6"),
+            ("status", "published"),
+            ("visibility", "sideways"),
+            ("capacity", "-4"),
         ]);
         let e = EventInput::from_form(&f, tz, |k, v| k == "calendar" && v == "cal1").unwrap();
         assert_eq!(e.title, "Winter Makers Meetup");
@@ -1011,13 +1161,25 @@ mod tests {
         assert_eq!((r.days.clone(), r.count), (vec![3], 6));
         assert_eq!((e.visibility.as_str(), e.capacity), ("public", 0));
 
-        let bad = pairs(&[("title", "X y"), ("start_date", "2027-01-14"), ("start_time", "18:00"), ("end_date", "2027-01-13"), ("end_time", "18:00")]);
+        let bad = pairs(&[
+            ("title", "X y"),
+            ("start_date", "2027-01-14"),
+            ("start_time", "18:00"),
+            ("end_date", "2027-01-13"),
+            ("end_time", "18:00"),
+        ]);
         assert!(EventInput::from_form(&bad, tz, |_, _| false).unwrap_err().contains("ends before"));
-        let day = pairs(&[("title", "Fair"), ("start_date", "2027-05-01"), ("end_date", "2027-05-02"), ("all_day", "1")]);
+        let day =
+            pairs(&[("title", "Fair"), ("start_date", "2027-05-01"), ("end_date", "2027-05-02"), ("all_day", "1")]);
         let e = EventInput::from_form(&day, chrono_tz::UTC, |_, _| false).unwrap();
         assert_eq!(e.ends_at - e.starts_at, Duration::days(2), "all-day end is exclusive");
         assert_eq!(when_label(e.starts_at, e.ends_at, true, chrono_tz::UTC), "1 – 2 May 2027");
-        let ext = pairs(&[("title", "Gala"), ("start_date", "2027-05-01"), ("registration", "external"), ("external_url", "javascript:alert(1)")]);
+        let ext = pairs(&[
+            ("title", "Gala"),
+            ("start_date", "2027-05-01"),
+            ("registration", "external"),
+            ("external_url", "javascript:alert(1)"),
+        ]);
         assert!(EventInput::from_form(&ext, chrono_tz::UTC, |_, _| false).is_err());
     }
 
@@ -1025,7 +1187,10 @@ mod tests {
     fn registrations_are_checked_and_quantities_bounded() {
         let qs = questions_from_json(r#"[{"label":"Dietary needs?","kind":"long","required":true},{"label":""}]"#);
         assert_eq!(qs.len(), 1);
-        let mut f: HashMap<String, String> = [("name", "Ada Lovelace"), ("email", "ADA@Example.com")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let mut f: HashMap<String, String> = [("name", "Ada Lovelace"), ("email", "ADA@Example.com")]
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
         assert!(RegistrationInput::from_form(&f, &qs, &[], false, 4).unwrap_err().contains("Dietary"));
         f.insert("q0".into(), "None".into());
         f.insert("quantity".into(), "99".into());
@@ -1051,16 +1216,27 @@ mod tests {
         assert!(!on_sale(None, Some(now), now));
         let start = now + Duration::days(3);
         assert!(closed_reason(Status::Published, Registration::Rsvp, start, None, None, now).is_none());
-        assert!(closed_reason(Status::Cancelled, Registration::Rsvp, start, None, None, now).unwrap().contains("cancelled"));
-        assert!(closed_reason(Status::Published, Registration::Rsvp, start, None, Some(now), now).unwrap().contains("closed"));
-        assert!(closed_reason(Status::Published, Registration::External, now - Duration::days(1), None, None, now).is_none());
+        assert!(closed_reason(Status::Cancelled, Registration::Rsvp, start, None, None, now)
+            .unwrap()
+            .contains("cancelled"));
+        assert!(closed_reason(Status::Published, Registration::Rsvp, start, None, Some(now), now)
+            .unwrap()
+            .contains("closed"));
+        assert!(closed_reason(Status::Published, Registration::External, now - Duration::days(1), None, None, now)
+            .is_none());
     }
 
     #[test]
     fn labels_paths_and_grids() {
         let tz = chrono_tz::UTC;
-        assert_eq!(when_label(utc(2026, 12, 5, 19, 0), utc(2026, 12, 5, 21, 30), false, tz), "Sat 5 Dec 2026 · 7 pm – 9:30 pm");
-        assert_eq!(when_label(utc(2026, 12, 5, 19, 0), utc(2026, 12, 6, 2, 0), false, tz), "Sat 5 Dec, 7 pm – Sun 6 Dec 2026, 2 am");
+        assert_eq!(
+            when_label(utc(2026, 12, 5, 19, 0), utc(2026, 12, 5, 21, 30), false, tz),
+            "Sat 5 Dec 2026 · 7 pm – 9:30 pm"
+        );
+        assert_eq!(
+            when_label(utc(2026, 12, 5, 19, 0), utc(2026, 12, 6, 2, 0), false, tz),
+            "Sat 5 Dec, 7 pm – Sun 6 Dec 2026, 2 am"
+        );
         assert_eq!(ordinal(22), "22nd");
         assert_eq!(ordinal(13), "13th");
         assert_eq!(Paths::new("whats-on").unwrap().public_path("/events/x/"), "/whats-on/x/");

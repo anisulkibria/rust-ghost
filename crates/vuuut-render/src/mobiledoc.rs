@@ -245,10 +245,8 @@ fn populate(node: &mut Value, markers: &[Value], mobiledoc: &Value) {
         }
 
         for index in &open_indexes {
-            let Some(markup) = index
-                .as_u64()
-                .and_then(|i| markups.and_then(|m| m.get(i as usize)))
-                .and_then(Value::as_array)
+            let Some(markup) =
+                index.as_u64().and_then(|i| markups.and_then(|m| m.get(i as usize))).and_then(Value::as_array)
             else {
                 continue;
             };
@@ -419,16 +417,14 @@ pub async fn backfill_legacy_posts(pool: &vuuut_db::Db) -> Result<u64, sqlx::Err
             let rendered = crate::lexical::to_html(&lexical);
             let plaintext = crate::markdown::html_to_plaintext(&rendered);
             let reading_time = crate::markdown::reading_time(&plaintext);
-            sqlx::query(
-                "UPDATE posts SET lexical = ?, html = ?, plaintext = ?, reading_time = ? WHERE id = ?",
-            )
-            .bind(&lexical)
-            .bind(&rendered)
-            .bind(&plaintext)
-            .bind(reading_time)
-            .bind(&id)
-            .execute(pool)
-            .await
+            sqlx::query("UPDATE posts SET lexical = ?, html = ?, plaintext = ?, reading_time = ? WHERE id = ?")
+                .bind(&lexical)
+                .bind(&rendered)
+                .bind(&plaintext)
+                .bind(reading_time)
+                .bind(&id)
+                .execute(pool)
+                .await
         } else {
             sqlx::query("UPDATE posts SET lexical = ? WHERE id = ?").bind(&lexical).bind(&id).execute(pool).await
         };
@@ -477,9 +473,7 @@ mod tests {
 
     #[test]
     fn headings_keep_their_level() {
-        let doc = convert(Some(
-            r#"{"sections":[[1,"h2",[[0,[],0,"Title"]]],[1,"h6",[[0,[],0,"Small"]]]]}"#,
-        ));
+        let doc = convert(Some(r#"{"sections":[[1,"h2",[[0,[],0,"Title"]]],[1,"h6",[[0,[],0,"Small"]]]]}"#));
         let children = root_children(&doc);
         assert_eq!(children[0]["type"], json!("heading"));
         assert_eq!(children[0]["tag"], json!("h2"));
@@ -590,9 +584,7 @@ mod tests {
 
     #[test]
     fn a_bullet_list_becomes_a_lexical_list() {
-        let doc = convert(Some(
-            r#"{"sections":[[3,"ul",[[[0,[],0,"first"]],[[0,[],0,"second"]]]]]}"#,
-        ));
+        let doc = convert(Some(r#"{"sections":[[3,"ul",[[[0,[],0,"first"]],[[0,[],0,"second"]]]]]}"#));
         let list = &root_children(&doc)[0];
         assert_eq!(list["type"], json!("list"));
         assert_eq!(list["listType"], json!("bullet"));
@@ -625,8 +617,10 @@ mod tests {
 
     #[test]
     fn renamed_cards_use_their_lexical_names() {
-        let doc = convert(Some(r#"{"cards":[["code",{"code":"x=1"}],["hr",{}]],
-                                   "sections":[[10,0],[10,1]]}"#));
+        let doc = convert(Some(
+            r#"{"cards":[["code",{"code":"x=1"}],["hr",{}]],
+                                   "sections":[[10,0],[10,1]]}"#,
+        ));
         assert_eq!(root_children(&doc)[0]["type"], json!("codeblock"));
         assert_eq!(root_children(&doc)[1]["type"], json!("horizontalrule"));
     }
@@ -656,9 +650,7 @@ mod tests {
 
     #[test]
     fn a_usable_background_colour_is_kept() {
-        let doc = convert(Some(
-            r#"{"cards":[["callout",{"backgroundColor":"blue-100"}]],"sections":[[10,0]]}"#,
-        ));
+        let doc = convert(Some(r#"{"cards":[["callout",{"backgroundColor":"blue-100"}]],"sections":[[10,0]]}"#));
         assert_eq!(root_children(&doc)[0]["backgroundColor"], json!("blue-100"));
     }
 

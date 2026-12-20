@@ -41,36 +41,129 @@ fn access_chip(a: Access) -> &'static str {
 /// tools (or settings groups) it reaches on top of its base. Created with one click, then
 /// adjusted on the Roles screen like any other.
 pub(crate) const PRESETS: &[(&str, &str, &str, &str, &str, &[(&str, Access)])] = &[
-    ("shop-manager", "Shop manager", "Editor", "green", "Runs the store, its orders and customer questions; no site settings.",
-        &[("ecom", Access::Edit), ("support", Access::Edit), ("enquiries", Access::Edit), ("crm", Access::View), ("memberships", Access::View), ("analytics", Access::View)]),
-    ("marketing-manager", "Marketing manager", "Editor", "pink", "Campaigns, contacts, journeys, social sharing, popups and forms.",
-        &[("crm", Access::Edit), ("enquiries", Access::Edit), ("social", Access::Edit), ("newsletters", Access::Edit), ("popups", Access::Edit), ("forms", Access::Edit), ("announcement", Access::Edit), ("ads", Access::Edit), ("affiliates", Access::Edit), ("seo", Access::Edit), ("analytics", Access::View)]),
-    ("seo-editor", "SEO editor", "Editor", "blue", "Edits every post, plus SEO, routes and redirects, and site search.",
-        &[("seo", Access::Edit), ("routes", Access::Edit), ("search", Access::Edit), ("analytics", Access::View)]),
-    ("moderator", "Community moderator", "Author", "purple", "Comments, forums, social networking and the help desk — not the store.",
-        &[("comments", Access::Edit), ("moderation", Access::Edit), ("forums", Access::Edit), ("communities", Access::Edit), ("support", Access::View)]),
-    ("support-agent", "Support agent", "Contributor", "teal", "Answers tickets; reads contacts, orders and members to help customers.",
-        &[("support", Access::Edit), ("crm", Access::View), ("ecom", Access::View), ("memberships", Access::View)]),
-    ("bookings-coordinator", "Bookings & events coordinator", "Editor", "amber", "Appointments, classes and events, and the contacts who book them.",
-        &[("booking", Access::Edit), ("events", Access::Edit), ("crm", Access::View)]),
-    ("instructor", "Course instructor", "Author", "slate", "Builds and runs courses and their media.",
-        &[("lms", Access::Edit), ("media", Access::Edit)]),
-    ("producer", "Media producer", "Author", "red", "Podcast episodes, portfolio work, sliders and the media library.",
-        &[("podcast", Access::Edit), ("portfolio", Access::Edit), ("sliders", Access::Edit), ("media", Access::Edit)]),
+    (
+        "shop-manager",
+        "Shop manager",
+        "Editor",
+        "green",
+        "Runs the store, its orders and customer questions; no site settings.",
+        &[
+            ("ecom", Access::Edit),
+            ("support", Access::Edit),
+            ("enquiries", Access::Edit),
+            ("crm", Access::View),
+            ("memberships", Access::View),
+            ("analytics", Access::View),
+        ],
+    ),
+    (
+        "marketing-manager",
+        "Marketing manager",
+        "Editor",
+        "pink",
+        "Campaigns, contacts, journeys, social sharing, popups and forms.",
+        &[
+            ("crm", Access::Edit),
+            ("enquiries", Access::Edit),
+            ("social", Access::Edit),
+            ("newsletters", Access::Edit),
+            ("popups", Access::Edit),
+            ("forms", Access::Edit),
+            ("announcement", Access::Edit),
+            ("ads", Access::Edit),
+            ("affiliates", Access::Edit),
+            ("seo", Access::Edit),
+            ("analytics", Access::View),
+        ],
+    ),
+    (
+        "seo-editor",
+        "SEO editor",
+        "Editor",
+        "blue",
+        "Edits every post, plus SEO, routes and redirects, and site search.",
+        &[("seo", Access::Edit), ("routes", Access::Edit), ("search", Access::Edit), ("analytics", Access::View)],
+    ),
+    (
+        "moderator",
+        "Community moderator",
+        "Author",
+        "purple",
+        "Comments, forums, social networking and the help desk — not the store.",
+        &[
+            ("comments", Access::Edit),
+            ("moderation", Access::Edit),
+            ("forums", Access::Edit),
+            ("communities", Access::Edit),
+            ("support", Access::View),
+        ],
+    ),
+    (
+        "support-agent",
+        "Support agent",
+        "Contributor",
+        "teal",
+        "Answers tickets; reads contacts, orders and members to help customers.",
+        &[("support", Access::Edit), ("crm", Access::View), ("ecom", Access::View), ("memberships", Access::View)],
+    ),
+    (
+        "bookings-coordinator",
+        "Bookings & events coordinator",
+        "Editor",
+        "amber",
+        "Appointments, classes and events, and the contacts who book them.",
+        &[("booking", Access::Edit), ("events", Access::Edit), ("crm", Access::View)],
+    ),
+    (
+        "instructor",
+        "Course instructor",
+        "Author",
+        "slate",
+        "Builds and runs courses and their media.",
+        &[("lms", Access::Edit), ("media", Access::Edit)],
+    ),
+    (
+        "producer",
+        "Media producer",
+        "Author",
+        "red",
+        "Podcast episodes, portfolio work, sliders and the media library.",
+        &[("podcast", Access::Edit), ("portfolio", Access::Edit), ("sliders", Access::Edit), ("media", Access::Edit)],
+    ),
 ];
 
-pub(crate) async fn role_new_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn role_new_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let custom = repo::roles(&state.db).await;
     let from = q.get("from").cloned().unwrap_or_default();
-    let clones: String = std::iter::once(r#"<option value="">Start from the base role's defaults</option>"#.to_string())
-        .chain(rules::EDITABLE_ROLES.iter().map(|r| format!(r#"<option value="builtin:{r}"{s}>Copy {r}</option>"#, s = if from == format!("builtin:{r}") { " selected" } else { "" })))
-        .chain(custom.iter().map(|c| format!(r#"<option value="custom:{s}"{sel}>Copy {n}</option>"#, s = esc(&c.slug), sel = if from == format!("custom:{}", c.slug) { " selected" } else { "" }, n = esc(&c.name))))
+    let clones: String =
+        std::iter::once(r#"<option value="">Start from the base role's defaults</option>"#.to_string())
+            .chain(rules::EDITABLE_ROLES.iter().map(|r| {
+                format!(
+                    r#"<option value="builtin:{r}"{s}>Copy {r}</option>"#,
+                    s = if from == format!("builtin:{r}") { " selected" } else { "" }
+                )
+            }))
+            .chain(custom.iter().map(|c| {
+                format!(
+                    r#"<option value="custom:{s}"{sel}>Copy {n}</option>"#,
+                    s = esc(&c.slug),
+                    sel = if from == format!("custom:{}", c.slug) { " selected" } else { "" },
+                    n = esc(&c.name)
+                )
+            }))
+            .collect();
+    let bases: String = rules::EDITABLE_ROLES
+        .iter()
+        .map(|b| format!(r#"<option value="{b}"{s}>{b}</option>"#, s = if *b == "Editor" { " selected" } else { "" }))
         .collect();
-    let bases: String = rules::EDITABLE_ROLES.iter().map(|b| format!(r#"<option value="{b}"{s}>{b}</option>"#, s = if *b == "Editor" { " selected" } else { "" })).collect();
     let colors: String = rules::ROLE_COLORS.iter().map(|t| format!(r#"<option value="{t}">{t}</option>"#)).collect();
     let taken: Vec<String> = custom.iter().map(|c| c.slug.clone()).collect();
     let body = format!(
@@ -113,7 +206,11 @@ pub(crate) async fn role_new_page(State(state): State<AppState>, headers: Header
     page_for_role(actor.role, "New role", "permissions", Some(&actor.user), &body, true).into_response()
 }
 
-pub(crate) async fn role_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn role_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -144,7 +241,11 @@ pub(crate) async fn role_create(State(state): State<AppState>, headers: HeaderMa
         for (key, access) in tools.iter() {
             // A preset may name a settings group too — Search and Filtering
             // was a tool until 2026-12-10, and the SEO editor still gets it.
-            let rules = if crate::tools::TOOLS.iter().any(|t| t.key == *key) { &mut grants.tools } else { &mut grants.settings };
+            let rules = if crate::tools::TOOLS.iter().any(|t| t.key == *key) {
+                &mut grants.tools
+            } else {
+                &mut grants.settings
+            };
             if rules.access(key) < *access {
                 rules.set(key, *access);
             }
@@ -152,20 +253,47 @@ pub(crate) async fn role_create(State(state): State<AppState>, headers: HeaderMa
     }
     match repo::create(&state.db, &input, &grants).await {
         Ok(()) => {
-            repo::log(&state.db, &actor.user.id, actor.user.name.as_deref().unwrap_or(""), "role.create", &input.name, &format!("Based on {}{}", input.base, if clone.is_empty() { String::new() } else { format!(", copied from {}", clone.split(':').nth(1).unwrap_or("")) })).await;
+            repo::log(
+                &state.db,
+                &actor.user.id,
+                actor.user.name.as_deref().unwrap_or(""),
+                "role.create",
+                &input.name,
+                &format!(
+                    "Based on {}{}",
+                    input.base,
+                    if clone.is_empty() {
+                        String::new()
+                    } else {
+                        format!(", copied from {}", clone.split(':').nth(1).unwrap_or(""))
+                    }
+                ),
+            )
+            .await;
             flash_for(&input.slug, "ok", &format!("Created {}. Now choose what it may reach.", input.name))
         }
         Err(_) => go(back, "error", "That role could not be created."),
     }
 }
 
-pub(crate) async fn role_details(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn role_details(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let Some(old) = repo::role(&state.db, &slug).await else { return flash("error", "That role no longer exists.") };
-    let input = match rules::RoleInput::from_form(|k| if k == "slug" { Some(old.slug.clone()) } else { form.get(k).cloned() }) {
+    let input = match rules::RoleInput::from_form(|k| {
+        if k == "slug" {
+            Some(old.slug.clone())
+        } else {
+            form.get(k).cloned()
+        }
+    }) {
         Ok(i) => i,
         Err(m) => return flash_for(&slug, "error", &m),
     };
@@ -182,12 +310,28 @@ pub(crate) async fn role_details(State(state): State<AppState>, headers: HeaderM
             }
         }
     }
-    repo::log(&state.db, &actor.user.id, actor.user.name.as_deref().unwrap_or(""), "role.details", &input.name, &if input.base != old.base { format!("Base {} → {}; {} holders moved", old.base, input.base, moved) } else { "Name, description or colour".into() }).await;
+    repo::log(
+        &state.db,
+        &actor.user.id,
+        actor.user.name.as_deref().unwrap_or(""),
+        "role.details",
+        &input.name,
+        &if input.base != old.base {
+            format!("Base {} → {}; {} holders moved", old.base, input.base, moved)
+        } else {
+            "Name, description or colour".into()
+        },
+    )
+    .await;
     fire_site_changed(&state);
     flash_for(&slug, "ok", "Saved.")
 }
 
-pub(crate) async fn role_delete(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>) -> Response {
+pub(crate) async fn role_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -197,7 +341,15 @@ pub(crate) async fn role_delete(State(state): State<AppState>, headers: HeaderMa
     if repo::delete(&state.db, &slug).await.is_err() {
         return flash_for(&slug, "error", "That could not be deleted.");
     }
-    repo::log(&state.db, &actor.user.id, actor.user.name.as_deref().unwrap_or(""), "role.delete", &old.name, &format!("{n} holders back to {}", old.base)).await;
+    repo::log(
+        &state.db,
+        &actor.user.id,
+        actor.user.name.as_deref().unwrap_or(""),
+        "role.delete",
+        &old.name,
+        &format!("{n} holders back to {}", old.base),
+    )
+    .await;
     fire_site_changed(&state);
     flash_for(&old.base, "ok", &format!("Deleted {}. Its holders keep their {} role.", old.name, old.base))
 }
@@ -207,7 +359,11 @@ pub(crate) async fn role_delete(State(state): State<AppState>, headers: HeaderMa
 // ---------------------------------------------------------------------------
 
 /// What a person's role reads as on the Users screen.
-fn role_label(member_role: &str, assigned: Option<&String>, custom: &[rules::CustomRole]) -> (String, Option<String>, bool) {
+fn role_label(
+    member_role: &str,
+    assigned: Option<&String>,
+    custom: &[rules::CustomRole],
+) -> (String, Option<String>, bool) {
     match assigned.and_then(|s| custom.iter().find(|c| &c.slug == s)) {
         Some(c) if c.base == member_role => (c.name.clone(), Some(c.color.clone()), false),
         Some(c) => (c.name.clone(), Some(c.color.clone()), true),
@@ -215,7 +371,11 @@ fn role_label(member_role: &str, assigned: Option<&String>, custom: &[rules::Cus
     }
 }
 
-pub(crate) async fn users_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn users_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -277,7 +437,9 @@ pub(crate) async fn users_page(State(state): State<AppState>, headers: HeaderMap
 
 /// A select for one override: "As their role (Edit)", or a level.
 fn override_select(name: &str, current: Option<Access>, role: Access) -> String {
-    let opt = |v: &str, l: String, on: bool| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if on { " selected" } else { "" }, l = esc(&l));
+    let opt = |v: &str, l: String, on: bool| {
+        format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if on { " selected" } else { "" }, l = esc(&l))
+    };
     format!(
         r#"<label class="field fixed pm-pick{cls}"><select name="{name}">{a}{b}{c}{d}</select><span class="sr-only">Override</span>{car}</label>"#,
         cls = if current.is_some() { " pm-overridden" } else { "" },
@@ -290,7 +452,12 @@ fn override_select(name: &str, current: Option<Access>, role: Access) -> String 
     )
 }
 
-pub(crate) async fn user_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn user_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -323,8 +490,21 @@ pub(crate) async fn user_page(State(state): State<AppState>, headers: HeaderMap,
     };
     let opts: String = rules::EDITABLE_ROLES
         .iter()
-        .map(|r| format!(r#"<option value="builtin:{r}"{s}>{r}</option>"#, s = if current == format!("builtin:{r}") { " selected" } else { "" }))
-        .chain(custom.iter().map(|c| format!(r#"<option value="custom:{s}"{sel}>{n} (based on {b})</option>"#, s = esc(&c.slug), sel = if current == format!("custom:{}", c.slug) { " selected" } else { "" }, n = esc(&c.name), b = esc(&c.base))))
+        .map(|r| {
+            format!(
+                r#"<option value="builtin:{r}"{s}>{r}</option>"#,
+                s = if current == format!("builtin:{r}") { " selected" } else { "" }
+            )
+        })
+        .chain(custom.iter().map(|c| {
+            format!(
+                r#"<option value="custom:{s}"{sel}>{n} (based on {b})</option>"#,
+                s = esc(&c.slug),
+                sel = if current == format!("custom:{}", c.slug) { " selected" } else { "" },
+                n = esc(&c.name),
+                b = esc(&c.base)
+            )
+        }))
         .collect();
     let assign = if is_owner {
         String::new()
@@ -354,20 +534,66 @@ pub(crate) async fn user_page(State(state): State<AppState>, headers: HeaderMap,
         )
     };
     let content_pick = |name: &str, cur: Option<Content>, role: Content| {
-        let opts: String = std::iter::once(format!(r#"<option value=""{}>As role ({})</option>"#, if cur.is_none() { " selected" } else { "" }, esc(role.label())))
-            .chain(Content::LADDER.iter().map(|c| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = c.name(), s = if cur == Some(*c) { " selected" } else { "" }, l = esc(c.label()))))
-            .collect();
-        format!(r#"<label class="field fixed pm-pick{cls}"><select name="{name}">{opts}</select><span class="sr-only">Override</span>{SELECT_CARET}</label>"#, cls = if cur.is_some() { " pm-overridden" } else { "" })
-    };
-    let tag_opts: String = std::iter::once(format!(r#"<option value=""{}>As role ({})</option>"#, if ov.tags.is_none() { " selected" } else { "" }, esc(role_only.tags.label())))
-        .chain([Tags::None, Tags::View, Tags::Manage].iter().map(|t| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = t.name(), s = if ov.tags == Some(*t) { " selected" } else { "" }, l = esc(t.label()))))
+        let opts: String = std::iter::once(format!(
+            r#"<option value=""{}>As role ({})</option>"#,
+            if cur.is_none() { " selected" } else { "" },
+            esc(role.label())
+        ))
+        .chain(Content::LADDER.iter().map(|c| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = c.name(),
+                s = if cur == Some(*c) { " selected" } else { "" },
+                l = esc(c.label())
+            )
+        }))
         .collect();
+        format!(
+            r#"<label class="field fixed pm-pick{cls}"><select name="{name}">{opts}</select><span class="sr-only">Override</span>{SELECT_CARET}</label>"#,
+            cls = if cur.is_some() { " pm-overridden" } else { "" }
+        )
+    };
+    let tag_opts: String = std::iter::once(format!(
+        r#"<option value=""{}>As role ({})</option>"#,
+        if ov.tags.is_none() { " selected" } else { "" },
+        esc(role_only.tags.label())
+    ))
+    .chain([Tags::None, Tags::View, Tags::Manage].iter().map(|t| {
+        format!(
+            r#"<option value="{v}"{s}>{l}</option>"#,
+            v = t.name(),
+            s = if ov.tags == Some(*t) { " selected" } else { "" },
+            l = esc(t.label())
+        )
+    }))
+    .collect();
     let src = |has: bool| if has { rules::Source::Override } else { rules::Source::Role };
     let content_rows = format!(
         "{}{}{}",
-        row("Posts", "Whose posts, and whether they may publish.", content_pick("posts", ov.posts, role_only.posts), effective.posts.label(), src(ov.posts.is_some())),
-        row("Pages", "The same for pages.", content_pick("pages", ov.pages, role_only.pages), effective.pages.label(), src(ov.pages.is_some())),
-        row("Tags", "The tag list, and creating or editing tags.", format!(r#"<label class="field fixed pm-pick{}"><select name="tags">{tag_opts}</select><span class="sr-only">Override</span>{SELECT_CARET}</label>"#, if ov.tags.is_some() { " pm-overridden" } else { "" }), effective.tags.label(), src(ov.tags.is_some())),
+        row(
+            "Posts",
+            "Whose posts, and whether they may publish.",
+            content_pick("posts", ov.posts, role_only.posts),
+            effective.posts.label(),
+            src(ov.posts.is_some())
+        ),
+        row(
+            "Pages",
+            "The same for pages.",
+            content_pick("pages", ov.pages, role_only.pages),
+            effective.pages.label(),
+            src(ov.pages.is_some())
+        ),
+        row(
+            "Tags",
+            "The tag list, and creating or editing tags.",
+            format!(
+                r#"<label class="field fixed pm-pick{}"><select name="tags">{tag_opts}</select><span class="sr-only">Override</span>{SELECT_CARET}</label>"#,
+                if ov.tags.is_some() { " pm-overridden" } else { "" }
+            ),
+            effective.tags.label(),
+            src(ov.tags.is_some())
+        ),
     );
     let family_rows = |family: Family, prefix: &str| -> String {
         let set = if family == Family::Tool { &ov.tools } else { &ov.settings };
@@ -376,7 +602,13 @@ pub(crate) async fn user_page(State(state): State<AppState>, headers: HeaderMap,
             .map(|e| {
                 let role_a = family_rules(&role_only, family).access(&e.key);
                 let eff = family_rules(&effective, family).access(&e.key);
-                row(&e.title, "", override_select(&format!("{prefix}:{}", e.key), set.get(&e.key).copied(), role_a), access_chip_text(eff), rules::source_of(&ov, prefix, &e.key))
+                row(
+                    &e.title,
+                    "",
+                    override_select(&format!("{prefix}:{}", e.key), set.get(&e.key).copied(), role_a),
+                    access_chip_text(eff),
+                    rules::source_of(&ov, prefix, &e.key),
+                )
             })
             .collect()
     };
@@ -411,7 +643,14 @@ pub(crate) async fn user_page(State(state): State<AppState>, headers: HeaderMap,
         name = esc(&name),
         email = esc(m.email.as_deref().unwrap_or("")),
         source_line = esc(&source_line),
-        ovn = if ov.is_empty() { String::new() } else { format!(r#"<p><span class="chip scheduled">{}</span></p>"#, esc(&countable(ov.count() as i64, "personal exception"))) },
+        ovn = if ov.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<p><span class="chip scheduled">{}</span></p>"#,
+                esc(&countable(ov.count() as i64, "personal exception"))
+            )
+        },
     );
     page_for_role(actor.role, &name, "permissions", Some(&actor.user), &body, true).into_response()
 }
@@ -420,14 +659,21 @@ fn access_chip_text(a: Access) -> &'static str {
     a.label()
 }
 
-pub(crate) async fn user_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn user_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let back = format!("/vuuut/permissions/users/{id}/");
     let staff = staff_repo::list_staff(&state.db).await.unwrap_or_default();
-    let Some(m) = staff.iter().find(|s| s.id == id).cloned() else { return go("/vuuut/permissions/users/", "error", "That staff member could not be found.") };
+    let Some(m) = staff.iter().find(|s| s.id == id).cloned() else {
+        return go("/vuuut/permissions/users/", "error", "That staff member could not be found.");
+    };
     if m.role == "Owner" {
         return go(&back, "error", "The Owner's access cannot be changed.");
     }
@@ -435,22 +681,33 @@ pub(crate) async fn user_save(State(state): State<AppState>, headers: HeaderMap,
     match form.get("action").map(String::as_str) {
         Some("assign") => {
             let choice = form.get("role").map(String::as_str).unwrap_or("");
-            let (builtin, slug, label) = if let Some(r) = choice.strip_prefix("builtin:").filter(|r| rules::EDITABLE_ROLES.contains(r)) {
-                (r.to_string(), None, r.to_string())
-            } else if let Some(c) = match choice.strip_prefix("custom:") {
-                Some(s) => repo::role(&state.db, s).await,
-                None => None,
-            } {
-                (c.base.clone(), Some(c.slug.clone()), c.name.clone())
-            } else {
-                return go(&back, "error", "Choose a role.");
-            };
+            let (builtin, slug, label) =
+                if let Some(r) = choice.strip_prefix("builtin:").filter(|r| rules::EDITABLE_ROLES.contains(r)) {
+                    (r.to_string(), None, r.to_string())
+                } else if let Some(c) = match choice.strip_prefix("custom:") {
+                    Some(s) => repo::role(&state.db, s).await,
+                    None => None,
+                } {
+                    (c.base.clone(), Some(c.slug.clone()), c.name.clone())
+                } else {
+                    return go(&back, "error", "Choose a role.");
+                };
             // The last Administrator other than the Owner may still be moved:
             // the Owner always remains.
-            if staff_repo::set_role(&state.db, &m.id, &builtin).await.is_err() || repo::assign(&state.db, &m.id, slug.as_deref()).await.is_err() {
+            if staff_repo::set_role(&state.db, &m.id, &builtin).await.is_err()
+                || repo::assign(&state.db, &m.id, slug.as_deref()).await.is_err()
+            {
                 return go(&back, "error", "That role could not be assigned.");
             }
-            repo::log(&state.db, &actor.user.id, actor.user.name.as_deref().unwrap_or(""), "user.role", &name, &format!("{} → {label}", m.role)).await;
+            repo::log(
+                &state.db,
+                &actor.user.id,
+                actor.user.name.as_deref().unwrap_or(""),
+                "user.role",
+                &name,
+                &format!("{} → {label}", m.role),
+            )
+            .await;
             fire_site_changed(&state);
             go(&back, "ok", &format!("{name} is now {label}."))
         }
@@ -461,23 +718,48 @@ pub(crate) async fn user_save(State(state): State<AppState>, headers: HeaderMap,
                 let mut o = rules::Overrides::default();
                 for (family, prefix) in [(Family::Tool, "tools"), (Family::Settings, "settings")] {
                     for e in entries(family) {
-                        if let Some(v @ ("none" | "view" | "edit")) = form.get(&format!("{prefix}:{}", e.key)).map(String::as_str) {
+                        if let Some(v @ ("none" | "view" | "edit")) =
+                            form.get(&format!("{prefix}:{}", e.key)).map(String::as_str)
+                        {
                             let set = if family == Family::Tool { &mut o.tools } else { &mut o.settings };
                             set.insert(e.key.clone(), Access::from_name(v));
                         }
                     }
                 }
-                let content = |k: &str| form.get(k).map(String::as_str).filter(|v| Content::LADDER.iter().any(|c| c.name() == *v)).map(Content::from_name);
+                let content = |k: &str| {
+                    form.get(k)
+                        .map(String::as_str)
+                        .filter(|v| Content::LADDER.iter().any(|c| c.name() == *v))
+                        .map(Content::from_name)
+                };
                 o.posts = content("posts");
                 o.pages = content("pages");
-                o.tags = form.get("tags").map(String::as_str).filter(|v| matches!(*v, "none" | "view" | "manage")).map(Tags::from_name);
+                o.tags = form
+                    .get("tags")
+                    .map(String::as_str)
+                    .filter(|v| matches!(*v, "none" | "view" | "manage"))
+                    .map(Tags::from_name);
                 o
             };
-            let note = form.get("note").map(|n| n.trim().chars().filter(|c| !c.is_control()).take(500).collect::<String>()).unwrap_or_default();
-            if repo::set_overrides(&state.db, &m.id, &o, if form.contains_key("clear") { "" } else { &note }).await.is_err() {
+            let note = form
+                .get("note")
+                .map(|n| n.trim().chars().filter(|c| !c.is_control()).take(500).collect::<String>())
+                .unwrap_or_default();
+            if repo::set_overrides(&state.db, &m.id, &o, if form.contains_key("clear") { "" } else { &note })
+                .await
+                .is_err()
+            {
                 return go(&back, "error", "That could not be saved.");
             }
-            repo::log(&state.db, &actor.user.id, actor.user.name.as_deref().unwrap_or(""), "user.overrides", &name, &if o.is_empty() { "Cleared".to_string() } else { format!("{} exceptions", o.count()) }).await;
+            repo::log(
+                &state.db,
+                &actor.user.id,
+                actor.user.name.as_deref().unwrap_or(""),
+                "user.overrides",
+                &name,
+                &if o.is_empty() { "Cleared".to_string() } else { format!("{} exceptions", o.count()) },
+            )
+            .await;
             fire_site_changed(&state);
             go(&back, "ok", if o.is_empty() { "Exceptions cleared." } else { "Exceptions saved." })
         }
@@ -503,8 +785,26 @@ pub(crate) async fn compare_page(State(state): State<AppState>, headers: HeaderM
     for c in &custom {
         cols.push((c.name.clone(), Some(c.color.clone()), c.grants.clone()));
     }
-    let head: String = cols.iter().map(|(n, t, _)| format!(r#"<th>{dot}{n}</th>"#, dot = t.as_ref().map(|t| format!(r#"<span class="pm-dot tint-{}"></span>"#, esc(t))).unwrap_or_default(), n = esc(n))).collect();
-    let content_row = |label: &str, f: &dyn Fn(&Grants) -> String| format!("<tr><th>{}</th>{}</tr>", esc(label), cols.iter().map(|(_, _, g)| format!(r#"<td><span class="pm-cell pm-level">{}</span></td>"#, esc(&f(g)))).collect::<String>());
+    let head: String = cols
+        .iter()
+        .map(|(n, t, _)| {
+            format!(
+                r#"<th>{dot}{n}</th>"#,
+                dot =
+                    t.as_ref().map(|t| format!(r#"<span class="pm-dot tint-{}"></span>"#, esc(t))).unwrap_or_default(),
+                n = esc(n)
+            )
+        })
+        .collect();
+    let content_row = |label: &str, f: &dyn Fn(&Grants) -> String| {
+        format!(
+            "<tr><th>{}</th>{}</tr>",
+            esc(label),
+            cols.iter()
+                .map(|(_, _, g)| format!(r#"<td><span class="pm-cell pm-level">{}</span></td>"#, esc(&f(g))))
+                .collect::<String>()
+        )
+    };
     let family_rows = |family: Family| -> String {
         entries(family)
             .iter()
@@ -513,7 +813,12 @@ pub(crate) async fn compare_page(State(state): State<AppState>, headers: HeaderM
                 // Interesting rows: somebody below Administrator reaches it,
                 // or Administrators have been held back from it.
                 let differs = cells[1] != Access::Edit || cells.iter().skip(2).any(|a| *a != Access::None);
-                format!(r#"<tr class="{c}"><th>{t}</th>{cells}</tr>"#, c = if differs { "pm-differs" } else { "" }, t = esc(&e.title), cells = cells.iter().map(|a| format!("<td>{}</td>", access_chip(*a))).collect::<String>())
+                format!(
+                    r#"<tr class="{c}"><th>{t}</th>{cells}</tr>"#,
+                    c = if differs { "pm-differs" } else { "" },
+                    t = esc(&e.title),
+                    cells = cells.iter().map(|a| format!("<td>{}</td>", access_chip(*a))).collect::<String>()
+                )
             })
             .collect()
     };
@@ -538,11 +843,16 @@ pub(crate) async fn compare_page(State(state): State<AppState>, headers: HeaderM
 }
 
 pub(crate) fn script_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/permissions-admin.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/permissions-admin.js")));
     &HASH
 }
 
-pub(crate) async fn activity_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn activity_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -576,8 +886,16 @@ pub(crate) async fn activity_page(State(state): State<AppState>, headers: Header
     let pager = if pages > 1 {
         format!(
             r#"<nav class="pr-pager">{}<span class="muted">Page {page} of {pages}</span>{}</nav>"#,
-            if page > 1 { format!(r#"<a class="btn text small" href="?page={}">← Newer</a>"#, page - 1) } else { String::new() },
-            if page < pages { format!(r#"<a class="btn text small" href="?page={}">Older →</a>"#, page + 1) } else { String::new() },
+            if page > 1 {
+                format!(r#"<a class="btn text small" href="?page={}">← Newer</a>"#, page - 1)
+            } else {
+                String::new()
+            },
+            if page < pages {
+                format!(r#"<a class="btn text small" href="?page={}">Older →</a>"#, page + 1)
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -586,7 +904,11 @@ pub(crate) async fn activity_page(State(state): State<AppState>, headers: Header
         r#"{nav}<p class="muted dr-lead">{count}</p><div class="rise" style="--i:2">{list}</div>{pager}"#,
         nav = nav("activity"),
         count = esc(&countable(total, "change")),
-        list = if rows.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No changes yet. Every change to a role, someone's role or their exceptions is recorded here.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{list}</div>"#) },
+        list = if rows.is_empty() {
+            r#"<div class="card padded"><p class="muted" style="margin:0">No changes yet. Every change to a role, someone's role or their exceptions is recorded here.</p></div>"#.to_string()
+        } else {
+            format!(r#"<div class="card rows">{list}</div>"#)
+        },
     );
     page_for_role(actor.role, "Permission activity", "permissions", Some(&actor.user), &body, true).into_response()
 }
@@ -594,12 +916,18 @@ pub(crate) async fn activity_page(State(state): State<AppState>, headers: Header
 async fn backup_doc(state: &AppState) -> serde_json::Value {
     let staff = staff_repo::list_staff(&state.db).await.unwrap_or_default();
     let email_of = |id: &str| staff.iter().find(|s| s.id == id).and_then(|s| s.email.clone());
-    let assignments: Vec<(String, String)> = repo::assignments(&state.db).await.into_iter().filter_map(|(u, r)| email_of(&u).map(|e| (e, r))).collect();
-    let overrides: Vec<(String, rules::Overrides)> = repo::all_overrides(&state.db).await.into_iter().filter_map(|(u, o)| email_of(&u).map(|e| (e, o))).collect();
+    let assignments: Vec<(String, String)> =
+        repo::assignments(&state.db).await.into_iter().filter_map(|(u, r)| email_of(&u).map(|e| (e, r))).collect();
+    let overrides: Vec<(String, rules::Overrides)> =
+        repo::all_overrides(&state.db).await.into_iter().filter_map(|(u, o)| email_of(&u).map(|e| (e, o))).collect();
     rules::export(&all_grants(state), &repo::roles(&state.db).await, &assignments, &overrides)
 }
 
-pub(crate) async fn backup_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn backup_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -630,14 +958,21 @@ pub(crate) async fn export_json(State(state): State<AppState>, headers: HeaderMa
     (
         [
             (header::CONTENT_TYPE, "application/json; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"roles-{}.json\"", crate::export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"roles-{}.json\"", crate::export_date_stamp()),
+            ),
         ],
         serde_json::to_string_pretty(&doc).unwrap_or_default(),
     )
         .into_response()
 }
 
-pub(crate) async fn import_json(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn import_json(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -650,7 +985,9 @@ pub(crate) async fn import_json(State(state): State<AppState>, headers: HeaderMa
     if raw.len() > 2_000_000 {
         return go(back, "error", "That file is too large to be a roles backup.");
     }
-    let Ok(doc) = serde_json::from_str::<serde_json::Value>(raw) else { return go(back, "error", "That is not valid JSON.") };
+    let Ok(doc) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return go(back, "error", "That is not valid JSON.");
+    };
     let imp = match rules::import(&doc) {
         Ok(i) => i,
         Err(m) => return go(back, "error", &m),
@@ -662,11 +999,15 @@ pub(crate) async fn import_json(State(state): State<AppState>, headers: HeaderMa
         let _ = repo::upsert(&state.db, c).await;
     }
     let staff = staff_repo::list_staff(&state.db).await.unwrap_or_default();
-    let by_email = |e: &str| staff.iter().find(|s| s.email.as_deref().map(str::to_lowercase).as_deref() == Some(e) && s.role != "Owner");
+    let by_email = |e: &str| {
+        staff.iter().find(|s| s.email.as_deref().map(str::to_lowercase).as_deref() == Some(e) && s.role != "Owner")
+    };
     let mut applied = 0;
     for (email, slug) in &imp.assignments {
         if let (Some(m), Some(c)) = (by_email(email), imp.custom.iter().find(|c| &c.slug == slug)) {
-            if staff_repo::set_role(&state.db, &m.id, &c.base).await.is_ok() && repo::assign(&state.db, &m.id, Some(slug)).await.is_ok() {
+            if staff_repo::set_role(&state.db, &m.id, &c.base).await.is_ok()
+                && repo::assign(&state.db, &m.id, Some(slug)).await.is_ok()
+            {
                 applied += 1;
             }
         }
@@ -678,7 +1019,23 @@ pub(crate) async fn import_json(State(state): State<AppState>, headers: HeaderMa
             }
         }
     }
-    repo::log(&state.db, &actor.user.id, actor.user.name.as_deref().unwrap_or(""), "backup.import", "Backup", &format!("{} custom roles, {applied} people", imp.custom.len())).await;
+    repo::log(
+        &state.db,
+        &actor.user.id,
+        actor.user.name.as_deref().unwrap_or(""),
+        "backup.import",
+        "Backup",
+        &format!("{} custom roles, {applied} people", imp.custom.len()),
+    )
+    .await;
     fire_site_changed(&state);
-    go(back, "ok", &format!("Restored: the built-in roles, {}, and changes for {}.", countable(imp.custom.len() as i64, "custom role"), countable(applied as i64, "person")))
+    go(
+        back,
+        "ok",
+        &format!(
+            "Restored: the built-in roles, {}, and changes for {}.",
+            countable(imp.custom.len() as i64, "custom role"),
+            countable(applied as i64, "person")
+        ),
+    )
 }

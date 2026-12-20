@@ -7,9 +7,9 @@
 //! wait on somebody else's server, and must not see an error because that
 //! server is down — the outcome is recorded on the webhook row instead, which
 //! is what the integration's page reports.
-use vuuut_db::repos;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use vuuut_db::repos;
 
 use crate::AppState;
 
@@ -49,21 +49,10 @@ pub const EVENT_GROUPS: &[(&str, &[(&str, &str)])] = &[
             ("page.tag.detached", "Tag removed from page"),
         ],
     ),
-    (
-        "Tags",
-        &[
-            ("tag.added", "Tag created"),
-            ("tag.edited", "Tag updated"),
-            ("tag.deleted", "Tag deleted"),
-        ],
-    ),
+    ("Tags", &[("tag.added", "Tag created"), ("tag.edited", "Tag updated"), ("tag.deleted", "Tag deleted")]),
     (
         "Members",
-        &[
-            ("member.added", "Member added"),
-            ("member.edited", "Member updated"),
-            ("member.deleted", "Member deleted"),
-        ],
+        &[("member.added", "Member added"), ("member.edited", "Member updated"), ("member.deleted", "Member deleted")],
     ),
 ];
 
@@ -75,12 +64,7 @@ pub fn is_known_event(event: &str) -> bool {
 
 /// The label for an event, for the admin list.
 pub fn event_label(event: &str) -> &str {
-    EVENT_GROUPS
-        .iter()
-        .flat_map(|(_, evs)| evs.iter())
-        .find(|(v, _)| *v == event)
-        .map(|(_, l)| *l)
-        .unwrap_or(event)
+    EVENT_GROUPS.iter().flat_map(|(_, evs)| evs.iter()).find(|(v, _)| *v == event).map(|(_, l)| *l).unwrap_or(event)
 }
 
 /// HMAC-SHA256, hex encoded.
@@ -123,10 +107,8 @@ pub async fn deliver_signed(url: &str, secret: &str, payload: &Value) -> Result<
     let body = serde_json::to_string(payload).map_err(|e| e.to_string())?;
     let timestamp = chrono::Utc::now().timestamp_millis();
     let signature = hmac_base64(secret, &format!("{timestamp}:{body}"));
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client =
+        reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
     let response = client
         .post(url)
         .header("Content-Type", "application/json")
@@ -175,14 +157,7 @@ fn signature_header(secret: &str, body: &str, timestamp_ms: i64) -> String {
 /// used to fire anything. An integration listening for new members therefore
 /// never heard about the ones who actually signed up, which is the case that
 /// matters most.
-pub fn fire_member(
-    state: &AppState,
-    event: &'static str,
-    id: &str,
-    email: &str,
-    name: &str,
-    previous: Value,
-) {
+pub fn fire_member(state: &AppState, event: &'static str, id: &str, email: &str, name: &str, previous: Value) {
     fire(
         state,
         event,
@@ -212,10 +187,7 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
             Ok(h) if !h.is_empty() => h,
             _ => return,
         };
-        let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(15))
-            .build()
-            .unwrap_or_default();
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build().unwrap_or_default();
 
         for hook in hooks {
             // Ghost puts the event name into the payload it sends, so a
@@ -243,9 +215,8 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
                 let signature = signature_header(secret, &body, ts);
                 // X-Ghost-Signature carries the same value, for receivers
                 // written against Ghost's webhooks.
-                req_builder = req_builder
-                    .header("X-Vuuut-Signature", signature.clone())
-                    .header("X-Ghost-Signature", signature);
+                req_builder =
+                    req_builder.header("X-Vuuut-Signature", signature.clone()).header("X-Ghost-Signature", signature);
             }
             // Ghost retries a delivery five times before giving up. A
             // receiver restarting, or rate-limiting, or briefly 502-ing
@@ -275,20 +246,10 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
                             let error = if status.is_success() {
                                 None
                             } else {
-                                Some(
-                                    status
-                                        .canonical_reason()
-                                        .unwrap_or("request failed")
-                                        .to_string(),
-                                )
+                                Some(status.canonical_reason().unwrap_or("request failed").to_string())
                             };
-                            repos::webhooks::record_delivery(
-                                &state.db,
-                                &hook.id,
-                                status.as_str(),
-                                error.as_deref(),
-                            )
-                            .await;
+                            repos::webhooks::record_delivery(&state.db, &hook.id, status.as_str(), error.as_deref())
+                                .await;
                         }
                         Err(e) => {
                             // A target that cannot be reached is the common
@@ -300,13 +261,7 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
                                 hook.target_url,
                                 attempt + 1
                             );
-                            repos::webhooks::record_delivery(
-                                &state.db,
-                                &hook.id,
-                                "error",
-                                Some(&e.to_string()),
-                            )
-                            .await;
+                            repos::webhooks::record_delivery(&state.db, &hook.id, "error", Some(&e.to_string())).await;
                         }
                     }
                     break;
@@ -315,10 +270,7 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
                 // Exponential backoff, as Ghost's HTTP client does: a
                 // receiver that is struggling is not helped by five
                 // immediate retries.
-                tokio::time::sleep(std::time::Duration::from_millis(
-                    RETRY_BASE_DELAY_MS << attempt,
-                ))
-                .await;
+                tokio::time::sleep(std::time::Duration::from_millis(RETRY_BASE_DELAY_MS << attempt)).await;
                 attempt += 1;
             }
         }
@@ -331,13 +283,10 @@ mod tests {
 
     #[test]
     fn the_catalog_matches_ghosts() {
-        let all: Vec<&str> =
-            EVENT_GROUPS.iter().flat_map(|(_, e)| e.iter().map(|(v, _)| *v)).collect();
+        let all: Vec<&str> = EVENT_GROUPS.iter().flat_map(|(_, e)| e.iter().map(|(v, _)| *v)).collect();
         // Ghost 6.73's WEBHOOKS list, all 29 of them.
         assert_eq!(all.len(), 29);
-        for event in [
-            "post.rescheduled", "page.scheduled", "page.unscheduled", "page.rescheduled",
-        ] {
+        for event in ["post.rescheduled", "page.scheduled", "page.unscheduled", "page.rescheduled"] {
             assert!(is_known_event(event), "{event} is in Ghost's list");
         }
         assert!(is_known_event("post.published"));
@@ -354,10 +303,7 @@ mod tests {
     fn signatures_match_known_hmac_vectors() {
         // RFC 4231 test case 1
         let key = "\x0b".repeat(20);
-        assert_eq!(
-            hmac_hex(&key, "Hi There"),
-            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
-        );
+        assert_eq!(hmac_hex(&key, "Hi There"), "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
         // same body, different secret → different signature
         assert_ne!(hmac_hex("a", "body"), hmac_hex("b", "body"));
     }
@@ -390,7 +336,9 @@ mod tests {
 
 /// API-originated changes must notify the same integrations as editor changes.
 pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value>, change: &str) {
-    if let Some(id)=current["id"].as_str(){crate::federation::post_changed(state,id,change=="deleted");}
+    if let Some(id) = current["id"].as_str() {
+        crate::federation::post_changed(state, id, change == "deleted");
+    }
     let page = current["type"] == "page";
     let prefix = if page { "page" } else { "post" };
     let old_status = before.and_then(|p| p["status"].as_str()).unwrap_or("");
@@ -398,7 +346,9 @@ pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value
     let mut previous = serde_json::Map::new();
     if let Some(old) = before.and_then(Value::as_object) {
         for (key, value) in old {
-            if current.get(key) != Some(value) { previous.insert(key.clone(), value.clone()); }
+            if current.get(key) != Some(value) {
+                previous.insert(key.clone(), value.clone());
+            }
         }
     }
     let resource = if change == "deleted" {
@@ -407,8 +357,14 @@ pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value
         serde_json::json!({"current": current, "previous": previous})
     };
     let payload = serde_json::json!({prefix: resource});
-    for event in post_change_events(page, change, old_status, status,
-        before.and_then(|p| p["published_at"].as_str()), current["published_at"].as_str()) {
+    for event in post_change_events(
+        page,
+        change,
+        old_status,
+        status,
+        before.and_then(|p| p["published_at"].as_str()),
+        current["published_at"].as_str(),
+    ) {
         fire(state, event, payload.clone());
     }
     if change == "edited" {
@@ -418,9 +374,15 @@ pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value
         ] {
             if let Some(tags) = new.and_then(|p| p["tags"].as_array()) {
                 for tag in tags {
-                    let present = old.and_then(|p| p["tags"].as_array()).is_some_and(|tags| tags.iter().any(|t| t["id"] == tag["id"]));
+                    let present = old
+                        .and_then(|p| p["tags"].as_array())
+                        .is_some_and(|tags| tags.iter().any(|t| t["id"] == tag["id"]));
                     if !present {
-                        fire(state, relation_event, serde_json::json!({prefix: {"current": current}, "tag": {"current": tag}}));
+                        fire(
+                            state,
+                            relation_event,
+                            serde_json::json!({prefix: {"current": current}, "tag": {"current": tag}}),
+                        );
                     }
                 }
             }
@@ -434,9 +396,16 @@ pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value
             let title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
             let current = current.clone();
             tokio::spawn(async move {
-                if let Err(error) = crate::slack::notify_published(&config, &title,
-                    current["title"].as_str().unwrap_or("Untitled"), current["url"].as_str().unwrap_or(""),
-                    current["excerpt"].as_str().unwrap_or(""), current["primary_author"]["name"].as_str()).await {
+                if let Err(error) = crate::slack::notify_published(
+                    &config,
+                    &title,
+                    current["title"].as_str().unwrap_or("Untitled"),
+                    current["url"].as_str().unwrap_or(""),
+                    current["excerpt"].as_str().unwrap_or(""),
+                    current["primary_author"]["name"].as_str(),
+                )
+                .await
+                {
                     tracing::warn!("Slack notification failed: {}", error.message());
                 }
             });
@@ -444,13 +413,25 @@ pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value
     }
 }
 
-fn post_change_events(page: bool, change: &str, old: &str, new: &str, old_date: Option<&str>, new_date: Option<&str>) -> Vec<&'static str> {
+fn post_change_events(
+    page: bool,
+    change: &str,
+    old: &str,
+    new: &str,
+    old_date: Option<&str>,
+    new_date: Option<&str>,
+) -> Vec<&'static str> {
     let mut events = vec![match (page, change) {
-        (true, "added") => "page.added", (false, "added") => "post.added",
-        (true, "deleted") => "page.deleted", (false, "deleted") => "post.deleted",
-        (true, _) => "page.edited", (false, _) => "post.edited",
+        (true, "added") => "page.added",
+        (false, "added") => "post.added",
+        (true, "deleted") => "page.deleted",
+        (false, "deleted") => "post.deleted",
+        (true, _) => "page.edited",
+        (false, _) => "post.edited",
     }];
-    if change == "deleted" { return events; }
+    if change == "deleted" {
+        return events;
+    }
     match (old == "published", new == "published") {
         (false, true) => events.push(if page { "page.published" } else { "post.published" }),
         (true, true) => events.push(if page { "page.published.edited" } else { "post.published.edited" }),
@@ -466,16 +447,20 @@ fn post_change_events(page: bool, change: &str, old: &str, new: &str, old_date: 
     events
 }
 
-
 pub fn fire_tag_change(state: &AppState, current: &Value, before: Option<&Value>, event: &'static str) {
     let mut previous = serde_json::Map::new();
     if let Some(old) = before.and_then(Value::as_object) {
         for (key, value) in old {
-            if current.get(key) != Some(value) { previous.insert(key.clone(), value.clone()); }
+            if current.get(key) != Some(value) {
+                previous.insert(key.clone(), value.clone());
+            }
         }
     }
-    let resource = if event == "tag.deleted" { serde_json::json!({"current": null, "previous": current}) }
-        else { serde_json::json!({"current": current, "previous": previous}) };
+    let resource = if event == "tag.deleted" {
+        serde_json::json!({"current": null, "previous": current})
+    } else {
+        serde_json::json!({"current": current, "previous": previous})
+    };
     fire(state, event, serde_json::json!({"tag": resource}));
     fire(state, "site.changed", serde_json::json!({}));
 }

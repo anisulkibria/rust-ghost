@@ -105,7 +105,13 @@ impl HelperDef for ReviewListHelper {
             None => default,
         };
         let e = vuuut_core::reviews::Embed {
-            of: h.param(0).map(|p| value_to_plain(p.value())).filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "site".into()).trim().to_string(),
+            of: h
+                .param(0)
+                .map(|p| value_to_plain(p.value()))
+                .filter(|v| !v.trim().is_empty())
+                .unwrap_or_else(|| "site".into())
+                .trim()
+                .to_string(),
             layout: text("layout").unwrap_or_else(|| "grid".into()),
             limit: text("limit").and_then(|v| v.parse().ok()).unwrap_or(6),
             min: text("min").and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -242,11 +248,7 @@ impl HelperDef for CommentCount {
         let singular = hash_str(h, "singular").unwrap_or_else(|| "comment".into());
         let plural = hash_str(h, "plural").unwrap_or_else(|| "comments".into());
         let autowrap = hash_str(h, "autowrap").as_deref() != Some("false");
-        let tag = if autowrap {
-            hash_str(h, "autowrap").unwrap_or_else(|| "span".into())
-        } else {
-            "script".into()
-        };
+        let tag = if autowrap { hash_str(h, "autowrap").unwrap_or_else(|| "span".into()) } else { "script".into() };
         let class_name = hash_str(h, "class").unwrap_or_default();
         let html = format!(
             concat!(
@@ -306,11 +308,7 @@ impl HelperDef for CommentsHelper {
         // Ghost keys "is this a post?" off `comment_id` rather than the
         // context, because the helper can be called from a partial that has
         // no idea what it is rendering inside.
-        let has_comment_id = post
-            .get("comment_id")
-            .and_then(|v| v.as_str())
-            .map(|s| !s.is_empty())
-            .unwrap_or(false);
+        let has_comment_id = post.get("comment_id").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false);
         if !has_comment_id {
             return Ok(());
         }
@@ -368,7 +366,13 @@ impl HelperDef for CommentsHelper {
             ("locale", site.get("locale").and_then(|v| v.as_str()).unwrap_or("en").to_string()),
             ("ghost-comments", format!("{origin}{subdir}/")),
             ("api", format!("{origin}{subdir}/vuuut/api/content/")),
-            ("admin", format!("{}/", site["admin_url"].as_str().unwrap_or(&format!("{origin}{subdir}/vuuut")).trim_end_matches('/'))),
+            (
+                "admin",
+                format!(
+                    "{}/",
+                    site["admin_url"].as_str().unwrap_or(&format!("{origin}{subdir}/vuuut")).trim_end_matches('/')
+                ),
+            ),
             ("key", frontend_key),
             ("title", title),
             ("count", count.to_string()),
@@ -399,11 +403,7 @@ impl HelperDef for CommentsHelper {
 /// publication title one quote mark away from breaking out of it. The
 /// browser decodes `dataset` either way, so the widget reads the same string.
 pub(crate) fn data_attributes_keep_empty(pairs: &[(&str, String)]) -> String {
-    pairs
-        .iter()
-        .map(|(k, v)| format!(r#"data-{}="{}""#, k, html_escape(v)))
-        .collect::<Vec<_>>()
-        .join(" ")
+    pairs.iter().map(|(k, v)| format!(r#"data-{}="{}""#, k, html_escape(v))).collect::<Vec<_>>().join(" ")
 }
 
 /// `{{tiers}}` — the names of the tiers a post is available to.
@@ -421,12 +421,7 @@ impl HelperDef for TiersHelper {
         let names: Vec<String> = this
             .get("tiers")
             .and_then(|t| t.as_array())
-            .map(|a| {
-                a.iter()
-                    .filter_map(|t| t.get("name").and_then(|n| n.as_str()))
-                    .map(escape_expression)
-                    .collect()
-            })
+            .map(|a| a.iter().filter_map(|t| t.get("name").and_then(|n| n.as_str())).map(escape_expression).collect())
             .unwrap_or_default();
         if names.is_empty() {
             return Ok(());
@@ -464,10 +459,7 @@ impl HelperDef for PriceHelper {
             Value::Number(n) => (n.as_f64(), hash_str(h, "currency")),
             Value::Object(_) => (
                 arg.get("amount").and_then(|a| a.as_f64()),
-                arg.get("currency")
-                    .and_then(|c| c.as_str())
-                    .map(str::to_string)
-                    .or_else(|| hash_str(h, "currency")),
+                arg.get("currency").and_then(|c| c.as_str()).map(str::to_string).or_else(|| hash_str(h, "currency")),
             ),
             _ => (None, hash_str(h, "currency")),
         };
@@ -477,7 +469,11 @@ impl HelperDef for PriceHelper {
                 .as_deref()
                 .map(|c| {
                     let name = currency_name(c);
-                    if name.is_empty() { c.to_string() } else { name.to_string() }
+                    if name.is_empty() {
+                        c.to_string()
+                    } else {
+                        name.to_string()
+                    }
                 })
                 .unwrap_or_default(),
             // Intl's default is the symbol
@@ -747,16 +743,12 @@ impl HelperDef for Recommendations {
             let deps = self.deps.clone();
             let runtime = deps.runtime.clone();
             let query = q.clone();
-            let result = runtime.block_on(async move {
-                vuuut_db::repos::recommendations::browse(&deps.pool, &query).await
-            });
+            let result =
+                runtime.block_on(async move { vuuut_db::repos::recommendations::browse(&deps.pool, &query).await });
             match result {
                 Ok((items, total)) => {
                     let limit = if q.limit > 0 { q.limit } else { total.max(1) };
-                    (
-                        Value::Array(items),
-                        vuuut_core::models::pagination_json(q.page, limit, total),
-                    )
+                    (Value::Array(items), vuuut_core::models::pagination_json(q.page, limit, total))
                 }
                 // Upstream logs and renders nothing when the browse fails.
                 Err(_) => return Ok(()),

@@ -99,45 +99,79 @@ pub(crate) async fn create_checkout_session(
     };
     type Tier = (String, String, Option<String>, Option<i64>, Option<i64>, Option<String>, Option<String>, i64);
     let columns = "id, name, currency, monthly_price, yearly_price, monthly_price_id, yearly_price_id, trial_days";
-    let mut query = format!("SELECT {columns} FROM products WHERE type = 'paid' AND active = 1 AND visibility = 'public'");
+    let mut query =
+        format!("SELECT {columns} FROM products WHERE type = 'paid' AND active = 1 AND visibility = 'public'");
     let selector = if let Some(tier) = &req.tier_id {
         query.push_str(" AND id = ?");
         Some(tier.as_str())
     } else if let Some(price) = &req.price_id {
         query.push_str(" AND (monthly_price_id = ? OR yearly_price_id = ?)");
         Some(price.as_str())
-    } else { None };
+    } else {
+        None
+    };
     query.push_str(" ORDER BY created_at LIMIT 1");
     let mut sql = sqlx::query_as::<_, Tier>(&query);
     if let Some(selector) = selector {
         sql = sql.bind(selector);
-        if req.tier_id.is_none() { sql = sql.bind(selector); }
+        if req.tier_id.is_none() {
+            sql = sql.bind(selector);
+        }
     }
     let tier = match sql.fetch_optional(&state.db).await {
         Ok(Some(tier)) => tier,
-        Ok(None) => return api_error(StatusCode::BAD_REQUEST, "That plan is not available for purchase.", "BadRequestError"),
+        Ok(None) => {
+            return api_error(StatusCode::BAD_REQUEST, "That plan is not available for purchase.", "BadRequestError")
+        }
         Err(error) => {
             tracing::error!("members: could not resolve checkout tier: {error}");
-            return api_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not load the selected plan.", "InternalServerError");
+            return api_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Could not load the selected plan.",
+                "InternalServerError",
+            );
         }
     };
     let yearly = if req.tier_id.is_none() && req.price_id.is_some() {
         req.price_id.as_deref() == tier.6.as_deref()
-    } else { yearly };
+    } else {
+        yearly
+    };
     let amount = if yearly { tier.4 } else { tier.3 };
     if !amount.is_some_and(|amount| amount > 0) {
-        return api_error(StatusCode::BAD_REQUEST, "That billing option is not available for purchase.", "BadRequestError");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "That billing option is not available for purchase.",
+            "BadRequestError",
+        );
     }
     let mut price_id = if yearly { tier.6.clone() } else { tier.5.clone() };
     if price_id.as_deref().is_none_or(str::is_empty) {
-        if let Err(error) = crate::stripe::tiers::sync_tier(&state, &cfg, &tier.0, &tier.1,
-            tier.2.as_deref().unwrap_or("usd"), tier.3, tier.4).await {
+        if let Err(error) = crate::stripe::tiers::sync_tier(
+            &state,
+            &cfg,
+            &tier.0,
+            &tier.1,
+            tier.2.as_deref().unwrap_or("usd"),
+            tier.3,
+            tier.4,
+        )
+        .await
+        {
             tracing::error!("stripe: tier price setup failed: {}", error.message());
-            return api_error(StatusCode::BAD_REQUEST, "This site is not accepting payments at the moment.", "BadRequestError");
+            return api_error(
+                StatusCode::BAD_REQUEST,
+                "This site is not accepting payments at the moment.",
+                "BadRequestError",
+            );
         }
         let column = if yearly { "yearly_price_id" } else { "monthly_price_id" };
         price_id = sqlx::query_scalar::<_, Option<String>>(&format!("SELECT {column} FROM products WHERE id = ?"))
-            .bind(&tier.0).fetch_one(&state.db).await.ok().flatten();
+            .bind(&tier.0)
+            .fetch_one(&state.db)
+            .await
+            .ok()
+            .flatten();
     }
     let Some(price_id) = price_id.filter(|price| price.starts_with("price_")) else {
         return api_error(StatusCode::BAD_REQUEST, "That plan is not available for purchase yet.", "BadRequestError");
@@ -183,8 +217,7 @@ pub(crate) async fn create_checkout_session(
     let checkout_offer = offer.as_ref().map(|o| vuuut_payments::CheckoutOffer {
         offer_id: &o.id,
         coupon_id: o.stripe_coupon_id.as_deref(),
-        trial_days: (o.discount_type.as_deref() == Some("trial"))
-            .then(|| o.discount_amount.unwrap_or(0).max(0) as u32),
+        trial_days: (o.discount_type.as_deref() == Some("trial")).then(|| o.discount_amount.unwrap_or(0).max(0) as u32),
     });
 
     match vuuut_payments::create_checkout_session(
@@ -203,7 +236,7 @@ pub(crate) async fn create_checkout_session(
         Ok(url) => {
             let _ = state.settings.set(&state.db, "stripe_checkout_setup_error", &json!("")).await;
             private_json(StatusCode::OK, json!({ "url": url }))
-        },
+        }
         Err(e) => {
             tracing::error!("stripe: checkout session failed: {}", e.message());
             let detail = if e.message().contains("account or business name") {
@@ -243,7 +276,6 @@ pub(crate) async fn create_billing_portal(State(state): State<AppState>, headers
     }
 }
 
-
 // ---------------------------------------------------------------------------
 // donations — the `/#/portal/support` flow
 // ---------------------------------------------------------------------------
@@ -252,7 +284,10 @@ pub(crate) async fn create_billing_portal(State(state): State<AppState>, headers
 /// in settings (Ghost caches the same in its `stripe_prices` table). The
 /// price's amount is donor-set on the checkout page — `custom_unit_amount`
 /// — with the site's suggested amount as the preset.
-pub(crate) async fn donation_price(state: &AppState, cfg: &vuuut_payments::StripeConfig) -> Result<String, vuuut_core::VuuutError> {
+pub(crate) async fn donation_price(
+    state: &AppState,
+    cfg: &vuuut_payments::StripeConfig,
+) -> Result<String, vuuut_core::VuuutError> {
     let currency = vuuut_core::currency::donations(|key| state.settings.get_str(key))
         .unwrap_or_else(|| vuuut_core::currency::DEFAULT.into());
 
@@ -260,21 +295,10 @@ pub(crate) async fn donation_price(state: &AppState, cfg: &vuuut_payments::Strip
     // along so a change of heart is caught, not silently tipped in the old
     // one. A changed *suggested amount* is tolerated: the preset is only a
     // starting point, the donor can type any amount.
-    let cached = state
-        .settings
-        .get_str("donations_price_id")
-        .and_then(|v| serde_json::from_str::<Value>(&v).ok());
-    if let Some(price) = cached
-        .as_ref()
-        .and_then(|c| c.get("price"))
-        .and_then(|p| p.as_str())
-        .filter(|p| !p.is_empty())
+    let cached = state.settings.get_str("donations_price_id").and_then(|v| serde_json::from_str::<Value>(&v).ok());
+    if let Some(price) = cached.as_ref().and_then(|c| c.get("price")).and_then(|p| p.as_str()).filter(|p| !p.is_empty())
     {
-        let cached_currency = cached
-            .as_ref()
-            .and_then(|c| c.get("currency"))
-            .and_then(|c| c.as_str())
-            .unwrap_or("");
+        let cached_currency = cached.as_ref().and_then(|c| c.get("currency")).and_then(|c| c.as_str()).unwrap_or("");
         if cached_currency.eq_ignore_ascii_case(&currency) {
             return Ok(price.to_string());
         }
@@ -282,16 +306,9 @@ pub(crate) async fn donation_price(state: &AppState, cfg: &vuuut_payments::Strip
 
     let site_title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
     let nickname = format!("Support {site_title}");
-    let product = cached
-        .as_ref()
-        .and_then(|c| c.get("product"))
-        .and_then(|p| p.as_str())
-        .map(str::to_string);
+    let product = cached.as_ref().and_then(|c| c.get("product")).and_then(|p| p.as_str()).map(str::to_string);
     let product = vuuut_payments::ensure_product(cfg, &nickname, product.as_deref()).await?;
-    let preset = state
-        .settings
-        .get_str("donations_suggested_amount")
-        .and_then(|v| v.trim().parse::<i64>().ok());
+    let preset = state.settings.get_str("donations_suggested_amount").and_then(|v| v.trim().parse::<i64>().ok());
     let price = vuuut_payments::create_donation_price(cfg, &product, &currency, preset, &nickname).await?;
     let _ = state
         .settings
@@ -309,30 +326,17 @@ pub(crate) async fn donation_price(state: &AppState, cfg: &vuuut_payments::Strip
 /// Ghost records donors).
 pub(crate) async fn donation_checkout(state: &AppState, headers: &HeaderMap, req: &CheckoutRequest) -> Response {
     let Some(cfg) = stripe_cfg(state) else {
-        return api_error(
-            StatusCode::BAD_REQUEST,
-            "This site is not set up to take payments yet.",
-            "BadRequestError",
-        );
+        return api_error(StatusCode::BAD_REQUEST, "This site is not set up to take payments yet.", "BadRequestError");
     };
     if vuuut_core::currency::donations(|key| state.settings.get_str(key)).is_none() {
-        return api_error(
-            StatusCode::BAD_REQUEST,
-            "Donations are not configured on this site.",
-            "BadRequestError",
-        );
+        return api_error(StatusCode::BAD_REQUEST, "Donations are not configured on this site.", "BadRequestError");
     }
 
     let member = current_member(state, headers).await;
     let email = member
         .as_ref()
         .map(|m| m.email.clone())
-        .or_else(|| {
-            req.email
-                .clone()
-                .filter(|e| !e.is_empty())
-                .or_else(|| req.customer_email.clone())
-        })
+        .or_else(|| req.email.clone().filter(|e| !e.is_empty()).or_else(|| req.customer_email.clone()))
         .filter(|e| !e.is_empty());
     let uuid = member.as_ref().map(|m| m.uuid.clone()).unwrap_or_default();
 
@@ -359,11 +363,8 @@ pub(crate) async fn donation_checkout(state: &AppState, headers: &HeaderMap, req
         .clone()
         .filter(|u| u.starts_with(&site_url))
         .unwrap_or_else(|| format!("{site_url}/?stripe=cancelled"));
-    let note_label = req
-        .personal_note
-        .clone()
-        .filter(|n| !n.trim().is_empty())
-        .unwrap_or_else(|| "Add a personal note".to_string());
+    let note_label =
+        req.personal_note.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "Add a personal note".to_string());
 
     match vuuut_payments::create_donation_checkout_session(
         &cfg,
@@ -379,11 +380,7 @@ pub(crate) async fn donation_checkout(state: &AppState, headers: &HeaderMap, req
         Ok(url) => private_json(StatusCode::OK, json!({ "url": url })),
         Err(e) => {
             tracing::error!("stripe: donation checkout session failed: {}", e.message());
-            api_error(
-                StatusCode::BAD_REQUEST,
-                "Unable to start checkout. Please try again.",
-                "BadRequestError",
-            )
+            api_error(StatusCode::BAD_REQUEST, "Unable to start checkout. Please try again.", "BadRequestError")
         }
     }
 }
@@ -395,10 +392,7 @@ pub(crate) async fn stripe_webhook(State(state): State<AppState>, headers: Heade
     let Some(cfg) = stripe_cfg(&state) else {
         return (StatusCode::BAD_REQUEST, "stripe not configured").into_response();
     };
-    let sig = headers
-        .get("stripe-signature")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default();
+    let sig = headers.get("stripe-signature").and_then(|v| v.to_str().ok()).unwrap_or_default();
     // Unsigned or badly-signed payloads are refused before being parsed —
     // otherwise anyone could post themselves a paid subscription.
     if !vuuut_payments::verify_webhook_signature(&body, sig, &cfg.webhook_secret, 300) {
@@ -412,18 +406,18 @@ pub(crate) async fn stripe_webhook(State(state): State<AppState>, headers: Heade
     let kind = event.get("type").and_then(|t| t.as_str()).unwrap_or("");
     let object = event.pointer("/data/object").cloned().unwrap_or(Value::Null);
 
-    let result=match kind {
+    let result = match kind {
         "checkout.session.completed" => handle_checkout_completed(&state, &cfg, &object).await,
         "customer.subscription.created" | "customer.subscription.updated" | "customer.subscription.deleted" => {
             handle_subscription_change(&state, &object).await
         }
         "invoice.payment_succeeded" | "invoice.paid" => handle_invoice_paid(&state, &object).await,
         "charge.refunded" => handle_refunds(&state, &cfg, &object).await,
-        _ => Ok(())
+        _ => Ok(()),
     };
-    if let Err(error)=result {
-        tracing::error!("Stripe event could not be persisted: {}",error.message());
-        return (StatusCode::SERVICE_UNAVAILABLE,"Please retry the event").into_response();
+    if let Err(error) = result {
+        tracing::error!("Stripe event could not be persisted: {}", error.message());
+        return (StatusCode::SERVICE_UNAVAILABLE, "Please retry the event").into_response();
     }
     // Acknowledge only after local persistence succeeds.
     (StatusCode::OK, "ok").into_response()
@@ -470,7 +464,11 @@ pub fn compact_url_history_for_test(history: Option<&Value>) -> Option<String> {
 }
 
 /// A completed checkout: find or create the member, attach the customer.
-pub(crate) async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_payments::StripeConfig, obj: &Value) -> vuuut_core::Result<()> {
+pub(crate) async fn handle_checkout_completed(
+    state: &AppState,
+    cfg: &vuuut_payments::StripeConfig,
+    obj: &Value,
+) -> vuuut_core::Result<()> {
     // Metadata keys are `vuuut_*`; the `ghost_*` reads cover Stripe objects
     // created by Ghost before a site moved here.
     if ["/metadata/vuuut_checkout_preview", "/metadata/ghost_checkout_preview"]
@@ -523,7 +521,8 @@ pub(crate) async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_paym
             sqlx::query_scalar("SELECT id FROM members_stripe_customers WHERE customer_id = ?")
                 .bind(&customer_id)
                 .fetch_optional(&state.db)
-                .await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
+                .await
+                .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         if existing.is_none() {
             let now = now_rfc3339();
             sqlx::query(
@@ -544,31 +543,41 @@ pub(crate) async fn handle_checkout_completed(state: &AppState, cfg: &vuuut_paym
     // later purchase must not rewrite that history.
     if let Some(offer_id) = obj.pointer("/metadata/offer_id").and_then(|o| o.as_str()) {
         if !offer_id.is_empty() {
-            sqlx::query(
-                "UPDATE members SET offer_id = ? WHERE id = ? AND (offer_id IS NULL OR offer_id = '')",
-            )
-            .bind(offer_id)
-            .bind(&member.id)
-            .execute(&state.db)
-            .await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
+            sqlx::query("UPDATE members SET offer_id = ? WHERE id = ? AND (offer_id IS NULL OR offer_id = '')")
+                .bind(offer_id)
+                .bind(&member.id)
+                .execute(&state.db)
+                .await
+                .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         }
     }
 
     // Recurring invoices, including the first payment, are recorded by the
     // invoice webhook. Checkout is the authoritative fact for one-off gifts
     // and donations only; counting both overstates subscription revenue.
-    if obj.get("mode").and_then(Value::as_str)==Some("payment") {
-        if let Some(amount)=obj.get("amount_total").and_then(Value::as_i64).filter(|a|*a>0) {
-            let reference=obj.get("payment_intent").and_then(Value::as_str)
-                .or_else(||obj.get("id").and_then(Value::as_str)).unwrap_or("");
-            crate::members::events::record_payment_once(state,&member.id,amount,obj.get("currency").and_then(Value::as_str),"stripe",reference).await?;
+    if obj.get("mode").and_then(Value::as_str) == Some("payment") {
+        if let Some(amount) = obj.get("amount_total").and_then(Value::as_i64).filter(|a| *a > 0) {
+            let reference = obj
+                .get("payment_intent")
+                .and_then(Value::as_str)
+                .or_else(|| obj.get("id").and_then(Value::as_str))
+                .unwrap_or("");
+            crate::members::events::record_payment_once(
+                state,
+                &member.id,
+                amount,
+                obj.get("currency").and_then(Value::as_str),
+                "stripe",
+                reference,
+            )
+            .await?;
         }
     }
 
     // The session carries only the subscription id, so fetch the real thing
     // rather than guessing its state.
     if let Some(sub_id) = obj.get("subscription").and_then(|s| s.as_str()) {
-        let sub=vuuut_payments::get_subscription(cfg, sub_id).await?;
+        let sub = vuuut_payments::get_subscription(cfg, sub_id).await?;
         handle_subscription_change(state, &sub).await?;
     }
     Ok(())
@@ -583,10 +592,7 @@ pub(crate) async fn handle_invoice_paid(state: &AppState, invoice: &Value) -> vu
         .and_then(Value::as_str)
         .or_else(|| invoice.pointer("/customer/id").and_then(Value::as_str))
         .unwrap_or("");
-    let amount = invoice
-        .get("amount_paid")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+    let amount = invoice.get("amount_paid").and_then(Value::as_i64).unwrap_or(0);
     if customer.is_empty() || amount <= 0 {
         return Ok(());
     }
@@ -597,26 +603,54 @@ pub(crate) async fn handle_invoice_paid(state: &AppState, invoice: &Value) -> vu
             .await
             .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if let Some(member) = member {
-        let reference=invoice.get("id").and_then(Value::as_str).unwrap_or("");
-        crate::members::events::record_payment_once(state,&member,amount,invoice.get("currency").and_then(Value::as_str),"stripe",reference).await?;
+        let reference = invoice.get("id").and_then(Value::as_str).unwrap_or("");
+        crate::members::events::record_payment_once(
+            state,
+            &member,
+            amount,
+            invoice.get("currency").and_then(Value::as_str),
+            "stripe",
+            reference,
+        )
+        .await?;
     }
     Ok(())
 }
 
 /// A charge reports cumulative refunds; each individual successful refund
 /// is a separate idempotent fact. Replaying the cumulative list is harmless.
-pub(crate) async fn handle_refunds(state:&AppState,cfg:&vuuut_payments::StripeConfig,charge:&Value)->vuuut_core::Result<()> {
-    let customer=charge.get("customer").and_then(Value::as_str).unwrap_or("");
-    let member:Option<String>=sqlx::query_scalar("SELECT member_id FROM members_stripe_customers WHERE customer_id=? LIMIT 1")
-        .bind(customer).fetch_optional(&state.db).await.map_err(|e|vuuut_core::VuuutError::Db(e.to_string()))?;
-    let refunds=if charge.pointer("/refunds/has_more").and_then(Value::as_bool)==Some(true) {
-        vuuut_payments::charge_refunds(cfg,charge.get("id").and_then(Value::as_str).unwrap_or("")).await?
-    } else {charge.pointer("/refunds/data").and_then(Value::as_array).cloned().unwrap_or_default()};
-    if let Some(member)=member {
+pub(crate) async fn handle_refunds(
+    state: &AppState,
+    cfg: &vuuut_payments::StripeConfig,
+    charge: &Value,
+) -> vuuut_core::Result<()> {
+    let customer = charge.get("customer").and_then(Value::as_str).unwrap_or("");
+    let member: Option<String> =
+        sqlx::query_scalar("SELECT member_id FROM members_stripe_customers WHERE customer_id=? LIMIT 1")
+            .bind(customer)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    let refunds = if charge.pointer("/refunds/has_more").and_then(Value::as_bool) == Some(true) {
+        vuuut_payments::charge_refunds(cfg, charge.get("id").and_then(Value::as_str).unwrap_or("")).await?
+    } else {
+        charge.pointer("/refunds/data").and_then(Value::as_array).cloned().unwrap_or_default()
+    };
+    if let Some(member) = member {
         for refund in &refunds {
-            if refund.get("status").and_then(Value::as_str)!=Some("succeeded") {continue;}
-            if let Some(amount)=refund.get("amount").and_then(Value::as_i64).filter(|a|*a>0) {
-                crate::members::events::record_payment_once(state,&member,-amount,refund.get("currency").and_then(Value::as_str),"stripe",refund.get("id").and_then(Value::as_str).unwrap_or("")).await?;
+            if refund.get("status").and_then(Value::as_str) != Some("succeeded") {
+                continue;
+            }
+            if let Some(amount) = refund.get("amount").and_then(Value::as_i64).filter(|a| *a > 0) {
+                crate::members::events::record_payment_once(
+                    state,
+                    &member,
+                    -amount,
+                    refund.get("currency").and_then(Value::as_str),
+                    "stripe",
+                    refund.get("id").and_then(Value::as_str).unwrap_or(""),
+                )
+                .await?;
             }
         }
     }
@@ -675,11 +709,17 @@ pub(crate) async fn handle_subscription_change(state: &AppState, sub: &Value) ->
         // the page history Portal put in the checkout session's metadata.
         let attribution = crate::members::events::attribution_from_history(
             state,
-            sub.pointer("/metadata/vuuut_url_history").or_else(|| sub.pointer("/metadata/ghost_url_history")).and_then(|h| h.as_str()).and_then(|h| serde_json::from_str(h).ok()).as_ref().unwrap_or(&Value::Null),
+            sub.pointer("/metadata/vuuut_url_history")
+                .or_else(|| sub.pointer("/metadata/ghost_url_history"))
+                .and_then(|h| h.as_str())
+                .and_then(|h| serde_json::from_str(h).ok())
+                .as_ref()
+                .unwrap_or(&Value::Null),
         )
         .await;
         let _ =
-            crate::members::events::record_subscription_created(state, &member, Some(subscription_id), &attribution).await;
+            crate::members::events::record_subscription_created(state, &member, Some(subscription_id), &attribution)
+                .await;
     }
     // A cancellation at period end is not a status change yet — they keep
     // their access until it runs out — so it is its own event.

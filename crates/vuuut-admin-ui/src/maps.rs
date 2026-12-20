@@ -40,7 +40,11 @@ async fn load(state: &AppState, id: &str) -> Option<Map> {
 }
 
 fn top_tabs(active: &str) -> String {
-    seg_tabs("Maps & Places", &[("maps", "Maps", BASE.to_string()), ("settings", "Defaults", format!("{BASE}settings/"))], active)
+    seg_tabs(
+        "Maps & Places",
+        &[("maps", "Maps", BASE.to_string()), ("settings", "Defaults", format!("{BASE}settings/"))],
+        active,
+    )
 }
 
 /// "{{map "visit"}} · Places you add".
@@ -49,17 +53,23 @@ fn map_sub(m: &Map) -> String {
 }
 
 fn map_tabs(m: &Map, active: &str) -> String {
-    seg_tabs(&m.name, &[("pins", "Pins", format!("{BASE}{}/", m.id)), ("settings", "Settings", format!("{BASE}{}/settings/", m.id))], active)
+    seg_tabs(
+        &m.name,
+        &[("pins", "Pins", format!("{BASE}{}/", m.id)), ("settings", "Settings", format!("{BASE}{}/settings/", m.id))],
+        active,
+    )
 }
 
 fn style_options(with_default: bool) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = if with_default { vec![(String::new(), "The site's default".into())] } else { Vec::new() };
+    let mut out: Vec<(String, String)> =
+        if with_default { vec![(String::new(), "The site's default".into())] } else { Vec::new() };
     out.extend(rules::STYLES.iter().map(|s| (s.key.to_string(), format!("{} — {}", s.label, s.about))));
     out
 }
 
 fn tint_options(with_default: bool) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = if with_default { vec![(String::new(), "The site's default".into())] } else { Vec::new() };
+    let mut out: Vec<(String, String)> =
+        if with_default { vec![(String::new(), "The site's default".into())] } else { Vec::new() };
     out.extend(rules::TINTS.iter().map(|(k, l, _)| ((*k).to_string(), (*l).to_string())));
     out
 }
@@ -76,7 +86,8 @@ fn source_label(key: &str) -> &'static str {
 /// time Maps & Places is opened after the app has some — as the Institute's
 /// academic calendar is made in Calendars & Schedules. Each is made once
 /// (`maps_app_maps` remembers), so deleting one keeps it deleted.
-const APP_MAPS: &[(&str, &str)] = &[("listings", "Directory listings"), ("properties", "Properties"), ("venues", "Event venues")];
+const APP_MAPS: &[(&str, &str)] =
+    &[("listings", "Directory listings"), ("properties", "Properties"), ("venues", "Event venues")];
 
 pub(crate) async fn ensure_app_maps(state: &AppState) {
     let made = state.settings.get_str("maps_app_maps").unwrap_or_default();
@@ -112,7 +123,11 @@ pub(crate) async fn ensure_app_maps(state: &AppState) {
     }
 }
 
-pub(crate) async fn maps_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn maps_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -124,7 +139,11 @@ pub(crate) async fn maps_page(State(state): State<AppState>, headers: HeaderMap,
     let mut cards = String::new();
     let mut pins_total = 0usize;
     for m in &list {
-        let n = if m.source == "places" { counts.get(&m.id).copied().unwrap_or(0) as usize } else { vuuut_front::maps::pins(&state, m).await.len() };
+        let n = if m.source == "places" {
+            counts.get(&m.id).copied().unwrap_or(0) as usize
+        } else {
+            vuuut_front::maps::pins(&state, m).await.len()
+        };
         pins_total += n;
         let style = rules::style(if m.style.is_empty() { &s.style } else { &m.style });
         cards.push_str(&format!(
@@ -144,7 +163,8 @@ pub(crate) async fn maps_page(State(state): State<AppState>, headers: HeaderMap,
     let new_card = format!(
         r#"<form class="card padded mp-new" method="post" action="{BASE}new/"><span class="mp-name">New map</span>{name}<small class="muted mp-eg">Our shops, Find us, Delivery area…</small><label class="field fixed"><select name="source">{sources}</select><span>Pins</span>{SELECT_CARET}</label><button class="btn tonal" type="submit">{add} Create</button></form>"#,
         name = input("name", "Name", "", r#" required maxlength="120""#),
-        sources = rules::SOURCES.iter().map(|(k, l, _)| format!(r#"<option value="{k}">{l}</option>"#)).collect::<String>(),
+        sources =
+            rules::SOURCES.iter().map(|(k, l, _)| format!(r#"<option value="{k}">{l}</option>"#)).collect::<String>(),
         add = svg("add"),
     );
     let body = format!(
@@ -165,7 +185,11 @@ pub(crate) async fn maps_page(State(state): State<AppState>, headers: HeaderMap,
     screen(&actor, "Maps & Places", body)
 }
 
-pub(crate) async fn map_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn map_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -176,7 +200,11 @@ pub(crate) async fn map_create(State(state): State<AppState>, headers: HeaderMap
         Err(e) => return flash_to(BASE, "error", &e),
     };
     match repo::create(&state.db, &i).await {
-        Ok(id) => flash_to(&format!("{BASE}{id}/"), "ok", if i.source == "places" { "Map created. Add its first place." } else { "Map created." }),
+        Ok(id) => flash_to(
+            &format!("{BASE}{id}/"),
+            "ok",
+            if i.source == "places" { "Map created. Add its first place." } else { "Map created." },
+        ),
         Err(e) => flash_to(BASE, "error", &e.message()),
     }
 }
@@ -232,13 +260,21 @@ async fn open_item(state: &AppState, q: &HashMap<String, String>) -> Option<(Str
 }
 
 /// POST `/vuuut/maps/{id}/items/{app}/{item}/`.
-pub(crate) async fn item_save(State(state): State<AppState>, headers: HeaderMap, Path((id, app, item)): Path<(String, String, String)>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn item_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, app, item)): Path<(String, String, String)>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let Some(m) = load(&state, &id).await else { return flash_to(BASE, "error", "That map could not be found.") };
     let back = format!("{BASE}{}/?item={app}:{item}#mp-place", m.id);
-    if !repo::LINKED_APPS.contains(&app.as_str()) || !is_id(&item) || repo::app_row(&state.db, &app, &item).await.is_none() {
+    if !repo::LINKED_APPS.contains(&app.as_str())
+        || !is_id(&item)
+        || repo::app_row(&state.db, &app, &item).await.is_none()
+    {
         return flash_to(&format!("{BASE}{}/", m.id), "error", "That could not be found.");
     }
     let get = |k: &str| f.get(k).map(|v| v.trim().to_string()).unwrap_or_default();
@@ -248,12 +284,32 @@ pub(crate) async fn item_save(State(state): State<AppState>, headers: HeaderMap,
     } else {
         match rules::coords(&lat, &lng) {
             Some((a, b)) => (format!("{a}"), format!("{b}")),
-            None => return flash_to(&back, "error", "The latitude must be between -90 and 90 and the longitude between -180 and 180."),
+            None => {
+                return flash_to(
+                    &back,
+                    "error",
+                    "The latitude must be between -90 and 90 and the longitude between -180 and 180.",
+                )
+            }
         }
     };
     let clean = |v: String, n: usize| vuuut_core::directory::clean(&v, n);
-    match repo::set_app_location(&state.db, &app, &item, &clean(get("address"), 300), &clean(get("town"), 120), &lat, &lng).await {
-        Ok(()) => flash_to(&back, "ok", if lat.is_empty() { "Saved — off the maps until it has a position." } else { "Location saved." }),
+    match repo::set_app_location(
+        &state.db,
+        &app,
+        &item,
+        &clean(get("address"), 300),
+        &clean(get("town"), 120),
+        &lat,
+        &lng,
+    )
+    .await
+    {
+        Ok(()) => flash_to(
+            &back,
+            "ok",
+            if lat.is_empty() { "Saved — off the maps until it has a position." } else { "Location saved." },
+        ),
         Err(e) => flash_to(&back, "error", &e.message()),
     }
 }
@@ -269,7 +325,11 @@ fn place_form(m: &Map, p: &Place, style: &rules::Style, home: &str) -> String {
         map = esc(&m.id),
         id = esc(&p.id),
         heading = if p.id.is_empty() { "Add a place" } else { "Edit this place" },
-        cancel = if p.id.is_empty() { String::new() } else { format!(r#"<a class="btn text small" href="{BASE}{}/">New place instead</a>"#, esc(&m.id)) },
+        cancel = if p.id.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<a class="btn text small" href="{BASE}{}/">New place instead</a>"#, esc(&m.id))
+        },
         title = input("title", "Name", &p.title, r#" required maxlength="160""#),
         address = input("address", "Address", &p.address, r#" maxlength="300" data-mp-address"#),
         tiles = esc(style.tiles),
@@ -297,7 +357,12 @@ const a=parseFloat(la.value),b=parseFloat(ln.value);if(!isNaN(a)&&!isNaN(b)){map
 [la,ln].forEach(i=>i.addEventListener('change',()=>{const a=parseFloat(la.value),b=parseFloat(ln.value);if(!isNaN(a)&&!isNaN(b))set(a,b,true);}));
 f.querySelector('[data-mp-find]').addEventListener('click',()=>{const q=ad.value.trim();if(!q){ad.focus();return;}note.textContent='Looking it up…';fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q),{headers:{'Accept':'application/json'}}).then(r=>r.json()).then(d=>{if(!d.length){note.textContent='No match — try adding the town or country, or click the map.';return;}set(+d[0].lat,+d[0].lon,true);note.textContent='Found: '+d[0].display_name+'. Drag the pin to fine-tune.';}).catch(()=>{note.textContent='The look-up didn’t answer. Click the map instead.';});});})();</script>"#;
 
-pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn map_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -316,9 +381,12 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
         for p in places.iter().filter(|p| p.is_linked()) {
             let (app, _) = linked_app(&p.app, &p.item_id);
             let href = format!("{BASE}{}/?item={}:{}#mp-place", m.id, p.app, p.item_id);
-            let shown = repo::linked_row(&state.db, &p.app, &p.item_id).await.and_then(|r| r.pin().map(|pin| pin.address));
+            let shown =
+                repo::linked_row(&state.db, &p.app, &p.item_id).await.and_then(|r| r.pin().map(|pin| pin.address));
             let detail = match shown {
-                Some(addr) => [app, addr.as_str()].iter().filter(|v| !v.is_empty()).copied().collect::<Vec<_>>().join(" · "),
+                Some(addr) => {
+                    [app, addr.as_str()].iter().filter(|v| !v.is_empty()).copied().collect::<Vec<_>>().join(" · ")
+                }
                 None => format!("{app} · not on the map now: unpublished, no position or a hidden address"),
             };
             linked_detail.insert(p.id.clone(), (detail, href));
@@ -350,10 +418,23 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
         format!(
             r#"<div class="section">Places <span class="muted">{n}</span></div>{list}{form}{script}"#,
             n = places.len(),
-            list = if places.is_empty() { r#"<p class="muted cl-none">No places yet. Add the first with the form below.</p>"#.to_string() } else { format!(r#"<ul class="cl-items card">{items}</ul>"#) },
+            list = if places.is_empty() {
+                r#"<p class="muted cl-none">No places yet. Add the first with the form below.</p>"#.to_string()
+            } else {
+                format!(r#"<ul class="cl-items card">{items}</ul>"#)
+            },
             form = match &item_open {
                 Some((app, r)) => item_form(&m, app, r, style),
-                None => place_form(&m, editing.as_ref().unwrap_or(&blank), style, &places.iter().find_map(|p| vuuut_core::maps::coords(&p.latitude, &p.longitude)).map(|(a, b)| format!("{a},{b}")).unwrap_or_default()),
+                None => place_form(
+                    &m,
+                    editing.as_ref().unwrap_or(&blank),
+                    style,
+                    &places
+                        .iter()
+                        .find_map(|p| vuuut_core::maps::coords(&p.latitude, &p.longitude))
+                        .map(|(a, b)| format!("{a},{b}"))
+                        .unwrap_or_default()
+                ),
             },
             script = PLACE_SCRIPT,
         )
@@ -373,7 +454,15 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
                 src = esc(&m.source),
                 id = esc(&r.id),
                 title = esc(&r.title),
-                detail = esc(&if placed { if r.hidden != 0 { format!("{} · address hidden by the owner", r.town) } else { r.address() } } else { "No position yet — open it to place it".to_string() }),
+                detail = esc(&if placed {
+                    if r.hidden != 0 {
+                        format!("{} · address hidden by the owner", r.town)
+                    } else {
+                        r.address()
+                    }
+                } else {
+                    "No position yet — open it to place it".to_string()
+                }),
             )
         };
         let items: String = rows.iter().take(300).map(|r| row_li(r, true)).collect();
@@ -389,8 +478,19 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
             what = source_label(&m.source).to_lowercase().trim_end_matches('s').to_string(),
             id = esc(&m.id),
             n = rows.len(),
-            list = if rows.is_empty() { r#"<p class="muted cl-none">Nothing has a position yet.</p>"#.to_string() } else { format!(r#"<ul class="cl-items card">{items}</ul>"#) },
-            waiting = if waiting.is_empty() { String::new() } else { format!(r#"<div class="section">Not on the map yet <span class="muted">{}</span></div><ul class="cl-items card">{waiting}</ul>"#, unplaced.len()) },
+            list = if rows.is_empty() {
+                r#"<p class="muted cl-none">Nothing has a position yet.</p>"#.to_string()
+            } else {
+                format!(r#"<ul class="cl-items card">{items}</ul>"#)
+            },
+            waiting = if waiting.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<div class="section">Not on the map yet <span class="muted">{}</span></div><ul class="cl-items card">{waiting}</ul>"#,
+                    unplaced.len()
+                )
+            },
             form = item_open.as_ref().map(|(app, r)| item_form(&m, app, r, style)).unwrap_or_default(),
             script = if item_open.is_some() { PLACE_SCRIPT } else { "" },
         )
@@ -398,7 +498,14 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
     let body = format!(
         r#"{head}{tabs}{banner}<div class="cl-split rise" style="--i:3"><div>{left}</div><div><div class="section">Preview</div><div class="card cl-preview mp-preview"><iframe src="{BASE}{id}/preview/" title="Preview" loading="lazy" style="height:{h}px"></iframe></div>
 <p class="muted mp-hint">Show it with <code>{{{{map "{slug}"}}}}</code> in a theme, or the Map card in the editor.</p></div></div>{assets}"#,
-        head = crate::tools::item_head("maps", BASE, &m.name, &map_sub(&m), None, if m.is_active() { "" } else { r#"<span class="chip draft">Draft</span>"# }),
+        head = crate::tools::item_head(
+            "maps",
+            BASE,
+            &m.name,
+            &map_sub(&m),
+            None,
+            if m.is_active() { "" } else { r#"<span class="chip draft">Draft</span>"# }
+        ),
         tabs = map_tabs(&m, "pins"),
         banner = flash_banner(&q),
         id = esc(&m.id),
@@ -409,7 +516,12 @@ pub(crate) async fn map_page(State(state): State<AppState>, headers: HeaderMap, 
     screen(&actor, &m.name, body)
 }
 
-pub(crate) async fn place_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn place_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -423,7 +535,13 @@ pub(crate) async fn place_save(State(state): State<AppState>, headers: HeaderMap
     }
     let i = match PlaceInput::from_form(&f) {
         Ok(i) => i,
-        Err(e) => return flash_to(&place_id.map(|p| format!("{back}?place={p}#mp-place")).unwrap_or(format!("{back}#mp-place")), "error", &e),
+        Err(e) => {
+            return flash_to(
+                &place_id.map(|p| format!("{back}?place={p}#mp-place")).unwrap_or(format!("{back}#mp-place")),
+                "error",
+                &e,
+            )
+        }
     };
     match repo::save_place(&state.db, place_id.as_deref(), &m.id, &i).await {
         Ok(_) => flash_to(&back, "ok", if place_id.is_some() { "Place saved." } else { "Place added." }),
@@ -431,7 +549,11 @@ pub(crate) async fn place_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn place_delete(State(state): State<AppState>, headers: HeaderMap, Path((id, pid)): Path<(String, String)>) -> Response {
+pub(crate) async fn place_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, pid)): Path<(String, String)>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -446,7 +568,12 @@ pub(crate) async fn place_delete(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn place_move(State(state): State<AppState>, headers: HeaderMap, Path((id, pid)): Path<(String, String)>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn place_move(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, pid)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -483,7 +610,12 @@ pub(crate) async fn map_preview(State(state): State<AppState>, headers: HeaderMa
 // a map's settings
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn map_settings(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn map_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -497,12 +629,19 @@ pub(crate) async fn map_settings(State(state): State<AppState>, headers: HeaderM
             filters.push((format!("{key}|{slug}"), name));
         }
     }
-    let filter_opts: String = std::iter::once(format!(r#"<option value="" data-source="">Everything with a location</option>"#))
-        .chain(filters.iter().map(|(v, name)| {
-            let (src, slug) = v.split_once('|').unwrap_or(("", ""));
-            format!(r#"<option value="{slug}" data-source="{src}"{s}>{name}</option>"#, slug = esc(slug), src = esc(src), s = if m.source == src && m.source_filter == slug { " selected" } else { "" }, name = esc(name))
-        }))
-        .collect();
+    let filter_opts: String =
+        std::iter::once(format!(r#"<option value="" data-source="">Everything with a location</option>"#))
+            .chain(filters.iter().map(|(v, name)| {
+                let (src, slug) = v.split_once('|').unwrap_or(("", ""));
+                format!(
+                    r#"<option value="{slug}" data-source="{src}"{s}>{name}</option>"#,
+                    slug = esc(slug),
+                    src = esc(src),
+                    s = if m.source == src && m.source_filter == slug { " selected" } else { "" },
+                    name = esc(name)
+                )
+            }))
+            .collect();
     let body = format!(
         r#"{head}{tabs}{banner}<form id="mp-settings" method="post" action="{BASE}{id}/settings/" class="dr-split rise" style="--i:2">
 <div><div class="card padded">{name}{slug}{status}</div>
@@ -517,17 +656,55 @@ pub(crate) async fn map_settings(State(state): State<AppState>, headers: HeaderM
         id = esc(&m.id),
         name = input("name", "Name", &m.name, r#" required maxlength="120""#),
         slug = input("slug", "Handle — {{map \"…\"}}", &m.slug, r#" maxlength="80" pattern="[a-z0-9\-]*""#),
-        status = select("status", "Status", &[("active".into(), "Active — shows wherever it's placed".into()), ("draft".into(), "Draft — shows nowhere".into())], &m.status),
-        sources = rules::SOURCES.iter().map(|(k, l, about)| format!(r#"<option value="{k}" title="{a}"{s}>{l}</option>"#, a = esc(about), s = if *k == m.source { " selected" } else { "" })).collect::<String>(),
+        status = select(
+            "status",
+            "Status",
+            &[
+                ("active".into(), "Active — shows wherever it's placed".into()),
+                ("draft".into(), "Draft — shows nowhere".into())
+            ],
+            &m.status
+        ),
+        sources = rules::SOURCES
+            .iter()
+            .map(|(k, l, about)| format!(
+                r#"<option value="{k}" title="{a}"{s}>{l}</option>"#,
+                a = esc(about),
+                s = if *k == m.source { " selected" } else { "" }
+            ))
+            .collect::<String>(),
         pin = select("pin_tint", "Pin colour", &tint_options(true), &m.pin_tint),
         style = select("style", "Map style", &style_options(true), &m.style),
         height = input("height", "Height (px)", &m.height.to_string(), r#" type="number" min="200" max="900""#),
-        zoom = input("zoom", "Zoom (1–19, blank: fit)", &if m.zoom > 0 { m.zoom.to_string() } else { String::new() }, r#" type="number" min="0" max="19""#),
+        zoom = input(
+            "zoom",
+            "Zoom (1–19, blank: fit)",
+            &if m.zoom > 0 { m.zoom.to_string() } else { String::new() },
+            r#" type="number" min="0" max="19""#
+        ),
         clat = input("center_lat", "Centre latitude", &m.center_lat, r#" inputmode="decimal""#),
         clng = input("center_lng", "Centre longitude", &m.center_lng, r#" inputmode="decimal""#),
-        list = row("list", "blue", "List beside the map", "Every pin as a list; clicking one opens it on the map.", &switch("show_list", m.show_list != 0)),
-        search = row("search", "purple", "Search box", "Filter the pins by name, address or group.", &switch("search", m.search != 0)),
-        scroll = row("tune", "slate", "Zoom with the scroll wheel", "Off: visitors hold Ctrl (⌘ on a Mac), so the page scrolls past the map.", &switch("scroll_zoom", m.scroll_zoom != 0)),
+        list = row(
+            "list",
+            "blue",
+            "List beside the map",
+            "Every pin as a list; clicking one opens it on the map.",
+            &switch("show_list", m.show_list != 0)
+        ),
+        search = row(
+            "search",
+            "purple",
+            "Search box",
+            "Filter the pins by name, address or group.",
+            &switch("search", m.search != 0)
+        ),
+        scroll = row(
+            "tune",
+            "slate",
+            "Zoom with the scroll wheel",
+            "Off: visitors hold Ctrl (⌘ on a Mac), so the page scrolls past the map.",
+            &switch("scroll_zoom", m.scroll_zoom != 0)
+        ),
         name_raw = esc(&m.name),
         dup = svg("copy"),
         del = svg("delete"),
@@ -535,7 +712,12 @@ pub(crate) async fn map_settings(State(state): State<AppState>, headers: HeaderM
     screen(&actor, &format!("{} settings", m.name), body)
 }
 
-pub(crate) async fn map_settings_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn map_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -562,7 +744,11 @@ pub(crate) async fn map_delete(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn map_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn map_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -578,7 +764,11 @@ pub(crate) async fn map_duplicate(State(state): State<AppState>, headers: Header
 // site defaults
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn defaults_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn defaults_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -593,12 +783,22 @@ pub(crate) async fn defaults_page(State(state): State<AppState>, headers: Header
         banner = flash_banner(&q),
         style = select(rules::SETTING_STYLE, "Map style", &style_options(false), &s.style),
         pin = select(rules::SETTING_PIN, "Pin colour", &tint_options(false), &s.pin),
-        scroll = row("tune", "slate", "Zoom with the scroll wheel everywhere", "Off: visitors hold Ctrl (⌘ on a Mac) to zoom, so the page scrolls past maps.", &switch(rules::SETTING_SCROLL, s.scroll_zoom)),
+        scroll = row(
+            "tune",
+            "slate",
+            "Zoom with the scroll wheel everywhere",
+            "Off: visitors hold Ctrl (⌘ on a Mac) to zoom, so the page scrolls past maps.",
+            &switch(rules::SETTING_SCROLL, s.scroll_zoom)
+        ),
     );
     screen(&actor, "Map defaults", body)
 }
 
-pub(crate) async fn defaults_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn defaults_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -608,7 +808,14 @@ pub(crate) async fn defaults_save(State(state): State<AppState>, headers: Header
     let writes = [
         (rules::SETTING_STYLE, serde_json::json!(style)),
         (rules::SETTING_PIN, serde_json::json!(pin)),
-        (rules::SETTING_SCROLL, serde_json::json!(if f.get(rules::SETTING_SCROLL).is_some_and(|v| !v.is_empty()) { "true" } else { "false" })),
+        (
+            rules::SETTING_SCROLL,
+            serde_json::json!(if f.get(rules::SETTING_SCROLL).is_some_and(|v| !v.is_empty()) {
+                "true"
+            } else {
+                "false"
+            }),
+        ),
     ];
     match state.settings.set_many(&state.db, &writes).await {
         Ok(()) => flash_to(&back, "ok", "Saved."),
@@ -618,11 +825,14 @@ pub(crate) async fn defaults_save(State(state): State<AppState>, headers: Header
 
 pub(crate) async fn hub_state(state: &AppState) -> (bool, String) {
     let n = repo::list(&state.db).await.map(|l| l.iter().filter(|m| m.is_active()).count()).unwrap_or(0);
-    (n > 0, match n {
-        0 => "None yet".into(),
-        1 => "1 map".into(),
-        n => format!("{n} maps"),
-    })
+    (
+        n > 0,
+        match n {
+            0 => "None yet".into(),
+            1 => "1 map".into(),
+            n => format!("{n} maps"),
+        },
+    )
 }
 
 /// What the editor's Map card offers.

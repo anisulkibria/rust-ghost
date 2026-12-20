@@ -37,12 +37,12 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
-use vuuut_core::caching::{self as rules, Bypass, Settings};
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
+use vuuut_core::caching::{self as rules, Bypass, Settings};
 
 pub fn settings(state: &AppState) -> Settings {
     Settings::read(|k| state.settings.get_str(k))
@@ -228,8 +228,13 @@ pub async fn page_cache(State(state): State<AppState>, req: Request, next: Next)
     let Ok(bytes) = axum::body::to_bytes(body, rules::MAX_PAGE_BYTES * 4).await else {
         return (StatusCode::INTERNAL_SERVER_ERROR, "The page could not be read.").into_response();
     };
-    let content_type = parts.headers.get(header::CONTENT_TYPE).cloned().unwrap_or(HeaderValue::from_static("text/html; charset=utf-8"));
-    let cache_control = parts.headers.get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let content_type = parts
+        .headers
+        .get(header::CONTENT_TYPE)
+        .cloned()
+        .unwrap_or(HeaderValue::from_static("text/html; charset=utf-8"));
+    let cache_control =
+        parts.headers.get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let sets_cookie = parts.headers.contains_key(header::SET_COOKIE);
     if path == "/" && parts.status == StatusCode::OK {
         let home = String::from_utf8_lossy(&bytes).chars().take(1_000_000).collect::<String>();
@@ -237,7 +242,13 @@ pub async fn page_cache(State(state): State<AppState>, req: Request, next: Next)
     }
 
     let outcome: Result<(), Bypass> = key.as_ref().map(|_| ()).map_err(|b| *b).and_then(|_| {
-        rules::response_storable(parts.status.as_u16(), content_type.to_str().unwrap_or(""), &cache_control, sets_cookie, &bytes)
+        rules::response_storable(
+            parts.status.as_u16(),
+            content_type.to_str().unwrap_or(""),
+            &cache_control,
+            sets_cookie,
+            &bytes,
+        )
     });
     match (&key, outcome) {
         (Ok(k), Ok(())) => {
@@ -249,11 +260,21 @@ pub async fn page_cache(State(state): State<AppState>, req: Request, next: Next)
                         site.pages.remove(&oldest);
                     }
                 }
-                site.pages.insert(k.clone(), Entry { body: bytes.clone(), content_type: content_type.clone(), generation, stored: Instant::now(), hits: 0 });
+                site.pages.insert(
+                    k.clone(),
+                    Entry {
+                        body: bytes.clone(),
+                        content_type: content_type.clone(),
+                        generation,
+                        stored: Instant::now(),
+                        hits: 0,
+                    },
+                );
             });
             let mut r = finish_html(&s, true, bytes, content_type, if_none_match.as_deref(), "MISS");
             copy_headers(&parts.headers, r.headers_mut());
-            *r.status_mut() = if r.status() == StatusCode::NOT_MODIFIED { StatusCode::NOT_MODIFIED } else { parts.status };
+            *r.status_mut() =
+                if r.status() == StatusCode::NOT_MODIFIED { StatusCode::NOT_MODIFIED } else { parts.status };
             record(&state, &path, started, "miss");
             r
         }
@@ -270,7 +291,15 @@ pub async fn page_cache(State(state): State<AppState>, req: Request, next: Next)
             // An anonymous page that was not stored only because of what it
             // contains (a form) or because the cache is off still gets the
             // public headers; anything personal keeps its own.
-            let anonymous = rules::request_key(&Settings { page_cache: true, ..s.clone() }, private, &method, &path, query.as_deref(), &cookies).is_ok();
+            let anonymous = rules::request_key(
+                &Settings { page_cache: true, ..s.clone() },
+                private,
+                &method,
+                &path,
+                query.as_deref(),
+                &cookies,
+            )
+            .is_ok();
             let public = anonymous
                 && parts.status == StatusCode::OK
                 && !sets_cookie
@@ -301,7 +330,14 @@ fn copy_headers(from: &HeaderMap, to: &mut HeaderMap) {
 
 /// A public page: the configured `Cache-Control`, and an `ETag` with
 /// `304 Not Modified` when switched on.
-fn finish_html(s: &Settings, public: bool, body: axum::body::Bytes, content_type: HeaderValue, if_none_match: Option<&str>, xcache: &str) -> Response {
+fn finish_html(
+    s: &Settings,
+    public: bool,
+    body: axum::body::Bytes,
+    content_type: HeaderValue,
+    if_none_match: Option<&str>,
+    xcache: &str,
+) -> Response {
     let tag = s.etag.then(|| rules::etag(&body));
     let not_modified = matches!((&tag, if_none_match), (Some(t), Some(inm)) if rules::etag_matches(inm, t));
     let mut r = if not_modified { Response::new(Body::empty()) } else { Response::new(Body::from(body)) };

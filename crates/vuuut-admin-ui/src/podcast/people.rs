@@ -7,7 +7,11 @@ use super::*;
 const PEOPLE: &str = "/vuuut/podcast/people/";
 const SPONSORS: &str = "/vuuut/podcast/sponsors/";
 
-pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn people_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -50,7 +54,11 @@ pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn person_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn person_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -58,12 +66,19 @@ pub(crate) async fn person_new(State(state): State<AppState>, headers: HeaderMap
     person_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn person_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn person_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(p) = repo::find_person(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That person could not be found.") };
+    let Some(p) = repo::find_person(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That person could not be found.");
+    };
     person_editor(&state, &actor, Some(p), &q).await
 }
 
@@ -73,11 +88,29 @@ const PROFILE: [&str; 9] = ["name", "title", "", "", "bio", "image", "website", 
 
 /// A host or guest is their profile in Team & People; what is the podcast's
 /// own is which shows and episodes credit them, set on those.
-async fn person_editor(state: &AppState, actor: &Actor, p: Option<repo::Person>, q: &HashMap<String, String>) -> Response {
-    let action = match &p { Some(x) => format!("{PEOPLE}{}/", esc(&x.id)), None => format!("{PEOPLE}new/") };
+async fn person_editor(
+    state: &AppState,
+    actor: &Actor,
+    p: Option<repo::Person>,
+    q: &HashMap<String, String>,
+) -> Response {
+    let action = match &p {
+        Some(x) => format!("{PEOPLE}{}/", esc(&x.id)),
+        None => format!("{PEOPLE}new/"),
+    };
     let heading = p.as_ref().map(|x| x.name.clone()).unwrap_or_else(|| "Add a person".into());
-    let here = match &p { Some(x) => format!("{PEOPLE}{}/", x.id), None => format!("{PEOPLE}new/") };
-    let profile = crate::people::profile_card(state, "podcast", p.as_ref().map(|x| x.id.as_str()), &here, q.get("person").map(String::as_str)).await;
+    let here = match &p {
+        Some(x) => format!("{PEOPLE}{}/", x.id),
+        None => format!("{PEOPLE}new/"),
+    };
+    let profile = crate::people::profile_card(
+        state,
+        "podcast",
+        p.as_ref().map(|x| x.id.as_str()),
+        &here,
+        q.get("person").map(String::as_str),
+    )
+    .await;
     let credits = match &p {
         Some(x) => {
             let eps = repo::all_credits(&state.db, "episode").await;
@@ -102,7 +135,8 @@ async fn person_editor(state: &AppState, actor: &Actor, p: Option<repo::Person>,
         on = card("On the podcast", "mic", "pink", &format!(r#"<p class="muted" style="margin:0">{} Credit them from a show's or an episode's editor.</p>"#, esc(&credits)), "pc-on"),
         delbtn = if p.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="pc-delete">{} Remove from the podcast</button></div></section>"#, svg("delete")) } else { String::new() },
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 fn read_person(pairs: &[(String, String)]) -> Result<rules::PersonInput, String> {
@@ -111,7 +145,11 @@ fn read_person(pairs: &[(String, String)]) -> Result<rules::PersonInput, String>
     rules::PersonInput::from_form(&all)
 }
 
-pub(crate) async fn person_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn person_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -138,7 +176,12 @@ pub(crate) async fn person_create(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn person_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn person_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -160,7 +203,11 @@ pub(crate) async fn person_save(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn person_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn person_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -182,12 +229,22 @@ fn sponsor_fields(sp: Option<&repo::Sponsor>) -> String {
         u = field("url", "Link (with your tracking code)", &get(|x| &x.url), "url", r#" maxlength="500""#),
         t = field("tagline", "One line about them", &get(|x| &x.tagline), "text", r#" maxlength="240""#),
         c = field("promo_code", "Promo code", &get(|x| &x.promo_code), "text", r#" maxlength="40""#),
-        l = field("logo", "Logo address", &get(|x| &x.logo), "text", r#" maxlength="500" placeholder="/content/images/… or https://…""#),
+        l = field(
+            "logo",
+            "Logo address",
+            &get(|x| &x.logo),
+            "text",
+            r#" maxlength="500" placeholder="/content/images/… or https://…""#
+        ),
         on = if sp.is_none_or(|x| x.active != 0) { " checked" } else { "" },
     )
 }
 
-pub(crate) async fn sponsors_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn sponsors_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -228,7 +285,11 @@ pub(crate) async fn sponsors_page(State(state): State<AppState>, headers: Header
     .into_response()
 }
 
-pub(crate) async fn sponsor_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn sponsor_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -242,7 +303,12 @@ pub(crate) async fn sponsor_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn sponsor_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn sponsor_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -259,7 +325,11 @@ pub(crate) async fn sponsor_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn sponsor_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn sponsor_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

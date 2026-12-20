@@ -13,10 +13,10 @@ use axum::body::Body;
 use axum::extract::State;
 use axum::http::{header, Response, StatusCode};
 use axum::response::IntoResponse;
+use serde_json::{json, Value};
 use vuuut_api::AppState;
 use vuuut_core::builder::{self as b, dynamic, esc, parts::PartOptions};
 use vuuut_db::repos;
-use serde_json::{json, Value};
 
 pub fn settings(state: &AppState) -> b::Settings {
     b::Settings::read(|k| state.settings.get_str(k))
@@ -72,7 +72,11 @@ fn fmt_date(s: &str) -> String {
     let s = s.trim();
     let parsed = chrono::NaiveDateTime::parse_from_str(&s[..19.min(s.len())].replace('T', " "), "%Y-%m-%d %H:%M:%S")
         .ok()
-        .or_else(|| chrono::NaiveDate::parse_from_str(&s[..10.min(s.len())], "%Y-%m-%d").ok().and_then(|d| d.and_hms_opt(0, 0, 0)));
+        .or_else(|| {
+            chrono::NaiveDate::parse_from_str(&s[..10.min(s.len())], "%Y-%m-%d")
+                .ok()
+                .and_then(|d| d.and_hms_opt(0, 0, 0))
+        });
     parsed.map(|d| d.format("%-d %b %Y").to_string()).unwrap_or_default()
 }
 
@@ -85,16 +89,37 @@ fn member_state(member: &Value) -> &str {
 }
 
 /// One dynamic widget, drawn.
-async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&Value>, original: Option<&str>, member: &Value, path: &str) -> String {
+async fn draw(
+    state: &AppState,
+    kind: &str,
+    id: &str,
+    q: &Value,
+    post: Option<&Value>,
+    original: Option<&str>,
+    member: &Value,
+    path: &str,
+) -> String {
     let st = |k: &str| q[k].as_str().unwrap_or("");
     let flag = |k: &str| q[k].as_bool().unwrap_or(false);
-    let al = match st("align") { "" => "left", a => a };
+    let al = match st("align") {
+        "" => "left",
+        a => a,
+    };
     match kind {
         "products" | "directory-listings" => {
-            let ids: Vec<_> = q["ids"].as_array().into_iter().flatten()
-                .filter_map(Value::as_str).take(b::spec::MAX_CATALOGUE_ITEMS).map(String::from).collect();
-            let cards = if kind == "products" { crate::shop::builder_cards(state, &ids).await }
-                else { crate::directory::builder_cards(state, &ids).await };
+            let ids: Vec<_> = q["ids"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .take(b::spec::MAX_CATALOGUE_ITEMS)
+                .map(String::from)
+                .collect();
+            let cards = if kind == "products" {
+                crate::shop::builder_cards(state, &ids).await
+            } else {
+                crate::directory::builder_cards(state, &ids).await
+            };
             if cards.is_empty() && flag("editing") {
                 r#"<div class="vb-empty">None of the selected items is publicly available.</div>"#.into()
             } else {
@@ -104,7 +129,8 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
         "post-content" => match (original, post) {
             (Some(h), _) => format!(r#"<div class="vb-post-content gh-content">{h}</div>"#),
             (None, Some(p)) if p["html"].is_string() => String::new(),
-            _ => r#"<div class="vb-post-content"><p style="opacity:.6">The post's own content appears here.</p></div>"#.into(),
+            _ => r#"<div class="vb-post-content"><p style="opacity:.6">The post's own content appears here.</p></div>"#
+                .into(),
         },
         "nav-menu" => {
             // A mega menu in use (Tools → Navigations & Menus) takes the
@@ -139,12 +165,22 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
                     .flatten()
                     .map(|i| {
                         let url = i["url"].as_str().unwrap_or("/");
-                        let href = if url.starts_with("http") || url.starts_with('#') || url.starts_with("mailto:") { url.to_string() } else { vuuut_core::url::base(url) };
-                        let here = url.trim_end_matches('/') == path.trim_end_matches('/') || (url == "/" && path == "/");
+                        let href = if url.starts_with("http") || url.starts_with('#') || url.starts_with("mailto:") {
+                            url.to_string()
+                        } else {
+                            vuuut_core::url::base(url)
+                        };
+                        let here =
+                            url.trim_end_matches('/') == path.trim_end_matches('/') || (url == "/" && path == "/");
                         let class = vuuut_core::menus::mega::css_classes(i["class"].as_str().unwrap_or(""));
                         let kids = items(&i["children"], path);
                         let has = !kids.is_empty();
-                        let cls = [if has { "vb-has-sub" } else { "" }, class.as_str()].iter().filter(|c| !c.is_empty()).copied().collect::<Vec<_>>().join(" ");
+                        let cls = [if has { "vb-has-sub" } else { "" }, class.as_str()]
+                            .iter()
+                            .filter(|c| !c.is_empty())
+                            .copied()
+                            .collect::<Vec<_>>()
+                            .join(" ");
                         format!(
                             r#"<li{cls}><a href="{}"{}>{}</a>{sub}</li>"#,
                             esc(&href),
@@ -160,8 +196,14 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
             format!(
                 r#"<nav class="vb-menu vb-menu-{lay} vb-ptr-{ptr} vb-mt-{mt}" aria-label="Menu"><button type="button" class="vb-menu-toggle" aria-expanded="false" aria-label="Menu">{ic}</button><ul>{items}</ul></nav>"#,
                 lay = if st("layout") == "vertical" { "v" } else { "h" },
-                ptr = match st("pointer") { "" => "underline", p => p },
-                mt = match st("mobile") { "" => "tablet", m => m },
+                ptr = match st("pointer") {
+                    "" => "underline",
+                    p => p,
+                },
+                mt = match st("mobile") {
+                    "" => "tablet",
+                    m => m,
+                },
                 ic = b::icon_svg("menu").unwrap_or_default(),
             )
         }
@@ -169,32 +211,82 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
             let title = state.settings.get_str("title").unwrap_or_default();
             let logo = state.settings.get_str("logo").filter(|l| !l.is_empty());
             let icon = state.settings.get_str("icon").filter(|l| !l.is_empty());
-            let show = match st("show") { "" => "auto", s => s };
-            let inner = match (show, &logo, &icon) {
-                ("icon", _, Some(i)) => format!(r#"<img src="{}" alt="{}">"#, esc(&vuuut_core::url::base_asset(i)), esc(&title)),
-                ("title", _, _) | (_, None, _) | ("icon", _, None) => format!("<b>{}</b>", esc(&title)),
-                (_, Some(l), _) => format!(r#"<img src="{}" alt="{}">"#, esc(&vuuut_core::url::base_asset(l)), esc(&title)),
+            let show = match st("show") {
+                "" => "auto",
+                s => s,
             };
-            let inner = if q["link"].as_bool().unwrap_or(true) { format!(r#"<a href="{}">{inner}</a>"#, esc(&vuuut_core::url::base("/"))) } else { inner };
+            let inner = match (show, &logo, &icon) {
+                ("icon", _, Some(i)) => {
+                    format!(r#"<img src="{}" alt="{}">"#, esc(&vuuut_core::url::base_asset(i)), esc(&title))
+                }
+                ("title", _, _) | (_, None, _) | ("icon", _, None) => format!("<b>{}</b>", esc(&title)),
+                (_, Some(l), _) => {
+                    format!(r#"<img src="{}" alt="{}">"#, esc(&vuuut_core::url::base_asset(l)), esc(&title))
+                }
+            };
+            let inner = if q["link"].as_bool().unwrap_or(true) {
+                format!(r#"<a href="{}">{inner}</a>"#, esc(&vuuut_core::url::base("/")))
+            } else {
+                inner
+            };
             format!(r#"<div class="vb-logo">{inner}</div>"#)
         }
         "login" => {
-            let btn = |label: &str, href: &str, style: &str| format!(r#"<a class="vb-btn vb-btn-{style} vb-btn-s" href="{href}">{}</a>"#, esc(label));
-            let inner = if member.is_null() {
-                format!("{}{}", btn(match st("signin") { "" => "Sign in", s => s }, "#/portal/signin", "link"), btn(match st("signup") { "" => "Subscribe", s => s }, "#/portal/signup", "filled"))
-            } else {
-                btn(match st("account") { "" => "Account", s => s }, "#/portal/account", "outline")
+            let btn = |label: &str, href: &str, style: &str| {
+                format!(r#"<a class="vb-btn vb-btn-{style} vb-btn-s" href="{href}">{}</a>"#, esc(label))
             };
-            let style = q["colour"].as_str().map(|c| format!(r#" style="--vb-bc:{}""#, esc(&vuuut_core::builder::render::css_colour(c)))).unwrap_or_default();
+            let inner = if member.is_null() {
+                format!(
+                    "{}{}",
+                    btn(
+                        match st("signin") {
+                            "" => "Sign in",
+                            s => s,
+                        },
+                        "#/portal/signin",
+                        "link"
+                    ),
+                    btn(
+                        match st("signup") {
+                            "" => "Subscribe",
+                            s => s,
+                        },
+                        "#/portal/signup",
+                        "filled"
+                    )
+                )
+            } else {
+                btn(
+                    match st("account") {
+                        "" => "Account",
+                        s => s,
+                    },
+                    "#/portal/account",
+                    "outline",
+                )
+            };
+            let style = q["colour"]
+                .as_str()
+                .map(|c| format!(r#" style="--vb-bc:{}""#, esc(&vuuut_core::builder::render::css_colour(c))))
+                .unwrap_or_default();
             format!(r#"<div class="vb-login vb-al-{al}"{style}>{inner}</div>"#)
         }
         "breadcrumbs" => {
-            let sep = esc(match st("separator") { "" => "›", s => s });
-            let home = match st("home") { "" => "Home", h => h };
+            let sep = esc(match st("separator") {
+                "" => "›",
+                s => s,
+            });
+            let home = match st("home") {
+                "" => "Home",
+                h => h,
+            };
             let mut crumbs = vec![(home.to_string(), vuuut_core::url::base("/"))];
             if let Some(p) = post {
                 if let Some(t) = p["primary_tag"].as_object() {
-                    crumbs.push((t.get("name").and_then(Value::as_str).unwrap_or("").to_string(), t.get("url").and_then(Value::as_str).unwrap_or("").to_string()));
+                    crumbs.push((
+                        t.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
+                        t.get("url").and_then(Value::as_str).unwrap_or("").to_string(),
+                    ));
                 }
                 crumbs.push((p["title"].as_str().unwrap_or("").to_string(), String::new()));
             } else {
@@ -211,28 +303,56 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
                 .iter()
                 .enumerate()
                 .map(|(i, (l, u))| {
-                    let inner = if u.is_empty() { format!(r#"<span aria-current="page">{}</span>"#, esc(l)) } else { format!(r#"<a href="{}">{}</a>"#, esc(u), esc(l)) };
+                    let inner = if u.is_empty() {
+                        format!(r#"<span aria-current="page">{}</span>"#, esc(l))
+                    } else {
+                        format!(r#"<a href="{}">{}</a>"#, esc(u), esc(l))
+                    };
                     format!(r#"<li data-sep="{}">{inner}</li>"#, if i == 0 { String::new() } else { sep.clone() })
                 })
                 .collect();
             let schema = if flag("schema") {
                 let list: Vec<Value> = crumbs.iter().enumerate().map(|(i, (l, u))| json!({"@type": "ListItem", "position": i + 1, "name": l, "item": if u.is_empty() { Value::Null } else { json!(u) }})).collect();
-                format!(r#"<script type="application/ld+json">{}</script>"#, json!({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": list}).to_string().replace("</", "<\\/"))
+                format!(
+                    r#"<script type="application/ld+json">{}</script>"#,
+                    json!({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": list})
+                        .to_string()
+                        .replace("</", "<\\/")
+                )
             } else {
                 String::new()
             };
-            format!(r#"<nav class="vb-crumbs" aria-label="Breadcrumb" style="text-align:{al}"><ol>{items}</ol></nav>{schema}"#)
+            format!(
+                r#"<nav class="vb-crumbs" aria-label="Breadcrumb" style="text-align:{al}"><ol>{items}</ol></nav>{schema}"#
+            )
         }
         "theme-block" => draw_theme_block(state, st("block"), q, flag("editing"), member, path).await,
         "author-box" => {
             let Some(a) = post.and_then(|p| p["primary_author"].as_object()) else {
-                return r#"<div class="vb-author"><p style="opacity:.6">The post's author appears here.</p></div>"#.into();
+                return r#"<div class="vb-author"><p style="opacity:.6">The post's author appears here.</p></div>"#
+                    .into();
             };
             let name = a.get("name").and_then(Value::as_str).unwrap_or("");
             let url = a.get("url").and_then(Value::as_str).unwrap_or("");
-            let img = if q["avatar"].as_bool().unwrap_or(true) { a.get("profile_image").and_then(Value::as_str).filter(|s| !s.is_empty()).map(|i| format!(r#"<img src="{}" alt="">"#, esc(i))).unwrap_or_default() } else { String::new() };
-            let bio = if q["bio"].as_bool().unwrap_or(true) { a.get("bio").and_then(Value::as_str).map(|t| format!("<p>{}</p>", esc(t))).unwrap_or_default() } else { String::new() };
-            let name_html = if q["link"].as_bool().unwrap_or(true) && !url.is_empty() { format!(r#"<a href="{}">{}</a>"#, esc(url), esc(name)) } else { esc(name) };
+            let img = if q["avatar"].as_bool().unwrap_or(true) {
+                a.get("profile_image")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .map(|i| format!(r#"<img src="{}" alt="">"#, esc(i)))
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let bio = if q["bio"].as_bool().unwrap_or(true) {
+                a.get("bio").and_then(Value::as_str).map(|t| format!("<p>{}</p>", esc(t))).unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let name_html = if q["link"].as_bool().unwrap_or(true) && !url.is_empty() {
+                format!(r#"<a href="{}">{}</a>"#, esc(url), esc(name))
+            } else {
+                esc(name)
+            };
             format!(
                 r#"<div class="vb-author vb-author-{}{}">{img}<div><b>{name_html}</b>{bio}</div></div>"#,
                 if st("layout") == "top" { "top" } else { "left" },
@@ -240,12 +360,21 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
             )
         }
         "post-info" => {
-            let Some(p) = post else { return r#"<div class="vb-postinfo"><span>Author · Date · 4 min read</span></div>"#.into() };
-            let sep = esc(match st("separator") { "" => "·", s => s });
+            let Some(p) = post else {
+                return r#"<div class="vb-postinfo"><span>Author · Date · 4 min read</span></div>"#.into();
+            };
+            let sep = esc(match st("separator") {
+                "" => "·",
+                s => s,
+            });
             let mut parts = Vec::new();
             if q["author"].as_bool().unwrap_or(true) {
                 if let Some(a) = p["primary_author"].as_object() {
-                    parts.push(format!(r#"<a href="{}">{}</a>"#, esc(a.get("url").and_then(Value::as_str).unwrap_or("")), esc(a.get("name").and_then(Value::as_str).unwrap_or(""))));
+                    parts.push(format!(
+                        r#"<a href="{}">{}</a>"#,
+                        esc(a.get("url").and_then(Value::as_str).unwrap_or("")),
+                        esc(a.get("name").and_then(Value::as_str).unwrap_or(""))
+                    ));
                 }
             }
             if q["date"].as_bool().unwrap_or(true) {
@@ -258,16 +387,35 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
                 parts.push(format!("{} min read", p["reading_time"].as_i64().unwrap_or(1).max(1)));
             }
             if flag("tags") {
-                let tags: Vec<String> = p["tags"].as_array().into_iter().flatten().map(|t| format!(r#"<a href="{}">{}</a>"#, esc(t["url"].as_str().unwrap_or("")), esc(t["name"].as_str().unwrap_or("")))).collect();
+                let tags: Vec<String> = p["tags"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|t| {
+                        format!(
+                            r#"<a href="{}">{}</a>"#,
+                            esc(t["url"].as_str().unwrap_or("")),
+                            esc(t["name"].as_str().unwrap_or(""))
+                        )
+                    })
+                    .collect();
                 if !tags.is_empty() {
                     parts.push(tags.join(", "));
                 }
             }
-            let items: String = parts.iter().enumerate().map(|(i, x)| format!(r#"<span data-sep="{}">{x}</span>"#, if i == 0 { String::new() } else { sep.clone() })).collect();
+            let items: String = parts
+                .iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    format!(r#"<span data-sep="{}">{x}</span>"#, if i == 0 { String::new() } else { sep.clone() })
+                })
+                .collect();
             format!(r#"<div class="vb-postinfo vb-al-{al}">{items}</div>"#)
         }
         "post-nav" => {
-            let Some(p) = post else { return r##"<nav class="vb-postnav"><a href="#"><span><small>Previous</small>An earlier post</span></a><a class="vb-pn-next" href="#"><span><small>Next</small>A later post</span></a></nav>"##.into() };
+            let Some(p) = post else {
+                return r##"<nav class="vb-postnav"><a href="#"><span><small>Previous</small>An earlier post</span></a><a class="vb-pn-next" href="#"><span><small>Next</small>A later post</span></a></nav>"##.into();
+            };
             let at = p["published_at"].as_str().unwrap_or("").replace('T', " ");
             let at = at.trim_end_matches('Z').to_string();
             let kind = p["type"].as_str().unwrap_or("post");
@@ -285,37 +433,77 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
             };
             let resolver = crate::resolver_now(state).await;
             let mut out = String::new();
-            for (slug, cls, label) in [(near("<", "DESC").await, "vb-pn-prev", match st("prev") { "" => "Previous", s => s }), (near(">", "ASC").await, "vb-pn-next", match st("next") { "" => "Next", s => s })] {
+            for (slug, cls, label) in [
+                (
+                    near("<", "DESC").await,
+                    "vb-pn-prev",
+                    match st("prev") {
+                        "" => "Previous",
+                        s => s,
+                    },
+                ),
+                (
+                    near(">", "ASC").await,
+                    "vb-pn-next",
+                    match st("next") {
+                        "" => "Next",
+                        s => s,
+                    },
+                ),
+            ] {
                 let Some(slug) = slug else { continue };
                 let Ok(Some(found)) = repos::posts::find_by_slug(&state.db, &slug, kind, true).await else { continue };
                 let j = vuuut_core::models::post_to_json(&found, &[], &[], "");
                 let url = resolver(&j);
-                let img = if flag("images") { found.feature_image.as_deref().map(|i| format!(r#"<img src="{}" alt="">"#, esc(&vuuut_core::url::base_asset(i)))).unwrap_or_default() } else { String::new() };
-                let title = if q["titles"].as_bool().unwrap_or(true) { esc(found.title.as_deref().unwrap_or("")) } else { String::new() };
-                out.push_str(&format!(r#"<a class="{cls}" href="{}">{img}<span><small>{}</small>{title}</span></a>"#, esc(&url), esc(label)));
+                let img = if flag("images") {
+                    found
+                        .feature_image
+                        .as_deref()
+                        .map(|i| format!(r#"<img src="{}" alt="">"#, esc(&vuuut_core::url::base_asset(i))))
+                        .unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                let title = if q["titles"].as_bool().unwrap_or(true) {
+                    esc(found.title.as_deref().unwrap_or(""))
+                } else {
+                    String::new()
+                };
+                out.push_str(&format!(
+                    r#"<a class="{cls}" href="{}">{img}<span><small>{}</small>{title}</span></a>"#,
+                    esc(&url),
+                    esc(label)
+                ));
             }
             format!(r#"<nav class="vb-postnav" aria-label="More posts">{out}</nav>"#)
         }
         "sitemap" => {
             let limit = q["limit"].as_i64().unwrap_or(100).clamp(1, 500);
-            let source = match st("source") { "" => "pages", s => s };
+            let source = match st("source") {
+                "" => "pages",
+                s => s,
+            };
             let rows: Vec<(String, String)> = match source {
-                "tags" => sqlx::query_as::<_, (Option<String>, String)>("SELECT name, slug FROM tags WHERE visibility = 'public' ORDER BY name LIMIT ?")
-                    .bind(limit)
-                    .fetch_all(&state.db)
-                    .await
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(|(n, s)| (n.unwrap_or_default(), vuuut_core::url::base(&format!("/tag/{s}/"))))
-                    .collect(),
-                "authors" => sqlx::query_as::<_, (String, String)>("SELECT name, slug FROM users WHERE status != 'inactive' ORDER BY name LIMIT ?")
-                    .bind(limit)
-                    .fetch_all(&state.db)
-                    .await
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(|(n, s)| (n, vuuut_core::url::base(&format!("/author/{s}/"))))
-                    .collect(),
+                "tags" => sqlx::query_as::<_, (Option<String>, String)>(
+                    "SELECT name, slug FROM tags WHERE visibility = 'public' ORDER BY name LIMIT ?",
+                )
+                .bind(limit)
+                .fetch_all(&state.db)
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(n, s)| (n.unwrap_or_default(), vuuut_core::url::base(&format!("/tag/{s}/"))))
+                .collect(),
+                "authors" => sqlx::query_as::<_, (String, String)>(
+                    "SELECT name, slug FROM users WHERE status != 'inactive' ORDER BY name LIMIT ?",
+                )
+                .bind(limit)
+                .fetch_all(&state.db)
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(n, s)| (n, vuuut_core::url::base(&format!("/author/{s}/"))))
+                .collect(),
                 _ => {
                     let kind = if source == "posts" { "post" } else { "page" };
                     let slugs: Vec<String> = sqlx::query_scalar("SELECT slug FROM posts WHERE type = ? AND status = 'published' AND visibility = 'public' ORDER BY title LIMIT ?")
@@ -335,11 +523,15 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
                     out
                 }
             };
-            let items: String = rows.iter().map(|(n, u)| format!(r#"<li><a href="{}">{}</a></li>"#, esc(u), esc(n))).collect();
+            let items: String =
+                rows.iter().map(|(n, u)| format!(r#"<li><a href="{}">{}</a></li>"#, esc(u), esc(n))).collect();
             format!(
                 r#"<div class="vb-sitemap" style="--vb-gc:{}">{}<ul>{items}</ul></div>"#,
                 q["columns"].as_i64().unwrap_or(2),
-                match st("title") { "" => String::new(), t => format!("<h3>{}</h3>", esc(t)) },
+                match st("title") {
+                    "" => String::new(),
+                    t => format!("<h3>{}</h3>", esc(t)),
+                },
             )
         }
         "posts" => draw_posts(state, id, q, post, member).await,
@@ -352,7 +544,14 @@ async fn draw(state: &AppState, kind: &str, id: &str, q: &Value, post: Option<&V
 /// theme can offer its own sections to page-builder layouts and they show
 /// the same in the editor canvas as on the page — no script needed. The name
 /// is an identifier (the spec's Ident type), so it cannot leave builder/.
-async fn draw_theme_block(state: &AppState, name: &str, q: &Value, editing: bool, member: &Value, path: &str) -> String {
+async fn draw_theme_block(
+    state: &AppState,
+    name: &str,
+    q: &Value,
+    editing: bool,
+    member: &Value,
+    path: &str,
+) -> String {
     let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
     let note = |m: &str| if editing { format!(r#"<div class="vb-empty">{}</div>"#, esc(m)) } else { String::new() };
     if name.is_empty() {
@@ -365,7 +564,13 @@ async fn draw_theme_block(state: &AppState, name: &str, q: &Value, editing: bool
         // theme, so it keeps working whichever theme is active. The active
         // theme is reloaded the same way when its block file is newer than it.
         let Some(owner) = vuuut_api::themes::theme_with_block(state, &name) else {
-            let from: String = q["theme"].as_str().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(60).collect();
+            let from: String = q["theme"]
+                .as_str()
+                .unwrap_or("")
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+                .take(60)
+                .collect();
             return note(&if from.is_empty() {
                 format!("No installed theme has a block called “{name}” (builder/{name}.hbs). Install the theme this layout was made for.")
             } else {
@@ -377,7 +582,13 @@ async fn draw_theme_block(state: &AppState, name: &str, q: &Value, editing: bool
             _ => return note(&format!("The theme “{owner}” has builder/{name}.hbs but it isn't loaded yet. Restart the site or activate the theme again.")),
         }
     }
-    let rctx = crate::render::RenderCtx { fragment: true, context: vec!["page".into()], relative_url: path.to_string(), member: member.clone(), ..Default::default() };
+    let rctx = crate::render::RenderCtx {
+        fragment: true,
+        context: vec!["page".into()],
+        relative_url: path.to_string(),
+        member: member.clone(),
+        ..Default::default()
+    };
     // The panel's photo fields reach the template as root `block.*` (read as
     // `rt.block.*` under `{{#with this as |rt|}}`), so a
     // block can let the builder replace a photo that otherwise comes from
@@ -385,11 +596,22 @@ async fn draw_theme_block(state: &AppState, name: &str, q: &Value, editing: bool
     let photo = |k: &str| {
         let v = q[k].as_str().unwrap_or("").trim();
         let ok = v.starts_with("https://") || v.starts_with("http://") || (v.starts_with('/') && !v.starts_with("//"));
-        if ok { v.to_string() } else { String::new() }
+        if ok {
+            v.to_string()
+        } else {
+            String::new()
+        }
     };
     let alt: String = q["alt"].as_str().unwrap_or("").chars().take(300).collect();
-    let ident = |v: &Value| v.as_str().map(|s| s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(64).collect::<String>()).filter(|s| !s.is_empty());
-    let pick: Vec<String> = q["pick"].as_array().map(|a| a.iter().filter_map(ident).take(48).collect()).unwrap_or_default();
+    let ident = |v: &Value| {
+        v.as_str()
+            .map(|s| {
+                s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(64).collect::<String>()
+            })
+            .filter(|s| !s.is_empty())
+    };
+    let pick: Vec<String> =
+        q["pick"].as_array().map(|a| a.iter().filter_map(ident).take(48).collect()).unwrap_or_default();
     let count = q["count"].as_i64().filter(|n| (1..=48).contains(n));
     // `of` names the resource `pick`/`count` choose from; the {{#get}} helper
     // applies them (see vuuut-render's get_helper)
@@ -437,10 +659,21 @@ async fn draw_posts(state: &AppState, id: &str, q: &Value, post: Option<&Value>,
     let kind = if st("kind") == "page" { "page" } else { "post" };
     let page = repos::posts::browse(
         &state.db,
-        &repos::posts::BrowsePosts { filter, order: Some(order.into()), limit: limit.min(200), page: 1, post_type: Some(kind.into()), public: true, include_authors: true, include_tags: true, ..Default::default() },
+        &repos::posts::BrowsePosts {
+            filter,
+            order: Some(order.into()),
+            limit: limit.min(200),
+            page: 1,
+            post_type: Some(kind.into()),
+            public: true,
+            include_authors: true,
+            include_tags: true,
+            ..Default::default()
+        },
     )
     .await;
-    let posts: Vec<vuuut_core::models::Post> = page.map(|p| p.posts).unwrap_or_default().into_iter().skip(offset as usize).collect();
+    let posts: Vec<vuuut_core::models::Post> =
+        page.map(|p| p.posts).unwrap_or_default().into_iter().skip(offset as usize).collect();
     let json = crate::routes::posts_page_json(state, &posts, member).await;
     if json.is_empty() {
         return r#"<p class="vb-posts-empty" style="opacity:.6">No posts to show yet.</p>"#.into();
@@ -482,14 +715,24 @@ async fn draw_posts(state: &AppState, id: &str, q: &Value, post: Option<&Value>,
             format!(r#"<article class="vb-pc" data-tags="{}">{img}{tag}<h3><a href="{url}">{}</a></h3>{excerpt}{meta}{more_link}</article>"#, esc(&tags.join(" ")), esc(p["title"].as_str().unwrap_or("")))
         })
         .collect();
-    let layout = match st("layout") { "" => "cards", l => l };
+    let layout = match st("layout") {
+        "" => "cards",
+        l => l,
+    };
     let filter_bar = if flag("filter") && !all_tags.is_empty() {
-        let b: String = all_tags.iter().map(|(s, n)| format!(r#"<button type="button" data-tag="{}">{}</button>"#, esc(s), esc(n))).collect();
+        let b: String = all_tags
+            .iter()
+            .map(|(s, n)| format!(r#"<button type="button" data-tag="{}">{}</button>"#, esc(s), esc(n)))
+            .collect();
         format!(r#"<div class="vb-filter"><button type="button" class="on" data-tag="*">All</button>{b}</div>"#)
     } else {
         String::new()
     };
-    let more_btn = if st("pagination") == "more" { r#"<button type="button" class="vb-btn vb-btn-outline vb-btn-m vb-more" hidden>Load more</button>"# } else { "" };
+    let more_btn = if st("pagination") == "more" {
+        r#"<button type="button" class="vb-btn vb-btn-outline vb-btn-m vb-more" hidden>Load more</button>"#
+    } else {
+        ""
+    };
     if layout == "carousel" {
         return format!(
             r#"<div class="vb-posts-wrap vb-pk-cards"><div class="vb-carousel" data-vb-carousel data-arrows="true" data-dots="true" data-autoplay="0" style="--vb-pv:{}"><div class="vb-track">{cards}</div></div></div>"#,
@@ -497,7 +740,9 @@ async fn draw_posts(state: &AppState, id: &str, q: &Value, post: Option<&Value>,
         );
     }
     let _ = id;
-    format!(r#"<div class="vb-posts-wrap vb-pk-{layout}" data-count="{count}">{filter_bar}<div class="vb-posts">{cards}</div>{more_btn}</div>"#)
+    format!(
+        r#"<div class="vb-posts-wrap vb-pk-{layout}" data-count="{count}">{filter_bar}<div class="vb-posts">{cards}</div>{more_btn}</div>"#
+    )
 }
 
 /// The request-time pass. `post` is the entry's JSON when there is one,
@@ -505,8 +750,10 @@ async fn draw_posts(state: &AppState, id: &str, q: &Value, post: Option<&Value>,
 /// `<div class="vb-form-byname" data-form-name="…">` → the placeholder of the
 /// form with that exact name (oldest first), or nothing.
 async fn forms_by_name(state: &AppState, html: String) -> String {
-    static RE: std::sync::LazyLock<regex::Regex> =
-        std::sync::LazyLock::new(|| regex::Regex::new(r#"<div class="vb-form-byname" data-form-name="([^"<>]{1,240})"></div>"#).expect("form-name regex"));
+    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r#"<div class="vb-form-byname" data-form-name="([^"<>]{1,240})"></div>"#)
+            .expect("form-name regex")
+    });
     if !html.contains("vb-form-byname") {
         return html;
     }
@@ -514,14 +761,31 @@ async fn forms_by_name(state: &AppState, html: String) -> String {
     names.dedup();
     let mut found: std::collections::HashMap<String, String> = std::collections::HashMap::new();
     for n in names {
-        let name = n.replace("&amp;", "&").replace("&quot;", "\"").replace("&#x27;", "'").replace("&lt;", "<").replace("&gt;", ">");
-        let id: Option<String> = sqlx::query_scalar("SELECT id FROM forms WHERE name = ? ORDER BY created_at LIMIT 1").bind(&name).fetch_optional(&state.db).await.ok().flatten();
+        let name = n
+            .replace("&amp;", "&")
+            .replace("&quot;", "\"")
+            .replace("&#x27;", "'")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">");
+        let id: Option<String> = sqlx::query_scalar("SELECT id FROM forms WHERE name = ? ORDER BY created_at LIMIT 1")
+            .bind(&name)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
         found.insert(n, id.and_then(|i| vuuut_api::forms::placeholder(&i)).unwrap_or_default());
     }
     RE.replace_all(&html, |c: &regex::Captures| found.get(&c[1]).cloned().unwrap_or_default()).into_owned()
 }
 
-pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original: Option<&str>, member: &Value, path: &str) -> String {
+pub async fn expand(
+    state: &AppState,
+    html: &str,
+    post: Option<&Value>,
+    original: Option<&str>,
+    member: &Value,
+    path: &str,
+) -> String {
     let facts = dynamic::Facts::now(member_state(member));
     let mut out = dynamic::apply_conditions(html, &facts);
     // dynamic widgets: collect, draw (async), then put back in order
@@ -564,7 +828,9 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
             "post.reading_time" => format!("{} min read", p["reading_time"].as_i64().unwrap_or(1).max(1)),
             "post.author" => p["primary_author"]["name"].as_str()?.to_string(),
             "post.author_bio" => p["primary_author"]["bio"].as_str()?.to_string(),
-            "post.tags" => p["tags"].as_array()?.iter().filter_map(|t| t["name"].as_str()).collect::<Vec<_>>().join(", "),
+            "post.tags" => {
+                p["tags"].as_array()?.iter().filter_map(|t| t["name"].as_str()).collect::<Vec<_>>().join(", ")
+            }
             "post.primary_tag" => p["primary_tag"]["name"].as_str()?.to_string(),
             "post.url" => p["url"].as_str()?.to_string(),
             "post.feature_image" => p["feature_image"].as_str()?.to_string(),
@@ -591,7 +857,9 @@ pub async fn expand(state: &AppState, html: &str, post: Option<&Value>, original
 
 /// System addresses no part is ever added to.
 pub(crate) fn system_path(path: &str) -> bool {
-    ["/vuuut", "/members/", "/content/", "/public/", "/assets/", "/.well-known/", "/email/", "/r/", "/webmentions/"].iter().any(|p| path.starts_with(p))
+    ["/vuuut", "/members/", "/content/", "/public/", "/assets/", "/.well-known/", "/email/", "/r/", "/webmentions/"]
+        .iter()
+        .any(|p| path.starts_with(p))
         || path.ends_with(".xml")
         || path.ends_with(".txt")
         || path.ends_with(".json")
@@ -610,13 +878,21 @@ fn rebuild(mut parts: axum::http::response::Parts, body: String) -> Response<Bod
 }
 
 /// Put the Theme Builder's header, footer and popups into an HTML page.
-pub async fn site_parts(State(state): State<AppState>, req: axum::extract::Request, next: axum::middleware::Next) -> Response<Body> {
+pub async fn site_parts(
+    State(state): State<AppState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response<Body> {
     let path = req.uri().path().to_string();
     let canvas = req.uri().query().is_some_and(|q| q.contains("vb=canvas"));
     let headers = req.headers().clone();
     let resp = next.run(req).await;
     let s = settings(&state);
-    let html_type = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("text/html"));
+    let html_type = resp
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.starts_with("text/html"));
     if !s.enabled || !html_type || system_path(&path) || resp.headers().contains_key(header::CONTENT_ENCODING) {
         return resp;
     }
@@ -627,7 +903,9 @@ pub async fn site_parts(State(state): State<AppState>, req: axum::extract::Reque
             repos::builder::active_parts(&state.db, kind)
                 .await
                 .into_iter()
-                .map(|(id, html, o)| (id, html, PartOptions::from_value(&serde_json::from_str(&o).unwrap_or(json!({})))))
+                .map(|(id, html, o)| {
+                    (id, html, PartOptions::from_value(&serde_json::from_str(&o).unwrap_or(json!({}))))
+                })
                 .filter(|(_, _, o)| o.applies_to_path(&path))
                 .collect::<Vec<_>>()
         }
@@ -643,14 +921,24 @@ pub async fn site_parts(State(state): State<AppState>, req: axum::extract::Reque
     };
     let member = crate::render::member_context(&state, &headers).await;
     let wrap = |p: &(String, String, PartOptions), html: String| match p.2.cond() {
-        Some(c) => dynamic::apply_conditions(&format!("{}{html}{}", dynamic::open_marker(&format!("part{}", p.0), &c), dynamic::close_marker(&format!("part{}", p.0))), &dynamic::Facts::now(member_state(&member))),
+        Some(c) => dynamic::apply_conditions(
+            &format!(
+                "{}{html}{}",
+                dynamic::open_marker(&format!("part{}", p.0), &c),
+                dynamic::close_marker(&format!("part{}", p.0))
+            ),
+            &dynamic::Facts::now(member_state(&member)),
+        ),
         None => html,
     };
     let mut top = String::new();
     let mut hide = Vec::new();
     if let Some(p) = &header_p {
         let html = expand(&state, &p.1, None, None, &member, &path).await;
-        top = wrap(p, format!(r#"<div class="vb-part-header" data-vb-part="{}">{}{html}</div>"#, esc(&p.0), asset_tags()));
+        top = wrap(
+            p,
+            format!(r#"<div class="vb-part-header" data-vb-part="{}">{}{html}</div>"#, esc(&p.0), asset_tags()),
+        );
         if !top.is_empty() && !s.hide_header.is_empty() {
             hide.push(s.hide_header.clone());
         }
@@ -673,7 +961,13 @@ pub async fn site_parts(State(state): State<AppState>, req: axum::extract::Reque
     }
     if !hide.is_empty() {
         // the theme's own parts, hidden — never ours
-        top.insert_str(0, &format!("<style>:is({}):not(.vb-part-header *):not(.vb-part-footer *){{display:none!important}}</style>", hide.join(",")));
+        top.insert_str(
+            0,
+            &format!(
+                "<style>:is({}):not(.vb-part-header *):not(.vb-part-footer *){{display:none!important}}</style>",
+                hide.join(",")
+            ),
+        );
     }
     if let Some(i) = body.find("<body").and_then(|i| body[i..].find('>').map(|j| i + j + 1)) {
         body.insert_str(i, &top);
@@ -683,4 +977,3 @@ pub async fn site_parts(State(state): State<AppState>, req: axum::extract::Reque
     }
     rebuild(parts, body)
 }
-

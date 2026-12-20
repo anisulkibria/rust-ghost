@@ -8,7 +8,11 @@ use super::*;
 
 const ALERTS: &str = "/vuuut/jobs/alerts/";
 
-pub(crate) async fn alerts_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn alerts_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -66,7 +70,11 @@ pub(crate) async fn alerts_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn alert_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn alert_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -84,9 +92,13 @@ pub(crate) async fn alerts_send(State(state): State<AppState>, headers: HeaderMa
         return r;
     }
     let n = vuuut_api::jobs::run_alerts(&state).await;
-    flash_to(ALERTS, "ok", &match n {
-        0 => "Nothing was due — every subscriber is up to date.".to_string(),
-        1 => "Sent 1 alert email.".to_string(),
-        n => format!("Sent {n} alert emails."),
-    })
+    flash_to(
+        ALERTS,
+        "ok",
+        &match n {
+            0 => "Nothing was due — every subscriber is up to date.".to_string(),
+            1 => "Sent 1 alert email.".to_string(),
+            n => format!("Sent {n} alert emails."),
+        },
+    )
 }

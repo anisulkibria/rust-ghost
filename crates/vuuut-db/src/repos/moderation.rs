@@ -11,11 +11,12 @@
 use super::dberr;
 use crate::types::Text;
 use crate::Db;
-use vuuut_core::{dates, ids, VuuutError, Result};
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 /// The sources, as (key, label). Comments come last: only administrators
 /// see them, as in the Comments screen.
-pub const SOURCES: &[(&str, &str)] = &[("forums", "Forums"), ("networks", "Social Networking"), ("comments", "Comments")];
+pub const SOURCES: &[(&str, &str)] =
+    &[("forums", "Forums"), ("networks", "Social Networking"), ("comments", "Comments")];
 
 pub const STATUSES: &[(&str, &str)] = &[("open", "Open"), ("resolved", "Handled"), ("dismissed", "Dismissed")];
 
@@ -64,7 +65,15 @@ struct Mark {
 }
 
 async fn mark(pool: &Db, source: &str, target: &str) -> Option<Mark> {
-    sqlx::query_as::<_, Mark>("SELECT status, note, updated_at FROM moderation_marks WHERE source = ? AND target_id = ?").bind(source).bind(target).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Mark>(
+        "SELECT status, note, updated_at FROM moderation_marks WHERE source = ? AND target_id = ?",
+    )
+    .bind(source)
+    .bind(target)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 /// A reported comment, as one item: its status from the comment itself (a
@@ -80,8 +89,19 @@ async fn comment_items(pool: &Db) -> Vec<Item> {
     .unwrap_or_default();
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
-        let status: String = sqlx::query_scalar("SELECT status FROM comments WHERE id = ?").bind(&r.comment_id).fetch_optional(pool).await.ok().flatten().unwrap_or_default();
-        let reporters: Vec<String> = sqlx::query_scalar("SELECT member_id FROM comment_reports WHERE comment_id = ? ORDER BY created_at").bind(&r.comment_id).fetch_all(pool).await.unwrap_or_default();
+        let status: String = sqlx::query_scalar("SELECT status FROM comments WHERE id = ?")
+            .bind(&r.comment_id)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let reporters: Vec<String> =
+            sqlx::query_scalar("SELECT member_id FROM comment_reports WHERE comment_id = ? ORDER BY created_at")
+                .bind(&r.comment_id)
+                .fetch_all(pool)
+                .await
+                .unwrap_or_default();
         let m = mark(pool, "comments", &r.comment_id).await;
         let (state, note) = if status == "hidden" {
             ("resolved".to_string(), "Hidden".to_string())
@@ -92,7 +112,17 @@ async fn comment_items(pool: &Db) -> Vec<Item> {
             }
         };
         let _ = r.n;
-        out.push(Item { source: "comments", id: r.comment_id.clone(), target_kind: "comment".into(), target_id: r.comment_id, reporters, reason: String::new(), status: state, note, created_at: r.last });
+        out.push(Item {
+            source: "comments",
+            id: r.comment_id.clone(),
+            target_kind: "comment".into(),
+            target_id: r.comment_id,
+            reporters,
+            reason: String::new(),
+            status: state,
+            note,
+            created_at: r.last,
+        });
     }
     out
 }
@@ -103,12 +133,32 @@ pub async fn queue(pool: &Db, status: &str, source: Option<&str>, comments: bool
     let mut out = Vec::new();
     if source.is_none_or(|s| s == "forums") {
         for r in super::forums::reports(pool, status, 300).await {
-            out.push(Item { source: "forums", id: r.id, target_kind: "post".into(), target_id: r.post_id, reporters: vec![r.reporter_id], reason: r.reason, status: r.status, note: r.note, created_at: r.created_at });
+            out.push(Item {
+                source: "forums",
+                id: r.id,
+                target_kind: "post".into(),
+                target_id: r.post_id,
+                reporters: vec![r.reporter_id],
+                reason: r.reason,
+                status: r.status,
+                note: r.note,
+                created_at: r.created_at,
+            });
         }
     }
     if source.is_none_or(|s| s == "networks") {
         for r in super::community::reports(pool, status, 300).await {
-            out.push(Item { source: "networks", id: r.id, target_kind: r.target_kind, target_id: r.target_id, reporters: vec![r.reporter_id], reason: r.reason, status: r.status, note: r.note, created_at: r.created_at });
+            out.push(Item {
+                source: "networks",
+                id: r.id,
+                target_kind: r.target_kind,
+                target_id: r.target_id,
+                reporters: vec![r.reporter_id],
+                reason: r.reason,
+                status: r.status,
+                note: r.note,
+                created_at: r.created_at,
+            });
         }
     }
     if comments && source.is_none_or(|s| s == "comments") {
@@ -135,20 +185,32 @@ pub async fn set(pool: &Db, source: &str, id: &str, status: &str, note: &str) ->
     }
     match source {
         "forums" => {
-            super::forums::find_report(pool, id).await.ok_or_else(|| VuuutError::BadRequest("That report could not be found.".into()))?;
+            super::forums::find_report(pool, id)
+                .await
+                .ok_or_else(|| VuuutError::BadRequest("That report could not be found.".into()))?;
             super::forums::set_report_status(pool, id, status).await
         }
         "networks" => {
-            super::community::find_report(pool, id).await.ok_or_else(|| VuuutError::BadRequest("That report could not be found.".into()))?;
+            super::community::find_report(pool, id)
+                .await
+                .ok_or_else(|| VuuutError::BadRequest("That report could not be found.".into()))?;
             super::community::set_report_status(pool, id, status).await
         }
         "comments" => {
-            let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comment_reports WHERE comment_id = ?").bind(id).fetch_one(pool).await.unwrap_or(0);
+            let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comment_reports WHERE comment_id = ?")
+                .bind(id)
+                .fetch_one(pool)
+                .await
+                .unwrap_or(0);
             if n == 0 {
                 return Err(VuuutError::BadRequest("That comment has no reports.".into()));
             }
             let note: String = note.chars().take(500).collect();
-            sqlx::query("DELETE FROM moderation_marks WHERE source = 'comments' AND target_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+            sqlx::query("DELETE FROM moderation_marks WHERE source = 'comments' AND target_id = ?")
+                .bind(id)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             if status != "open" {
                 sqlx::query("INSERT INTO moderation_marks (id, source, target_id, status, note, updated_at) VALUES (?, 'comments', ?, ?, ?, ?)")
                     .bind(ids::new_id()).bind(id).bind(status).bind(&note).bind(dates::now_db()).execute(pool).await.map_err(dberr)?;
@@ -193,7 +255,12 @@ pub async fn member_names(pool: &Db, ids: &[String]) -> std::collections::HashMa
         if out.contains_key(id) {
             continue;
         }
-        let row: Option<(Option<String>, String)> = sqlx::query_as("SELECT name, email FROM members WHERE id = ?").bind(id).fetch_optional(pool).await.ok().flatten();
+        let row: Option<(Option<String>, String)> = sqlx::query_as("SELECT name, email FROM members WHERE id = ?")
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
         if let Some((name, email)) = row {
             out.insert(id.clone(), name.filter(|n| !n.trim().is_empty()).unwrap_or(email));
         }

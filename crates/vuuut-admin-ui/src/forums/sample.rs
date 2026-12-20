@@ -27,26 +27,169 @@ const PEOPLE: &[(&str, &str, &str, &str, &str)] = &[
 const MODERATOR: usize = 8;
 
 /// kind, parent (index), name, description, icon, tint, read, post, layout.
-type Board = (&'static str, Option<usize>, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str);
+type Board = (
+    &'static str,
+    Option<usize>,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+);
 const BOARD: &[Board] = &[
-    ("category", None, "Welcome", "News from the team, and the place to say hello.", "👋", "blue", "everyone", "members", "discussion"),
-    ("forum", Some(0), "Announcements", "Releases, roadmaps and news from the Fieldnotes team.", "📣", "blue", "everyone", "moderators", "discussion"),
-    ("forum", Some(0), "Introductions", "New here? Tell us who you are and what you write down.", "🙌", "teal", "everyone", "members", "discussion"),
-    ("category", None, "Help & Support", "Ask questions and get answers from the team and other members.", "🛟", "green", "everyone", "members", "discussion"),
-    ("forum", Some(3), "Getting started", "Your first notebooks, shortcuts and the basics. Mark the answer that helped.", "❓", "green", "everyone", "members", "qa"),
-    ("forum", Some(3), "Troubleshooting", "Something not working? Describe what you expected and what happened.", "🛠", "amber", "everyone", "members", "qa"),
-    ("forum", Some(5), "Sync & backups", "Everything about syncing between devices and keeping your notes safe.", "☁️", "teal", "everyone", "members", "qa"),
-    ("category", None, "Community", "Workflows, ideas and everything else.", "✨", "purple", "everyone", "members", "discussion"),
-    ("forum", Some(7), "Show & tell", "Share your setups, templates and the systems that work for you.", "🎨", "pink", "everyone", "members", "discussion"),
-    ("forum", Some(7), "Feature requests", "Ideas for Fieldnotes. Like the ones you want most.", "💡", "amber", "everyone", "members", "discussion"),
-    ("forum", Some(7), "Off-topic", "Books, pens, coffee — anything that isn't Fieldnotes.", "☕", "slate", "everyone", "members", "discussion"),
-    ("forum", Some(7), "Supporters' lounge", "A quiet room for paid supporters: early builds and a direct line to the team.", "💎", "purple", "paid", "paid", "discussion"),
+    (
+        "category",
+        None,
+        "Welcome",
+        "News from the team, and the place to say hello.",
+        "👋",
+        "blue",
+        "everyone",
+        "members",
+        "discussion",
+    ),
+    (
+        "forum",
+        Some(0),
+        "Announcements",
+        "Releases, roadmaps and news from the Fieldnotes team.",
+        "📣",
+        "blue",
+        "everyone",
+        "moderators",
+        "discussion",
+    ),
+    (
+        "forum",
+        Some(0),
+        "Introductions",
+        "New here? Tell us who you are and what you write down.",
+        "🙌",
+        "teal",
+        "everyone",
+        "members",
+        "discussion",
+    ),
+    (
+        "category",
+        None,
+        "Help & Support",
+        "Ask questions and get answers from the team and other members.",
+        "🛟",
+        "green",
+        "everyone",
+        "members",
+        "discussion",
+    ),
+    (
+        "forum",
+        Some(3),
+        "Getting started",
+        "Your first notebooks, shortcuts and the basics. Mark the answer that helped.",
+        "❓",
+        "green",
+        "everyone",
+        "members",
+        "qa",
+    ),
+    (
+        "forum",
+        Some(3),
+        "Troubleshooting",
+        "Something not working? Describe what you expected and what happened.",
+        "🛠",
+        "amber",
+        "everyone",
+        "members",
+        "qa",
+    ),
+    (
+        "forum",
+        Some(5),
+        "Sync & backups",
+        "Everything about syncing between devices and keeping your notes safe.",
+        "☁️",
+        "teal",
+        "everyone",
+        "members",
+        "qa",
+    ),
+    (
+        "category",
+        None,
+        "Community",
+        "Workflows, ideas and everything else.",
+        "✨",
+        "purple",
+        "everyone",
+        "members",
+        "discussion",
+    ),
+    (
+        "forum",
+        Some(7),
+        "Show & tell",
+        "Share your setups, templates and the systems that work for you.",
+        "🎨",
+        "pink",
+        "everyone",
+        "members",
+        "discussion",
+    ),
+    (
+        "forum",
+        Some(7),
+        "Feature requests",
+        "Ideas for Fieldnotes. Like the ones you want most.",
+        "💡",
+        "amber",
+        "everyone",
+        "members",
+        "discussion",
+    ),
+    (
+        "forum",
+        Some(7),
+        "Off-topic",
+        "Books, pens, coffee — anything that isn't Fieldnotes.",
+        "☕",
+        "slate",
+        "everyone",
+        "members",
+        "discussion",
+    ),
+    (
+        "forum",
+        Some(7),
+        "Supporters' lounge",
+        "A quiet room for paid supporters: early builds and a direct line to the team.",
+        "💎",
+        "purple",
+        "paid",
+        "paid",
+        "discussion",
+    ),
 ];
 
 /// A reply: author, hours after the topic started, body, likers.
 type Reply = (usize, i64, &'static str, &'static [usize]);
 /// forum, author, hours ago, title, tags, body, views, likers, sticky, locked, replies, accepted reply.
-type Sample = (usize, usize, i64, &'static str, &'static str, &'static str, i64, &'static [usize], i64, bool, &'static [Reply], Option<usize>);
+type Sample = (
+    usize,
+    usize,
+    i64,
+    &'static str,
+    &'static str,
+    &'static str,
+    i64,
+    &'static [usize],
+    i64,
+    bool,
+    &'static [Reply],
+    Option<usize>,
+);
 
 const TOPICS: &[Sample] = &[
     (1, MODERATOR, 330, "Welcome to the Fieldnotes forums 👋", "welcome, guidelines",
@@ -138,17 +281,25 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) 
         let joined = vuuut_core::dates::to_db_string(&(now - Duration::days(60 - i as i64 * 3)));
         let member = match vuuut_db::repos::demos::insert_member(db, name, &email, &joined).await? {
             Some(id) => id,
-            None => match repo::member_id_by_email(db, &email).await { Some(id) => id, None => continue },
+            None => match repo::member_id_by_email(db, &email).await {
+                Some(id) => id,
+                None => continue,
+            },
         };
         let p = repo::ensure_profile(db, &member, name, &email).await?;
-        let wanted = if repo::username_taken(db, username, &member).await { p.username.clone() } else { username.to_string() };
-        repo::update_profile(db, &member, &repo::ProfileUpdate {
-            username: &wanted,
-            display_name: name,
-            avatar: &format!("{IMG}{photo}?w=240&h=240&q=80&auto=format&fit=crop&crop=faces"),
-            signature,
-            email_replies: true,
-        })
+        let wanted =
+            if repo::username_taken(db, username, &member).await { p.username.clone() } else { username.to_string() };
+        repo::update_profile(
+            db,
+            &member,
+            &repo::ProfileUpdate {
+                username: &wanted,
+                display_name: name,
+                avatar: &format!("{IMG}{photo}?w=240&h=240&q=80&auto=format&fit=crop&crop=faces"),
+                signature,
+                email_replies: true,
+            },
+        )
         .await?;
         repo::set_profile_role(db, &member, if i == MODERATOR { "moderator" } else { "member" }, title).await?;
         ids.push(member);
@@ -182,7 +333,18 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) 
     for (forum, author, hours, title, tags, body, views, likers, sticky, locked, replies, accepted) in TOPICS {
         let (Some(fid), Some(aid)) = (forum_ids.get(*forum), ids.get(*author)) else { continue };
         let started = now - Duration::hours(*hours);
-        let (topic, first) = repo::create_topic(db, &repo::NewTopic { forum_id: fid, member_id: aid, title, tags: &rules::parse_tags(tags), body, status: "published" }).await?;
+        let (topic, first) = repo::create_topic(
+            db,
+            &repo::NewTopic {
+                forum_id: fid,
+                member_id: aid,
+                title,
+                tags: &rules::parse_tags(tags),
+                body,
+                status: "published",
+            },
+        )
+        .await?;
         repo::set_post_time(db, &first.id, started).await?;
         let _ = repo::watch(db, aid, "topic", &topic.id).await;
         for l in likers.iter().filter_map(|l| ids.get(*l)).filter(|l| *l != aid) {
@@ -192,7 +354,11 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) 
         for (n, (ra, after, rbody, rlikers)) in replies.iter().enumerate() {
             let Some(rid) = ids.get(*ra) else { continue };
             let reply_to = if n > 0 && rbody.contains('@') { reply_ids.last().map(String::as_str) } else { None };
-            let p = repo::create_post(db, &repo::NewPost { topic_id: &topic.id, member_id: rid, body: rbody, reply_to, status: "published" }).await?;
+            let p = repo::create_post(
+                db,
+                &repo::NewPost { topic_id: &topic.id, member_id: rid, body: rbody, reply_to, status: "published" },
+            )
+            .await?;
             repo::set_post_time(db, &p.id, started + Duration::hours(*after) + Duration::minutes(7 * n as i64)).await?;
             for l in rlikers.iter().filter_map(|l| ids.get(*l)).filter(|l| *l != rid) {
                 repo::toggle_like(db, &p.id, l).await?;
@@ -213,7 +379,8 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) 
         made += 1;
     }
     // Reading positions: most people have read the older topics.
-    let topics_all: Vec<(String, i64)> = sqlx::query_as("SELECT id, last_number FROM forum_topics").fetch_all(db).await.unwrap_or_default();
+    let topics_all: Vec<(String, i64)> =
+        sqlx::query_as("SELECT id, last_number FROM forum_topics").fetch_all(db).await.unwrap_or_default();
     for (i, m) in ids.iter().enumerate() {
         for (j, (t, last)) in topics_all.iter().enumerate() {
             if (i + j) % 3 != 0 {
@@ -223,10 +390,26 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) 
     }
     // A reply awaiting approval, a report, a forum watch, bookmarks.
     if let (Some((t, _)), Some(h)) = (first_posts.get(10), ids.get(9)) {
-        repo::create_post(db, &repo::NewPost { topic_id: t, member_id: h, body: "Selling my old notebooks — DM me for prices!! cheap", reply_to: None, status: "pending" }).await?;
+        repo::create_post(
+            db,
+            &repo::NewPost {
+                topic_id: t,
+                member_id: h,
+                body: "Selling my old notebooks — DM me for prices!! cheap",
+                reply_to: None,
+                status: "pending",
+            },
+        )
+        .await?;
     }
     if let (Some((_, p)), Some(r)) = (first_posts.get(13), ids.get(4)) {
-        repo::report(db, r, p, "This topic is closed but still shows up first in Off-topic — could it be unpinned or archived?").await?;
+        repo::report(
+            db,
+            r,
+            p,
+            "This topic is closed but still shows up first in Off-topic — could it be unpinned or archived?",
+        )
+        .await?;
     }
     if let (Some(f), Some(m)) = (forum_ids.get(9), ids.first()) {
         repo::watch(db, m, "forum", f).await?;

@@ -28,11 +28,11 @@
 //! health. [`send_due`] is called by the scheduler for scheduled shares.
 
 use crate::AppState;
-use vuuut_core::social_media::{self as rules, Network};
-use vuuut_db::repos::social_media as repo;
 use hmac::{Hmac, Mac};
 use serde_json::{json, Map, Value};
 use std::time::Duration;
+use vuuut_core::social_media::{self as rules, Network};
+use vuuut_db::repos::social_media as repo;
 
 /// LinkedIn's REST API is versioned by month and each version is supported
 /// for about a year. When posting starts failing with a version error, this
@@ -72,7 +72,16 @@ async fn failure(what: &str, resp: reqwest::Response) -> String {
     let message = serde_json::from_str::<Value>(&body)
         .ok()
         .and_then(|v| {
-            for path in ["/error/message", "/message", "/detail", "/errors/0/message", "/description", "/error_description", "/error", "/title"] {
+            for path in [
+                "/error/message",
+                "/message",
+                "/detail",
+                "/errors/0/message",
+                "/description",
+                "/error_description",
+                "/error",
+                "/title",
+            ] {
                 if let Some(s) = v.pointer(path).and_then(Value::as_str) {
                     return Some(s.to_string());
                 }
@@ -156,7 +165,12 @@ pub async fn test(state: &AppState, network: Network, c: &Map<String, Value>) ->
             Ok(format!("@{}", v.get("username").and_then(Value::as_str).unwrap_or("account")))
         }
         Network::LinkedIn => {
-            let r = http.get("https://api.linkedin.com/v2/userinfo").bearer_auth(get(c, "access_token")).send().await.map_err(net)?;
+            let r = http
+                .get("https://api.linkedin.com/v2/userinfo")
+                .bearer_auth(get(c, "access_token"))
+                .send()
+                .await
+                .map_err(net)?;
             if !r.status().is_success() {
                 return Err(failure("LinkedIn", r).await);
             }
@@ -210,13 +224,26 @@ pub async fn test(state: &AppState, network: Network, c: &Map<String, Value>) ->
 
 /// Post `text` to one account. Returns the platform's id for the post and,
 /// where it has one, its public address.
-pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>, text: &str, card: &LinkCard, idempotency: &str) -> Result<(String, String), String> {
+pub async fn publish(
+    state: &AppState,
+    network: Network,
+    c: &Map<String, Value>,
+    text: &str,
+    card: &LinkCard,
+    idempotency: &str,
+) -> Result<(String, String), String> {
     let http = client();
     match network {
         Network::X => {
             let url = "https://api.x.com/2/tweets";
             let auth = oauth1_header("POST", url, &[], c, &nonce(), &timestamp());
-            let r = http.post(url).header("Authorization", auth).json(&json!({ "text": text })).send().await.map_err(net)?;
+            let r = http
+                .post(url)
+                .header("Authorization", auth)
+                .json(&json!({ "text": text }))
+                .send()
+                .await
+                .map_err(net)?;
             if !r.status().is_success() {
                 return Err(failure("X", r).await);
             }
@@ -229,10 +256,12 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
             let base = public_base(state, get(c, "pds"))?;
             let facets: Vec<Value> = rules::url_ranges(text)
                 .into_iter()
-                .map(|(s, e, uri)| json!({
-                    "index": { "byteStart": s, "byteEnd": e },
-                    "features": [{ "$type": "app.bsky.richtext.facet#link", "uri": uri }]
-                }))
+                .map(|(s, e, uri)| {
+                    json!({
+                        "index": { "byteStart": s, "byteEnd": e },
+                        "features": [{ "$type": "app.bsky.richtext.facet#link", "uri": uri }]
+                    })
+                })
                 .collect();
             let mut record = json!({
                 "$type": "app.bsky.feed.post",
@@ -294,7 +323,12 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
             if !r.status().is_success() {
                 return Err(failure("Threads", r).await);
             }
-            let container = r.json::<Value>().await.ok().and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string)).ok_or("Threads did not return a draft id.")?;
+            let container = r
+                .json::<Value>()
+                .await
+                .ok()
+                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string))
+                .ok_or("Threads did not return a draft id.")?;
             let r = http
                 .post(format!("{THREADS}/{user}/threads_publish"))
                 .form(&[("creation_id", container.as_str()), ("access_token", token)])
@@ -304,7 +338,12 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
             if !r.status().is_success() {
                 return Err(failure("Threads", r).await);
             }
-            let id = r.json::<Value>().await.ok().and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string)).unwrap_or_default();
+            let id = r
+                .json::<Value>()
+                .await
+                .ok()
+                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_default();
             let link = http
                 .get(format!("{THREADS}/{id}"))
                 .query(&[("fields", "permalink"), ("access_token", token)])
@@ -312,7 +351,12 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
                 .await
                 .ok();
             let permalink = match link {
-                Some(r) if r.status().is_success() => r.json::<Value>().await.ok().and_then(|v| v.get("permalink").and_then(Value::as_str).map(str::to_string)).unwrap_or_default(),
+                Some(r) if r.status().is_success() => r
+                    .json::<Value>()
+                    .await
+                    .ok()
+                    .and_then(|v| v.get("permalink").and_then(Value::as_str).map(str::to_string))
+                    .unwrap_or_default(),
                 _ => String::new(),
             };
             Ok((id, permalink))
@@ -327,7 +371,8 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
                 "isReshareDisabledByAuthor": false
             });
             if !card.url.is_empty() {
-                body["content"] = json!({ "article": { "source": card.url, "title": card.title, "description": card.description } });
+                body["content"] =
+                    json!({ "article": { "source": card.url, "title": card.title, "description": card.description } });
             }
             let r = http
                 .post("https://api.linkedin.com/rest/posts")
@@ -342,7 +387,10 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
                 return Err(failure("LinkedIn", r).await);
             }
             let id = r.headers().get("x-restli-id").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
-            Ok((id.clone(), if id.is_empty() { String::new() } else { format!("https://www.linkedin.com/feed/update/{id}/") }))
+            Ok((
+                id.clone(),
+                if id.is_empty() { String::new() } else { format!("https://www.linkedin.com/feed/update/{id}/") },
+            ))
         }
         Network::Facebook => {
             let mut form = vec![("message", text.to_string()), ("access_token", get(c, "access_token").to_string())];
@@ -353,7 +401,12 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
             if !r.status().is_success() {
                 return Err(failure("Facebook", r).await);
             }
-            let id = r.json::<Value>().await.ok().and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string)).unwrap_or_default();
+            let id = r
+                .json::<Value>()
+                .await
+                .ok()
+                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_default();
             Ok((id.clone(), format!("https://www.facebook.com/{id}")))
         }
         Network::Telegram => {
@@ -385,7 +438,12 @@ pub async fn publish(state: &AppState, network: Network, c: &Map<String, Value>,
             if !r.status().is_success() {
                 return Err(failure("Discord", r).await);
             }
-            let id = r.json::<Value>().await.ok().and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string)).unwrap_or_default();
+            let id = r
+                .json::<Value>()
+                .await
+                .ok()
+                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string))
+                .unwrap_or_default();
             Ok((id, String::new()))
         }
     }
@@ -443,7 +501,14 @@ fn pct(s: &str) -> String {
 /// The `Authorization` header for one request. `params` are the request's
 /// query or form parameters (none for X's JSON endpoints — a JSON body is
 /// not part of the signature).
-pub fn oauth1_header(method: &str, url: &str, params: &[(&str, &str)], c: &Map<String, Value>, nonce: &str, timestamp: &str) -> String {
+pub fn oauth1_header(
+    method: &str,
+    url: &str,
+    params: &[(&str, &str)],
+    c: &Map<String, Value>,
+    nonce: &str,
+    timestamp: &str,
+) -> String {
     let oauth = [
         ("oauth_consumer_key", get(c, "api_key")),
         ("oauth_nonce", nonce),
@@ -452,11 +517,7 @@ pub fn oauth1_header(method: &str, url: &str, params: &[(&str, &str)], c: &Map<S
         ("oauth_token", get(c, "access_token")),
         ("oauth_version", "1.0"),
     ];
-    let mut all: Vec<(String, String)> = oauth
-        .iter()
-        .chain(params.iter())
-        .map(|(k, v)| (pct(k), pct(v)))
-        .collect();
+    let mut all: Vec<(String, String)> = oauth.iter().chain(params.iter()).map(|(k, v)| (pct(k), pct(v))).collect();
     all.sort();
     let param_string = all.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("&");
     let base = format!("{}&{}&{}", method.to_uppercase(), pct(url), pct(&param_string));
@@ -518,7 +579,11 @@ async fn card_for(state: &AppState, post_id: &str, body: &str) -> LinkCard {
         title: post.as_ref().and_then(|p| p.title.clone()).unwrap_or_default(),
         description: post
             .as_ref()
-            .and_then(|p| p.custom_excerpt.clone().or_else(|| vuuut_core::models::excerpt_from_plaintext(p.plaintext.as_deref(), 30)))
+            .and_then(|p| {
+                p.custom_excerpt
+                    .clone()
+                    .or_else(|| vuuut_core::models::excerpt_from_plaintext(p.plaintext.as_deref(), 30))
+            })
             .unwrap_or_default()
             .chars()
             .take(300)
@@ -565,8 +630,18 @@ pub fn share_router() -> axum::Router<AppState> {
             .into_response()
     };
     axum::Router::new()
-        .route("/social/share/assets/{v}/share.js", get(move || async move { asset(vuuut_core::dev_asset!(SHARE_JS, "../assets/share.js"), "text/javascript; charset=utf-8") }))
-        .route("/social/share/assets/{v}/share.css", get(move || async move { asset(vuuut_core::dev_asset!(SHARE_CSS, "../assets/share.css"), "text/css; charset=utf-8") }))
+        .route(
+            "/social/share/assets/{v}/share.js",
+            get(move || async move {
+                asset(vuuut_core::dev_asset!(SHARE_JS, "../assets/share.js"), "text/javascript; charset=utf-8")
+            }),
+        )
+        .route(
+            "/social/share/assets/{v}/share.css",
+            get(move || async move {
+                asset(vuuut_core::dev_asset!(SHARE_CSS, "../assets/share.css"), "text/css; charset=utf-8")
+            }),
+        )
 }
 
 fn esc(s: &str) -> String {
@@ -590,7 +665,10 @@ pub fn share_bar(s: &rules::ShareSettings, url: &str, title: &str) -> String {
             None => format!(r#"<button type="button" class="vsb-btn vsb-copy" data-copy="{u}">{label}</button>"#, u = esc(url), label = esc(b.label())),
         })
         .collect();
-    format!(r#"<nav class="vsb" aria-label="{l}"><span class="vsb-label">{l}</span><div class="vsb-row">{buttons}</div></nav>"#, l = esc(&s.label))
+    format!(
+        r#"<nav class="vsb" aria-label="{l}"><span class="vsb-label">{l}</span><div class="vsb-row">{buttons}</div></nav>"#,
+        l = esc(&s.label)
+    )
 }
 
 /// Put the share bar into a post's body before the theme renders it. Returns
@@ -644,7 +722,8 @@ mod tests {
             "api_secret": "kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw",
             "access_token": "370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb",
             "access_secret": "LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE"
-        })).unwrap();
+        }))
+        .unwrap();
         let header = oauth1_header(
             "post",
             "https://api.twitter.com/1.1/statuses/update.json",
@@ -661,7 +740,10 @@ mod tests {
     fn the_share_bar_is_links_escaped_and_copy_is_a_button() {
         let s = rules::ShareSettings::read(|k| (k == rules::SETTING_BUTTON_LIST).then(|| "x,copy".into()));
         let bar = share_bar(&s, "https://a.b/p?x=1&y=2", "\"><script>");
-        assert!(bar.contains(r#"href="https://x.com/intent/post?text=%22%3E%3Cscript%3E&amp;url=https%3A%2F%2Fa.b"#), "{bar}");
+        assert!(
+            bar.contains(r#"href="https://x.com/intent/post?text=%22%3E%3Cscript%3E&amp;url=https%3A%2F%2Fa.b"#),
+            "{bar}"
+        );
         assert!(bar.contains(r#"data-copy="https://a.b/p?x=1&amp;y=2""#));
         assert!(!bar.contains("<script>"));
     }

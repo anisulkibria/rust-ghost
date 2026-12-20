@@ -25,14 +25,25 @@ pub(crate) struct SampleForm {
     kind: String,
 }
 
-pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<SampleForm>) -> Response {
+pub(crate) async fn sample_load(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<SampleForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let studio = f.kind == "studio";
     match seed_sample_portfolio(&state.db, &state.settings, studio).await {
         Ok(0) => flash_to(BASE, "error", "There are projects here already, so nothing was added."),
-        Ok(n) => crate::tools::tool_saved(&state, BASE, &format!("Sample {} loaded: {n} projects, ready to edit. The portfolio is switched on.", if studio { "studio" } else { "portfolio" })),
+        Ok(n) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!(
+                "Sample {} loaded: {n} projects, ready to edit. The portfolio is switched on.",
+                if studio { "studio" } else { "portfolio" }
+            ),
+        ),
         Err(e) => {
             tracing::error!("portfolio: sample failed: {}", e.message());
             flash_to(BASE, "error", "The sample could not be loaded.")
@@ -62,7 +73,11 @@ struct Proj {
 }
 
 /// Also `vuuut seed-portfolio [studio]`. Does nothing when projects exist.
-pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, studio: bool) -> vuuut_core::Result<usize> {
+pub async fn seed_sample_portfolio(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    studio: bool,
+) -> vuuut_core::Result<usize> {
     static SAMPLE_WRITE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _write = SAMPLE_WRITE.lock().await;
     let (existing, _) = repo::projects(db, &repo::ProjectQuery { limit: 1, ..Default::default() }).await;
@@ -72,7 +87,13 @@ pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::Setti
     let cat_names: &[(&str, &str)] = if studio {
         &[("Branding", "amber"), ("Digital", "blue"), ("Packaging", "green"), ("Campaigns", "pink"), ("Spaces", "teal")]
     } else {
-        &[("Product design", "blue"), ("Mobile", "purple"), ("Web", "teal"), ("Design systems", "amber"), ("Research", "pink")]
+        &[
+            ("Product design", "blue"),
+            ("Mobile", "purple"),
+            ("Web", "teal"),
+            ("Design systems", "amber"),
+            ("Research", "pink"),
+        ]
     };
     let mut cats = Vec::new();
     for (i, (n, t)) in cat_names.iter().enumerate() {
@@ -88,9 +109,30 @@ pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::Setti
         ]
     } else {
         &[
-            ("Product design", "brush", "End-to-end design for web and mobile products, from first sketch to shipped.", 0, "", "Discovery and research\nFlows and wireframes\nHigh-fidelity UI\nPrototypes\nHand-off and QA"),
-            ("Design systems", "layers", "Components, tokens and documentation your team will actually use.", 0, "", "Audit of what exists\nTokens and components\nDesign library\nDocumentation site"),
-            ("UX audits", "chart", "A clear-eyed review of your product with a prioritised list of fixes.", 250_000, "per audit", "Heuristic review\nUsability sessions\nPrioritised report\nWalk-through call"),
+            (
+                "Product design",
+                "brush",
+                "End-to-end design for web and mobile products, from first sketch to shipped.",
+                0,
+                "",
+                "Discovery and research\nFlows and wireframes\nHigh-fidelity UI\nPrototypes\nHand-off and QA",
+            ),
+            (
+                "Design systems",
+                "layers",
+                "Components, tokens and documentation your team will actually use.",
+                0,
+                "",
+                "Audit of what exists\nTokens and components\nDesign library\nDocumentation site",
+            ),
+            (
+                "UX audits",
+                "chart",
+                "A clear-eyed review of your product with a prioritised list of fixes.",
+                250_000,
+                "per audit",
+                "Heuristic review\nUsability sessions\nPrioritised report\nWalk-through call",
+            ),
         ]
     };
     let mut services = Vec::new();
@@ -102,13 +144,41 @@ pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::Setti
         }).await?);
     }
     let client_names: &[(&str, &str)] = if studio {
-        &[("Northfield Coffee", "Food & drink"), ("Pebble Bank", "Finance"), ("Lumen Health", "Healthcare"), ("Orchard Labs", "Technology"), ("Kestrel Air", "Travel"), ("Tidewater Hotels", "Hospitality"), ("Maple & Moss", "Retail"), ("Harbour Museum", "Culture")]
+        &[
+            ("Northfield Coffee", "Food & drink"),
+            ("Pebble Bank", "Finance"),
+            ("Lumen Health", "Healthcare"),
+            ("Orchard Labs", "Technology"),
+            ("Kestrel Air", "Travel"),
+            ("Tidewater Hotels", "Hospitality"),
+            ("Maple & Moss", "Retail"),
+            ("Harbour Museum", "Culture"),
+        ]
     } else {
-        &[("Pebble Bank", "Finance"), ("Lumen Health", "Healthcare"), ("Orchard Labs", "Technology"), ("Kestrel Air", "Travel"), ("Tidewater Hotels", "Hospitality")]
+        &[
+            ("Pebble Bank", "Finance"),
+            ("Lumen Health", "Healthcare"),
+            ("Orchard Labs", "Technology"),
+            ("Kestrel Air", "Travel"),
+            ("Tidewater Hotels", "Hospitality"),
+        ]
     };
     let mut clients = Vec::new();
     for (i, (n, ind)) in client_names.iter().enumerate() {
-        clients.push(repo::save_client(db, None, &rules::ClientInput { name: n.to_string(), industry: ind.to_string(), featured: true, sort_order: i as i64, ..Default::default() }).await?);
+        clients.push(
+            repo::save_client(
+                db,
+                None,
+                &rules::ClientInput {
+                    name: n.to_string(),
+                    industry: ind.to_string(),
+                    featured: true,
+                    sort_order: i as i64,
+                    ..Default::default()
+                },
+            )
+            .await?,
+        );
     }
     let projects: Vec<Proj> = if studio {
         vec![
@@ -160,14 +230,33 @@ pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::Setti
             cover: images.first().cloned().unwrap_or_default(),
             gallery: images.iter().skip(1).cloned().collect(),
             client_id: clients.get(p.client).cloned(),
-            client_name: if p.client == usize::MAX { String::new() } else { client_names.get(p.client).map(|c| c.0.to_string()).unwrap_or_default() },
+            client_name: if p.client == usize::MAX {
+                String::new()
+            } else {
+                client_names.get(p.client).map(|c| c.0.to_string()).unwrap_or_default()
+            },
             year: p.year,
             duration: p.duration.into(),
             role: p.role.into(),
             industry: p.industry.into(),
             tools: rules::list(p.tools, 30, 40),
-            metrics: p.metrics.iter().map(|(v, l)| rules::Metric { value: v.to_string(), label: l.to_string() }).collect(),
-            credits: if studio { vec![rules::Credit { name: "Iris Calder".into(), role: "Creative director".into(), url: String::new() }, rules::Credit { name: if i % 2 == 0 { "Theo Marsh" } else { "Noor Haddad" }.into(), role: "Designer".into(), url: String::new() }] } else { Vec::new() },
+            metrics: p
+                .metrics
+                .iter()
+                .map(|(v, l)| rules::Metric { value: v.to_string(), label: l.to_string() })
+                .collect(),
+            credits: if studio {
+                vec![
+                    rules::Credit { name: "Iris Calder".into(), role: "Creative director".into(), url: String::new() },
+                    rules::Credit {
+                        name: if i % 2 == 0 { "Theo Marsh" } else { "Noor Haddad" }.into(),
+                        role: "Designer".into(),
+                        url: String::new(),
+                    },
+                ]
+            } else {
+                Vec::new()
+            },
             category_ids: p.cats.iter().filter_map(|c| cats.get(*c).cloned()).collect(),
             service_ids: p.services.iter().filter_map(|c| services.get(*c).cloned()).collect(),
             accent: p.accent.into(),
@@ -180,7 +269,11 @@ pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::Setti
         };
         let id = repo::save_project(db, None, &input).await?;
         // Some views, newest projects most.
-        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?").bind(((projects.len() - i) * 137 + 40) as i64).bind(&id).execute(db).await;
+        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?")
+            .bind(((projects.len() - i) * 137 + 40) as i64)
+            .bind(&id)
+            .execute(db)
+            .await;
         ids.push(id);
         made += 1;
     }
@@ -198,12 +291,31 @@ pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::Setti
         ]
     };
     for (i, (q, a, r, c, rating, proj)) in quotes.iter().enumerate() {
-        let tid = repo::save_testimonial(db, None, &rules::TestimonialInput {
-            quote: q.to_string(), author: a.to_string(), role: r.to_string(), company: c.to_string(), photo: format!("{IMG}{}?w=200&h=200&fit=crop", ["1438761681033-6461ffad8d80", "1507003211169-0a1dd7228f2d", "1544005313-94ddf0286df2"][i % 3]),
-            rating: *rating, project_id: ids.get(*proj).cloned(), featured: true, sort_order: i as i64,
-        }).await?;
+        let tid = repo::save_testimonial(
+            db,
+            None,
+            &rules::TestimonialInput {
+                quote: q.to_string(),
+                author: a.to_string(),
+                role: r.to_string(),
+                company: c.to_string(),
+                photo: format!(
+                    "{IMG}{}?w=200&h=200&fit=crop",
+                    ["1438761681033-6461ffad8d80", "1507003211169-0a1dd7228f2d", "1544005313-94ddf0286df2"][i % 3]
+                ),
+                rating: *rating,
+                project_id: ids.get(*proj).cloned(),
+                featured: true,
+                sort_order: i as i64,
+            },
+        )
+        .await?;
         if let Some(pid) = ids.get(*proj) {
-            let _ = sqlx::query("UPDATE portfolio_projects SET testimonial_id = ? WHERE id = ?").bind(&tid).bind(pid).execute(db).await;
+            let _ = sqlx::query("UPDATE portfolio_projects SET testimonial_id = ? WHERE id = ?")
+                .bind(&tid)
+                .bind(pid)
+                .execute(db)
+                .await;
         }
     }
     if studio {
@@ -221,30 +333,128 @@ pub async fn seed_sample_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::Setti
             ("press", "“Ten studios to watch”", "Design Weekly", "2025"),
             ("talk", "Designing for the morning ritual", "Brand New Conference", "2026-04"),
         ] {
-            repo::save_entry(db, None, &rules::EntryInput { kind: kind.into(), title: title.into(), organisation: org.into(), start: from.into(), ..Default::default() }).await?;
+            repo::save_entry(
+                db,
+                None,
+                &rules::EntryInput {
+                    kind: kind.into(),
+                    title: title.into(),
+                    organisation: org.into(),
+                    start: from.into(),
+                    ..Default::default()
+                },
+            )
+            .await?;
         }
     } else {
         for (kind, title, org, loc, from, to, cur, desc) in [
-            ("work", "Lead Product Designer", "Pebble Bank", "Lisbon", "2024-02", "", true, "Leading design for the savings app across onboarding, goals and growth. Team of three designers."),
-            ("work", "Senior Product Designer", "Lumen Health", "Remote", "2021-05", "2024-01", false, "Designed the patient portal and the clinicians' scheduling tools."),
-            ("work", "Product Designer", "Orchard Labs", "Berlin", "2018-09", "2021-04", false, "Built and ran the design system used by four product teams."),
+            (
+                "work",
+                "Lead Product Designer",
+                "Pebble Bank",
+                "Lisbon",
+                "2024-02",
+                "",
+                true,
+                "Leading design for the savings app across onboarding, goals and growth. Team of three designers.",
+            ),
+            (
+                "work",
+                "Senior Product Designer",
+                "Lumen Health",
+                "Remote",
+                "2021-05",
+                "2024-01",
+                false,
+                "Designed the patient portal and the clinicians' scheduling tools.",
+            ),
+            (
+                "work",
+                "Product Designer",
+                "Orchard Labs",
+                "Berlin",
+                "2018-09",
+                "2021-04",
+                false,
+                "Built and ran the design system used by four product teams.",
+            ),
             ("education", "MA Interaction Design", "Royal College of Art", "London", "2016", "2018", false, ""),
             ("education", "BA Graphic Design", "University of Porto", "Porto", "2012", "2015", false, ""),
             ("award", "Best Fintech App", "UX Design Awards", "", "2025", "", false, "For the Pebble redesign."),
             ("talk", "Designing for the worst moment", "UX Lisbon", "Lisbon", "2025-05", "", false, ""),
             ("certification", "Accessibility (CPACC)", "IAAP", "", "2023", "", false, ""),
         ] {
-            repo::save_entry(db, None, &rules::EntryInput { kind: kind.into(), title: title.into(), organisation: org.into(), location: loc.into(), start: from.into(), end: to.into(), current: cur, description: desc.into(), ..Default::default() }).await?;
+            repo::save_entry(
+                db,
+                None,
+                &rules::EntryInput {
+                    kind: kind.into(),
+                    title: title.into(),
+                    organisation: org.into(),
+                    location: loc.into(),
+                    start: from.into(),
+                    end: to.into(),
+                    current: cur,
+                    description: desc.into(),
+                    ..Default::default()
+                },
+            )
+            .await?;
         }
-        for (i, (n, g, l)) in [("Product strategy", "Design", 90), ("Interaction design", "Design", 95), ("Prototyping", "Design", 90), ("User research", "Research", 80), ("Usability testing", "Research", 85), ("Design tools", "Tools", 0), ("iOS", "Tools", 0), ("HTML & CSS", "Tools", 0), ("Portuguese", "Languages", 0), ("English", "Languages", 0)].iter().enumerate() {
-            repo::save_skill(db, None, &rules::SkillInput { name: n.to_string(), group: g.to_string(), level: *l, sort_order: i as i64 }).await?;
+        for (i, (n, g, l)) in [
+            ("Product strategy", "Design", 90),
+            ("Interaction design", "Design", 95),
+            ("Prototyping", "Design", 90),
+            ("User research", "Research", 80),
+            ("Usability testing", "Research", 85),
+            ("Design tools", "Tools", 0),
+            ("iOS", "Tools", 0),
+            ("HTML & CSS", "Tools", 0),
+            ("Portuguese", "Languages", 0),
+            ("English", "Languages", 0),
+        ]
+        .iter()
+        .enumerate()
+        {
+            repo::save_skill(
+                db,
+                None,
+                &rules::SkillInput { name: n.to_string(), group: g.to_string(), level: *l, sort_order: i as i64 },
+            )
+            .await?;
         }
     }
     for (n, e, co, budget, msg, status) in [
-        ("Ellen Brooks", "ellen.brooks@example.com", "Brightwater Co-op", "$15k – $50k", "We're a food co-op opening a second shop and need a brand that grows with us. Can we talk next week?", "new"),
-        ("Raj Patel", "raj.patel@example.com", "Fenwick Robotics", "$50k+", "Looking for help with a design system for our operator dashboard. Timeline: start in January.", "replied"),
+        (
+            "Ellen Brooks",
+            "ellen.brooks@example.com",
+            "Brightwater Co-op",
+            "$15k – $50k",
+            "We're a food co-op opening a second shop and need a brand that grows with us. Can we talk next week?",
+            "new",
+        ),
+        (
+            "Raj Patel",
+            "raj.patel@example.com",
+            "Fenwick Robotics",
+            "$50k+",
+            "Looking for help with a design system for our operator dashboard. Timeline: start in January.",
+            "replied",
+        ),
     ] {
-        let id = repo::insert_enquiry(db, &rules::EnquiryInput { name: n.into(), email: e.into(), company: co.into(), budget: budget.into(), message: msg.into(), services: vec![service_defs[0].0.to_string()], ..Default::default() }).await?;
+        let id = repo::insert_enquiry(
+            db,
+            &rules::EnquiryInput {
+                name: n.into(),
+                email: e.into(),
+                company: co.into(),
+                budget: budget.into(),
+                message: msg.into(),
+                services: vec![service_defs[0].0.to_string()],
+                ..Default::default()
+            },
+        )
+        .await?;
         repo::update_enquiry(db, &id, status, "").await?;
     }
     let (name, headline, about, portrait, location, founded, email) = if studio {

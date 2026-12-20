@@ -9,23 +9,53 @@ use vuuut_core::booking::{Location, Payment, ServiceStatus, StaffMode, TINTS};
 const SERVICES: &str = "/vuuut/booking/services/";
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 pub(super) fn card(title: &str, icon: &str, tint: &str, body: &str, id: &str) -> String {
-    format!(r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#, ic = svg(icon), t = esc(title))
+    format!(
+        r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#,
+        ic = svg(icon),
+        t = esc(title)
+    )
 }
 
 pub(super) fn check(name: &str, value: &str, label: &str, on: bool) -> String {
-    format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#, v = esc(value), c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#,
+        v = esc(value),
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 pub(super) fn select(name: &str, label: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l))).collect();
-    format!(r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
-pub(crate) async fn services_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn services_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -74,7 +104,11 @@ pub(crate) async fn services_page(State(state): State<AppState>, headers: Header
     .into_response()
 }
 
-pub(crate) async fn service_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn service_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -82,12 +116,19 @@ pub(crate) async fn service_new(State(state): State<AppState>, headers: HeaderMa
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn service_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn service_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(v) = repo::find_service(&state.db, &id).await else { return not_found_page_for(actor.role, &actor.user, "That service could not be found.") };
+    let Some(v) = repo::find_service(&state.db, &id).await else {
+        return not_found_page_for(actor.role, &actor.user, "That service could not be found.");
+    };
     editor(&state, &actor, Some(v), &q).await
 }
 
@@ -95,10 +136,17 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
     let s = booking_settings(state);
     let get = |f: fn(&repo::Service) -> &str| v.as_ref().map(f).unwrap_or("").to_string();
     let num = |f: fn(&repo::Service) -> i64, d: i64| v.as_ref().map(f).unwrap_or(d);
-    let action = match &v { Some(v) => format!("{SERVICES}{}/", esc(&v.id)), None => format!("{SERVICES}new/") };
+    let action = match &v {
+        Some(v) => format!("{SERVICES}{}/", esc(&v.id)),
+        None => format!("{SERVICES}new/"),
+    };
     let lexical = get(|v| &v.description_lexical);
     let legacy = v.as_ref().map(|v| v.description_markup()).unwrap_or_default();
-    let initial = if !lexical.trim().is_empty() { Some(lexical) } else { vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy)) };
+    let initial = if !lexical.trim().is_empty() {
+        Some(lexical)
+    } else {
+        vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy))
+    };
     let initial = initial.map(|x| vuuut_core::url::base_assets(&vuuut_core::url::unbase_assets(&x)));
     let config = serde_json::json!({
         "lexical": initial,
@@ -123,18 +171,65 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
 <div class="ec-grid3">{interval}{notice}{advance}</div>
 <div class="ec-grid2">{cap}{mode}</div>
 <p class="muted ec-hint">Buffers keep time free around each booking for travel, cleaning or notes. Start times step by the interval (blank: the length). Places above 1 make it a group session — several people book the same time.</p>"#,
-        dur = field("duration_minutes", "Length (minutes)", &num(|v| v.duration_minutes, 60).to_string(), "number", r#" min="5" max="1440" required"#),
-        bb = field("buffer_before", "Buffer before", &mins(num(|v| v.buffer_before, 0)), "number", r#" min="0" max="240""#),
-        ba = field("buffer_after", "Buffer after", &mins(num(|v| v.buffer_after, 0)), "number", r#" min="0" max="240""#),
-        interval = field("slot_interval", "Start every … minutes", &mins(num(|v| v.slot_interval, 0)), "number", r#" min="0" max="240""#),
-        notice = field("min_notice", "Minimum notice (minutes)", &num(|v| v.min_notice, 120).to_string(), "number", r#" min="0""#),
-        advance = field("max_advance", "Bookable up to … days ahead", &num(|v| v.max_advance, 60).to_string(), "number", r#" min="1" max="730""#),
-        cap = field("capacity", "Places per time", &num(|v| v.capacity, 1).to_string(), "number", r#" min="1" max="1000""#),
-        mode = select("staff_mode", "Who gives it", &StaffMode::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(), v.as_ref().map(|v| v.staff_mode.as_str()).unwrap_or("any")),
+        dur = field(
+            "duration_minutes",
+            "Length (minutes)",
+            &num(|v| v.duration_minutes, 60).to_string(),
+            "number",
+            r#" min="5" max="1440" required"#
+        ),
+        bb = field(
+            "buffer_before",
+            "Buffer before",
+            &mins(num(|v| v.buffer_before, 0)),
+            "number",
+            r#" min="0" max="240""#
+        ),
+        ba =
+            field("buffer_after", "Buffer after", &mins(num(|v| v.buffer_after, 0)), "number", r#" min="0" max="240""#),
+        interval = field(
+            "slot_interval",
+            "Start every … minutes",
+            &mins(num(|v| v.slot_interval, 0)),
+            "number",
+            r#" min="0" max="240""#
+        ),
+        notice = field(
+            "min_notice",
+            "Minimum notice (minutes)",
+            &num(|v| v.min_notice, 120).to_string(),
+            "number",
+            r#" min="0""#
+        ),
+        advance = field(
+            "max_advance",
+            "Bookable up to … days ahead",
+            &num(|v| v.max_advance, 60).to_string(),
+            "number",
+            r#" min="1" max="730""#
+        ),
+        cap = field(
+            "capacity",
+            "Places per time",
+            &num(|v| v.capacity, 1).to_string(),
+            "number",
+            r#" min="1" max="1000""#
+        ),
+        mode = select(
+            "staff_mode",
+            "Who gives it",
+            &StaffMode::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(),
+            v.as_ref().map(|v| v.staff_mode.as_str()).unwrap_or("any")
+        ),
     );
     let place = format!(
         r#"{lt}{loc}<p class="muted ec-hint">In person with no address uses the business address from Settings{addr}. A video link is sent in the confirmation.</p>"#,
-        lt = select("location_type", "Where", &Location::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(), v.as_ref().map(|v| v.location_type.as_str()).unwrap_or("in_person")),
+        lt = select(
+            "location_type",
+            "Where",
+            &Location::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(),
+            v.as_ref().map(|v| v.location_type.as_str()).unwrap_or("in_person")
+        ),
         loc = field("location", "Address, room or video link", &get(|v| &v.location), "text", r#" maxlength="300""#),
         addr = if s.address.is_empty() { String::new() } else { format!(" ({})", esc(&s.address)) },
     );
@@ -142,32 +237,81 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
         r#"<div id="bk-questions" data-questions="{data}"></div><input type="hidden" name="questions" id="bk-questions-input" value="{data}">
 <noscript><p class="muted">The question builder needs JavaScript.</p></noscript>
 <p class="muted ec-hint">Name, email and phone are always asked. Add what else you need before the visit — allergies, goals, an address.</p>"#,
-        data = esc(&serde_json::to_string(&v.as_ref().map(|v| v.questions()).unwrap_or_default()).unwrap_or_else(|_| "[]".into())),
+        data = esc(&serde_json::to_string(&v.as_ref().map(|v| v.questions()).unwrap_or_default())
+            .unwrap_or_else(|_| "[]".into())),
     );
     let external = format!(
         r#"{f}<p class="muted ec-hint">Already use Calendly, Acuity, Cal.com, SimplyBook or Square? Paste the booking link: the service shows on your site and its button opens that scheduler instead of this one.</p>"#,
-        f = field("external_url", "External booking link (optional)", &get(|v| &v.external_url), "url", r#" maxlength="500" placeholder="https://calendly.com/…""#),
+        f = field(
+            "external_url",
+            "External booking link (optional)",
+            &get(|v| &v.external_url),
+            "url",
+            r#" maxlength="500" placeholder="https://calendly.com/…""#
+        ),
     );
     let seo = format!(
         r#"<div class="ec-serp"><span class="ec-serp-url" id="ec-serp-url">{site}{prefix}<b>{slug}</b>/</span><span class="ec-serp-title" id="ec-serp-title">{st}</span><span class="ec-serp-desc" id="ec-serp-desc">{sd}</span></div>{t}{d}{h}"#,
         site = esc(state.site_url().trim_end_matches('/')),
         prefix = esc(&s.paths.public_path("/book/")),
         slug = esc(&get(|v| &v.slug)),
-        st = esc(&{ let t = get(|v| &v.seo_title); if t.is_empty() { get(|v| &v.name) } else { t } }),
-        sd = esc(&{ let d = get(|v| &v.seo_description); if d.is_empty() { get(|v| &v.summary) } else { d } }),
+        st = esc(&{
+            let t = get(|v| &v.seo_title);
+            if t.is_empty() {
+                get(|v| &v.name)
+            } else {
+                t
+            }
+        }),
+        sd = esc(&{
+            let d = get(|v| &v.seo_description);
+            if d.is_empty() {
+                get(|v| &v.summary)
+            } else {
+                d
+            }
+        }),
         t = field("seo_title", "Page title", &get(|v| &v.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = format!(r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#, esc(&get(|v| &v.seo_description))),
-        h = field("slug", "Address on the site", &get(|v| &v.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#),
+        d = format!(
+            r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#,
+            esc(&get(|v| &v.seo_description))
+        ),
+        h = field(
+            "slug",
+            "Address on the site",
+            &get(|v| &v.slug),
+            "text",
+            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+        ),
     );
-    let status = select("status", "Status", &ServiceStatus::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(), v.as_ref().map(|v| v.status.as_str()).unwrap_or("active"));
-    let price = if num(|v| v.price_cents, 0) > 0 { let c = num(|v| v.price_cents, 0); format!("{}.{:02}", c / 100, c % 100) } else { String::new() };
+    let status = select(
+        "status",
+        "Status",
+        &ServiceStatus::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(),
+        v.as_ref().map(|v| v.status.as_str()).unwrap_or("active"),
+    );
+    let price = if num(|v| v.price_cents, 0) > 0 {
+        let c = num(|v| v.price_cents, 0);
+        format!("{}.{:02}", c / 100, c % 100)
+    } else {
+        String::new()
+    };
     let stripe = vuuut_api::ecom::stripe(state).is_some();
     let pricing = format!(
         r#"{p}{pay}<p class="muted ec-hint">In {cur}; blank is free. {stripe}</p>{appr}"#,
         p = field("price", "Price", &price, "text", r#" inputmode="decimal""#),
-        pay = select("payment", "Payment", &Payment::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(), v.as_ref().map(|v| v.payment.as_str()).unwrap_or("onsite")),
+        pay = select(
+            "payment",
+            "Payment",
+            &Payment::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect::<Vec<_>>(),
+            v.as_ref().map(|v| v.payment.as_str()).unwrap_or("onsite")
+        ),
         cur = esc(&s.currency),
-        stripe = if stripe { "Online payment uses your Stripe account; the time is held for 30 minutes while they pay." } else { "Connect Stripe in Memberships to take payment online." },
+        stripe = if stripe {
+            "Online payment uses your Stripe account; the time is held for 30 minutes while they pay."
+        } else {
+            "Connect Stripe in Memberships to take payment online."
+        },
         appr = check("approval", "1", "Approve each booking before it's confirmed", num(|v| v.approval, 0) != 0),
     );
     let cats = repo::categories(&state.db).await;
@@ -175,19 +319,54 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
     cat_opts.extend(cats.iter().map(|c| (c.id.clone(), c.name.clone())));
     let tints: Vec<(String, String)> = TINTS.iter().map(|t| (t.to_string(), t[..1].to_uppercase() + &t[1..])).collect();
     let staff = repo::staff(&state.db, false).await;
-    let linked = match &v { Some(v) => repo::staff_ids_for(&state.db, &v.id).await, None => Vec::new() };
-    let staff_boxes: String = staff.iter().map(|p| check("staff", &p.id, &format!("{}{}", p.name, if p.title.is_empty() { String::new() } else { format!(" — {}", p.title) }), linked.contains(&p.id))).collect();
-    let svc_cal = match &v { Some(v) => vuuut_db::repos::calendars::service_calendar(&state.db, &v.id).await, None => String::new() };
+    let linked = match &v {
+        Some(v) => repo::staff_ids_for(&state.db, &v.id).await,
+        None => Vec::new(),
+    };
+    let staff_boxes: String = staff
+        .iter()
+        .map(|p| {
+            check(
+                "staff",
+                &p.id,
+                &format!("{}{}", p.name, if p.title.is_empty() { String::new() } else { format!(" — {}", p.title) }),
+                linked.contains(&p.id),
+            )
+        })
+        .collect();
+    let svc_cal = match &v {
+        Some(v) => vuuut_db::repos::calendars::service_calendar(&state.db, &v.id).await,
+        None => String::new(),
+    };
     let org = format!(
         r#"{cal}<p class="muted ec-hint" style="margin:-6px 0 18px">Its bookings are filed in this calendar, showing the service and the time.</p>{cat}{tint}{ord}<div class="ec-sublabel">Given by</div><div class="dr-checks bk-checks">{staff}</div><p class="muted ec-hint">None ticked: anyone on the team.</p>{feat}"#,
         cal = crate::pick::calendar_field(state, "calendar_id", "Bookings go in", &svc_cal).await,
-        cat = select("category_id", "Category", &cat_opts, &v.as_ref().and_then(|v| v.category_id.clone()).unwrap_or_default()),
+        cat = select(
+            "category_id",
+            "Category",
+            &cat_opts,
+            &v.as_ref().and_then(|v| v.category_id.clone()).unwrap_or_default()
+        ),
         tint = select("tint", "Colour in the calendar", &tints, v.as_ref().map(|v| v.tint.as_str()).unwrap_or("blue")),
         ord = field("sort_order", "Order", &num(|v| v.sort_order, 0).to_string(), "number", r#" min="0" max="999""#),
-        staff = if staff.is_empty() { r#"<p class="muted" style="margin:0">No staff yet — the business's own hours are used.</p>"#.to_string() } else { staff_boxes },
+        staff = if staff.is_empty() {
+            r#"<p class="muted" style="margin:0">No staff yet — the business's own hours are used.</p>"#.to_string()
+        } else {
+            staff_boxes
+        },
         feat = check("featured", "1", "Featured on the booking page", num(|v| v.featured, 0) != 0),
     );
-    let view = v.as_ref().filter(|v| v.status != "draft" && s.enabled).map(|v| format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#, public_href(&s, &format!("/book/{}/", v.slug)), svg("open"))).unwrap_or_default();
+    let view = v
+        .as_ref()
+        .filter(|v| v.status != "draft" && s.enabled)
+        .map(|v| {
+            format!(
+                r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#,
+                public_href(&s, &format!("/book/{}/", v.slug)),
+                svg("open")
+            )
+        })
+        .unwrap_or_default();
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{name}{summary}
 <div class="ec-sublabel">Description</div><div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
@@ -195,7 +374,8 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
 <div id="ec-desc-fallback"><label class="field"><textarea name="description" rows="6" placeholder=" " maxlength="20000">{plain}</textarea><span>Description (plain text)</span></label></div></section>
 {sched}{media}{place}{qs}{ext}{seo}"#,
         name = field("name", "Service name", &get(|v| &v.name), "text", r#" required maxlength="160" id="ec-title""#),
-        summary = field("summary", "One line for the list of services", &get(|v| &v.summary), "text", r#" maxlength="240""#),
+        summary =
+            field("summary", "One line for the list of services", &get(|v| &v.summary), "text", r#" maxlength="240""#),
         config = esc(&config.to_string()),
         plain = esc(&get(|v| &v.description)),
         sched = card("Scheduling", "calendar", "teal", &scheduling, "bk-sched"),
@@ -207,11 +387,24 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
     );
     let side = format!(
         "{st}{pr}{org}{reviews}{actions}",
-        reviews = crate::reviews::about_card(state, "service", v.as_ref().map(|x| x.id.as_str()), &v.as_ref().map(|x| format!("/vuuut/booking/services/{}/", x.id)).unwrap_or_default()).await,
+        reviews = crate::reviews::about_card(
+            state,
+            "service",
+            v.as_ref().map(|x| x.id.as_str()),
+            &v.as_ref().map(|x| format!("/vuuut/booking/services/{}/", x.id)).unwrap_or_default()
+        )
+        .await,
         st = card("Status", "eye", "green", &format!("{status}{view}"), "bk-status"),
         pr = card("Price & payment", "sell", "amber", &pricing, "bk-price"),
         org = card("Organisation", "folder", "purple", &org, "bk-org"),
-        actions = if v.is_some() { format!(r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="bk-delete">{} Delete service</button></div></section>"#, svg("delete")) } else { String::new() },
+        actions = if v.is_some() {
+            format!(
+                r#"<section class="card padded ec-card"><div class="ec-side-actions"><button class="btn text danger" type="submit" form="bk-delete">{} Delete service</button></div></section>"#,
+                svg("delete")
+            )
+        } else {
+            String::new()
+        },
     );
     let heading = v.as_ref().map(|v| v.name.clone()).unwrap_or_else(|| "New service".into());
     let body = format!(
@@ -232,7 +425,8 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
         banner = flash_banner(q),
         del = v.as_ref().map(|v| format!(r#"<form method="post" action="{SERVICES}{}/delete/" id="bk-delete" data-confirm="Delete “{}”|Its past bookings stay in the list.">"#, esc(&v.id), esc(&v.name)) + "</form>").unwrap_or_default(),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules::ServiceInput, String> {
@@ -262,7 +456,11 @@ async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules
     Ok(input)
 }
 
-pub(crate) async fn service_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn service_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -276,14 +474,21 @@ pub(crate) async fn service_create(State(state): State<AppState>, headers: Heade
     };
     match repo::save_service(&state.db, None, &input).await {
         Ok(id) => {
-            if let Err(e) = vuuut_db::repos::calendars::set_service_calendar(&state.db, &id, &cal).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::calendars::set_service_calendar(&state.db, &id, &cal).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(&format!("{SERVICES}{id}/"), "ok", "Service created.")
         }
         Err(_) => flash_to(&format!("{SERVICES}new/"), "error", "The service could not be saved."),
     }
 }
 
-pub(crate) async fn service_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn service_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -301,14 +506,20 @@ pub(crate) async fn service_save(State(state): State<AppState>, headers: HeaderM
     };
     match repo::save_service(&state.db, Some(&id), &input).await {
         Ok(_) => {
-            if let Err(e) = vuuut_db::repos::calendars::set_service_calendar(&state.db, &id, &cal).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::calendars::set_service_calendar(&state.db, &id, &cal).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(&back, "ok", "Saved.")
         }
         Err(_) => flash_to(&back, "error", "The service could not be saved."),
     }
 }
 
-pub(crate) async fn service_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn service_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

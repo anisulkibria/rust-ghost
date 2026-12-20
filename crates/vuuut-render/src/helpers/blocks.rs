@@ -67,7 +67,6 @@ impl HelperDef for BlockHelper {
     }
 }
 
-
 // ---------------------------------------------------------------------------
 // blockHelperMissing / helperMissing — handlebars.js semantics that
 // handlebars-rust omits: `{{#post}}...{{/post}}` renders the block with the
@@ -158,10 +157,7 @@ impl HelperDef for HelperMissing {
     ) -> HelperResult {
         // unknown helper with params: evaluate its name as a value path
         let name = h.name().to_string();
-        let val = rc
-            .evaluate(ctx, &name)
-            .map(|v| v.as_json().clone())
-            .unwrap_or(Value::Null);
+        let val = rc.evaluate(ctx, &name).map(|v| v.as_json().clone()).unwrap_or(Value::Null);
         let s = match val {
             Value::String(s) => s,
             Value::Null => String::new(),

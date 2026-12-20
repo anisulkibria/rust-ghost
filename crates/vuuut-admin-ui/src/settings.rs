@@ -4,26 +4,26 @@ use super::*;
 
 // The groups behind the hub, one module each. They are re-exported here
 // so the router keeps naming them `settings::<handler>`.
-mod general;
-pub(crate) mod email;
-mod newsletters;
-mod features;
-mod membership;
-mod growth;
 mod advanced;
-mod danger;
 mod backups;
+mod danger;
+pub(crate) mod email;
+mod features;
+mod general;
+mod growth;
+mod membership;
+mod newsletters;
 mod site_history;
 
-pub(crate) use general::*;
-pub(crate) use email::*;
-pub(crate) use newsletters::*;
-pub(crate) use features::*;
-pub(crate) use membership::*;
-pub(crate) use growth::*;
 pub(crate) use advanced::*;
-pub(crate) use danger::*;
 pub(crate) use backups::*;
+pub(crate) use danger::*;
+pub(crate) use email::*;
+pub(crate) use features::*;
+pub(crate) use general::*;
+pub(crate) use growth::*;
+pub(crate) use membership::*;
+pub(crate) use newsletters::*;
 pub(crate) use site_history::*;
 
 // ---------------------------------------------------------------------------
@@ -79,43 +79,220 @@ pub(crate) const FORMER_TOOL_GROUPS: &[&str] =
 
 /// A–Z by title, with Danger zone last.
 pub(crate) const SETTINGS_GROUPS: &[SettingsGroup] = &[
-    SettingsGroup { slug: "analytics", tool: None, title: "Analytics", icon: "chart", tint: "green", items: &["Web analytics", "Email opens", "Email clicks", "Member sources", "Outbound link tagging"] },
+    SettingsGroup {
+        slug: "analytics",
+        tool: None,
+        title: "Analytics",
+        icon: "chart",
+        tint: "green",
+        items: &["Web analytics", "Email opens", "Email clicks", "Member sources", "Outbound link tagging"],
+    },
     // Caching was a Tool until 2026-12-10; its overview and
     // cached-pages screens keep /vuuut/caching/.
-    SettingsGroup { slug: "caching", tool: None, title: "Caching", icon: "trending", tint: "green", items: &["Page cache", "Browser & CDN headers", "Compression", "Faster pages", "Cloudflare"] },
+    SettingsGroup {
+        slug: "caching",
+        tool: None,
+        title: "Caching",
+        icon: "trending",
+        tint: "green",
+        items: &["Page cache", "Browser & CDN headers", "Compression", "Faster pages", "Cloudflare"],
+    },
     // Code injection was its own Tool, then shared a group with
     // Integrations for part of 2026-12-10; it is a group of its own again.
-    SettingsGroup { slug: "code-injection", tool: None, title: "Code injection", icon: "code", tint: "slate", items: &["Site head", "Site foot"] },
-    SettingsGroup { slug: "cookies", tool: None, title: "Cookies", icon: "cookie", tint: "amber", items: &["On or off", "Banner", "Choices", "Proof of consent"] },
-    SettingsGroup { slug: "emails", tool: None, title: "Emails", icon: "mail", tint: "blue", items: &["Transactional email", "SMTP server", "Amazon SES", "Mailgun", "Sender identity", "Send a test"] },
-    SettingsGroup { slug: "features", tool: None, title: "Features", icon: "tune", tint: "teal", items: &["Comments", "Automations", "Beta features", "Private features"] },
-    SettingsGroup { slug: "forms", tool: Some("forms"), title: "Forms", icon: "form", tint: "amber", items: &["Notifications", "Spam protection", "Privacy & retention"] },
-    SettingsGroup { slug: "general", tool: None, title: "General", icon: "settings", tint: "pink", items: &["Name, title & description", "Brand", "Timezone", "Meta data", "Admin address"] },
+    SettingsGroup {
+        slug: "code-injection",
+        tool: None,
+        title: "Code injection",
+        icon: "code",
+        tint: "slate",
+        items: &["Site head", "Site foot"],
+    },
+    SettingsGroup {
+        slug: "cookies",
+        tool: None,
+        title: "Cookies",
+        icon: "cookie",
+        tint: "amber",
+        items: &["On or off", "Banner", "Choices", "Proof of consent"],
+    },
+    SettingsGroup {
+        slug: "emails",
+        tool: None,
+        title: "Emails",
+        icon: "mail",
+        tint: "blue",
+        items: &["Transactional email", "SMTP server", "Amazon SES", "Mailgun", "Sender identity", "Send a test"],
+    },
+    SettingsGroup {
+        slug: "features",
+        tool: None,
+        title: "Features",
+        icon: "tune",
+        tint: "teal",
+        items: &["Comments", "Automations", "Beta features", "Private features"],
+    },
+    SettingsGroup {
+        slug: "forms",
+        tool: Some("forms"),
+        title: "Forms",
+        icon: "form",
+        tint: "amber",
+        items: &["Notifications", "Spam protection", "Privacy & retention"],
+    },
+    SettingsGroup {
+        slug: "general",
+        tool: None,
+        title: "General",
+        icon: "settings",
+        tint: "pink",
+        items: &["Name, title & description", "Brand", "Timezone", "Meta data", "Admin address"],
+    },
     // History was a Tool until 2026-12-10; its screens keep /vuuut/history/.
-    SettingsGroup { slug: "history", tool: None, title: "History", icon: "history", tint: "slate", items: &["Activity", "Export", "Retention", "Display"] },
-    SettingsGroup { slug: "images", tool: Some("media"), title: "Images", icon: "image", tint: "green", items: &["Optimisation", "Size", "Quality", "Privacy"] },
+    SettingsGroup {
+        slug: "history",
+        tool: None,
+        title: "History",
+        icon: "history",
+        tint: "slate",
+        items: &["Activity", "Export", "Retention", "Display"],
+    },
+    SettingsGroup {
+        slug: "images",
+        tool: Some("media"),
+        title: "Images",
+        icon: "image",
+        tint: "green",
+        items: &["Optimisation", "Size", "Quality", "Privacy"],
+    },
     // Integrations and Code injection were Tools until 2026-12-10; each is a
     // group of its own at the address it always had.
-    SettingsGroup { slug: "integrations", tool: None, title: "Integrations", icon: "integrations", tint: "pink", items: &["Built-in apps", "Custom integrations", "Webhooks"] },
+    SettingsGroup {
+        slug: "integrations",
+        tool: None,
+        title: "Integrations",
+        icon: "integrations",
+        tint: "pink",
+        items: &["Built-in apps", "Custom integrations", "Webhooks"],
+    },
     // Languages, Security, Search and Filtering, and Staffs, Roles &
     // Permissions were Tools until 2026-12-10. Their pages keep the addresses
     // they had there, and every screen that came with them (the translation
     // coverage report; the posture, sessions and firewall screens; search's
     // try-it and insights; a staff member's profile) answers to the same
     // settings grant — see `permissions::entries`.
-    SettingsGroup { slug: "languages", tool: None, title: "Languages", icon: "globe", tint: "teal", items: &["Default publication language", "Languages", "Search engines", "Navigation per language"] },
-    SettingsGroup { slug: "memberships", tool: None, title: "Membership", icon: "ghost", tint: "teal", items: &["Access", "Spam filters", "Tiers", "Signup portal", "Gift subscriptions", "Tips & donations", "Custom fields"] },
-    SettingsGroup { slug: "newsletters", tool: None, title: "Newsletters", icon: "send", tint: "purple", items: &["Newsletter sending", "Default recipients", "Newsletter provider", "The newsletters themselves"] },
-    SettingsGroup { slug: "payments", tool: None, title: "Payments", icon: "card", tint: "green", items: &["Currency", "Stripe", "Polar", "Gumroad", "Store payment methods", "Tips & donations", "Machine payments"] },
-    SettingsGroup { slug: "popups", tool: Some("popups"), title: "Popups", icon: "panel-show", tint: "pink", items: &["On or off", "On phones", "Space between popups", "Consent note"] },
-    SettingsGroup { slug: "search", tool: None, title: "Search", icon: "search", tint: "pink", items: &["Engine", "What can be found", "Ranking", "Try it", "Insights"] },
-    SettingsGroup { slug: "security", tool: None, title: "Security", icon: "lock", tint: "red", items: &["Sign-in", "Sessions", "Response headers", "Requests this server makes and trusts", "Spam", "Firewall"] },
-    SettingsGroup { slug: "seo", tool: None, title: "SEO", icon: "trending", tint: "blue", items: &["Search appearance", "Crawling", "robots.txt", "IndexNow"] },
+    SettingsGroup {
+        slug: "languages",
+        tool: None,
+        title: "Languages",
+        icon: "globe",
+        tint: "teal",
+        items: &["Default publication language", "Languages", "Search engines", "Navigation per language"],
+    },
+    SettingsGroup {
+        slug: "memberships",
+        tool: None,
+        title: "Membership",
+        icon: "ghost",
+        tint: "teal",
+        items: &[
+            "Access",
+            "Spam filters",
+            "Tiers",
+            "Signup portal",
+            "Gift subscriptions",
+            "Tips & donations",
+            "Custom fields",
+        ],
+    },
+    SettingsGroup {
+        slug: "newsletters",
+        tool: None,
+        title: "Newsletters",
+        icon: "send",
+        tint: "purple",
+        items: &["Newsletter sending", "Default recipients", "Newsletter provider", "The newsletters themselves"],
+    },
+    SettingsGroup {
+        slug: "payments",
+        tool: None,
+        title: "Payments",
+        icon: "card",
+        tint: "green",
+        items: &[
+            "Currency",
+            "Stripe",
+            "Polar",
+            "Gumroad",
+            "Store payment methods",
+            "Tips & donations",
+            "Machine payments",
+        ],
+    },
+    SettingsGroup {
+        slug: "popups",
+        tool: Some("popups"),
+        title: "Popups",
+        icon: "panel-show",
+        tint: "pink",
+        items: &["On or off", "On phones", "Space between popups", "Consent note"],
+    },
+    SettingsGroup {
+        slug: "search",
+        tool: None,
+        title: "Search",
+        icon: "search",
+        tint: "pink",
+        items: &["Engine", "What can be found", "Ranking", "Try it", "Insights"],
+    },
+    SettingsGroup {
+        slug: "security",
+        tool: None,
+        title: "Security",
+        icon: "lock",
+        tint: "red",
+        items: &[
+            "Sign-in",
+            "Sessions",
+            "Response headers",
+            "Requests this server makes and trusts",
+            "Spam",
+            "Firewall",
+        ],
+    },
+    SettingsGroup {
+        slug: "seo",
+        tool: None,
+        title: "SEO",
+        icon: "trending",
+        tint: "blue",
+        items: &["Search appearance", "Crawling", "robots.txt", "IndexNow"],
+    },
     // Sharing was a Tool until 2026-12-10; the group opens
     // on its landing page and every screen under /vuuut/sharing/ belongs to it.
-    SettingsGroup { slug: "social", tool: None, title: "Sharing", icon: "share", tint: "teal", items: &["Social web", "Social media", "Social accounts", "Recommendations", "Signup forms", "Explore"] },
-    SettingsGroup { slug: "staff", tool: None, title: "Staffs", icon: "person", tint: "teal", items: &["People", "Invitations", "Roles", "Permissions"] },
-    SettingsGroup { slug: "danger", tool: None, title: "Danger zone", icon: "delete", tint: "red", items: &["Delete all content", "Delete site"] },
+    SettingsGroup {
+        slug: "social",
+        tool: None,
+        title: "Sharing",
+        icon: "share",
+        tint: "teal",
+        items: &["Social web", "Social media", "Social accounts", "Recommendations", "Signup forms", "Explore"],
+    },
+    SettingsGroup {
+        slug: "staff",
+        tool: None,
+        title: "Staffs",
+        icon: "person",
+        tint: "teal",
+        items: &["People", "Invitations", "Roles", "Permissions"],
+    },
+    SettingsGroup {
+        slug: "danger",
+        tool: None,
+        title: "Danger zone",
+        icon: "delete",
+        tint: "red",
+        items: &["Delete all content", "Delete site"],
+    },
 ];
 
 pub(crate) const LEGACY_SETTINGS_ALIASES: &[(&str, &str, &str)] = &[
@@ -619,13 +796,7 @@ pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry
     // on the thing itself without flooding the page in.
     let groups = || SETTINGS_GROUPS.iter().filter(|g| g.tool == tool);
     for g in groups() {
-        push(
-            g.path(),
-            g.title,
-            &g.items.join(" · "),
-            &format!("{} {} {}", g.title, g.items.join(" "), g.slug),
-            g,
-        );
+        push(g.path(), g.title, &g.items.join(" · "), &format!("{} {} {}", g.title, g.items.join(" "), g.slug), g);
         for item in g.items {
             push(g.path(), item, g.title, item, g);
         }
@@ -643,13 +814,7 @@ pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry
             } else {
                 g.path()
             };
-            push(
-                url,
-                field,
-                &format!("{} · {}", g.title, section),
-                &format!("{section} {field}"),
-                g,
-            );
+            push(url, field, &format!("{} · {}", g.title, section), &format!("{section} {field}"), g);
         }
     }
     // Each feature flag answers to its own name, so "automatic tax" or
@@ -661,13 +826,7 @@ pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry
         let private: &[(&str, &str, &str)] = if dev { PRIVATE_FLAGS } else { &[] };
         for (section, set) in [("Beta features", BETA_FLAGS), ("Private features", private)] {
             for (key, title, _) in set {
-                push(
-                    g.path(),
-                    title,
-                    &format!("{} · {}", g.title, section),
-                    &format!("{section} {title} {key}"),
-                    g,
-                );
+                push(g.path(), title, &format!("{} · {}", g.title, section), &format!("{section} {title} {key}"), g);
             }
         }
     }
@@ -717,11 +876,7 @@ pub(crate) const BETA_FLAGS: &[(&str, &str, &str)] = &[
         "Enhanced Editor role (beta)",
         "Allows newly-assigned editors to manage members and comments in addition to regular roles.",
     ),
-    (
-        "editorExcerpt",
-        "Show post excerpt inline",
-        "Adds the excerpt input below the post title in the editor.",
-    ),
+    ("editorExcerpt", "Show post excerpt inline", "Adds the excerpt input below the post title in the editor."),
     (
         "additionalPaymentMethods",
         "Additional payment methods",
@@ -818,19 +973,17 @@ pub(crate) fn labs_flag_rows(
 /// (server/services/settings/private-site-access-code.js). Short and
 /// sayable, because this code gets shared by hand.
 pub(crate) const ACCESS_CODE_WORDS: &[&str] = &[
-    "anchor", "aurora", "beacon", "birch", "bright", "cedar", "cloud", "comet", "copper", "coral",
-    "ember", "fern", "field", "forest", "golden", "green", "harbor", "hidden", "horizon",
-    "juniper", "lagoon", "lunar", "maple", "meadow", "midnight", "north", "ocean", "olive",
-    "paper", "pine", "quiet", "river", "sage", "signal", "silver", "solstice", "sparrow", "stone",
-    "studio", "summit", "sunrise", "thistle", "valley", "violet", "willow", "window", "winter",
-    "wild",
+    "anchor", "aurora", "beacon", "birch", "bright", "cedar", "cloud", "comet", "copper", "coral", "ember", "fern",
+    "field", "forest", "golden", "green", "harbor", "hidden", "horizon", "juniper", "lagoon", "lunar", "maple",
+    "meadow", "midnight", "north", "ocean", "olive", "paper", "pine", "quiet", "river", "sage", "signal", "silver",
+    "solstice", "sparrow", "stone", "studio", "summit", "sunrise", "thistle", "valley", "violet", "willow", "window",
+    "winter", "wild",
 ];
 
 /// Ghost's `word###` access code, off the same CSPRNG the rest of Vuuut
 /// mints secrets with.
 pub(crate) fn generate_access_code() -> String {
-    let word = ACCESS_CODE_WORDS
-        [vuuut_core::ids::random_below(ACCESS_CODE_WORDS.len() as u32) as usize];
+    let word = ACCESS_CODE_WORDS[vuuut_core::ids::random_below(ACCESS_CODE_WORDS.len() as u32) as usize];
     format!("{word}{:03}", vuuut_core::ids::random_below(1000))
 }
 
@@ -936,11 +1089,7 @@ pub(crate) fn locale_label(code: &str) -> String {
 /// a tag with no locale belongs to every language — and is omitted entirely
 /// when it is `None`, which is how a post's own picker reads: an entry is
 /// always in exactly one language.
-pub(crate) fn locale_options(
-    locales: &vuuut_core::locales::Locales,
-    current: &str,
-    blank: Option<&str>,
-) -> String {
+pub(crate) fn locale_options(locales: &vuuut_core::locales::Locales, current: &str, blank: Option<&str>) -> String {
     let mut out = String::new();
     if let Some(label) = blank {
         out.push_str(&format!(
@@ -972,7 +1121,12 @@ pub(crate) fn select_options(list: &[(&str, &str)], current: &str) -> String {
         .iter()
         .map(|(value, label)| {
             let selected = if *value == current { " selected" } else { "" };
-            format!(r#"<option value="{value}"{selected}>{label}</option>"#, value = esc(value), selected = selected, label = esc(label))
+            format!(
+                r#"<option value="{value}"{selected}>{label}</option>"#,
+                value = esc(value),
+                selected = selected,
+                label = esc(label)
+            )
         })
         .collect();
     if !current.is_empty() && !list.iter().any(|(v, _)| *v == current) {
@@ -983,7 +1137,8 @@ pub(crate) fn select_options(list: &[(&str, &str)], current: &str) -> String {
 }
 
 /// Dropdown caret used inside `.field select` rows.
-pub(crate) const SELECT_CARET: &str = r#"<svg class="car" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>"#;
+pub(crate) const SELECT_CARET: &str =
+    r#"<svg class="car" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>"#;
 
 /// An M3 segmented button: the connected-chips control for a setting with a
 /// handful of options, where every choice deserves to be visible at once.
@@ -1036,7 +1191,9 @@ pub(crate) fn textbox(name: &str, label: &str, value: &str) -> String {
 /// A settings flash, or the same message as JSON for an API client.
 ///
 pub(crate) fn settings_flash(group: &str, kind: &str, message: &str) -> Response {
-    let path = SETTINGS_GROUPS.iter().find(|g| g.slug == group)
+    let path = SETTINGS_GROUPS
+        .iter()
+        .find(|g| g.slug == group)
         .map_or_else(|| format!("/vuuut/settings/{group}/"), SettingsGroup::path);
     crate::tools::tool_flash(&path, kind, message)
 }
@@ -1044,8 +1201,12 @@ pub(crate) fn settings_flash(group: &str, kind: &str, message: &str) -> Response
 /// The one-shot ok/error banner carried in the query string.
 pub(crate) fn flash_banner(q: &HashMap<String, String>) -> String {
     match (q.get("ok"), q.get("error")) {
-        (Some(m), _) => format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check")),
-        (_, Some(m)) => format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag")),
+        (Some(m), _) => {
+            format!(r#"<div class="banner ok rise" style="--i:1">{check}{}</div>"#, esc(m), check = svg("check"))
+        }
+        (_, Some(m)) => {
+            format!(r#"<div class="banner error rise" style="--i:1">{warn}{}</div>"#, esc(m), warn = svg("flag"))
+        }
         _ => String::new(),
     }
 }

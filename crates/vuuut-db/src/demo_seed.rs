@@ -7,9 +7,9 @@
 //!
 //! Re-running it replaces the demo posts rather than duplicating them, so it
 //! is safe to run after editing `assets/demo-content.json`.
-use vuuut_core::{dates, ids, VuuutError, Result};
-use serde::Deserialize;
 use crate::Db;
+use serde::Deserialize;
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 #[derive(Debug, Deserialize)]
 struct DemoContent {
@@ -94,19 +94,14 @@ pub async fn seed_demo(pool: &Db) -> Result<DemoSummary> {
         let post_type = post.post_type.as_deref().unwrap_or("post");
 
         // a previous run's copy goes first; the join tables cascade
-        let existing: Option<String> =
-            sqlx::query_scalar("SELECT id FROM posts WHERE slug = ? AND type = ?")
-                .bind(&post.slug)
-                .bind(post_type)
-                .fetch_optional(pool)
-                .await
-                .map_err(db)?;
+        let existing: Option<String> = sqlx::query_scalar("SELECT id FROM posts WHERE slug = ? AND type = ?")
+            .bind(&post.slug)
+            .bind(post_type)
+            .fetch_optional(pool)
+            .await
+            .map_err(db)?;
         if let Some(id) = existing {
-            sqlx::query("DELETE FROM posts WHERE id = ?")
-                .bind(&id)
-                .execute(pool)
-                .await
-                .map_err(db)?;
+            sqlx::query("DELETE FROM posts WHERE id = ?").bind(&id).execute(pool).await.map_err(db)?;
             summary.replaced += 1;
         }
 
@@ -141,10 +136,7 @@ pub async fn seed_demo(pool: &Db) -> Result<DemoSummary> {
         .map_err(db)?;
 
         // the image alt text and caption themes render live in posts_meta
-        if post.feature_image_alt.is_some()
-            || post.feature_image_caption.is_some()
-            || post.custom_excerpt.is_some()
-        {
+        if post.feature_image_alt.is_some() || post.feature_image_caption.is_some() || post.custom_excerpt.is_some() {
             sqlx::query(
                 "INSERT INTO posts_meta (id, post_id, feature_image_alt, feature_image_caption, meta_description) \
                  VALUES (?, ?, ?, ?, ?)",
@@ -290,14 +282,7 @@ fn uuid_v4() -> String {
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let hexs = hex::encode(b);
-    format!(
-        "{}-{}-{}-{}-{}",
-        &hexs[0..8],
-        &hexs[8..12],
-        &hexs[12..16],
-        &hexs[16..20],
-        &hexs[20..32]
-    )
+    format!("{}-{}-{}-{}-{}", &hexs[0..8], &hexs[8..12], &hexs[12..16], &hexs[16..20], &hexs[20..32])
 }
 
 #[cfg(test)]
@@ -306,8 +291,7 @@ mod tests {
 
     #[test]
     fn demo_content_parses_and_is_self_consistent() {
-        let content: DemoContent =
-            serde_json::from_str(include_str!("../assets/demo-content.json")).expect("parse");
+        let content: DemoContent = serde_json::from_str(include_str!("../assets/demo-content.json")).expect("parse");
 
         assert!(content.posts.len() >= 5, "want a feed worth looking at");
         assert!(content.posts.iter().any(|p| p.featured), "want a featured post");
@@ -324,11 +308,7 @@ mod tests {
 
         // every public tag should be used by something, or the archive 404s
         for tag in content.tags.iter().filter(|t| t.visibility == "public") {
-            assert!(
-                content.posts.iter().any(|p| p.tags.contains(&tag.slug)),
-                "tag {} is never used",
-                tag.slug
-            );
+            assert!(content.posts.iter().any(|p| p.tags.contains(&tag.slug)), "tag {} is never used", tag.slug);
         }
     }
 

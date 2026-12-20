@@ -6,7 +6,11 @@ use super::*;
 const CATS: &str = "/vuuut/directories/categories/";
 const TINTS: [&str; 8] = ["blue", "teal", "green", "amber", "purple", "pink", "red", "slate"];
 
-pub(crate) async fn categories_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn categories_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -16,7 +20,16 @@ pub(crate) async fn categories_page(State(state): State<AppState>, headers: Head
     let cats = repo::categories(&state.db).await.unwrap_or_default();
     let counts: HashMap<String, i64> = repo::category_counts(&state.db, &now).await.into_iter().collect();
     let tint_opts = |current: &str| -> String {
-        TINTS.iter().map(|t| format!(r#"<option value="{t}"{s}>{l}</option>"#, s = if *t == current { " selected" } else { "" }, l = t[..1].to_uppercase() + &t[1..])).collect()
+        TINTS
+            .iter()
+            .map(|t| {
+                format!(
+                    r#"<option value="{t}"{s}>{l}</option>"#,
+                    s = if *t == current { " selected" } else { "" },
+                    l = t[..1].to_uppercase() + &t[1..]
+                )
+            })
+            .collect()
     };
     let rows: String = cats
         .iter()
@@ -108,7 +121,18 @@ async fn save(state: &AppState, id: Option<&str>, f: &CategoryForm) -> Response 
     let Some(image) = rules::safe_image(&f.image) else {
         return flash_to(CATS, "error", "The image must be an http(s) address or an uploaded image.");
     };
-    match repo::save_category_with_image(&state.db, id, &name, &slug, &rules::clean(&f.description, 300), tint, sort, Some(&image)).await {
+    match repo::save_category_with_image(
+        &state.db,
+        id,
+        &name,
+        &slug,
+        &rules::clean(&f.description, 300),
+        tint,
+        sort,
+        Some(&image),
+    )
+    .await
+    {
         Ok(_) => flash_to(CATS, "ok", &format!("{name} saved.")),
         Err(e) => {
             tracing::error!("directory: saving a category failed: {}", e.message());
@@ -117,14 +141,23 @@ async fn save(state: &AppState, id: Option<&str>, f: &CategoryForm) -> Response 
     }
 }
 
-pub(crate) async fn category_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<CategoryForm>) -> Response {
+pub(crate) async fn category_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<CategoryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     save(&state, None, &f).await
 }
 
-pub(crate) async fn category_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<CategoryForm>) -> Response {
+pub(crate) async fn category_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<CategoryForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -134,7 +167,11 @@ pub(crate) async fn category_save(State(state): State<AppState>, headers: Header
     save(&state, Some(&id), &f).await
 }
 
-pub(crate) async fn category_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn category_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }

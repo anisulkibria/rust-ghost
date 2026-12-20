@@ -13,7 +13,7 @@
 //! `comment` and `commentSnippet` profiles. `commentSnippet` is what the API
 //! exposes as `in_reply_to_snippet`, so its output is visitor-facing.
 
-use crate::{VuuutError, Result};
+use crate::{Result, VuuutError};
 
 /// Ghost's `allowedTags` for comment HTML.
 const ALLOWED_TAGS: &[&str] = &["p", "br", "a", "blockquote"];
@@ -41,8 +41,14 @@ const LINK_REL: &str = "ugc noopener noreferrer nofollow";
 enum Token<'a> {
     Text(&'a str),
     /// `<name attrs>` — `self_closing` is the trailing `/`.
-    Open { name: String, attrs: &'a str, self_closing: bool },
-    Close { name: String },
+    Open {
+        name: String,
+        attrs: &'a str,
+        self_closing: bool,
+    },
+    Close {
+        name: String,
+    },
     /// Comments, doctypes and processing instructions, which are discarded.
     Ignored,
 }
@@ -125,10 +131,7 @@ fn tokenize(html: &str) -> Vec<Token<'_>> {
 }
 
 fn tag_name(s: &str) -> String {
-    s.chars()
-        .take_while(|c| c.is_ascii_alphanumeric())
-        .collect::<String>()
-        .to_ascii_lowercase()
+    s.chars().take_while(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase()
 }
 
 /// Parse `name="value"` / `name='value'` / `name=value` / `name` pairs out of
@@ -307,7 +310,25 @@ pub fn sanitize_html(html: &str) -> String {
 /// The tags the page builder's Text widget may keep: inline emphasis, links,
 /// lists and quotes. No attributes survive except a link's `href`.
 const RICH_TAGS: &[&str] = &[
-    "p", "br", "a", "blockquote", "b", "strong", "i", "em", "u", "s", "ul", "ol", "li", "h3", "h4", "code", "mark", "sub", "sup",
+    "p",
+    "br",
+    "a",
+    "blockquote",
+    "b",
+    "strong",
+    "i",
+    "em",
+    "u",
+    "s",
+    "ul",
+    "ol",
+    "li",
+    "h3",
+    "h4",
+    "code",
+    "mark",
+    "sub",
+    "sup",
 ];
 
 /// The same sanitizer with the page builder's wider tag list
@@ -394,16 +415,9 @@ fn open_tag(name: &str, attrs: &str) -> String {
     if name != "a" {
         return format!("<{name}>");
     }
-    let href = attributes(attrs)
-        .into_iter()
-        .find(|(k, _)| k == "href")
-        .map(|(_, v)| v)
-        .filter(|v| scheme_allowed(v));
+    let href = attributes(attrs).into_iter().find(|(k, _)| k == "href").map(|(_, v)| v).filter(|v| scheme_allowed(v));
     match href {
-        Some(href) => format!(
-            r#"<a href="{}" target="_blank" rel="{LINK_REL}">"#,
-            escape_text(href.trim(), true)
-        ),
+        Some(href) => format!(r#"<a href="{}" target="_blank" rel="{LINK_REL}">"#, escape_text(href.trim(), true)),
         None => format!(r#"<a target="_blank" rel="{LINK_REL}">"#),
     }
 }
@@ -437,9 +451,7 @@ fn scheme_allowed(url: &str) -> bool {
     }
     match stripped.split_once(':') {
         // a `:` after a `/`, `?` or `#` is part of a path, not a scheme
-        Some((scheme, _))
-            if !scheme.contains('/') && !scheme.contains('?') && !scheme.contains('#') =>
-        {
+        Some((scheme, _)) if !scheme.contains('/') && !scheme.contains('?') && !scheme.contains('#') => {
             ALLOWED_SCHEMES.contains(&scheme.trim().to_ascii_lowercase().as_str())
         }
         _ => true,
@@ -607,9 +619,7 @@ fn mark_blockquotes(html: &str, text: &str) -> String {
     let mut buf = String::new();
     for token in tokenize(html) {
         match token {
-            Token::Open { ref name, self_closing, .. } if name == "blockquote" && !self_closing => {
-                depth += 1
-            }
+            Token::Open { ref name, self_closing, .. } if name == "blockquote" && !self_closing => depth += 1,
             Token::Close { ref name } if name == "blockquote" => {
                 depth = depth.saturating_sub(1);
                 if depth == 0 {
@@ -622,9 +632,7 @@ fn mark_blockquotes(html: &str, text: &str) -> String {
                 }
             }
             Token::Text(t) if depth > 0 => buf.push_str(&decode_entities(t)),
-            Token::Open { ref name, .. } | Token::Close { ref name }
-                if depth > 0 && is_block_break(name) =>
-            {
+            Token::Open { ref name, .. } | Token::Close { ref name } if depth > 0 && is_block_break(name) => {
                 buf.push('\n')
             }
             _ => {}
@@ -701,19 +709,23 @@ pub fn check_post_access(visibility: &str, member_status: Option<&str>) -> bool 
     }
 }
 
-pub fn check_post_tier_access(visibility: &str, member_status: Option<&str>, post_tiers: &[String], member_tiers: &[String]) -> bool {
-    if visibility != "tiers" { return check_post_access(visibility, member_status); }
+pub fn check_post_tier_access(
+    visibility: &str,
+    member_status: Option<&str>,
+    post_tiers: &[String],
+    member_tiers: &[String],
+) -> bool {
+    if visibility != "tiers" {
+        return check_post_access(visibility, member_status);
+    }
     check_post_access("paid", member_status) && post_tiers.iter().any(|id| member_tiers.contains(id))
 }
 
 /// Who may *read* a site's comments (`comments_visibility`), as
 /// `(setting value, label)`. Separate from who may write them, which is
 /// Ghost's `comments_enabled`.
-pub const VISIBILITIES: &[(&str, &str)] = &[
-    ("everyone", "Everyone"),
-    ("members", "Signed-in members"),
-    ("paid", "Paid members"),
-];
+pub const VISIBILITIES: &[(&str, &str)] =
+    &[("everyone", "Everyone"), ("members", "Signed-in members"), ("paid", "Paid members")];
 
 /// Whether someone with this member status (None = not signed in) may see
 /// the comments under a post. An unknown setting reads as `everyone`, which
@@ -773,11 +785,7 @@ pub fn initials(name: &str) -> String {
         1 => vec![words[0]],
         n => vec![words[0], words[n - 1]],
     };
-    picks
-        .iter()
-        .filter_map(|w| w.chars().next())
-        .flat_map(|c| c.to_uppercase())
-        .collect()
+    picks.iter().filter_map(|w| w.chars().next()).flat_map(|c| c.to_uppercase()).collect()
 }
 
 #[cfg(test)]
@@ -867,10 +875,7 @@ mod tests {
     fn snippets_match_ghost() {
         assert_eq!(snippet("<p>Hello world</p>"), "Hello world");
         assert_eq!(snippet("<p>One</p><p>Two</p>"), "One Two");
-        assert_eq!(
-            snippet(r#"<p>Link <a href="https://example.com" target="_blank">here</a> ok</p>"#),
-            "Link here ok"
-        );
+        assert_eq!(snippet(r#"<p>Link <a href="https://example.com" target="_blank">here</a> ok</p>"#), "Link here ok");
         assert_eq!(snippet("<blockquote>quoted</blockquote><p>after</p>"), "after");
         assert_eq!(snippet("<p>Line<br>break</p>"), "Line break");
         assert_eq!(snippet("<p>  spaced   out  </p>"), "spaced out");

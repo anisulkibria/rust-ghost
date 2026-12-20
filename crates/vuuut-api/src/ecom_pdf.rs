@@ -122,7 +122,15 @@ struct Slot {
 impl Slot {
     fn new(resource: &'static [u8], base: &'static str, data: &'static [u8]) -> Slot {
         let face = Face::parse(data, 0).expect("bundled font parses");
-        Slot { resource, base, data, face, remap: GlyphRemapper::new(), chars: BTreeMap::new(), widths: BTreeMap::new() }
+        Slot {
+            resource,
+            base,
+            data,
+            face,
+            remap: GlyphRemapper::new(),
+            chars: BTreeMap::new(),
+            widths: BTreeMap::new(),
+        }
     }
     fn upem(&self) -> f32 {
         self.face.units_per_em() as f32
@@ -354,7 +362,14 @@ fn money(fonts: &Fonts, cents: i64, currency: &str) -> String {
 
 const FOOTER_SPACE: f32 = 64.0;
 
-fn draw_order(wr: &mut Writer<'_>, kind: Kind, s: &DocSettings, seller: &Seller, logo: Option<&Logo>, d: &DocOrder<'_>) {
+fn draw_order(
+    wr: &mut Writer<'_>,
+    kind: Kind,
+    s: &DocSettings,
+    seller: &Seller,
+    logo: Option<&Logo>,
+    d: &DocOrder<'_>,
+) {
     let o = d.order;
     let accent = docs::rgb(&s.accent);
     let tint = mix(accent, (1.0, 1.0, 1.0), 0.9);
@@ -419,7 +434,8 @@ fn draw_order(wr: &mut Writer<'_>, kind: Kind, s: &DocSettings, seller: &Seller,
     let top = wr.y;
     let small = 8.6;
     let lead = 12.2;
-    let heading = |wr: &mut Writer<'_>, x: f32, y: f32, t: &str| wr.text(x, y, 7.4, Weight::Bold, SOFT, &t.to_uppercase());
+    let heading =
+        |wr: &mut Writer<'_>, x: f32, y: f32, t: &str| wr.text(x, y, 7.4, Weight::Bold, SOFT, &t.to_uppercase());
 
     // seller
     let mut y1 = top;
@@ -532,7 +548,14 @@ fn draw_order(wr: &mut Writer<'_>, kind: Kind, s: &DocSettings, seller: &Seller,
     };
     header(wr);
     if lines.is_empty() {
-        wr.text(item_x, wr.y, 9.0, Weight::Regular, SOFT, if kind == Kind::PackingSlip { "Nothing in this order needs shipping." } else { "No items." });
+        wr.text(
+            item_x,
+            wr.y,
+            9.0,
+            Weight::Regular,
+            SOFT,
+            if kind == Kind::PackingSlip { "Nothing in this order needs shipping." } else { "No items." },
+        );
         wr.y += 20.0;
     }
     for item in &lines {
@@ -544,7 +567,11 @@ fn draw_order(wr: &mut Writer<'_>, kind: Kind, s: &DocSettings, seller: &Seller,
         if s.show_sku && !item.sku.is_empty() {
             detail.push(format!("SKU {}", item.sku));
         }
-        let detail = if detail.is_empty() { Vec::new() } else { wr.fonts.wrap(&detail.join(" · "), 8.0, Weight::Regular, item_w) };
+        let detail = if detail.is_empty() {
+            Vec::new()
+        } else {
+            wr.fonts.wrap(&detail.join(" · "), 8.0, Weight::Regular, item_w)
+        };
         let row_h = title.len() as f32 * 12.5 + detail.len() as f32 * 11.0 + 12.0;
         if wr.y + row_h > wr.h - FOOTER_SPACE {
             wr.new_page(&label, doc_first);
@@ -576,16 +603,29 @@ fn draw_order(wr: &mut Writer<'_>, kind: Kind, s: &DocSettings, seller: &Seller,
 
     // --- totals (invoice, or a slip that shows prices)
     if prices {
-        let mut rows: Vec<(String, String, bool)> = vec![("Subtotal".into(), money(wr.fonts, o.subtotal_cents, &o.currency), false)];
+        let mut rows: Vec<(String, String, bool)> =
+            vec![("Subtotal".into(), money(wr.fonts, o.subtotal_cents, &o.currency), false)];
         if o.discount_cents > 0 {
-            let l = if o.discount_code.is_empty() { "Discount".to_string() } else { format!("Discount ({})", o.discount_code) };
+            let l = if o.discount_code.is_empty() {
+                "Discount".to_string()
+            } else {
+                format!("Discount ({})", o.discount_code)
+            };
             rows.push((l, money(wr.fonts, -o.discount_cents, &o.currency), false));
         }
         if o.shipping_cents > 0 || !o.shipping_method.is_empty() {
-            rows.push(("Shipping".into(), if o.shipping_cents == 0 { "Free".into() } else { money(wr.fonts, o.shipping_cents, &o.currency) }, false));
+            rows.push((
+                "Shipping".into(),
+                if o.shipping_cents == 0 { "Free".into() } else { money(wr.fonts, o.shipping_cents, &o.currency) },
+                false,
+            ));
         }
         if o.tax_cents > 0 {
-            rows.push((if o.tax_included != 0 { "Tax (included)".into() } else { "Tax".into() }, money(wr.fonts, o.tax_cents, &o.currency), false));
+            rows.push((
+                if o.tax_included != 0 { "Tax (included)".into() } else { "Tax".into() },
+                money(wr.fonts, o.tax_cents, &o.currency),
+                false,
+            ));
         }
         rows.push(("Total".into(), money(wr.fonts, o.total_cents, &o.currency), true));
         if o.refunded_cents > 0 {
@@ -621,7 +661,12 @@ fn draw_order(wr: &mut Writer<'_>, kind: Kind, s: &DocSettings, seller: &Seller,
     if !o.note.trim().is_empty() {
         notes.push(("Note from the customer", o.note.lines().map(str::to_string).collect()));
     }
-    if kind == Kind::Invoice && !o.is_paid() && !o.is_cancelled() && o.payment_method == "bank" && !seller.bank_details.is_empty() {
+    if kind == Kind::Invoice
+        && !o.is_paid()
+        && !o.is_cancelled()
+        && o.payment_method == "bank"
+        && !seller.bank_details.is_empty()
+    {
         let mut lines = seller.bank_details.clone();
         lines.push(format!("Please use #{} as the payment reference.", o.number));
         notes.push(("How to pay", lines));
@@ -678,10 +723,26 @@ fn deflate(bytes: &[u8]) -> Vec<u8> {
 }
 
 /// Draw `orders` as one PDF.
-pub fn render(kind: Kind, settings: &DocSettings, seller: &Seller, logo: Option<&Logo>, orders: &[DocOrder<'_>]) -> Vec<u8> {
+pub fn render(
+    kind: Kind,
+    settings: &DocSettings,
+    seller: &Seller,
+    logo: Option<&Logo>,
+    orders: &[DocOrder<'_>],
+) -> Vec<u8> {
     let (w, h) = settings.paper.size();
     let mut fonts = Fonts::new();
-    let mut wr = Writer { fonts: &mut fonts, w, h, margin: 46.0, pages: Vec::new(), metas: Vec::new(), y: 0.0, logo_used: false, cur: 0 };
+    let mut wr = Writer {
+        fonts: &mut fonts,
+        w,
+        h,
+        margin: 46.0,
+        pages: Vec::new(),
+        metas: Vec::new(),
+        y: 0.0,
+        logo_used: false,
+        cur: 0,
+    };
     for d in orders {
         draw_order(&mut wr, kind, settings, seller, logo, d);
     }
@@ -706,7 +767,8 @@ pub fn render(kind: Kind, settings: &DocSettings, seller: &Seller, logo: Option<
     let page_ids: Vec<Ref> = pages.iter().map(|_| alloc()).collect();
     let content_ids: Vec<Ref> = pages.iter().map(|_| alloc()).collect();
     let used: Vec<usize> = (0..fonts.slots.len()).filter(|i| fonts.slots[*i].remap.num_gids() > 1).collect();
-    let font_ids: Vec<(usize, Ref, Ref, Ref, Ref, Ref)> = used.iter().map(|i| (*i, alloc(), alloc(), alloc(), alloc(), alloc())).collect();
+    let font_ids: Vec<(usize, Ref, Ref, Ref, Ref, Ref)> =
+        used.iter().map(|i| (*i, alloc(), alloc(), alloc(), alloc(), alloc())).collect();
     let image_ids = logo.filter(|_| logo_used).map(|l| (alloc(), l.alpha.as_ref().map(|_| alloc())));
 
     pdf.catalog(catalog).pages(tree);
@@ -750,7 +812,11 @@ pub fn render(kind: Kind, settings: &DocSettings, seller: &Seller, logo: Option<
             .to_unicode(*cmap_id);
         let system = SystemInfo { registry: Str(b"Adobe"), ordering: Str(b"Identity"), supplement: 0 };
         let mut cidf = pdf.cid_font(*cid);
-        cidf.subtype(CidFontType::Type2).base_font(base_name).system_info(system).font_descriptor(*desc).default_width(0.0);
+        cidf.subtype(CidFontType::Type2)
+            .base_font(base_name)
+            .system_info(system)
+            .font_descriptor(*desc)
+            .default_width(0.0);
         {
             let mut widths = cidf.widths();
             for (gid, adv) in &slot.widths {
@@ -763,7 +829,12 @@ pub fn render(kind: Kind, settings: &DocSettings, seller: &Seller, logo: Option<
         pdf.font_descriptor(*desc)
             .name(base_name)
             .flags(FontFlags::NON_SYMBOLIC)
-            .bbox(Rect::new(bbox.x_min as f32 * scale, bbox.y_min as f32 * scale, bbox.x_max as f32 * scale, bbox.y_max as f32 * scale))
+            .bbox(Rect::new(
+                bbox.x_min as f32 * scale,
+                bbox.y_min as f32 * scale,
+                bbox.x_max as f32 * scale,
+                bbox.y_max as f32 * scale,
+            ))
             .italic_angle(0.0)
             .ascent(slot.face.ascender() as f32 * scale)
             .descent(slot.face.descender() as f32 * scale)
@@ -817,8 +888,21 @@ pub fn seller(state: &crate::AppState, s: &DocSettings) -> Seller {
     let title = state.settings.get_str("title").unwrap_or_default();
     let name = if s.company.is_empty() { store.name(&title).to_string() } else { s.company.clone() };
     let split = |t: &str| t.lines().map(str::to_string).filter(|l| !l.trim().is_empty()).collect::<Vec<_>>();
-    let tax = (!s.tax_id.is_empty()).then(|| if s.tax_label.is_empty() { format!("Tax ID {}", s.tax_id) } else { format!("{} {}", s.tax_label, s.tax_id) });
-    Seller { name, address: split(&s.address), tax, contact: split(&s.contact), footer: split(&s.footer), bank_details: split(&store.bank_details) }
+    let tax = (!s.tax_id.is_empty()).then(|| {
+        if s.tax_label.is_empty() {
+            format!("Tax ID {}", s.tax_id)
+        } else {
+            format!("{} {}", s.tax_label, s.tax_id)
+        }
+    });
+    Seller {
+        name,
+        address: split(&s.address),
+        tax,
+        contact: split(&s.contact),
+        footer: split(&s.footer),
+        bank_details: split(&store.bank_details),
+    }
 }
 
 /// The letterhead logo, read from this site's own images.
@@ -833,13 +917,22 @@ pub fn site_logo(state: &crate::AppState, s: &DocSettings) -> Option<Logo> {
 
 /// The order's invoice, issued now if it has none. Writes "Invoice … issued"
 /// to the order's history the first time.
-pub async fn invoice_of(state: &crate::AppState, s: &DocSettings, order: &repo::Order, actor: &str) -> Option<repo::Invoice> {
+pub async fn invoice_of(
+    state: &crate::AppState,
+    s: &DocSettings,
+    order: &repo::Order,
+    actor: &str,
+) -> Option<repo::Invoice> {
     let (prefix, suffix, padding) = (s.prefix.clone(), s.suffix.clone(), s.padding);
-    let issued = repo::issue_invoice(&state.db, &order.id, s.start, move |seq, at| docs::invoice_number(seq, &prefix, &suffix, padding, at)).await;
+    let issued = repo::issue_invoice(&state.db, &order.id, s.start, move |seq, at| {
+        docs::invoice_number(seq, &prefix, &suffix, padding, at)
+    })
+    .await;
     match issued {
         Ok((inv, fresh)) => {
             if fresh {
-                repo::add_event(&state.db, &order.id, "invoice", &format!("Invoice {} issued", inv.number), actor).await;
+                repo::add_event(&state.db, &order.id, "invoice", &format!("Invoice {} issued", inv.number), actor)
+                    .await;
             }
             Some(inv)
         }
@@ -861,7 +954,11 @@ pub async fn build(state: &crate::AppState, kind: Kind, orders: &[repo::Order], 
         let inv = if kind == Kind::Invoice { invoice_of(state, &s, o, actor).await } else { None };
         loaded.push((items, inv));
     }
-    let docs: Vec<DocOrder<'_>> = orders.iter().zip(&loaded).map(|(o, (items, inv))| DocOrder { order: o, items, invoice: inv.as_ref() }).collect();
+    let docs: Vec<DocOrder<'_>> = orders
+        .iter()
+        .zip(&loaded)
+        .map(|(o, (items, inv))| DocOrder { order: o, items, invoice: inv.as_ref() })
+        .collect();
     render(kind, &s, &seller, logo.as_ref(), &docs)
 }
 
@@ -915,7 +1012,9 @@ mod tests {
             tax_included: 0,
             discount_code: "WELCOME".into(),
             shipping_method: "Standard".into(),
-            shipping_address: r#"{"first_name":"Ada","last_name":"Lovelace","line1":"12 Lake Road","city":"Dhaka","country":"BD"}"#.into(),
+            shipping_address:
+                r#"{"first_name":"Ada","last_name":"Lovelace","line1":"12 Lake Road","city":"Dhaka","country":"BD"}"#
+                    .into(),
             payment_method: "bank".into(),
             payment_ref: String::new(),
             note: "Leave it with the neighbour, please.".into(),
@@ -958,11 +1057,24 @@ mod tests {
     #[test]
     fn an_invoice_is_a_pdf_with_embedded_subset_fonts() {
         let o = order(1001, "pending");
-        let items = vec![item(1, "Waxed canvas tote — ৳ edition, with a very long name that has to wrap onto a second line")];
-        let inv = repo::Invoice { order_id: o.id.clone(), seq: 12, number: "INV-00012".into(), issued_at: "2026-12-05 10:00:00".into() };
+        let items =
+            vec![item(1, "Waxed canvas tote — ৳ edition, with a very long name that has to wrap onto a second line")];
+        let inv = repo::Invoice {
+            order_id: o.id.clone(),
+            seq: 12,
+            number: "INV-00012".into(),
+            issued_at: "2026-12-05 10:00:00".into(),
+        };
         let s = DocSettings::read(|_| None);
-        let seller = Seller { name: "Northwind Goods".into(), address: vec!["1 Harbour St".into()], tax: Some("BIN 123".into()), bank_details: vec!["Bank: City Bank".into()], ..Default::default() };
-        let pdf = render(Kind::Invoice, &s, &seller, None, &[DocOrder { order: &o, items: &items, invoice: Some(&inv) }]);
+        let seller = Seller {
+            name: "Northwind Goods".into(),
+            address: vec!["1 Harbour St".into()],
+            tax: Some("BIN 123".into()),
+            bank_details: vec!["Bank: City Bank".into()],
+            ..Default::default()
+        };
+        let pdf =
+            render(Kind::Invoice, &s, &seller, None, &[DocOrder { order: &o, items: &items, invoice: Some(&inv) }]);
         assert!(pdf.starts_with(b"%PDF-"));
         let t = text_of(&pdf);
         assert!(t.contains("/CIDFontType2") && t.contains("/Identity-H") && t.contains("/ToUnicode"));
@@ -982,7 +1094,16 @@ mod tests {
         let pages_one = text_of(&one).matches("/Type /Page\n").count() + text_of(&one).matches("/Type /Page ").count();
         assert!(text_of(&one).contains("/Count 3") || text_of(&one).contains("/Count 4"), "70 rows need several pages");
         let short = [item(1, "Mug")];
-        let two = render(Kind::PackingSlip, &s, &seller, None, &[DocOrder { order: &o, items: &short, invoice: None }, DocOrder { order: &o, items: &short, invoice: None }]);
+        let two = render(
+            Kind::PackingSlip,
+            &s,
+            &seller,
+            None,
+            &[
+                DocOrder { order: &o, items: &short, invoice: None },
+                DocOrder { order: &o, items: &short, invoice: None },
+            ],
+        );
         assert!(text_of(&two).contains("/Count 2"));
         let _ = pages_one;
     }
@@ -998,20 +1119,37 @@ mod tests {
     fn words_wrap_and_overlong_words_break() {
         let fonts = Fonts::new();
         let lines = fonts.wrap("one two three four five six seven", 10.0, Weight::Regular, 60.0);
-        assert!(lines.len() > 1 && lines.iter().all(|l| fonts.width(l, 10.0, Weight::Regular) <= 60.0 + 0.01), "{lines:?}");
+        assert!(
+            lines.len() > 1 && lines.iter().all(|l| fonts.width(l, 10.0, Weight::Regular) <= 60.0 + 0.01),
+            "{lines:?}"
+        );
         let broken = fonts.wrap(&"x".repeat(80), 10.0, Weight::Regular, 50.0);
         assert!(broken.len() > 3);
     }
 
     #[test]
     fn a_logo_is_embedded_with_its_transparency() {
-        let img = image::RgbaImage::from_fn(40, 20, |x, _| if x < 20 { image::Rgba([200, 0, 0, 255]) } else { image::Rgba([0, 0, 0, 0]) });
+        let img = image::RgbaImage::from_fn(40, 20, |x, _| {
+            if x < 20 {
+                image::Rgba([200, 0, 0, 255])
+            } else {
+                image::Rgba([0, 0, 0, 0])
+            }
+        });
         let mut png = Vec::new();
-        image::DynamicImage::ImageRgba8(img).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
         let logo = load_logo(&png).expect("decodes");
         let o = order(1003, "paid");
         let s = DocSettings::read(|_| None);
-        let pdf = render(Kind::Invoice, &s, &Seller::default(), Some(&logo), &[DocOrder { order: &o, items: &[], invoice: None }]);
+        let pdf = render(
+            Kind::Invoice,
+            &s,
+            &Seller::default(),
+            Some(&logo),
+            &[DocOrder { order: &o, items: &[], invoice: None }],
+        );
         let t = text_of(&pdf);
         assert!(t.contains("/Subtype /Image") && t.contains("/SMask"));
     }

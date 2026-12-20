@@ -132,9 +132,18 @@ async fn seed_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -
             tools: rules::list(p.kit, 30, 60),
             metrics: Vec::new(),
             credits: if p.cats.contains(&0) {
-                vec![rules::Credit { name: "Maren Holt".into(), role: "Photography".into(), url: String::new() }, rules::Credit { name: "Tomás Reis".into(), role: "Second photographer".into(), url: String::new() }]
+                vec![
+                    rules::Credit { name: "Maren Holt".into(), role: "Photography".into(), url: String::new() },
+                    rules::Credit {
+                        name: "Tomás Reis".into(), role: "Second photographer".into(), url: String::new()
+                    },
+                ]
             } else if p.cats.contains(&3) {
-                vec![rules::Credit { name: "Maren Holt".into(), role: "Photography".into(), url: String::new() }, rules::Credit { name: "Ana Duarte".into(), role: "Styling".into(), url: String::new() }, rules::Credit { name: "Joana Lima".into(), role: "Hair & make-up".into(), url: String::new() }]
+                vec![
+                    rules::Credit { name: "Maren Holt".into(), role: "Photography".into(), url: String::new() },
+                    rules::Credit { name: "Ana Duarte".into(), role: "Styling".into(), url: String::new() },
+                    rules::Credit { name: "Joana Lima".into(), role: "Hair & make-up".into(), url: String::new() },
+                ]
             } else {
                 Vec::new()
             },
@@ -148,7 +157,11 @@ async fn seed_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -
             ..Default::default()
         };
         let id = repo::save_project(db, None, &input).await?;
-        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?").bind(((STORIES.len() - i) * 173 + 90) as i64).bind(&id).execute(db).await;
+        let _ = sqlx::query("UPDATE portfolio_projects SET views = ? WHERE id = ?")
+            .bind(((STORIES.len() - i) * 173 + 90) as i64)
+            .bind(&id)
+            .execute(db)
+            .await;
         ids.push(id);
     }
     for (i, (q, a, r, proj, photo)) in [
@@ -171,13 +184,47 @@ async fn seed_portfolio(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -
         ("award", "30 Rising Stars", "Rangefinder", "2024"),
         ("press", "Faces of Alfama, a photo essay", "The Guardian Weekend", "2024"),
     ] {
-        repo::save_entry(db, None, &rules::EntryInput { kind: kind.into(), title: title.into(), organisation: org.into(), start: from.into(), ..Default::default() }).await?;
+        repo::save_entry(
+            db,
+            None,
+            &rules::EntryInput {
+                kind: kind.into(),
+                title: title.into(),
+                organisation: org.into(),
+                start: from.into(),
+                ..Default::default()
+            },
+        )
+        .await?;
     }
     for (n, e, budget, msg, status) in [
-        ("Hannah Weiss", "hannah.weiss@example.com", "$5k – $15k", "We're getting married in Sintra on 12 September 2027 — about 80 guests. Are you free?", "new"),
-        ("Leo Martins", "leo.martins@example.com", "Under $5k", "Family portraits for my parents' 40th anniversary, ideally in October.", "replied"),
+        (
+            "Hannah Weiss",
+            "hannah.weiss@example.com",
+            "$5k – $15k",
+            "We're getting married in Sintra on 12 September 2027 — about 80 guests. Are you free?",
+            "new",
+        ),
+        (
+            "Leo Martins",
+            "leo.martins@example.com",
+            "Under $5k",
+            "Family portraits for my parents' 40th anniversary, ideally in October.",
+            "replied",
+        ),
     ] {
-        let id = repo::insert_enquiry(db, &rules::EnquiryInput { name: n.into(), email: e.into(), budget: budget.into(), message: msg.into(), services: vec![SERVICES[0].0.to_string()], ..Default::default() }).await?;
+        let id = repo::insert_enquiry(
+            db,
+            &rules::EnquiryInput {
+                name: n.into(),
+                email: e.into(),
+                budget: budget.into(),
+                message: msg.into(),
+                services: vec![SERVICES[0].0.to_string()],
+                ..Default::default()
+            },
+        )
+        .await?;
         repo::update_enquiry(db, &id, status, "").await?;
     }
     settings.set_many(db, &[

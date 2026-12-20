@@ -1,7 +1,7 @@
 //! Store product links and settlement records for hosted payment providers.
 use super::{dberr, ecom::Order};
 use crate::Db;
-use vuuut_core::{Result, dates, ids};
+use vuuut_core::{dates, ids, Result};
 
 #[derive(Clone, Default, sqlx::FromRow)]
 pub struct ProductMapping {
@@ -11,12 +11,18 @@ pub struct ProductMapping {
 
 pub async fn digital_products(db: &Db) -> Result<Vec<(String, String)>> {
     sqlx::query_as("SELECT id, title FROM ecom_products WHERE requires_shipping = 0 ORDER BY title, id")
-        .fetch_all(db).await.map_err(dberr)
+        .fetch_all(db)
+        .await
+        .map_err(dberr)
 }
 
 pub async fn mapping(db: &Db, product: &str) -> Result<ProductMapping> {
     sqlx::query_as("SELECT polar_product, gumroad_product FROM ecom_products WHERE id = ?")
-        .bind(product).fetch_optional(db).await.map(|row| row.unwrap_or_default()).map_err(dberr)
+        .bind(product)
+        .fetch_optional(db)
+        .await
+        .map(|row| row.unwrap_or_default())
+        .map_err(dberr)
 }
 
 pub async fn save_mapping(db: &Db, product: &str, mapping: &ProductMapping) -> Result<()> {
@@ -24,7 +30,9 @@ pub async fn save_mapping(db: &Db, product: &str, mapping: &ProductMapping) -> R
         .bind(&mapping.polar_product)
         .bind(&mapping.gumroad_product)
         .bind(product)
-        .execute(db).await.map_err(dberr)?;
+        .execute(db)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -42,7 +50,10 @@ pub async fn hosted(db: &Db, order_id: &str) -> Result<Option<HostedPayment>> {
         "SELECT hosted_provider AS provider, hosted_product_id AS product_id, hosted_checkout_id AS checkout_id, \
          hosted_checkout_url AS checkout_url FROM ecom_orders WHERE id = ? AND hosted_provider IS NOT NULL",
     )
-        .bind(order_id).fetch_optional(db).await.map_err(dberr)
+    .bind(order_id)
+    .fetch_optional(db)
+    .await
+    .map_err(dberr)
 }
 
 /// Only the first stored checkout URL is shared with the customer.
@@ -70,8 +81,14 @@ pub async fn settle(db: &Db, order: &Order, receipt: &str, message: &str) -> Res
         "UPDATE ecom_orders SET financial_status = 'paid', paid_at = ?, payment_ref = ?, updated_at = ? \
          WHERE id = ? AND payment_method = ? AND financial_status = 'pending' AND cancelled_at IS NULL",
     )
-    .bind(&now).bind(receipt).bind(&now).bind(&order.id).bind(&order.payment_method)
-    .execute(&mut *tx).await.map_err(dberr)?;
+    .bind(&now)
+    .bind(receipt)
+    .bind(&now)
+    .bind(&order.id)
+    .bind(&order.payment_method)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
     if paid.rows_affected() == 0 {
         tx.rollback().await.map_err(dberr)?;
         return Ok(false);

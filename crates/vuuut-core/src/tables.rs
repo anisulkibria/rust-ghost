@@ -61,9 +61,12 @@ pub const KINDS: &[(&str, &str)] = &[
     ("badge", "Badge"),
     ("progress", "Progress bar"),
 ];
-pub const ALIGNS: &[(&str, &str)] = &[("auto", "Automatic"), ("left", "Left"), ("center", "Centre"), ("right", "Right")];
-pub const HIDES: &[(&str, &str)] = &[("", "Always shown"), ("phone", "Hide on small screens"), ("tablet", "Hide on small and medium screens")];
-pub const ROW_KINDS: &[(&str, &str)] = &[("", "Normal"), ("highlight", "Highlighted"), ("group", "Group heading"), ("hidden", "Hidden")];
+pub const ALIGNS: &[(&str, &str)] =
+    &[("auto", "Automatic"), ("left", "Left"), ("center", "Centre"), ("right", "Right")];
+pub const HIDES: &[(&str, &str)] =
+    &[("", "Always shown"), ("phone", "Hide on small screens"), ("tablet", "Hide on small and medium screens")];
+pub const ROW_KINDS: &[(&str, &str)] =
+    &[("", "Normal"), ("highlight", "Highlighted"), ("group", "Group heading"), ("hidden", "Hidden")];
 pub const THEMES: &[(&str, &str)] = &[
     ("clean", "Clean"),
     ("striped", "Striped"),
@@ -76,8 +79,13 @@ pub const THEMES: &[(&str, &str)] = &[
 ];
 pub const DENSITIES: &[(&str, &str)] = &[("compact", "Compact"), ("normal", "Comfortable"), ("roomy", "Roomy")];
 pub const SIZES: &[(&str, &str)] = &[("s", "Small"), ("m", "Medium"), ("l", "Large")];
-pub const FONTS: &[(&str, &str)] = &[("inherit", "Same as the site"), ("sans", "Sans-serif"), ("serif", "Serif"), ("mono", "Monospace")];
-pub const WIDTHS: &[(&str, &str)] = &[("full", "Full width of the column"), ("auto", "As wide as the content"), ("wide", "Wide — breaks out of the text")];
+pub const FONTS: &[(&str, &str)] =
+    &[("inherit", "Same as the site"), ("sans", "Sans-serif"), ("serif", "Serif"), ("mono", "Monospace")];
+pub const WIDTHS: &[(&str, &str)] = &[
+    ("full", "Full width of the column"),
+    ("auto", "As wide as the content"),
+    ("wide", "Wide — breaks out of the text"),
+];
 pub const POSITIONS: &[(&str, &str)] = &[("left", "Left"), ("center", "Centre")];
 pub const MODES: &[(&str, &str)] = &[
     ("scroll", "Scroll sideways"),
@@ -87,7 +95,10 @@ pub const MODES: &[(&str, &str)] = &[
 ];
 /// Measured on the space the table has, not the screen: a table in a
 /// narrow builder column stacks on a desktop too.
-pub const BREAKS: &[(&str, &str)] = &[("phone", "When it has under 640px — phones, sidebars"), ("tablet", "When it has under 900px — tablets, and most post columns")];
+pub const BREAKS: &[(&str, &str)] = &[
+    ("phone", "When it has under 640px — phones, sidebars"),
+    ("tablet", "When it has under 900px — tablets, and most post columns"),
+];
 pub const PAGE_SIZES: &[i64] = &[0, 5, 10, 25, 50, 100];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -190,7 +201,19 @@ pub struct Source {
 
 impl Default for Column {
     fn default() -> Self {
-        Column { id: String::new(), name: String::new(), kind: "text".into(), align: "auto".into(), hide: String::new(), width: 0, sortable: true, prefix: String::new(), suffix: String::new(), highlight: false, nowrap: false }
+        Column {
+            id: String::new(),
+            name: String::new(),
+            kind: "text".into(),
+            align: "auto".into(),
+            hide: String::new(),
+            width: 0,
+            sortable: true,
+            prefix: String::new(),
+            suffix: String::new(),
+            highlight: false,
+            nowrap: false,
+        }
     }
 }
 
@@ -248,9 +271,21 @@ impl Default for Responsive {
 
 impl Default for Table {
     fn default() -> Self {
-        let columns: Vec<Column> = ["Name", "Detail", "Value"].iter().enumerate().map(|(i, n)| Column { id: format!("c{}", i + 1), name: n.to_string(), ..Column::default() }).collect();
-        let rows = (1..=3).map(|i| Row { id: format!("r{i}"), cells: vec![String::new(); 3], kind: String::new() }).collect();
-        Table { columns, rows, features: Features::default(), style: Style::default(), responsive: Responsive::default(), source: Source::default() }
+        let columns: Vec<Column> = ["Name", "Detail", "Value"]
+            .iter()
+            .enumerate()
+            .map(|(i, n)| Column { id: format!("c{}", i + 1), name: n.to_string(), ..Column::default() })
+            .collect();
+        let rows =
+            (1..=3).map(|i| Row { id: format!("r{i}"), cells: vec![String::new(); 3], kind: String::new() }).collect();
+        Table {
+            columns,
+            rows,
+            features: Features::default(),
+            style: Style::default(),
+            responsive: Responsive::default(),
+            source: Source::default(),
+        }
     }
 }
 
@@ -270,7 +305,11 @@ impl Table {
 // ---------------------------------------------------------------------------
 
 fn pick(v: &str, list: &[(&str, &str)], default: &str) -> String {
-    if list.iter().any(|(k, _)| *k == v) { v.to_string() } else { default.to_string() }
+    if list.iter().any(|(k, _)| *k == v) {
+        v.to_string()
+    } else {
+        default.to_string()
+    }
 }
 
 fn cap(v: &str, n: usize) -> String {
@@ -287,11 +326,16 @@ fn line(v: &str, n: usize) -> String {
 fn colour_or_empty(v: &str) -> String {
     let v = v.trim().to_ascii_lowercase();
     let hex = v.strip_prefix('#').unwrap_or("");
-    if matches!(hex.len(), 3 | 6 | 8) && hex.chars().all(|c| c.is_ascii_hexdigit()) { v } else { String::new() }
+    if matches!(hex.len(), 3 | 6 | 8) && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        v
+    } else {
+        String::new()
+    }
 }
 
 fn short_id(v: &str, prefix: char, i: usize, seen: &mut HashSet<String>) -> String {
-    let mut id: String = v.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect::<String>().to_ascii_lowercase();
+    let mut id: String =
+        v.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect::<String>().to_ascii_lowercase();
     if id.is_empty() || seen.contains(&id) {
         let mut n = i + 1;
         loop {
@@ -421,7 +465,15 @@ pub fn number_of(v: &str) -> Option<f64> {
     let n: f64 = out.parse().ok()?;
     // "1.2k" style shorthands
     let lower = v.trim().to_ascii_lowercase();
-    let n = if lower.ends_with('k') { n * 1e3 } else if lower.ends_with('m') && !lower.ends_with("pm") && !lower.ends_with("am") { n * 1e6 } else if lower.ends_with('b') { n * 1e9 } else { n };
+    let n = if lower.ends_with('k') {
+        n * 1e3
+    } else if lower.ends_with('m') && !lower.ends_with("pm") && !lower.ends_with("am") {
+        n * 1e6
+    } else if lower.ends_with('b') {
+        n * 1e9
+    } else {
+        n
+    };
     n.is_finite().then_some(n)
 }
 
@@ -430,7 +482,19 @@ pub fn number_of(v: &str) -> Option<f64> {
 /// and `December 5, 2026` are unambiguous.
 pub fn date_key(v: &str) -> Option<String> {
     let v = v.trim();
-    for f in ["%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%d.%m.%Y", "%d-%m-%Y", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y"] {
+    for f in [
+        "%Y-%m-%d",
+        "%Y/%m/%d",
+        "%d/%m/%Y",
+        "%d.%m.%Y",
+        "%d-%m-%Y",
+        "%d %B %Y",
+        "%d %b %Y",
+        "%B %d, %Y",
+        "%b %d, %Y",
+        "%B %d %Y",
+        "%b %d %Y",
+    ] {
         if let Ok(d) = chrono::NaiveDate::parse_from_str(v, f) {
             return Some(d.format("%Y-%m-%d").to_string());
         }
@@ -472,7 +536,8 @@ fn hue(text: &str) -> u32 {
 
 const ICON_YES: &str = r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z" fill="currentColor"/></svg>"#;
 const ICON_NO: &str = r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L12 13.4l-6.3 6.3-1.4-1.4L10.6 12 4.3 5.7l1.4-1.4L12 10.6l6.3-6.3z" fill="currentColor"/></svg>"#;
-const ICON_PART: &str = r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2H5z" fill="currentColor"/></svg>"#;
+const ICON_PART: &str =
+    r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2H5z" fill="currentColor"/></svg>"#;
 
 /// One cell's inner HTML and the value it sorts by (if not its text).
 pub fn cell_html(col: &Column, raw: &str) -> (String, Option<String>) {
@@ -489,7 +554,11 @@ pub fn cell_html(col: &Column, raw: &str) -> (String, Option<String>) {
     };
     match col.kind.as_str() {
         "number" | "currency" | "percent" => {
-            let shown = if col.kind == "percent" && col.suffix.is_empty() && !v.ends_with('%') { format!("{}%", esc(v)) } else { esc(v) };
+            let shown = if col.kind == "percent" && col.suffix.is_empty() && !v.ends_with('%') {
+                format!("{}%", esc(v))
+            } else {
+                esc(v)
+            };
             (wrap(shown), number_of(v).map(|n| n.to_string()))
         }
         "date" => (wrap(esc(v)), date_key(v)),
@@ -499,7 +568,14 @@ pub fn cell_html(col: &Column, raw: &str) -> (String, Option<String>) {
             if src.is_empty() {
                 return (esc(v), None);
             }
-            (format!(r#"<img class="vtb-img" src="{}" alt="{}" loading="lazy" decoding="async">"#, esc(&src), esc(alt.unwrap_or(""))), Some(alt.unwrap_or("").to_string()))
+            (
+                format!(
+                    r#"<img class="vtb-img" src="{}" alt="{}" loading="lazy" decoding="async">"#,
+                    esc(&src),
+                    esc(alt.unwrap_or(""))
+                ),
+                Some(alt.unwrap_or("").to_string()),
+            )
         }
         "link" | "button" => {
             let (a, b) = split_pipe(v);
@@ -512,10 +588,24 @@ pub fn cell_html(col: &Column, raw: &str) -> (String, Option<String>) {
                 return (esc(v), None);
             }
             let external = href.starts_with("http://") || href.starts_with("https://");
-            let label = if label == url && external { label.trim_start_matches("https://").trim_start_matches("http://").trim_start_matches("www.").trim_end_matches('/').to_string() } else { label.to_string() };
+            let label = if label == url && external {
+                label
+                    .trim_start_matches("https://")
+                    .trim_start_matches("http://")
+                    .trim_start_matches("www.")
+                    .trim_end_matches('/')
+                    .to_string()
+            } else {
+                label.to_string()
+            };
             let cls = if col.kind == "button" { "vtb-btn" } else { "vtb-link" };
             (
-                format!(r#"<a class="{cls}" href="{}"{}>{}</a>"#, esc(&href), if external { r#" target="_blank" rel="noopener""# } else { "" }, esc(&label)),
+                format!(
+                    r#"<a class="{cls}" href="{}"{}>{}</a>"#,
+                    esc(&href),
+                    if external { r#" target="_blank" rel="noopener""# } else { "" },
+                    esc(&label)
+                ),
                 Some(label),
             )
         }
@@ -529,24 +619,48 @@ pub fn cell_html(col: &Column, raw: &str) -> (String, Option<String>) {
             let five = (n / max * 5.0).clamp(0.0, 5.0);
             let pct = (five / 5.0 * 100.0).round();
             let label = format!("{} out of 5", (five * 10.0).round() / 10.0);
-            (format!(r#"<span class="vtb-stars" style="--vtb-v:{pct}%" role="img" aria-label="{label}" title="{label}"></span>"#), Some(five.to_string()))
+            (
+                format!(
+                    r#"<span class="vtb-stars" style="--vtb-v:{pct}%" role="img" aria-label="{label}" title="{label}"></span>"#
+                ),
+                Some(five.to_string()),
+            )
         }
         "check" => match yes_no(v) {
-            Some(1) => (format!(r#"<span class="vtb-yes" role="img" aria-label="Yes">{ICON_YES}</span>"#), Some("2".into())),
-            Some(0) => (format!(r#"<span class="vtb-no" role="img" aria-label="No">{ICON_NO}</span>"#), Some("0".into())),
-            Some(_) => (format!(r#"<span class="vtb-part" role="img" aria-label="Partly">{ICON_PART}</span>"#), Some("1".into())),
+            Some(1) => {
+                (format!(r#"<span class="vtb-yes" role="img" aria-label="Yes">{ICON_YES}</span>"#), Some("2".into()))
+            }
+            Some(0) => {
+                (format!(r#"<span class="vtb-no" role="img" aria-label="No">{ICON_NO}</span>"#), Some("0".into()))
+            }
+            Some(_) => (
+                format!(r#"<span class="vtb-part" role="img" aria-label="Partly">{ICON_PART}</span>"#),
+                Some("1".into()),
+            ),
             None => (esc(v), None),
         },
         "badge" => {
             let (text, c) = split_pipe(v);
             let custom = c.map(colour_or_empty).unwrap_or_default();
             let style = if custom.is_empty() { format!("--vtb-h:{}", hue(text)) } else { format!("--vtb-bc:{custom}") };
-            (format!(r#"<span class="vtb-badge{}" style="{style}">{}</span>"#, if custom.is_empty() { "" } else { " vtb-badge-c" }, esc(text)), Some(text.to_string()))
+            (
+                format!(
+                    r#"<span class="vtb-badge{}" style="{style}">{}</span>"#,
+                    if custom.is_empty() { "" } else { " vtb-badge-c" },
+                    esc(text)
+                ),
+                Some(text.to_string()),
+            )
         }
         "progress" => {
             let Some(n) = number_of(v) else { return (esc(v), None) };
             let p = n.clamp(0.0, 100.0);
-            (format!(r#"<span class="vtb-bar" role="img" aria-label="{p}%"><i style="width:{p}%"></i></span><span class="vtb-bar-n">{p}%</span>"#), Some(n.to_string()))
+            (
+                format!(
+                    r#"<span class="vtb-bar" role="img" aria-label="{p}%"><i style="width:{p}%"></i></span><span class="vtb-bar-n">{p}%</span>"#
+                ),
+                Some(n.to_string()),
+            )
         }
         _ => (wrap(text_html(v)), None),
     }
@@ -645,7 +759,14 @@ pub fn render(t: &Table, opts: &RenderOpts<'_>) -> String {
         "vtb vtb-t-{} vtb-d-{} vtb-s-{} vtb-w-{} vtb-p-{} vtb-r-{} vtb-at-{} vtb-f-{}",
         s.theme, s.density, s.size, s.width, s.position, t.responsive.mode, t.responsive.at, s.font
     );
-    for (on, c) in [(f.hover, "vtb-hover"), (f.sticky_header, "vtb-sticky-h"), (f.sticky_first, "vtb-sticky-c"), (s.shadow, "vtb-shadow"), (s.caps, "vtb-caps"), (f.row_header, "vtb-rowh")] {
+    for (on, c) in [
+        (f.hover, "vtb-hover"),
+        (f.sticky_header, "vtb-sticky-h"),
+        (f.sticky_first, "vtb-sticky-c"),
+        (s.shadow, "vtb-shadow"),
+        (s.caps, "vtb-caps"),
+        (f.row_header, "vtb-rowh"),
+    ] {
         if on {
             cls.push(' ');
             cls.push_str(c);
@@ -694,7 +815,12 @@ pub fn render(t: &Table, opts: &RenderOpts<'_>) -> String {
     for (ri, &r) in rows.iter().enumerate() {
         let row = &t.rows[r];
         if row.kind == "group" {
-            let text = row.cells.iter().find(|c| !c.trim().is_empty() && *c != COLSPAN && *c != ROWSPAN).cloned().unwrap_or_default();
+            let text = row
+                .cells
+                .iter()
+                .find(|c| !c.trim().is_empty() && *c != COLSPAN && *c != ROWSPAN)
+                .cloned()
+                .unwrap_or_default();
             body.push_str(&format!(
                 r#"<tr class="vtb-group"><th scope="colgroup" colspan="{w}">{}</th></tr>"#,
                 text_html(&text)
@@ -741,11 +867,19 @@ pub fn render(t: &Table, opts: &RenderOpts<'_>) -> String {
         String::new()
     };
 
-    let scroll_style = if f.max_height > 0 { format!(r#" style="max-height:{}px""#, f.max_height) } else { String::new() };
+    let scroll_style =
+        if f.max_height > 0 { format!(r#" style="max-height:{}px""#, f.max_height) } else { String::new() };
     let caption = if f.caption.is_empty() { String::new() } else { format!("<caption>{}</caption>", esc(&f.caption)) };
     let thead = if f.header { format!("<thead>{}</thead>", head_row(true)) } else { String::new() };
     let tfoot = if f.header && f.footer { format!("<tfoot>{}</tfoot>", head_row(false)) } else { String::new() };
-    let note = if f.note.is_empty() { String::new() } else { format!(r#"<figcaption class="vtb-note">{}</figcaption>"#, crate::comments::sanitize_rich_html(&f.note.replace('\n', "<br>"))) };
+    let note = if f.note.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<figcaption class="vtb-note">{}</figcaption>"#,
+            crate::comments::sanitize_rich_html(&f.note.replace('\n', "<br>"))
+        )
+    };
     let label = if f.caption.is_empty() { format!(r#" aria-label="{}""#, esc(opts.label)) } else { String::new() };
     format!(
         r#"<figure class="{cls}" id="{id}" style="{vars}" data-vtb data-sort="{sort}" data-page-size="{ps}"{ds}>{tools}<div class="vtb-scroll" tabindex="0"{label}{scroll_style}><table class="vtb-table">{caption}{thead}<tbody>{body}</tbody>{tfoot}</table></div>{note}</figure>"#,
@@ -753,7 +887,10 @@ pub fn render(t: &Table, opts: &RenderOpts<'_>) -> String {
         vars = esc(&format!("{}--vtb-cols:{w};", style_vars(s))),
         sort = if sortable { 1 } else { 0 },
         ps = f.page_size,
-        ds = default_sort.filter(|_| sortable).map(|i| format!(r#" data-default-sort="{i}" data-default-dir="{}""#, f.default_dir)).unwrap_or_default(),
+        ds = default_sort
+            .filter(|_| sortable)
+            .map(|i| format!(r#" data-default-sort="{i}" data-default-dir="{}""#, f.default_dir))
+            .unwrap_or_default(),
     )
 }
 
@@ -765,7 +902,9 @@ pub fn to_csv_rows(t: &Table) -> Vec<Vec<String>> {
         out.push(t.columns.iter().map(|c| c.name.clone()).collect());
     }
     for r in t.rows.iter().filter(|r| r.kind != "hidden") {
-        out.push(r.cells.iter().map(|c| if c == COLSPAN || c == ROWSPAN { String::new() } else { c.clone() }).collect());
+        out.push(
+            r.cells.iter().map(|c| if c == COLSPAN || c == ROWSPAN { String::new() } else { c.clone() }).collect(),
+        );
     }
     out
 }
@@ -804,12 +943,18 @@ fn styled(theme: &str) -> Style {
 pub fn templates() -> Vec<Template> {
     let mut list = Vec::new();
 
-    list.push(Template { key: "blank", name: "Blank table", about: "Three columns, three rows — start from nothing.", table: Table::default() });
+    list.push(Template {
+        key: "blank",
+        name: "Blank table",
+        about: "Three columns, three rows — start from nothing.",
+        table: Table::default(),
+    });
 
     // pricing comparison: the plan columns are text, so one row can hold
     // ticks and the last one buttons
     {
-        let mut cols = vec![col("Feature", "text"), col("Starter", "text"), col("Pro", "text"), col("Business", "text")];
+        let mut cols =
+            vec![col("Feature", "text"), col("Starter", "text"), col("Pro", "text"), col("Business", "text")];
         for c in cols.iter_mut().skip(1) {
             c.align = "center".into();
         }
@@ -829,21 +974,39 @@ pub fn templates() -> Vec<Template> {
             &["Priority support", "—", "—", "✓"],
             &["", "[[Start free | /signup/]]", "[[Choose Pro | /signup/]]", "[[Talk to us | /contact/]]"],
         ]));
-        let mut t = Table { columns: cols, rows, style: Style { theme: "soft".into(), accent: "#6d4aff".into(), ..Style::default() }, ..Table::default() };
+        let mut t = Table {
+            columns: cols,
+            rows,
+            style: Style { theme: "soft".into(), accent: "#6d4aff".into(), ..Style::default() },
+            ..Table::default()
+        };
         t.features.sort = false;
         t.features.row_header = true;
         t.features.sticky_first = true;
         t.responsive.mode = "scroll".into();
-        list.push(Template { key: "pricing", name: "Plan comparison", about: "Plans side by side with ticks, groups and a picked-out favourite.", table: t });
+        list.push(Template {
+            key: "pricing",
+            name: "Plan comparison",
+            about: "Plans side by side with ticks, groups and a picked-out favourite.",
+            table: t,
+        });
     }
 
     // product specs
     {
         let cols = vec![col("Specification", "text"), col("Detail", "text")];
         let mut rows = vec![group("Display", 2)];
-        rows.extend(rows_of(&[&["Size", "14.2-inch Liquid Retina"], &["Resolution", "3024 × 1964 pixels"], &["Brightness", "1,000 nits sustained"]]));
+        rows.extend(rows_of(&[
+            &["Size", "14.2-inch Liquid Retina"],
+            &["Resolution", "3024 × 1964 pixels"],
+            &["Brightness", "1,000 nits sustained"],
+        ]));
         rows.push(group("Performance", 2));
-        rows.extend(rows_of(&[&["Processor", "12-core CPU, 18-core GPU"], &["Memory", "18 GB unified memory"], &["Storage", "512 GB SSD"]]));
+        rows.extend(rows_of(&[
+            &["Processor", "12-core CPU, 18-core GPU"],
+            &["Memory", "18 GB unified memory"],
+            &["Storage", "512 GB SSD"],
+        ]));
         rows.push(group("Battery & weight", 2));
         rows.extend(rows_of(&[&["Battery life", "Up to 18 hours"], &["Weight", "1.6 kg"]]));
         let mut t = Table { columns: cols, rows, style: styled("bordered"), ..Table::default() };
@@ -852,7 +1015,12 @@ pub fn templates() -> Vec<Template> {
         t.features.sort = false;
         t.columns[0].width = 220;
         t.responsive.mode = "stack".into();
-        list.push(Template { key: "specs", name: "Specifications", about: "Two columns of label and detail, grouped — for products and listings.", table: t });
+        list.push(Template {
+            key: "specs",
+            name: "Specifications",
+            about: "Two columns of label and detail, grouped — for products and listings.",
+            table: t,
+        });
     }
 
     // price list
@@ -871,17 +1039,28 @@ pub fn templates() -> Vec<Template> {
             &["Wild mushroom risotto", "Vegetarian", "18.50"],
             &["Hake, mussels, saffron broth", "Chef's pick | #c2410c", "23.00"],
         ]));
-        let mut t = Table { columns: cols, rows, style: Style { theme: "paper".into(), density: "roomy".into(), font: "serif".into(), ..Style::default() }, ..Table::default() };
+        let mut t = Table {
+            columns: cols,
+            rows,
+            style: Style { theme: "paper".into(), density: "roomy".into(), font: "serif".into(), ..Style::default() },
+            ..Table::default()
+        };
         t.features.header = false;
         t.features.sort = false;
         t.features.hover = false;
         t.responsive.mode = "none".into();
-        list.push(Template { key: "menu", name: "Price list", about: "A menu or price list with sections, notes and prices.", table: t });
+        list.push(Template {
+            key: "menu",
+            name: "Price list",
+            about: "A menu or price list with sections, notes and prices.",
+            table: t,
+        });
     }
 
     // schedule with merged cells
     {
-        let cols = vec![col("Time", "text"), col("Main stage", "text"), col("Studio", "text"), col("Workshop room", "text")];
+        let cols =
+            vec![col("Time", "text"), col("Main stage", "text"), col("Studio", "text"), col("Workshop room", "text")];
         let rows = rows_of(&[
             &["09:00", "Welcome & keynote", COLSPAN, COLSPAN],
             &["10:00", "Designing for trust", "Live podcast taping", "Hands-on: data stories"],
@@ -890,19 +1069,36 @@ pub fn templates() -> Vec<Template> {
             &["13:30", "Growth without ads", "Reader Q&A", "Hands-on: newsletters"],
             &["15:00", "Closing talk", COLSPAN, COLSPAN],
         ]);
-        let mut t = Table { columns: cols, rows, style: Style { theme: "striped".into(), accent: "#0f766e".into(), ..Style::default() }, ..Table::default() };
+        let mut t = Table {
+            columns: cols,
+            rows,
+            style: Style { theme: "striped".into(), accent: "#0f766e".into(), ..Style::default() },
+            ..Table::default()
+        };
         t.features.row_header = true;
         t.features.caption = "Saturday programme".into();
         t.columns[0].width = 90;
         t.columns[0].nowrap = true;
         t.responsive.mode = "stack".into();
         t.responsive.at = "phone".into();
-        list.push(Template { key: "schedule", name: "Schedule", about: "A timetable with merged cells across rooms and slots.", table: t });
+        list.push(Template {
+            key: "schedule",
+            name: "Schedule",
+            about: "A timetable with merged cells across rooms and slots.",
+            table: t,
+        });
     }
 
     // team directory with search + paging
     {
-        let mut cols = vec![col("Photo", "image"), col("Name", "text"), col("Role", "text"), col("Team", "badge"), col("Location", "text"), col("Profile", "link")];
+        let mut cols = vec![
+            col("Photo", "image"),
+            col("Name", "text"),
+            col("Role", "text"),
+            col("Team", "badge"),
+            col("Location", "text"),
+            col("Profile", "link"),
+        ];
         cols[0].width = 72;
         cols[0].sortable = false;
         cols[4].hide = "phone".into();
@@ -932,18 +1128,35 @@ pub fn templates() -> Vec<Template> {
                 ..Row::default()
             })
             .collect();
-        let mut t = Table { columns: cols, rows, style: Style { theme: "clean".into(), shadow: true, ..Style::default() }, ..Table::default() };
+        let mut t = Table {
+            columns: cols,
+            rows,
+            style: Style { theme: "clean".into(), shadow: true, ..Style::default() },
+            ..Table::default()
+        };
         t.features.search = true;
         t.features.search_placeholder = "Search the team…".into();
         t.features.page_size = 5;
         t.features.default_sort = "c2".into();
         t.responsive.mode = "collapse".into();
-        list.push(Template { key: "directory", name: "Team directory", about: "Photos, badges and links — searchable, sortable, five to a page.", table: t });
+        list.push(Template {
+            key: "directory",
+            name: "Team directory",
+            about: "Photos, badges and links — searchable, sortable, five to a page.",
+            table: t,
+        });
     }
 
     // leaderboard
     {
-        let mut cols = vec![col("#", "number"), col("Product", "text"), col("Rating", "rating"), col("Reviews", "number"), col("Satisfaction", "progress"), col("Price", "currency")];
+        let mut cols = vec![
+            col("#", "number"),
+            col("Product", "text"),
+            col("Rating", "rating"),
+            col("Reviews", "number"),
+            col("Satisfaction", "progress"),
+            col("Price", "currency"),
+        ];
         cols[0].width = 56;
         cols[5].prefix = "$".into();
         cols[4].hide = "phone".into();
@@ -956,15 +1169,29 @@ pub fn templates() -> Vec<Template> {
             &["5", "<b>Corvid X</b>", "3.9", "644", "77", "79"],
         ]);
         rows[0].kind = "highlight".into();
-        let mut t = Table { columns: cols, rows, style: Style { theme: "bold".into(), accent: "#e11d48".into(), caps: true, ..Style::default() }, ..Table::default() };
+        let mut t = Table {
+            columns: cols,
+            rows,
+            style: Style { theme: "bold".into(), accent: "#e11d48".into(), caps: true, ..Style::default() },
+            ..Table::default()
+        };
         t.features.note = "Ratings from verified buyers, updated monthly.".into();
         t.responsive.mode = "collapse".into();
-        list.push(Template { key: "ranking", name: "Ranking", about: "Stars, progress bars and prices in a sortable top-five.", table: t });
+        list.push(Template {
+            key: "ranking",
+            name: "Ranking",
+            about: "Stars, progress bars and prices in a sortable top-five.",
+            table: t,
+        });
     }
 
     // league table
     {
-        let cols: Vec<Column> = ["Pos", "Club", "P", "W", "D", "L", "GD", "Pts"].iter().enumerate().map(|(i, n)| col(n, if i == 1 { "text" } else { "number" })).collect();
+        let cols: Vec<Column> = ["Pos", "Club", "P", "W", "D", "L", "GD", "Pts"]
+            .iter()
+            .enumerate()
+            .map(|(i, n)| col(n, if i == 1 { "text" } else { "number" }))
+            .collect();
         let mut rows = rows_of(&[
             &["1", "Harbour City", "18", "13", "3", "2", "+24", "42"],
             &["2", "Riverside", "18", "12", "4", "2", "+19", "40"],
@@ -976,19 +1203,34 @@ pub fn templates() -> Vec<Template> {
             &["8", "Marsh Lane", "18", "2", "2", "14", "-43", "8"],
         ]);
         rows[0].kind = "highlight".into();
-        let mut t = Table { columns: cols, rows, style: Style { theme: "midnight".into(), density: "compact".into(), ..Style::default() }, ..Table::default() };
+        let mut t = Table {
+            columns: cols,
+            rows,
+            style: Style { theme: "midnight".into(), density: "compact".into(), ..Style::default() },
+            ..Table::default()
+        };
         t.columns[0].width = 56;
         t.columns[1].nowrap = true;
         t.features.sticky_first = false;
         t.features.default_sort = "c8".into();
         t.features.default_dir = "desc".into();
         t.responsive.mode = "scroll".into();
-        list.push(Template { key: "league", name: "League table", about: "A dense, dark standings table, sorted by points.", table: t });
+        list.push(Template {
+            key: "league",
+            name: "League table",
+            about: "A dense, dark standings table, sorted by points.",
+            table: t,
+        });
     }
 
     // feature matrix / minimal
     {
-        let mut cols = vec![col("", "text"), col("Ghost-style sites", "check"), col("Classic blogs", "check"), col("Site builders", "check")];
+        let mut cols = vec![
+            col("", "text"),
+            col("Ghost-style sites", "check"),
+            col("Classic blogs", "check"),
+            col("Site builders", "check"),
+        ];
         cols[1].highlight = true;
         let rows = rows_of(&[
             &["Memberships built in", "yes", "no", "partly"],
@@ -997,17 +1239,29 @@ pub fn templates() -> Vec<Template> {
             &["Own your audience", "yes", "yes", "no"],
             &["No plugins to update", "yes", "no", "yes"],
         ]);
-        let mut t = Table { columns: cols, rows, style: Style { theme: "minimal".into(), accent: "#0ea5e9".into(), size: "l".into(), ..Style::default() }, ..Table::default() };
+        let mut t = Table {
+            columns: cols,
+            rows,
+            style: Style { theme: "minimal".into(), accent: "#0ea5e9".into(), size: "l".into(), ..Style::default() },
+            ..Table::default()
+        };
         t.features.sort = false;
         t.features.row_header = true;
         t.responsive.mode = "none".into();
-        list.push(Template { key: "matrix", name: "Feature matrix", about: "A clean yes / no comparison for a landing page.", table: t });
+        list.push(Template {
+            key: "matrix",
+            name: "Feature matrix",
+            about: "A clean yes / no comparison for a landing page.",
+            table: t,
+        });
     }
 
-    list.into_iter().map(|mut t| {
-        t.table = normalise(t.table);
-        t
-    }).collect()
+    list.into_iter()
+        .map(|mut t| {
+            t.table = normalise(t.table);
+            t
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -1038,7 +1292,11 @@ mod tests {
         let mut t = Table::default();
         t.columns[1].kind = "link".into();
         t.columns[2].kind = "image".into();
-        t.rows[0].cells = vec!["<script>alert(1)</script><b>ok</b>".into(), "Click | javascript:alert(1)".into(), "\" onerror=\"x".into()];
+        t.rows[0].cells = vec![
+            "<script>alert(1)</script><b>ok</b>".into(),
+            "Click | javascript:alert(1)".into(),
+            "\" onerror=\"x".into(),
+        ];
         let html = render(&normalise(t), &opts());
         assert!(!html.contains("<script>"));
         assert!(html.contains("<b>ok</b>"));
@@ -1070,7 +1328,9 @@ mod tests {
         assert!(cell_html(&c("progress"), "140").0.contains("width:100%"));
         assert!(cell_html(&c("button"), "Buy | /shop/").0.contains(r#"href="/shop/""#));
         assert!(cell_html(&c("badge"), "New | #ff0000").0.contains("--vtb-bc:#ff0000"));
-        assert!(cell_html(&c("text"), "Go [[Buy | /shop/]] now").0.contains(r#"<a class="vtb-btn" href="/shop/">Buy</a>"#));
+        assert!(cell_html(&c("text"), "Go [[Buy | /shop/]] now")
+            .0
+            .contains(r#"<a class="vtb-btn" href="/shop/">Buy</a>"#));
         assert!(!cell_html(&c("text"), "[[x | javascript:alert(1)]]").0.contains("href"));
     }
 

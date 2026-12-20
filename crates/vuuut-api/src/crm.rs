@@ -140,7 +140,8 @@ async fn run_one(state: &AppState, run: repo::Run) {
         match execute(state, &journey, &contact, s).await {
             Ok(Flow::Next) => step += 1,
             Ok(Flow::Sleep(secs)) => {
-                repo::update_run(&state.db, &run.id, (step + 1) as i64, "waiting", &repo::from_now_secs(secs), "").await;
+                repo::update_run(&state.db, &run.id, (step + 1) as i64, "waiting", &repo::from_now_secs(secs), "")
+                    .await;
                 return;
             }
             Ok(Flow::Exit(why)) => {
@@ -151,7 +152,12 @@ async fn run_one(state: &AppState, run: repo::Run) {
                 // Same step, same run: a retry after a mail outage, say. A
                 // step that keeps failing is given up on after three tries.
                 let attempts = if step as i64 == run.step { run.attempts + 1 } else { 1 };
-                tracing::warn!("crm: journey {} step {} for {} (try {attempts}): {e}", journey.id, step + 1, contact.id);
+                tracing::warn!(
+                    "crm: journey {} step {} for {} (try {attempts}): {e}",
+                    journey.id,
+                    step + 1,
+                    contact.id
+                );
                 if attempts >= MAX_ATTEMPTS {
                     repo::update_run(&state.db, &run.id, step as i64, "failed", &run.wake_at, &e).await;
                 } else {
@@ -186,33 +192,54 @@ async fn merge_data(state: &AppState, contact: &repo::Contact) -> (String, Strin
     (site, owner)
 }
 
-async fn execute(state: &AppState, journey: &repo::Journey, contact: &repo::Contact, step: &Step) -> Result<Flow, String> {
+async fn execute(
+    state: &AppState,
+    journey: &repo::Journey,
+    contact: &repo::Contact,
+    step: &Step,
+) -> Result<Flow, String> {
     let db = &state.db;
     let (site, owner_name) = merge_data(state, contact).await;
-    let d = MergeData { name: &contact.name, email: &contact.email, company: &contact.company_name, site_title: &site, owner_name: &owner_name };
+    let d = MergeData {
+        name: &contact.name,
+        email: &contact.email,
+        company: &contact.company_name,
+        site_title: &site,
+        owner_name: &owner_name,
+    };
     let err = |e: vuuut_core::VuuutError| e.message();
     match step {
         Step::Wait { .. } => Ok(Flow::Sleep(step.delay_secs())),
         Step::Email { subject, body } => {
             // An opted-out contact skips the email, not the journey: the
             // task, the tag and the owner alert after it still happen.
-            if contact.unsubscribed != 0 || repo::is_suppressed(db, &contact.email, contact.member_id.as_deref()).await {
+            if contact.unsubscribed != 0 || repo::is_suppressed(db, &contact.email, contact.member_id.as_deref()).await
+            {
                 return Ok(Flow::Next);
             }
-            send_marketing(state, contact, &rules::merge(subject, &d), &rules::merge(body, &d), Some(&journey.name)).await?;
+            send_marketing(state, contact, &rules::merge(subject, &d), &rules::merge(body, &d), Some(&journey.name))
+                .await?;
             Ok(Flow::Next)
         }
         Step::AddTag { tag } => repo::add_tag(db, &contact.id, tag).await.map(|_| Flow::Next).map_err(err),
         Step::RemoveTag { tag } => repo::remove_tag(db, &contact.id, tag).await.map(|_| Flow::Next).map_err(err),
-        Step::SetStage { stage } => repo::set_stage(db, &contact.id, stage, "journey").await.map(|_| Flow::Next).map_err(err),
-        Step::AddScore { points } => repo::add_manual_score(db, &contact.id, *points).await.map(|_| Flow::Next).map_err(err),
+        Step::SetStage { stage } => {
+            repo::set_stage(db, &contact.id, stage, "journey").await.map(|_| Flow::Next).map_err(err)
+        }
+        Step::AddScore { points } => {
+            repo::add_manual_score(db, &contact.id, *points).await.map(|_| Flow::Next).map_err(err)
+        }
         Step::AssignOwner { owner_id } => {
             let owner = if owner_id.is_empty() {
                 // Round robin over staff: whoever owns the fewest contacts.
                 let staff = repo::staff(db).await;
                 let mut best: Option<(i64, String)> = None;
                 for (id, _) in staff {
-                    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM crm_contacts WHERE owner_id = ?").bind(&id).fetch_one(db).await.unwrap_or(0);
+                    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM crm_contacts WHERE owner_id = ?")
+                        .bind(&id)
+                        .fetch_one(db)
+                        .await
+                        .unwrap_or(0);
                     if best.as_ref().is_none_or(|(b, _)| n < *b) {
                         best = Some((n, id));
                     }
@@ -224,27 +251,43 @@ async fn execute(state: &AppState, journey: &repo::Journey, contact: &repo::Cont
             repo::set_owner(db, &contact.id, owner.as_deref()).await.map(|_| Flow::Next).map_err(err)
         }
         Step::CreateTask { title, due_days } => {
-            let due = format!("{} 17:00:00", (chrono::Utc::now() + chrono::Duration::days(*due_days)).format("%Y-%m-%d"));
-            repo::add_activity(db, &repo::ActivityInput {
-                kind: "task".into(),
-                subject: rules::merge(title, &d),
-                body: format!("Created by the journey “{}”.", journey.name),
-                contact_id: Some(contact.id.clone()),
-                owner_id: contact.owner_id.clone(),
-                due_at: Some(due),
-                ..Default::default()
-            }, "").await.map(|_| Flow::Next).map_err(err)
+            let due =
+                format!("{} 17:00:00", (chrono::Utc::now() + chrono::Duration::days(*due_days)).format("%Y-%m-%d"));
+            repo::add_activity(
+                db,
+                &repo::ActivityInput {
+                    kind: "task".into(),
+                    subject: rules::merge(title, &d),
+                    body: format!("Created by the journey “{}”.", journey.name),
+                    contact_id: Some(contact.id.clone()),
+                    owner_id: contact.owner_id.clone(),
+                    due_at: Some(due),
+                    ..Default::default()
+                },
+                "",
+            )
+            .await
+            .map(|_| Flow::Next)
+            .map_err(err)
         }
         Step::CreateDeal { title, value_cents } => {
             let cfg = repo::config(db).await;
-            repo::save_deal(db, None, &repo::DealInput {
-                title: rules::merge(title, &d),
-                value_cents: *value_cents,
-                stage: cfg.first_stage().to_string(),
-                contact_id: Some(contact.id.clone()),
-                owner_id: contact.owner_id.clone(),
-                ..Default::default()
-            }, &cfg).await.map(|_| Flow::Next).map_err(err)
+            repo::save_deal(
+                db,
+                None,
+                &repo::DealInput {
+                    title: rules::merge(title, &d),
+                    value_cents: *value_cents,
+                    stage: cfg.first_stage().to_string(),
+                    contact_id: Some(contact.id.clone()),
+                    owner_id: contact.owner_id.clone(),
+                    ..Default::default()
+                },
+                &cfg,
+            )
+            .await
+            .map(|_| Flow::Next)
+            .map_err(err)
         }
         Step::NotifyOwner { subject, body } => {
             let to = match &contact.owner_id {
@@ -306,7 +349,13 @@ pub fn unsubscribe_url(state: &AppState, token: &str) -> String {
 /// Send one marketing email to a contact, honouring every opt-out, and record
 /// it on the timeline. `journey` is the journey's name, or None for a message
 /// written by staff (which is recorded as an activity by the caller).
-pub async fn send_marketing(state: &AppState, contact: &repo::Contact, subject: &str, body_md: &str, journey: Option<&str>) -> Result<(), String> {
+pub async fn send_marketing(
+    state: &AppState,
+    contact: &repo::Contact,
+    subject: &str,
+    body_md: &str,
+    journey: Option<&str>,
+) -> Result<(), String> {
     if contact.unsubscribed != 0 {
         return Err("The contact unsubscribed from marketing email.".into());
     }
@@ -315,12 +364,27 @@ pub async fn send_marketing(state: &AppState, contact: &repo::Contact, subject: 
     }
     let site = state.settings.get_str("title").unwrap_or_default();
     let unsub = unsubscribe_url(state, &contact.unsub_token);
-    let html = wrap(&site, &paragraphs(body_md), &format!(r#" · <a href="{}" style="color:#8a867d">Unsubscribe</a>"#, esc(&unsub)));
+    let html = wrap(
+        &site,
+        &paragraphs(body_md),
+        &format!(r#" · <a href="{}" style="color:#8a867d">Unsubscribe</a>"#, esc(&unsub)),
+    );
     let text = format!("{body_md}\n\n—\n{site}\nUnsubscribe: {unsub}");
     deliver(state, &contact.email, subject, html, text).await?;
     // A message staff wrote is recorded by the caller as an activity.
     if let Some(j) = journey {
-        repo::log_event(&state.db, &contact.id, "email_sent", &vuuut_core::ids::new_id(), &format!("Sent “{subject}” · {j}"), "", "", 0, "").await;
+        repo::log_event(
+            &state.db,
+            &contact.id,
+            "email_sent",
+            &vuuut_core::ids::new_id(),
+            &format!("Sent “{subject}” · {j}"),
+            "",
+            "",
+            0,
+            "",
+        )
+        .await;
     }
     Ok(())
 }
@@ -350,14 +414,22 @@ async fn unsubscribe_page(State(state): State<AppState>, Path(token): Path<Strin
     let site = state.settings.get_str("title").unwrap_or_default();
     match repo::find_contact_by_token(&state.db, &token).await {
         None => page(&site, "Link not recognised", "<p>This unsubscribe link is not valid any more.</p>"),
-        Some(c) if c.unsubscribed != 0 => page(&site, "You're unsubscribed", &format!("<p>{} will not get marketing email from {} again.</p>", esc(&c.email), esc(&site))),
+        Some(c) if c.unsubscribed != 0 => page(
+            &site,
+            "You're unsubscribed",
+            &format!("<p>{} will not get marketing email from {} again.</p>", esc(&c.email), esc(&site)),
+        ),
         // A GET only asks: mail scanners follow links, and a scanner must not
         // unsubscribe anyone. The button (and RFC 8058 one-click POST) does.
-        Some(c) => page(&site, "Unsubscribe?", &format!(
-            r#"<p>Stop marketing email from {site} to {email}?</p><form method="post"><button type="submit">Unsubscribe</button></form>"#,
-            site = esc(&site),
-            email = esc(&c.email)
-        )),
+        Some(c) => page(
+            &site,
+            "Unsubscribe?",
+            &format!(
+                r#"<p>Stop marketing email from {site} to {email}?</p><form method="post"><button type="submit">Unsubscribe</button></form>"#,
+                site = esc(&site),
+                email = esc(&c.email)
+            ),
+        ),
     }
 }
 
@@ -369,7 +441,11 @@ async fn unsubscribe_post(State(state): State<AppState>, Path(token): Path<Strin
             if c.unsubscribed == 0 {
                 let _ = repo::set_unsubscribed(&state.db, &c.id, true).await;
             }
-            page(&site, "You're unsubscribed", &format!("<p>{} will not get marketing email from {} again.</p>", esc(&c.email), esc(&site)))
+            page(
+                &site,
+                "You're unsubscribed",
+                &format!("<p>{} will not get marketing email from {} again.</p>", esc(&c.email), esc(&site)),
+            )
         }
     }
 }

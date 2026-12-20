@@ -8,8 +8,8 @@
 use super::dberr;
 use crate::types::Text;
 use crate::Db;
-use vuuut_core::{dates, ids, Result};
 use serde_json::{Map, Value};
+use vuuut_core::{dates, ids, Result};
 
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Account {
@@ -29,17 +29,15 @@ pub struct Account {
 
 impl Account {
     pub fn creds(&self) -> Map<String, Value> {
-        serde_json::from_str::<Value>(&self.credentials)
-            .ok()
-            .and_then(|v| v.as_object().cloned())
-            .unwrap_or_default()
+        serde_json::from_str::<Value>(&self.credentials).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default()
     }
     pub fn shares_automatically(&self) -> bool {
         self.auto_share != 0
     }
 }
 
-const ACCOUNT_COLS: &str = "id, network, name, credentials, auto_share, template, status, last_error, last_checked_at, created_at, updated_at";
+const ACCOUNT_COLS: &str =
+    "id, network, name, credentials, auto_share, template, status, last_error, last_checked_at, created_at, updated_at";
 
 pub async fn accounts(pool: &Db) -> Result<Vec<Account>> {
     sqlx::query_as::<_, Account>(&format!("SELECT {ACCOUNT_COLS} FROM social_accounts ORDER BY created_at"))
@@ -56,7 +54,13 @@ pub async fn account(pool: &Db, id: &str) -> Result<Option<Account>> {
         .map_err(dberr)
 }
 
-pub async fn add_account(pool: &Db, network: &str, name: &str, creds: &Map<String, Value>, auto_share: bool) -> Result<String> {
+pub async fn add_account(
+    pool: &Db,
+    network: &str,
+    name: &str,
+    creds: &Map<String, Value>,
+    auto_share: bool,
+) -> Result<String> {
     let id = ids::new_id();
     let now = dates::now_db();
     sqlx::query(
@@ -76,7 +80,14 @@ pub async fn add_account(pool: &Db, network: &str, name: &str, creds: &Map<Strin
     Ok(id)
 }
 
-pub async fn update_account(pool: &Db, id: &str, name: &str, creds: &Map<String, Value>, auto_share: bool, template: &str) -> Result<()> {
+pub async fn update_account(
+    pool: &Db,
+    id: &str,
+    name: &str,
+    creds: &Map<String, Value>,
+    auto_share: bool,
+    template: &str,
+) -> Result<()> {
     sqlx::query("UPDATE social_accounts SET name = ?, credentials = ?, auto_share = ?, template = ?, updated_at = ? WHERE id = ?")
         .bind(name)
         .bind(Value::Object(creds.clone()).to_string())
@@ -95,21 +106,27 @@ pub async fn update_account(pool: &Db, id: &str, name: &str, creds: &Map<String,
 pub async fn set_health(pool: &Db, id: &str, ok: bool, error: &str, name: Option<&str>) {
     let error: String = error.chars().take(500).collect();
     let _ = match name {
-        Some(n) => sqlx::query("UPDATE social_accounts SET status = ?, last_error = ?, last_checked_at = ?, name = ? WHERE id = ?")
+        Some(n) => {
+            sqlx::query(
+                "UPDATE social_accounts SET status = ?, last_error = ?, last_checked_at = ?, name = ? WHERE id = ?",
+            )
             .bind(if ok { "ok" } else { "error" })
             .bind(&error)
             .bind(dates::now_db())
             .bind(n)
             .bind(id)
             .execute(pool)
-            .await,
-        None => sqlx::query("UPDATE social_accounts SET status = ?, last_error = ?, last_checked_at = ? WHERE id = ?")
-            .bind(if ok { "ok" } else { "error" })
-            .bind(&error)
-            .bind(dates::now_db())
-            .bind(id)
-            .execute(pool)
-            .await,
+            .await
+        }
+        None => {
+            sqlx::query("UPDATE social_accounts SET status = ?, last_error = ?, last_checked_at = ? WHERE id = ?")
+                .bind(if ok { "ok" } else { "error" })
+                .bind(&error)
+                .bind(dates::now_db())
+                .bind(id)
+                .execute(pool)
+                .await
+        }
     };
 }
 
@@ -147,23 +164,29 @@ pub struct Share {
 const SHARE_COLS: &str = "id, account_id, post_id, body, status, trigger_kind, send_at, sent_at, remote_id, remote_url, error, attempts, created_by, created_at";
 
 /// A new share: `queued` to go now, or `scheduled` for `send_at`.
-pub async fn add_share(pool: &Db, account_id: &str, post_id: &str, body: &str, trigger: &str, send_at: Option<&str>, by: &str) -> Result<String> {
+pub async fn add_share(
+    pool: &Db,
+    account_id: &str,
+    post_id: &str,
+    body: &str,
+    trigger: &str,
+    send_at: Option<&str>,
+    by: &str,
+) -> Result<String> {
     let id = ids::new_id();
-    sqlx::query(&format!(
-        "INSERT INTO social_shares ({SHARE_COLS}) VALUES (?,?,?,?,?,?,?,NULL,'','','',0,?,?)"
-    ))
-    .bind(&id)
-    .bind(account_id)
-    .bind(post_id)
-    .bind(body)
-    .bind(if send_at.is_some() { "scheduled" } else { "queued" })
-    .bind(trigger)
-    .bind(send_at)
-    .bind(by)
-    .bind(dates::now_db())
-    .execute(pool)
-    .await
-    .map_err(dberr)?;
+    sqlx::query(&format!("INSERT INTO social_shares ({SHARE_COLS}) VALUES (?,?,?,?,?,?,?,NULL,'','','',0,?,?)"))
+        .bind(&id)
+        .bind(account_id)
+        .bind(post_id)
+        .bind(body)
+        .bind(if send_at.is_some() { "scheduled" } else { "queued" })
+        .bind(trigger)
+        .bind(send_at)
+        .bind(by)
+        .bind(dates::now_db())
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(id)
 }
 
@@ -224,36 +247,48 @@ pub async fn due(pool: &Db, now: &str) -> Vec<Share> {
 pub async fn history(pool: &Db, status: Option<&str>, limit: i64) -> Result<Vec<Share>> {
     let limit = limit.clamp(1, 1000);
     match status {
-        Some(s) => sqlx::query_as::<_, Share>(&format!("SELECT {SHARE_COLS} FROM social_shares WHERE status = ? ORDER BY created_at DESC, id DESC LIMIT ?"))
+        Some(s) => {
+            sqlx::query_as::<_, Share>(&format!(
+                "SELECT {SHARE_COLS} FROM social_shares WHERE status = ? ORDER BY created_at DESC, id DESC LIMIT ?"
+            ))
             .bind(s)
             .bind(limit)
             .fetch_all(pool)
-            .await,
-        None => sqlx::query_as::<_, Share>(&format!("SELECT {SHARE_COLS} FROM social_shares ORDER BY created_at DESC, id DESC LIMIT ?"))
+            .await
+        }
+        None => {
+            sqlx::query_as::<_, Share>(&format!(
+                "SELECT {SHARE_COLS} FROM social_shares ORDER BY created_at DESC, id DESC LIMIT ?"
+            ))
             .bind(limit)
             .fetch_all(pool)
-            .await,
+            .await
+        }
     }
     .map_err(dberr)
 }
 
 pub async fn of_post(pool: &Db, post_id: &str) -> Vec<Share> {
-    sqlx::query_as::<_, Share>(&format!("SELECT {SHARE_COLS} FROM social_shares WHERE post_id = ? ORDER BY created_at DESC"))
-        .bind(post_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Share>(&format!(
+        "SELECT {SHARE_COLS} FROM social_shares WHERE post_id = ? ORDER BY created_at DESC"
+    ))
+    .bind(post_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 /// Whether this account already shared this post automatically — so a post
 /// unpublished and published again is not announced twice.
 pub async fn already_auto_shared(pool: &Db, account_id: &str, post_id: &str) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM social_shares WHERE account_id = ? AND post_id = ? AND trigger_kind = 'auto'")
-        .bind(account_id)
-        .bind(post_id)
-        .fetch_one(pool)
-        .await
-        .unwrap_or(0)
+    sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM social_shares WHERE account_id = ? AND post_id = ? AND trigger_kind = 'auto'",
+    )
+    .bind(account_id)
+    .bind(post_id)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0)
         > 0
 }
 

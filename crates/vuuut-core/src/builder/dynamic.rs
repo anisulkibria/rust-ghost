@@ -264,7 +264,9 @@ pub fn replace_dyn(html: &str, mut draw: impl FnMut(&str, &str, &Value) -> Strin
         let tag = &tail[..end];
         let attr = |name: &str| -> String {
             let key = format!(r#"{name}=""#);
-            tag.find(&key).and_then(|p| tag[p + key.len()..].find('"').map(|q| tag[p + key.len()..p + key.len() + q].to_string())).unwrap_or_default()
+            tag.find(&key)
+                .and_then(|p| tag[p + key.len()..].find('"').map(|q| tag[p + key.len()..p + key.len() + q].to_string()))
+                .unwrap_or_default()
         };
         let kind = attr("data-vb-dyn");
         let id = attr("data-vb-dyn-id");
@@ -291,7 +293,15 @@ mod tests {
 
     #[test]
     fn conditions_keep_and_drop() {
-        let html = format!("a{}secret{}b{}{}x{}{}c", open_marker("w1", "who=paid"), close_marker("w1"), open_marker("w2", "who=visitors"), open_marker("w3", "days=1"), close_marker("w3"), close_marker("w2"));
+        let html = format!(
+            "a{}secret{}b{}{}x{}{}c",
+            open_marker("w1", "who=paid"),
+            close_marker("w1"),
+            open_marker("w2", "who=visitors"),
+            open_marker("w3", "days=1"),
+            close_marker("w3"),
+            close_marker("w2")
+        );
         let visitor_monday = Facts { member: "", now: "2026-11-23T10:00".into(), weekday: 1 };
         assert_eq!(apply_conditions(&html, &visitor_monday), "abxc");
         let paid_tuesday = Facts { member: "paid", now: "2026-11-24T10:00".into(), weekday: 2 };

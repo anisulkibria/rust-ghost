@@ -131,10 +131,7 @@ fn offer_row(o: &repo::OfferStat) -> String {
         taken = esc(&countable(o.redemptions, "redemption")),
     );
     if vuuut_core::ids::is_objectid(&o.id) {
-        format!(
-            r#"<a class="row" href="/vuuut/memberships/offers/{id}/">{inner}</a>"#,
-            id = esc(&o.id),
-        )
+        format!(r#"<a class="row" href="/vuuut/memberships/offers/{id}/">{inner}</a>"#, id = esc(&o.id),)
     } else {
         format!(r#"<div class="row">{inner}</div>"#)
     }

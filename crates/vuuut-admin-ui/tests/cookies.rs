@@ -76,8 +76,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Cookies test")),
@@ -89,8 +88,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -110,9 +108,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -147,8 +143,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -169,8 +164,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -179,15 +173,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
 
 const GA: &str = r#"<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>"#;
 
@@ -224,8 +212,11 @@ async fn the_module_is_closed_to_anyone_who_is_not_a_signed_in_administrator() {
         assert_ne!(author.status, StatusCode::OK, "{uri} opened for an Author");
     }
     let cookie = f.session().await;
-    for uri in ["/cookies/switch/", "/cookies/renew/", "/cookies/log/purge/", "/cookies/settings/", "/cookies/declarations/"] {
-        let forged = send(&f.state, "POST", uri, Some(&cookie), Some("https://elsewhere.example"), Some(&[("on", "1")])).await;
+    for uri in
+        ["/cookies/switch/", "/cookies/renew/", "/cookies/log/purge/", "/cookies/settings/", "/cookies/declarations/"]
+    {
+        let forged =
+            send(&f.state, "POST", uri, Some(&cookie), Some("https://elsewhere.example"), Some(&[("on", "1")])).await;
         assert_eq!(forged.status, StatusCode::FORBIDDEN, "{uri} accepted a cross-site write");
     }
     // And a stranger's POST gets the sign-in redirect, not an extractor 422.
@@ -302,7 +293,13 @@ async fn settings_saved_here_hold_trackers_back_on_the_public_page() {
     assert!(out.contains("&quot;days&quot;:182"));
 
     // A policy link that could run is refused, and nothing else changes.
-    let bad = post(&f.state, "/cookies/settings/", &cookie, &[("cookies_enabled", "1"), ("cookies_policy_url", "javascript:alert(1)")]).await;
+    let bad = post(
+        &f.state,
+        "/cookies/settings/",
+        &cookie,
+        &[("cookies_enabled", "1"), ("cookies_policy_url", "javascript:alert(1)")],
+    )
+    .await;
     assert!(bad.location.contains("error="), "{}", bad.location);
     let settings = get(&f.state, "/cookies/settings/", &cookie).await;
     assert!(settings.body.contains(r#"value="/privacy/""#), "{}", settings.body);
@@ -327,8 +324,14 @@ async fn a_decision_posted_like_the_visitor_script_reaches_the_log_and_the_expor
 
     // Cross-site, forged action, missing id: refused.
     assert_eq!(public(&f.state, &body, Some("https://elsewhere.example"), false).await.0, StatusCode::FORBIDDEN);
-    assert_eq!(public(&f.state, &format!("action=sell&id={id}"), Some(ORIGIN), false).await.0, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(public(&f.state, "action=accept_all&id=nope", Some(ORIGIN), false).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        public(&f.state, &format!("action=sell&id={id}"), Some(ORIGIN), false).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        public(&f.state, "action=accept_all&id=nope", Some(ORIGIN), false).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
 
     // With GPC on the request, marketing is refused whatever was sent.
     let (status, _) = public(&f.state, &body, Some(ORIGIN), true).await;
@@ -371,9 +374,17 @@ async fn a_hand_declared_cookie_is_validated_escaped_and_removable() {
     let cookie = f.session().await;
     let bad = post(&f.state, "/cookies/declarations/", &cookie, &[("name", "a;b"), ("category", "analytics")]).await;
     assert!(bad.location.contains("error="));
-    let dup = post(&f.state, "/cookies/declarations/", &cookie, &[("name", "vuuut_consent"), ("category", "necessary")]).await;
+    let dup =
+        post(&f.state, "/cookies/declarations/", &cookie, &[("name", "vuuut_consent"), ("category", "necessary")])
+            .await;
     assert!(dup.flash().contains("already declared"), "{}", dup.flash());
-    post(&f.state, "/cookies/declarations/", &cookie, &[("name", "pref"), ("category", "preferences"), ("purpose", "<img src=x onerror=alert(1)>")]).await;
+    post(
+        &f.state,
+        "/cookies/declarations/",
+        &cookie,
+        &[("name", "pref"), ("category", "preferences"), ("purpose", "<img src=x onerror=alert(1)>")],
+    )
+    .await;
     let list = get(&f.state, "/cookies/declarations/", &cookie).await;
     assert!(list.body.contains(">pref<"));
     assert!(!list.body.contains("<img src=x"));

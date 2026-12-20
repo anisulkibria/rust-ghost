@@ -23,10 +23,10 @@
 //! many posts are listed; a card does not fetch its own anything.
 
 use crate::*;
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_core::models::Post;
 use vuuut_db::repos;
-use std::collections::HashMap;
 
 use crate::{esc, svg, truncate_chars};
 
@@ -112,8 +112,7 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
     posts
         .into_iter()
         .map(|post| {
-            let (sent, opened, newsletter) =
-                emails.get(&post.id).cloned().unwrap_or((0, 0, None));
+            let (sent, opened, newsletter) = emails.get(&post.id).cloned().unwrap_or((0, 0, None));
             Card {
                 timezone: timezone.clone(),
                 authors: relations
@@ -145,11 +144,7 @@ pub fn grid(cards: &[Card], base: &str, tags: &[(String, String)]) -> String {
     // newsletter they would be two columns of nothing on every row.
     let emailed = cards.iter().any(|c| c.sent > 0);
     let plural = if base.contains("/pages/") { "pages" } else { "posts" };
-    let items: String = cards
-        .iter()
-        .enumerate()
-        .map(|(i, card)| row(card, base, i, emailed))
-        .collect();
+    let items: String = cards.iter().enumerate().map(|(i, card)| row(card, base, i, emailed)).collect();
     format!(
         r#"<div class="post-list">
 {head}
@@ -372,13 +367,8 @@ fn thumbnail(p: &Post) -> String {
             src = esc(&vuuut_core::url::base_asset(src)),
         ),
         None => {
-            let initial = p
-                .title
-                .as_deref()
-                .and_then(|t| t.trim().chars().next())
-                .unwrap_or('·')
-                .to_uppercase()
-                .to_string();
+            let initial =
+                p.title.as_deref().and_then(|t| t.trim().chars().next()).unwrap_or('·').to_uppercase().to_string();
             let (from, to) = gradient_for(&p.id);
             format!(
                 r#"<span class="post-row-blank" style="--from:{from};--to:{to}" aria-hidden="true"><span>{initial}</span></span>"#,
@@ -401,16 +391,11 @@ fn thumbnail(p: &Post) -> String {
 /// Saturation and lightness are fixed low enough that the initial sits on it
 /// comfortably in either colour scheme.
 fn gradient_for(id: &str) -> (String, String) {
-    let hash = id.bytes().fold(2166136261u32, |acc, b| {
-        (acc ^ b as u32).wrapping_mul(16777619)
-    });
+    let hash = id.bytes().fold(2166136261u32, |acc, b| (acc ^ b as u32).wrapping_mul(16777619));
     let hue = hash % 360;
     // Lightness is held low enough that the white initial reads on every
     // hue — at 58% a pale pink or yellow swallowed it.
-    (
-        format!("hsl({hue} 48% 47%)"),
-        format!("hsl({} 52% 34%)", (hue + 140) % 360),
-    )
+    (format!("hsl({hue} 48% 47%)"), format!("hsl({} 52% 34%)", (hue + 140) % 360))
 }
 
 /// Ghost's secondary line: `By {authors} in {tag} · {date}`.
@@ -463,11 +448,7 @@ fn status_cell(c: &Card, is_page: bool) -> String {
             .unwrap_or_default()
     } else if emailed {
         match c.newsletter.as_deref().filter(|n| !n.trim().is_empty()) {
-            Some(n) => format!(
-                "to {} members on {}",
-                compact(c.sent),
-                esc(&truncate_chars(&short_newsletter(n), 20))
-            ),
+            Some(n) => format!("to {} members on {}", compact(c.sent), esc(&truncate_chars(&short_newsletter(n), 20))),
             None => format!("to {} members", compact(c.sent)),
         }
     } else {
@@ -476,11 +457,8 @@ fn status_cell(c: &Card, is_page: bool) -> String {
 
     format!(
         r#"<span class="post-row-chip {class}">{label}</span>{detail}"#,
-        detail = if detail.is_empty() {
-            String::new()
-        } else {
-            format!(r#"<span class="post-row-detail">{detail}</span>"#)
-        },
+        detail =
+            if detail.is_empty() { String::new() } else { format!(r#"<span class="post-row-detail">{detail}</span>"#) },
     )
 }
 
@@ -509,11 +487,7 @@ fn stats(c: &Card, is_page: bool, show_email: bool) -> String {
     };
     let opened = if c.sent > 0 && c.opened > 0 {
         let rate = (c.opened as f64 / c.sent as f64 * 100.0).round() as i64;
-        stat_cell(
-            &format!("{rate}%"),
-            "opened",
-            &format!("{} of {} opened", c.opened, c.sent),
-        )
+        stat_cell(&format!("{rate}%"), "opened", &format!("{} of {} opened", c.opened, c.sent))
     } else {
         empty_cell()
     };
@@ -566,12 +540,8 @@ fn compact(n: i64) -> String {
 /// "Most viewed" is the one Ghost's own list cannot do without opening
 /// analytics, and it is the question a publisher asks most often after
 /// "what did I write last".
-pub const SORTS: &[(&str, &str)] = &[
-    ("newest", "Newest first"),
-    ("oldest", "Oldest first"),
-    ("views", "Most viewed"),
-    ("title", "Title A–Z"),
-];
+pub const SORTS: &[(&str, &str)] =
+    &[("newest", "Newest first"), ("oldest", "Oldest first"), ("views", "Most viewed"), ("title", "Title A–Z")];
 
 /// Order the cards in place.
 ///
@@ -591,12 +561,7 @@ pub fn sort_cards(cards: &mut [Card], sort: &str) {
 /// was last touched — a draft has never been published but still has a place
 /// in a chronological list.
 fn date_of(c: &Card) -> &str {
-    c.post
-        .published_at
-        .as_deref()
-        .or(c.post.updated_at.as_deref())
-        .or(c.post.created_at.as_deref())
-        .unwrap_or("")
+    c.post.published_at.as_deref().or(c.post.updated_at.as_deref()).or(c.post.created_at.as_deref()).unwrap_or("")
 }
 
 fn title_of(c: &Card) -> &str {
@@ -610,21 +575,17 @@ fn title_of(c: &Card) -> &str {
 /// the select's handler tried to), so it navigates without script; the
 /// open/close is the same `<details>` menu the rest of the admin uses.
 pub fn sort_picker(base: &str, filter: &str, active: &str, nql: &str, tag: &str, search: &str) -> String {
-    let active_label = SORTS
-        .iter()
-        .find(|(key, _)| *key == active)
-        .map(|(_, label)| *label)
-        .unwrap_or("Newest first");
+    let active_label = SORTS.iter().find(|(key, _)| *key == active).map(|(_, label)| *label).unwrap_or("Newest first");
     // An active NQL filter has to survive a change of order, the same way the
     // tab does — reordering a filtered list silently dropping the filter is
     // how a control loses its user's trust.
-    let mut carry = if nql.trim().is_empty() {
-        String::new()
-    } else {
-        format!("&amp;nql={}", crate::url_value(nql))
-    };
-    if !tag.is_empty() { carry.push_str(&format!("&amp;tag={}", crate::url_value(tag))); }
-    if !search.is_empty() { carry.push_str(&format!("&amp;search={}", crate::url_value(search))); }
+    let mut carry = if nql.trim().is_empty() { String::new() } else { format!("&amp;nql={}", crate::url_value(nql)) };
+    if !tag.is_empty() {
+        carry.push_str(&format!("&amp;tag={}", crate::url_value(tag)));
+    }
+    if !search.is_empty() {
+        carry.push_str(&format!("&amp;search={}", crate::url_value(search)));
+    }
     let items: String = SORTS
         .iter()
         .map(|(key, label)| {
@@ -654,13 +615,25 @@ pub fn sort_picker(base: &str, filter: &str, active: &str, nql: &str, tag: &str,
 
 /// The status filter bar. The sort and any NQL filter ride along, so moving
 /// between tabs narrows the current view rather than replacing it.
-pub fn filter_bar(base: &str, active: &str, sort: &str, nql: &str, tag: &str, search: &str, counts: &HashMap<String, i64>) -> String {
+pub fn filter_bar(
+    base: &str,
+    active: &str,
+    sort: &str,
+    nql: &str,
+    tag: &str,
+    search: &str,
+    counts: &HashMap<String, i64>,
+) -> String {
     let mut suffix = format!("&amp;sort={}", esc(sort));
     if !nql.trim().is_empty() {
         suffix.push_str(&format!("&amp;nql={}", crate::url_value(nql)));
     }
-    if !tag.is_empty() { suffix.push_str(&format!("&amp;tag={}", crate::url_value(tag))); }
-    if !search.is_empty() { suffix.push_str(&format!("&amp;search={}", crate::url_value(search))); }
+    if !tag.is_empty() {
+        suffix.push_str(&format!("&amp;tag={}", crate::url_value(tag)));
+    }
+    if !search.is_empty() {
+        suffix.push_str(&format!("&amp;search={}", crate::url_value(search)));
+    }
     crate::seg_filter_bar(FILTERS, base, active, &suffix, counts)
 }
 
@@ -675,20 +648,18 @@ pub fn filter_menu(base: &str, filter: &str, sort: &str, nql: &str, tag: &str, s
         search = esc(search),
     );
     let resource = if base.contains("/pages/") { "pages" } else { "posts" };
-    crate::filter_menu(
-        base,
-        resource,
-        nql,
-        &carry,
-        "status:draft+featured:true · tag:news · authors:jane",
-    )
+    crate::filter_menu(base, resource, nql, &carry, "status:draft+featured:true · tag:news · authors:jane")
 }
 
 /// Combine a tag selection with NQL without parsing user input as filter syntax.
 pub fn with_tag_filter(filter: Option<vuuut_nql::Expr>, tag: &str) -> Option<vuuut_nql::Expr> {
-    if tag.is_empty() { return filter; }
+    if tag.is_empty() {
+        return filter;
+    }
     let tagged = vuuut_nql::Expr::Cond(vuuut_nql::Cond {
-        key: "tag".into(), cmp: vuuut_nql::Cmp::Eq, value: vuuut_nql::NqlValue::Str(tag.into()),
+        key: "tag".into(),
+        cmp: vuuut_nql::Cmp::Eq,
+        value: vuuut_nql::NqlValue::Str(tag.into()),
     });
     Some(match filter {
         Some(filter) => vuuut_nql::Expr::And(vec![filter, tagged]),
@@ -697,11 +668,24 @@ pub fn with_tag_filter(filter: Option<vuuut_nql::Expr>, tag: &str) -> Option<vuu
 }
 
 /// A dedicated tag picker, independent of the advanced NQL filter.
-pub fn tag_picker(base: &str, filter: &str, sort: &str, nql: &str, active: &str, search: &str, tags: &[(String, String)]) -> String {
-    let current = tags.iter().find(|(slug, _)| slug == active).map(|(_, name)| name.as_str())
+pub fn tag_picker(
+    base: &str,
+    filter: &str,
+    sort: &str,
+    nql: &str,
+    active: &str,
+    search: &str,
+    tags: &[(String, String)],
+) -> String {
+    let current = tags
+        .iter()
+        .find(|(slug, _)| slug == active)
+        .map(|(_, name)| name.as_str())
         .unwrap_or(if active.is_empty() { "All tags" } else { active });
     let mut carry = if nql.is_empty() { String::new() } else { format!("&amp;nql={}", crate::url_value(nql)) };
-    if !search.is_empty() { carry.push_str(&format!("&amp;search={}", crate::url_value(search))); }
+    if !search.is_empty() {
+        carry.push_str(&format!("&amp;search={}", crate::url_value(search)));
+    }
     let items: String = std::iter::once(("", "All tags"))
         .chain(tags.iter().map(|(slug, name)| (slug.as_str(), name.as_str())))
         .map(|(slug, name)| format!(
@@ -711,8 +695,11 @@ pub fn tag_picker(base: &str, filter: &str, sort: &str, nql: &str, active: &str,
             selected = if slug == active { r#" aria-current="true""# } else { "" },
             check = if slug == active { svg("check") } else { String::new() }, name = esc(name),
         )).collect();
-    format!(r#"<details class="sort-menu tag-menu" data-menu><summary><span class="sr-only">Filter by tag: </span>{label}{caret}</summary><div class="pop">{items}</div></details>"#,
-        label = esc(current), caret = crate::SELECT_CARET)
+    format!(
+        r#"<details class="sort-menu tag-menu" data-menu><summary><span class="sr-only">Filter by tag: </span>{label}{caret}</summary><div class="pop">{items}</div></details>"#,
+        label = esc(current),
+        caret = crate::SELECT_CARET
+    )
 }
 
 /// Shared URL state for pagination and server-side search. Changing a filter
@@ -728,8 +715,16 @@ pub struct ListState<'a> {
 impl ListState<'_> {
     pub fn url(&self, base: &str, page: i64) -> String {
         let mut query = form_urlencoded::Serializer::new(String::new());
-        for (key, value) in [("filter", self.filter), ("sort", self.sort), ("nql", self.nql), ("tag", self.tag), ("search", self.search)] {
-            if !value.is_empty() { query.append_pair(key, value); }
+        for (key, value) in [
+            ("filter", self.filter),
+            ("sort", self.sort),
+            ("nql", self.nql),
+            ("tag", self.tag),
+            ("search", self.search),
+        ] {
+            if !value.is_empty() {
+                query.append_pair(key, value);
+            }
         }
         query.append_pair("page", &page.to_string());
         esc(&format!("{base}?{}", query.finish()))
@@ -738,12 +733,17 @@ impl ListState<'_> {
 
 pub fn pager(base: &str, state: &ListState<'_>, page: i64, limit: i64, total: i64) -> String {
     let pages = ((total + limit - 1) / limit).max(1);
-    if pages <= 1 { return String::new(); }
-    let link = |p, label, rel| format!(r#"<a class="btn tonal small" href="{}" rel="{rel}">{label}</a>"#, state.url(base, p));
-    format!(r#"<nav class="pager" aria-label="{} pagination">{previous}<span class="pages" aria-live="polite">Page {page} of {pages}</span>{next}</nav>"#,
+    if pages <= 1 {
+        return String::new();
+    }
+    let link =
+        |p, label, rel| format!(r#"<a class="btn tonal small" href="{}" rel="{rel}">{label}</a>"#, state.url(base, p));
+    format!(
+        r#"<nav class="pager" aria-label="{} pagination">{previous}<span class="pages" aria-live="polite">Page {page} of {pages}</span>{next}</nav>"#,
         if base.contains("/pages/") { "Pages" } else { "Posts" },
         previous = if page > 1 { link(page - 1, "← Previous", "prev") } else { String::new() },
-        next = if page < pages { link(page + 1, "Next →", "next") } else { String::new() })
+        next = if page < pages { link(page + 1, "Next →", "next") } else { String::new() }
+    )
 }
 
 #[cfg(test)]
@@ -752,19 +752,30 @@ mod tests {
 
     #[test]
     fn paging_and_filter_controls_keep_search_and_all_other_constraints() {
-        let state = ListState { filter: "draft", sort: "oldest", nql: "featured:true", tag: "hash-internal", search: "C++ & Rust" };
+        let state = ListState {
+            filter: "draft",
+            sort: "oldest",
+            nql: "featured:true",
+            tag: "hash-internal",
+            search: "C++ & Rust",
+        };
         let html = pager("/vuuut/posts/", &state, 2, 25, 85);
         assert!(html.contains("Page 2 of 4"), "{html}");
         assert!(html.contains("page=1") && html.contains("page=3"));
-        for value in ["filter=draft", "sort=oldest", "nql=featured%3Atrue", "tag=hash-internal", "search=C%2B%2B+%26+Rust"] {
+        for value in
+            ["filter=draft", "sort=oldest", "nql=featured%3Atrue", "tag=hash-internal", "search=C%2B%2B+%26+Rust"]
+        {
             assert!(html.contains(value), "missing {value}: {html}");
         }
         assert!(!pager("/vuuut/pages/", &state, 1, 25, 85).contains("rel=\"prev\""));
         assert!(!pager("/vuuut/pages/", &state, 4, 25, 85).contains("rel=\"next\""));
         assert!(pager("/vuuut/pages/", &state, 1, 25, 0).is_empty());
         assert!(sort_picker("/vuuut/posts/", "draft", "oldest", "", "", "needle").contains("search=needle"));
-        assert!(filter_bar("/vuuut/posts/", "draft", "oldest", "", "", "needle", &HashMap::new()).contains("search=needle"));
-        assert!(filter_menu("/vuuut/posts/", "draft", "oldest", "", "", "needle").contains(r#"name="search" value="needle""#));
+        assert!(
+            filter_bar("/vuuut/posts/", "draft", "oldest", "", "", "needle", &HashMap::new()).contains("search=needle")
+        );
+        assert!(filter_menu("/vuuut/posts/", "draft", "oldest", "", "", "needle")
+            .contains(r#"name="search" value="needle""#));
         assert!(tag_picker("/vuuut/posts/", "draft", "oldest", "", "", "needle", &[]).contains("search=needle"));
     }
 
@@ -775,14 +786,20 @@ mod tests {
         assert!(picker.contains("#Internal &amp; notes"));
         assert!(picker.contains("filter=draft&amp;sort=views&amp;nql=featured%3Atrue&amp;tag="));
         assert!(picker.contains("All tags"));
-        assert!(sort_picker("/vuuut/posts/", "draft", "views", "", "hash-internal", "").contains("&amp;tag=hash-internal"));
-        assert!(filter_bar("/vuuut/posts/", "all", "newest", "", "hash-internal", "", &HashMap::new()).contains("&amp;tag=hash-internal"));
-        assert!(filter_menu("/vuuut/posts/", "all", "newest", "", "hash-internal", "").contains(r#"name="tag" value="hash-internal""#));
+        assert!(
+            sort_picker("/vuuut/posts/", "draft", "views", "", "hash-internal", "").contains("&amp;tag=hash-internal")
+        );
+        assert!(filter_bar("/vuuut/posts/", "all", "newest", "", "hash-internal", "", &HashMap::new())
+            .contains("&amp;tag=hash-internal"));
+        assert!(filter_menu("/vuuut/posts/", "all", "newest", "", "hash-internal", "")
+            .contains(r#"name="tag" value="hash-internal""#));
     }
 
     #[test]
     fn tag_filter_binds_the_slug_and_preserves_nql_grouping() {
-        let filter = with_tag_filter(Some(vuuut_nql::parse("status:draft,status:published").unwrap()), "news+featured:true").unwrap();
+        let filter =
+            with_tag_filter(Some(vuuut_nql::parse("status:draft,status:published").unwrap()), "news+featured:true")
+                .unwrap();
         let sql = vuuut_nql::compile(&filter, "posts").unwrap();
         assert!(sql.binds.contains(&serde_json::json!("news+featured:true")), "{sql:?}");
         assert!(!sql.clause.contains("featured"), "{sql:?}");
@@ -801,8 +818,7 @@ mod tests {
     #[test]
     fn different_posts_usually_get_different_hues() {
         let ids = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
-        let hues: std::collections::HashSet<String> =
-            ids.iter().map(|id| gradient_for(id).0).collect();
+        let hues: std::collections::HashSet<String> = ids.iter().map(|id| gradient_for(id).0).collect();
         // FNV over short ids spreads well; anything less than most-distinct
         // would make the grid look repetitive
         assert!(hues.len() >= ids.len() - 1, "only {} distinct hues", hues.len());
@@ -828,8 +844,7 @@ mod tests {
 
     #[test]
     fn the_filter_bar_hides_empty_buckets_but_keeps_the_active_one() {
-        let counts: HashMap<String, i64> =
-            [("published".to_string(), 3i64)].into_iter().collect();
+        let counts: HashMap<String, i64> = [("published".to_string(), 3i64)].into_iter().collect();
         let bar = filter_bar("/vuuut/posts/", "all", "newest", "", "", "", &counts);
         assert!(bar.contains(">Published<"), "{bar}");
         // nothing is scheduled, so that tab is not offered
@@ -961,7 +976,10 @@ mod tests {
     fn rows_and_bar_share_the_batch_form() {
         let html = grid(&[one_card("p1"), one_card("p2")], "/vuuut/posts/", &[]);
         assert_eq!(html.matches(r#"form="batch-list""#).count(), 3, "{html}");
-        assert!(html.contains(r#"<form id="batch-list" class="batch" method="post" action="/vuuut/posts/bulk/""#), "{html}");
+        assert!(
+            html.contains(r#"<form id="batch-list" class="batch" method="post" action="/vuuut/posts/bulk/""#),
+            "{html}"
+        );
         assert!(html.contains(r#"action="/vuuut/pages/bulk/""#) == false);
         // every row can be named for screen readers
         assert!(html.matches(r#"aria-label="Select A title""#).count() == 2, "{html}");
@@ -1087,7 +1105,13 @@ mod tests {
 // posts list / editor
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn posts_list_impl(state: &AppState, headers: &HeaderMap, post_type: &str, label: &str, flash: &HashMap<String, String>) -> Response {
+pub(crate) async fn posts_list_impl(
+    state: &AppState,
+    headers: &HeaderMap,
+    post_type: &str,
+    label: &str,
+    flash: &HashMap<String, String>,
+) -> Response {
     let actor = match require_actor(state, headers).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -1110,10 +1134,15 @@ pub(crate) async fn posts_list_impl(state: &AppState, headers: &HeaderMap, post_
     if search.chars().count() > 200 {
         return (StatusCode::UNPROCESSABLE_ENTITY, "Search must be 200 characters or fewer.").into_response();
     }
-    let selected = flash.get("filter").and_then(|selected| posts::FILTERS.iter().find(|(key, _, _)| key == selected))
+    let selected = flash
+        .get("filter")
+        .and_then(|selected| posts::FILTERS.iter().find(|(key, _, _)| key == selected))
         .unwrap_or(&posts::FILTERS[0]);
-    let sort = flash.get("sort").and_then(|sort| posts::SORTS.iter().find(|(key, _)| key == sort))
-        .map(|(key, _)| *key).unwrap_or("newest");
+    let sort = flash
+        .get("sort")
+        .and_then(|sort| posts::SORTS.iter().find(|(key, _)| key == sort))
+        .map(|(key, _)| *key)
+        .unwrap_or("newest");
     let query = repos::posts::AdminBrowsePosts {
         filter: posts::with_tag_filter(filter, selected_tag),
         post_type: post_type.into(),
@@ -1146,21 +1175,25 @@ pub(crate) async fn posts_list_impl(state: &AppState, headers: &HeaderMap, post_
     // The site's tags, for the batch bar's tag picker. Internal tags (Ghost
     // names them `#something`) are machinery, not something to bulk-apply
     // from a list, so they stay out of the picker.
-    let tags: Vec<(String, String)> = sqlx::query_as(
-        vuuut_db::dialect::sql("SELECT id, name FROM tags WHERE name NOT LIKE '#%' ORDER BY name COLLATE NOCASE LIMIT 200"),
-    )
+    let tags: Vec<(String, String)> = sqlx::query_as(vuuut_db::dialect::sql(
+        "SELECT id, name FROM tags WHERE name NOT LIKE '#%' ORDER BY name COLLATE NOCASE LIMIT 200",
+    ))
     .fetch_all(&state.db)
     .await
     .unwrap_or_default();
-    let tag_options: Vec<(String, String)> = sqlx::query_as(vuuut_db::dialect::sql("SELECT slug, name FROM tags ORDER BY name COLLATE NOCASE"))
-        .fetch_all(&state.db).await.unwrap_or_default();
+    let tag_options: Vec<(String, String)> =
+        sqlx::query_as(vuuut_db::dialect::sql("SELECT slug, name FROM tags ORDER BY name COLLATE NOCASE"))
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
 
     let cards = posts::load_cards(state, listing.posts).await;
     let list = if cards.is_empty() {
         // A filter that matched nothing has to offer the way back. Without
         // it the toolbar is gone with the rows, and the only route out of an
         // over-narrow filter is editing the address bar.
-        let (title, detail) = match (nql.trim().is_empty() && selected_tag.is_empty() && search.is_empty(), selected.0) {
+        let (title, detail) = match (nql.trim().is_empty() && selected_tag.is_empty() && search.is_empty(), selected.0)
+        {
             (false, _) => ("Nothing matches this filter", "Clear it to see the rest."),
             (true, "all") => ("Nothing here yet", "Everything you write shows up here, newest first."),
             _ => ("Nothing in this view", "Switch tabs to see the rest."),
@@ -1238,10 +1271,18 @@ pub(crate) async fn posts_list_impl(state: &AppState, headers: &HeaderMap, post_
     .into_response()
 }
 
-pub(crate) async fn posts_list(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn posts_list(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     posts_list_impl(&state, &headers, "post", "Posts", &q).await
 }
 
-pub(crate) async fn pages_list(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn pages_list(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     posts_list_impl(&state, &headers, "page", "Pages", &q).await
 }

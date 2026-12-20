@@ -33,7 +33,13 @@ fn client() -> Result<reqwest::Client, String> {
         .timeout(std::time::Duration::from_secs(90))
         .connect_timeout(std::time::Duration::from_secs(15))
         .user_agent(vuuut_core::user_agent("property feed"))
-        .redirect(reqwest::redirect::Policy::custom(|a| if a.previous().len() < 5 && idx::public_host(a.url().as_str()) { a.follow() } else { a.stop() }))
+        .redirect(reqwest::redirect::Policy::custom(|a| {
+            if a.previous().len() < 5 && idx::public_host(a.url().as_str()) {
+                a.follow()
+            } else {
+                a.stop()
+            }
+        }))
         .build()
         .map_err(|e| format!("could not start the HTTP client: {e}"))
 }
@@ -53,7 +59,9 @@ async fn fetch(client: &reqwest::Client, url: &str, token: &str, accept: &str) -
         return Err("the feed's response is larger than 40 MB".into());
     }
     let mut body: Vec<u8> = Vec::new();
-    while let Some(chunk) = resp.chunk().await.map_err(|e| format!("the feed stopped answering: {}", e.without_url()))? {
+    while let Some(chunk) =
+        resp.chunk().await.map_err(|e| format!("the feed stopped answering: {}", e.without_url()))?
+    {
         body.extend_from_slice(&chunk);
         if body.len() > MAX_BODY {
             return Err("the feed's response is larger than 40 MB".into());
@@ -73,7 +81,11 @@ fn http_error(status: u16, body: &[u8]) -> String {
 
 /// The records of a feed, page by page. Returns them and whether the list is
 /// complete (a full sync may only take listings down when it is).
-async fn records(client: &reqwest::Client, feed: &feeds::Feed, since: Option<&str>) -> Result<(Vec<serde_json::Value>, bool), String> {
+async fn records(
+    client: &reqwest::Client,
+    feed: &feeds::Feed,
+    since: Option<&str>,
+) -> Result<(Vec<serde_json::Value>, bool), String> {
     match FeedKind::from_key(&feed.kind) {
         FeedKind::Csv => {
             let (status, body) = fetch(client, &feed.url, &feed.token, "text/csv, text/plain, */*").await?;
@@ -90,14 +102,22 @@ async fn records(client: &reqwest::Client, feed: &feeds::Feed, since: Option<&st
             if status >= 400 {
                 return Err(http_error(status, &body));
             }
-            let v: serde_json::Value = serde_json::from_slice(&body).map_err(|_| "the feed did not send JSON".to_string())?;
+            let v: serde_json::Value =
+                serde_json::from_slice(&body).map_err(|_| "the feed did not send JSON".to_string())?;
             let mut recs = idx::json_records(&v);
             let complete = recs.len() <= idx::MAX_PER_SYNC;
             recs.truncate(idx::MAX_PER_SYNC);
             Ok((recs, complete))
         }
         FeedKind::Reso => {
-            let mut url = idx::reso_url(&feed.url, &feed.resource, &feed.odata_filter, &feed.office_id, since, feed.include_closed != 0);
+            let mut url = idx::reso_url(
+                &feed.url,
+                &feed.resource,
+                &feed.odata_filter,
+                &feed.office_id,
+                since,
+                feed.include_closed != 0,
+            );
             let mut out = Vec::new();
             let mut first = true;
             for _ in 0..(idx::MAX_PER_SYNC / idx::PAGE_SIZE + 1) {
@@ -111,7 +131,8 @@ async fn records(client: &reqwest::Client, feed: &feeds::Feed, since: Option<&st
                 if status >= 400 {
                     return Err(http_error(status, &body));
                 }
-                let v: serde_json::Value = serde_json::from_slice(&body).map_err(|_| "the feed did not send JSON (is this a RESO Web API address?)".to_string())?;
+                let v: serde_json::Value = serde_json::from_slice(&body)
+                    .map_err(|_| "the feed did not send JSON (is this a RESO Web API address?)".to_string())?;
                 let page = idx::json_records(&v);
                 let n = page.len();
                 out.extend(page);
@@ -136,14 +157,21 @@ pub async fn sync_feed(db: &Db, feed: &feeds::Feed, full: bool) -> Result<feeds:
         let (recs, complete) = records(&client, feed, since.as_deref()).await?;
         let mut t = feeds::Tally::default();
         let mut seen: HashSet<String> = HashSet::new();
-        let fref = feeds::props_feed::FeedRef { id: &feed.id, auto_publish: feed.auto_publish != 0, include_closed: feed.include_closed != 0 };
+        let fref = feeds::props_feed::FeedRef {
+            id: &feed.id,
+            auto_publish: feed.auto_publish != 0,
+            include_closed: feed.include_closed != 0,
+        };
         for r in &recs {
             let Ok(l) = idx::map_record(r) else {
                 t.skipped += 1;
                 continue;
             };
             // JSON and CSV feeds are filtered by office here; RESO asks the server.
-            if !feed.office_id.is_empty() && FeedKind::from_key(&feed.kind) != FeedKind::Reso && !l.list_office_id.eq_ignore_ascii_case(&feed.office_id) {
+            if !feed.office_id.is_empty()
+                && FeedKind::from_key(&feed.kind) != FeedKind::Reso
+                && !l.list_office_id.eq_ignore_ascii_case(&feed.office_id)
+            {
                 t.skipped += 1;
                 continue;
             }
@@ -199,7 +227,15 @@ pub async fn test_feed(feed: &feeds::Feed) -> Result<(usize, Option<idx::IdxList
 // ---------------------------------------------------------------------------
 
 /// A public search: the catalogue page, the map and the alerts.
-pub async fn search(db: &Db, s: &Settings, f: &Filters, limit: i64, offset: i64, since: Option<&str>, with_pin: bool) -> (Vec<repo::Property>, i64) {
+pub async fn search(
+    db: &Db,
+    s: &Settings,
+    f: &Filters,
+    limit: i64,
+    offset: i64,
+    since: Option<&str>,
+    with_pin: bool,
+) -> (Vec<repo::Property>, i64) {
     let types = repo::types(db).await;
     let type_id = types.iter().find(|t| t.slug == f.type_slug).map(|t| t.id.clone());
     if !f.type_slug.is_empty() && type_id.is_none() {
@@ -248,7 +284,8 @@ pub async fn send_alerts(state: &AppState) -> usize {
         if !freq.due(saved.last_sent_at.as_deref().and_then(vuuut_core::dates::from_db_string), now) {
             continue;
         }
-        let pairs: std::collections::HashMap<String, String> = form_urlencoded::parse(saved.query.as_bytes()).into_owned().collect();
+        let pairs: std::collections::HashMap<String, String> =
+            form_urlencoded::parse(saved.query.as_bytes()).into_owned().collect();
         let f = Filters::from_query(|k| pairs.get(k).cloned()).into_alert();
         let since = saved.last_checked_at.clone().unwrap_or_else(|| saved.created_at.clone());
         let (found, _) = search(&state.db, &s, &f, 30, 0, Some(&since), false).await;
@@ -270,7 +307,11 @@ pub async fn send_alerts(state: &AppState) -> usize {
             specs = esc(&[if p.bedrooms > 0 { format!("{} bd", p.bedrooms) } else { String::new() }, if p.bathrooms > 0 { format!("{} ba", p.baths_label()) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")),
             loc = if p.short_location().is_empty() { String::new() } else { format!(" · {}", esc(&p.short_location())) },
         )).collect();
-        let more = if fresh.len() > listings.len() { format!("<p>…and {} more.</p>", fresh.len() - listings.len()) } else { String::new() };
+        let more = if fresh.len() > listings.len() {
+            format!("<p>…and {} more.</p>", fresh.len() - listings.len())
+        } else {
+            String::new()
+        };
         let results = link(&format!("/properties/?{}", saved.query));
         let manage = link("/properties/searches/");
         let n = fresh.len();
@@ -292,14 +333,28 @@ pub async fn send_alerts(state: &AppState) -> usize {
         let text = format!(
             "{n} new for \"{}\":\n\n{}\n\nSee all: {results}\nManage alerts: {manage}\n",
             saved.name,
-            listings.iter().map(|p| format!("- {} — {} — {}", p.title, p.price_label(&s.currency), link(&format!("/properties/{}/", p.slug)))).collect::<Vec<_>>().join("\n")
+            listings
+                .iter()
+                .map(|p| format!(
+                    "- {} — {} — {}",
+                    p.title,
+                    p.price_label(&s.currency),
+                    link(&format!("/properties/{}/", p.slug))
+                ))
+                .collect::<Vec<_>>()
+                .join("\n")
         );
         let _ = feeds::mark_sent(&state.db, &saved.id, &fresh, true).await;
         if email.ends_with("@example.com") {
             continue;
         }
         let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &site_title, &site);
-        let msg = vuuut_mail::Message { to: email, subject: format!("{n} new {} for “{}”", if n == 1 { "home" } else { "homes" }, saved.name), html, text };
+        let msg = vuuut_mail::Message {
+            to: email,
+            subject: format!("{n} new {} for “{}”", if n == 1 { "home" } else { "homes" }, saved.name),
+            html,
+            text,
+        };
         tokio::spawn(async move {
             if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
                 tracing::warn!("idx: alert email failed: {}", e.message());

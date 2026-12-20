@@ -1,31 +1,25 @@
 //! Atomic Stripe subscription synchronization without deleting unrelated grants.
 use super::dberr;
-use vuuut_core::{dates, ids, Result};
-use serde_json::Value;
 use crate::Db;
+use serde_json::Value;
+use vuuut_core::{dates, ids, Result};
 pub async fn sync(pool: &Db, sub: &Value) -> Result<Option<String>> {
     let id = sub["id"].as_str().unwrap_or("");
-    let customer = sub["customer"]
-        .as_str()
-        .or_else(|| sub.pointer("/customer/id").and_then(Value::as_str))
-        .unwrap_or("");
+    let customer =
+        sub["customer"].as_str().or_else(|| sub.pointer("/customer/id").and_then(Value::as_str)).unwrap_or("");
     if id.is_empty() || customer.is_empty() {
         return Ok(None);
     }
-    let member: Option<String> = sqlx::query_scalar(
-        "SELECT member_id FROM members_stripe_customers WHERE customer_id=? LIMIT 1",
-    )
-    .bind(customer)
-    .fetch_optional(pool)
-    .await
-    .map_err(dberr)?;
+    let member: Option<String> =
+        sqlx::query_scalar("SELECT member_id FROM members_stripe_customers WHERE customer_id=? LIMIT 1")
+            .bind(customer)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
     let Some(member) = member else {
         return Ok(None);
     };
-    let price = sub
-        .pointer("/items/data/0/price")
-        .or_else(|| sub.get("plan"))
-        .unwrap_or(&Value::Null);
+    let price = sub.pointer("/items/data/0/price").or_else(|| sub.get("plan")).unwrap_or(&Value::Null);
     let price_id = price["id"].as_str().unwrap_or("");
     let status = sub["status"].as_str().unwrap_or("incomplete");
     let active = matches!(status, "active" | "trialing");
@@ -51,17 +45,25 @@ pub async fn sync(pool: &Db, sub: &Value) -> Result<Option<String>> {
         .await
         .map_err(dberr)?;
     if active {
-        let tier: Option<String> = sqlx::query_scalar(
-            "SELECT id FROM products WHERE monthly_price_id=? OR yearly_price_id=? LIMIT 1",
-        )
-        .bind(price_id)
-        .bind(price_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(dberr)?;
+        let tier: Option<String> =
+            sqlx::query_scalar("SELECT id FROM products WHERE monthly_price_id=? OR yearly_price_id=? LIMIT 1")
+                .bind(price_id)
+                .bind(price_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(dberr)?;
         if let Some(tier) = tier {
-            sqlx::query("INSERT INTO members_products (id,member_id,product_id,subscription_id,expiry_at) VALUES (?,?,?,?,?)")
-            .bind(ids::new_id()).bind(&member).bind(tier).bind(id).bind(&end).execute(&mut *tx).await.map_err(dberr)?;
+            sqlx::query(
+                "INSERT INTO members_products (id,member_id,product_id,subscription_id,expiry_at) VALUES (?,?,?,?,?)",
+            )
+            .bind(ids::new_id())
+            .bind(&member)
+            .bind(tier)
+            .bind(id)
+            .bind(&end)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
         }
     }
     sqlx::query(crate::dialect::sql("UPDATE members SET status=CASE WHEN EXISTS(SELECT 1 FROM members_stripe_customers c JOIN subscriptions s ON s.customer_id=c.customer_id WHERE c.member_id=members.id AND s.status IN ('active','trialing')) THEN 'paid' WHEN EXISTS(SELECT 1 FROM members_products mp JOIN products p ON p.id=mp.product_id WHERE mp.member_id=members.id AND p.type='paid' AND mp.subscription_id IS NULL AND (mp.expiry_at IS NULL OR datetime(mp.expiry_at)>datetime('now'))) THEN CASE WHEN status='gift' THEN 'gift' ELSE 'comped' END ELSE 'free' END, updated_at=? WHERE id=?"))

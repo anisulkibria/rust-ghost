@@ -7,7 +7,11 @@ use super::*;
 
 const EXAMS: &str = "/vuuut/ims/exams/";
 
-pub(crate) async fn exams_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn exams_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -28,29 +32,68 @@ pub(crate) async fn exams_page(State(state): State<AppState>, headers: HeaderMap
             when = esc(&rules::date_range(&e.starts_on, &e.ends_on)), max = e.max_marks,
             pubc = if e.is_published() { chip("published", "Published") } else { chip("draft", "Draft") }))
         .collect();
-    let e = edit.clone().unwrap_or(repo::Exam { max_marks: 100, weight: 100, session_id: sessions.iter().find(|x| x.current()).map(|x| x.id.clone()), ..Default::default() });
+    let e = edit.clone().unwrap_or(repo::Exam {
+        max_marks: 100,
+        weight: 100,
+        session_id: sessions.iter().find(|x| x.current()).map(|x| x.id.clone()),
+        ..Default::default()
+    });
     let form = format!(
         r#"<form method="post" action="{EXAMS}" class="ims-inline">{id}{name}{term}{prog}{sess}{a}{b}{max}<button class="btn tonal" type="submit">{label}</button></form>"#,
-        id = if e.id.is_empty() { String::new() } else { format!(r#"<input type="hidden" name="id" value="{}">"#, esc(&e.id)) },
+        id = if e.id.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<input type="hidden" name="id" value="{}">"#, esc(&e.id))
+        },
         name = input("name", "Name (Half-yearly, Final, Midterm)", &e.name, r#" required maxlength="120""#),
         term = input("term", &format!("{} (Term 1, Semester 2)", t.term), &e.term, r#" maxlength="60""#),
-        prog = select("program", t.program, &program_options(&programs), e.program_id.as_deref().unwrap_or(""), Some("All"), false),
-        sess = select("session", t.session, &session_options(&sessions), e.session_id.as_deref().unwrap_or(""), Some("—"), false),
+        prog = select(
+            "program",
+            t.program,
+            &program_options(&programs),
+            e.program_id.as_deref().unwrap_or(""),
+            Some("All"),
+            false
+        ),
+        sess = select(
+            "session",
+            t.session,
+            &session_options(&sessions),
+            e.session_id.as_deref().unwrap_or(""),
+            Some("—"),
+            false
+        ),
         a = input("starts_on", "Starts", &e.starts_on, r#" type="date""#),
         b = input("ends_on", "Ends", &e.ends_on, r#" type="date""#),
-        max = input("max_marks", "Full marks per subject", &e.max_marks.to_string(), r#" type="number" min="1" max="1000" required"#),
+        max = input(
+            "max_marks",
+            "Full marks per subject",
+            &e.max_marks.to_string(),
+            r#" type="number" min="1" max="1000" required"#
+        ),
         label = if e.id.is_empty() { "Add exam" } else { "Save" },
     );
     let body = format!(
         r#"{head}{banner}<div class="card ec-table-card rise" style="--i:2">{table}<div class="ims-inline-wrap">{form}</div></div>"#,
         head = head(&state, &actor, "exams", None, "").await,
         banner = flash_banner(&q),
-        table = if rows.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No exams yet.</p>"#.to_string() } else { format!(r#"<table class="ec-table"><thead><tr><th>Exam</th><th>{}</th><th>Dates</th><th class="ec-num">Full marks</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#, esc(t.program)) },
+        table = if rows.is_empty() {
+            r#"<p class="muted" style="padding:16px;margin:0">No exams yet.</p>"#.to_string()
+        } else {
+            format!(
+                r#"<table class="ec-table"><thead><tr><th>Exam</th><th>{}</th><th>Dates</th><th class="ec-num">Full marks</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#,
+                esc(t.program)
+            )
+        },
     );
     screen(&actor, "Exams & results", body)
 }
 
-pub(crate) async fn exam_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn exam_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -82,7 +125,12 @@ pub(crate) async fn exam_save(State(state): State<AppState>, headers: HeaderMap,
     }
 }
 
-pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn exam_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -94,11 +142,23 @@ pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap,
     let t = s.terms();
     let programs = repo::programs(&state.db).await;
     let all_sections = repo::sections(&state.db).await;
-    let sections: Vec<repo::Section> = all_sections.iter().filter(|x| exam.program_id.is_none() || exam.program_id.as_deref() == Some(x.program_id.as_str())).cloned().collect();
-    let section = id_of(q.get("section")).filter(|i| sections.iter().any(|x| &x.id == i)).or_else(|| sections.first().map(|x| x.id.clone()));
+    let sections: Vec<repo::Section> = all_sections
+        .iter()
+        .filter(|x| exam.program_id.is_none() || exam.program_id.as_deref() == Some(x.program_id.as_str()))
+        .cloned()
+        .collect();
+    let section = id_of(q.get("section"))
+        .filter(|i| sections.iter().any(|x| &x.id == i))
+        .or_else(|| sections.first().map(|x| x.id.clone()));
     let subjects_all = repo::subjects(&state.db).await;
     let sec = section.as_deref().and_then(|i| sections.iter().find(|x| x.id == i));
-    let subjects: Vec<repo::Subject> = subjects_all.iter().filter(|x| x.program_id.is_none() || sec.is_some_and(|sec| x.program_id.as_deref() == Some(sec.program_id.as_str()))).cloned().collect();
+    let subjects: Vec<repo::Subject> = subjects_all
+        .iter()
+        .filter(|x| {
+            x.program_id.is_none() || sec.is_some_and(|sec| x.program_id.as_deref() == Some(sec.program_id.as_str()))
+        })
+        .cloned()
+        .collect();
     let subject = id_of(q.get("subject")).filter(|i| subjects.iter().any(|x| &x.id == i));
     let view = q.get("view").map(String::as_str).unwrap_or(if subject.is_some() { "marks" } else { "results" });
     let scores = repo::scores_for_exam(&state.db, &exam.id).await;
@@ -110,8 +170,22 @@ pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap,
     let picker = format!(
         r#"<form class="ims-filters rise" style="--i:2" method="get" action="{EXAMS}{id}/">{sec}{sub}<button class="btn tonal" type="submit">{ic} Enter marks</button><button class="btn text" type="submit" name="view" value="results">Results sheet</button></form>"#,
         id = esc(&exam.id),
-        sec = select("section", t.section, &section_options(&programs, &sections), section.as_deref().unwrap_or(""), None, true),
-        sub = select("subject", t.subject, &subjects.iter().map(|x| (x.id.clone(), x.name.clone())).collect::<Vec<_>>(), subject.as_deref().unwrap_or(""), Some("—"), false),
+        sec = select(
+            "section",
+            t.section,
+            &section_options(&programs, &sections),
+            section.as_deref().unwrap_or(""),
+            None,
+            true
+        ),
+        sub = select(
+            "subject",
+            t.subject,
+            &subjects.iter().map(|x| (x.id.clone(), x.name.clone())).collect::<Vec<_>>(),
+            subject.as_deref().unwrap_or(""),
+            Some("—"),
+            false
+        ),
         ic = svg("edit"),
     );
 
@@ -151,7 +225,12 @@ pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap,
     } else {
         // tabulation: students × subjects with total, %, grade, GPA, position
         let scale = repo::scale(&state.db, s.kind).await;
-        let used: Vec<&repo::Subject> = subjects.iter().filter(|x| scores.iter().any(|sc| sc.subject_id == x.id && students.iter().any(|st| st.id == sc.student_id))).collect();
+        let used: Vec<&repo::Subject> = subjects
+            .iter()
+            .filter(|x| {
+                scores.iter().any(|sc| sc.subject_id == x.id && students.iter().any(|st| st.id == sc.student_id))
+            })
+            .collect();
         let mut table: Vec<(&repo::Student, Vec<String>, rules::Summary)> = students
             .iter()
             .map(|st| {
@@ -160,8 +239,17 @@ pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap,
                     .iter()
                     .map(|sub| match scores.iter().find(|x| x.student_id == st.id && x.subject_id == sub.id) {
                         Some(x) => {
-                            lines.push(rules::Line { score: x.score, max: exam.max_marks, absent: x.absent != 0, credits: sub.credits.max(1) });
-                            if x.absent != 0 { "Ab".into() } else { rules::score_label(x.score) }
+                            lines.push(rules::Line {
+                                score: x.score,
+                                max: exam.max_marks,
+                                absent: x.absent != 0,
+                                credits: sub.credits.max(1),
+                            });
+                            if x.absent != 0 {
+                                "Ab".into()
+                            } else {
+                                rules::score_label(x.score)
+                            }
                         }
                         None => "—".into(),
                     })
@@ -173,9 +261,22 @@ pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap,
         order.sort_by(|a, b| table[*b].2.total.partial_cmp(&table[*a].2.total).unwrap_or(std::cmp::Ordering::Equal));
         let mut rank = vec![0usize; table.len()];
         for (pos, i) in order.iter().enumerate() {
-            rank[*i] = if pos > 0 && table[order[pos - 1]].2.total == table[*i].2.total { rank[order[pos - 1]] } else { pos + 1 };
+            rank[*i] = if pos > 0 && table[order[pos - 1]].2.total == table[*i].2.total {
+                rank[order[pos - 1]]
+            } else {
+                pos + 1
+            };
         }
-        let head_cells: String = used.iter().map(|x| format!(r#"<th class="ec-num" title="{}">{}</th>"#, esc(&x.name), esc(if x.code.is_empty() { &x.name } else { &x.code }))).collect();
+        let head_cells: String = used
+            .iter()
+            .map(|x| {
+                format!(
+                    r#"<th class="ec-num" title="{}">{}</th>"#,
+                    esc(&x.name),
+                    esc(if x.code.is_empty() { &x.name } else { &x.code })
+                )
+            })
+            .collect();
         let passed = table.iter().filter(|r| r.2.passed && r.2.subjects > 0).count();
         let sat = table.iter().filter(|r| r.2.subjects > 0).count();
         table.sort_by_key(|r| r.0.roll_no.parse::<i64>().unwrap_or(i64::MAX));
@@ -204,7 +305,14 @@ pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap,
             r#"<div class="dr-tiles">{a}{b}{c}</div><div class="card ec-table-card ims-scroll"><table class="ec-table"><thead><tr><th class="ec-num">Roll</th><th>{student}</th>{head_cells}<th class="ec-num">Total</th><th class="ec-num">%</th><th>Grade</th><th class="ec-num">GPA</th><th>Result</th><th class="ec-num">Pos.</th><th></th></tr></thead><tbody>{rows}</tbody></table></div>
 <p style="margin-top:10px"><a class="btn text" href="{EXAMS}{eid}/results.csv?section={sid}">{dl} Export CSV</a></p>"#,
             a = tile("Sat", &sat.to_string(), &format!("of {}", students.len()), None, "group", "blue"),
-            b = tile("Passed", &passed.to_string(), &if sat > 0 { format!("{}%", passed * 100 / sat) } else { "—".into() }, None, "check", "green"),
+            b = tile(
+                "Passed",
+                &passed.to_string(),
+                &if sat > 0 { format!("{}%", passed * 100 / sat) } else { "—".into() },
+                None,
+                "check",
+                "green"
+            ),
             c = tile(t.subjects, &used.len().to_string(), "with marks", None, "list", "purple"),
             student = esc(t.student),
             eid = esc(&exam.id),
@@ -237,7 +345,12 @@ pub(crate) async fn exam_page(State(state): State<AppState>, headers: HeaderMap,
     screen(&actor, &exam.name, body)
 }
 
-pub(crate) async fn marks_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn marks_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -260,7 +373,13 @@ pub(crate) async fn marks_save(State(state): State<AppState>, headers: HeaderMap
         } else {
             match rules::parse_score(&raw, exam.max_marks) {
                 Some(v) => Some(v),
-                None => return flash_to(&back, "error", &format!("{}'s score must be a number from 0 to {}.", st.name, exam.max_marks)),
+                None => {
+                    return flash_to(
+                        &back,
+                        "error",
+                        &format!("{}'s score must be a number from 0 to {}.", st.name, exam.max_marks),
+                    )
+                }
             }
         };
         rows.push((st.id.clone(), score, absent, vuuut_core::directory::clean(&get(&format!("r_{}", st.id)), 120)));
@@ -271,14 +390,27 @@ pub(crate) async fn marks_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn exam_publish(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn exam_publish(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let back = format!("{EXAMS}{id}/");
     let on = f.get("published").is_some_and(|v| v == "1");
     if is_id(&id) && repo::set_exam_published(&state.db, &id, on).await.is_ok() {
-        return flash_to(&back, "ok", if on { "Results published: they show in the portal and the result lookup." } else { "Results unpublished." });
+        return flash_to(
+            &back,
+            "ok",
+            if on {
+                "Results published: they show in the portal and the result lookup."
+            } else {
+                "Results unpublished."
+            },
+        );
     }
     flash_to(&back, "error", "That could not be changed.")
 }
@@ -293,7 +425,12 @@ pub(crate) async fn exam_delete(State(state): State<AppState>, headers: HeaderMa
     flash_to(EXAMS, "error", "That could not be deleted.")
 }
 
-pub(crate) async fn results_csv(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn results_csv(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
@@ -306,18 +443,37 @@ pub(crate) async fn results_csv(State(state): State<AppState>, headers: HeaderMa
     let subjects = repo::subjects(&state.db).await;
     let students = match id_of(q.get("section")) {
         Some(sid) => repo::students_in_section(&state.db, &sid).await,
-        None => repo::browse_students(&state.db, &repo::StudentQuery { limit: 5000, status: Some("active"), ..Default::default() }).await.0,
+        None => {
+            repo::browse_students(
+                &state.db,
+                &repo::StudentQuery { limit: 5000, status: Some("active"), ..Default::default() },
+            )
+            .await
+            .0
+        }
     };
     let used: Vec<&repo::Subject> = subjects.iter().filter(|x| scores.iter().any(|sc| sc.subject_id == x.id)).collect();
-    let mut out = format!("Admission no,Roll no,Name,{},Total,Percent,Grade,GPA,Result\n", used.iter().map(|x| csv(&x.name)).collect::<Vec<_>>().join(","));
+    let mut out = format!(
+        "Admission no,Roll no,Name,{},Total,Percent,Grade,GPA,Result\n",
+        used.iter().map(|x| csv(&x.name)).collect::<Vec<_>>().join(",")
+    );
     for st in &students {
         let mut lines = Vec::new();
         let cells: Vec<String> = used
             .iter()
             .map(|sub| match scores.iter().find(|x| x.student_id == st.id && x.subject_id == sub.id) {
                 Some(x) => {
-                    lines.push(rules::Line { score: x.score, max: exam.max_marks, absent: x.absent != 0, credits: sub.credits.max(1) });
-                    if x.absent != 0 { "Ab".into() } else { rules::score_label(x.score) }
+                    lines.push(rules::Line {
+                        score: x.score,
+                        max: exam.max_marks,
+                        absent: x.absent != 0,
+                        credits: sub.credits.max(1),
+                    });
+                    if x.absent != 0 {
+                        "Ab".into()
+                    } else {
+                        rules::score_label(x.score)
+                    }
                 }
                 None => String::new(),
             })
@@ -328,7 +484,13 @@ pub(crate) async fn results_csv(State(state): State<AppState>, headers: HeaderMa
         let sum = rules::summarise(&lines, &scale, s.pass_percent);
         let mut row = vec![csv(&st.admission_no), csv(&st.roll_no), csv(&st.name)];
         row.extend(cells.iter().map(|c| csv(c)));
-        row.extend([rules::score_label(sum.total), sum.percent.to_string(), csv(&sum.grade), sum.gpa.to_string(), (if sum.passed { "Pass" } else { "Fail" }).to_string()]);
+        row.extend([
+            rules::score_label(sum.total),
+            sum.percent.to_string(),
+            csv(&sum.grade),
+            sum.gpa.to_string(),
+            (if sum.passed { "Pass" } else { "Fail" }).to_string(),
+        ]);
         out.push_str(&row.join(","));
         out.push('\n');
     }

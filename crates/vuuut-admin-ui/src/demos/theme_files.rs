@@ -63,7 +63,7 @@ use std::path::{Path, PathBuf};
 
 use super::{content, repo, repos, Kind, Menu, NO_PASSWORD};
 use serde_json::{Map, Value};
-use vuuut_core::{VuuutError, Result};
+use vuuut_core::{Result, VuuutError};
 
 /// Larger files are not read: a demo is a few hundred posts at most.
 const MAX_FILE: u64 = 10 * 1024 * 1024;
@@ -72,7 +72,42 @@ const MAX_FILE: u64 = 10 * 1024 * 1024;
 const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus", "maps", "calendars", "reviews"];
 
 /// Tool samples a theme file may ask for.
-pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "agency-studio", "events", "jobs", "ims", "ims-university", "events-university", "jobs-university", "ims-school", "events-school", "notices-school", "notices-university", "notices-office", "events-city", "notices-ngo", "events-ngo", "properties", "forums", "community", "reviews", "reviews-dental", "reviews-law", "reviews-trades", "reviews-studio"];
+pub(super) const TOOL_KEYS: &[&str] = &[
+    "store",
+    "directory",
+    "courses",
+    "booking",
+    "podcast",
+    "portfolio",
+    "portfolio-studio",
+    "booking-dental",
+    "booking-legal",
+    "interior-studio",
+    "photo-studio",
+    "agency-studio",
+    "events",
+    "jobs",
+    "ims",
+    "ims-university",
+    "events-university",
+    "jobs-university",
+    "ims-school",
+    "events-school",
+    "notices-school",
+    "notices-university",
+    "notices-office",
+    "events-city",
+    "notices-ngo",
+    "events-ngo",
+    "properties",
+    "forums",
+    "community",
+    "reviews",
+    "reviews-dental",
+    "reviews-law",
+    "reviews-trades",
+    "reviews-studio",
+];
 
 /// One theme's demo folder.
 #[derive(Clone, Debug, Default)]
@@ -106,7 +141,13 @@ impl ThemeDemo {
     /// "16 posts, 1 page, 6 tags and 12 products", for the card.
     pub fn contents(&self) -> String {
         let mut parts = Vec::new();
-        for (n, one, many) in [(self.posts, "post", "posts"), (self.pages, "page", "pages"), (self.tags, "tag", "tags"), (self.products, "product", "products"), (self.field_groups, "field group", "field groups")] {
+        for (n, one, many) in [
+            (self.posts, "post", "posts"),
+            (self.pages, "page", "pages"),
+            (self.tags, "tag", "tags"),
+            (self.products, "product", "products"),
+            (self.field_groups, "field group", "field groups"),
+        ] {
             if n > 0 {
                 parts.push(format!("{n} {}", if n == 1 { one } else { many }));
             }
@@ -156,7 +197,10 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
     for path in &files {
         match path.extension().and_then(|x| x.to_str()) {
             Some("json") => {
-                let Some(doc) = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { continue };
+                let Some(doc) = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok())
+                else {
+                    continue;
+                };
                 let Some(data) = doc.pointer("/db/0/data") else { continue };
                 for post in data["posts"].as_array().into_iter().flatten() {
                     if post["type"].as_str() == Some("page") {
@@ -169,9 +213,12 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                 if let Some(meta) = doc.get("vuuut").and_then(Value::as_object) {
                     if demo.title.is_empty() {
                         demo.title = meta.get("title").and_then(Value::as_str).unwrap_or_default().trim().to_string();
-                        demo.description = meta.get("description").and_then(Value::as_str).unwrap_or_default().trim().to_string();
+                        demo.description =
+                            meta.get("description").and_then(Value::as_str).unwrap_or_default().trim().to_string();
                     }
-                    for tool in meta.get("tools").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+                    for tool in
+                        meta.get("tools").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str)
+                    {
                         let list = if TOOL_KEYS.contains(&tool) { &mut demo.tools } else { &mut demo.unknown_tools };
                         if !list.iter().any(|t| t == tool) {
                             list.push(tool.to_string());
@@ -184,7 +231,11 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                     }
                     for key in FIXTURES {
                         if let Some(Value::Array(list)) = meta.get(*key) {
-                            let Value::Array(have) = demo.fixtures.entry(key.to_string()).or_insert_with(|| Value::Array(Vec::new())) else { continue };
+                            let Value::Array(have) =
+                                demo.fixtures.entry(key.to_string()).or_insert_with(|| Value::Array(Vec::new()))
+                            else {
+                                continue;
+                            };
                             have.extend(list.iter().cloned());
                         }
                     }
@@ -196,7 +247,13 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                 let rows = vuuut_core::shopify_csv::parse_rows(&text);
                 let Some(head) = rows.first() else { continue };
                 let Some(handle) = head.iter().position(|h| h.trim().eq_ignore_ascii_case("handle")) else { continue };
-                let mut handles: Vec<&str> = rows.iter().skip(1).filter_map(|r| r.get(handle)).map(|h| h.trim()).filter(|h| !h.is_empty()).collect();
+                let mut handles: Vec<&str> = rows
+                    .iter()
+                    .skip(1)
+                    .filter_map(|r| r.get(handle))
+                    .map(|h| h.trim())
+                    .filter(|h| !h.is_empty())
+                    .collect();
                 handles.dedup();
                 demo.products += handles.len();
                 demo.files.push(path.clone());
@@ -234,12 +291,14 @@ pub(super) async fn install(
     let defs: Vec<vuuut_core::custom_fields::FieldDef> =
         repos::custom_fields::groups(db).await.into_iter().flat_map(|g| g.def.fields).collect();
     for path in &demo.files {
-        let text = std::fs::read_to_string(path).map_err(|e| VuuutError::Internal(format!("{}: {e}", path.display())))?;
+        let text =
+            std::fs::read_to_string(path).map_err(|e| VuuutError::Internal(format!("{}: {e}", path.display())))?;
         if path.extension().and_then(|x| x.to_str()) == Some("csv") {
             *made.entry(Kind::Products).or_default() += products(db, settings, batch, &text, images).await?;
             continue;
         }
-        let doc: Value = serde_json::from_str(&text).map_err(|e| VuuutError::BadRequest(format!("{} is not JSON: {e}", path.display())))?;
+        let doc: Value = serde_json::from_str(&text)
+            .map_err(|e| VuuutError::BadRequest(format!("{} is not JSON: {e}", path.display())))?;
         let Some(data) = doc.pointer("/db/0/data") else { continue };
         for (kind, n) in export(db, batch, user_id, data, images, &defs, menu).await? {
             *made.entry(kind).or_default() += n;
@@ -279,8 +338,10 @@ async fn export(
         if name.is_empty() {
             continue;
         }
-        let slug = Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&name));
-        let visibility = if text(&t, "visibility") == "internal" || name.starts_with('#') { "internal" } else { "public" };
+        let slug =
+            Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&name));
+        let visibility =
+            if text(&t, "visibility") == "internal" || name.starts_with('#') { "internal" } else { "public" };
         if let Some(existing) = repos::tags::find_by_slug(db, &slug).await? {
             if existing.visibility == visibility {
                 tag_ids.insert(id, existing.id);
@@ -345,7 +406,8 @@ async fn export(
     for p in rows("posts") {
         let (title, id) = (text(&p, "title"), text(&p, "id"));
         let post_type = if text(&p, "type") == "page" { "page" } else { "post" };
-        let slug = Some(text(&p, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&title));
+        let slug =
+            Some(text(&p, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&title));
         if title.is_empty() || repos::posts::find_by_slug(db, &slug, post_type, false).await?.is_some() {
             continue;
         }
@@ -353,7 +415,11 @@ async fn export(
             .filter(|l| !l.is_empty())
             .or_else(|| vuuut_render::lexical::wrap_existing(None, Some(&text(&p, "html"))))
             .unwrap_or_else(|| vuuut_core::demos::document(Vec::new()));
-        let mut authors: Vec<String> = bylines.iter().filter(|l| text(l, "post_id") == id).filter_map(|l| author_ids.get(&text(l, "author_id")).cloned()).collect();
+        let mut authors: Vec<String> = bylines
+            .iter()
+            .filter(|l| text(l, "post_id") == id)
+            .filter_map(|l| author_ids.get(&text(l, "author_id")).cloned())
+            .collect();
         authors.dedup();
         let author = authors.first().cloned().unwrap_or_else(|| user_id.to_string());
         let mut tags: Vec<String> = Vec::new();
@@ -364,11 +430,26 @@ async fn export(
         }
         let published = chrono::DateTime::parse_from_rfc3339(&text(&p, "published_at"))
             .map(|d| d.with_timezone(&chrono::Utc))
-            .or_else(|_| chrono::NaiveDateTime::parse_from_str(&text(&p, "published_at"), "%Y-%m-%d %H:%M:%S").map(|d| d.and_utc()))
+            .or_else(|_| {
+                chrono::NaiveDateTime::parse_from_str(&text(&p, "published_at"), "%Y-%m-%d %H:%M:%S")
+                    .map(|d| d.and_utc())
+            })
             .unwrap_or_else(|_| chrono::Utc::now());
         let featured = p["featured"].as_bool().unwrap_or(false) || p["featured"].as_i64().unwrap_or(0) != 0;
         let publish = text(&p, "status") != "draft";
-        let mut new = content(&title, Some(&slug), &text(&p, "custom_excerpt"), &lexical, post_type, publish, Some(published), featured, image(&p, "feature_image").as_deref(), &author, tags);
+        let mut new = content(
+            &title,
+            Some(&slug),
+            &text(&p, "custom_excerpt"),
+            &lexical,
+            post_type,
+            publish,
+            Some(published),
+            featured,
+            image(&p, "feature_image").as_deref(),
+            &author,
+            tags,
+        );
         if authors.len() > 1 {
             new.author_ids = authors;
         }
@@ -389,7 +470,8 @@ async fn export(
 
     // Membership tiers and their benefits: a theme's pricing reads them.
     // A tier whose name or slug the site already has is left alone.
-    let benefit_names: HashMap<String, String> = rows("benefits").iter().map(|b| (text(b, "id"), text(b, "name"))).collect();
+    let benefit_names: HashMap<String, String> =
+        rows("benefits").iter().map(|b| (text(b, "id"), text(b, "name"))).collect();
     let mut links = rows("products_benefits");
     links.sort_by_key(|l| l["sort_order"].as_i64().unwrap_or(0));
     let now = vuuut_core::dates::now_db();
@@ -398,7 +480,8 @@ async fn export(
         if name.is_empty() || text(&t, "type") == "free" {
             continue;
         }
-        let slug = Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&name));
+        let slug =
+            Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&name));
         let taken: Option<String> = sqlx::query_scalar("SELECT id FROM products WHERE slug = ? OR name = ? LIMIT 1")
             .bind(&slug)
             .bind(&name)
@@ -482,7 +565,15 @@ async fn export(
         for l in links {
             let (label, url) = (text(&l, "label"), text(&l, "url"));
             if !label.is_empty() && !url.is_empty() {
-                menu.push((which, label, url, l.get("children").filter(|c| c.as_array().is_some_and(|a| !a.is_empty())).cloned().unwrap_or(Value::Null)));
+                menu.push((
+                    which,
+                    label,
+                    url,
+                    l.get("children")
+                        .filter(|c| c.as_array().is_some_and(|a| !a.is_empty()))
+                        .cloned()
+                        .unwrap_or(Value::Null),
+                ));
             }
         }
     }
@@ -506,7 +597,13 @@ fn field_values(raw: &Value, defs: &[vuuut_core::custom_fields::FieldDef]) -> Op
 }
 
 /// A Shopify CSV's products. A handle already in the store is left alone.
-async fn products(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch: &str, text: &str, images: bool) -> Result<i64> {
+async fn products(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    batch: &str,
+    text: &str,
+    images: bool,
+) -> Result<i64> {
     let currency = vuuut_core::ecom::Settings::read(|k| settings.get_str(k)).currency;
     let parsed = vuuut_core::shopify_csv::parse(text, &currency).map_err(VuuutError::BadRequest)?;
     let mut n = 0;
@@ -570,7 +667,12 @@ fn list<'a>(fixtures: &'a Map<String, Value>, key: &str) -> impl Iterator<Item =
 
 /// The manifest's collections, sliders, mega menus and extra menus, each
 /// only where its handle is free. The caller records the new rows.
-async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixtures: &Map<String, Value>, images: bool) -> Result<()> {
+async fn fixtures(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    fixtures: &Map<String, Value>,
+    images: bool,
+) -> Result<()> {
     use vuuut_core::ecom as rules;
     let currency = rules::Settings::read(|k| settings.get_str(k)).currency;
     for c in list(fixtures, "collections") {
@@ -585,7 +687,8 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
             .map(|r| (text(r, "field"), text(r, "op"), text(r, "value")))
             .collect();
         let smart_rules = rules::build_rules(&triples, &currency);
-        let manual: Vec<String> = c["products"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+        let manual: Vec<String> =
+            c["products"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
         let input = repos::ecom::CollectionInput {
             handle: handle.clone(),
             title: Some(text(c, "title")).filter(|t| !t.is_empty()).unwrap_or_else(|| handle.clone()),
@@ -601,7 +704,11 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
             // by handle; the department comes earlier in the list
             parent_id: match rules::handleize(&text(c, "parent")) {
                 h if h.is_empty() => String::new(),
-                h => repos::ecom::collection_by_handle(db, &h).await.filter(|p| p.parent_id.is_empty()).map(|p| p.id).unwrap_or_default(),
+                h => repos::ecom::collection_by_handle(db, &h)
+                    .await
+                    .filter(|p| p.parent_id.is_empty())
+                    .map(|p| p.id)
+                    .unwrap_or_default(),
             },
         };
         let id = repos::ecom::save_collection(db, None, &input).await?;
@@ -643,7 +750,9 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
     }
     for m in list(fixtures, "maps") {
         let name = text(m, "name");
-        let handle = vuuut_core::directory::slugify(&Some(text(m, "slug")).filter(|h| !h.is_empty()).unwrap_or_else(|| name.clone()));
+        let handle = vuuut_core::directory::slugify(
+            &Some(text(m, "slug")).filter(|h| !h.is_empty()).unwrap_or_else(|| name.clone()),
+        );
         if name.is_empty() || repos::maps::find_by_handle(db, &handle).await?.is_some() {
             continue;
         }
@@ -665,10 +774,19 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
         let Ok(input) = vuuut_core::maps::MapInput::from_form(&form) else { continue };
         let id = repos::maps::create(db, &input).await?;
         for p in m["places"].as_array().into_iter().flatten() {
-            let pf: HashMap<String, String> = ["title", "latitude", "longitude", "address", "description", "phone", "url", "category", "tint"]
-                .iter()
-                .map(|k| (k.to_string(), match &p[*k] { Value::Number(n) => n.to_string(), v => v.as_str().unwrap_or("").to_string() }))
-                .collect();
+            let pf: HashMap<String, String> =
+                ["title", "latitude", "longitude", "address", "description", "phone", "url", "category", "tint"]
+                    .iter()
+                    .map(|k| {
+                        (
+                            k.to_string(),
+                            match &p[*k] {
+                                Value::Number(n) => n.to_string(),
+                                v => v.as_str().unwrap_or("").to_string(),
+                            },
+                        )
+                    })
+                    .collect();
             if let Ok(place) = vuuut_core::maps::PlaceInput::from_form(&pf) {
                 repos::maps::save_place(db, None, &id, &place).await?;
             }
@@ -676,7 +794,9 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
     }
     for c in list(fixtures, "calendars") {
         let name = text(c, "name");
-        let handle = vuuut_core::directory::slugify(&Some(text(c, "slug")).filter(|h| !h.is_empty()).unwrap_or_else(|| name.clone()));
+        let handle = vuuut_core::directory::slugify(
+            &Some(text(c, "slug")).filter(|h| !h.is_empty()).unwrap_or_else(|| name.clone()),
+        );
         if name.is_empty() || repos::calendars::find_by_handle(db, &handle).await?.is_some() {
             continue;
         }
@@ -698,10 +818,11 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
         for e in c["entries"].as_array().into_iter().flatten() {
             let start = today + chrono::Duration::days(e["in_days"].as_i64().unwrap_or(0));
             let days = e["days"].as_i64().unwrap_or(1).max(1);
-            let mut ef: HashMap<String, String> = ["title", "kind", "start_time", "end_time", "location", "summary", "url", "recur"]
-                .iter()
-                .map(|k| (k.to_string(), text(e, k)))
-                .collect();
+            let mut ef: HashMap<String, String> =
+                ["title", "kind", "start_time", "end_time", "location", "summary", "url", "recur"]
+                    .iter()
+                    .map(|k| (k.to_string(), text(e, k)))
+                    .collect();
             ef.insert("starts_on".into(), start.format("%Y-%m-%d").to_string());
             if days > 1 {
                 ef.insert("ends_on".into(), (start + chrono::Duration::days(days - 1)).format("%Y-%m-%d").to_string());
@@ -711,15 +832,22 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
             }
         }
     }
-    let site_reviews = repos::reviews::count(db, &repos::reviews::Filter { subject: Some("site".into()), ..Default::default() }).await;
+    let site_reviews =
+        repos::reviews::count(db, &repos::reviews::Filter { subject: Some("site".into()), ..Default::default() }).await;
     if site_reviews == 0 {
         let today = chrono::Utc::now().date_naive();
         for (n, r) in list(fixtures, "reviews").enumerate() {
-            let mut rf: HashMap<String, String> = ["author", "role", "company", "title", "body", "source", "photo"].iter().map(|k| (k.to_string(), text(r, k))).collect();
+            let mut rf: HashMap<String, String> = ["author", "role", "company", "title", "body", "source", "photo"]
+                .iter()
+                .map(|k| (k.to_string(), text(r, k)))
+                .collect();
             rf.insert("subject".into(), "site".into());
             rf.insert("status".into(), "published".into());
             rf.insert("rating".into(), r["rating"].as_i64().unwrap_or(5).to_string());
-            rf.insert("featured".into(), if r["featured"].as_bool().unwrap_or(n < 3) { "1".into() } else { String::new() });
+            rf.insert(
+                "featured".into(),
+                if r["featured"].as_bool().unwrap_or(n < 3) { "1".into() } else { String::new() },
+            );
             rf.insert("sort_order".into(), n.to_string());
             let ago = r["days_ago"].as_i64().unwrap_or(6 + 13 * n as i64);
             rf.insert("written_on".into(), (today - chrono::Duration::days(ago)).format("%Y-%m-%d").to_string());
@@ -735,7 +863,10 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
     let before = extra.len();
     for m in list(fixtures, "menus") {
         let slug = text(m, "slug");
-        if !vuuut_core::menus::nav::is_slug(&slug) || extra.iter().any(|e| e.slug == slug) || extra.len() >= vuuut_core::menus::nav::MAX_EXTRA {
+        if !vuuut_core::menus::nav::is_slug(&slug)
+            || extra.iter().any(|e| e.slug == slug)
+            || extra.len() >= vuuut_core::menus::nav::MAX_EXTRA
+        {
             continue;
         }
         let items: Vec<Value> = m["items"]
@@ -745,7 +876,11 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
             .filter(|i| !text(i, "label").is_empty() && !text(i, "url").is_empty())
             .map(|i| serde_json::json!({ "label": text(i, "label"), "url": text(i, "url") }))
             .collect();
-        extra.push(vuuut_core::menus::nav::ExtraMenu { name: Some(text(m, "name")).filter(|n| !n.is_empty()).unwrap_or_else(|| slug.clone()), slug, items });
+        extra.push(vuuut_core::menus::nav::ExtraMenu {
+            name: Some(text(m, "name")).filter(|n| !n.is_empty()).unwrap_or_else(|| slug.clone()),
+            slug,
+            items,
+        });
     }
     if extra.len() > before {
         settings.set(db, "navigation_extra", &vuuut_core::menus::nav::extra_to_value(&extra)).await?;
@@ -755,7 +890,12 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
 
 /// Fill the theme's custom settings where they are empty. Recorded by
 /// `generate`'s settings comparison and emptied again on removal.
-async fn fill_theme_settings(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, theme: &str, fields: &Map<String, Value>) -> Result<()> {
+async fn fill_theme_settings(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    theme: &str,
+    fields: &Map<String, Value>,
+) -> Result<()> {
     if fields.is_empty() {
         return Ok(());
     }

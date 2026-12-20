@@ -28,8 +28,17 @@ impl Fixture {
         let id = vuuut_core::ids::new_id();
         sqlx::query("INSERT INTO users (id, name, slug, password, email, status, created_at) VALUES (?, 'An author', ?, 'unused', ?, 'active', '2026-11-01 00:00:00')")
             .bind(&id).bind(format!("an-author-{id}")).bind(format!("author-{id}@example.test")).execute(&self.state.db).await.unwrap();
-        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1").fetch_one(&self.state.db).await.unwrap();
-        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)").bind(vuuut_core::ids::new_id()).bind(&role).bind(&id).execute(&self.state.db).await.unwrap();
+        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1")
+            .fetch_one(&self.state.db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&role)
+            .bind(&id)
+            .execute(&self.state.db)
+            .await
+            .unwrap();
         let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
@@ -56,7 +65,8 @@ async fn fixture() -> Fixture {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {"content_path": content_dir()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -95,11 +105,22 @@ struct Reply {
 impl Reply {
     fn flash(&self) -> String {
         let Some(query) = self.location.split_once('?').map(|(_, q)| q) else { return String::new() };
-        form_urlencoded::parse(query.as_bytes()).filter(|(k, _)| k == "ok" || k == "error").map(|(_, v)| v.into_owned()).collect::<Vec<_>>().join(" ")
+        form_urlencoded::parse(query.as_bytes())
+            .filter(|(k, _)| k == "ok" || k == "error")
+            .map(|(_, v)| v.into_owned())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
-async fn admin(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, form: Option<&[(&str, &str)]>) -> Reply {
+async fn admin(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(c) = cookie {
         request = request.header("cookie", c);
@@ -136,7 +157,13 @@ async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&s
 }
 
 #[allow(dead_code)]
-async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(&str, &str)], form: Option<&[(&str, &str)]>) -> Reply {
+async fn site(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    headers: &[(&str, &str)],
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     for (k, v) in headers {
         req = req.header(*k, *v);
@@ -160,7 +187,6 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(
     Reply { status, location, headers, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
 
-
 const SITE: &[(&str, &str)] = &[("origin", ORIGIN)];
 
 async fn member(f: &Fixture, email: &str, name: &str) -> String {
@@ -170,7 +196,6 @@ async fn member(f: &Fixture, email: &str, name: &str) -> String {
         .bind(&id).bind(vuuut_core::ids::uuid_v4()).bind(&transient).bind(email).bind(name).execute(&f.state.db).await.unwrap();
     vuuut_api::members::member_cookie_for_test(&f.state, &transient)
 }
-
 
 async fn sample(f: &Fixture) -> String {
     let cookie = f.session().await;
@@ -208,16 +233,39 @@ async fn every_admin_screen_opens_on_the_sample_school() {
     let payment = one(&f, "SELECT id FROM ims_payments LIMIT 1").await;
     let application = one(&f, "SELECT id FROM ims_applications LIMIT 1").await;
     let pages = [
-        "/ims/".to_string(), "/ims/admissions/".into(), format!("/ims/admissions/{application}/"), "/ims/students/".into(),
-        "/ims/students/new/".into(), format!("/ims/students/{student}/"), format!("/ims/students/{student}/edit/"),
-        format!("/ims/students/{student}/report/{exam}/"), format!("/ims/students/id-cards/?ids={student}"), "/ims/staff/".into(),
-        "/ims/staff/new/".into(), format!("/ims/staff/{staff}/"), "/ims/academics/".into(), format!("/ims/academics/programs/{program}/"),
-        format!("/ims/academics/departments/{dept}/"), "/ims/academics/programs/new/".into(), format!("/ims/timetable/?section={section}"),
-        format!("/ims/timetable/print/?section={section}"), "/ims/attendance/".into(), format!("/ims/attendance/?section={section}"),
-        format!("/ims/attendance/sheet/?section={section}"), "/ims/exams/".into(), format!("/ims/exams/{exam}/"),
-        format!("/ims/exams/{exam}/?section={section}&view=results"), "/ims/fees/".into(), "/ims/fees/invoices/?overdue=1".into(),
-        "/ims/fees/payments/".into(), "/ims/fees/plans/".into(), "/ims/fees/invoices/new/".into(), "/ims/fees/invoices/bulk/".into(),
-        format!("/ims/fees/invoices/{invoice}/"), format!("/ims/fees/invoices/{invoice}/print/"), format!("/ims/fees/payments/{payment}/receipt/"),
+        "/ims/".to_string(),
+        "/ims/admissions/".into(),
+        format!("/ims/admissions/{application}/"),
+        "/ims/students/".into(),
+        "/ims/students/new/".into(),
+        format!("/ims/students/{student}/"),
+        format!("/ims/students/{student}/edit/"),
+        format!("/ims/students/{student}/report/{exam}/"),
+        format!("/ims/students/id-cards/?ids={student}"),
+        "/ims/staff/".into(),
+        "/ims/staff/new/".into(),
+        format!("/ims/staff/{staff}/"),
+        "/ims/academics/".into(),
+        format!("/ims/academics/programs/{program}/"),
+        format!("/ims/academics/departments/{dept}/"),
+        "/ims/academics/programs/new/".into(),
+        format!("/ims/timetable/?section={section}"),
+        format!("/ims/timetable/print/?section={section}"),
+        "/ims/attendance/".into(),
+        format!("/ims/attendance/?section={section}"),
+        format!("/ims/attendance/sheet/?section={section}"),
+        "/ims/exams/".into(),
+        format!("/ims/exams/{exam}/"),
+        format!("/ims/exams/{exam}/?section={section}&view=results"),
+        "/ims/fees/".into(),
+        "/ims/fees/invoices/?overdue=1".into(),
+        "/ims/fees/payments/".into(),
+        "/ims/fees/plans/".into(),
+        "/ims/fees/invoices/new/".into(),
+        "/ims/fees/invoices/bulk/".into(),
+        format!("/ims/fees/invoices/{invoice}/"),
+        format!("/ims/fees/invoices/{invoice}/print/"),
+        format!("/ims/fees/payments/{payment}/receipt/"),
         "/ims/settings/".into(),
     ];
     for p in &pages {
@@ -229,7 +277,12 @@ async fn every_admin_screen_opens_on_the_sample_school() {
     let cal = get(&f.state, "/ims/calendar/", &cookie).await;
     assert_eq!(cal.location, "/vuuut/calendars/all/?app=ims");
     assert_eq!(get(&f.state, &cal.location.replace("/vuuut", ""), &cookie).await.status, StatusCode::OK);
-    for p in ["/ims/students/export.csv", "/ims/staff/export.csv", "/ims/admissions/export.csv", "/ims/fees/invoices/export.csv"] {
+    for p in [
+        "/ims/students/export.csv",
+        "/ims/staff/export.csv",
+        "/ims/admissions/export.csv",
+        "/ims/fees/invoices/export.csv",
+    ] {
         let r = get(&f.state, p, &cookie).await;
         assert_eq!(r.status, StatusCode::OK, "{p}");
         assert!(r.headers.get("content-disposition").is_some(), "{p}");
@@ -243,37 +296,81 @@ async fn registers_marks_and_fees_save() {
     let f = fixture().await;
     let cookie = sample(&f).await;
     let section = one(&f, "SELECT id FROM ims_sections LIMIT 1").await;
-    let student = one(&f, &format!("SELECT id FROM ims_students WHERE section_id = '{section}' ORDER BY roll_no LIMIT 1")).await;
+    let student =
+        one(&f, &format!("SELECT id FROM ims_students WHERE section_id = '{section}' ORDER BY roll_no LIMIT 1")).await;
 
     // a register for today, one absent
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let key = format!("m_{student}");
-    let r = post(&f.state, "/ims/attendance/", &cookie, &[("section", &section), ("day", &today), (&key, "absent")]).await;
+    let r =
+        post(&f.state, "/ims/attendance/", &cookie, &[("section", &section), ("day", &today), (&key, "absent")]).await;
     assert!(r.flash().contains("1 absent"), "{}", r.flash());
 
     // a period that clashes with the timetable is refused
-    let r = post(&f.state, "/ims/timetable/add/", &cookie, &[("section", &section), ("day", "1"), ("starts", "09:10"), ("ends", "09:30")]).await;
+    let r = post(
+        &f.state,
+        "/ims/timetable/add/",
+        &cookie,
+        &[("section", &section), ("day", "1"), ("starts", "09:10"), ("ends", "09:30")],
+    )
+    .await;
     assert!(r.flash().contains("clashes"), "{}", r.flash());
 
     // marks: a score over the maximum is refused, a good one saves
     let exam = one(&f, "SELECT id FROM ims_exams WHERE published = 0 LIMIT 1").await;
     let subject = one(&f, "SELECT id FROM ims_subjects LIMIT 1").await;
     let sk = format!("s_{student}");
-    let r = post(&f.state, &format!("/ims/exams/{exam}/marks/"), &cookie, &[("section", &section), ("subject", &subject), (&sk, "180")]).await;
+    let r = post(
+        &f.state,
+        &format!("/ims/exams/{exam}/marks/"),
+        &cookie,
+        &[("section", &section), ("subject", &subject), (&sk, "180")],
+    )
+    .await;
     assert!(r.flash().contains("must be a number"), "{}", r.flash());
-    let r = post(&f.state, &format!("/ims/exams/{exam}/marks/"), &cookie, &[("section", &section), ("subject", &subject), (&sk, "77.5")]).await;
+    let r = post(
+        &f.state,
+        &format!("/ims/exams/{exam}/marks/"),
+        &cookie,
+        &[("section", &section), ("subject", &subject), (&sk, "77.5")],
+    )
+    .await;
     assert!(r.flash().contains("Saved 1 mark"), "{}", r.flash());
 
     // an invoice, paid in two parts
     let no = one(&f, &format!("SELECT admission_no FROM ims_students WHERE id = '{student}'")).await;
-    let r = post(&f.state, "/ims/fees/invoices/new/", &cookie, &[("admission_no", &no), ("title", "Lab fee"), ("amount", "500"), ("issued_on", &today), ("due_on", &today)]).await;
+    let r = post(
+        &f.state,
+        "/ims/fees/invoices/new/",
+        &cookie,
+        &[("admission_no", &no), ("title", "Lab fee"), ("amount", "500"), ("issued_on", &today), ("due_on", &today)],
+    )
+    .await;
     assert_eq!(r.status, StatusCode::SEE_OTHER);
     let invoice = one(&f, "SELECT id FROM ims_invoices WHERE title = 'Lab fee'").await;
-    let r = post(&f.state, &format!("/ims/fees/invoices/{invoice}/pay/"), &cookie, &[("amount", "600"), ("method", "cash"), ("paid_on", &today)]).await;
+    let r = post(
+        &f.state,
+        &format!("/ims/fees/invoices/{invoice}/pay/"),
+        &cookie,
+        &[("amount", "600"), ("method", "cash"), ("paid_on", &today)],
+    )
+    .await;
     assert!(r.flash().contains("more than the balance"), "{}", r.flash());
-    post(&f.state, &format!("/ims/fees/invoices/{invoice}/pay/"), &cookie, &[("amount", "200"), ("method", "cash"), ("paid_on", &today)]).await;
+    post(
+        &f.state,
+        &format!("/ims/fees/invoices/{invoice}/pay/"),
+        &cookie,
+        &[("amount", "200"), ("method", "cash"), ("paid_on", &today)],
+    )
+    .await;
     assert_eq!(one(&f, &format!("SELECT status FROM ims_invoices WHERE id = '{invoice}'")).await, "partial");
-    post(&f.state, &format!("/ims/fees/invoices/{invoice}/pay/"), &cookie, &[("amount", "300"), ("method", "bank"), ("paid_on", &today)]).await;
+    post(
+        &f.state,
+        &format!("/ims/fees/invoices/{invoice}/pay/"),
+        &cookie,
+        &[("amount", "300"), ("method", "bank"), ("paid_on", &today)],
+    )
+    .await;
     assert_eq!(one(&f, &format!("SELECT status FROM ims_invoices WHERE id = '{invoice}'")).await, "paid");
 
     // moving the whole section up a class
@@ -289,7 +386,18 @@ async fn the_website_admissions_results_and_portal() {
     let off = site(&f.state, "GET", "/institute/", &[], None).await;
     assert_eq!(off.status, StatusCode::NOT_FOUND, "off until switched on");
     sample(&f).await;
-    for p in ["/institute/", "/institute/programs/", "/institute/programs/grade-6/", "/institute/departments/", "/institute/faculty/", "/institute/calendar/", "/institute/admissions/", "/institute/admissions/status/", "/institute/results/", "/institute/portal/"] {
+    for p in [
+        "/institute/",
+        "/institute/programs/",
+        "/institute/programs/grade-6/",
+        "/institute/departments/",
+        "/institute/faculty/",
+        "/institute/calendar/",
+        "/institute/admissions/",
+        "/institute/admissions/status/",
+        "/institute/results/",
+        "/institute/portal/",
+    ] {
         let r = site(&f.state, "GET", p, &[], None).await;
         assert_eq!(r.status, StatusCode::OK, "{p}");
         assert!(r.body.contains(r#"class="vi""#), "{p}");
@@ -305,25 +413,54 @@ async fn the_website_admissions_results_and_portal() {
     let program = one(&f, "SELECT id FROM ims_programs LIMIT 1").await;
     let now = chrono::Utc::now().timestamp_millis();
     let fast = now.to_string();
-    let form = |started: &str| vec![("program", program.clone()), ("name", "Test Child".into()), ("email", "parent@example.com".into()), ("dob", "2014-04-02".into()), ("guardian_name", "Pat Parent".into()), ("guardian_phone", "01711000000".into()), ("started", started.to_string()), ("website", String::new())];
+    let form = |started: &str| {
+        vec![
+            ("program", program.clone()),
+            ("name", "Test Child".into()),
+            ("email", "parent@example.com".into()),
+            ("dob", "2014-04-02".into()),
+            ("guardian_name", "Pat Parent".into()),
+            ("guardian_phone", "01711000000".into()),
+            ("started", started.to_string()),
+            ("website", String::new()),
+        ]
+    };
     let owned = form(&fast);
     let pairs: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
     site(&f.state, "POST", "/institute/admissions/", SITE, Some(&pairs)).await;
-    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ims_applications WHERE email = 'parent@example.com'").fetch_one(&f.state.db).await.unwrap(), 0);
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ims_applications WHERE email = 'parent@example.com'")
+            .fetch_one(&f.state.db)
+            .await
+            .unwrap(),
+        0
+    );
     let slow = (now - 10_000).to_string();
     let owned = form(&slow);
     let pairs: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let r = site(&f.state, "POST", "/institute/admissions/", SITE, Some(&pairs)).await;
     assert!(r.location.contains("APP-"), "{}", r.location);
     let reference = one(&f, "SELECT ref FROM ims_applications WHERE email = 'parent@example.com'").await;
-    let r = site(&f.state, "POST", "/institute/admissions/status/", SITE, Some(&[("ref", &reference), ("email", "PARENT@example.com")])).await;
+    let r = site(
+        &f.state,
+        "POST",
+        "/institute/admissions/status/",
+        SITE,
+        Some(&[("ref", &reference), ("email", "PARENT@example.com")]),
+    )
+    .await;
     assert!(r.body.contains("Received"), "{}", r.body);
 
     // results: the right date of birth shows them, a wrong one does not
-    let (no, dob): (String, String) = sqlx::query_as("SELECT admission_no, dob FROM ims_students ORDER BY admission_no LIMIT 1").fetch_one(&f.state.db).await.unwrap();
+    let (no, dob): (String, String) =
+        sqlx::query_as("SELECT admission_no, dob FROM ims_students ORDER BY admission_no LIMIT 1")
+            .fetch_one(&f.state.db)
+            .await
+            .unwrap();
     let r = site(&f.state, "POST", "/institute/results/", SITE, Some(&[("admission_no", &no), ("dob", &dob)])).await;
     assert!(r.body.contains("Half-yearly Examination"));
-    let r = site(&f.state, "POST", "/institute/results/", SITE, Some(&[("admission_no", &no), ("dob", "1990-01-01")])).await;
+    let r = site(&f.state, "POST", "/institute/results/", SITE, Some(&[("admission_no", &no), ("dob", "1990-01-01")]))
+        .await;
     assert!(r.location.contains("error="));
 
     // the portal: a guardian sees their child, a stranger sees no record

@@ -37,10 +37,7 @@ pub struct Profile {
 impl Profile {
     /// The name to show: their display name, else their handle.
     pub fn display(&self) -> &str {
-        self.name
-            .as_deref()
-            .filter(|name| !name.is_empty())
-            .unwrap_or(&self.handle)
+        self.name.as_deref().filter(|name| !name.is_empty()).unwrap_or(&self.handle)
     }
 
     /// A profile we know nothing about beyond where it lives.
@@ -72,10 +69,7 @@ fn handle_from_url(actor: &str) -> String {
     let Some(host) = url.host_str() else {
         return actor.to_string();
     };
-    let last = url
-        .path_segments()
-        .and_then(|segments| segments.filter(|s| !s.is_empty()).next_back())
-        .unwrap_or("");
+    let last = url.path_segments().and_then(|segments| segments.filter(|s| !s.is_empty()).next_back()).unwrap_or("");
     let name = last.trim_start_matches('@');
     if name.is_empty() {
         return actor.to_string();
@@ -88,10 +82,8 @@ fn handle_from_url(actor: &str) -> String {
 /// Actors with no cached row come back as `Profile::unknown`, so the caller
 /// always gets one profile per actor and never has to handle a gap.
 pub async fn lookup(pool: &vuuut_db::Db, actors: &[String]) -> HashMap<String, Profile> {
-    let mut out: HashMap<String, Profile> = actors
-        .iter()
-        .map(|actor| (actor.clone(), Profile::unknown(actor)))
-        .collect();
+    let mut out: HashMap<String, Profile> =
+        actors.iter().map(|actor| (actor.clone(), Profile::unknown(actor))).collect();
     if actors.is_empty() {
         return out;
     }
@@ -120,10 +112,7 @@ pub async fn lookup(pool: &vuuut_db::Db, actors: &[String]) -> HashMap<String, P
     for (actor, handle, name, avatar, summary, url, followers, following, posts) in
         query.fetch_all(pool).await.unwrap_or_default()
     {
-        out.insert(
-            actor.clone(),
-            Profile { actor, handle, name, avatar, summary, url, followers, following, posts },
-        );
+        out.insert(actor.clone(), Profile { actor, handle, name, avatar, summary, url, followers, following, posts });
     }
     out
 }
@@ -138,14 +127,14 @@ pub async fn one(pool: &vuuut_db::Db, actor: &str) -> Profile {
 
 /// Store what an actor document said about itself.
 pub async fn store(pool: &vuuut_db::Db, actor: &str, profile: &network::Profile) {
-    let _ = sqlx::query(
-        vuuut_db::dialect::sql("INSERT INTO federation_actors (actor,handle,name,avatar,summary,url,followers,following,posts,fetched_at) \
+    let _ = sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO federation_actors (actor,handle,name,avatar,summary,url,followers,following,posts,fetched_at) \
          VALUES (?,?,?,?,?,?,?,?,?,?) \
          ON CONFLICT(actor) DO UPDATE SET handle=excluded.handle,name=excluded.name,\
          avatar=excluded.avatar,summary=excluded.summary,url=excluded.url,\
          followers=excluded.followers,following=excluded.following,posts=excluded.posts,\
-         fetched_at=excluded.fetched_at"),
-    )
+         fetched_at=excluded.fetched_at",
+    ))
     .bind(actor)
     .bind(&profile.handle)
     .bind(profile.name.as_deref())
@@ -168,11 +157,7 @@ pub async fn store(pool: &vuuut_db::Db, actor: &str, profile: &network::Profile)
 ///
 /// `as_who` is the publication's signing identity; without it an instance in
 /// authorised-fetch mode refuses the read and the profile stays blank.
-pub async fn refresh(
-    pool: &vuuut_db::Db,
-    actor: &str,
-    as_who: Option<&network::Signer>,
-) -> Profile {
+pub async fn refresh(pool: &vuuut_db::Db, actor: &str, as_who: Option<&network::Signer>) -> Profile {
     let stale: bool = sqlx::query_scalar::<_, i64>(
         "SELECT NOT EXISTS(SELECT 1 FROM federation_actors WHERE actor=? \
          AND fetched_at > ?)",
@@ -180,12 +165,11 @@ pub async fn refresh(
     .bind(actor)
     // The cutoff as an absolute instant: SQLite takes a modifier as a
     // parameter, MySQL cannot, and the comparison is portable this way.
-    .bind(vuuut_core::dates::to_db_string(
-        &(chrono::Utc::now() - chrono::Duration::hours(FRESH_FOR_HOURS)),
-    ))
+    .bind(vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::hours(FRESH_FOR_HOURS))))
     .fetch_one(pool)
     .await
-    .unwrap_or(1) != 0;
+    .unwrap_or(1)
+        != 0;
     if stale {
         if let Ok(fetched) = network::actor_as(actor, as_who).await {
             store(pool, actor, &fetched.profile).await;
@@ -199,11 +183,7 @@ pub async fn refresh(
 /// Bounded, and run after the page it serves has already been rendered from
 /// whatever was cached: a feed must not take one remote fetch per unknown
 /// author before it can be shown. The next load has the names.
-pub async fn warm(
-    pool: &vuuut_db::Db,
-    actors: Vec<String>,
-    as_who: Option<network::Signer>,
-) {
+pub async fn warm(pool: &vuuut_db::Db, actors: Vec<String>, as_who: Option<network::Signer>) {
     const MAX_PER_PASS: usize = 8;
     let mut done = 0;
     for actor in actors {
@@ -216,13 +196,12 @@ pub async fn warm(
         )
         .bind(&actor)
         // The cutoff as an absolute instant: SQLite takes a modifier as a
-    // parameter, MySQL cannot, and the comparison is portable this way.
-    .bind(vuuut_core::dates::to_db_string(
-        &(chrono::Utc::now() - chrono::Duration::hours(FRESH_FOR_HOURS)),
-    ))
+        // parameter, MySQL cannot, and the comparison is portable this way.
+        .bind(vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::hours(FRESH_FOR_HOURS))))
         .fetch_one(pool)
         .await
-        .unwrap_or(1) != 0;
+        .unwrap_or(1)
+            != 0;
         if known {
             continue;
         }

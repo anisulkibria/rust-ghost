@@ -26,7 +26,8 @@ async fn state() -> (vuuut_db::TestDb, vuuut_api::AppState) {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/dovetail");
     let deps = vuuut_render::HelperDeps {
@@ -63,7 +64,12 @@ struct Reply {
 }
 
 async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option<&[(&str, &str)]>) -> Reply {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html").header("origin", ORIGIN);
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("origin", ORIGIN);
     let body = match form {
         Some(pairs) => {
             req = req.header("content-type", "application/x-www-form-urlencoded");
@@ -103,12 +109,20 @@ async fn the_furniture_store_renders_through_dovetail() {
     assert_eq!(collections.len(), 11);
     assert_eq!(collections[0].handle, "living-room", "admin order is the manifest's");
     assert!(collections.iter().all(|c| c.is_smart()));
-    let slider = vuuut_db::repos::sliders::find_by_handle(&state.db, "dovetail-hero").await.unwrap().expect("the hero slider");
+    let slider =
+        vuuut_db::repos::sliders::find_by_handle(&state.db, "dovetail-hero").await.unwrap().expect("the hero slider");
     assert!(slider.is_active() && slider.data.slides.len() == 3 && slider.data.layout.height == "screen");
     assert!(vuuut_db::repos::menus::find_by_handle(&state.db, "dovetail-rooms").await.unwrap().is_some());
-    assert_eq!(state.settings.get_str("mega_menu_primary").as_deref(), Some("dovetail-rooms"), "the mega menu takes the primary menu's place");
+    assert_eq!(
+        state.settings.get_str("mega_menu_primary").as_deref(),
+        Some("dovetail-rooms"),
+        "the mega menu takes the primary menu's place"
+    );
     let extra = vuuut_core::menus::nav::extra_menus(state.settings.get("navigation_extra").as_ref());
-    assert_eq!(extra.iter().map(|m| m.slug.as_str()).collect::<Vec<_>>(), ["footer-company", "footer-help", "footer-more"]);
+    assert_eq!(
+        extra.iter().map(|m| m.slug.as_str()).collect::<Vec<_>>(),
+        ["footer-company", "footer-help", "footer-more"]
+    );
     // A second install makes nothing new and changes nothing.
     vuuut_admin_ui::demos::seed_theme_demo(&state.db, &state.settings, &themes, "dovetail").await.unwrap();
     assert_eq!(vuuut_db::repos::ecom::collections(&state.db).await.len(), 11);
@@ -120,12 +134,18 @@ async fn the_furniture_store_renders_through_dovetail() {
     let home = page(&state, "/").await;
     assert!(home.contains(r#"class="dt-hero""#) && home.contains("vsl"), "the slider in the hero");
     assert!(home.contains("vmm-look-showroom"), "the mega menu in the header, in the Showroom look");
-    assert!(home.contains(r#"data-img="https://images.unsplash.com/"#) && home.contains("vmm-ls-photos"), "category pictures for the stage, and room photo tiles");
+    assert!(
+        home.contains(r#"data-img="https://images.unsplash.com/"#) && home.contains("vmm-ls-photos"),
+        "category pictures for the stage, and room photo tiles"
+    );
     assert!(home.contains(r#"class="dt-room""#) && home.contains("Living room"), "rooms from {{#get \"collections\"}}");
     assert!(home.contains("data-dt-rail") && home.contains("data-dt-card"), "featured pieces");
     assert!(home.contains(r#"id="dt-offer-panel""#), "the On offer tab (Ravel and Corso are reduced)");
     assert!(home.contains("Delivery and assembly") && home.contains("Find a showroom"), "promise strip and visit band");
-    assert!(home.contains(r#"class="nav nav--footer-help""#) && home.contains("Track an order"), "footer columns from extra menus");
+    assert!(
+        home.contains(r#"class="nav nav--footer-help""#) && home.contains("Track an order"),
+        "footer columns from extra menus"
+    );
     assert!(home.contains("data-vs-cart-count"), "the cart badge hook");
 
     // A collection through the shared catalogue.
@@ -135,18 +155,35 @@ async fn the_furniture_store_renders_through_dovetail() {
     assert!(beds.contains(r#"data-w="198""#) && beds.contains("--w:198;--d:218"), "sizes from tags feed the footprint");
     assert!(beds.contains("From $1,290"), "a bed with sizes starts from its queen price");
     assert!(beds.contains(r#"class="dt-chip is-on""#), "the room chips mark this collection");
-    assert!(beds.contains("Good to know about Beds") && beds.contains("Buying guide"), "the description and the buying-guide page");
+    assert!(
+        beds.contains("Good to know about Beds") && beds.contains("Buying guide"),
+        "the description and the buying-guide page"
+    );
 
     // A product: the store's hooks, sizes, the planner, swatch data.
     let sofa = page(&state, "/shop/products/halden-three-seat-sofa/").await;
-    for hook in [r#"class="vs-buy dt-config""#, r#"id="vs-variant""#, r#"id="vs-add""#, r#"id="vs-stock""#, r#"id="vs-price-row""#, r#"id="vs-main-img""#, "vs-thumb"] {
+    for hook in [
+        r#"class="vs-buy dt-config""#,
+        r#"id="vs-variant""#,
+        r#"id="vs-add""#,
+        r#"id="vs-stock""#,
+        r#"id="vs-price-row""#,
+        r#"id="vs-main-img""#,
+        "vs-thumb",
+    ] {
         assert!(sofa.contains(hook), "store hook {hook}");
     }
     assert!(sofa.contains(r#"data-name="Colour""#) && sofa.contains(r#"data-sw="Forest""#), "options for swatches");
-    assert!(sofa.contains("data-dt-buynow") && sofa.contains(r#"data-cents="189000""#), "Buy now and cents for the monthly price");
+    assert!(
+        sofa.contains("data-dt-buynow") && sofa.contains(r#"data-cents="189000""#),
+        "Buy now and cents for the monthly price"
+    );
     assert!(sofa.contains("data-dt-fit") && sofa.contains("data-dt-drawing"), "Will it fit? and the measured views");
     assert_eq!(sofa.matches("class=\"vs-thumb dt-thumb").count(), 2, "a thumbnail per photo, beside one large photo");
-    assert!(sofa.contains("class=\"dt-glance\"") && sofa.contains("class=\"dt-fitband\""), "the piece at a glance and Will it fit? under the photo");
+    assert!(
+        sofa.contains("class=\"dt-glance\"") && sofa.contains("class=\"dt-fitband\""),
+        "the piece at a glance and Will it fit? under the photo"
+    );
     assert!(sofa.contains("Model DT-211") && sofa.contains(r#"data-dt-len="44""#), "model and seat height from tags");
     assert!(sofa.contains(r#""@type":"Product""#), "structured data");
 

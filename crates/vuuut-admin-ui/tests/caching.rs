@@ -110,8 +110,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Cache test")),
@@ -123,8 +122,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -144,9 +142,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -181,8 +177,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -203,8 +198,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -213,17 +207,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
-
 
 struct Site {
     status: StatusCode,
@@ -253,10 +239,15 @@ async fn the_tool_is_closed_to_anyone_who_is_not_a_signed_in_administrator() {
     for uri in ["/caching/", "/caching/pages/", "/caching/settings/"] {
         let anon = send(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
-        assert_ne!(get(&f.state, uri, &f.author_session().await).await.status, StatusCode::OK, "{uri} opened for an Author");
+        assert_ne!(
+            get(&f.state, uri, &f.author_session().await).await.status,
+            StatusCode::OK,
+            "{uri} opened for an Author"
+        );
     }
     let cookie = f.session().await;
-    let forged = send(&f.state, "POST", "/caching/purge/", Some(&cookie), Some("https://elsewhere.example"), Some(&[])).await;
+    let forged =
+        send(&f.state, "POST", "/caching/purge/", Some(&cookie), Some("https://elsewhere.example"), Some(&[])).await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
 }
 
@@ -270,12 +261,25 @@ async fn anonymous_pages_are_served_from_memory_until_something_changes() {
     assert_eq!(before.status, StatusCode::OK);
     assert!(before.headers.get("x-cache").is_none(), "{:?}", before.headers);
 
-    let saved = post(&f.state, "/caching/settings/", &cookie, &[
-        ("cache_pages", "1"), ("cache_ttl", "3600"), ("cache_max_pages", "500"),
-        ("cache_browser_ttl", "60"), ("cache_cdn_ttl", "300"), ("cache_etag", "1"), ("cache_gzip", "1"),
-        ("perf_lazy_images", "1"), ("perf_speculation_level", "1"), ("perf_preconnect", "https://fonts.gstatic.com\njavascript:x"),
-        ("cache_exclude", "/about/"),
-    ]).await;
+    let saved = post(
+        &f.state,
+        "/caching/settings/",
+        &cookie,
+        &[
+            ("cache_pages", "1"),
+            ("cache_ttl", "3600"),
+            ("cache_max_pages", "500"),
+            ("cache_browser_ttl", "60"),
+            ("cache_cdn_ttl", "300"),
+            ("cache_etag", "1"),
+            ("cache_gzip", "1"),
+            ("perf_lazy_images", "1"),
+            ("perf_speculation_level", "1"),
+            ("perf_preconnect", "https://fonts.gstatic.com\njavascript:x"),
+            ("cache_exclude", "/about/"),
+        ],
+    )
+    .await;
     assert!(!saved.location.contains("error="), "{}", saved.location);
 
     let first = site(&f.state, "/", &[]).await;
@@ -332,7 +336,13 @@ async fn anonymous_pages_are_served_from_memory_until_something_changes() {
 async fn bad_cloudflare_details_are_refused_before_anything_is_saved() {
     let f = fixture().await;
     let cookie = f.session().await;
-    let r = post(&f.state, "/caching/settings/", &cookie, &[("cf_zone", "not-a-zone"), ("cf_token", "abcdefghijklmnopqrstuvwxyz")]).await;
+    let r = post(
+        &f.state,
+        "/caching/settings/",
+        &cookie,
+        &[("cf_zone", "not-a-zone"), ("cf_token", "abcdefghijklmnopqrstuvwxyz")],
+    )
+    .await;
     assert!(r.flash().contains("32 letters"), "{}", r.flash());
     let r = post(&f.state, "/caching/settings/", &cookie, &[("cf_zone", "0123456789abcdef0123456789abcdef")]).await;
     assert!(r.flash().contains("API token"), "{}", r.flash());

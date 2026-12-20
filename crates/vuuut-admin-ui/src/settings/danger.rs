@@ -42,9 +42,9 @@ fn upload_dirs(config: &vuuut_core::config::Config) -> Vec<std::path::PathBuf> {
 fn empty_dir(dir: &std::path::Path) -> usize {
     fn count(p: &std::path::Path) -> usize {
         match std::fs::symlink_metadata(p) {
-            Ok(m) if m.is_dir() => std::fs::read_dir(p)
-                .map(|rd| rd.flatten().map(|e| count(&e.path())).sum())
-                .unwrap_or(0),
+            Ok(m) if m.is_dir() => {
+                std::fs::read_dir(p).map(|rd| rd.flatten().map(|e| count(&e.path())).sum()).unwrap_or(0)
+            }
             Ok(_) => 1,
             Err(_) => 0,
         }
@@ -93,9 +93,8 @@ pub(crate) async fn danger_delete_files(State(state): State<AppState>, headers: 
         Err(r) => return r,
     };
     let dirs = upload_dirs(&state.config);
-    let files = tokio::task::spawn_blocking(move || dirs.iter().map(|d| empty_dir(d)).sum::<usize>())
-        .await
-        .unwrap_or(0);
+    let files =
+        tokio::task::spawn_blocking(move || dirs.iter().map(|d| empty_dir(d)).sum::<usize>()).await.unwrap_or(0);
     // What described those files, and the attachments that pointed at them.
     let _ = wipe_tables(&state.db, &["media_meta", "notice_files", "ecom_files"]).await;
     let links: Vec<(String, vuuut_db::types::Text)> = sqlx::query_as(&format!(
@@ -149,15 +148,33 @@ async fn tables_with(db: &vuuut_db::Db, column: &str) -> Vec<String> {
 /// Rows that are the member's own — their state, and what they wrote — and go
 /// with them. Every other table keeps its row with the link to them cleared.
 const MEMBER_OWN: &[&str] = &[
-    "comments", "comment_likes", "comment_reports",
-    "network_profiles", "community_posts", "network_likes", "community_messages",
-    "network_notifications", "community_group_members", "community_thread_members",
-    "forum_topics", "forum_posts", "forum_reads",
-    "forum_subscriptions", "forum_bookmarks",
-    "property_favorites", "property_saved_searches", "lms_enrollments",
-    "ecom_downloads", "ecom_download_log", "automation_runs", "automated_email_recipients",
-    "email_recipient_failures", "affiliates", "poll_votes",
-    "recommendation_click_events", "recommendation_subscribe_events",
+    "comments",
+    "comment_likes",
+    "comment_reports",
+    "network_profiles",
+    "community_posts",
+    "network_likes",
+    "community_messages",
+    "network_notifications",
+    "community_group_members",
+    "community_thread_members",
+    "forum_topics",
+    "forum_posts",
+    "forum_reads",
+    "forum_subscriptions",
+    "forum_bookmarks",
+    "property_favorites",
+    "property_saved_searches",
+    "lms_enrollments",
+    "ecom_downloads",
+    "ecom_download_log",
+    "automation_runs",
+    "automated_email_recipients",
+    "email_recipient_failures",
+    "affiliates",
+    "poll_votes",
+    "recommendation_click_events",
+    "recommendation_subscribe_events",
 ];
 
 pub(crate) async fn delete_all_members(db: &vuuut_db::Db) -> i64 {
@@ -236,17 +253,21 @@ pub(crate) async fn danger_delete_members(State(state): State<AppState>, headers
 const STAFF_BY: &[&str] = &["published_by", "author_id", "created_by", "updated_by", "owner_id", "user_id"];
 /// Rows that only make sense for the person themselves.
 const STAFF_OWN: &[&str] = &[
-    "sessions", "api_keys", "saved_views", "staff_password_resets", "support_presence",
-    "roles_users", "permissions_users", "staff_role_assignments", "staff_user_overrides",
+    "sessions",
+    "api_keys",
+    "saved_views",
+    "staff_password_resets",
+    "support_presence",
+    "roles_users",
+    "permissions_users",
+    "staff_role_assignments",
+    "staff_user_overrides",
 ];
 
 /// Remove every staff account but the Owner's. Returns how many went.
 pub(crate) async fn delete_all_staff(db: &vuuut_db::Db, owner: &str) -> usize {
-    let doomed: Vec<String> = sqlx::query_scalar("SELECT id FROM users WHERE id <> ?")
-        .bind(owner)
-        .fetch_all(db)
-        .await
-        .unwrap_or_default();
+    let doomed: Vec<String> =
+        sqlx::query_scalar("SELECT id FROM users WHERE id <> ?").bind(owner).fetch_all(db).await.unwrap_or_default();
     if doomed.is_empty() {
         let _ = sqlx::query("DELETE FROM invites").execute(db).await;
         return 0;

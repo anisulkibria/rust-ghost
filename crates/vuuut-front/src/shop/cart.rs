@@ -30,7 +30,15 @@ pub(crate) async fn price_cart(state: &AppState, s: &Settings, lines: &[CartLine
     let vs = repo::variants_by_ids(&state.db, &ids).await;
     let pids: Vec<String> = vs.iter().map(|v| v.product_id.clone()).collect();
     let ps = repo::products_by_ids(&state.db, &pids).await;
-    let mut out = Priced { lines: Vec::new(), notes: Vec::new(), subtotal: 0, taxable: 0, needs_shipping: false, discount: None, discount_error: None };
+    let mut out = Priced {
+        lines: Vec::new(),
+        notes: Vec::new(),
+        subtotal: 0,
+        taxable: 0,
+        needs_shipping: false,
+        discount: None,
+        discount_error: None,
+    };
     for l in lines {
         let Some(v) = vs.iter().find(|v| v.id == l.variant_id) else {
             out.notes.push("An item in your cart is no longer available and was removed.".into());
@@ -64,7 +72,9 @@ pub(crate) async fn price_cart(state: &AppState, s: &Settings, lines: &[CartLine
         match repo::discount_by_code(&state.db, &code).await {
             None => out.discount_error = Some("That discount code does not exist.".into()),
             Some(d) => {
-                let used_by_buyer = d.once_per_customer != 0 && !email.is_empty() && repo::code_used_by(&state.db, &d.code, email).await;
+                let used_by_buyer = d.once_per_customer != 0
+                    && !email.is_empty()
+                    && repo::code_used_by(&state.db, &d.code, email).await;
                 let view = rules::DiscountView {
                     kind: rules::DiscountKind::from_key(&d.kind),
                     value: d.value,
@@ -88,8 +98,21 @@ pub(crate) async fn price_cart(state: &AppState, s: &Settings, lines: &[CartLine
 
 impl Priced {
     fn totals(&self, s: &Settings, shipping: i64) -> rules::Totals {
-        let (item_off, ship_off) = self.discount.as_ref().map(|d| rules::discount_amount(rules::DiscountKind::from_key(&d.kind), d.value, self.subtotal, shipping)).unwrap_or((0, 0));
-        rules::totals(self.subtotal, self.taxable, item_off, shipping, ship_off, s.tax_rate_bp, s.tax_included, s.tax_shipping)
+        let (item_off, ship_off) = self
+            .discount
+            .as_ref()
+            .map(|d| rules::discount_amount(rules::DiscountKind::from_key(&d.kind), d.value, self.subtotal, shipping))
+            .unwrap_or((0, 0));
+        rules::totals(
+            self.subtotal,
+            self.taxable,
+            item_off,
+            shipping,
+            ship_off,
+            s.tax_rate_bp,
+            s.tax_included,
+            s.tax_shipping,
+        )
     }
     fn as_cart(&self) -> Vec<CartLine> {
         self.lines.iter().map(|l| CartLine { variant_id: l.variant.id.clone(), qty: l.qty }).collect()
@@ -119,7 +142,10 @@ pub(crate) async fn cart_add(State(state): State<AppState>, headers: HeaderMap, 
         return (StatusCode::FORBIDDEN, "This request did not come from the store.").into_response();
     }
     let qty = f.qty.and_then(|q| q.trim().parse::<i64>().ok()).unwrap_or(1).clamp(1, rules::MAX_LINE_QTY);
-    let Some(v) = (vuuut_core::ids::is_objectid(&f.variant_id)).then_some(()).and(repo::find_variant(&state.db, &f.variant_id).await) else {
+    let Some(v) = (vuuut_core::ids::is_objectid(&f.variant_id))
+        .then_some(())
+        .and(repo::find_variant(&state.db, &f.variant_id).await)
+    else {
         return Redirect::to(&link("/shop/cart/")).into_response();
     };
     let Some(p) = repo::find_product(&state.db, &v.product_id).await.ok().flatten().filter(|p| p.is_active()) else {
@@ -140,7 +166,11 @@ pub(crate) async fn cart_add(State(state): State<AppState>, headers: HeaderMap, 
     let _ = repo::save_cart_lines(&state.db, &token, &lines).await;
     let to = if f.back.as_deref() == Some("checkout") {
         link("/shop/checkout/")
-    } else if f.back.as_deref() == Some("product") { link(&format!("/shop/products/{}/?variant={}&added=1", p.handle, v.id)) } else { link("/shop/cart/") };
+    } else if f.back.as_deref() == Some("product") {
+        link(&format!("/shop/products/{}/?variant={}&added=1", p.handle, v.id))
+    } else {
+        link("/shop/cart/")
+    };
     let mut res = Redirect::to(&to).into_response();
     if fresh {
         res.headers_mut().insert(header::SET_COOKIE, cart_cookie(&state, &token));
@@ -148,7 +178,11 @@ pub(crate) async fn cart_add(State(state): State<AppState>, headers: HeaderMap, 
     res
 }
 
-pub(crate) async fn cart_update(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn cart_update(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if !settings(&state).enabled {
         return StatusCode::NOT_FOUND.into_response();
     }
@@ -192,15 +226,24 @@ pub(crate) async fn cart_update(State(state): State<AppState>, headers: HeaderMa
 }
 
 pub(crate) fn line_row(l: &Line, s: &Settings, editable: bool) -> String {
-    let img = if l.variant.image.is_empty() { l.product.first_image().unwrap_or_default() } else { l.variant.image.clone() };
+    let img =
+        if l.variant.image.is_empty() { l.product.first_image().unwrap_or_default() } else { l.variant.image.clone() };
     format!(
         r#"<div class="vs-line"><a class="vs-line-img" href="{href}">{img}</a>
 <div class="vs-line-body"><a href="{href}"><b>{title}</b></a>{variant}<span class="vs-line-unit">{unit}</span></div>
 {qty}<span class="vs-line-total">{total}</span></div>"#,
         href = link(&format!("/shop/products/{}/?variant={}", l.product.handle, l.variant.id)),
-        img = if img.is_empty() { r#"<span class="vs-noimg"></span>"#.to_string() } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&img)) },
+        img = if img.is_empty() {
+            r#"<span class="vs-noimg"></span>"#.to_string()
+        } else {
+            format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&img))
+        },
         title = esc(&l.product.title),
-        variant = if l.variant.title == rules::DEFAULT_VARIANT { String::new() } else { format!(r#"<span class="vs-line-variant">{}</span>"#, esc(&l.variant.title)) },
+        variant = if l.variant.title == rules::DEFAULT_VARIANT {
+            String::new()
+        } else {
+            format!(r#"<span class="vs-line-variant">{}</span>"#, esc(&l.variant.title))
+        },
         unit = money(l.variant.price_cents, s),
         qty = if editable {
             format!(
@@ -224,7 +267,14 @@ pub(crate) async fn cart_page(State(state): State<AppState>, headers: HeaderMap)
     }
     let cart = current_cart(&state, &headers).await;
     let lines = cart.as_ref().map(|c| c.lines()).unwrap_or_default();
-    let priced = price_cart(&state, &s, &lines, cart.as_ref().map(|c| c.discount_code.as_str()).unwrap_or(""), cart.as_ref().map(|c| c.email.as_str()).unwrap_or("")).await;
+    let priced = price_cart(
+        &state,
+        &s,
+        &lines,
+        cart.as_ref().map(|c| c.discount_code.as_str()).unwrap_or(""),
+        cart.as_ref().map(|c| c.email.as_str()).unwrap_or(""),
+    )
+    .await;
     if let Some(c) = &cart {
         if priced.as_cart() != lines {
             let _ = repo::save_cart_lines(&state.db, &c.id, &priced.as_cart()).await;
@@ -256,8 +306,16 @@ pub(crate) async fn cart_page(State(state): State<AppState>, headers: HeaderMap)
             rows = priced.lines.iter().map(|l| line_row(l, &s, true)).collect::<String>(),
             code_box = discount_box(&priced, &code),
             sub = money(t.subtotal, &s),
-            disc = if t.discount > 0 { format!(r#"<dt>Discount</dt><dd>−{}</dd>"#, money(t.discount, &s)) } else { String::new() },
-            ship_note = if s.tax_rate_bp > 0 && !s.tax_included { "Shipping and taxes calculated at checkout." } else { "Shipping calculated at checkout." },
+            disc = if t.discount > 0 {
+                format!(r#"<dt>Discount</dt><dd>−{}</dd>"#, money(t.discount, &s))
+            } else {
+                String::new()
+            },
+            ship_note = if s.tax_rate_bp > 0 && !s.tax_included {
+                "Shipping and taxes calculated at checkout."
+            } else {
+                "Shipping calculated at checkout."
+            },
             home = link(BASE),
         )
     };
@@ -268,12 +326,18 @@ pub(crate) fn notes_html(notes: &[String]) -> String {
     if notes.is_empty() {
         return String::new();
     }
-    format!(r#"<div class="vs-notice" role="status">{}</div>"#, notes.iter().map(|n| format!("<p>{}</p>", esc(n))).collect::<String>())
+    format!(
+        r#"<div class="vs-notice" role="status">{}</div>"#,
+        notes.iter().map(|n| format!("<p>{}</p>", esc(n))).collect::<String>()
+    )
 }
 
 pub(crate) fn discount_box(priced: &Priced, code: &str) -> String {
     match (&priced.discount, &priced.discount_error) {
-        (Some(d), _) => format!(r#"<p class="vs-code-on"><b>{}</b> applied <button class="vs-link" type="submit" name="remove_code" value="1">Remove</button></p>"#, esc(&d.code)),
+        (Some(d), _) => format!(
+            r#"<p class="vs-code-on"><b>{}</b> applied <button class="vs-link" type="submit" name="remove_code" value="1">Remove</button></p>"#,
+            esc(&d.code)
+        ),
         (None, err) => format!(
             r#"<label class="vs-code-in"><input name="code" value="{c}" placeholder="Discount code" maxlength="40" aria-label="Discount code"><button class="vs-btn vs-btn-tonal" type="submit">Apply</button></label>{e}"#,
             c = esc(code),
@@ -297,7 +361,10 @@ pub(crate) async fn shipping_options(state: &AppState, country: &str, subtotal: 
 }
 
 pub(crate) async fn checkout_methods(
-    state: &AppState, settings: &Settings, priced: &Priced, totals: rules::Totals,
+    state: &AppState,
+    settings: &Settings,
+    priced: &Priced,
+    totals: rules::Totals,
 ) -> (Vec<PaymentMethod>, vuuut_db::repos::payments::ProductMapping) {
     use vuuut_api::payments;
 
@@ -307,8 +374,11 @@ pub(crate) async fn checkout_methods(
     }
     let mut methods = settings.payment_methods(vuuut_api::ecom::stripe(state).is_some());
     let [line] = priced.lines.as_slice() else { return (methods, mapping) };
-    if priced.needs_shipping || line.qty != 1 || !line.product.option_list().is_empty()
-        || totals.tax != 0 || totals.discount != 0
+    if priced.needs_shipping
+        || line.qty != 1
+        || !line.product.option_list().is_empty()
+        || totals.tax != 0
+        || totals.discount != 0
     {
         return (methods, mapping);
     }
@@ -326,11 +396,21 @@ pub(crate) async fn checkout_methods(
     (methods, mapping)
 }
 
-pub(crate) async fn checkout_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn checkout_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     checkout_view(&state, &headers, &q, &HashMap::new(), &[]).await
 }
 
-pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>, form: &HashMap<String, String>, errors: &[String]) -> Response {
+pub(crate) async fn checkout_view(
+    state: &AppState,
+    headers: &HeaderMap,
+    q: &HashMap<String, String>,
+    form: &HashMap<String, String>,
+    errors: &[String],
+) -> Response {
     let s = settings(state);
     let path = "/shop/checkout/";
     if !s.enabled {
@@ -350,7 +430,9 @@ pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &Has
             return v.clone();
         }
         match k {
-            "email" => member.as_ref().map(|m| m.email.clone()).filter(|e| !e.is_empty()).unwrap_or_else(|| cart.email.clone()),
+            "email" => {
+                member.as_ref().map(|m| m.email.clone()).filter(|e| !e.is_empty()).unwrap_or_else(|| cart.email.clone())
+            }
             "first_name" => saved.first_name.clone(),
             "last_name" => saved.last_name.clone(),
             "company" => saved.company.clone(),
@@ -359,7 +441,13 @@ pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &Has
             "city" => saved.city.clone(),
             "region" => saved.region.clone(),
             "postal" => saved.postal.clone(),
-            "country" => if saved.country.is_empty() || !s.ships_to(&saved.country) { s.countries.first().cloned().unwrap_or_default() } else { saved.country.clone() },
+            "country" => {
+                if saved.country.is_empty() || !s.ships_to(&saved.country) {
+                    s.countries.first().cloned().unwrap_or_default()
+                } else {
+                    saved.country.clone()
+                }
+            }
             "phone" => saved.phone.clone(),
             _ => String::new(),
         }
@@ -371,12 +459,24 @@ pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &Has
     let country = val("country");
     let options = shipping_options(state, &country, priced.subtotal).await;
     // Unless the buyer chose, offer the cheapest rate that fits.
-    let chosen_rate = form.get("shipping").cloned().filter(|r| options.iter().any(|o| &o.0 == r)).or_else(|| options.iter().min_by_key(|o| o.2).map(|o| o.0.clone()));
-    let ship_cost = if priced.needs_shipping { options.iter().find(|o| Some(&o.0) == chosen_rate.as_ref()).map(|o| o.2).unwrap_or(0) } else { 0 };
+    let chosen_rate = form
+        .get("shipping")
+        .cloned()
+        .filter(|r| options.iter().any(|o| &o.0 == r))
+        .or_else(|| options.iter().min_by_key(|o| o.2).map(|o| o.0.clone()));
+    let ship_cost = if priced.needs_shipping {
+        options.iter().find(|o| Some(&o.0) == chosen_rate.as_ref()).map(|o| o.2).unwrap_or(0)
+    } else {
+        0
+    };
     let t = priced.totals(&s, ship_cost);
     let free_order = t.total == 0;
     let (methods, _) = checkout_methods(state, &s, &priced, t).await;
-    let chosen_pay = form.get("payment").and_then(|p| PaymentMethod::from_key(p)).filter(|p| methods.contains(p)).or(methods.first().copied());
+    let chosen_pay = form
+        .get("payment")
+        .and_then(|p| PaymentMethod::from_key(p))
+        .filter(|p| methods.contains(p))
+        .or(methods.first().copied());
 
     let field = |name: &str, label: &str, kind: &str, req: bool, auto: &str| {
         format!(
@@ -394,7 +494,13 @@ pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &Has
         };
         list.sort_by(|a, b| a.1.cmp(b.1));
         std::iter::once(r#"<option value="">Choose…</option>"#.to_string())
-            .chain(list.iter().map(|(c, n)| format!(r#"<option value="{c}"{sel}>{n}</option>"#, sel = if *c == country { " selected" } else { "" }, n = esc(n))))
+            .chain(list.iter().map(|(c, n)| {
+                format!(
+                    r#"<option value="{c}"{sel}>{n}</option>"#,
+                    sel = if *c == country { " selected" } else { "" },
+                    n = esc(n)
+                )
+            }))
             .collect()
     };
     let shipping_html = if priced.needs_shipping {
@@ -457,7 +563,14 @@ pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &Has
             })
             .collect()
     };
-    let err_html = if errors.is_empty() { String::new() } else { format!(r#"<div class="vs-notice vs-notice-err" role="alert">{}</div>"#, errors.iter().map(|e| format!("<p>{}</p>", esc(e))).collect::<String>()) };
+    let err_html = if errors.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<div class="vs-notice vs-notice-err" role="alert">{}</div>"#,
+            errors.iter().map(|e| format!("<p>{}</p>", esc(e))).collect::<String>()
+        )
+    };
     let summary = format!(
         r#"<aside class="vs-summary vs-summary-sticky"><h2>Order summary</h2><div class="vs-lines vs-lines-small">{rows}</div>
 <form method="post" action="{update}" class="vs-code"><input type="hidden" name="back" value="checkout">{code_box}</form>
@@ -466,9 +579,32 @@ pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &Has
         update = link("/shop/cart/update/"),
         code_box = discount_box(&priced, &cart.discount_code),
         sub = money(t.subtotal, &s),
-        disc = if t.discount > 0 { format!(r#"<dt>Discount{}</dt><dd>−{}</dd>"#, priced.discount.as_ref().map(|d| format!(" <span class=\"vs-pillcode\">{}</span>", esc(&d.code))).unwrap_or_default(), money(t.discount, &s)) } else { String::new() },
-        ship = if priced.needs_shipping { format!(r#"<dt>Shipping</dt><dd>{}</dd>"#, if t.shipping == 0 { "Free".to_string() } else { money(t.shipping, &s) }) } else { String::new() },
-        tax = if s.tax_rate_bp > 0 { format!(r#"<dt>{}</dt><dd>{}</dd>"#, if s.tax_included { "Includes tax" } else { "Tax" }, money(t.tax, &s)) } else { String::new() },
+        disc = if t.discount > 0 {
+            format!(
+                r#"<dt>Discount{}</dt><dd>−{}</dd>"#,
+                priced
+                    .discount
+                    .as_ref()
+                    .map(|d| format!(" <span class=\"vs-pillcode\">{}</span>", esc(&d.code)))
+                    .unwrap_or_default(),
+                money(t.discount, &s)
+            )
+        } else {
+            String::new()
+        },
+        ship = if priced.needs_shipping {
+            format!(
+                r#"<dt>Shipping</dt><dd>{}</dd>"#,
+                if t.shipping == 0 { "Free".to_string() } else { money(t.shipping, &s) }
+            )
+        } else {
+            String::new()
+        },
+        tax = if s.tax_rate_bp > 0 {
+            format!(r#"<dt>{}</dt><dd>{}</dd>"#, if s.tax_included { "Includes tax" } else { "Tax" }, money(t.tax, &s))
+        } else {
+            String::new()
+        },
         total = money(t.total, &s),
         cur = esc(&s.currency),
     );
@@ -492,21 +628,45 @@ pub(crate) async fn checkout_view(state: &AppState, headers: &HeaderMap, q: &Has
         notes = notes_html(&priced.notes),
         action = link(path),
         signed = match &member {
-            Some(m) => format!(r#"<p class="vs-note">Signed in as {}. <a href="{}">My products</a></p>"#, esc(&m.email), link("/shop/dashboard/")),
+            Some(m) => format!(
+                r#"<p class="vs-note">Signed in as {}. <a href="{}">My products</a></p>"#,
+                esc(&m.email),
+                link("/shop/dashboard/")
+            ),
             None => String::new(),
         },
         email = esc(&val("email")),
-        digital_note = if repo::digital_ids(&state.db, &priced.lines.iter().map(|l| l.product.id.clone()).collect::<Vec<_>>()).await.is_empty() {
+        digital_note = if repo::digital_ids(
+            &state.db,
+            &priced.lines.iter().map(|l| l.product.id.clone()).collect::<Vec<_>>()
+        )
+        .await
+        .is_empty()
+        {
             String::new()
         } else {
             r#"<p class="vs-note">Your downloads are kept in a member account for this email. We create it if you do not have one, and email you a link that signs you in.</p>"#.to_string()
         },
         mk = if form.get("marketing").is_some() { " checked" } else { "" },
         note = esc(&val("note")),
-        dis = if (methods.is_empty() && !free_order) || (priced.needs_shipping && options.is_empty()) { " disabled" } else { "" },
-        place = if free_order { "Get my download".to_string() } else if matches!(chosen_pay, Some(PaymentMethod::Stripe | PaymentMethod::Polar | PaymentMethod::Gumroad)) { format!("Pay {}", money(t.total, &s)) } else { format!("Place order · {}", money(t.total, &s)) },
+        dis = if (methods.is_empty() && !free_order) || (priced.needs_shipping && options.is_empty()) {
+            " disabled"
+        } else {
+            ""
+        },
+        place = if free_order {
+            "Get my download".to_string()
+        } else if matches!(chosen_pay, Some(PaymentMethod::Stripe | PaymentMethod::Polar | PaymentMethod::Gumroad)) {
+            format!("Pay {}", money(t.total, &s))
+        } else {
+            format!("Place order · {}", money(t.total, &s))
+        },
         policies = policy_links(&s),
-        reprice = if priced.needs_shipping { r#"<noscript><button class="vs-link" type="submit" name="reprice" value="1" formnovalidate>Update shipping and totals</button></noscript>"# } else { "" },
+        reprice = if priced.needs_shipping {
+            r#"<noscript><button class="vs-link" type="submit" name="reprice" value="1" formnovalidate>Update shipping and totals</button></noscript>"#
+        } else {
+            ""
+        },
     );
     let _ = q;
     page(state, headers, path, "Checkout", "", body, None).await
@@ -543,7 +703,14 @@ pub(crate) async fn checkout_submit(
     }
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
     if vuuut_api::brute::check(&state.db, &format!("shop_checkout:{ip}"), &CHECKOUT_PER_IP).await.is_err() {
-        return checkout_view(&state, &headers, &HashMap::new(), &form, &["Too many attempts from your connection. Please wait a little and try again.".into()]).await;
+        return checkout_view(
+            &state,
+            &headers,
+            &HashMap::new(),
+            &form,
+            &["Too many attempts from your connection. Please wait a little and try again.".into()],
+        )
+        .await;
     }
 
     let mut errors: Vec<String> = Vec::new();
@@ -570,7 +737,11 @@ pub(crate) async fn checkout_submit(
             errors.push("We do not ship to that country.".into());
         }
         let options = shipping_options(&state, &address.country, priced.subtotal).await;
-        match options.iter().find(|o| o.0 == get("shipping")).or(if options.len() == 1 { options.first() } else { None }) {
+        match options.iter().find(|o| o.0 == get("shipping")).or(if options.len() == 1 {
+            options.first()
+        } else {
+            None
+        }) {
             Some((_, name, price)) => {
                 ship_name = name.clone();
                 ship_cost = *price;
@@ -620,7 +791,11 @@ pub(crate) async fn checkout_submit(
                 title: l.product.title.clone(),
                 variant_title: l.variant.title.clone(),
                 sku: l.variant.sku.clone(),
-                image: if l.variant.image.is_empty() { l.product.first_image().unwrap_or_default() } else { l.variant.image.clone() },
+                image: if l.variant.image.is_empty() {
+                    l.product.first_image().unwrap_or_default()
+                } else {
+                    l.variant.image.clone()
+                },
                 unit_cents: l.variant.price_cents,
                 quantity: l.qty,
                 requires_shipping: l.product.requires_shipping != 0,
@@ -654,7 +829,8 @@ pub(crate) async fn checkout_submit(
         if let Some(cfg) = vuuut_api::ecom::stripe(&state) {
             let site = state.site_url();
             let back = |p: &str| vuuut_core::url::absolute(&site, &link(p));
-            let success = format!("{}?order={}&session_id={{CHECKOUT_SESSION_ID}}", back("/shop/checkout/paid/"), order.token);
+            let success =
+                format!("{}?order={}&session_id={{CHECKOUT_SESSION_ID}}", back("/shop/checkout/paid/"), order.token);
             let cancel = back(&format!("/shop/orders/{}/", order.token));
             let site_title = state.settings.get_str("title").unwrap_or_default();
             let label = format!("{} — order #{}", s.name(&site_title), order.number);
@@ -665,7 +841,14 @@ pub(crate) async fn checkout_submit(
                     return Redirect::to(&url).into_response();
                 }
                 Err(e) => {
-                    repo::add_event(&state.db, &order.id, "payment", &format!("Stripe could not start a payment: {e}"), "").await;
+                    repo::add_event(
+                        &state.db,
+                        &order.id,
+                        "payment",
+                        &format!("Stripe could not start a payment: {e}"),
+                        "",
+                    )
+                    .await;
                 }
             }
         }
@@ -679,7 +862,8 @@ pub(crate) async fn checkout_submit(
     Redirect::to(&link(&format!("/shop/orders/{}/?placed=1", order.token))).into_response()
 }
 
-pub(crate) const CHECKOUT_PER_IP: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 20, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
+pub(crate) const CHECKOUT_PER_IP: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 20, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 
 pub(crate) async fn stripe_return(State(state): State<AppState>, Query(q): Query<HashMap<String, String>>) -> Response {
     let token = q.get("order").cloned().unwrap_or_default();
@@ -702,7 +886,14 @@ pub(crate) async fn stripe_return(State(state): State<AppState>, Query(q): Query
     }
     if let Some(reference) = vuuut_api::ecom::card_payment_settled(&cfg, &order, &session).await {
         if repo::mark_paid(&state.db, &order.id, &reference).await.is_ok() {
-            repo::add_event(&state.db, &order.id, "paid", &format!("Paid {} by card through Stripe.", rules::format_money(order.total_cents, &order.currency)), "").await;
+            repo::add_event(
+                &state.db,
+                &order.id,
+                "paid",
+                &format!("Paid {} by card through Stripe.", rules::format_money(order.total_cents, &order.currency)),
+                "",
+            )
+            .await;
             if let Some(o) = repo::find_order(&state.db, &order.id).await {
                 vuuut_api::ecom::receipt(&state, &o).await;
                 vuuut_api::ecom::notify_staff(&state, &o).await;

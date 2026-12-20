@@ -22,18 +22,168 @@ use vuuut_db::{connect_test, connect_test_at};
 /// Which squashed file owns each table, in the order the legacy migrations
 /// created them. Every table must appear exactly once.
 pub const GROUPS: &[(i64, &str, &[&str])] = &[
-    (1001, "content", &["posts", "posts_meta", "tags", "posts_tags", "posts_authors", "snippets", "custom_theme_settings", "mobiledoc_revisions", "post_revisions", "milestones", "saved_views", "export_requests", "announcements"]),
-    (1002, "staff", &["users", "roles", "roles_users", "permissions", "permissions_users", "permissions_roles", "sessions", "actions", "invites", "brute", "tokens", "staff_password_resets", "staff_roles", "staff_role_assignments", "staff_user_overrides"]),
+    (
+        1001,
+        "content",
+        &[
+            "posts",
+            "posts_meta",
+            "tags",
+            "posts_tags",
+            "posts_authors",
+            "snippets",
+            "custom_theme_settings",
+            "mobiledoc_revisions",
+            "post_revisions",
+            "milestones",
+            "saved_views",
+            "export_requests",
+            "announcements",
+        ],
+    ),
+    (
+        1002,
+        "staff",
+        &[
+            "users",
+            "roles",
+            "roles_users",
+            "permissions",
+            "permissions_users",
+            "permissions_roles",
+            "sessions",
+            "actions",
+            "invites",
+            "brute",
+            "tokens",
+            "staff_password_resets",
+            "staff_roles",
+            "staff_role_assignments",
+            "staff_user_overrides",
+        ],
+    ),
     (1003, "settings", &["settings", "site_settings"]),
-    (1004, "integrations", &["integrations", "webhooks", "api_keys", "email_verifications", "app_installations", "analytics_jobs", "app_manifest_history"]),
-    (1005, "members", &["members", "labels", "members_labels", "members_created_events", "members_stripe_customers", "members_metafields", "members_metafield_values", "members_metafield_bindings", "members_metafield_change_events", "members_feedback", "members_login_events", "members_status_events", "members_email_change_events", "members_subscribe_events", "members_subscription_created_events", "members_paid_subscription_events", "members_payment_events", "members_product_events", "members_cancel_events"]),
-    (1006, "payments", &["products", "members_products", "posts_products", "benefits", "products_benefits", "offers", "subscriptions", "stripe_products", "stripe_prices", "gift_links", "post_gift_links", "machine_payment_attempts", "machine_payment_replay_store", "gift_jobs"]),
-    (1007, "email", &["newsletters", "members_newsletters", "emails", "email_batches", "email_recipients", "email_recipient_failures", "email_suppressions", "email_delivery_events", "newsletter_links", "newsletter_clicks", "mail_send_events", "mail_send_periods", "email_design_settings"]),
+    (
+        1004,
+        "integrations",
+        &[
+            "integrations",
+            "webhooks",
+            "api_keys",
+            "email_verifications",
+            "app_installations",
+            "analytics_jobs",
+            "app_manifest_history",
+        ],
+    ),
+    (
+        1005,
+        "members",
+        &[
+            "members",
+            "labels",
+            "members_labels",
+            "members_created_events",
+            "members_stripe_customers",
+            "members_metafields",
+            "members_metafield_values",
+            "members_metafield_bindings",
+            "members_metafield_change_events",
+            "members_feedback",
+            "members_login_events",
+            "members_status_events",
+            "members_email_change_events",
+            "members_subscribe_events",
+            "members_subscription_created_events",
+            "members_paid_subscription_events",
+            "members_payment_events",
+            "members_product_events",
+            "members_cancel_events",
+        ],
+    ),
+    (
+        1006,
+        "payments",
+        &[
+            "products",
+            "members_products",
+            "posts_products",
+            "benefits",
+            "products_benefits",
+            "offers",
+            "subscriptions",
+            "stripe_products",
+            "stripe_prices",
+            "gift_links",
+            "post_gift_links",
+            "machine_payment_attempts",
+            "machine_payment_replay_store",
+            "gift_jobs",
+        ],
+    ),
+    (
+        1007,
+        "email",
+        &[
+            "newsletters",
+            "members_newsletters",
+            "emails",
+            "email_batches",
+            "email_recipients",
+            "email_recipient_failures",
+            "email_suppressions",
+            "email_delivery_events",
+            "newsletter_links",
+            "newsletter_clicks",
+            "mail_send_events",
+            "mail_send_periods",
+            "email_design_settings",
+        ],
+    ),
     (1008, "comments", &["comments", "comment_likes", "comment_reports", "moderation_marks"]),
-    (1009, "growth", &["recommendations", "recommendation_click_events", "recommendation_subscribe_events", "mentions", "mention_sends"]),
+    (
+        1009,
+        "growth",
+        &[
+            "recommendations",
+            "recommendation_click_events",
+            "recommendation_subscribe_events",
+            "mentions",
+            "mention_sends",
+        ],
+    ),
     (1010, "analytics", &["page_views", "tinybird_syncs", "search_queries"]),
-    (1011, "federation", &["signing_keys", "federation_activities", "federation_received", "federation_objects", "federation_deliveries", "federation_actors", "federation_interactions", "federation_relations"]),
-    (1012, "automations", &["automations", "automation_trigger_tiers", "automation_actions", "automation_action_revisions", "automation_action_edges", "automation_runs", "automation_run_steps", "automated_email_recipients", "automation_tracking", "automation_links", "automation_link_clicks"]),
+    (
+        1011,
+        "federation",
+        &[
+            "signing_keys",
+            "federation_activities",
+            "federation_received",
+            "federation_objects",
+            "federation_deliveries",
+            "federation_actors",
+            "federation_interactions",
+            "federation_relations",
+        ],
+    ),
+    (
+        1012,
+        "automations",
+        &[
+            "automations",
+            "automation_trigger_tiers",
+            "automation_actions",
+            "automation_action_revisions",
+            "automation_action_edges",
+            "automation_runs",
+            "automation_run_steps",
+            "automated_email_recipients",
+            "automation_tracking",
+            "automation_links",
+            "automation_link_clicks",
+        ],
+    ),
     (1013, "click", &["click_connection", "click_outbox"]),
     (1014, "media", &["media_meta"]),
     (1015, "security", &["firewall_rules"]),
@@ -56,21 +206,167 @@ pub const GROUPS: &[(i64, &str, &[&str])] = &[
     (1032, "maps", &["maps", "map_places"]),
     (1033, "people", &["people", "people_roles"]),
     (1034, "categories", &["categories"]),
-    (1035, "support", &["support_visitors", "support_conversations", "support_messages", "support_canned", "support_articles", "support_presence"]),
-    (1036, "affiliates", &["affiliates", "affiliate_visits", "affiliate_referrals", "affiliate_orders", "affiliate_payouts", "affiliate_creatives", "affiliate_links", "affiliate_link_clicks"]),
-    (1037, "crm", &["crm_contacts", "crm_companies", "crm_deals", "crm_activities", "crm_events", "crm_segments", "crm_journeys", "crm_journey_runs"]),
-    (1038, "ecom", &["ecom_products", "ecom_variants", "ecom_collections", "ecom_collection_products", "ecom_customers", "ecom_orders", "ecom_order_items", "ecom_order_events", "ecom_discounts", "ecom_shipping_rates", "ecom_carts", "ecom_files", "ecom_downloads", "ecom_download_log", "ecom_invoices"]),
+    (
+        1035,
+        "support",
+        &[
+            "support_visitors",
+            "support_conversations",
+            "support_messages",
+            "support_canned",
+            "support_articles",
+            "support_presence",
+        ],
+    ),
+    (
+        1036,
+        "affiliates",
+        &[
+            "affiliates",
+            "affiliate_visits",
+            "affiliate_referrals",
+            "affiliate_orders",
+            "affiliate_payouts",
+            "affiliate_creatives",
+            "affiliate_links",
+            "affiliate_link_clicks",
+        ],
+    ),
+    (
+        1037,
+        "crm",
+        &[
+            "crm_contacts",
+            "crm_companies",
+            "crm_deals",
+            "crm_activities",
+            "crm_events",
+            "crm_segments",
+            "crm_journeys",
+            "crm_journey_runs",
+        ],
+    ),
+    (
+        1038,
+        "ecom",
+        &[
+            "ecom_products",
+            "ecom_variants",
+            "ecom_collections",
+            "ecom_collection_products",
+            "ecom_customers",
+            "ecom_orders",
+            "ecom_order_items",
+            "ecom_order_events",
+            "ecom_discounts",
+            "ecom_shipping_rates",
+            "ecom_carts",
+            "ecom_files",
+            "ecom_downloads",
+            "ecom_download_log",
+            "ecom_invoices",
+        ],
+    ),
     (1039, "directory", &["directory_listings"]),
-    (1040, "lms", &["lms_courses", "lms_sections", "lms_lessons", "lms_questions", "lms_enrollments", "lms_progress", "lms_attempts", "lms_submissions"]),
+    (
+        1040,
+        "lms",
+        &[
+            "lms_courses",
+            "lms_sections",
+            "lms_lessons",
+            "lms_questions",
+            "lms_enrollments",
+            "lms_progress",
+            "lms_attempts",
+            "lms_submissions",
+        ],
+    ),
     (1041, "booking", &["booking_services", "booking_service_staff", "booking_time_off", "booking_bookings"]),
-    (1042, "properties", &["properties", "property_enquiries", "property_feeds", "property_idx_runs", "property_saved_searches", "property_alerts", "property_favorites"]),
-    (1043, "podcast", &["podcast_shows", "podcast_episodes", "podcast_credits", "podcast_sponsors", "podcast_episode_sponsors", "podcast_downloads", "podcast_requests"]),
-    (1044, "portfolio", &["portfolio_projects", "portfolio_project_categories", "portfolio_project_services", "portfolio_services", "portfolio_clients", "portfolio_entries", "portfolio_skills", "portfolio_enquiries"]),
+    (
+        1042,
+        "properties",
+        &[
+            "properties",
+            "property_enquiries",
+            "property_feeds",
+            "property_idx_runs",
+            "property_saved_searches",
+            "property_alerts",
+            "property_favorites",
+        ],
+    ),
+    (
+        1043,
+        "podcast",
+        &[
+            "podcast_shows",
+            "podcast_episodes",
+            "podcast_credits",
+            "podcast_sponsors",
+            "podcast_episode_sponsors",
+            "podcast_downloads",
+            "podcast_requests",
+        ],
+    ),
+    (
+        1044,
+        "portfolio",
+        &[
+            "portfolio_projects",
+            "portfolio_project_categories",
+            "portfolio_project_services",
+            "portfolio_services",
+            "portfolio_clients",
+            "portfolio_entries",
+            "portfolio_skills",
+            "portfolio_enquiries",
+        ],
+    ),
     (1045, "events", &["event_venues", "events", "event_tickets", "event_registrations"]),
-    (1046, "community", &["community_groups", "community_group_members", "community_posts", "community_threads", "community_thread_members", "community_messages", "community_relations", "network_likes", "network_reports", "network_notifications", "network_profiles"]),
-    (1047, "forums", &["forum_forums", "forum_topics", "forum_posts", "forum_reads", "forum_subscriptions", "forum_bookmarks"]),
+    (
+        1046,
+        "community",
+        &[
+            "community_groups",
+            "community_group_members",
+            "community_posts",
+            "community_threads",
+            "community_thread_members",
+            "community_messages",
+            "community_relations",
+            "network_likes",
+            "network_reports",
+            "network_notifications",
+            "network_profiles",
+        ],
+    ),
+    (
+        1047,
+        "forums",
+        &["forum_forums", "forum_topics", "forum_posts", "forum_reads", "forum_subscriptions", "forum_bookmarks"],
+    ),
     (1048, "jobs", &["job_companies", "jobs", "job_applications", "job_alerts"]),
-    (1049, "ims", &["ims_sessions", "ims_departments", "ims_programs", "ims_sections", "ims_subjects", "ims_students", "ims_applications", "ims_timetable", "ims_attendance", "ims_exams", "ims_marks", "ims_fee_plans", "ims_invoices", "ims_payments"]),
+    (
+        1049,
+        "ims",
+        &[
+            "ims_sessions",
+            "ims_departments",
+            "ims_programs",
+            "ims_sections",
+            "ims_subjects",
+            "ims_students",
+            "ims_applications",
+            "ims_timetable",
+            "ims_attendance",
+            "ims_exams",
+            "ims_marks",
+            "ims_fee_plans",
+            "ims_invoices",
+            "ims_payments",
+        ],
+    ),
 ];
 
 /// Tables whose rows the migrations seed. `id`, `created_at` and
@@ -125,7 +421,10 @@ async fn table_ddl(db: &Db, table: &str) -> Vec<String> {
         let mut out = vec![format!("{create};")];
         for (name, timing, event, body) in triggers {
             let body = body.0.trim_end().trim_end_matches(';');
-            out.push(format!("CREATE TRIGGER `{}` {} {} ON `{table}` FOR EACH ROW\n{body};", name.0, timing.0, event.0));
+            out.push(format!(
+                "CREATE TRIGGER `{}` {} {} ON `{table}` FOR EACH ROW\n{body};",
+                name.0, timing.0, event.0
+            ));
         }
         out
     } else {
@@ -259,7 +558,8 @@ async fn seed_sql(db: &Db, table: &str) -> String {
                     .zip(row)
                     .map(|(c, v)| {
                         let random = RANDOM_VALUES.iter().find(|(name, _)| {
-                            c == "value" && cols.iter().position(|k| k == "key").and_then(|k| row[k].as_deref()) == Some(name)
+                            c == "value"
+                                && cols.iter().position(|k| k == "key").and_then(|k| row[k].as_deref()) == Some(name)
                         });
                         if let Some((_, bytes)) = random {
                             random_value(*bytes)
@@ -365,7 +665,13 @@ async fn schema(db: &Db) -> Vec<String> {
     }
     if !mysql() {
         // implicit indexes (UNIQUE, PRIMARY KEY) have no SQL; their names do
-        out.extend(texts(db, "SELECT name FROM sqlite_master WHERE sql IS NULL AND name NOT LIKE 'sqlite_sequence' ORDER BY name").await);
+        out.extend(
+            texts(
+                db,
+                "SELECT name FROM sqlite_master WHERE sql IS NULL AND name NOT LIKE 'sqlite_sequence' ORDER BY name",
+            )
+            .await,
+        );
     }
     out
 }
@@ -397,8 +703,10 @@ async fn squashed_files_build_the_legacy_schema() {
 #[tokio::test]
 async fn a_fresh_database_is_on_the_squashed_ledger_only() {
     let test = connect_test().await.unwrap();
-    let versions: Vec<i64> =
-        sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version").fetch_all(&test.pool()).await.unwrap();
+    let versions: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version")
+        .fetch_all(&test.pool())
+        .await
+        .unwrap();
     let expected: Vec<i64> = GROUPS.iter().map(|(v, ..)| *v).collect();
     assert_eq!(versions[..expected.len()], expected[..]);
     // Anything after the squash is a new migration, never a legacy one.
@@ -422,7 +730,10 @@ async fn a_legacy_database_moves_onto_the_squashed_ledger() {
     // Its ledger is a fresh site's: the squashed files, then every later
     // migration, which must have run rather than been marked as applied.
     let ledger = |pool: Db| async move {
-        sqlx::query_scalar::<_, i64>("SELECT version FROM _sqlx_migrations ORDER BY version").fetch_all(&pool).await.unwrap()
+        sqlx::query_scalar::<_, i64>("SELECT version FROM _sqlx_migrations ORDER BY version")
+            .fetch_all(&pool)
+            .await
+            .unwrap()
     };
     let fresh = connect_test().await.unwrap();
     assert_eq!(ledger(db.clone()).await, ledger(fresh.pool()).await);

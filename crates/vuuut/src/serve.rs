@@ -13,11 +13,11 @@ use std::path::Path;
 use std::sync::Arc;
 
 use futures::StreamExt;
-use vuuut_core::config::{ServePlan, TlsPlan};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto::Builder as ConnBuilder;
 use tokio::net::TcpListener;
 use tower::{Service, ServiceExt};
+use vuuut_core::config::{ServePlan, TlsPlan};
 
 /// HTTP/2 first, then HTTP/1.1 — the ALPN list a browser expects from a
 /// modern server, and what lets h2 be negotiated at all.
@@ -26,11 +26,8 @@ const ALPN: [&[u8]; 2] = [b"h2", b"http/1.1"];
 /// The app as a cloneable tower service. One clone is handed to each
 /// connection.
 pub trait AppService:
-    Service<
-        axum::extract::Request,
-        Response = axum::response::Response,
-        Error = std::convert::Infallible,
-    > + Clone
+    Service<axum::extract::Request, Response = axum::response::Response, Error = std::convert::Infallible>
+    + Clone
     + Send
     + 'static
 {
@@ -38,11 +35,8 @@ pub trait AppService:
 
 impl<T> AppService for T
 where
-    T: Service<
-            axum::extract::Request,
-            Response = axum::response::Response,
-            Error = std::convert::Infallible,
-        > + Clone
+    T: Service<axum::extract::Request, Response = axum::response::Response, Error = std::convert::Infallible>
+        + Clone
         + Send
         + 'static,
     T::Future: Send,
@@ -126,9 +120,8 @@ where
     install_crypto_provider();
     tokio::fs::create_dir_all(cache_dir).await?;
 
-    let mut acme = AcmeConfig::new(domains)
-        .cache(DirCache::new(cache_dir.to_path_buf()))
-        .directory_lets_encrypt(!staging);
+    let mut acme =
+        AcmeConfig::new(domains).cache(DirCache::new(cache_dir.to_path_buf())).directory_lets_encrypt(!staging);
     if let Some(email) = email {
         acme = acme.contact_push(format!("mailto:{email}"));
     }
@@ -178,7 +171,9 @@ where
     S::Future: Send,
 {
     let service = hyper::service::service_fn(move |mut req: hyper::Request<hyper::body::Incoming>| {
-        if let Some(peer) = peer { req.extensions_mut().insert(axum::extract::ConnectInfo(peer)); }
+        if let Some(peer) = peer {
+            req.extensions_mut().insert(axum::extract::ConnectInfo(peer));
+        }
         // `oneshot` takes care of readiness; the app is always ready, but the
         // Service contract still has to be honoured
         app.clone().oneshot(req.map(axum::body::Body::new))
@@ -219,11 +214,7 @@ async fn spawn_http_redirect(host: &str, port: u16, canonical_url: String) -> io
         let canonical_url = target.clone();
         async move {
             let tail = uri.path_and_query().map(|p| p.as_str()).unwrap_or("/");
-            axum::response::Redirect::permanent(&https_target(
-                &canonical_url,
-                vuuut_core::url::subdir(),
-                tail,
-            ))
+            axum::response::Redirect::permanent(&https_target(&canonical_url, vuuut_core::url::subdir(), tail))
         }
     });
 
@@ -253,8 +244,7 @@ fn https_target(canonical_url: &str, subdir: &str, tail: &str) -> String {
     }
     // A prefix match is not enough: under `/blog`, the path `/blogging/`
     // belongs to whatever is at the domain root, not to this site.
-    let carries_base =
-        subdir.is_empty() || tail == subdir || vuuut_core::url::unjoin(subdir, tail) != tail;
+    let carries_base = subdir.is_empty() || tail == subdir || vuuut_core::url::unjoin(subdir, tail) != tail;
     match carries_base {
         true => vuuut_core::url::absolute_with(subdir, canonical_url, tail),
         // the bare domain on a subdirectory install: nothing is served at the
@@ -316,10 +306,9 @@ fn load_cert_and_key(cert: &Path, key: &Path) -> io::Result<rustls::ServerConfig
     }
 
     let key_der = PrivateKeyDer::from_pem_file(key).map_err(|e| match e {
-        pem::Error::NoItemsFound => io::Error::new(
-            io::ErrorKind::InvalidData,
-            format!("ssl.key {} contains no private key", key.display()),
-        ),
+        pem::Error::NoItemsFound => {
+            io::Error::new(io::ErrorKind::InvalidData, format!("ssl.key {} contains no private key", key.display()))
+        }
         e => pem_error("ssl.key", key, e),
     })?;
 
@@ -378,10 +367,7 @@ mod tests {
         assert_eq!(https_target(c, "/blog", "/blog/post/"), "https://example.com/blog/post/");
         assert_eq!(https_target(c, "/blog", "/blog/"), "https://example.com/blog/");
         assert_eq!(https_target(c, "/blog", "/blog"), "https://example.com/blog");
-        assert_eq!(
-            https_target(c, "/blog", "/blog/s/?q=a&p=2"),
-            "https://example.com/blog/s/?q=a&p=2"
-        );
+        assert_eq!(https_target(c, "/blog", "/blog/s/?q=a&p=2"), "https://example.com/blog/s/?q=a&p=2");
     }
 
     /// Nothing is served at the root of a subdirectory install, so a visitor
@@ -400,10 +386,7 @@ mod tests {
     #[test]
     fn refuses_to_redirect_off_site() {
         assert_eq!(https_target("https://example.com", "", "//evil.com/"), "https://example.com/");
-        assert_eq!(
-            https_target("https://example.com/blog", "/blog", "//evil.com/"),
-            "https://example.com/blog/"
-        );
+        assert_eq!(https_target("https://example.com/blog", "/blog", "//evil.com/"), "https://example.com/blog/");
         // and anything that is not a path at all
         assert_eq!(https_target("https://example.com", "", "http://evil.com"), "https://example.com/");
     }

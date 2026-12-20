@@ -19,9 +19,9 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
+use std::collections::HashMap;
 use vuuut_api::AppState;
 use vuuut_db::repos::comments as repo;
-use std::collections::HashMap;
 
 use crate::{esc, flash_banner, page_for_role, require_role, svg, Role};
 
@@ -142,7 +142,14 @@ pub async fn comments_page(
 
     let tiles = format!(
         r#"<div class="dr-tiles rise" style="--i:1">{}{}{}{}</div>"#,
-        crate::crm::tile("Visible", &visible.to_string(), "Shown under posts", Some("/vuuut/comments/?filter=published"), "eye", "green"),
+        crate::crm::tile(
+            "Visible",
+            &visible.to_string(),
+            "Shown under posts",
+            Some("/vuuut/comments/?filter=published"),
+            "eye",
+            "green"
+        ),
         crate::crm::tile(
             "Reported",
             &reported.to_string(),
@@ -154,12 +161,23 @@ pub async fn comments_page(
         crate::crm::tile(
             "Hidden",
             &hidden.to_string(),
-            if state.settings.get_str("comments_moderation").as_deref() == Some("review") { "Includes those held for review" } else { "Hidden by staff" },
+            if state.settings.get_str("comments_moderation").as_deref() == Some("review") {
+                "Includes those held for review"
+            } else {
+                "Hidden by staff"
+            },
             Some("/vuuut/comments/?filter=hidden"),
             "hide",
             "amber",
         ),
-        crate::crm::tile("All time", &(visible + hidden + deleted).to_string(), &format!("{deleted} deleted by their authors"), None, "comment", "purple"),
+        crate::crm::tile(
+            "All time",
+            &(visible + hidden + deleted).to_string(),
+            &format!("{deleted} deleted by their authors"),
+            None,
+            "comment",
+            "purple"
+        ),
     );
 
     let counts = |v: &str| match v {
@@ -229,7 +247,9 @@ async fn status_strip(state: &AppState) -> String {
     let tiers = vuuut_api::comments::allowed_tiers(state);
     let write = match enabled.as_str() {
         "all" => "All members can comment".to_string(),
-        "paid" if !tiers.is_empty() => format!("Members of {} chosen {} can comment", tiers.len(), if tiers.len() == 1 { "tier" } else { "tiers" }),
+        "paid" if !tiers.is_empty() => {
+            format!("Members of {} chosen {} can comment", tiers.len(), if tiers.len() == 1 { "tier" } else { "tiers" })
+        }
         "paid" => "Paid members can comment".to_string(),
         _ => "Commenting is off".to_string(),
     };
@@ -277,18 +297,24 @@ pub async fn settings_page(
         "all" => "all".to_string(),
         "paid" if !chosen.is_empty() => "tiers".to_string(),
         "paid" => "paid".to_string(),
-        _ => state.settings.get_str("comments_last_audience").filter(|a| ["all", "paid", "tiers"].contains(&a.as_str())).unwrap_or_else(|| {
-            if chosen.is_empty() { "all".into() } else { "tiers".into() }
-        }),
+        _ => state
+            .settings
+            .get_str("comments_last_audience")
+            .filter(|a| ["all", "paid", "tiers"].contains(&a.as_str()))
+            .unwrap_or_else(|| if chosen.is_empty() { "all".into() } else { "tiers".into() }),
     };
     let see = vuuut_api::comments::visibility(&state);
     let moderation = state.settings.get_str("comments_moderation").unwrap_or_else(|| "immediate".into());
-    let paid_tiers: Vec<(String, String)> = sqlx::query_as("SELECT id, name FROM products WHERE type = 'paid' AND active = 1 ORDER BY name")
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
+    let paid_tiers: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, name FROM products WHERE type = 'paid' AND active = 1 ORDER BY name")
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
     let (visible, hidden, reported) = repo::moderation_totals(&state.db).await.unwrap_or((0, 0, 0));
-    let deleted: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comments WHERE status = 'deleted'").fetch_one(&state.db).await.unwrap_or(0);
+    let deleted: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comments WHERE status = 'deleted'")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
     let _ = reported;
 
     let choice = |name: &str, value: &str, current: &str, icon: &str, tint: &str, title: &str, detail: &str| {
@@ -355,14 +381,54 @@ pub async fn settings_page(
         existing = if visible > 0 { format!(" ({visible} visible)") } else { String::new() },
         on = if enabled != "off" { "checked" } else { "" },
         w_all = choice("write", "all", &audience, "group", "blue", "All members", "Anyone signed in, free or paid."),
-        w_paid = choice("write", "paid", &audience, "star", "green", "Paid members", "Every paid tier, plus comped and gift members."),
-        w_tiers = choice("write", "tiers", &audience, "badge", "purple", "Chosen tiers", "Only members of the tiers ticked below."),
+        w_paid = choice(
+            "write",
+            "paid",
+            &audience,
+            "star",
+            "green",
+            "Paid members",
+            "Every paid tier, plus comped and gift members."
+        ),
+        w_tiers = choice(
+            "write",
+            "tiers",
+            &audience,
+            "badge",
+            "purple",
+            "Chosen tiers",
+            "Only members of the tiers ticked below."
+        ),
         tier_boxes = tier_boxes,
         s_every = choice("see", "everyone", &see, "globe", "blue", "Everyone", "Visitors included — the usual choice."),
-        s_members = choice("see", "members", &see, "group", "teal", "Signed-in members", "Free and paid; visitors see nothing."),
+        s_members = choice(
+            "see",
+            "members",
+            &see,
+            "group",
+            "teal",
+            "Signed-in members",
+            "Free and paid; visitors see nothing."
+        ),
         s_paid = choice("see", "paid", &see, "lock", "amber", "Paid members", "A members-only discussion."),
-        m_now = choice("moderation", "immediate", &moderation, "check", "green", "Publish at once", "Comments appear as soon as they are posted; hide any that slip through."),
-        m_review = choice("moderation", "review", &moderation, "eye", "amber", "Hold for review", "Comments arrive hidden until you restore them under Moderation → Hidden."),
+        m_now = choice(
+            "moderation",
+            "immediate",
+            &moderation,
+            "check",
+            "green",
+            "Publish at once",
+            "Comments appear as soon as they are posted; hide any that slip through."
+        ),
+        m_review = choice(
+            "moderation",
+            "review",
+            &moderation,
+            "eye",
+            "amber",
+            "Hold for review",
+            "Comments arrive hidden until you restore them under Moderation → Hidden."
+        ),
     );
     page_for_role(actor_role, "Comment settings", "comments", Some(&user), &body, true).into_response()
 }
@@ -425,11 +491,7 @@ pub async fn settings_save(
     if !ok {
         return crate::tools::tool_flash("/vuuut/comments/settings/", "error", "Saving failed — check the logs.");
     }
-    let message = format!(
-        "{}{}",
-        if enabled == "off" { "Comments are off." } else { "Comment settings saved." },
-        note
-    );
+    let message = format!("{}{}", if enabled == "off" { "Comments are off." } else { "Comment settings saved." }, note);
     crate::tools::tool_saved(&state, "/vuuut/comments/settings/", &message)
 }
 
@@ -452,11 +514,8 @@ fn comment_row(c: &repo::CommentWithRelations, focus: Option<&str>) -> String {
         "deleted" => r#"<em class="muted">Deleted by its author</em>"#.to_string(),
         _ => vuuut_core::comments::snippet(c.comment.html.as_deref().unwrap_or_default()),
     };
-    let body = if body.chars().count() > 280 {
-        format!("{}…", body.chars().take(280).collect::<String>())
-    } else {
-        body
-    };
+    let body =
+        if body.chars().count() > 280 { format!("{}…", body.chars().take(280).collect::<String>()) } else { body };
 
     let (chip_class, chip) = match c.comment.status.as_str() {
         "published" => ("published", "visible"),
@@ -528,12 +587,7 @@ fn comment_row(c: &repo::CommentWithRelations, focus: Option<&str>) -> String {
     let member_link = c
         .member
         .as_ref()
-        .map(|m| {
-            format!(
-                r#" · <a href="/vuuut/comments/?member={id}">their comments</a>"#,
-                id = esc(&m.id)
-            )
-        })
+        .map(|m| format!(r#" · <a href="/vuuut/comments/?member={id}">their comments</a>"#, id = esc(&m.id)))
         .unwrap_or_default();
 
     let suspended = c
@@ -607,19 +661,11 @@ fn pager(filter: &str, page: i64, total: i64) -> String {
 // actions
 // ---------------------------------------------------------------------------
 
-pub async fn comment_hide(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    headers: HeaderMap,
-) -> Response {
+pub async fn comment_hide(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     set_status(state, headers, &id, "hidden", "Comment hidden from readers.").await
 }
 
-pub async fn comment_show(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    headers: HeaderMap,
-) -> Response {
+pub async fn comment_show(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     set_status(state, headers, &id, "published", "Comment is visible again.").await
 }
 
@@ -781,11 +827,7 @@ pub async fn comment_page(
 /// Remove a comment for good. Hiding is the reversible action; this is the
 /// permanent one, which is why it confirms — and says that replies go too,
 /// because the database cascades them.
-pub async fn comment_delete(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    headers: HeaderMap,
-) -> Response {
+pub async fn comment_delete(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -801,21 +843,13 @@ pub async fn comment_delete(
     }
 }
 
-async fn set_status(
-    state: AppState,
-    headers: HeaderMap,
-    id: &str,
-    status: &str,
-    message: &str,
-) -> Response {
+async fn set_status(state: AppState, headers: HeaderMap, id: &str, status: &str, message: &str) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
     // A comment its author deleted is not staff's to restore.
     match repo::find_raw(&state.db, id).await {
-        Ok(Some(c)) if c.status == "deleted" => {
-            return flash("error", "That comment was deleted by its author.")
-        }
+        Ok(Some(c)) if c.status == "deleted" => return flash("error", "That comment was deleted by its author."),
         Ok(None) => return flash("error", "That comment no longer exists."),
         Err(e) => return flash("error", &e.message()),
         Ok(Some(_)) => {}
@@ -827,9 +861,7 @@ async fn set_status(
 }
 
 fn flash(kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/comments/?{encoded}")).into_response()
 }
 
@@ -914,9 +946,7 @@ pub async fn member_commenting_enable(
 }
 
 fn member_flash(id: &str, kind: &str, message: &str) -> Response {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     Redirect::to(&format!("/vuuut/members/{id}/?{encoded}")).into_response()
 }
 
@@ -975,8 +1005,7 @@ mod tests {
                 continue;
             }
             let expr = vuuut_nql::parse(nql).unwrap_or_else(|e| panic!("{value}: {}", e.message()));
-            vuuut_nql::compile(&expr, "comments")
-                .unwrap_or_else(|e| panic!("{value}: {}", e.message()));
+            vuuut_nql::compile(&expr, "comments").unwrap_or_else(|e| panic!("{value}: {}", e.message()));
         }
     }
 

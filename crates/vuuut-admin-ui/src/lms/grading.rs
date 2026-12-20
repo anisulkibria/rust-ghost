@@ -4,12 +4,20 @@
 
 use super::*;
 
-pub(crate) async fn grading_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn grading_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let show = q.get("show").map(String::as_str).filter(|v| matches!(*v, "submitted" | "passed" | "failed" | "all")).unwrap_or("submitted");
+    let show = q
+        .get("show")
+        .map(String::as_str)
+        .filter(|v| matches!(*v, "submitted" | "passed" | "failed" | "all"))
+        .unwrap_or("submitted");
     let subs = repo::submissions(&state.db, (show != "all").then_some(show), 100).await;
     let attempts = repo::recent_attempts(&state.db, 25).await;
     let sub_cards: String = subs
@@ -43,7 +51,12 @@ pub(crate) async fn grading_page(State(state): State<AppState>, headers: HeaderM
         .collect();
     let filter = [("submitted", "Waiting"), ("passed", "Passed"), ("failed", "Returned"), ("all", "All")]
         .iter()
-        .map(|(k, l)| format!(r#"<a class="chip{on}" href="/vuuut/lms/grading/?show={k}">{l}</a>"#, on = if *k == show { " tonal" } else { "" }))
+        .map(|(k, l)| {
+            format!(
+                r#"<a class="chip{on}" href="/vuuut/lms/grading/?show={k}">{l}</a>"#,
+                on = if *k == show { " tonal" } else { "" }
+            )
+        })
         .collect::<String>();
     let attempt_rows: String = attempts
         .iter()
@@ -94,7 +107,12 @@ pub(crate) struct GradeForm {
     feedback: String,
 }
 
-pub(crate) async fn grade_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<GradeForm>) -> Response {
+pub(crate) async fn grade_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<GradeForm>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -103,10 +121,19 @@ pub(crate) async fn grade_save(State(state): State<AppState>, headers: HeaderMap
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(BACK, "error", "That submission could not be found.");
     }
-    let Some(sub) = repo::find_submission(&state.db, &id).await else { return flash_to(BACK, "error", "That submission could not be found.") };
-    let Some(lesson) = repo::find_lesson(&state.db, &sub.lesson_id).await else { return flash_to(BACK, "error", "That assignment is gone.") };
+    let Some(sub) = repo::find_submission(&state.db, &id).await else {
+        return flash_to(BACK, "error", "That submission could not be found.");
+    };
+    let Some(lesson) = repo::find_lesson(&state.db, &sub.lesson_id).await else {
+        return flash_to(BACK, "error", "That assignment is gone.");
+    };
     let status = if f.status == "passed" { "passed" } else { "failed" };
-    let grade = f.grade.trim().parse::<i64>().unwrap_or(if status == "passed" { lesson.points } else { 0 }).clamp(0, lesson.points.max(1));
+    let grade = f
+        .grade
+        .trim()
+        .parse::<i64>()
+        .unwrap_or(if status == "passed" { lesson.points } else { 0 })
+        .clamp(0, lesson.points.max(1));
     let feedback = vuuut_core::directory::clean_text(&f.feedback, 2000);
     if let Err(e) = repo::grade_submission(&state.db, &id, status, grade, &feedback, &actor.user.id).await {
         tracing::error!("lms: grading {id} failed: {}", e.message());
@@ -115,7 +142,12 @@ pub(crate) async fn grade_save(State(state): State<AppState>, headers: HeaderMap
     if let Some(e) = repo::find_enrollment(&state.db, &sub.enrollment_id).await {
         if let Some(c) = repo::find_course(&state.db, &e.course_id).await {
             let s = lms_settings(&state);
-            let ids: Vec<String> = repo::lessons(&state.db, &c.id).await.into_iter().filter(|l| l.status == "published").map(|l| l.id).collect();
+            let ids: Vec<String> = repo::lessons(&state.db, &c.id)
+                .await
+                .into_iter()
+                .filter(|l| l.status == "published")
+                .map(|l| l.id)
+                .collect();
             let r = if status == "passed" {
                 repo::complete_lesson(&state.db, &e, &lesson.id, &ids, c.certificate != 0 && s.certificates).await
             } else {
@@ -126,5 +158,13 @@ pub(crate) async fn grade_save(State(state): State<AppState>, headers: HeaderMap
             }
         }
     }
-    flash_to(BACK, "ok", if status == "passed" { "Passed. It counts as complete for the student." } else { "Returned. The student can hand it in again." })
+    flash_to(
+        BACK,
+        "ok",
+        if status == "passed" {
+            "Passed. It counts as complete for the student."
+        } else {
+            "Returned. The student can hand it in again."
+        },
+    )
 }

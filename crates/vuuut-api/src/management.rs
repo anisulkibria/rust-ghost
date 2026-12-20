@@ -10,18 +10,15 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids};
-use vuuut_db::repos;
 use serde::Serialize;
 use serde_json::{json, Value};
+use vuuut_core::{dates, ids};
+use vuuut_db::repos;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/roles/", get(roles))
         .route("/labels/", get(labels).post(add_label))
-        .route(
-            "/labels/{id}/",
-            get(read_label).put(edit_label).delete(delete_label),
-        )
+        .route("/labels/{id}/", get(read_label).put(edit_label).delete(delete_label))
         .route("/tiers/", get(tiers).post(add_tier))
         .route("/tiers/{id}/", get(read_tier).put(edit_tier))
         .route("/offers/", get(offers).post(add_offer))
@@ -34,19 +31,13 @@ pub fn router() -> Router<AppState> {
         .route("/stats/web/", get(web_stats))
 }
 fn error(status: StatusCode, message: &str) -> Response {
-    (
-        status,
-        Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]})),
-    )
-        .into_response()
+    (status, Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]}))).into_response()
 }
 fn failed(e: vuuut_core::VuuutError) -> Response {
     error(StatusCode::UNPROCESSABLE_ENTITY, &e.message())
 }
 async fn admin(state: &AppState, headers: &HeaderMap) -> std::result::Result<(), Response> {
-    permissions::require(state, headers, Role::Administrator)
-        .await
-        .map(|_| ())
+    permissions::require(state, headers, Role::Administrator).await.map(|_| ())
 }
 async fn roles(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = permissions::require(&state, &headers, Role::Contributor).await {
@@ -74,11 +65,7 @@ async fn labels(State(state): State<AppState>, headers: HeaderMap) -> Response {
     }
     Json(json!({"labels":label_values(&state,None).await})).into_response()
 }
-async fn read_label(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn read_label(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -88,12 +75,7 @@ async fn read_label(
     }
     Json(json!({"labels":rows})).into_response()
 }
-async fn write_label(
-    state: AppState,
-    headers: HeaderMap,
-    id: Option<String>,
-    body: Value,
-) -> Response {
+async fn write_label(state: AppState, headers: HeaderMap, id: Option<String>, body: Value) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -126,26 +108,15 @@ async fn write_label(
     };
     match result {
         Ok(r) if r.rows_affected() > 0 => (
-            if new {
-                StatusCode::CREATED
-            } else {
-                StatusCode::OK
-            },
+            if new { StatusCode::CREATED } else { StatusCode::OK },
             Json(json!({"labels":label_values(&state,Some(&id)).await})),
         )
             .into_response(),
         Ok(_) => StatusCode::NOT_FOUND.into_response(),
-        Err(_) => error(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "A label with this name already exists",
-        ),
+        Err(_) => error(StatusCode::UNPROCESSABLE_ENTITY, "A label with this name already exists"),
     }
 }
-async fn add_label(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn add_label(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     write_label(state, headers, None, body).await
 }
 async fn edit_label(
@@ -156,19 +127,11 @@ async fn edit_label(
 ) -> Response {
     write_label(state, headers, Some(id), body).await
 }
-async fn delete_label(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn delete_label(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
-    match sqlx::query("DELETE FROM labels WHERE id=?")
-        .bind(id)
-        .execute(&state.db)
-        .await
-    {
+    match sqlx::query("DELETE FROM labels WHERE id=?").bind(id).execute(&state.db).await {
         Ok(r) if r.rows_affected() > 0 => StatusCode::NO_CONTENT.into_response(),
         _ => StatusCode::NOT_FOUND.into_response(),
     }
@@ -230,11 +193,7 @@ async fn tiers(State(state): State<AppState>, headers: HeaderMap) -> Response {
     }
     Json(json!({"tiers":tier_values(&state,None).await})).into_response()
 }
-async fn read_tier(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn read_tier(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -244,12 +203,7 @@ async fn read_tier(
     }
     Json(json!({"tiers":values})).into_response()
 }
-async fn write_tier(
-    state: AppState,
-    headers: HeaderMap,
-    id: Option<String>,
-    body: Value,
-) -> Response {
+async fn write_tier(state: AppState, headers: HeaderMap, id: Option<String>, body: Value) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -308,39 +262,22 @@ async fn write_tier(
             .await
             .is_err()
         {
-            return error(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "A tier with this slug already exists",
-            );
+            return error(StatusCode::UNPROCESSABLE_ENTITY, "A tier with this slug already exists");
         }
     }
     if sqlx::query("UPDATE products SET name=?,slug=?,type=?,active=?,visibility=?,description=?,currency=?,monthly_price=?,yearly_price=?,trial_days=?,welcome_page_url=?,updated_at=? WHERE id=?")
         .bind(name).bind(slug).bind(kind).bind(status=="active").bind(visibility).bind(data["description"].as_str()).bind(&currency).bind(monthly).bind(yearly).bind(trial).bind(data["welcome_page_url"].as_str()).bind(now).bind(&id).execute(&state.db).await.is_err(){return error(StatusCode::UNPROCESSABLE_ENTITY,"Could not save tier")}
     if kind == "paid" {
         if let Some(cfg) = vuuut_payments::StripeConfig::from_settings(&state.settings) {
-            if let Err(e) =
-                crate::stripe::tiers::sync_tier(&state, &cfg, &id, name, &currency, monthly, yearly)
-                    .await
-            {
+            if let Err(e) = crate::stripe::tiers::sync_tier(&state, &cfg, &id, name, &currency, monthly, yearly).await {
                 return failed(e);
             }
         }
     }
-    (
-        if new {
-            StatusCode::CREATED
-        } else {
-            StatusCode::OK
-        },
-        Json(json!({"tiers":tier_values(&state,Some(&id)).await})),
-    )
+    (if new { StatusCode::CREATED } else { StatusCode::OK }, Json(json!({"tiers":tier_values(&state,Some(&id)).await})))
         .into_response()
 }
-async fn add_tier(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn add_tier(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     write_tier(state, headers, None, body).await
 }
 async fn edit_tier(
@@ -359,16 +296,11 @@ async fn offers(State(state): State<AppState>, headers: HeaderMap) -> Response {
         return r;
     }
     match repos::offers::list(&state.db).await {
-        Ok(rows) => Json(json!({"offers":rows.into_iter().map(offer_value).collect::<Vec<_>>()}))
-            .into_response(),
+        Ok(rows) => Json(json!({"offers":rows.into_iter().map(offer_value).collect::<Vec<_>>()})).into_response(),
         Err(e) => failed(e),
     }
 }
-async fn read_offer(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn read_offer(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -378,12 +310,7 @@ async fn read_offer(
         Err(e) => failed(e),
     }
 }
-async fn write_offer(
-    state: AppState,
-    headers: HeaderMap,
-    id: Option<String>,
-    body: Value,
-) -> Response {
+async fn write_offer(state: AppState, headers: HeaderMap, id: Option<String>, body: Value) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -405,11 +332,7 @@ async fn write_offer(
     let s = |key: &str| data[key].as_str().unwrap_or("").to_string();
     let name = s("name");
     let code = s("code");
-    let tier = data
-        .pointer("/tier/id")
-        .and_then(Value::as_str)
-        .or_else(|| data["tier_id"].as_str())
-        .unwrap_or("");
+    let tier = data.pointer("/tier/id").and_then(Value::as_str).or_else(|| data["tier_id"].as_str()).unwrap_or("");
     let cadence = s("cadence");
     let kind = s("type");
     let duration = s("duration");
@@ -420,10 +343,7 @@ async fn write_offer(
         || !matches!(kind.as_str(), "percent" | "fixed" | "trial")
         || amount <= 0
         || (kind == "percent" && amount > 100)
-        || !matches!(
-            duration.as_str(),
-            "once" | "forever" | "repeating" | "trial"
-        )
+        || !matches!(duration.as_str(), "once" | "forever" | "repeating" | "trial")
     {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "Invalid offer");
     }
@@ -441,10 +361,7 @@ async fn write_offer(
             let discount = if kind == "percent" {
                 vuuut_payments::Discount::Percent(amount)
             } else {
-                vuuut_payments::Discount::Fixed {
-                    amount_cents: amount,
-                    currency: &currency,
-                }
+                vuuut_payments::Discount::Fixed { amount_cents: amount, currency: &currency }
             };
             match vuuut_payments::create_coupon(&cfg, &name, discount, &duration, months).await {
                 Ok(id) => Some(id),
@@ -477,23 +394,14 @@ async fn write_offer(
         None => repos::offers::create(&state.db, &input).await,
     };
     match result {
-        Ok(offer) => (
-            if new {
-                StatusCode::CREATED
-            } else {
-                StatusCode::OK
-            },
-            Json(json!({"offers":[offer_value(offer)]})),
-        )
-            .into_response(),
+        Ok(offer) => {
+            (if new { StatusCode::CREATED } else { StatusCode::OK }, Json(json!({"offers":[offer_value(offer)]})))
+                .into_response()
+        }
         Err(e) => failed(e),
     }
 }
-async fn add_offer(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn add_offer(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     write_offer(state, headers, None, body).await
 }
 async fn edit_offer(
@@ -510,11 +418,7 @@ async fn invites(State(state): State<AppState>, headers: HeaderMap) -> Response 
     }
     match repos::staff::list_invites(&state.db).await{Ok(rows)=>Json(json!({"invites":rows.into_iter().map(|i|json!({"id":i.id,"email":i.email,"status":i.status,"expires":i.expires,"roles":[{"name":i.role}]})).collect::<Vec<_>>()})).into_response(),Err(e)=>failed(e)}
 }
-async fn invite(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn invite(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -523,20 +427,15 @@ async fn invite(
     if !email.contains('@') || email.contains(['\r', '\n']) {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "Enter a staff email");
     }
-    let role = data
-        .pointer("/roles/0/name")
-        .and_then(Value::as_str)
-        .unwrap_or("Author");
+    let role = data.pointer("/roles/0/name").and_then(Value::as_str).unwrap_or("Author");
     // A pending invite counts against the staff limit the same as a user
     // does, so this is checked before the invite exists rather than when
     // somebody tries to accept it — a site at its ceiling should hear about
     // it here, not leave a colleague with a dead link. Contributors are
     // exempt, as in Ghost.
     if role != "Contributor" {
-        if let Err(e) = state
-            .limits
-            .error_if_would_go_over(&state.db, "staff", vuuut_db::limits::Check::default())
-            .await
+        if let Err(e) =
+            state.limits.error_if_would_go_over(&state.db, "staff", vuuut_db::limits::Check::default()).await
         {
             return crate::error_json(&e);
         }
@@ -546,29 +445,25 @@ async fn invite(
         Err(e) => return failed(e),
     };
     let link = format!("{}/invite/{}/", state.admin_url(), invite.token);
-    let cfg = vuuut_mail::MailConfig::from_settings(
-        &state.settings,
-        &state.settings.site_name(),
-        &state.site_url(),
-    );
-    let message=vuuut_mail::Message{to:email.into(),subject:format!("You're invited to {}",state.settings.site_name()),html:format!("<p>You have been invited to join the publication.</p><p><a href=\"{link}\">Accept invitation</a></p>"),text:format!("Accept invitation: {link}")};
+    let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &state.settings.site_name(), &state.site_url());
+    let message = vuuut_mail::Message {
+        to: email.into(),
+        subject: format!("You're invited to {}", state.settings.site_name()),
+        html: format!(
+            "<p>You have been invited to join the publication.</p><p><a href=\"{link}\">Accept invitation</a></p>"
+        ),
+        text: format!("Accept invitation: {link}"),
+    };
     match vuuut_mail::send(&cfg, &message).await {
         Ok(()) => {
             let _ = repos::staff::mark_invite_sent(&state.db, &invite.id).await;
-            (
-                StatusCode::CREATED,
-                Json(json!({"invites":[{"id":invite.id,"email":invite.email,"status":"sent"}]})),
-            )
+            (StatusCode::CREATED, Json(json!({"invites":[{"id":invite.id,"email":invite.email,"status":"sent"}]})))
                 .into_response()
         }
         Err(e) => failed(e),
     }
 }
-async fn revoke_invite(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Response {
+async fn revoke_invite(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
@@ -577,11 +472,7 @@ async fn revoke_invite(
         Err(e) => failed(e),
     }
 }
-async fn transfer_owner(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn transfer_owner(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     let owner = match permissions::require(&state, &headers, Role::Owner).await {
         Ok(u) => u,
         Err(r) => return r,
@@ -595,32 +486,23 @@ async fn transfer_owner(
     if !bcrypt::verify(password, owner.password.as_deref().unwrap_or("")).unwrap_or(false) {
         return permissions::denied();
     }
-    let Some(target) = repos::users::find_by_id(&state.db, target)
-        .await
-        .ok()
-        .flatten()
-    else {
+    let Some(target) = repos::users::find_by_id(&state.db, target).await.ok().flatten() else {
         return StatusCode::NOT_FOUND.into_response();
     };
     if permissions::role(&state, &target).await.ok() != Some(Role::Administrator) {
-        return error(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "The new owner must be an active administrator",
-        );
+        return error(StatusCode::UNPROCESSABLE_ENTITY, "The new owner must be an active administrator");
     }
     let mut tx = match state.db.begin().await {
         Ok(tx) => tx,
         Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     };
     for (id, role) in [(&owner.id, "Administrator"), (&target.id, "Owner")] {
-        if sqlx::query(
-            "UPDATE roles_users SET role_id=(SELECT id FROM roles WHERE name=?) WHERE user_id=?",
-        )
-        .bind(role)
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .is_err()
+        if sqlx::query("UPDATE roles_users SET role_id=(SELECT id FROM roles WHERE name=?) WHERE user_id=?")
+            .bind(role)
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .is_err()
         {
             return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         }
@@ -628,32 +510,32 @@ async fn transfer_owner(
     if tx.commit().await.is_err() {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     }
-    let _ = repos::actions::record(
-        &state.db,
-        "user",
-        &target.id,
-        &owner.id,
-        "ownership_transferred",
-    )
-    .await;
+    let _ = repos::actions::record(&state.db, "user", &target.id, &owner.id, "ownership_transferred").await;
     Json(json!({"owner":[{"id":target.id,"email":target.email}]})).into_response()
 }
 async fn actions(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
-    let rows=sqlx::query_as::<_,(String,Option<String>,String,String,String,String)>("SELECT id,resource_id,resource_type,actor_id,event,created_at FROM actions ORDER BY created_at DESC LIMIT 100").fetch_all(&state.db).await.unwrap_or_default();
+    let rows = sqlx::query_as::<_, (String, Option<String>, String, String, String, String)>(
+        "SELECT id,resource_id,resource_type,actor_id,event,created_at FROM actions ORDER BY created_at DESC LIMIT 100",
+    )
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
     Json(json!({"actions":rows.into_iter().map(|(id,resource_id,resource_type,actor_id,event,created_at)|json!({"id":id,"resource_id":resource_id,"resource_type":resource_type,"actor_id":actor_id,"event":event,"created_at":created_at})).collect::<Vec<_>>()})).into_response()
 }
 async fn realtime(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = admin(&state, &headers).await {
         return r;
     }
-    let active:i64=sqlx::query_scalar(vuuut_db::dialect::sql("SELECT COUNT(DISTINCT viewer) FROM page_views WHERE datetime(created_at)>=datetime('now','-5 minutes')")).fetch_one(&state.db).await.unwrap_or(0);
-    (
-        [("cache-control", "private, no-store")],
-        Json(json!({"stats":[{"active_visitors":active,"window_seconds":300}]})),
-    )
+    let active: i64 = sqlx::query_scalar(vuuut_db::dialect::sql(
+        "SELECT COUNT(DISTINCT viewer) FROM page_views WHERE datetime(created_at)>=datetime('now','-5 minutes')",
+    ))
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(0);
+    ([("cache-control", "private, no-store")], Json(json!({"stats":[{"active_visitors":active,"window_seconds":300}]})))
         .into_response()
 }
 async fn web_stats(State(state): State<AppState>, headers: HeaderMap) -> Response {

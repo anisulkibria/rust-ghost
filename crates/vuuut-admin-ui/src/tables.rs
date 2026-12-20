@@ -59,7 +59,8 @@ fn json_error(status: StatusCode, message: &str) -> Response {
 }
 
 fn editor_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/tables-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/tables-editor.js")));
     &HASH
 }
 
@@ -81,7 +82,11 @@ fn plain(v: &str) -> String {
     }
     let out = out.replace("[[", "").replace("]]", "");
     let out = out.split('|').next().unwrap_or("").trim().to_string();
-    if out == rules::COLSPAN || out == rules::ROWSPAN { String::new() } else { out }
+    if out == rules::COLSPAN || out == rules::ROWSPAN {
+        String::new()
+    } else {
+        out
+    }
 }
 
 /// A small picture of the table: its header and first rows in its colours.
@@ -95,14 +100,23 @@ fn glimpse(t: &Table) -> String {
         .take(4)
         .map(|r| {
             if r.kind == "group" {
-                return format!(r#"<div class="tbe-g-row tbe-g-group"><i>{}</i></div>"#, esc(&plain(r.cells.first().map(String::as_str).unwrap_or(""))));
+                return format!(
+                    r#"<div class="tbe-g-row tbe-g-group"><i>{}</i></div>"#,
+                    esc(&plain(r.cells.first().map(String::as_str).unwrap_or("")))
+                );
             }
             let cells: String = r
                 .cells
                 .iter()
                 .zip(&t.columns)
                 .take(cols)
-                .map(|(c, col)| if col.kind == "image" && !c.trim().is_empty() { r#"<i class="tbe-g-img"></i>"#.to_string() } else { format!("<i>{}</i>", esc(&plain(c))) })
+                .map(|(c, col)| {
+                    if col.kind == "image" && !c.trim().is_empty() {
+                        r#"<i class="tbe-g-img"></i>"#.to_string()
+                    } else {
+                        format!("<i>{}</i>", esc(&plain(c)))
+                    }
+                })
                 .collect();
             format!(r#"<div class="tbe-g-row">{cells}</div>"#)
         })
@@ -111,7 +125,11 @@ fn glimpse(t: &Table) -> String {
         r#"<div class="tbe-glimpse tbe-g-{theme}" style="--g-accent:{accent};--g-cols:{cols}">{head_row}{rows}</div>"#,
         theme = t.style.theme,
         accent = if t.style.accent.is_empty() { "var(--primary)".to_string() } else { t.style.accent.clone() },
-        head_row = if t.features.header { format!(r#"<div class="tbe-g-row tbe-g-head">{head}</div>"#) } else { String::new() },
+        head_row = if t.features.header {
+            format!(r#"<div class="tbe-g-row tbe-g-head">{head}</div>"#)
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -119,7 +137,11 @@ fn glimpse(t: &Table) -> String {
 // the list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn tables_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn tables_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -198,12 +220,19 @@ pub(crate) async fn tables_page(State(state): State<AppState>, headers: HeaderMa
 /// stylesheet and script the site loads.
 fn preview_doc(name: &str, t: &Table, dark: bool, compact: bool) -> String {
     let html = vuuut_front::tables::render(name, "preview", t, "vtb-preview");
-    let body = if html.is_empty() { r#"<p class="pv-empty">Add a row to see the table here.</p>"#.to_string() } else { html };
+    let body =
+        if html.is_empty() { r#"<p class="pv-empty">Add a row to see the table here.</p>"#.to_string() } else { html };
     format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview</title>
 <style>html{{background:{bg};color-scheme:{scheme}}}body{{margin:0;padding:{pad};font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:{fg}}}main{{max-width:{max};margin:0 auto}}.vtb{{margin:0!important}}.pv-empty{{text-align:center;opacity:.6;padding:60px 0}}</style>
 {assets}</head><body><main>{body}</main></body></html>"#,
-        bg = if dark { "#111317" } else if compact { "#ffffff" } else { "#f5f6f8" },
+        bg = if dark {
+            "#111317"
+        } else if compact {
+            "#ffffff"
+        } else {
+            "#f5f6f8"
+        },
         fg = if dark { "#e5e7eb" } else { "#111827" },
         scheme = if dark { "dark" } else { "light" },
         pad = if compact { "22px 22px" } else { "36px 28px 56px" },
@@ -212,7 +241,11 @@ fn preview_doc(name: &str, t: &Table, dark: bool, compact: bool) -> String {
     )
 }
 
-pub(crate) async fn table_new_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn table_new_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -269,7 +302,11 @@ pub(crate) struct NewForm {
     template: String,
 }
 
-pub(crate) async fn table_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<NewForm>) -> Response {
+pub(crate) async fn table_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<NewForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -279,7 +316,10 @@ pub(crate) async fn table_create(State(state): State<AppState>, headers: HeaderM
     }
     let doc = rules::templates().into_iter().find(|t| t.key == f.template).map(|t| t.table).unwrap_or_default();
     match repo::insert(&state.db, name, "active", &doc).await {
-        Ok(id) => Redirect::to(&format!("{BASE}{id}/?ok=Created.+Type+into+the+grid+or+paste+from+a+spreadsheet,+then+save.")).into_response(),
+        Ok(id) => {
+            Redirect::to(&format!("{BASE}{id}/?ok=Created.+Type+into+the+grid+or+paste+from+a+spreadsheet,+then+save."))
+                .into_response()
+        }
         Err(e) => {
             tracing::error!("tables: create failed: {e}");
             flash_to(&format!("{BASE}new/"), "error", "The table could not be created.")
@@ -288,7 +328,11 @@ pub(crate) async fn table_create(State(state): State<AppState>, headers: HeaderM
 }
 
 /// A new table straight from a spreadsheet file.
-pub(crate) async fn table_create_from_file(State(state): State<AppState>, headers: HeaderMap, mut mp: Multipart) -> Response {
+pub(crate) async fn table_create_from_file(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut mp: Multipart,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -331,7 +375,11 @@ pub(crate) async fn table_create_from_file(State(state): State<AppState>, header
     }
     let rows = doc.rows.len();
     match repo::insert(&state.db, &name, "active", &doc).await {
-        Ok(id) => flash_to(&format!("{BASE}{id}/"), "ok", &format!("Imported {}. Check the column types, then save.", countable(rows as i64, "row"))),
+        Ok(id) => flash_to(
+            &format!("{BASE}{id}/"),
+            "ok",
+            &format!("Imported {}. Check the column types, then save.", countable(rows as i64, "row")),
+        ),
         Err(e) => {
             tracing::error!("tables: import create failed: {e}");
             flash_to(&back, "error", "The table could not be created.")
@@ -366,8 +414,14 @@ fn decode_text(bytes: &[u8]) -> String {
         Err(_) => {
             // Windows-1252: Latin-1 with curly quotes, dashes and the euro
             // where Latin-1 has control characters.
-            const HIGH: [char; 32] = ['€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ'];
-            bytes.iter().map(|&b| if (0x80..0xA0).contains(&b) { HIGH[(b - 0x80) as usize] } else { b as char }).collect()
+            const HIGH: [char; 32] = [
+                '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}',
+                '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+            ];
+            bytes
+                .iter()
+                .map(|&b| if (0x80..0xA0).contains(&b) { HIGH[(b - 0x80) as usize] } else { b as char })
+                .collect()
         }
     }
 }
@@ -392,7 +446,8 @@ fn zip_part(zip: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str) -> Re
 }
 
 fn read_xlsx(bytes: &[u8]) -> Result<Vec<Vec<String>>, &'static str> {
-    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|_| "That is not an Excel workbook (.xlsx) this can open.")?;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes))
+        .map_err(|_| "That is not an Excel workbook (.xlsx) this can open.")?;
     let workbook = zip_part(&mut zip, "xl/workbook.xml")?.ok_or("That is not an Excel workbook (.xlsx).")?;
     let rels = zip_part(&mut zip, "xl/_rels/workbook.xml.rels")?.unwrap_or_default();
     let path = import::first_sheet_path(&workbook, &rels).unwrap_or_else(|| "xl/worksheets/sheet1.xml".into());
@@ -443,13 +498,18 @@ pub(crate) fn guess_kind(values: &[&str]) -> (String, String) {
     let all = |f: &dyn Fn(&str) -> bool| filled.iter().all(|v| f(v));
     let image = |v: &str| {
         let l = v.to_ascii_lowercase();
-        (l.starts_with("https://") || l.starts_with("http://") || l.starts_with('/')) && [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"].iter().any(|e| l.split(['?', '#']).next().unwrap_or("").ends_with(e))
+        (l.starts_with("https://") || l.starts_with("http://") || l.starts_with('/'))
+            && [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"]
+                .iter()
+                .any(|e| l.split(['?', '#']).next().unwrap_or("").ends_with(e))
     };
     let url = |v: &str| {
         let l = v.to_ascii_lowercase();
         l.starts_with("https://") || l.starts_with("http://")
     };
-    let yes_no = |v: &str| matches!(v.to_lowercase().as_str(), "yes" | "no" | "y" | "n" | "true" | "false" | "✓" | "✗" | "✔" | "x" | "-");
+    let yes_no = |v: &str| {
+        matches!(v.to_lowercase().as_str(), "yes" | "no" | "y" | "n" | "true" | "false" | "✓" | "✗" | "✔" | "x" | "-")
+    };
     let plain_number = |v: &str| v.replace([',', ' '], "").parse::<f64>().is_ok();
     if all(&image) {
         return ("image".into(), String::new());
@@ -501,7 +561,13 @@ pub(crate) fn columns_for(rows: &mut Vec<Vec<String>>, header: bool) -> Vec<Colu
             }
             Column {
                 id: format!("c{}", i + 1),
-                name: names.get(i).map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| if header { String::new() } else { format!("Column {}", i + 1) }),
+                name: names.get(i).map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| {
+                    if header {
+                        String::new()
+                    } else {
+                        format!("Column {}", i + 1)
+                    }
+                }),
                 kind,
                 prefix,
                 ..Column::default()
@@ -531,11 +597,28 @@ fn public_ip(ip: std::net::IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => {
             let [a, b, ..] = ip.octets();
-            !ip.is_private() && !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified() && !ip.is_multicast() && !ip.is_broadcast() && !ip.is_documentation() && a != 0 && a < 224 && !(a == 100 && (64..128).contains(&b))
+            !ip.is_private()
+                && !ip.is_loopback()
+                && !ip.is_link_local()
+                && !ip.is_unspecified()
+                && !ip.is_multicast()
+                && !ip.is_broadcast()
+                && !ip.is_documentation()
+                && a != 0
+                && a < 224
+                && !(a == 100 && (64..128).contains(&b))
         }
         IpAddr::V6(ip) => match ip.to_ipv4_mapped() {
             Some(v4) => public_ip(IpAddr::V4(v4)),
-            None => !ip.is_loopback() && !ip.is_unspecified() && !ip.is_multicast() && !ip.is_unique_local() && !ip.is_unicast_link_local() && ip.segments()[0] != 0 && !(ip.segments()[0] == 0x2001 && ip.segments()[1] == 0xdb8),
+            None => {
+                !ip.is_loopback()
+                    && !ip.is_unspecified()
+                    && !ip.is_multicast()
+                    && !ip.is_unique_local()
+                    && !ip.is_unicast_link_local()
+                    && ip.segments()[0] != 0
+                    && !(ip.segments()[0] == 0x2001 && ip.segments()[1] == 0xdb8)
+            }
         },
     }
 }
@@ -554,7 +637,8 @@ pub(crate) fn sheet_csv_url(url: &str) -> String {
     if id == "e" || path.contains("/pub") {
         // a "Publish to web" link: ask for CSV
         let mut u = u.clone();
-        let pairs: Vec<(String, String)> = u.query_pairs().filter(|(k, _)| k != "output").map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+        let pairs: Vec<(String, String)> =
+            u.query_pairs().filter(|(k, _)| k != "output").map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
         u.query_pairs_mut().clear().extend_pairs(pairs).append_pair("output", "csv");
         return u.to_string();
     }
@@ -581,11 +665,12 @@ pub(crate) async fn fetch(url: &str) -> Result<(String, Vec<u8>), String> {
         }
         let host = current.host_str().ok_or("That address has no host.")?.to_string();
         let port = current.port_or_known_default().unwrap_or(443);
-        let addrs: Vec<std::net::SocketAddr> = tokio::time::timeout(std::time::Duration::from_secs(5), tokio::net::lookup_host((host.as_str(), port)))
-            .await
-            .map_err(|_| "Looking up that address took too long.".to_string())?
-            .map_err(|_| "That address could not be found.".to_string())?
-            .collect();
+        let addrs: Vec<std::net::SocketAddr> =
+            tokio::time::timeout(std::time::Duration::from_secs(5), tokio::net::lookup_host((host.as_str(), port)))
+                .await
+                .map_err(|_| "Looking up that address took too long.".to_string())?
+                .map_err(|_| "That address could not be found.".to_string())?
+                .collect();
         if addrs.is_empty() || addrs.iter().any(|a| !public_ip(a.ip())) {
             return Err("That address is not on the public internet.".into());
         }
@@ -596,9 +681,14 @@ pub(crate) async fn fetch(url: &str) -> Result<(String, Vec<u8>), String> {
             .user_agent(vuuut_core::user_agent("table import"))
             .build()
             .map_err(|_| "The import could not start.".to_string())?;
-        let mut resp = client.get(current.clone()).send().await.map_err(|_| "That address did not answer.".to_string())?;
+        let mut resp =
+            client.get(current.clone()).send().await.map_err(|_| "That address did not answer.".to_string())?;
         if resp.status().is_redirection() {
-            let loc = resp.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()).ok_or("That address redirected nowhere.")?;
+            let loc = resp
+                .headers()
+                .get(header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .ok_or("That address redirected nowhere.")?;
             current = current.join(loc).map_err(|_| "That address redirected somewhere unreadable.".to_string())?;
             continue;
         }
@@ -609,7 +699,8 @@ pub(crate) async fn fetch(url: &str) -> Result<(String, Vec<u8>), String> {
                 s => format!("That address answered with an error ({s})."),
             });
         }
-        let ctype = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
+        let ctype =
+            resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
         let mut body = Vec::new();
         while let Some(chunk) = resp.chunk().await.map_err(|_| "The download broke off.".to_string())? {
             body.extend_from_slice(&chunk);
@@ -629,7 +720,12 @@ pub(crate) async fn fetch(url: &str) -> Result<(String, Vec<u8>), String> {
 
 /// `POST /vuuut/tables/{id}/import/` — rows from a file, pasted text or an
 /// address, for the editor to put into the grid. Nothing is saved here.
-pub(crate) async fn table_import(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, mut mp: Multipart) -> Response {
+pub(crate) async fn table_import(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    mut mp: Multipart,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -649,7 +745,12 @@ pub(crate) async fn table_import(State(state): State<AppState>, headers: HeaderM
                 let fname = field.file_name().unwrap_or("").to_string();
                 match field.bytes().await {
                     Ok(b) if b.len() <= MAX_IMPORT_BYTES => file = Some((fname, b.to_vec())),
-                    Ok(_) => return json_error(StatusCode::PAYLOAD_TOO_LARGE, "That file is too big to import (12 MB at most)."),
+                    Ok(_) => {
+                        return json_error(
+                            StatusCode::PAYLOAD_TOO_LARGE,
+                            "That file is too big to import (12 MB at most).",
+                        )
+                    }
                     Err(_) => return json_error(StatusCode::BAD_REQUEST, "The file did not arrive. Try again."),
                 }
             }
@@ -715,7 +816,12 @@ fn editor_meta(id: &str) -> serde_json::Value {
     })
 }
 
-pub(crate) async fn table_edit_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn table_edit_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -802,7 +908,12 @@ fn posted_doc(data: &str, raw: &str) -> Option<Table> {
     serde_json::from_str::<Table>(text).ok().map(rules::normalise)
 }
 
-pub(crate) async fn table_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<SaveForm>) -> Response {
+pub(crate) async fn table_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<SaveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -836,7 +947,12 @@ pub(crate) struct PreviewForm {
     dark: String,
 }
 
-pub(crate) async fn table_preview(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<PreviewForm>) -> Response {
+pub(crate) async fn table_preview(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<PreviewForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -848,7 +964,11 @@ pub(crate) async fn table_preview(State(state): State<AppState>, headers: Header
     ([(header::CACHE_CONTROL, "no-store")], Html(preview_doc(&name, &doc, f.dark == "1", false))).into_response()
 }
 
-pub(crate) async fn table_export(State(state): State<AppState>, headers: HeaderMap, Path((id, file)): Path<(String, String)>) -> Response {
+pub(crate) async fn table_export(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, file)): Path<(String, String)>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, false).await {
         return r;
     }
@@ -874,7 +994,11 @@ pub(crate) async fn table_export(State(state): State<AppState>, headers: HeaderM
         .into_response()
 }
 
-pub(crate) async fn table_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn table_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -882,7 +1006,10 @@ pub(crate) async fn table_duplicate(State(state): State<AppState>, headers: Head
         return flash_to(BASE, "error", "That table does not exist.");
     }
     match repo::duplicate(&state.db, &id).await {
-        Ok(Some(new_id)) => Redirect::to(&format!("{BASE}{new_id}/?ok=Copied.+The+copy+is+a+draft+until+you+make+it+live.")).into_response(),
+        Ok(Some(new_id)) => {
+            Redirect::to(&format!("{BASE}{new_id}/?ok=Copied.+The+copy+is+a+draft+until+you+make+it+live."))
+                .into_response()
+        }
         Ok(None) => flash_to(BASE, "error", "That table does not exist."),
         Err(e) => {
             tracing::error!("tables: duplicate failed: {e}");
@@ -891,7 +1018,11 @@ pub(crate) async fn table_duplicate(State(state): State<AppState>, headers: Head
     }
 }
 
-pub(crate) async fn table_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn table_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -916,7 +1047,14 @@ pub async fn editor_choices(state: &AppState) -> serde_json::Value {
             .map(|r| {
                 let cols = r.data.columns.len().min(4);
                 let head: Vec<String> = r.data.columns.iter().take(cols).map(|c| plain(&c.name)).collect();
-                let body: Vec<Vec<String>> = r.data.rows.iter().filter(|x| x.kind != "hidden" && x.kind != "group").take(3).map(|x| x.cells.iter().take(cols).map(|c| plain(c)).collect()).collect();
+                let body: Vec<Vec<String>> = r
+                    .data
+                    .rows
+                    .iter()
+                    .filter(|x| x.kind != "hidden" && x.kind != "group")
+                    .take(3)
+                    .map(|x| x.cells.iter().take(cols).map(|c| plain(c)).collect())
+                    .collect();
                 serde_json::json!({
                     "id": r.id,
                     "slug": r.slug,
@@ -953,7 +1091,14 @@ mod tests {
 
     #[test]
     fn money_columns_take_the_symbol_as_their_prefix() {
-        let t = table_from_rows(vec![vec!["Item".into(), "Price".into()], vec!["Tea".into(), "£3.50".into()], vec!["Cake".into(), "-£1".into()]], true);
+        let t = table_from_rows(
+            vec![
+                vec!["Item".into(), "Price".into()],
+                vec!["Tea".into(), "£3.50".into()],
+                vec!["Cake".into(), "-£1".into()],
+            ],
+            true,
+        );
         assert_eq!(t.columns[1].kind, "currency");
         assert_eq!(t.columns[1].prefix, "£");
         assert_eq!(t.rows[0].cells[1], "3.50");
@@ -963,15 +1108,31 @@ mod tests {
 
     #[test]
     fn google_sheets_links_become_csv_exports() {
-        assert_eq!(sheet_csv_url("https://docs.google.com/spreadsheets/d/abc_123-X/edit#gid=42"), "https://docs.google.com/spreadsheets/d/abc_123-X/export?format=csv&gid=42");
-        assert_eq!(sheet_csv_url("https://docs.google.com/spreadsheets/d/abc/edit?usp=sharing"), "https://docs.google.com/spreadsheets/d/abc/export?format=csv");
-        assert!(sheet_csv_url("https://docs.google.com/spreadsheets/d/e/2PACX/pubhtml?gid=0&single=true").ends_with("output=csv"));
+        assert_eq!(
+            sheet_csv_url("https://docs.google.com/spreadsheets/d/abc_123-X/edit#gid=42"),
+            "https://docs.google.com/spreadsheets/d/abc_123-X/export?format=csv&gid=42"
+        );
+        assert_eq!(
+            sheet_csv_url("https://docs.google.com/spreadsheets/d/abc/edit?usp=sharing"),
+            "https://docs.google.com/spreadsheets/d/abc/export?format=csv"
+        );
+        assert!(sheet_csv_url("https://docs.google.com/spreadsheets/d/e/2PACX/pubhtml?gid=0&single=true")
+            .ends_with("output=csv"));
         assert_eq!(sheet_csv_url("https://example.com/data.csv"), "https://example.com/data.csv");
     }
 
     #[test]
     fn private_addresses_are_not_fetched() {
-        for ip in ["127.0.0.1", "10.0.0.8", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1", "fc00::1", "::ffff:127.0.0.1"] {
+        for ip in [
+            "127.0.0.1",
+            "10.0.0.8",
+            "192.168.1.1",
+            "169.254.169.254",
+            "100.64.0.1",
+            "::1",
+            "fc00::1",
+            "::ffff:127.0.0.1",
+        ] {
             assert!(!public_ip(ip.parse().unwrap()), "{ip}");
         }
         assert!(public_ip("1.1.1.1".parse().unwrap()));
@@ -987,7 +1148,10 @@ mod tests {
     fn files_are_read_by_their_contents() {
         assert!(matches!(read_file("a.csv", b"a,b\n1,2"), Ok(Read::Rows(r)) if r.len() == 2));
         assert!(read_file("old.xls", &[0xD0, 0xCF, 0x11, 0xE0, 0, 0]).unwrap_err().contains(".xlsx"));
-        assert!(matches!(read_file("t.json", serde_json::to_string(&Table::default()).unwrap().as_bytes()), Ok(Read::Table(_))));
+        assert!(matches!(
+            read_file("t.json", serde_json::to_string(&Table::default()).unwrap().as_bytes()),
+            Ok(Read::Table(_))
+        ));
         // Windows-1252 text from an old spreadsheet program
         let Ok(Read::Rows(r)) = read_file("w.csv", b"Price\n\x80 5") else { panic!() };
         assert_eq!(r[1][0], "€ 5");

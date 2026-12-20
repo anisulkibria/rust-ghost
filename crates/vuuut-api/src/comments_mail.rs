@@ -82,18 +82,11 @@ struct PostSummary {
 
 async fn post_summary(state: &AppState, post_id: &str) -> Option<PostSummary> {
     let post = vuuut_db::repos::posts::find_by_id(&state.db, post_id).await.ok().flatten()?;
-    let rel = vuuut_db::repos::posts::load_relations(&state.db, std::slice::from_ref(&post))
-        .await
-        .unwrap_or_default();
+    let rel = vuuut_db::repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
     // The permalink can depend on the post's primary tag or author
     // (`/:primary_tag/:slug/` routes), so the relations go in before the
     // resolver sees it.
-    let json = vuuut_core::models::post_to_json(
-        &post,
-        &rel.authors_for(&post.id),
-        &rel.tags_for(&post.id),
-        "",
-    );
+    let json = vuuut_core::models::post_to_json(&post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
     let resolver = crate::content::resolve(state).await;
     let relative = resolver(&json);
     Some(PostSummary {

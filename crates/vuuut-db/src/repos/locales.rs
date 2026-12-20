@@ -53,19 +53,20 @@ pub struct Coverage {
 /// never linked a translation — so the editor's panel is empty rather than
 /// wrong.
 pub async fn siblings(db: &Db, post_id: &str) -> Result<Vec<Sibling>> {
-    let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>)>(
-        "SELECT p.id, p.title, p.slug, p.locale, p.status, p.type, p.updated_at \
+    let rows =
+        sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>)>(
+            "SELECT p.id, p.title, p.slug, p.locale, p.status, p.type, p.updated_at \
          FROM posts p \
          WHERE p.translation_group IS NOT NULL \
            AND p.translation_group = (SELECT translation_group FROM posts WHERE id = ?) \
            AND p.id != ? \
          ORDER BY p.locale",
-    )
-    .bind(post_id)
-    .bind(post_id)
-    .fetch_all(db)
-    .await
-    .map_err(dberr)?;
+        )
+        .bind(post_id)
+        .bind(post_id)
+        .fetch_all(db)
+        .await
+        .map_err(dberr)?;
     Ok(rows
         .into_iter()
         .map(|(id, title, slug, locale, status, post_type, updated_at)| Sibling {
@@ -86,12 +87,7 @@ pub async fn siblings(db: &Db, post_id: &str) -> Result<Vec<Sibling>> {
 /// site's default, because the default language is stored as NULL — see the
 /// migration for why it is never backfilled. `default_locale` is passed in
 /// rather than read from settings so this stays a pure query.
-pub async fn in_locale(
-    db: &Db,
-    group: &str,
-    locale: &str,
-    default_locale: &str,
-) -> Result<Option<Post>> {
+pub async fn in_locale(db: &Db, group: &str, locale: &str, default_locale: &str) -> Result<Option<Post>> {
     let sql = if locale.eq_ignore_ascii_case(default_locale) {
         format!(
             "SELECT {POST_COLS} FROM posts \
@@ -100,12 +96,8 @@ pub async fn in_locale(
     } else {
         format!("SELECT {POST_COLS} FROM posts WHERE translation_group = ? AND locale = ? LIMIT 1")
     };
-    let row = sqlx::query_as::<_, super::PostRow>(&sql)
-        .bind(group)
-        .bind(locale)
-        .fetch_optional(db)
-        .await
-        .map_err(dberr)?;
+    let row =
+        sqlx::query_as::<_, super::PostRow>(&sql).bind(group).bind(locale).fetch_optional(db).await.map_err(dberr)?;
     Ok(row.map(Post::from))
 }
 
@@ -166,9 +158,8 @@ pub async fn link(
         return Ok(Err(LinkRefusal::KindMismatch));
     }
     // A NULL locale and the default code are the same language.
-    let settled = |stored: &Option<String>| {
-        stored.as_deref().map(str::to_string).unwrap_or_else(|| default_locale.to_string())
-    };
+    let settled =
+        |stored: &Option<String>| stored.as_deref().map(str::to_string).unwrap_or_else(|| default_locale.to_string());
     let a_code = settled(&a_locale);
     let b_code = settled(&b_locale);
     if a_code.eq_ignore_ascii_case(&b_code) {
@@ -186,15 +177,15 @@ pub async fn link(
     // also has one would otherwise make a group with two French entries.
     // Read out and decided in Rust: as one SQL predicate it was unreadable,
     // and this is the invariant the whole module rests on.
-    let mut members: Vec<(String, String)> = vec![(a_id.to_string(), a_code.clone()), (b_id.to_string(), b_code.clone())];
+    let mut members: Vec<(String, String)> =
+        vec![(a_id.to_string(), a_code.clone()), (b_id.to_string(), b_code.clone())];
     for existing in [a_group.as_deref(), b_group.as_deref()].into_iter().flatten() {
-        let rows = sqlx::query_as::<_, (String, Option<String>)>(
-            "SELECT id, locale FROM posts WHERE translation_group = ?",
-        )
-        .bind(existing)
-        .fetch_all(&mut *tx)
-        .await
-        .map_err(dberr)?;
+        let rows =
+            sqlx::query_as::<_, (String, Option<String>)>("SELECT id, locale FROM posts WHERE translation_group = ?")
+                .bind(existing)
+                .fetch_all(&mut *tx)
+                .await
+                .map_err(dberr)?;
         for (id, locale) in rows {
             if !members.iter().any(|(m, _)| *m == id) {
                 members.push((id, settled(&locale)));
@@ -286,12 +277,11 @@ pub async fn stamp_default(db: &Db, code: &str) -> Result<u64> {
 /// Used when creating a translation: the new entry needs a group to join,
 /// and the original may not have one yet.
 pub async fn group_for(db: &Db, post_id: &str) -> Result<String> {
-    let existing: Option<Option<String>> =
-        sqlx::query_scalar("SELECT translation_group FROM posts WHERE id = ?")
-            .bind(post_id)
-            .fetch_optional(db)
-            .await
-            .map_err(dberr)?;
+    let existing: Option<Option<String>> = sqlx::query_scalar("SELECT translation_group FROM posts WHERE id = ?")
+        .bind(post_id)
+        .fetch_optional(db)
+        .await
+        .map_err(dberr)?;
     if let Some(Some(group)) = existing.clone() {
         return Ok(group);
     }
@@ -350,14 +340,10 @@ pub async fn coverage(db: &Db, default_locale: &str) -> Result<Vec<(String, Cove
 /// Only published entries, and only ones in the default language: a draft is
 /// not yet missing anything, and a German post with no English version is a
 /// different question from the one this answers.
-pub async fn untranslated(
-    db: &Db,
-    locale: &str,
-    default_locale: &str,
-    limit: i64,
-) -> Result<Vec<Sibling>> {
-    let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>)>(
-        "SELECT p.id, p.title, p.slug, p.locale, p.status, p.type, p.updated_at \
+pub async fn untranslated(db: &Db, locale: &str, default_locale: &str, limit: i64) -> Result<Vec<Sibling>> {
+    let rows =
+        sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>)>(
+            "SELECT p.id, p.title, p.slug, p.locale, p.status, p.type, p.updated_at \
          FROM posts p \
          WHERE p.type IN ('post', 'page') \
            AND p.status IN ('published', 'sent') \
@@ -370,13 +356,13 @@ pub async fn untranslated(
                AND t.locale = ? \
            ) \
          ORDER BY COALESCE(p.published_at, p.updated_at, p.created_at) DESC LIMIT ?",
-    )
-    .bind(default_locale)
-    .bind(locale)
-    .bind(limit.clamp(1, 500))
-    .fetch_all(db)
-    .await
-    .map_err(dberr)?;
+        )
+        .bind(default_locale)
+        .bind(locale)
+        .bind(limit.clamp(1, 500))
+        .fetch_all(db)
+        .await
+        .map_err(dberr)?;
     Ok(rows
         .into_iter()
         .map(|(id, title, slug, locale, status, post_type, updated_at)| Sibling {
@@ -414,10 +400,7 @@ pub async fn candidates(
     // keystroke. `%` and `_` are escaped so a typed wildcard searches for
     // itself rather than matching everything.
     let term: String = term.chars().take(200).collect();
-    let pattern = format!(
-        "%{}%",
-        term.trim().replace('!', "!!").replace('%', "!%").replace('_', "!_")
-    );
+    let pattern = format!("%{}%", term.trim().replace('!', "!!").replace('%', "!%").replace('_', "!_"));
     // Only entries [`link`] would accept, so it is the same from whichever
     // side somebody starts. "Mine" is this entry and everything already
     // linked to it; a candidate qualifies when neither it nor anything
@@ -443,23 +426,26 @@ pub async fn candidates(
              OR LOWER(COALESCE(p.slug, '')) LIKE LOWER(?) ESCAPE '!') \
          ORDER BY COALESCE(p.published_at, p.updated_at, p.created_at) DESC LIMIT ?"
     );
-    let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>)>(&sql)
-        .bind(post_type)
-        .bind(post_id)
-        .bind(default_locale)
-        .bind(default_locale)
-        .bind(post_id)
-        .bind(post_id)
-        .bind(default_locale)
-        .bind(default_locale)
-        .bind(post_id)
-        .bind(post_id)
-        .bind(&pattern)
-        .bind(&pattern)
-        .bind(limit.clamp(1, 100))
-        .fetch_all(db)
-        .await
-        .map_err(dberr)?;
+    let rows = sqlx::query_as::<
+        _,
+        (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>),
+    >(&sql)
+    .bind(post_type)
+    .bind(post_id)
+    .bind(default_locale)
+    .bind(default_locale)
+    .bind(post_id)
+    .bind(post_id)
+    .bind(default_locale)
+    .bind(default_locale)
+    .bind(post_id)
+    .bind(post_id)
+    .bind(&pattern)
+    .bind(&pattern)
+    .bind(limit.clamp(1, 100))
+    .fetch_all(db)
+    .await
+    .map_err(dberr)?;
     Ok(rows
         .into_iter()
         .map(|(id, title, slug, locale, status, post_type, updated_at)| Sibling {
@@ -500,7 +486,10 @@ pub async fn shadowed_slugs(db: &Db, locales: &vuuut_core::locales::Locales) -> 
         "SELECT p.id, p.title, p.slug, p.locale, p.status, p.type, p.updated_at \
          FROM posts p WHERE p.type IN ('post', 'page') AND LOWER(p.slug) IN ({holes})"
     );
-    let mut query = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>)>(&sql);
+    let mut query = sqlx::query_as::<
+        _,
+        (String, Option<String>, Option<String>, Option<String>, String, String, Option<String>),
+    >(&sql);
     for code in &reserved {
         query = query.bind(code);
     }

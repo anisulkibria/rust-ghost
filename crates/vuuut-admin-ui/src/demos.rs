@@ -150,7 +150,11 @@ pub(crate) async fn demos_page(
         .filter(|k| full.count(*k) > 0)
         .map(|k| match k {
             Kind::Navigation => "<li>Navigation links</li>".to_string(),
-            _ => format!(r#"<li><span class="dm-count">{n}</span><span>{label}</span></li>"#, n = full.count(k), label = esc(k.label())),
+            _ => format!(
+                r#"<li><span class="dm-count">{n}</span><span>{label}</span></li>"#,
+                n = full.count(k),
+                label = esc(k.label())
+            ),
         })
         .collect();
 
@@ -252,8 +256,10 @@ pub(crate) async fn demos_page(
     let mut themes = theme_files::discover(&state.config.themes_dir());
     themes.sort_by_key(|d| d.theme != active_theme);
     let theme_cards = if themes.is_empty() {
-        format!(r#"<div class="dm-tile dm-tile-empty"><div class="dm-tile-top"><span class="ic tint-pink">{}"#, svg("themes"))
-            + r#"</span></div><h3 class="dm-title">No installed theme ships demo content</h3><p class="dm-detail">A theme can include a <code>demo/</code> folder with a Ghost content export (<code>.json</code>) or a Shopify product CSV. It shows up here, ready to install and remove.</p></div>"#
+        format!(
+            r#"<div class="dm-tile dm-tile-empty"><div class="dm-tile-top"><span class="ic tint-pink">{}"#,
+            svg("themes")
+        ) + r#"</span></div><h3 class="dm-title">No installed theme ships demo content</h3><p class="dm-detail">A theme can include a <code>demo/</code> folder with a Ghost content export (<code>.json</code>) or a Shopify product CSV. It shows up here, ready to install and remove.</p></div>"#
     } else {
         themes.iter().map(|d| theme_card(d, &active_theme, loaded(&format!("theme:{}", d.theme)))).collect()
     };
@@ -381,7 +387,11 @@ fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
     if !tools.is_empty() {
         makes.push(format!("{} sample", rules::join_and(&tools)));
     }
-    let description = if d.description.is_empty() { String::new() } else { format!(r#"<p class="dm-detail dm-clamp" title="{0}">{0}</p>"#, esc(&d.description)) };
+    let description = if d.description.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="dm-detail dm-clamp" title="{0}">{0}</p>"#, esc(&d.description))
+    };
     let active = d.theme == active_theme;
     let chips = format!(
         "{}{}",
@@ -395,7 +405,11 @@ fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
 {description}<p class="dm-detail dm-makes">{makes}</p>
 <div class="dm-tile-foot">{photos}<button class="btn tonal small" type="submit">Install</button></div></form>"#,
         active_cls = if active { " is-active" } else { "" },
-        photos = if d.contents().is_empty() { "" } else { r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"# },
+        photos = if d.contents().is_empty() {
+            ""
+        } else {
+            r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"#
+        },
         key = esc(&d.theme),
         ic = svg("themes"),
         title = esc(&title),
@@ -421,7 +435,11 @@ pub(crate) struct FullForm {
     images: String,
 }
 
-pub(crate) async fn generate_full(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<FullForm>) -> Response {
+pub(crate) async fn generate_full(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<FullForm>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -430,7 +448,11 @@ pub(crate) async fn generate_full(State(state): State<AppState>, headers: Header
     finish(&state, &actor, &plan, "full", None).await
 }
 
-pub(crate) async fn generate_custom(State(state): State<AppState>, headers: HeaderMap, Form(fields): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn generate_custom(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(fields): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -451,7 +473,11 @@ pub(crate) struct ToolForm {
     variant: String,
 }
 
-pub(crate) async fn generate_tool(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ToolForm>) -> Response {
+pub(crate) async fn generate_tool(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ToolForm>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -479,7 +505,13 @@ pub(crate) async fn generate_tool(State(state): State<AppState>, headers: Header
 /// ids before and after, and kept as one batch (`tool:<key>`), so "Remove"
 /// on this screen takes the sample away again and a theme's demo can be
 /// installed afresh.
-async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_dir: &std::path::Path, user_id: &str, key: &str) -> Result<String, String> {
+async fn load_sample(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    files_dir: &std::path::Path,
+    user_id: &str,
+    key: &str,
+) -> Result<String, String> {
     let before = repo::tool_rows_before(db).await.ok();
     let settings_before = repo::settings_before(db).await.ok();
     let outcome = run_sample(db, settings, files_dir, key).await;
@@ -498,31 +530,133 @@ async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, file
     outcome
 }
 
-async fn run_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_dir: &std::path::Path, key: &str) -> Result<String, String> {
+async fn run_sample(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    files_dir: &std::path::Path,
+    key: &str,
+) -> Result<String, String> {
     let (result, label, item, existing) = match key {
-        "podcast" => (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show"),
-        "booking-dental" => (crate::booking::seed_dental_practice(db, settings).await, "the Alder Street dental practice", "services", "the dental services"),
-        "booking-legal" => (crate::booking::seed_law_firm(db, settings).await, "the Halloran & Vey law firm", "consultations", "the law firm's consultations"),
-        "interior-studio" => (crate::portfolio::seed_interior_studio(db, settings).await, "the Atelier Vale interior studio", "projects and consultations", "the studio's projects and consultations"),
-        "photo-studio" => (crate::portfolio::seed_photo_studio(db, settings).await, "Maren Holt's photography", "stories and sessions", "the photographer's stories and sessions"),
-        "agency-studio" => (crate::portfolio::seed_agency_studio(db, settings).await, "the Brightside digital agency", "case studies", "portfolio projects"),
+        "podcast" => {
+            (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show")
+        }
+        "booking-dental" => (
+            crate::booking::seed_dental_practice(db, settings).await,
+            "the Alder Street dental practice",
+            "services",
+            "the dental services",
+        ),
+        "booking-legal" => (
+            crate::booking::seed_law_firm(db, settings).await,
+            "the Halloran & Vey law firm",
+            "consultations",
+            "the law firm's consultations",
+        ),
+        "interior-studio" => (
+            crate::portfolio::seed_interior_studio(db, settings).await,
+            "the Atelier Vale interior studio",
+            "projects and consultations",
+            "the studio's projects and consultations",
+        ),
+        "photo-studio" => (
+            crate::portfolio::seed_photo_studio(db, settings).await,
+            "Maren Holt's photography",
+            "stories and sessions",
+            "the photographer's stories and sessions",
+        ),
+        "agency-studio" => (
+            crate::portfolio::seed_agency_studio(db, settings).await,
+            "the Brightside digital agency",
+            "case studies",
+            "portfolio projects",
+        ),
         "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
-        "jobs" => (crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs), "the sample job board", "jobs", "the sample jobs"),
-        "ims" => (crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::School).await.map(|l| l.students), "Greenfield Model School", "students", "an institute"),
-        "events-university" => (crate::events::seed_university_events(db, settings).await, "the university's events programme", "events", "events"),
-        "jobs-university" => (crate::jobs::seed_university_jobs(db, settings).await.map(|l| l.jobs), "the university careers board", "jobs", "the university jobs"),
-        "ims-university" => (crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::University).await.map(|l| l.students), "Northbridge University", "students", "an institute"),
-        "ims-school" => (crate::ims::seed_english_school(db, settings).await.map(|l| l.students), "Brightwater International School", "students", "an institute"),
-        "events-school" => (crate::events::seed_school_events(db, settings).await, "the school's events calendar", "events", "events"),
-        "notices-school" => (crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::School).await, "the school's notice board", "notices", "notices"),
-        "notices-university" => (crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::University).await, "the university's notice board", "notices", "notices"),
-        "notices-office" => (crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::Office).await, "the public office's notice board", "notices", "notices"),
-        "events-city" => (crate::events::seed_city_events(db, settings).await, "the district's public meetings", "events", "events"),
-        "notices-ngo" => (crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::Ngo).await, "the charity's reports and notices", "notices", "notices"),
-        "events-ngo" => (crate::events::seed_ngo_events(db, settings).await, "the charity's events calendar", "events", "events"),
-        "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),
-        "forums" => (crate::forums::seed_sample_forums(db, settings).await, "the Fieldnotes forums", "topics", "forums"),
-        "community" => (crate::community::seed_sample_community(db, settings).await, "the makers community", "member profiles", "community members"),
+        "jobs" => (
+            crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs),
+            "the sample job board",
+            "jobs",
+            "the sample jobs",
+        ),
+        "ims" => (
+            crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::School).await.map(|l| l.students),
+            "Greenfield Model School",
+            "students",
+            "an institute",
+        ),
+        "events-university" => (
+            crate::events::seed_university_events(db, settings).await,
+            "the university's events programme",
+            "events",
+            "events",
+        ),
+        "jobs-university" => (
+            crate::jobs::seed_university_jobs(db, settings).await.map(|l| l.jobs),
+            "the university careers board",
+            "jobs",
+            "the university jobs",
+        ),
+        "ims-university" => (
+            crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::University)
+                .await
+                .map(|l| l.students),
+            "Northbridge University",
+            "students",
+            "an institute",
+        ),
+        "ims-school" => (
+            crate::ims::seed_english_school(db, settings).await.map(|l| l.students),
+            "Brightwater International School",
+            "students",
+            "an institute",
+        ),
+        "events-school" => {
+            (crate::events::seed_school_events(db, settings).await, "the school's events calendar", "events", "events")
+        }
+        "notices-school" => (
+            crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::School).await,
+            "the school's notice board",
+            "notices",
+            "notices",
+        ),
+        "notices-university" => (
+            crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::University).await,
+            "the university's notice board",
+            "notices",
+            "notices",
+        ),
+        "notices-office" => (
+            crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::Office).await,
+            "the public office's notice board",
+            "notices",
+            "notices",
+        ),
+        "events-city" => {
+            (crate::events::seed_city_events(db, settings).await, "the district's public meetings", "events", "events")
+        }
+        "notices-ngo" => (
+            crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::Ngo).await,
+            "the charity's reports and notices",
+            "notices",
+            "notices",
+        ),
+        "events-ngo" => {
+            (crate::events::seed_ngo_events(db, settings).await, "the charity's events calendar", "events", "events")
+        }
+        "properties" => (
+            crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties),
+            "Harbor & Pine Realty",
+            "listings",
+            "the sample properties",
+        ),
+        "forums" => {
+            (crate::forums::seed_sample_forums(db, settings).await, "the Fieldnotes forums", "topics", "forums")
+        }
+        "community" => (
+            crate::community::seed_sample_community(db, settings).await,
+            "the makers community",
+            "member profiles",
+            "community members",
+        ),
         "reviews" | "reviews-dental" | "reviews-law" | "reviews-trades" | "reviews-studio" => (
             vuuut_db::repos::reviews::seed_sample(db, key.strip_prefix("reviews-").unwrap_or("")).await,
             "the sample reviews",
@@ -557,7 +691,11 @@ pub(crate) struct ThemeForm {
     images: String,
 }
 
-pub(crate) async fn install_theme(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ThemeForm>) -> Response {
+pub(crate) async fn install_theme(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ThemeForm>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -566,12 +704,20 @@ pub(crate) async fn install_theme(State(state): State<AppState>, headers: Header
         return flash_to("error", "That theme has no demo content to install.");
     };
     let _guard = DUMMY_WRITES.lock().await;
-    match install(&state.db, &state.settings, &state.config.files_dir(), &actor.user.id, &demo, !form.images.is_empty()).await {
+    match install(&state.db, &state.settings, &state.config.files_dir(), &actor.user.id, &demo, !form.images.is_empty())
+        .await
+    {
         Ok(done) if !done.problems.is_empty() => {
-            let made = if done.made.is_empty() { String::new() } else { format!("Installed {}. ", rules::join_and(&done.made)) };
+            let made = if done.made.is_empty() {
+                String::new()
+            } else {
+                format!("Installed {}. ", rules::join_and(&done.made))
+            };
             flash_to("error", &format!("{made}{}", done.problems.join(" ")))
         }
-        Ok(done) if done.made.is_empty() => flash_to("error", "Nothing new was made: everything in this demo already exists on the site."),
+        Ok(done) if done.made.is_empty() => {
+            flash_to("error", "Nothing new was made: everything in this demo already exists on the site.")
+        }
         Ok(done) => flash_to("ok", &format!("Installed {}.", rules::join_and(&done.made))),
         Err(e) => {
             tracing::error!("demo content: theme demo {} stopped: {e}", demo.theme);
@@ -593,7 +739,14 @@ pub struct ThemeInstall {
 /// the samples that come from a tool's own loader (Podcast, Community, …).
 /// Those are the theme's real content, so one that is not loaded is
 /// reported, never skipped in silence.
-async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_dir: &std::path::Path, user_id: &str, demo: &ThemeDemo, images: bool) -> vuuut_core::Result<ThemeInstall> {
+async fn install(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    files_dir: &std::path::Path,
+    user_id: &str,
+    demo: &ThemeDemo,
+    images: bool,
+) -> vuuut_core::Result<ThemeInstall> {
     let plan = demo.tools.iter().filter_map(|t| Sample::from_key(t)).fold(Plan::menus_only(images), Plan::with_sample);
     let mut made = generate(db, settings, user_id, &plan, &format!("theme:{}", demo.theme), Some(demo)).await?;
     let mut problems = Vec::new();
@@ -614,10 +767,18 @@ async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_di
 
 /// Also the `vuuut seed-theme-demo --theme NAME` command: an installed
 /// theme's demo, recorded like one installed on the screen, by the owner.
-pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, themes_dir: &std::path::Path, theme: &str) -> vuuut_core::Result<ThemeInstall> {
+pub async fn seed_theme_demo(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    themes_dir: &std::path::Path,
+    theme: &str,
+) -> vuuut_core::Result<ThemeInstall> {
     let demo = theme_files::find(themes_dir, theme).ok_or_else(|| {
         let names: Vec<String> = theme_files::discover(themes_dir).into_iter().map(|d| d.theme).collect();
-        vuuut_core::VuuutError::Internal(format!("theme {theme:?} has no demo/ folder; themes with one: {}", names.join(", ")))
+        vuuut_core::VuuutError::Internal(format!(
+            "theme {theme:?} has no demo/ folder; themes with one: {}",
+            names.join(", ")
+        ))
     })?;
     let owner: String = sqlx::query_scalar("SELECT u.id FROM users u JOIN roles_users ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1")
         .fetch_optional(db)
@@ -645,7 +806,9 @@ fn title_case(s: &str) -> String {
 async fn finish(state: &AppState, actor: &Actor, plan: &Plan, label: &str, theme: Option<&ThemeDemo>) -> Response {
     let _guard = DUMMY_WRITES.lock().await;
     match generate(&state.db, &state.settings, &actor.user.id, plan, label, theme).await {
-        Ok(made) if made.is_empty() => flash_to("error", "Nothing new was made: everything asked for already exists on the site."),
+        Ok(made) if made.is_empty() => {
+            flash_to("error", "Nothing new was made: everything asked for already exists on the site.")
+        }
         Ok(made) => flash_to("ok", &format!("Generated {}.", rules::join_and(&made))),
         Err(e) => {
             tracing::error!("demo content: generation stopped: {e}");
@@ -658,7 +821,14 @@ async fn finish(state: &AppState, actor: &Actor, plan: &Plan, label: &str, theme
 /// it goes, so a failure part-way still leaves a removable batch. `label`
 /// names the batch: `full`, `custom`, `tool:<key>` or `theme:<name>`.
 /// Returns what was made, in words.
-pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, user_id: &str, plan: &Plan, label: &str, theme: Option<&ThemeDemo>) -> vuuut_core::Result<Vec<String>> {
+pub(crate) async fn generate(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    user_id: &str,
+    plan: &Plan,
+    label: &str,
+    theme: Option<&ThemeDemo>,
+) -> vuuut_core::Result<Vec<String>> {
     let batch = repo::create_batch(db, label, &plan.summary(), user_id).await?;
     // Settings the demo changes (the directory switched on, a theme's mega
     // menu and extra menus, its custom settings) are put back on removal.
@@ -726,14 +896,32 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
     // with this batch's tags (or the site's own).
     let posts = plan.count(Kind::Posts);
     if posts > 0 {
-        let tag_pool: Vec<String> = if tag_ids.is_empty() { repo::public_tag_ids(db, 12).await } else { tag_ids.iter().map(|t| t.0.clone()).collect() };
+        let tag_pool: Vec<String> = if tag_ids.is_empty() {
+            repo::public_tag_ids(db, 12).await
+        } else {
+            tag_ids.iter().map(|t| t.0.clone()).collect()
+        };
         let authors: Vec<String> = if author_ids.is_empty() { vec![user_id.to_string()] } else { author_ids.clone() };
         let mut n = 0;
         for post in g.posts(posts) {
             let author = authors[g.pick(authors.len())].clone();
             let tags: Vec<String> = g.pick_some(tag_pool.len()).into_iter().map(|i| tag_pool[i].clone()).collect();
-            let published = chrono::Utc::now() - chrono::Duration::days(post.days_ago) - chrono::Duration::minutes(g.pick(600) as i64);
-            let new = content(&post.title, None, post.excerpt, &post.lexical, "post", plan.publish, Some(published), post.featured, if plan.images { post.image } else { None }, &author, tags);
+            let published = chrono::Utc::now()
+                - chrono::Duration::days(post.days_ago)
+                - chrono::Duration::minutes(g.pick(600) as i64);
+            let new = content(
+                &post.title,
+                None,
+                post.excerpt,
+                &post.lexical,
+                "post",
+                plan.publish,
+                Some(published),
+                post.featured,
+                if plan.images { post.image } else { None },
+                &author,
+                tags,
+            );
             let created = repos::posts::insert(db, &new, &author).await?;
             repo::record(db, &batch, Kind::Posts, &created.id).await?;
             n += 1;
@@ -749,7 +937,19 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         let saved = match repos::posts::find_by_slug(db, page.slug, "page", false).await? {
             Some(existing) => existing,
             None => {
-                let new = content(page.title, Some(page.slug), page.excerpt, &page.lexical, "page", plan.publish, None, false, None, user_id, Vec::new());
+                let new = content(
+                    page.title,
+                    Some(page.slug),
+                    page.excerpt,
+                    &page.lexical,
+                    "page",
+                    plan.publish,
+                    None,
+                    false,
+                    None,
+                    user_id,
+                    Vec::new(),
+                );
                 let created = repos::posts::insert(db, &new, user_id).await?;
                 repo::record(db, &batch, Kind::Pages, &created.id).await?;
                 n += 1;
@@ -767,7 +967,11 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
     // Members, never emailed.
     let mut n = 0;
     for member in g.members(plan.count(Kind::Members)) {
-        let joined = vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(member.days_ago) - chrono::Duration::minutes(g.pick(1400) as i64)));
+        let joined = vuuut_core::dates::to_db_string(
+            &(chrono::Utc::now()
+                - chrono::Duration::days(member.days_ago)
+                - chrono::Duration::minutes(g.pick(1400) as i64)),
+        );
         if let Some(id) = repo::insert_member(db, &member.name, &member.email, &joined).await? {
             repo::record(db, &batch, Kind::Members, &id).await?;
             n += 1;
@@ -818,7 +1022,12 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
     let courses = plan.count(Kind::Courses);
     if courses > 0 {
         let loaded = crate::lms::load_courses(db, settings, user_id, courses as usize).await?;
-        for (kind, ids) in [(Kind::CourseCategories, &loaded.categories), (Kind::Members, &loaded.members), (Kind::Products, &loaded.products), (Kind::Courses, &loaded.courses)] {
+        for (kind, ids) in [
+            (Kind::CourseCategories, &loaded.categories),
+            (Kind::Members, &loaded.members),
+            (Kind::Products, &loaded.products),
+            (Kind::Courses, &loaded.courses),
+        ] {
             for id in ids {
                 repo::record(db, &batch, kind, id).await?;
             }
@@ -834,7 +1043,11 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
     let services = plan.count(Kind::Services);
     if services > 0 {
         let loaded = crate::booking::load_business(db, settings, services as usize).await?;
-        for (kind, ids) in [(Kind::ServiceCategories, &loaded.categories), (Kind::BookingStaff, &loaded.staff), (Kind::Services, &loaded.services)] {
+        for (kind, ids) in [
+            (Kind::ServiceCategories, &loaded.categories),
+            (Kind::BookingStaff, &loaded.staff),
+            (Kind::Services, &loaded.services),
+        ] {
             for id in ids {
                 repo::record(db, &batch, kind, id).await?;
             }
@@ -859,7 +1072,8 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         let menus_only = Kind::ALL.into_iter().all(|k| k == Kind::Navigation || plan.count(k) == 0);
         if theme.is_none() && menus_only {
             for page in rules::PAGES {
-                if repos::posts::find_by_slug(db, page.slug, "page", true).await?
+                if repos::posts::find_by_slug(db, page.slug, "page", true)
+                    .await?
                     .is_some_and(|post| post.visibility == "public")
                 {
                     menu.push((page.menu, page.title.to_string(), format!("/{}/", page.slug), serde_json::Value::Null));
@@ -869,7 +1083,9 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
                 menu.push((Menu::Primary, name, format!("/tag/{slug}/"), serde_json::Value::Null));
             }
         } else if menu.is_empty() {
-            menu.extend(tag_ids.iter().take(4).map(|(_, name, slug)| (Menu::Primary, name.clone(), format!("/tag/{slug}/"), serde_json::Value::Null)));
+            menu.extend(tag_ids.iter().take(4).map(|(_, name, slug)| {
+                (Menu::Primary, name.clone(), format!("/tag/{slug}/"), serde_json::Value::Null)
+            }));
         }
         let mut n = 0;
         for (key, which) in [("navigation", Menu::Primary), ("secondary_navigation", Menu::Secondary)] {
@@ -958,7 +1174,11 @@ pub(crate) struct RemoveForm {
     batch: String,
 }
 
-pub(crate) async fn remove(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<RemoveForm>) -> Response {
+pub(crate) async fn remove(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<RemoveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -979,7 +1199,11 @@ pub(crate) async fn remove(State(state): State<AppState>, headers: HeaderMap, Fo
 
 fn removal_message(r: &repo::Removal) -> String {
     let item = |n: i64| if n == 1 { "item" } else { "items" };
-    let mut msg = if r.deleted > 0 { format!("Removed {} demo {}.", r.deleted, item(r.deleted)) } else { "Nothing was removed.".to_string() };
+    let mut msg = if r.deleted > 0 {
+        format!("Removed {} demo {}.", r.deleted, item(r.deleted))
+    } else {
+        "Nothing was removed.".to_string()
+    };
     if r.kept > 0 {
         msg.push_str(&format!(
             " Kept {} that {} been edited or {} used by your own content; {} now ordinary content.",
@@ -1023,7 +1247,13 @@ mod tests {
 /// used, not duplicated), then listings filed under them. Making published
 /// listings switches the public directory on, since a guide nobody can open
 /// is not a demo; the directory's address comes back for the menu.
-async fn directory(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch: &str, g: &mut Generator, plan: &Plan) -> vuuut_core::Result<(i64, i64, Option<String>)> {
+async fn directory(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    batch: &str,
+    g: &mut Generator,
+    plan: &Plan,
+) -> vuuut_core::Result<(i64, i64, Option<String>)> {
     let mut dir_cats: HashMap<usize, String> = HashMap::new();
     let wants_listings = plan.count(Kind::Listings) > 0;
     let mut n = 0;
@@ -1036,7 +1266,17 @@ async fn directory(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch:
             continue;
         }
         let image = if plan.images { seed.image_url() } else { String::new() };
-        let id = repos::directory::save_category_with_image(db, None, seed.name, seed.slug, seed.description, seed.tint, i as i64, Some(&image)).await?;
+        let id = repos::directory::save_category_with_image(
+            db,
+            None,
+            seed.name,
+            seed.slug,
+            seed.description,
+            seed.tint,
+            i as i64,
+            Some(&image),
+        )
+        .await?;
         repo::record(db, batch, Kind::ListingCategories, &id).await?;
         dir_cats.insert(i, id);
         n += 1;
@@ -1051,7 +1291,10 @@ async fn directory(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch:
             kind: "directory".into(),
             category_id: dir_cats.get(&l.category).cloned(),
             summary: l.summary.to_string(),
-            description: vuuut_render::markdown::html_to_plaintext(&vuuut_render::lexical::to_html(&l.lexical)).chars().take(vuuut_core::directory::MAX_DESCRIPTION).collect(),
+            description: vuuut_render::markdown::html_to_plaintext(&vuuut_render::lexical::to_html(&l.lexical))
+                .chars()
+                .take(vuuut_core::directory::MAX_DESCRIPTION)
+                .collect(),
             image: photos.first().cloned().unwrap_or_default(),
             website: l.website.clone(),
             email: l.email.clone(),
@@ -1080,7 +1323,8 @@ async fn directory(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch:
             },
             ..Default::default()
         };
-        let id = repos::directory::insert(db, &input, if plan.publish { "published" } else { "draft" }, None, None).await?;
+        let id =
+            repos::directory::insert(db, &input, if plan.publish { "published" } else { "draft" }, None, None).await?;
         repo::record(db, batch, Kind::Listings, &id).await?;
         n += 1;
     }

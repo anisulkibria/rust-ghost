@@ -32,8 +32,17 @@ impl Fixture {
         let id = vuuut_core::ids::new_id();
         sqlx::query("INSERT INTO users (id, name, slug, password, email, status, created_at) VALUES (?, 'An author', ?, 'unused', ?, 'active', '2026-11-01 00:00:00')")
             .bind(&id).bind(format!("an-author-{id}")).bind(format!("author-{id}@example.test")).execute(&self.state.db).await.unwrap();
-        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1").fetch_one(&self.state.db).await.unwrap();
-        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)").bind(vuuut_core::ids::new_id()).bind(&role).bind(&id).execute(&self.state.db).await.unwrap();
+        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1")
+            .fetch_one(&self.state.db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&role)
+            .bind(&id)
+            .execute(&self.state.db)
+            .await
+            .unwrap();
         let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
@@ -60,7 +69,8 @@ async fn fixture() -> Fixture {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {"content_path": content_dir()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -99,11 +109,22 @@ struct Reply {
 impl Reply {
     fn flash(&self) -> String {
         let Some(query) = self.location.split_once('?').map(|(_, q)| q) else { return String::new() };
-        form_urlencoded::parse(query.as_bytes()).filter(|(k, _)| k == "ok" || k == "error").map(|(_, v)| v.into_owned()).collect::<Vec<_>>().join(" ")
+        form_urlencoded::parse(query.as_bytes())
+            .filter(|(k, _)| k == "ok" || k == "error")
+            .map(|(_, v)| v.into_owned())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
-async fn admin(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, form: Option<&[(&str, &str)]>) -> Reply {
+async fn admin(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(c) = cookie {
         request = request.header("cookie", c);
@@ -140,7 +161,13 @@ async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&s
 }
 
 #[allow(dead_code)]
-async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(&str, &str)], form: Option<&[(&str, &str)]>) -> Reply {
+async fn site(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    headers: &[(&str, &str)],
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     for (k, v) in headers {
         req = req.header(*k, *v);
@@ -163,7 +190,6 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, headers, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
-
 
 const SITE: &[(&str, &str)] = &[("origin", ORIGIN)];
 
@@ -191,7 +217,14 @@ fn multipart(fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> (Str
     (format!("multipart/form-data; boundary={boundary}"), out)
 }
 
-async fn send(f: &Fixture, method: &str, uri: &str, cookie: Option<&str>, body: Option<(String, Vec<u8>)>, extra: &[(&str, &str)]) -> Reply {
+async fn send(
+    f: &Fixture,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    body: Option<(String, Vec<u8>)>,
+    extra: &[(&str, &str)],
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST);
     if !extra.iter().any(|(k, _)| *k == "accept") {
         req = req.header("accept", "text/html");
@@ -226,15 +259,26 @@ async fn form(f: &Fixture, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> R
     for (k, v) in pairs {
         s.append_pair(k, v);
     }
-    send(f, "POST", uri, Some(cookie), Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())), SITE).await
+    send(
+        f,
+        "POST",
+        uri,
+        Some(cookie),
+        Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())),
+        SITE,
+    )
+    .await
 }
 
-async fn multi(f: &Fixture, uri: &str, cookie: &str, fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> Reply {
+async fn multi(
+    f: &Fixture,
+    uri: &str,
+    cookie: &str,
+    fields: &[(&str, &str)],
+    file: Option<(&str, &str, &[u8])>,
+) -> Reply {
     send(f, "POST", uri, Some(cookie), Some(multipart(fields, file)), SITE).await
 }
-
-
-
 
 use vuuut_db::repos::affiliates as repo;
 
@@ -248,7 +292,12 @@ async fn open_programme(f: &Fixture) -> String {
 }
 
 fn aff_cookie(r: &Reply) -> Option<String> {
-    r.headers.get_all("set-cookie").iter().filter_map(|v| v.to_str().ok()).find(|c| c.starts_with("vuuut-aff=")).map(|c| c.split(';').next().unwrap().to_string())
+    r.headers
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .find(|c| c.starts_with("vuuut-aff="))
+        .map(|c| c.split(';').next().unwrap().to_string())
 }
 
 async fn visit(f: &Fixture, uri: &str, ua: &str, cookie: Option<&str>) -> Reply {
@@ -280,7 +329,18 @@ async fn paid_order(f: &Fixture, number: i64, email: &str, subtotal: i64) -> vuu
 async fn staff_screens_are_closed_and_settings_and_paying_are_for_administrators() {
     let f = fixture().await;
     let author = f.author_session().await;
-    let screens = ["/affiliates/", "/affiliates/list/", "/affiliates/list/new/", "/affiliates/referrals/", "/affiliates/payouts/", "/affiliates/visits/", "/affiliates/creatives/", "/affiliates/links/", "/affiliates/links/new/", "/affiliates/settings/"];
+    let screens = [
+        "/affiliates/",
+        "/affiliates/list/",
+        "/affiliates/list/new/",
+        "/affiliates/referrals/",
+        "/affiliates/payouts/",
+        "/affiliates/visits/",
+        "/affiliates/creatives/",
+        "/affiliates/links/",
+        "/affiliates/links/new/",
+        "/affiliates/settings/",
+    ];
     for uri in screens {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
@@ -294,8 +354,20 @@ async fn staff_screens_are_closed_and_settings_and_paying_are_for_administrators
     }
     let maya = repo::by_code(&f.state.db, "maya").await.unwrap();
     let page_ = get(&f.state, &format!("/affiliates/list/{}/", maya.id), &cookie).await;
-    assert!(page_.body.contains("?ref=maya") && page_.body.contains("value=\"25\""), "{}", &page_.body[page_.body.find("af-person").unwrap_or(0)..].chars().take(3000).collect::<String>());
-    let forged = admin(&f.state, "POST", "/affiliates/payouts/pay/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("affiliate_id", "all")])).await;
+    assert!(
+        page_.body.contains("?ref=maya") && page_.body.contains("value=\"25\""),
+        "{}",
+        &page_.body[page_.body.find("af-person").unwrap_or(0)..].chars().take(3000).collect::<String>()
+    );
+    let forged = admin(
+        &f.state,
+        "POST",
+        "/affiliates/payouts/pay/",
+        Some(&cookie),
+        Some("https://elsewhere.example"),
+        Some(&[("affiliate_id", "all")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
     let hub = get(&f.state, "/tools/", &cookie).await;
     assert!(hub.body.contains("/vuuut/affiliates/") && hub.body.contains("Affiliate Marketing"));
@@ -335,14 +407,36 @@ async fn a_new_member_with_the_cookie_is_one_signup_referral() {
     visit(&f, "/", BROWSER, Some(&both)).await;
     let r = repo::referral_by_reference(&f.state.db, "signup", &member_id).await.expect("a signup referral");
     assert_eq!((r.affiliate_name.as_str(), r.commission_cents), ("Leo Grant", 500));
-    let (all, _) = repo::referrals(&f.state.db, &repo::ReferralQuery { kind: Some("signup"), limit: 100, ..Default::default() }).await;
+    let (all, _) =
+        repo::referrals(&f.state.db, &repo::ReferralQuery { kind: Some("signup"), limit: 100, ..Default::default() })
+            .await;
     assert_eq!(all.iter().filter(|x| x.reference == member_id).count(), 1, "credited once");
     // Recurring commission follows that member's payments when switched on.
     let admin_cookie = f.session().await;
-    post(&f.state, "/affiliates/settings/", &admin_cookie, &[("affiliates_enabled", "1"), ("affiliates_rate_type", "percentage"), ("affiliates_rate", "20"), ("affiliates_signup_commission", "5"), ("affiliates_min_payout", "50"), ("affiliates_recurring", "1"), ("affiliates_links_enabled", "1")]).await;
-    vuuut_api::members::events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123").await.unwrap();
-    vuuut_api::members::events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123").await.unwrap();
-    let sub = repo::referral_by_reference(&f.state.db, "subscription", "stripe:in_123").await.expect("a recurring commission");
+    post(
+        &f.state,
+        "/affiliates/settings/",
+        &admin_cookie,
+        &[
+            ("affiliates_enabled", "1"),
+            ("affiliates_rate_type", "percentage"),
+            ("affiliates_rate", "20"),
+            ("affiliates_signup_commission", "5"),
+            ("affiliates_min_payout", "50"),
+            ("affiliates_recurring", "1"),
+            ("affiliates_links_enabled", "1"),
+        ],
+    )
+    .await;
+    vuuut_api::members::events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123")
+        .await
+        .unwrap();
+    vuuut_api::members::events::record_payment_once(&f.state, &member_id, 1_000, Some("usd"), "stripe", "in_123")
+        .await
+        .unwrap();
+    let sub = repo::referral_by_reference(&f.state.db, "subscription", "stripe:in_123")
+        .await
+        .expect("a recurring commission");
     assert_eq!((sub.commission_cents, sub.affiliate_name.as_str()), (200, "Leo Grant"));
 }
 
@@ -381,12 +475,23 @@ async fn approving_paying_and_undoing_a_payout() {
     let cookie = open_programme(&f).await;
     let sofia = repo::by_code(&f.state.db, "sofia").await.unwrap();
     let owed_before = repo::stats(&f.state.db, Some(&sofia.id), None).await.unpaid_cents;
-    let pending = repo::referrals(&f.state.db, &repo::ReferralQuery { affiliate_id: Some(&sofia.id), status: Some("pending"), limit: 10, ..Default::default() }).await.0;
+    let pending = repo::referrals(
+        &f.state.db,
+        &repo::ReferralQuery {
+            affiliate_id: Some(&sofia.id),
+            status: Some("pending"),
+            limit: 10,
+            ..Default::default()
+        },
+    )
+    .await
+    .0;
     let one = pending.first().unwrap();
     post(&f.state, &format!("/affiliates/referrals/{}/status/", one.id), &cookie, &[("status", "unpaid")]).await;
     let owed = repo::stats(&f.state.db, Some(&sofia.id), None).await.unpaid_cents;
     assert_eq!(owed, owed_before + one.commission_cents);
-    let r = post(&f.state, "/affiliates/payouts/pay/", &cookie, &[("affiliate_id", &sofia.id), ("method", "paypal")]).await;
+    let r =
+        post(&f.state, "/affiliates/payouts/pay/", &cookie, &[("affiliate_id", &sofia.id), ("method", "paypal")]).await;
     assert!(r.flash().contains("recorded"), "{}", r.location);
     let s = repo::stats(&f.state.db, Some(&sofia.id), None).await;
     assert_eq!((s.unpaid_cents, s.paid_cents >= owed), (0, true));
@@ -394,12 +499,19 @@ async fn approving_paying_and_undoing_a_payout() {
     assert!(!csv.body.contains("sofia@example.com"), "nothing owed to Sofia now");
     let p = repo::payouts(&f.state.db, Some(&sofia.id), 5).await.into_iter().next().unwrap();
     // A paid referral cannot be rejected; the payout must be undone.
-    let r = post(&f.state, &format!("/affiliates/referrals/{}/status/", one.id), &cookie, &[("status", "rejected")]).await;
+    let r =
+        post(&f.state, &format!("/affiliates/referrals/{}/status/", one.id), &cookie, &[("status", "rejected")]).await;
     assert!(r.flash().contains("cannot"));
     post(&f.state, &format!("/affiliates/payouts/{}/delete/", p.id), &cookie, &[]).await;
     assert_eq!(repo::stats(&f.state.db, Some(&sofia.id), None).await.unpaid_cents, owed);
     // A manual referral at the affiliate's rate.
-    let r = post(&f.state, "/affiliates/referrals/new/", &cookie, &[("affiliate_id", &sofia.id), ("description", "Phone sale"), ("amount", "200")]).await;
+    let r = post(
+        &f.state,
+        "/affiliates/referrals/new/",
+        &cookie,
+        &[("affiliate_id", &sofia.id), ("description", "Phone sale"), ("amount", "200")],
+    )
+    .await;
     assert!(r.flash().contains("Added $40"), "{}", r.location);
 }
 
@@ -414,7 +526,13 @@ async fn members_apply_from_the_portal_and_affiliates_see_their_dashboard() {
     assert!(form_page.body.contains("Apply to join") && form_page.body.contains("I agree to the programme terms"));
     let r = form(&f, "/affiliates/apply/", &session, &[("promotion", "short")]).await;
     assert!(r.flash().contains("terms"), "{}", r.location);
-    let r = form(&f, "/affiliates/apply/", &session, &[("promotion", "I run a newsletter about crafts."), ("terms", "1"), ("code", "Newbie!")]).await;
+    let r = form(
+        &f,
+        "/affiliates/apply/",
+        &session,
+        &[("promotion", "I run a newsletter about crafts."), ("terms", "1"), ("code", "Newbie!")],
+    )
+    .await;
     assert!(r.flash().contains("review"), "{}", r.location);
     let a = repo::by_code(&f.state.db, "newbie").await.unwrap();
     assert_eq!(a.status, "pending");
@@ -426,17 +544,48 @@ async fn members_apply_from_the_portal_and_affiliates_see_their_dashboard() {
     // A creative carries the affiliate's code.
     assert!(dash.body.contains("ref=newbie"));
     // Applying twice does nothing.
-    assert!(form(&f, "/affiliates/apply/", &session, &[("promotion", "again and again"), ("terms", "1")]).await.flash().contains("already"));
+    assert!(form(&f, "/affiliates/apply/", &session, &[("promotion", "again and again"), ("terms", "1")])
+        .await
+        .flash()
+        .contains("already"));
 }
 
 #[tokio::test]
 async fn cloaked_links_redirect_count_and_switch_off() {
     let f = fixture().await;
     let cookie = f.session().await;
-    let r = post(&f.state, "/affiliates/links/new/", &cookie, &[("title", "Nice Camera"), ("target_url", "https://shop.example.com/cam?tag=me"), ("redirect", "302"), ("forward_params", "1"), ("nofollow", "1")]).await;
+    let r = post(
+        &f.state,
+        "/affiliates/links/new/",
+        &cookie,
+        &[
+            ("title", "Nice Camera"),
+            ("target_url", "https://shop.example.com/cam?tag=me"),
+            ("redirect", "302"),
+            ("forward_params", "1"),
+            ("nofollow", "1"),
+        ],
+    )
+    .await;
     assert!(r.flash().contains("created"), "{}", r.location);
-    assert!(post(&f.state, "/affiliates/links/new/", &cookie, &[("slug", "nice-camera"), ("target_url", "https://x.example.com/")]).await.flash().contains("already"));
-    assert!(post(&f.state, "/affiliates/links/new/", &cookie, &[("slug", "bad"), ("target_url", "javascript:alert(1)")]).await.flash().contains("https://"));
+    assert!(post(
+        &f.state,
+        "/affiliates/links/new/",
+        &cookie,
+        &[("slug", "nice-camera"), ("target_url", "https://x.example.com/")]
+    )
+    .await
+    .flash()
+    .contains("already"));
+    assert!(post(
+        &f.state,
+        "/affiliates/links/new/",
+        &cookie,
+        &[("slug", "bad"), ("target_url", "javascript:alert(1)")]
+    )
+    .await
+    .flash()
+    .contains("https://"));
     let go = visit(&f, "/go/nice-camera?utm_source=post&tag=evil", BROWSER, None).await;
     assert_eq!(go.status, StatusCode::FOUND);
     assert_eq!(go.location, "https://shop.example.com/cam?tag=me&utm_source=post");
@@ -445,15 +594,61 @@ async fn cloaked_links_redirect_count_and_switch_off() {
     let l = repo::link_by_slug(&f.state.db, "nice-camera").await.unwrap();
     assert_eq!(l.clicks, 1, "the bot is not counted");
     // Switched off: not found.
-    post(&f.state, &format!("/affiliates/links/{}/", l.id), &cookie, &[("title", "Nice Camera"), ("slug", "nice-camera"), ("target_url", "https://shop.example.com/cam"), ("status", "disabled")]).await;
+    post(
+        &f.state,
+        &format!("/affiliates/links/{}/", l.id),
+        &cookie,
+        &[
+            ("title", "Nice Camera"),
+            ("slug", "nice-camera"),
+            ("target_url", "https://shop.example.com/cam"),
+            ("status", "disabled"),
+        ],
+    )
+    .await;
     assert_eq!(visit(&f, "/go/nice-camera/", BROWSER, None).await.status, StatusCode::NOT_FOUND);
     // A new prefix.
-    post(&f.state, &format!("/affiliates/links/{}/", l.id), &cookie, &[("title", "Nice Camera"), ("slug", "nice-camera"), ("target_url", "https://shop.example.com/cam")]).await;
-    let r = post(&f.state, "/affiliates/settings/", &cookie, &[("affiliates_link_prefix", "recommends"), ("affiliates_links_enabled", "1"), ("affiliates_rate", "20"), ("affiliates_signup_commission", "0"), ("affiliates_min_payout", "50")]).await;
+    post(
+        &f.state,
+        &format!("/affiliates/links/{}/", l.id),
+        &cookie,
+        &[("title", "Nice Camera"), ("slug", "nice-camera"), ("target_url", "https://shop.example.com/cam")],
+    )
+    .await;
+    let r = post(
+        &f.state,
+        "/affiliates/settings/",
+        &cookie,
+        &[
+            ("affiliates_link_prefix", "recommends"),
+            ("affiliates_links_enabled", "1"),
+            ("affiliates_rate", "20"),
+            ("affiliates_signup_commission", "0"),
+            ("affiliates_min_payout", "50"),
+        ],
+    )
+    .await;
     assert!(r.flash().contains("saved"), "{}", r.location);
-    assert_eq!(visit(&f, "/recommends/nice-camera", BROWSER, None).await.status, StatusCode::TEMPORARY_REDIRECT, "the saved form had no redirect, so 307");
+    assert_eq!(
+        visit(&f, "/recommends/nice-camera", BROWSER, None).await.status,
+        StatusCode::TEMPORARY_REDIRECT,
+        "the saved form had no redirect, so 307"
+    );
     // The prefix may not take over the admin or another tool.
     for bad in ["ghost", "shop"] {
-        assert!(post(&f.state, "/affiliates/settings/", &cookie, &[("affiliates_link_prefix", bad), ("affiliates_rate", "20"), ("affiliates_signup_commission", "0"), ("affiliates_min_payout", "50")]).await.flash().contains("taken"));
+        assert!(post(
+            &f.state,
+            "/affiliates/settings/",
+            &cookie,
+            &[
+                ("affiliates_link_prefix", bad),
+                ("affiliates_rate", "20"),
+                ("affiliates_signup_commission", "0"),
+                ("affiliates_min_payout", "50")
+            ]
+        )
+        .await
+        .flash()
+        .contains("taken"));
     }
 }

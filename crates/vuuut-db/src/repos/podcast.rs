@@ -23,7 +23,15 @@ fn link(s: &Settings, internal: &str) -> String {
     vuuut_core::url::base(&s.paths.public_path(internal))
 }
 
-async fn unique_slug(pool: &Db, table: &str, scope: Option<(&str, &str)>, wanted: &str, fallback: &str, reserved: &[&str], except: &str) -> String {
+async fn unique_slug(
+    pool: &Db,
+    table: &str,
+    scope: Option<(&str, &str)>,
+    wanted: &str,
+    fallback: &str,
+    reserved: &[&str],
+    except: &str,
+) -> String {
     let base = match wanted {
         "" => vuuut_core::directory::slugify(fallback),
         w if reserved.contains(&w) => format!("{w}-{}", vuuut_core::directory::slugify(fallback)),
@@ -33,8 +41,21 @@ async fn unique_slug(pool: &Db, table: &str, scope: Option<(&str, &str)>, wanted
     let mut candidate = base.clone();
     for n in 2..500 {
         let taken: i64 = match scope {
-            Some((col, val)) => sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ? AND {col} = ?")).bind(&candidate).bind(except).bind(val).fetch_one(pool).await.unwrap_or(0),
-            None => sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?")).bind(&candidate).bind(except).fetch_one(pool).await.unwrap_or(0),
+            Some((col, val)) => {
+                sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ? AND {col} = ?"))
+                    .bind(&candidate)
+                    .bind(except)
+                    .bind(val)
+                    .fetch_one(pool)
+                    .await
+                    .unwrap_or(0)
+            }
+            None => sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table} WHERE slug = ? AND id <> ?"))
+                .bind(&candidate)
+                .bind(except)
+                .fetch_one(pool)
+                .await
+                .unwrap_or(0),
         };
         if taken == 0 {
             return candidate;
@@ -53,7 +74,9 @@ async fn unique_slug(pool: &Db, table: &str, scope: Option<(&str, &str)>, wanted
 /// Both are SECRET rows of `site_settings` (a one-row table until 0090).
 pub async fn config(pool: &Db) -> (String, String) {
     use crate::settings_store::secret_or_create;
-    let secret = secret_or_create(pool, "podcast", "podcast_feed_secret", || format!("{}{}", ids::new_id(), ids::new_id())).await;
+    let secret =
+        secret_or_create(pool, "podcast", "podcast_feed_secret", || format!("{}{}", ids::new_id(), ids::new_id()))
+            .await;
     let salt = secret_or_create(pool, "podcast", "podcast_listener_salt", ids::new_id).await;
     (secret, salt)
 }
@@ -61,7 +84,12 @@ pub async fn config(pool: &Db) -> (String, String) {
 /// A member's status (`free`, `paid`, `comped`…) by uuid — all a private
 /// feed needs to know about who holds it.
 pub async fn member_status(pool: &Db, uuid: &str) -> Option<String> {
-    sqlx::query_scalar::<_, String>("SELECT status FROM members WHERE uuid = ? LIMIT 1").bind(uuid).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_scalar::<_, String>("SELECT status FROM members WHERE uuid = ? LIMIT 1")
+        .bind(uuid)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// A new secret: every member's private feed address changes.
@@ -127,15 +155,28 @@ seo_title, seo_description, created_at, updated_at";
 /// answer at their own address and feed.
 pub async fn shows(pool: &Db, listed_only: bool) -> Vec<Show> {
     let filter = if listed_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Show>(&format!("SELECT {SHOW_COLS} FROM podcast_shows{filter} ORDER BY sort_order, title")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Show>(&format!("SELECT {SHOW_COLS} FROM podcast_shows{filter} ORDER BY sort_order, title"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_show(pool: &Db, id: &str) -> Option<Show> {
-    sqlx::query_as::<_, Show>(&format!("SELECT {SHOW_COLS} FROM podcast_shows WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Show>(&format!("SELECT {SHOW_COLS} FROM podcast_shows WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn show_by_slug(pool: &Db, slug: &str) -> Option<Show> {
-    sqlx::query_as::<_, Show>(&format!("SELECT {SHOW_COLS} FROM podcast_shows WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Show>(&format!("SELECT {SHOW_COLS} FROM podcast_shows WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_show(pool: &Db, id: Option<&str>, i: &ShowInput) -> Result<String> {
@@ -145,8 +186,18 @@ pub async fn save_show(pool: &Db, id: Option<&str>, i: &ShowInput) -> Result<Str
         Some(id) => id.to_string(),
         None => {
             let id = ids::new_id();
-            sqlx::query("INSERT INTO podcast_shows (id, slug, title, guid, created_at, updated_at) VALUES (?,?,?,?,?,?)")
-                .bind(&id).bind(ids::new_id()).bind(&i.title).bind(ids::uuid_v4()).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
+            sqlx::query(
+                "INSERT INTO podcast_shows (id, slug, title, guid, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+            )
+            .bind(&id)
+            .bind(ids::new_id())
+            .bind(&i.title)
+            .bind(ids::uuid_v4())
+            .bind(&now)
+            .bind(&now)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
             id
         }
     };
@@ -171,14 +222,30 @@ pub async fn save_show(pool: &Db, id: Option<&str>, i: &ShowInput) -> Result<Str
 /// their text but lose the show.
 pub async fn delete_show(pool: &Db, id: &str) -> Result<()> {
     touch();
-    let eps: Vec<String> = sqlx::query_scalar("SELECT id FROM podcast_episodes WHERE show_id = ?").bind(id).fetch_all(pool).await.unwrap_or_default();
+    let eps: Vec<String> = sqlx::query_scalar("SELECT id FROM podcast_episodes WHERE show_id = ?")
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
     for e in &eps {
         delete_episode(pool, e).await?;
     }
-    sqlx::query("DELETE FROM podcast_credits WHERE owner_kind = 'show' AND owner_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM reviews WHERE subject = 'show' AND subject_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM podcast_credits WHERE owner_kind = 'show' AND owner_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM reviews WHERE subject = 'show' AND subject_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM podcast_downloads WHERE show_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE podcast_requests SET show_id = NULL WHERE show_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE podcast_requests SET show_id = NULL WHERE show_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM podcast_shows WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
@@ -244,7 +311,11 @@ impl Episode {
         rules::episode_label(self.season, self.number, &self.episode_type)
     }
     pub fn notes_markup(&self) -> String {
-        if self.notes_html.trim().is_empty() { vuuut_core::directory::paragraphs(&self.notes) } else { self.notes_html.clone() }
+        if self.notes_html.trim().is_empty() {
+            vuuut_core::directory::paragraphs(&self.notes)
+        } else {
+            self.notes_html.clone()
+        }
     }
 }
 
@@ -296,7 +367,8 @@ pub async fn episodes(pool: &Db, q: &EpisodeQuery<'_>) -> (Vec<Episode>, i64) {
         sql.push_str(" AND season = ?");
         binds.push(season.to_string());
     }
-    let words: Vec<String> = q.search.unwrap_or("").split_whitespace().take(6).map(|w| format!("%{}%", w.to_lowercase())).collect();
+    let words: Vec<String> =
+        q.search.unwrap_or("").split_whitespace().take(6).map(|w| format!("%{}%", w.to_lowercase())).collect();
     for _ in &words {
         sql.push_str(" AND (LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(COALESCE(notes, '')) LIKE ?)");
     }
@@ -329,11 +401,22 @@ pub async fn episodes(pool: &Db, q: &EpisodeQuery<'_>) -> (Vec<Episode>, i64) {
 }
 
 pub async fn find_episode(pool: &Db, id: &str) -> Option<Episode> {
-    sqlx::query_as::<_, Episode>(&format!("SELECT {EPISODE_COLS} FROM podcast_episodes WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Episode>(&format!("SELECT {EPISODE_COLS} FROM podcast_episodes WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn episode_by_slug(pool: &Db, show_id: &str, slug: &str) -> Option<Episode> {
-    sqlx::query_as::<_, Episode>(&format!("SELECT {EPISODE_COLS} FROM podcast_episodes WHERE show_id = ? AND slug = ?")).bind(show_id).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Episode>(&format!("SELECT {EPISODE_COLS} FROM podcast_episodes WHERE show_id = ? AND slug = ?"))
+        .bind(show_id)
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Seasons that have a live episode, in order.
@@ -355,7 +438,12 @@ pub async fn adjacent(pool: &Db, e: &Episode) -> (Option<Episode>, Option<Episod
 
 /// The next episode number for a show (highest + 1).
 pub async fn next_number(pool: &Db, show_id: &str) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COALESCE(MAX(number), 0) FROM podcast_episodes WHERE show_id = ?").bind(show_id).fetch_one(pool).await.unwrap_or(0) + 1
+    sqlx::query_scalar::<_, i64>("SELECT COALESCE(MAX(number), 0) FROM podcast_episodes WHERE show_id = ?")
+        .bind(show_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        + 1
 }
 
 pub async fn save_episode(pool: &Db, id: Option<&str>, i: &EpisodeInput) -> Result<String> {
@@ -374,7 +462,16 @@ pub async fn save_episode(pool: &Db, id: Option<&str>, i: &EpisodeInput) -> Resu
             id
         }
     };
-    let slug = unique_slug(pool, "podcast_episodes", Some(("show_id", &i.show_id)), &i.slug, &i.title, rules::RESERVED_EPISODE_SLUGS, &id).await;
+    let slug = unique_slug(
+        pool,
+        "podcast_episodes",
+        Some(("show_id", &i.show_id)),
+        &i.slug,
+        &i.title,
+        rules::RESERVED_EPISODE_SLUGS,
+        &id,
+    )
+    .await;
     // A publish date: the one given, else the one it had, else now.
     let published_at: Option<String> = if !i.published_at.is_empty() {
         Some(i.published_at.clone())
@@ -383,7 +480,8 @@ pub async fn save_episode(pool: &Db, id: Option<&str>, i: &EpisodeInput) -> Resu
     } else {
         existing.as_ref().and_then(|e| e.published_at.clone())
     };
-    let chapters = if i.chapters.is_empty() { String::new() } else { serde_json::to_string(&i.chapters).unwrap_or_default() };
+    let chapters =
+        if i.chapters.is_empty() { String::new() } else { serde_json::to_string(&i.chapters).unwrap_or_default() };
     sqlx::query(
         "UPDATE podcast_episodes SET show_id = ?, slug = ?, title = ?, summary = ?, notes = ?, notes_lexical = ?, notes_html = ?, audio_url = ?, audio_type = ?, \
          audio_bytes = ?, duration = ?, video_url = ?, artwork = ?, season = ?, number = ?, episode_type = ?, explicit = ?, access = ?, status = ?, published_at = ?, \
@@ -397,9 +495,18 @@ pub async fn save_episode(pool: &Db, id: Option<&str>, i: &EpisodeInput) -> Resu
     .await
     .map_err(dberr)?;
     set_credits(pool, "episode", &id, &i.people).await?;
-    sqlx::query("DELETE FROM podcast_episode_sponsors WHERE episode_id = ?").bind(&id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM podcast_episode_sponsors WHERE episode_id = ?")
+        .bind(&id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     for s in &i.sponsors {
-        sqlx::query("INSERT INTO podcast_episode_sponsors (episode_id, sponsor_id) VALUES (?, ?)").bind(&id).bind(s).execute(pool).await.map_err(dberr)?;
+        sqlx::query("INSERT INTO podcast_episode_sponsors (episode_id, sponsor_id) VALUES (?, ?)")
+            .bind(&id)
+            .bind(s)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(id)
 }
@@ -412,15 +519,28 @@ pub async fn set_episode_status(pool: &Db, id: &str, status: &str) -> Result<()>
         sqlx::query("UPDATE podcast_episodes SET status = 'published', published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ? AND audio_url <> ''")
             .bind(&now).bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
     } else {
-        sqlx::query("UPDATE podcast_episodes SET status = 'draft', updated_at = ? WHERE id = ?").bind(&now).bind(id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE podcast_episodes SET status = 'draft', updated_at = ? WHERE id = ?")
+            .bind(&now)
+            .bind(id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(())
 }
 
 pub async fn delete_episode(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM podcast_credits WHERE owner_kind = 'episode' AND owner_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM podcast_episode_sponsors WHERE episode_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM podcast_credits WHERE owner_kind = 'episode' AND owner_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM podcast_episode_sponsors WHERE episode_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM podcast_downloads WHERE episode_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM podcast_episodes WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
@@ -428,15 +548,37 @@ pub async fn delete_episode(pool: &Db, id: &str) -> Result<()> {
 
 /// One episode from another host's feed. Its guid is kept so apps that had
 /// it do not download it again; an episode already imported is skipped.
-pub async fn import_episode(pool: &Db, show_id: &str, e: &rules::ImportedEpisode, notes_html: &str, notes_plain: &str) -> Result<bool> {
-    let seen: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM podcast_episodes WHERE show_id = ? AND (guid = ? OR audio_url = ?)").bind(show_id).bind(&e.guid).bind(&e.audio_url).fetch_one(pool).await.unwrap_or(0);
+pub async fn import_episode(
+    pool: &Db,
+    show_id: &str,
+    e: &rules::ImportedEpisode,
+    notes_html: &str,
+    notes_plain: &str,
+) -> Result<bool> {
+    let seen: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM podcast_episodes WHERE show_id = ? AND (guid = ? OR audio_url = ?)")
+            .bind(show_id)
+            .bind(&e.guid)
+            .bind(&e.audio_url)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
     if seen > 0 {
         return Ok(false);
     }
     touch();
     let id = ids::new_id();
     let now = dates::now_db();
-    let slug = unique_slug(pool, "podcast_episodes", Some(("show_id", show_id)), "", &e.title, rules::RESERVED_EPISODE_SLUGS, &id).await;
+    let slug = unique_slug(
+        pool,
+        "podcast_episodes",
+        Some(("show_id", show_id)),
+        "",
+        &e.title,
+        rules::RESERVED_EPISODE_SLUGS,
+        &id,
+    )
+    .await;
     let published = if e.published_at.is_empty() { now.clone() } else { e.published_at.clone() };
     sqlx::query(
         "INSERT INTO podcast_episodes (id, show_id, slug, title, summary, notes, notes_html, audio_url, audio_type, audio_bytes, duration, artwork, season, number, \
@@ -512,7 +654,16 @@ pub async fn person_by_slug(pool: &Db, slug: &str) -> Option<Person> {
 pub async fn save_person(pool: &Db, id: Option<&str>, i: &PersonInput) -> Result<String> {
     touch();
     let links = i.links.join("\n");
-    let profile = super::people::RoleProfile { name: &i.name, slug: &i.slug, title: &i.title, bio: &i.bio, photo: &i.photo, website: Some(&i.website), links: Some(&links), ..Default::default() };
+    let profile = super::people::RoleProfile {
+        name: &i.name,
+        slug: &i.slug,
+        title: &i.title,
+        bio: &i.bio,
+        photo: &i.photo,
+        website: Some(&i.website),
+        links: Some(&links),
+        ..Default::default()
+    };
     let role = super::people::RoleFields { status: "active", data: "{}".into(), ..Default::default() };
     super::people::save_role(pool, "podcast", id, &profile, &role).await
 }
@@ -525,18 +676,38 @@ pub async fn delete_person(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn set_credits(pool: &Db, kind: &str, owner: &str, people: &[(String, String)]) -> Result<()> {
-    sqlx::query("DELETE FROM podcast_credits WHERE owner_kind = ? AND owner_id = ?").bind(kind).bind(owner).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM podcast_credits WHERE owner_kind = ? AND owner_id = ?")
+        .bind(kind)
+        .bind(owner)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     for (n, (pid, role)) in people.iter().enumerate() {
-        sqlx::query("INSERT INTO podcast_credits (owner_kind, owner_id, person_id, role, sort_order) VALUES (?,?,?,?,?)")
-            .bind(kind).bind(owner).bind(pid).bind(role).bind(n as i64).execute(pool).await.map_err(dberr)?;
+        sqlx::query(
+            "INSERT INTO podcast_credits (owner_kind, owner_id, person_id, role, sort_order) VALUES (?,?,?,?,?)",
+        )
+        .bind(kind)
+        .bind(owner)
+        .bind(pid)
+        .bind(role)
+        .bind(n as i64)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     }
     Ok(())
 }
 
 /// `(person, role)` on a show or an episode, in their order.
 pub async fn credits(pool: &Db, kind: &str, owner: &str) -> Vec<(Person, String)> {
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT person_id, role FROM podcast_credits WHERE owner_kind = ? AND owner_id = ? ORDER BY sort_order")
-        .bind(kind).bind(owner).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT person_id, role FROM podcast_credits WHERE owner_kind = ? AND owner_id = ? ORDER BY sort_order",
+    )
+    .bind(kind)
+    .bind(owner)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     let mut out = Vec::new();
     for (pid, role) in rows {
         if let Some(p) = find_person(pool, &pid).await {
@@ -548,8 +719,13 @@ pub async fn credits(pool: &Db, kind: &str, owner: &str) -> Vec<(Person, String)
 
 /// Every credit at once: `owner id → [(person id, role)]`, for lists.
 pub async fn all_credits(pool: &Db, kind: &str) -> HashMap<String, Vec<(String, String)>> {
-    let rows: Vec<(String, String, String)> = sqlx::query_as("SELECT owner_id, person_id, role FROM podcast_credits WHERE owner_kind = ? ORDER BY sort_order")
-        .bind(kind).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT owner_id, person_id, role FROM podcast_credits WHERE owner_kind = ? ORDER BY sort_order",
+    )
+    .bind(kind)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
     let mut out: HashMap<String, Vec<(String, String)>> = HashMap::new();
     for (o, p, r) in rows {
         out.entry(o).or_default().push((p, r));
@@ -559,8 +735,12 @@ pub async fn all_credits(pool: &Db, kind: &str) -> HashMap<String, Vec<(String, 
 
 /// The live episodes a person is credited on, newest first.
 pub async fn appearances(pool: &Db, person_id: &str) -> Vec<(Episode, String)> {
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT owner_id, role FROM podcast_credits WHERE owner_kind = 'episode' AND person_id = ?")
-        .bind(person_id).fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT owner_id, role FROM podcast_credits WHERE owner_kind = 'episode' AND person_id = ?")
+            .bind(person_id)
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
     let mut out = Vec::new();
     for (eid, role) in rows {
         if let Some(e) = find_episode(pool, &eid).await.filter(Episode::is_live) {
@@ -589,11 +769,19 @@ pub struct Sponsor {
 const SPONSOR_COLS: &str = "id, name, tagline, url, logo, promo_code, active";
 
 pub async fn sponsors(pool: &Db) -> Vec<Sponsor> {
-    sqlx::query_as::<_, Sponsor>(&format!("SELECT {SPONSOR_COLS} FROM podcast_sponsors ORDER BY active DESC, name")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Sponsor>(&format!("SELECT {SPONSOR_COLS} FROM podcast_sponsors ORDER BY active DESC, name"))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn find_sponsor(pool: &Db, id: &str) -> Option<Sponsor> {
-    sqlx::query_as::<_, Sponsor>(&format!("SELECT {SPONSOR_COLS} FROM podcast_sponsors WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Sponsor>(&format!("SELECT {SPONSOR_COLS} FROM podcast_sponsors WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_sponsor(pool: &Db, id: Option<&str>, i: &SponsorInput) -> Result<String> {
@@ -618,13 +806,21 @@ pub async fn save_sponsor(pool: &Db, id: Option<&str>, i: &SponsorInput) -> Resu
 
 pub async fn delete_sponsor(pool: &Db, id: &str) -> Result<()> {
     touch();
-    sqlx::query("DELETE FROM podcast_episode_sponsors WHERE sponsor_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM podcast_episode_sponsors WHERE sponsor_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM podcast_sponsors WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn episode_sponsor_ids(pool: &Db, episode_id: &str) -> Vec<String> {
-    sqlx::query_scalar("SELECT sponsor_id FROM podcast_episode_sponsors WHERE episode_id = ?").bind(episode_id).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar("SELECT sponsor_id FROM podcast_episode_sponsors WHERE episode_id = ?")
+        .bind(episode_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
 }
 
 pub async fn episode_sponsors(pool: &Db, episode_id: &str) -> Vec<Sponsor> {
@@ -634,7 +830,11 @@ pub async fn episode_sponsors(pool: &Db, episode_id: &str) -> Vec<Sponsor> {
 
 /// `sponsor id → episodes it is read on`.
 pub async fn sponsor_reads(pool: &Db) -> HashMap<String, i64> {
-    let rows: Vec<(String, i64)> = sqlx::query_as("SELECT sponsor_id, COUNT(*) FROM podcast_episode_sponsors GROUP BY sponsor_id").fetch_all(pool).await.unwrap_or_default();
+    let rows: Vec<(String, i64)> =
+        sqlx::query_as("SELECT sponsor_id, COUNT(*) FROM podcast_episode_sponsors GROUP BY sponsor_id")
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
     rows.into_iter().collect()
 }
 
@@ -665,7 +865,10 @@ pub async fn record_download(pool: &Db, d: &Download<'_>) -> bool {
     .map(|r| r.rows_affected() > 0)
     .unwrap_or(false);
     if inserted {
-        let _ = sqlx::query("UPDATE podcast_episodes SET downloads = downloads + 1 WHERE id = ?").bind(d.episode_id).execute(pool).await;
+        let _ = sqlx::query("UPDATE podcast_episodes SET downloads = downloads + 1 WHERE id = ?")
+            .bind(d.episode_id)
+            .execute(pool)
+            .await;
     }
     inserted
 }
@@ -673,14 +876,33 @@ pub async fn record_download(pool: &Db, d: &Download<'_>) -> bool {
 /// `(day, downloads)` since `since` (YYYY-MM-DD), optionally for one show.
 pub async fn downloads_per_day(pool: &Db, show_id: Option<&str>, since: &str) -> Vec<(String, i64)> {
     match show_id {
-        Some(s) => sqlx::query_as("SELECT day, COUNT(*) FROM podcast_downloads WHERE day >= ? AND show_id = ? GROUP BY day ORDER BY day").bind(since).bind(s).fetch_all(pool).await,
-        None => sqlx::query_as("SELECT day, COUNT(*) FROM podcast_downloads WHERE day >= ? GROUP BY day ORDER BY day").bind(since).fetch_all(pool).await,
+        Some(s) => {
+            sqlx::query_as(
+                "SELECT day, COUNT(*) FROM podcast_downloads WHERE day >= ? AND show_id = ? GROUP BY day ORDER BY day",
+            )
+            .bind(since)
+            .bind(s)
+            .fetch_all(pool)
+            .await
+        }
+        None => {
+            sqlx::query_as("SELECT day, COUNT(*) FROM podcast_downloads WHERE day >= ? GROUP BY day ORDER BY day")
+                .bind(since)
+                .fetch_all(pool)
+                .await
+        }
     }
     .unwrap_or_default()
 }
 
 /// `(value, downloads)` grouped by `app`, `country` or `source`, biggest first.
-pub async fn downloads_by(pool: &Db, column: &str, show_id: Option<&str>, since: &str, limit: i64) -> Vec<(String, i64)> {
+pub async fn downloads_by(
+    pool: &Db,
+    column: &str,
+    show_id: Option<&str>,
+    since: &str,
+    limit: i64,
+) -> Vec<(String, i64)> {
     let col = match column {
         "country" => "country",
         "source" => "source",
@@ -709,8 +931,19 @@ pub async fn top_episodes(pool: &Db, show_id: Option<&str>, since: &str, limit: 
 
 pub async fn downloads_since(pool: &Db, show_id: Option<&str>, since: &str) -> i64 {
     match show_id {
-        Some(s) => sqlx::query_scalar("SELECT COUNT(*) FROM podcast_downloads WHERE day >= ? AND show_id = ?").bind(since).bind(s).fetch_one(pool).await,
-        None => sqlx::query_scalar("SELECT COUNT(*) FROM podcast_downloads WHERE day >= ?").bind(since).fetch_one(pool).await,
+        Some(s) => {
+            sqlx::query_scalar("SELECT COUNT(*) FROM podcast_downloads WHERE day >= ? AND show_id = ?")
+                .bind(since)
+                .bind(s)
+                .fetch_one(pool)
+                .await
+        }
+        None => {
+            sqlx::query_scalar("SELECT COUNT(*) FROM podcast_downloads WHERE day >= ?")
+                .bind(since)
+                .fetch_one(pool)
+                .await
+        }
     }
     .unwrap_or(0)
 }
@@ -721,7 +954,13 @@ pub async fn first_days(pool: &Db, episode: &Episode, days: i64) -> i64 {
     let Some(start) = episode.published_at.as_deref().and_then(dates::from_db_string) else { return 0 };
     let from = start.format("%Y-%m-%d").to_string();
     let to = (start + chrono::Duration::days(days)).format("%Y-%m-%d").to_string();
-    sqlx::query_scalar("SELECT COUNT(*) FROM podcast_downloads WHERE episode_id = ? AND day >= ? AND day < ?").bind(&episode.id).bind(from).bind(to).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar("SELECT COUNT(*) FROM podcast_downloads WHERE episode_id = ? AND day >= ? AND day < ?")
+        .bind(&episode.id)
+        .bind(from)
+        .bind(to)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -776,11 +1015,23 @@ pub async fn requests(pool: &Db, status: Option<&str>, kind: Option<&str>, limit
 }
 
 pub async fn find_request(pool: &Db, id: &str) -> Option<Request> {
-    sqlx::query_as::<_, Request>(&format!("SELECT {REQUEST_COLS} FROM podcast_requests WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Request>(&format!("SELECT {REQUEST_COLS} FROM podcast_requests WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn update_request(pool: &Db, id: &str, status: &str, note: &str) -> Result<()> {
-    sqlx::query("UPDATE podcast_requests SET status = ?, note = ?, updated_at = ? WHERE id = ?").bind(status).bind(note).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE podcast_requests SET status = ?, note = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(note)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -790,7 +1041,12 @@ pub async fn delete_request(pool: &Db, id: &str) -> Result<()> {
 }
 
 pub async fn requests_from_since(pool: &Db, email: &str, since: &str) -> i64 {
-    sqlx::query_scalar("SELECT COUNT(*) FROM podcast_requests WHERE email = ? AND created_at >= ?").bind(email).bind(since).fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar("SELECT COUNT(*) FROM podcast_requests WHERE email = ? AND created_at >= ?")
+        .bind(email)
+        .bind(since)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
 }
 
 pub async fn new_requests(pool: &Db) -> i64 {
@@ -913,7 +1169,14 @@ pub fn show_json(s: &Settings, show: &Show, hosts: &[(Person, String)], live_cou
 /// One episode as a theme sees it — `{{#get "episodes"}}` and `episode` in
 /// the `podcast/*.hbs` templates. `can_listen` is decided by the caller for
 /// the visitor in hand; when false, no audio address is handed out.
-pub fn episode_json(s: &Settings, show: &Show, e: &Episode, people: &[(Person, String)], sponsors: &[Sponsor], can_listen: bool) -> Value {
+pub fn episode_json(
+    s: &Settings,
+    show: &Show,
+    e: &Episode,
+    people: &[(Person, String)],
+    sponsors: &[Sponsor],
+    can_listen: bool,
+) -> Value {
     let date = e.published_at.as_deref().and_then(dates::from_db_string);
     json!({
         "id": e.id, "slug": e.slug, "title": e.title, "summary": e.summary, "excerpt": e.summary,

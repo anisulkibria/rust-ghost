@@ -24,7 +24,7 @@ pub struct Post {
     pub featured: bool,
     #[serde(rename = "type")]
     pub post_type: String, // "post" | "page"
-    pub status: String,    // published | draft | scheduled | sent
+    pub status: String, // published | draft | scheduled | sent
     /// The language this entry is written in; `None` means the site's
     /// default language.
     pub locale: Option<String>,
@@ -229,56 +229,97 @@ pub fn public_html(post: &Post) -> String {
     if post.visibility != "public" {
         html = html.split_once("<!--members-only-->").map(|(preview, _)| preview.to_owned()).unwrap_or_default();
     }
-    segment_html(&html,None)
+    segment_html(&html, None)
 }
 
 /// Resolve Koenig audience blocks before exporting or sending any body.
-pub fn segment_html(html:&str,status:Option<&str>)->String {
-    static BLOCKS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(||
-        regex::Regex::new(r"(?s)<!--kg-gated-block:begin ([^\n]+?)\s*-->(.*?)<!--kg-gated-block:end-->").unwrap());
-    let paid=matches!(status,Some("paid"|"comped"|"gift"));
-    BLOCKS.replace_all(html, |caps: &regex::Captures<'_>| {
-        let mut show=caps[1].split_whitespace().any(|param|match param {
-            "nonMember:true"=>status.is_none(),"member:true"=>status.is_some(),
-            "freeMember:true"=>status==Some("free"),"paidMember:true"=>paid,_=>false
-        });
-        if let Some(status)=status {
-            static SEGMENT:std::sync::LazyLock<regex::Regex>=std::sync::LazyLock::new(||regex::Regex::new(r#"memberSegment:"([^"]*)""#).unwrap());
-            if let Some(segment)=SEGMENT.captures(&caps[1]){
-                let status=if paid{"paid"}else{status};
-                show|=segment[1].split(',').any(|group|!group.is_empty()&&group.split('+').all(|term|{
-                    let Some(value)=term.trim().strip_prefix("status:")else{return false};
-                    let value=value.trim_matches('\'');
-                    if let Some(not)=value.strip_prefix('-'){status!=not}else{status==value}
-                }));
+pub fn segment_html(html: &str, status: Option<&str>) -> String {
+    static BLOCKS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?s)<!--kg-gated-block:begin ([^\n]+?)\s*-->(.*?)<!--kg-gated-block:end-->").unwrap()
+    });
+    let paid = matches!(status, Some("paid" | "comped" | "gift"));
+    BLOCKS
+        .replace_all(html, |caps: &regex::Captures<'_>| {
+            let mut show = caps[1].split_whitespace().any(|param| match param {
+                "nonMember:true" => status.is_none(),
+                "member:true" => status.is_some(),
+                "freeMember:true" => status == Some("free"),
+                "paidMember:true" => paid,
+                _ => false,
+            });
+            if let Some(status) = status {
+                static SEGMENT: std::sync::LazyLock<regex::Regex> =
+                    std::sync::LazyLock::new(|| regex::Regex::new(r#"memberSegment:"([^"]*)""#).unwrap());
+                if let Some(segment) = SEGMENT.captures(&caps[1]) {
+                    let status = if paid { "paid" } else { status };
+                    show |= segment[1].split(',').any(|group| {
+                        !group.is_empty()
+                            && group.split('+').all(|term| {
+                                let Some(value) = term.trim().strip_prefix("status:") else { return false };
+                                let value = value.trim_matches('\'');
+                                if let Some(not) = value.strip_prefix('-') {
+                                    status != not
+                                } else {
+                                    status == value
+                                }
+                            })
+                    });
+                }
             }
-        }
-        if show{caps[2].to_string()}else{String::new()}
-    }).into_owned()
+            if show {
+                caps[2].to_string()
+            } else {
+                String::new()
+            }
+        })
+        .into_owned()
 }
 
 /// Apply membership access to every theme-visible body representation.
 pub fn apply_post_access(value: &mut Value, member_status: Option<&str>, member_tiers: &[String]) {
-    let Some(visibility) = value.get("visibility").and_then(Value::as_str) else { return; };
-    let tiers: Vec<String> = value.get("tiers").and_then(Value::as_array).map(|tiers| tiers.iter().filter_map(|tier| tier.get("id").and_then(Value::as_str)).map(str::to_string).collect()).unwrap_or_default();
+    let Some(visibility) = value.get("visibility").and_then(Value::as_str) else {
+        return;
+    };
+    let tiers: Vec<String> = value
+        .get("tiers")
+        .and_then(Value::as_array)
+        .map(|tiers| {
+            tiers.iter().filter_map(|tier| tier.get("id").and_then(Value::as_str)).map(str::to_string).collect()
+        })
+        .unwrap_or_default();
     let access = crate::comments::check_post_tier_access(visibility, member_status, &tiers, member_tiers);
     if !access {
-        let html = public_html(&Post { visibility: visibility.into(), html: value.get("html").and_then(Value::as_str).map(str::to_string), ..Default::default() });
+        let html = public_html(&Post {
+            visibility: visibility.into(),
+            html: value.get("html").and_then(Value::as_str).map(str::to_string),
+            ..Default::default()
+        });
         let plain = crate::comments::to_plaintext(&html);
-        value["excerpt"] = value.get("custom_excerpt").and_then(Value::as_str).filter(|s| !s.is_empty()).map(|s| json!(s))
+        value["excerpt"] = value
+            .get("custom_excerpt")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(|s| json!(s))
             .unwrap_or_else(|| json!(excerpt_from_plaintext(Some(&plain), 50).unwrap_or_default()));
         value["plaintext"] = json!(plain);
         value["html"] = json!(html);
-        for key in ["lexical", "mobiledoc", "markdown", "auto_excerpt"] { value.as_object_mut().unwrap().remove(key); }
+        for key in ["lexical", "mobiledoc", "markdown", "auto_excerpt"] {
+            value.as_object_mut().unwrap().remove(key);
+        }
     }
     if access {
-        if let Some(html)=value.get("html").and_then(Value::as_str) {
-            let filtered=segment_html(html,member_status);
-            if filtered!=html {
-                let plain=crate::comments::to_plaintext(&filtered);
-                value["html"]=json!(filtered);value["plaintext"]=json!(plain);
-                if value.get("custom_excerpt").and_then(Value::as_str).is_none_or(|s|s.is_empty()) {value["excerpt"]=json!(excerpt_from_plaintext(Some(&plain),50).unwrap_or_default());}
-                for key in ["lexical","mobiledoc","markdown","auto_excerpt"]{value.as_object_mut().unwrap().remove(key);}
+        if let Some(html) = value.get("html").and_then(Value::as_str) {
+            let filtered = segment_html(html, member_status);
+            if filtered != html {
+                let plain = crate::comments::to_plaintext(&filtered);
+                value["html"] = json!(filtered);
+                value["plaintext"] = json!(plain);
+                if value.get("custom_excerpt").and_then(Value::as_str).is_none_or(|s| s.is_empty()) {
+                    value["excerpt"] = json!(excerpt_from_plaintext(Some(&plain), 50).unwrap_or_default());
+                }
+                for key in ["lexical", "mobiledoc", "markdown", "auto_excerpt"] {
+                    value.as_object_mut().unwrap().remove(key);
+                }
             }
         }
     }
@@ -358,20 +399,11 @@ pub fn post_to_json(p: &Post, authors: &[User], tags: &[Tag], url: &str) -> Valu
     }
 
     m.insert("authors".into(), Value::Array(authors.iter().map(|a| user_public_json(a, None)).collect()));
-    m.insert(
-        "primary_author".into(),
-        authors
-            .first()
-            .map(|a| user_public_json(a, None))
-            .unwrap_or(Value::Null),
-    );
+    m.insert("primary_author".into(), authors.first().map(|a| user_public_json(a, None)).unwrap_or(Value::Null));
     m.insert("tags".into(), Value::Array(tags.iter().map(|t| tag_to_json(t, None)).collect()));
     m.insert(
         "primary_tag".into(),
-        tags.iter()
-            .find(|t| t.visibility == "public")
-            .map(|t| tag_to_json(t, None))
-            .unwrap_or(Value::Null),
+        tags.iter().find(|t| t.visibility == "public").map(|t| tag_to_json(t, None)).unwrap_or(Value::Null),
     );
     Value::Object(m)
 }
@@ -460,11 +492,14 @@ pub fn pagination_json(page: i64, limit: i64, total: i64) -> Value {
 mod segment_membership_tests {
     use super::*;
     #[test]
-    fn current_ghost_member_segments_gate_podcast_content(){
-        let all=r#"<!--kg-gated-block:begin nonMember:false memberSegment:"status:free,status:-free" --><p>Podcast</p><!--kg-gated-block:end-->"#;
-        assert_eq!(segment_html(all,None),"");
-        for status in ["free","paid","comped","gift"]{assert_eq!(segment_html(all,Some(status)),"<p>Podcast</p>");}
-        let paid=r#"<!--kg-gated-block:begin nonMember:false memberSegment:"status:-free" --><p>Paid</p><!--kg-gated-block:end-->"#;
-        assert_eq!(segment_html(paid,Some("free")),"");assert_eq!(segment_html(paid,Some("gift")),"<p>Paid</p>");
+    fn current_ghost_member_segments_gate_podcast_content() {
+        let all = r#"<!--kg-gated-block:begin nonMember:false memberSegment:"status:free,status:-free" --><p>Podcast</p><!--kg-gated-block:end-->"#;
+        assert_eq!(segment_html(all, None), "");
+        for status in ["free", "paid", "comped", "gift"] {
+            assert_eq!(segment_html(all, Some(status)), "<p>Podcast</p>");
+        }
+        let paid = r#"<!--kg-gated-block:begin nonMember:false memberSegment:"status:-free" --><p>Paid</p><!--kg-gated-block:end-->"#;
+        assert_eq!(segment_html(paid, Some("free")), "");
+        assert_eq!(segment_html(paid, Some("gift")), "<p>Paid</p>");
     }
 }

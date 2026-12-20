@@ -121,7 +121,10 @@ impl Paths {
             return Some(Self::default());
         }
         let clean = crate::ecom::clean_address(b)?;
-        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "podcast" | "portfolio") {
+        if matches!(
+            clean.split('/').next().unwrap_or_default(),
+            "shop" | "directory" | "courses" | "podcast" | "portfolio"
+        ) {
             return None;
         }
         Some(Paths { base: clean })
@@ -186,10 +189,16 @@ impl Settings {
             Some("false") | Some("0") => false,
             _ => d,
         };
-        let num = |k: &str, d: i64, lo: i64, hi: i64| raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d);
+        let num = |k: &str, d: i64, lo: i64, hi: i64| {
+            raw(k).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(lo, hi)).unwrap_or(d)
+        };
         let title = clean(&raw(SETTING_TITLE).unwrap_or_default(), 80);
-        let hours = get(SETTING_HOURS).map(|h| Hours::from_json(&h)).filter(|h| !h.is_empty()).unwrap_or_else(default_hours);
-        let currency = raw(SETTING_CURRENCY).map(|c| c.to_uppercase()).filter(|c| crate::directory::CURRENCIES.contains(&c.as_str())).unwrap_or_else(|| "USD".into());
+        let hours =
+            get(SETTING_HOURS).map(|h| Hours::from_json(&h)).filter(|h| !h.is_empty()).unwrap_or_else(default_hours);
+        let currency = raw(SETTING_CURRENCY)
+            .map(|c| c.to_uppercase())
+            .filter(|c| crate::directory::CURRENCIES.contains(&c.as_str()))
+            .unwrap_or_else(|| "USD".into());
         let tz = raw(SETTING_TIMEZONE).unwrap_or_default();
         Settings {
             enabled: flag(SETTING_ENABLED, false),
@@ -215,7 +224,9 @@ impl Settings {
 }
 
 pub fn default_hours() -> Hours {
-    Hours::from_json(r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"09:00-17:00","thu":"09:00-17:00","fri":"09:00-17:00","sat":"closed","sun":"closed"}"#)
+    Hours::from_json(
+        r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"09:00-17:00","thu":"09:00-17:00","fri":"09:00-17:00","sat":"closed","sun":"closed"}"#,
+    )
 }
 
 pub fn format_price(cents: i64, currency: &str) -> String {
@@ -253,7 +264,11 @@ pub fn questions_from_json(raw: &str) -> Vec<Question> {
     v.into_iter()
         .filter_map(|q| {
             let label = clean(&q.label, 160);
-            (!label.is_empty()).then(|| Question { label, kind: if matches!(q.kind.as_str(), "long" | "yesno") { q.kind } else { "text".into() }, required: q.required })
+            (!label.is_empty()).then(|| Question {
+                label,
+                kind: if matches!(q.kind.as_str(), "long" | "yesno") { q.kind } else { "text".into() },
+                required: q.required,
+            })
         })
         .take(12)
         .collect()
@@ -299,20 +314,26 @@ impl ServiceInput {
     pub fn from_form(pairs: &[(String, String)], exists: impl Fn(&str, &str) -> bool) -> Result<ServiceInput, String> {
         let form: HashMap<&str, &str> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         let get = |k: &str| form.get(k).copied().unwrap_or("");
-        let num = |k: &str, d: i64, lo: i64, hi: i64| get(k).trim().parse::<i64>().ok().map(|n| n.clamp(lo, hi)).unwrap_or(d);
+        let num =
+            |k: &str, d: i64, lo: i64, hi: i64| get(k).trim().parse::<i64>().ok().map(|n| n.clamp(lo, hi)).unwrap_or(d);
         let name = clean(get("name"), 160);
         if name.chars().count() < 2 {
             return Err("Give the service a name.".into());
         }
-        let price_cents = crate::directory::parse_price(get("price")).ok_or("The price must be a number, like 45 or 19.50.")?;
+        let price_cents =
+            crate::directory::parse_price(get("price")).ok_or("The price must be a number, like 45 or 19.50.")?;
         let mut payment = Payment::from_key(get("payment"));
         if price_cents == 0 {
             payment = Payment::None;
         }
-        let external_url = safe_url(get("external_url")).ok_or("The external booking link must be an http(s) address.")?;
+        let external_url =
+            safe_url(get("external_url")).ok_or("The external booking link must be an http(s) address.")?;
         let location_type = Location::from_key(get("location_type"));
         let location = clean(get("location"), 300);
-        if location_type == Location::Video && !location.is_empty() && safe_url(&location).filter(|u| !u.is_empty()).is_none() {
+        if location_type == Location::Video
+            && !location.is_empty()
+            && safe_url(&location).filter(|u| !u.is_empty()).is_none()
+        {
             return Err("The video link must be an http(s) address, or leave it empty to send it later.".into());
         }
         let duration = num("duration_minutes", 60, 5, 24 * 60);
@@ -348,7 +369,13 @@ impl ServiceInput {
             seo_title: clean(get("seo_title"), 70),
             seo_description: clean(get("seo_description"), 320),
             sort_order: num("sort_order", 0, 0, 999),
-            staff_ids: pairs.iter().filter(|(k, _)| k == "staff").map(|(_, v)| v.trim().to_string()).filter(|v| exists("staff", v)).take(100).collect(),
+            staff_ids: pairs
+                .iter()
+                .filter(|(k, _)| k == "staff")
+                .map(|(_, v)| v.trim().to_string())
+                .filter(|v| exists("staff", v))
+                .take(100)
+                .collect(),
         })
     }
 }
@@ -396,7 +423,13 @@ impl StaffInput {
             hours: Hours::from_form(|k| form.get(k).cloned().unwrap_or_default()),
             status: if get("status") == "inactive" { "inactive".into() } else { "active".into() },
             sort_order: get("sort_order").trim().parse::<i64>().ok().map(|n| n.clamp(0, 999)).unwrap_or(0),
-            service_ids: pairs.iter().filter(|(k, _)| k == "service").map(|(_, v)| v.trim().to_string()).filter(|v| service_exists(v)).take(200).collect(),
+            service_ids: pairs
+                .iter()
+                .filter(|(k, _)| k == "service")
+                .map(|(_, v)| v.trim().to_string())
+                .filter(|v| service_exists(v))
+                .take(200)
+                .collect(),
         })
     }
 }
@@ -413,7 +446,12 @@ pub struct BookingInput {
 }
 
 impl BookingInput {
-    pub fn from_form(form: &HashMap<String, String>, questions: &[Question], require_phone: bool, max_seats: i64) -> Result<BookingInput, String> {
+    pub fn from_form(
+        form: &HashMap<String, String>,
+        questions: &[Question],
+        require_phone: bool,
+        max_seats: i64,
+    ) -> Result<BookingInput, String> {
         let get = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
         let name = clean(get("name"), 120);
         if name.chars().count() < 2 {
@@ -492,7 +530,13 @@ pub struct Slot {
 fn ranges(day: &Day) -> Vec<(i64, i64)> {
     match day {
         Day::AllDay => vec![(0, 24 * 60)],
-        Day::Open(r) => r.iter().map(|(a, b)| { let (a, b) = (*a as i64, *b as i64); (a, if b <= a { 24 * 60 } else { b }) }).collect(),
+        Day::Open(r) => r
+            .iter()
+            .map(|(a, b)| {
+                let (a, b) = (*a as i64, *b as i64);
+                (a, if b <= a { 24 * 60 } else { b })
+            })
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -505,7 +549,14 @@ pub fn local(tz: chrono_tz::Tz, date: NaiveDate, minutes: i64) -> Option<DateTim
 }
 
 /// Every free start time on `date` (the business's local date).
-pub fn slots_for_day(date: NaiveDate, tz: chrono_tz::Tz, now: DateTime<Utc>, rule: &Rule, business: &Hours, people: &[Person]) -> Vec<Slot> {
+pub fn slots_for_day(
+    date: NaiveDate,
+    tz: chrono_tz::Tz,
+    now: DateTime<Utc>,
+    rule: &Rule,
+    business: &Hours,
+    people: &[Person],
+) -> Vec<Slot> {
     let wd = date.weekday().num_days_from_monday() as usize;
     let step = if rule.interval > 0 { rule.interval } else { rule.duration }.max(5);
     let earliest = now + Duration::minutes(rule.min_notice);
@@ -524,7 +575,8 @@ pub fn slots_for_day(date: NaiveDate, tz: chrono_tz::Tz, now: DateTime<Utc>, rul
                 if start < earliest || start > latest {
                     continue;
                 }
-                let (ws, we) = (start - Duration::minutes(rule.buffer_before), end + Duration::minutes(rule.buffer_after));
+                let (ws, we) =
+                    (start - Duration::minutes(rule.buffer_before), end + Duration::minutes(rule.buffer_after));
                 let mut seats_left = rule.capacity;
                 let mut free = true;
                 for b in &p.busy {
@@ -599,7 +651,16 @@ mod tests {
     use super::*;
 
     fn rule(cap: i64) -> Rule {
-        Rule { service_id: "s".into(), duration: 60, buffer_before: 0, buffer_after: 15, interval: 30, capacity: cap, min_notice: 0, max_advance_days: 365 }
+        Rule {
+            service_id: "s".into(),
+            duration: 60,
+            buffer_before: 0,
+            buffer_after: 15,
+            interval: 30,
+            capacity: cap,
+            min_notice: 0,
+            max_advance_days: 365,
+        }
     }
 
     #[test]
@@ -615,7 +676,13 @@ mod tests {
 
         // A booking 10:30–11:45 (its buffer included): only 9:00 still fits,
         // because 9:00 + 60 + its own 15-minute buffer ends at 10:15.
-        let b = Busy { start: local(tz, date, 630).unwrap(), end: local(tz, date, 705).unwrap(), service_id: "x".into(), booked_start: None, seats: 1 };
+        let b = Busy {
+            start: local(tz, date, 630).unwrap(),
+            end: local(tz, date, 705).unwrap(),
+            service_id: "x".into(),
+            booked_start: None,
+            seats: 1,
+        };
         let p = Person { id: "a".into(), hours, busy: vec![b] };
         let s = slots_for_day(date, tz, now, &rule(1), &Hours::default(), &[p]);
         let times: Vec<String> = s.iter().map(|x| time_label(x.start, tz)).collect();
@@ -629,7 +696,13 @@ mod tests {
         let now = Utc.with_ymd_and_hms(2027, 2, 1, 0, 0, 0).unwrap();
         let h = Hours::from_json(r#"{"tue":"10:00-11:00"}"#);
         let start = local(tz, date, 600).unwrap();
-        let busy = vec![Busy { start, end: start + Duration::minutes(75), service_id: "s".into(), booked_start: Some(start), seats: 3 }];
+        let busy = vec![Busy {
+            start,
+            end: start + Duration::minutes(75),
+            service_id: "s".into(),
+            booked_start: Some(start),
+            seats: 3,
+        }];
         let a = Person { id: "a".into(), hours: h.clone(), busy };
         let b = Person { id: "b".into(), hours: h, busy: vec![] };
         let s = slots_for_day(date, tz, now, &rule(4), &Hours::default(), &[a, b]);
@@ -663,15 +736,32 @@ mod tests {
 
     #[test]
     fn forms_and_helpers() {
-        let pairs: Vec<(String, String)> = [("name", "Deep tissue massage"), ("price", "80"), ("payment", "online"), ("duration_minutes", "90"), ("capacity", "0"), ("staff", "s1"), ("staff", "nope")]
-            .iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let pairs: Vec<(String, String)> = [
+            ("name", "Deep tissue massage"),
+            ("price", "80"),
+            ("payment", "online"),
+            ("duration_minutes", "90"),
+            ("capacity", "0"),
+            ("staff", "s1"),
+            ("staff", "nope"),
+        ]
+        .iter()
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
         let s = ServiceInput::from_form(&pairs, |k, v| k == "staff" && v == "s1").unwrap();
-        assert_eq!((s.slug.as_str(), s.price_cents, s.payment.as_str(), s.capacity), ("deep-tissue-massage", 8000, "online", 1));
+        assert_eq!(
+            (s.slug.as_str(), s.price_cents, s.payment.as_str(), s.capacity),
+            ("deep-tissue-massage", 8000, "online", 1)
+        );
         assert_eq!(s.staff_ids, ["s1"]);
-        let free: Vec<(String, String)> = [("name", "Intro call"), ("payment", "online")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let free: Vec<(String, String)> = [("name", "Intro call"), ("payment", "online")]
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
         assert_eq!(ServiceInput::from_form(&free, |_, _| false).unwrap().payment, "none", "free cannot be paid online");
         let qs = questions_from_json(r#"[{"label":"Allergies?","kind":"long","required":true},{"label":""}]"#);
-        let mut f: HashMap<String, String> = [("name", "Ada"), ("email", "ADA@x.io")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let mut f: HashMap<String, String> =
+            [("name", "Ada"), ("email", "ADA@x.io")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
         assert!(BookingInput::from_form(&f, &qs, false, 1).unwrap_err().contains("Allergies"));
         f.insert("q0".into(), "None".into());
         let b = BookingInput::from_form(&f, &qs, false, 1).unwrap();

@@ -72,8 +72,32 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/forums/", get(index_page))
         .route("/forums", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/forums/assets/{v}/forums.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/forums.css")).into_response() }))
-        .route("/forums/assets/{v}/forums.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/forums.js")).into_response() }))
+        .route(
+            "/forums/assets/{v}/forums.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/forums.css"),
+                )
+                    .into_response()
+            }),
+        )
+        .route(
+            "/forums/assets/{v}/forums.js",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/forums.js"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/forums/latest/", get(latest_page))
         .route("/forums/tags/{tag}/", get(tag_page))
         .route("/forums/search/", get(search_page))
@@ -120,7 +144,11 @@ fn link(path: &str) -> String {
 }
 
 /// Moves the forums to the address chosen in Settings.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -130,7 +158,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/forums" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -145,7 +174,10 @@ fn assets() -> String {
 }
 
 fn back_to(path: &str, kind: &str, msg: &str) -> Response {
-    let (p, frag) = match path.split_once('#') { Some((a, b)) => (a, format!("#{b}")), None => (path, String::new()) };
+    let (p, frag) = match path.split_once('#') {
+        Some((a, b)) => (a, format!("#{b}")),
+        None => (path, String::new()),
+    };
     let j = if p.contains('?') { '&' } else { '?' };
     Redirect::to(&format!("{}{j}{kind}={}{frag}", link(p), vuuut_core::social_media::encode(msg))).into_response()
 }
@@ -173,7 +205,12 @@ fn post_url(id: &str) -> String {
 fn when(t: &str) -> String {
     let now = Utc::now();
     match repo::parse_time(t) {
-        Some(d) => format!(r#"<time datetime="{}" title="{}">{}</time>"#, d.format("%Y-%m-%dT%H:%M:%SZ"), d.format("%-d %b %Y, %H:%M UTC"), esc(&ago(d, now))),
+        Some(d) => format!(
+            r#"<time datetime="{}" title="{}">{}</time>"#,
+            d.format("%Y-%m-%dT%H:%M:%SZ"),
+            d.format("%-d %b %Y, %H:%M UTC"),
+            esc(&ago(d, now))
+        ),
         None => String::new(),
     }
 }
@@ -215,18 +252,28 @@ impl Ctx {
 async fn ctx(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>) -> Ctx {
     let s = vuuut_api::forums::settings(state);
     let member = vuuut_api::members::current_member(state, headers).await;
-    let me = match &member { Some(m) => repo::profile(&state.db, &m.id).await, None => None };
+    let me = match &member {
+        Some(m) => repo::profile(&state.db, &m.id).await,
+        None => None,
+    };
     let viewer = vuuut_api::forums::viewer(member.as_ref().map(|m| m.status.as_str()), me.as_ref());
     let tree = repo::all_forums(&state.db).await;
     let readable = vuuut_api::forums::readable(&tree, &viewer);
-    let unread_notes = match &me { Some(p) => repo::unread_notifications(&state.db, &p.member_id).await, None => 0 };
+    let unread_notes = match &me {
+        Some(p) => repo::unread_notifications(&state.db, &p.member_id).await,
+        None => 0,
+    };
     if let Some(p) = &me {
-        let stale = p.last_seen_at.as_deref().and_then(repo::parse_time).is_none_or(|t| Utc::now() - t > Duration::minutes(2));
+        let stale =
+            p.last_seen_at.as_deref().and_then(repo::parse_time).is_none_or(|t| Utc::now() - t > Duration::minutes(2));
         if stale {
             repo::touch_seen(&state.db, &p.member_id).await;
         }
     }
-    let flash = q.get("ok").map(|m| (false, m.chars().take(200).collect())).or_else(|| q.get("error").map(|m| (true, m.chars().take(200).collect())));
+    let flash = q
+        .get("ok")
+        .map(|m| (false, m.chars().take(200).collect()))
+        .or_else(|| q.get("error").map(|m| (true, m.chars().take(200).collect())));
     Ctx { s, member, me, viewer, tree, readable, unread_notes, flash }
 }
 
@@ -244,7 +291,20 @@ async fn open(state: &AppState, headers: &HeaderMap, q: &HashMap<String, String>
             title = esc(&c.s.title),
             intro = esc(&c.s.intro),
         );
-        return Err(render_virtual_page_as(state, headers, &public(path), &c.s.title, &c.s.intro, body, None, false, &["forums".to_string()], serde_json::Map::new(), &["forums"]).await);
+        return Err(render_virtual_page_as(
+            state,
+            headers,
+            &public(path),
+            &c.s.title,
+            &c.s.intro,
+            body,
+            None,
+            false,
+            &["forums".to_string()],
+            serde_json::Map::new(),
+            &["forums"],
+        )
+        .await);
     }
     Ok(c)
 }
@@ -259,8 +319,16 @@ async fn actor(state: &AppState, headers: &HeaderMap, back: &str) -> Result<(Ctx
     if !vuuut_api::forms::same_origin(headers, &state.site_url()) {
         return Err((StatusCode::FORBIDDEN, "This did not come from the site.").into_response());
     }
-    let Some((mid, mname, memail, mstatus)) = c.member.as_ref().map(|m| (m.id.clone(), m.name.clone().unwrap_or_default(), m.email.clone(), m.status.clone())) else {
-        return Err(if wants_json(headers) { (StatusCode::UNAUTHORIZED, Json(json!({"error": "Sign in first."}))).into_response() } else { back_to(back, "error", "Sign in to take part.") });
+    let Some((mid, mname, memail, mstatus)) = c
+        .member
+        .as_ref()
+        .map(|m| (m.id.clone(), m.name.clone().unwrap_or_default(), m.email.clone(), m.status.clone()))
+    else {
+        return Err(if wants_json(headers) {
+            (StatusCode::UNAUTHORIZED, Json(json!({"error": "Sign in first."}))).into_response()
+        } else {
+            back_to(back, "error", "Sign in to take part.")
+        });
     };
     let me = match c.me.clone() {
         Some(p) => p,
@@ -284,12 +352,17 @@ async fn actor(state: &AppState, headers: &HeaderMap, back: &str) -> Result<(Ctx
 async fn active_actor(state: &AppState, headers: &HeaderMap, back: &str) -> Result<(Ctx, repo::Profile), Response> {
     let (c, me) = actor(state, headers, back).await?;
     if !me.active() {
-        return Err(if wants_json(headers) { (StatusCode::FORBIDDEN, Json(json!({"error": "Your account can't do that right now."}))).into_response() } else { back_to(back, "error", "Your account can't do that right now.") });
+        return Err(if wants_json(headers) {
+            (StatusCode::FORBIDDEN, Json(json!({"error": "Your account can't do that right now."}))).into_response()
+        } else {
+            back_to(back, "error", "Your account can't do that right now.")
+        });
     }
     Ok((c, me))
 }
 
-const PER_MEMBER: vuuut_api::brute::Budget = vuuut_api::brute::Budget { free_retries: 30, min_wait: 60_000, max_wait: 900_000, lifetime: 900 };
+const PER_MEMBER: vuuut_api::brute::Budget =
+    vuuut_api::brute::Budget { free_retries: 30, min_wait: 60_000, max_wait: 900_000, lifetime: 900 };
 
 async fn rate_limited(state: &AppState, what: &str, member: &str) -> bool {
     vuuut_api::brute::check(&state.db, &format!("forums:{what}:{member}"), &PER_MEMBER).await.is_err()
@@ -314,8 +387,14 @@ fn tint_of(name: &str) -> &'static str {
 
 fn avatar(p: Option<&repo::Profile>, size: &str) -> String {
     match p {
-        Some(p) if !p.avatar.is_empty() => format!(r#"<img class="vq-av vq-av-{size}" src="{}" alt="" loading="lazy">"#, esc(&p.avatar)),
-        Some(p) => format!(r#"<span class="vq-av vq-av-{size} vq-av-init tint-{}" aria-hidden="true">{}</span>"#, tint_of(&p.username), esc(&initials(&p.display_name))),
+        Some(p) if !p.avatar.is_empty() => {
+            format!(r#"<img class="vq-av vq-av-{size}" src="{}" alt="" loading="lazy">"#, esc(&p.avatar))
+        }
+        Some(p) => format!(
+            r#"<span class="vq-av vq-av-{size} vq-av-init tint-{}" aria-hidden="true">{}</span>"#,
+            tint_of(&p.username),
+            esc(&initials(&p.display_name))
+        ),
         None => format!(r#"<span class="vq-av vq-av-{size} vq-av-init" aria-hidden="true">?</span>"#),
     }
 }
@@ -328,7 +407,11 @@ fn name_link(p: Option<&repo::Profile>) -> String {
 }
 
 fn badge(n: i64) -> String {
-    if n > 0 { format!(r#"<span class="vq-badge">{}</span>"#, if n > 99 { "99+".into() } else { n.to_string() }) } else { String::new() }
+    if n > 0 {
+        format!(r#"<span class="vq-badge">{}</span>"#, if n > 99 { "99+".into() } else { n.to_string() })
+    } else {
+        String::new()
+    }
 }
 
 fn forum_icon(f: &repo::Forum, size: &str) -> String {
@@ -338,7 +421,9 @@ fn forum_icon(f: &repo::Forum, size: &str) -> String {
 
 /// The page frame: the bar across the top, the page, an optional side column.
 fn shell(c: &Ctx, active: &str, main: &str, side: &str) -> String {
-    let tab = |key: &str, label: &str, href: String| format!(r#"<a class="vq-nav-item{on}" href="{href}">{label}</a>"#, on = if key == active { " on" } else { "" });
+    let tab = |key: &str, label: &str, href: String| {
+        format!(r#"<a class="vq-nav-item{on}" href="{href}">{label}</a>"#, on = if key == active { " on" } else { "" })
+    };
     let mut nav = String::new();
     nav.push_str(&tab("index", "Categories", link(BASE)));
     nav.push_str(&tab("latest", "Latest", link("/forums/latest/")));
@@ -366,7 +451,11 @@ fn shell(c: &Ctx, active: &str, main: &str, side: &str) -> String {
         (None, Some(_)) => format!(r#"<a class="vq-btn vq-btn-ghost vq-btn-sm" href="{}">Set up profile</a>"#, link("/forums/preferences/")),
         (None, None) => r##"<a class="vq-btn vq-btn-ghost vq-btn-sm" href="#/portal/signin" data-portal="signin">Sign in</a><a class="vq-btn vq-btn-sm" href="#/portal/signup" data-portal="signup">Join</a>"##.to_string(),
     };
-    let flash = c.flash.as_ref().map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vq-error" } else { "vq-ok" }, esc(m))).unwrap_or_default();
+    let flash = c
+        .flash
+        .as_ref()
+        .map(|(e, m)| format!(r#"<p class="{}" role="status">{}</p>"#, if *e { "vq-error" } else { "vq-ok" }, esc(m)))
+        .unwrap_or_default();
     let layout = if side.is_empty() { "vq-body" } else { "vq-body vq-has-side" };
     format!(
         r#"{assets}<div class="vq"><header class="vq-bar"><a class="vq-brand" href="{home}">{title}</a>
@@ -384,7 +473,20 @@ fn shell(c: &Ctx, active: &str, main: &str, side: &str) -> String {
 }
 
 async fn page(state: &AppState, headers: &HeaderMap, path: &str, title: &str, excerpt: &str, html: String) -> Response {
-    let mut r = render_virtual_page_as(state, headers, &public(path), title, excerpt, html, None, false, &["forums".to_string()], serde_json::Map::new(), &["forums"]).await;
+    let mut r = render_virtual_page_as(
+        state,
+        headers,
+        &public(path),
+        title,
+        excerpt,
+        html,
+        None,
+        false,
+        &["forums".to_string()],
+        serde_json::Map::new(),
+        &["forums"],
+    )
+    .await;
     r.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("private, no-store"));
     r
 }
@@ -403,12 +505,19 @@ fn crumbs(c: &Ctx, forum: Option<&repo::Forum>, last: Option<&str>) -> String {
     chain.reverse();
     let mut parts = vec![format!(r#"<a href="{}">{}</a>"#, link(BASE), esc(&c.s.title))];
     for f in chain {
-        parts.push(if f.is_category() { format!(r#"<a href="{}#c-{}">{}</a>"#, link(BASE), esc(&f.slug), esc(&f.name)) } else { format!(r#"<a href="{}">{}</a>"#, forum_url(f), esc(&f.name)) });
+        parts.push(if f.is_category() {
+            format!(r#"<a href="{}#c-{}">{}</a>"#, link(BASE), esc(&f.slug), esc(&f.name))
+        } else {
+            format!(r#"<a href="{}">{}</a>"#, forum_url(f), esc(&f.name))
+        });
     }
     if let Some(l) = last {
         parts.push(format!("<span>{}</span>", esc(l)));
     }
-    format!(r#"<nav class="vq-crumbs" aria-label="Breadcrumb">{}</nav>"#, parts.join(r#"<span class="vq-sep">›</span>"#))
+    format!(
+        r#"<nav class="vq-crumbs" aria-label="Breadcrumb">{}</nav>"#,
+        parts.join(r#"<span class="vq-sep">›</span>"#)
+    )
 }
 
 fn pager(base: &str, page: i64, last: i64) -> String {
@@ -417,7 +526,8 @@ fn pager(base: &str, page: i64, last: i64) -> String {
     }
     let j = if base.contains('?') { "&amp;" } else { "?" };
     let u = |n: i64| if n == 1 { base.to_string() } else { format!("{base}{j}page={n}") };
-    let mut nums: Vec<i64> = vec![1, page - 1, page, page + 1, last].into_iter().filter(|n| *n >= 1 && *n <= last).collect();
+    let mut nums: Vec<i64> =
+        vec![1, page - 1, page, page + 1, last].into_iter().filter(|n| *n >= 1 && *n <= last).collect();
     nums.sort();
     nums.dedup();
     let mut out = String::new();
@@ -429,7 +539,11 @@ fn pager(base: &str, page: i64, last: i64) -> String {
         if n > prev + 1 {
             out.push_str(r#"<span class="vq-page-gap">…</span>"#);
         }
-        out.push_str(&if n == page { format!(r#"<span class="vq-page on" aria-current="page">{n}</span>"#) } else { format!(r#"<a class="vq-page" href="{}">{n}</a>"#, u(n)) });
+        out.push_str(&if n == page {
+            format!(r#"<span class="vq-page on" aria-current="page">{n}</span>"#)
+        } else {
+            format!(r#"<a class="vq-page" href="{}">{n}</a>"#, u(n))
+        });
         prev = n;
     }
     if page < last {
@@ -452,7 +566,10 @@ async fn topic_rows(state: &AppState, c: &Ctx, topics: &[repo::Topic], show_foru
     people.extend(topics.iter().filter_map(|t| t.last_member_id.clone()));
     let profiles = repo::profiles_by_ids(&state.db, &people).await;
     let ids: Vec<String> = topics.iter().map(|t| t.id.clone()).collect();
-    let reads = match c.me_id() { Some(m) => repo::reads(&state.db, m, &ids).await, None => HashMap::new() };
+    let reads = match c.me_id() {
+        Some(m) => repo::reads(&state.db, m, &ids).await,
+        None => HashMap::new(),
+    };
     let fresh = Utc::now() - Duration::days(7);
     let mut out = String::new();
     for t in topics {
@@ -475,12 +592,21 @@ async fn topic_rows(state: &AppState, c: &Ctx, topics: &[repo::Topic], show_foru
             _ => "",
         };
         let news = match (c.me.is_some(), reads.get(&t.id)) {
-            (true, Some(n)) if *n < t.last_number => format!(r#"<a class="vq-new" href="{}?n={}">{} new</a>"#, topic_url(t), n + 1, t.last_number - n),
-            (true, None) if t.created() > fresh => r#"<span class="vq-new vq-new-dot" title="New topic">new</span>"#.to_string(),
+            (true, Some(n)) if *n < t.last_number => {
+                format!(r#"<a class="vq-new" href="{}?n={}">{} new</a>"#, topic_url(t), n + 1, t.last_number - n)
+            }
+            (true, None) if t.created() > fresh => {
+                r#"<span class="vq-new vq-new-dot" title="New topic">new</span>"#.to_string()
+            }
             _ => String::new(),
         };
-        let unread = c.me.is_some() && match reads.get(&t.id) { Some(n) => *n < t.last_number, None => t.created() > fresh };
-        let tags: String = t.tags().iter().map(|g| format!(r#"<a class="vq-tag" href="{}">{}</a>"#, tag_url(g), esc(g))).collect();
+        let unread = c.me.is_some()
+            && match reads.get(&t.id) {
+                Some(n) => *n < t.last_number,
+                None => t.created() > fresh,
+            };
+        let tags: String =
+            t.tags().iter().map(|g| format!(r#"<a class="vq-tag" href="{}">{}</a>"#, tag_url(g), esc(g))).collect();
         let starter = profiles.get(&t.member_id);
         let last = t.last_member_id.as_ref().and_then(|m| profiles.get(m));
         let pages = rules::pages(t.reply_count + 1, c.s.per_page);
@@ -491,7 +617,13 @@ async fn topic_rows(state: &AppState, c: &Ctx, topics: &[repo::Topic], show_foru
             } else if pages == 4 {
                 v.push(4);
             }
-            format!(r#"<span class="vq-mini-pages">{}</span>"#, v.iter().map(|n| format!(r#"<a href="{}?page={n}">{n}</a>"#, topic_url(t))).collect::<Vec<_>>().join(""))
+            format!(
+                r#"<span class="vq-mini-pages">{}</span>"#,
+                v.iter()
+                    .map(|n| format!(r#"<a href="{}?page={n}">{n}</a>"#, topic_url(t)))
+                    .collect::<Vec<_>>()
+                    .join("")
+            )
         } else {
             String::new()
         };
@@ -518,7 +650,9 @@ async fn topic_rows(state: &AppState, c: &Ctx, topics: &[repo::Topic], show_foru
             lwhen = when(&t.last_post_at),
         ));
     }
-    format!(r#"<div class="vq-card vq-topics"><div class="vq-thead"><span>Topic</span><span>Replies</span><span class="vq-hide-sm">Views</span><span>Last post</span></div>{out}</div>"#)
+    format!(
+        r#"<div class="vq-card vq-topics"><div class="vq-thead"><span>Topic</span><span>Replies</span><span class="vq-hide-sm">Views</span><span>Last post</span></div>{out}</div>"#
+    )
 }
 
 /// Board statistics, who is online, newest member and tags.
@@ -526,28 +660,58 @@ async fn side(state: &AppState, c: &Ctx) -> String {
     let st = repo::stats(&state.db).await;
     let since = vuuut_core::dates::to_db_string(&(Utc::now() - Duration::minutes(15)));
     let online = repo::online(&state.db, &since, 30).await;
-    let (newest, _) = repo::profiles(&state.db, &repo::Browse { order: "new", status: Some("active"), limit: 1, ..Default::default() }).await;
+    let (newest, _) = repo::profiles(
+        &state.db,
+        &repo::Browse { order: "new", status: Some("active"), limit: 1, ..Default::default() },
+    )
+    .await;
     let tags = repo::popular_tags(&state.db, &c.readable, 14).await;
     let mut out = format!(
         r#"<section class="vq-card vq-side-card"><h3>Board statistics</h3><dl class="vq-stats"><div><dt>Topics</dt><dd>{}</dd></div><div><dt>Posts</dt><dd>{}</dd></div><div><dt>Members</dt><dd>{}</dd></div></dl>{}</section>"#,
         rules::compact(st.topics),
         rules::compact(st.posts),
         rules::compact(st.members),
-        newest.first().map(|p| format!(r#"<p class="vq-muted vq-small">Welcome to our newest member, {}</p>"#, name_link(Some(p)))).unwrap_or_default(),
+        newest
+            .first()
+            .map(|p| format!(
+                r#"<p class="vq-muted vq-small">Welcome to our newest member, {}</p>"#,
+                name_link(Some(p))
+            ))
+            .unwrap_or_default(),
     );
     out.push_str(&format!(
         r#"<section class="vq-card vq-side-card"><h3>Who's online <small class="vq-muted">{}</small></h3>{}</section>"#,
         online.len(),
-        if online.is_empty() { r#"<p class="vq-muted vq-small">Nobody in the last 15 minutes.</p>"#.to_string() } else { format!(r#"<div class="vq-online">{}</div>"#, online.iter().map(|p| format!(r#"<a href="{}" title="{}">{}</a>"#, user_url(&p.username), esc(&p.display_name), avatar(Some(p), "sm"))).collect::<String>()) },
+        if online.is_empty() {
+            r#"<p class="vq-muted vq-small">Nobody in the last 15 minutes.</p>"#.to_string()
+        } else {
+            format!(
+                r#"<div class="vq-online">{}</div>"#,
+                online
+                    .iter()
+                    .map(|p| format!(
+                        r#"<a href="{}" title="{}">{}</a>"#,
+                        user_url(&p.username),
+                        esc(&p.display_name),
+                        avatar(Some(p), "sm")
+                    ))
+                    .collect::<String>()
+            )
+        },
     ));
     if !tags.is_empty() {
         out.push_str(&format!(
             r#"<section class="vq-card vq-side-card"><h3>Popular tags</h3><div class="vq-tags">{}</div></section>"#,
-            tags.iter().map(|(t, n)| format!(r#"<a class="vq-tag" href="{}">{}<small>{n}</small></a>"#, tag_url(t), esc(t))).collect::<String>()
+            tags.iter()
+                .map(|(t, n)| format!(r#"<a class="vq-tag" href="{}">{}<small>{n}</small></a>"#, tag_url(t), esc(t)))
+                .collect::<String>()
         ));
     }
     if !c.s.guidelines.is_empty() {
-        out.push_str(&format!(r#"<section class="vq-card vq-side-card"><h3>Guidelines</h3><div class="vq-prose-sm">{}</div></section>"#, vuuut_core::directory::paragraphs(&c.s.guidelines)));
+        out.push_str(&format!(
+            r#"<section class="vq-card vq-side-card"><h3>Guidelines</h3><div class="vq-prose-sm">{}</div></section>"#,
+            vuuut_core::directory::paragraphs(&c.s.guidelines)
+        ));
     }
     out
 }
@@ -575,7 +739,10 @@ fn composer(_c: &Ctx, action: &str, hidden: &str, body: &str, placeholder: &str,
 fn sign_in_prompt(c: &Ctx, what: &str) -> String {
     match &c.member {
         Some(_) => String::new(),
-        None => format!(r##"<div class="vq-card vq-prompt"><p>Sign in to {what}.</p><div class="vq-row vq-center"><a class="vq-btn" href="#/portal/signin" data-portal="signin">Sign in</a><a class="vq-btn vq-btn-ghost" href="#/portal/signup" data-portal="signup">Create an account</a></div></div>"##, what = esc(what)),
+        None => format!(
+            r##"<div class="vq-card vq-prompt"><p>Sign in to {what}.</p><div class="vq-row vq-center"><a class="vq-btn" href="#/portal/signin" data-portal="signin">Sign in</a><a class="vq-btn vq-btn-ghost" href="#/portal/signup" data-portal="signup">Create an account</a></div></div>"##,
+            what = esc(what)
+        ),
     }
 }
 
@@ -583,7 +750,11 @@ fn sign_in_prompt(c: &Ctx, what: &str) -> String {
 // the board
 // ---------------------------------------------------------------------------
 
-async fn index_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn index_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let c = match open(&state, &headers, &q, BASE).await {
         Ok(c) => c,
         Err(r) => return r,
@@ -594,12 +765,17 @@ async fn index_page(State(state): State<AppState>, headers: HeaderMap, Query(q):
     let last_people: Vec<String> = c.tree.iter().filter_map(|f| f.last_member_id.clone()).collect();
     let people = repo::profiles_by_ids(&state.db, &last_people).await;
     // A forum's numbers include its subforums'.
-    let children = |id: &str| -> Vec<&repo::Forum> { c.tree.iter().filter(|f| f.parent_id.as_deref() == Some(id) && !f.is_category() && c.readable(f)).collect() };
+    let children = |id: &str| -> Vec<&repo::Forum> {
+        c.tree.iter().filter(|f| f.parent_id.as_deref() == Some(id) && !f.is_category() && c.readable(f)).collect()
+    };
     let forum_row = |f: &repo::Forum| -> String {
         let subs = children(&f.id);
         let topics_n = f.topic_count + subs.iter().map(|s| s.topic_count).sum::<i64>();
         let posts_n = f.post_count + subs.iter().map(|s| s.post_count).sum::<i64>();
-        let newest = std::iter::once(f).chain(subs.iter().copied()).filter(|x| x.last_post_at.is_some()).max_by(|a, b| a.last_post_at.cmp(&b.last_post_at));
+        let newest = std::iter::once(f)
+            .chain(subs.iter().copied())
+            .filter(|x| x.last_post_at.is_some())
+            .max_by(|a, b| a.last_post_at.cmp(&b.last_post_at));
         let last = newest.and_then(|n| {
             let t = topics.get(n.last_topic_id.as_deref()?)?;
             let p = n.last_member_id.as_ref().and_then(|m| people.get(m));
@@ -625,18 +801,35 @@ async fn index_page(State(state): State<AppState>, headers: HeaderMap, Query(q):
             u = forum_url(f),
             name = esc(&f.name),
             desc = esc(&f.description),
-            subs = if subs.is_empty() { String::new() } else { format!(r#"<div class="vq-subforums">{}</div>"#, subs.iter().map(|s| format!(r#"<a href="{}">↳ {}</a>"#, forum_url(s), esc(&s.name))).collect::<String>()) },
+            subs = if subs.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<div class="vq-subforums">{}</div>"#,
+                    subs.iter()
+                        .map(|s| format!(r#"<a href="{}">↳ {}</a>"#, forum_url(s), esc(&s.name)))
+                        .collect::<String>()
+                )
+            },
             tn = rules::compact(topics_n),
             pn = rules::compact(posts_n),
         )
     };
     let mut blocks = String::new();
-    let loose: Vec<&repo::Forum> = c.tree.iter().filter(|f| !f.is_category() && f.parent_id.is_none() && c.readable(f)).collect();
+    let loose: Vec<&repo::Forum> =
+        c.tree.iter().filter(|f| !f.is_category() && f.parent_id.is_none() && c.readable(f)).collect();
     if !loose.is_empty() {
-        blocks.push_str(&format!(r#"<section class="vq-card vq-cat"><div class="vq-forums">{}</div></section>"#, loose.iter().map(|f| forum_row(f)).collect::<String>()));
+        blocks.push_str(&format!(
+            r#"<section class="vq-card vq-cat"><div class="vq-forums">{}</div></section>"#,
+            loose.iter().map(|f| forum_row(f)).collect::<String>()
+        ));
     }
     for cat in c.tree.iter().filter(|f| f.is_category() && f.parent_id.is_none() && c.readable(f)) {
-        let forums: Vec<&repo::Forum> = c.tree.iter().filter(|f| f.parent_id.as_deref() == Some(cat.id.as_str()) && !f.is_category() && c.readable(f)).collect();
+        let forums: Vec<&repo::Forum> = c
+            .tree
+            .iter()
+            .filter(|f| f.parent_id.as_deref() == Some(cat.id.as_str()) && !f.is_category() && c.readable(f))
+            .collect();
         if forums.is_empty() {
             continue;
         }
@@ -654,14 +847,35 @@ async fn index_page(State(state): State<AppState>, headers: HeaderMap, Query(q):
         blocks = r#"<div class="vq-card vq-empty"><b>No forums yet.</b><p>The board is being set up — check back soon.</p></div>"#.into();
     }
     // Announcements across the board.
-    let (ann, _) = repo::topics(&state.db, &repo::TopicQuery { forum_ids: Some(&c.readable), announcements: Some(true), limit: 5, ..Default::default() }).await;
-    let ann_html = if ann.is_empty() { String::new() } else { format!(r#"<h2 class="vq-h2">Announcements</h2>{}"#, topic_rows(&state, &c, &ann, true).await) };
-    let (latest, _) = repo::topics(&state.db, &repo::TopicQuery { forum_ids: Some(&c.readable), announcements: Some(false), limit: 6, ..Default::default() }).await;
-    let latest_html = if latest.is_empty() { String::new() } else { format!(r#"<div class="vq-h2-row"><h2 class="vq-h2">Latest</h2><a class="vq-link" href="{}">All latest →</a></div>{}"#, link("/forums/latest/"), topic_rows(&state, &c, &latest, true).await) };
+    let (ann, _) = repo::topics(
+        &state.db,
+        &repo::TopicQuery { forum_ids: Some(&c.readable), announcements: Some(true), limit: 5, ..Default::default() },
+    )
+    .await;
+    let ann_html = if ann.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<h2 class="vq-h2">Announcements</h2>{}"#, topic_rows(&state, &c, &ann, true).await)
+    };
+    let (latest, _) = repo::topics(
+        &state.db,
+        &repo::TopicQuery { forum_ids: Some(&c.readable), announcements: Some(false), limit: 6, ..Default::default() },
+    )
+    .await;
+    let latest_html = if latest.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<div class="vq-h2-row"><h2 class="vq-h2">Latest</h2><a class="vq-link" href="{}">All latest →</a></div>{}"#,
+            link("/forums/latest/"),
+            topic_rows(&state, &c, &latest, true).await
+        )
+    };
     let main = format!(
         r#"<header class="vq-hero"><h1>{t}</h1>{intro}</header>{ann_html}{blocks}{latest_html}"#,
         t = esc(&c.s.title),
-        intro = if c.s.intro.is_empty() { String::new() } else { format!(r#"<p class="vq-lede">{}</p>"#, esc(&c.s.intro)) },
+        intro =
+            if c.s.intro.is_empty() { String::new() } else { format!(r#"<p class="vq-lede">{}</p>"#, esc(&c.s.intro)) },
     );
     let side_html = side(&state, &c).await;
     let title = c.s.title.clone();
@@ -670,7 +884,11 @@ async fn index_page(State(state): State<AppState>, headers: HeaderMap, Query(q):
 }
 
 /// `/forums/latest/?view=`.
-async fn latest_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn latest_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}latest/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -682,7 +900,10 @@ async fn latest_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         Some(v @ ("unread" | "watching" | "mine")) if me.is_some() => v,
         _ => "latest",
     };
-    let period = match q.get("period").map(String::as_str) { Some(p @ ("week" | "month" | "year" | "all")) => p, _ => "month" };
+    let period = match q.get("period").map(String::as_str) {
+        Some(p @ ("week" | "month" | "year" | "all")) => p,
+        _ => "month",
+    };
     let since = match (view, period) {
         ("top", "week") => Some(Utc::now() - Duration::days(7)),
         ("top", "month") => Some(Utc::now() - Duration::days(30)),
@@ -692,21 +913,34 @@ async fn latest_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
     .map(|d| vuuut_core::dates::to_db_string(&d));
     let page_n = page_param(&q);
     let per = c.s.per_page;
-    let (topics, total) = repo::topics(&state.db, &repo::TopicQuery {
-        forum_ids: Some(&c.readable),
-        unanswered: view == "unanswered",
-        unread_for: if view == "unread" { me.as_deref() } else { None },
-        watched_by: if view == "watching" { me.as_deref() } else { None },
-        author: if view == "mine" { me.as_deref() } else { None },
-        pending_for: me.as_deref(),
-        since: since.as_deref(),
-        order: match view { "new" => "new", "top" => "top", _ => "latest" },
-        limit: per,
-        offset: (page_n - 1) * per,
-        ..Default::default()
-    })
+    let (topics, total) = repo::topics(
+        &state.db,
+        &repo::TopicQuery {
+            forum_ids: Some(&c.readable),
+            unanswered: view == "unanswered",
+            unread_for: if view == "unread" { me.as_deref() } else { None },
+            watched_by: if view == "watching" { me.as_deref() } else { None },
+            author: if view == "mine" { me.as_deref() } else { None },
+            pending_for: me.as_deref(),
+            since: since.as_deref(),
+            order: match view {
+                "new" => "new",
+                "top" => "top",
+                _ => "latest",
+            },
+            limit: per,
+            offset: (page_n - 1) * per,
+            ..Default::default()
+        },
+    )
     .await;
-    let tab = |v: &str, label: &str| format!(r#"<a class="vq-tab{on}" href="{}?view={v}">{label}</a>"#, link(&path), on = if v == view { " on" } else { "" });
+    let tab = |v: &str, label: &str| {
+        format!(
+            r#"<a class="vq-tab{on}" href="{}?view={v}">{label}</a>"#,
+            link(&path),
+            on = if v == view { " on" } else { "" }
+        )
+    };
     let mut tabs = vec![tab("latest", "Latest"), tab("new", "New"), tab("top", "Top"), tab("unanswered", "Unanswered")];
     if me.is_some() {
         tabs.push(tab("unread", "Unread"));
@@ -714,29 +948,82 @@ async fn latest_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         tabs.push(tab("mine", "My topics"));
     }
     let periods = if view == "top" {
-        let p = |k: &str, l: &str| format!(r#"<a class="vq-chip{on}" href="{}?view=top&amp;period={k}">{l}</a>"#, link(&path), on = if k == period { " on" } else { "" });
-        format!(r#"<div class="vq-row">{}{}{}{}</div>"#, p("week", "This week"), p("month", "This month"), p("year", "This year"), p("all", "All time"))
+        let p = |k: &str, l: &str| {
+            format!(
+                r#"<a class="vq-chip{on}" href="{}?view=top&amp;period={k}">{l}</a>"#,
+                link(&path),
+                on = if k == period { " on" } else { "" }
+            )
+        };
+        format!(
+            r#"<div class="vq-row">{}{}{}{}</div>"#,
+            p("week", "This week"),
+            p("month", "This month"),
+            p("year", "This year"),
+            p("all", "All time")
+        )
     } else {
         String::new()
     };
     let list = topic_rows(&state, &c, &topics, true).await;
     let empty = if list.is_empty() {
-        format!(r#"<div class="vq-card vq-empty"><b>{}</b></div>"#, match view { "unread" => "You're all caught up.", "watching" => "You aren't watching any topics yet.", "mine" => "You haven't started any topics yet.", "unanswered" => "Every topic has a reply. Nice.", _ => "Nothing here yet." })
+        format!(
+            r#"<div class="vq-card vq-empty"><b>{}</b></div>"#,
+            match view {
+                "unread" => "You're all caught up.",
+                "watching" => "You aren't watching any topics yet.",
+                "mine" => "You haven't started any topics yet.",
+                "unanswered" => "Every topic has a reply. Nice.",
+                _ => "Nothing here yet.",
+            }
+        )
     } else {
         String::new()
     };
-    let read_all = if view == "unread" && !list.is_empty() { format!(r#"<form method="post" action="{}"><button class="vq-btn vq-btn-ghost vq-btn-sm" type="submit">Mark all read</button></form>"#, link("/forums/read-all/")) } else { String::new() };
+    let read_all = if view == "unread" && !list.is_empty() {
+        format!(
+            r#"<form method="post" action="{}"><button class="vq-btn vq-btn-ghost vq-btn-sm" type="submit">Mark all read</button></form>"#,
+            link("/forums/read-all/")
+        )
+    } else {
+        String::new()
+    };
     let main = format!(
         r#"<header class="vq-hero vq-hero-row"><h1>{h}</h1>{read_all}</header><nav class="vq-tabs">{tabs}</nav>{periods}{list}{empty}{pager}"#,
-        h = match view { "new" => "New topics", "top" => "Top topics", "unanswered" => "Unanswered", "unread" => "Unread", "watching" => "Watching", "mine" => "My topics", _ => "Latest" },
+        h = match view {
+            "new" => "New topics",
+            "top" => "Top topics",
+            "unanswered" => "Unanswered",
+            "unread" => "Unread",
+            "watching" => "Watching",
+            "mine" => "My topics",
+            _ => "Latest",
+        },
         tabs = tabs.join(""),
-        pager = pager(&format!("{}?view={view}{}", link(&path), if view == "top" { format!("&amp;period={period}") } else { String::new() }), page_n, rules::pages(total, per)),
+        pager = pager(
+            &format!(
+                "{}?view={view}{}",
+                link(&path),
+                if view == "top" { format!("&amp;period={period}") } else { String::new() }
+            ),
+            page_n,
+            rules::pages(total, per)
+        ),
     );
-    let key = match view { "top" => "top", "unread" => "unread", _ => "latest" };
+    let key = match view {
+        "top" => "top",
+        "unread" => "unread",
+        _ => "latest",
+    };
     page(&state, &headers, &path, "Latest topics", "", shell(&c, key, &main, "")).await
 }
 
-async fn tag_page(State(state): State<AppState>, headers: HeaderMap, Path(tag): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn tag_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tag): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let tag: String = vuuut_core::directory::slugify(&tag).chars().take(30).collect();
     let path = format!("{BASE}tags/{tag}/");
     let c = match open(&state, &headers, &q, &path).await {
@@ -748,20 +1035,36 @@ async fn tag_page(State(state): State<AppState>, headers: HeaderMap, Path(tag): 
     }
     let page_n = page_param(&q);
     let per = c.s.per_page;
-    let (topics, total) = repo::topics(&state.db, &repo::TopicQuery { forum_ids: Some(&c.readable), tag: Some(&tag), pending_for: c.me_id(), limit: per, offset: (page_n - 1) * per, ..Default::default() }).await;
+    let (topics, total) = repo::topics(
+        &state.db,
+        &repo::TopicQuery {
+            forum_ids: Some(&c.readable),
+            tag: Some(&tag),
+            pending_for: c.me_id(),
+            limit: per,
+            offset: (page_n - 1) * per,
+            ..Default::default()
+        },
+    )
+    .await;
     let list = topic_rows(&state, &c, &topics, true).await;
     let main = format!(
         r#"{crumbs}<header class="vq-hero"><h1><span class="vq-tag vq-tag-lg">{t}</span></h1><p class="vq-lede">{n}</p></header>{list}{empty}{pager}"#,
         crumbs = crumbs(&c, None, Some(&format!("#{tag}"))),
         t = esc(&tag),
         n = esc(&plural(total, "topic", "topics")),
-        empty = if list.is_empty() { r#"<div class="vq-card vq-empty"><b>No topics with this tag.</b></div>"# } else { "" },
+        empty =
+            if list.is_empty() { r#"<div class="vq-card vq-empty"><b>No topics with this tag.</b></div>"# } else { "" },
         pager = pager(&link(&path), page_n, rules::pages(total, per)),
     );
     page(&state, &headers, &path, &format!("#{tag}"), "", shell(&c, "", &main, "")).await
 }
 
-async fn search_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn search_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}search/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -792,7 +1095,9 @@ async fn search_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
                 let le = e.to_lowercase();
                 let ne = esc(&needle);
                 match le.find(&ne) {
-                    Some(i) if e.is_char_boundary(i) && e.is_char_boundary(i + ne.len()) => format!("{}<mark>{}</mark>{}", &e[..i], &e[i..i + ne.len()], &e[i + ne.len()..]),
+                    Some(i) if e.is_char_boundary(i) && e.is_char_boundary(i + ne.len()) => {
+                        format!("{}<mark>{}</mark>{}", &e[..i], &e[i..i + ne.len()], &e[i + ne.len()..])
+                    }
                     _ => e,
                 }
             };
@@ -812,9 +1117,15 @@ async fn search_page(State(state): State<AppState>, headers: HeaderMap, Query(q)
         }
         count = format!(r#"<p class="vq-lede">{} for “{}”</p>"#, esc(&plural(total, "result", "results")), esc(&term));
         if results.is_empty() {
-            results = r#"<div class="vq-card vq-empty"><b>Nothing matches.</b><p>Try fewer or different words.</p></div>"#.into();
+            results =
+                r#"<div class="vq-card vq-empty"><b>Nothing matches.</b><p>Try fewer or different words.</p></div>"#
+                    .into();
         }
-        results.push_str(&pager(&format!("{}?q={}", link(&path), vuuut_core::social_media::encode(&term)), page_n, rules::pages(total, per)));
+        results.push_str(&pager(
+            &format!("{}?q={}", link(&path), vuuut_core::social_media::encode(&term)),
+            page_n,
+            rules::pages(total, per),
+        ));
     }
     let main = format!(
         r#"<header class="vq-hero"><h1>Search</h1>{count}</header><form class="vq-search" method="get" action="{a}"><input type="search" name="q" value="{qv}" placeholder="Search topics and posts…" autofocus minlength="2"><button class="vq-btn" type="submit">Search</button></form><div class="vq-results">{results}</div>"#,
@@ -832,7 +1143,11 @@ async fn rss(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let _ = headers;
     let tree = repo::all_forums(&state.db).await;
     let readable = vuuut_api::forums::readable(&tree, &Viewer::default());
-    let (topics, _) = repo::topics(&state.db, &repo::TopicQuery { forum_ids: Some(&readable), order: "new", limit: 30, ..Default::default() }).await;
+    let (topics, _) = repo::topics(
+        &state.db,
+        &repo::TopicQuery { forum_ids: Some(&readable), order: "new", limit: 30, ..Default::default() },
+    )
+    .await;
     let firsts: Vec<String> = topics.iter().filter_map(|t| t.first_post_id.clone()).collect();
     let posts = repo::posts_by_ids(&state.db, &firsts).await;
     let site = state.site_url();
@@ -848,16 +1163,27 @@ async fn rss(State(state): State<AppState>, headers: HeaderMap) -> Response {
     }).collect();
     let xml = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{}</title><link>{}</link><description>{}</description>{items}</channel></rss>"#,
-        x(&s.title), x(&abs(&link(BASE))), x(&s.intro),
+        x(&s.title),
+        x(&abs(&link(BASE))),
+        x(&s.intro),
     );
-    ([(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")], xml).into_response()
+    (
+        [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")],
+        xml,
+    )
+        .into_response()
 }
 
 // ---------------------------------------------------------------------------
 // a forum
 // ---------------------------------------------------------------------------
 
-async fn forum_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn forum_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}f/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -866,48 +1192,97 @@ async fn forum_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
     let Some(f) = c.tree.iter().find(|f| f.slug == slug && !f.is_category()).cloned().filter(|f| c.readable(f)) else {
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
     };
-    let sort = match q.get("sort").map(String::as_str) { Some(s @ ("new" | "top" | "views")) => s, _ => "latest" };
+    let sort = match q.get("sort").map(String::as_str) {
+        Some(s @ ("new" | "top" | "views")) => s,
+        _ => "latest",
+    };
     let page_n = page_param(&q);
     let per = c.s.per_page;
-    let subs: Vec<&repo::Forum> = c.tree.iter().filter(|x| x.parent_id.as_deref() == Some(f.id.as_str()) && !x.is_category() && c.readable(x)).collect();
+    let subs: Vec<&repo::Forum> = c
+        .tree
+        .iter()
+        .filter(|x| x.parent_id.as_deref() == Some(f.id.as_str()) && !x.is_category() && c.readable(x))
+        .collect();
     let subs_html = if subs.is_empty() {
         String::new()
     } else {
         format!(
             r#"<div class="vq-card vq-subs">{}</div>"#,
-            subs.iter().map(|s| format!(r#"<a class="vq-sub" href="{}">{}<span><b>{}</b><small>{} · {}</small></span></a>"#, forum_url(s), forum_icon(s, "sm"), esc(&s.name), plural(s.topic_count, "topic", "topics"), plural(s.post_count, "post", "posts"))).collect::<String>()
+            subs.iter()
+                .map(|s| format!(
+                    r#"<a class="vq-sub" href="{}">{}<span><b>{}</b><small>{} · {}</small></span></a>"#,
+                    forum_url(s),
+                    forum_icon(s, "sm"),
+                    esc(&s.name),
+                    plural(s.topic_count, "topic", "topics"),
+                    plural(s.post_count, "post", "posts")
+                ))
+                .collect::<String>()
         )
     };
-    let (ann, _) = if page_n == 1 { repo::topics(&state.db, &repo::TopicQuery { forum_ids: Some(&c.readable), announcements: Some(true), limit: 5, ..Default::default() }).await } else { (Vec::new(), 0) };
-    let (topics, total) = repo::topics(&state.db, &repo::TopicQuery {
-        forum_id: Some(&f.id),
-        announcements: Some(false),
-        pending_for: c.me_id(),
-        status: if c.is_mod() { Some("any") } else { None },
-        sticky_first: sort == "latest",
-        order: sort,
-        limit: per,
-        offset: (page_n - 1) * per,
-        ..Default::default()
-    })
+    let (ann, _) = if page_n == 1 {
+        repo::topics(
+            &state.db,
+            &repo::TopicQuery {
+                forum_ids: Some(&c.readable),
+                announcements: Some(true),
+                limit: 5,
+                ..Default::default()
+            },
+        )
+        .await
+    } else {
+        (Vec::new(), 0)
+    };
+    let (topics, total) = repo::topics(
+        &state.db,
+        &repo::TopicQuery {
+            forum_id: Some(&f.id),
+            announcements: Some(false),
+            pending_for: c.me_id(),
+            status: if c.is_mod() { Some("any") } else { None },
+            sticky_first: sort == "latest",
+            order: sort,
+            limit: per,
+            offset: (page_n - 1) * per,
+            ..Default::default()
+        },
+    )
     .await;
     let mut all = ann;
     all.extend(topics);
     let list = topic_rows(&state, &c, &all, false).await;
-    let watching = match c.me_id() { Some(m) => repo::is_watching(&state.db, m, "forum", &f.id).await, None => false };
+    let watching = match c.me_id() {
+        Some(m) => repo::is_watching(&state.db, m, "forum", &f.id).await,
+        None => false,
+    };
     let v = c.viewer;
     let can_post = vuuut_api::forums::can_post(&c.s, &c.tree, &f, &v);
     let new_btn = match (&can_post, c.member.is_some()) {
-        (Ok(()), _) => format!(r#"<a class="vq-btn" href="{}?forum={}">+ New topic</a>"#, link("/forums/new/"), esc(&f.slug)),
-        (Err(_), false) => r##"<a class="vq-btn" href="#/portal/signin" data-portal="signin">Sign in to post</a>"##.to_string(),
+        (Ok(()), _) => {
+            format!(r#"<a class="vq-btn" href="{}?forum={}">+ New topic</a>"#, link("/forums/new/"), esc(&f.slug))
+        }
+        (Err(_), false) => {
+            r##"<a class="vq-btn" href="#/portal/signin" data-portal="signin">Sign in to post</a>"##.to_string()
+        }
         (Err(m), true) => format!(r#"<span class="vq-muted vq-small">{}</span>"#, esc(m)),
     };
     let watch_btn = if c.me.is_some() {
-        format!(r#"<form method="post" action="{}"><button class="vq-btn vq-btn-ghost vq-btn-sm" type="submit" title="Be told about new topics here">{}</button></form>"#, link(&format!("{path}watch/")), if watching { "🔔 Watching" } else { "🔕 Watch" })
+        format!(
+            r#"<form method="post" action="{}"><button class="vq-btn vq-btn-ghost vq-btn-sm" type="submit" title="Be told about new topics here">{}</button></form>"#,
+            link(&format!("{path}watch/")),
+            if watching { "🔔 Watching" } else { "🔕 Watch" }
+        )
     } else {
         String::new()
     };
-    let sort_tab = |k: &str, l: &str| format!(r#"<a class="vq-tab{on}" href="{}?sort={k}">{l}</a>"#, link(&path), on = if k == sort { " on" } else { "" });
+    let sort_tab = |k: &str, l: &str| {
+        format!(
+            r#"<a class="vq-tab{on}" href="{}?sort={k}">{l}</a>"#,
+            link(&path),
+            on = if k == sort { " on" } else { "" }
+        )
+    };
     let main = format!(
         r#"{crumbs}<header class="vq-forum-head tint-{tint}">{icon}<div><h1>{name}</h1>{desc}<p class="vq-muted vq-small">{tn} · {pn}{qa}{locked}</p></div><div class="vq-row">{watch_btn}{new_btn}</div></header>
 {subs_html}<nav class="vq-tabs">{a}{b}{cc}{d}</nav>{list}{empty}{pager}"#,
@@ -915,7 +1290,11 @@ async fn forum_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         tint = esc(&f.tint),
         icon = forum_icon(&f, "lg"),
         name = esc(&f.name),
-        desc = if f.description.is_empty() { String::new() } else { format!(r#"<p class="vq-lede">{}</p>"#, esc(&f.description)) },
+        desc = if f.description.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<p class="vq-lede">{}</p>"#, esc(&f.description))
+        },
         tn = esc(&plural(f.topic_count, "topic", "topics")),
         pn = esc(&plural(f.post_count, "post", "posts")),
         qa = if f.qa() { " · Questions &amp; answers" } else { "" },
@@ -924,7 +1303,11 @@ async fn forum_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         b = sort_tab("new", "Newest"),
         cc = sort_tab("top", "Most active"),
         d = sort_tab("views", "Most viewed"),
-        empty = if list.is_empty() { r#"<div class="vq-card vq-empty"><b>No topics yet.</b><p>Start the first conversation.</p></div>"# } else { "" },
+        empty = if list.is_empty() {
+            r#"<div class="vq-card vq-empty"><b>No topics yet.</b><p>Start the first conversation.</p></div>"#
+        } else {
+            ""
+        },
         pager = pager(&format!("{}?sort={sort}", link(&path)), page_n, rules::pages(total, per)),
     );
     page(&state, &headers, &path, &f.name, &f.description, shell(&c, "", &main, "")).await
@@ -936,10 +1319,24 @@ async fn forum_watch(State(state): State<AppState>, headers: HeaderMap, Path(slu
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some(f) = c.tree.iter().find(|f| f.slug == slug && !f.is_category()).filter(|f| c.readable(f)) else { return back_to(BASE, "error", "That forum could not be found.") };
+    let Some(f) = c.tree.iter().find(|f| f.slug == slug && !f.is_category()).filter(|f| c.readable(f)) else {
+        return back_to(BASE, "error", "That forum could not be found.");
+    };
     let on = repo::is_watching(&state.db, &me.member_id, "forum", &f.id).await;
-    let _ = if on { repo::unwatch(&state.db, &me.member_id, "forum", &f.id).await } else { repo::watch(&state.db, &me.member_id, "forum", &f.id).await };
-    back_to(&path, "ok", if on { "You'll no longer be told about new topics here." } else { "You'll be told about every new topic here." })
+    let _ = if on {
+        repo::unwatch(&state.db, &me.member_id, "forum", &f.id).await
+    } else {
+        repo::watch(&state.db, &me.member_id, "forum", &f.id).await
+    };
+    back_to(
+        &path,
+        "ok",
+        if on {
+            "You'll no longer be told about new topics here."
+        } else {
+            "You'll be told about every new topic here."
+        },
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -948,14 +1345,28 @@ async fn forum_watch(State(state): State<AppState>, headers: HeaderMap, Path(slu
 
 /// Forums `c` may start a topic in, for the picker.
 fn postable<'a>(c: &'a Ctx) -> Vec<&'a repo::Forum> {
-    c.tree.iter().filter(|f| !f.is_category() && vuuut_api::forums::can_post(&c.s, &c.tree, f, &c.viewer).is_ok()).collect()
+    c.tree
+        .iter()
+        .filter(|f| !f.is_category() && vuuut_api::forums::can_post(&c.s, &c.tree, f, &c.viewer).is_ok())
+        .collect()
 }
 
 fn new_topic_form(c: &Ctx, chosen: Option<&str>, form: &HashMap<String, String>) -> String {
-    let options: String = postable(c).iter().map(|f| {
-        let label = match f.parent_id.as_ref().and_then(|p| c.forum(p)) { Some(p) => format!("{} › {}", p.name, f.name), None => f.name.clone() };
-        format!(r#"<option value="{}"{}>{}</option>"#, esc(&f.slug), if Some(f.slug.as_str()) == chosen { " selected" } else { "" }, esc(&label))
-    }).collect();
+    let options: String = postable(c)
+        .iter()
+        .map(|f| {
+            let label = match f.parent_id.as_ref().and_then(|p| c.forum(p)) {
+                Some(p) => format!("{} › {}", p.name, f.name),
+                None => f.name.clone(),
+            };
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                esc(&f.slug),
+                if Some(f.slug.as_str()) == chosen { " selected" } else { "" },
+                esc(&label)
+            )
+        })
+        .collect();
     let get = |k: &str| esc(form.get(k).map(String::as_str).unwrap_or(""));
     let fields = format!(
         r#"<div class="vq-form vq-form-head"><label class="vq-field"><span>Title</span><input name="title" value="{title}" required minlength="{min}" maxlength="{max}" placeholder="What's this about, in a sentence?" autofocus></label>
@@ -969,18 +1380,32 @@ fn new_topic_form(c: &Ctx, chosen: Option<&str>, form: &HashMap<String, String>)
     );
     format!(
         r#"<div class="vq-card vq-new-topic">{}</div>"#,
-        composer(c, &link("/forums/new/"), &fields, form.get("body").map(String::as_str).unwrap_or(""), "Write your post. Markdown works: **bold**, _italic_, `code`, > quotes, lists and links.", "Create topic")
+        composer(
+            c,
+            &link("/forums/new/"),
+            &fields,
+            form.get("body").map(String::as_str).unwrap_or(""),
+            "Write your post. Markdown works: **bold**, _italic_, `code`, > quotes, lists and links.",
+            "Create topic"
+        )
     )
 }
 
-async fn new_topic_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn new_topic_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}new/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
     if c.member.is_none() {
-        let main = format!("<header class=\"vq-hero\"><h1>Start a new topic</h1></header>{}", sign_in_prompt(&c, "start a topic"));
+        let main = format!(
+            "<header class=\"vq-hero\"><h1>Start a new topic</h1></header>{}",
+            sign_in_prompt(&c, "start a topic")
+        );
         return page(&state, &headers, &path, "New topic", "", shell(&c, "", &main, "")).await;
     }
     if postable(&c).is_empty() {
@@ -989,12 +1414,26 @@ async fn new_topic_page(State(state): State<AppState>, headers: HeaderMap, Query
     }
     let chosen = q.get("forum").map(String::as_str);
     let form = new_topic_form(&c, chosen, &HashMap::new());
-    let guide = if c.s.guidelines.is_empty() { String::new() } else { format!(r#"<details class="vq-card vq-guidelines"><summary>Before you post: our guidelines</summary>{}</details>"#, vuuut_core::directory::paragraphs(&c.s.guidelines)) };
-    let main = format!(r#"{}<header class="vq-hero"><h1>Start a new topic</h1></header>{guide}{form}"#, crumbs(&c, None, Some("New topic")));
+    let guide = if c.s.guidelines.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<details class="vq-card vq-guidelines"><summary>Before you post: our guidelines</summary>{}</details>"#,
+            vuuut_core::directory::paragraphs(&c.s.guidelines)
+        )
+    };
+    let main = format!(
+        r#"{}<header class="vq-hero"><h1>Start a new topic</h1></header>{guide}{form}"#,
+        crumbs(&c, None, Some("New topic"))
+    );
     page(&state, &headers, &path, "New topic", "", shell(&c, "", &main, "")).await
 }
 
-async fn new_topic_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn new_topic_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}new/");
     let (c, me) = match active_actor(&state, &headers, &path).await {
         Ok(x) => x,
@@ -1002,7 +1441,9 @@ async fn new_topic_save(State(state): State<AppState>, headers: HeaderMap, Form(
     };
     let slug = form.get("forum").map(String::as_str).unwrap_or("");
     let back = format!("{path}?forum={}", vuuut_core::social_media::encode(slug));
-    let Some(f) = c.tree.iter().find(|f| f.slug == slug && !f.is_category()).cloned() else { return back_to(&back, "error", "Choose a forum for your topic.") };
+    let Some(f) = c.tree.iter().find(|f| f.slug == slug && !f.is_category()).cloned() else {
+        return back_to(&back, "error", "Choose a forum for your topic.");
+    };
     if rate_limited(&state, "post", &me.member_id).await {
         return back_to(&back, "error", "You're posting very quickly — please wait a few minutes.");
     }
@@ -1011,7 +1452,11 @@ async fn new_topic_save(State(state): State<AppState>, headers: HeaderMap, Form(
         Err(m) => return back_to(&back, "error", &m),
     };
     match vuuut_api::forums::start_topic(&state, &me, &c.viewer, &f, &input).await {
-        Ok((t, true)) => back_to(&format!("/forums/f/{}/", f.slug), "ok", &format!("Thanks! “{}” will appear once a moderator approves it.", t.title)),
+        Ok((t, true)) => back_to(
+            &format!("/forums/f/{}/", f.slug),
+            "ok",
+            &format!("Thanks! “{}” will appear once a moderator approves it.", t.title),
+        ),
         Ok((t, false)) => Redirect::to(&topic_url(&t)).into_response(),
         Err(m) => back_to(&back, "error", &m),
     }
@@ -1036,7 +1481,12 @@ fn visible_topic(c: &Ctx, t: Option<repo::Topic>) -> Option<(repo::Topic, repo::
     }
 }
 
-async fn topic_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn topic_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}t/{slug}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
@@ -1049,9 +1499,15 @@ async fn topic_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
     let me = c.me_id().map(str::to_string);
     // `?n=` jumps to a post number.
     if let Some(n) = q.get("n").and_then(|n| n.parse::<i64>().ok()) {
-        let pos = repo::position_in_topic(&state.db, &t.id, n.min(t.last_number.max(n)), me.as_deref(), c.is_mod()).await;
+        let pos =
+            repo::position_in_topic(&state.db, &t.id, n.min(t.last_number.max(n)), me.as_deref(), c.is_mod()).await;
         let pg = rules::page_of(pos, per);
-        return Redirect::to(&format!("{}{}#post-{n}", topic_url(&t), if pg > 1 { format!("?page={pg}") } else { String::new() })).into_response();
+        return Redirect::to(&format!(
+            "{}{}#post-{n}",
+            topic_url(&t),
+            if pg > 1 { format!("?page={pg}") } else { String::new() }
+        ))
+        .into_response();
     }
     let page_n = page_param(&q);
     let (posts, total) = repo::topic_posts(&state.db, &t.id, me.as_deref(), c.is_mod(), per, (page_n - 1) * per).await;
@@ -1065,28 +1521,52 @@ async fn topic_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         repo::mark_notifications_read(&state.db, m, Some(&t.id)).await;
     }
     let html = render_posts(&state, &c, &t, &f, &posts).await;
-    let watching = match &me { Some(m) => repo::is_watching(&state.db, m, "topic", &t.id).await, None => false };
+    let watching = match &me {
+        Some(m) => repo::is_watching(&state.db, m, "topic", &t.id).await,
+        None => false,
+    };
     let status = format!(
         "{}{}{}{}{}",
-        if t.sticky == 2 { r#"<span class="vq-pill">📣 Announcement</span>"# } else if t.sticky == 1 { r#"<span class="vq-pill">📌 Pinned</span>"# } else { "" },
+        if t.sticky == 2 {
+            r#"<span class="vq-pill">📣 Announcement</span>"#
+        } else if t.sticky == 1 {
+            r#"<span class="vq-pill">📌 Pinned</span>"#
+        } else {
+            ""
+        },
         if t.locked != 0 { r#"<span class="vq-pill">🔒 Closed</span>"# } else { "" },
         if t.solved_post_id.is_some() { r#"<span class="vq-pill vq-pill-ok">✓ Solved</span>"# } else { "" },
         if t.status == "pending" { r#"<span class="vq-pill vq-pill-warn">Awaiting approval</span>"# } else { "" },
         if t.status == "hidden" { r#"<span class="vq-pill vq-pill-bad">Hidden</span>"# } else { "" },
     );
-    let tags: String = t.tags().iter().map(|g| format!(r#"<a class="vq-tag" href="{}">{}</a>"#, tag_url(g), esc(g))).collect();
+    let tags: String =
+        t.tags().iter().map(|g| format!(r#"<a class="vq-tag" href="{}">{}</a>"#, tag_url(g), esc(g))).collect();
     let mod_tools = if c.is_mod() {
-        let moves: String = c.tree.iter().filter(|x| !x.is_category() && x.id != f.id).map(|x| format!(r#"<option value="{}">{}</option>"#, esc(&x.id), esc(&x.name))).collect();
-        let act = |a: &str, l: &str, confirm: &str| format!(
-            r#"<form method="post" action="{u}"{cf}><input type="hidden" name="action" value="{a}"><button type="submit">{l}</button></form>"#,
-            u = link(&format!("{path}moderate/")),
-            cf = if confirm.is_empty() { String::new() } else { format!(r#" data-confirm="{}""#, esc(confirm)) },
-        );
+        let moves: String = c
+            .tree
+            .iter()
+            .filter(|x| !x.is_category() && x.id != f.id)
+            .map(|x| format!(r#"<option value="{}">{}</option>"#, esc(&x.id), esc(&x.name)))
+            .collect();
+        let act = |a: &str, l: &str, confirm: &str| {
+            format!(
+                r#"<form method="post" action="{u}"{cf}><input type="hidden" name="action" value="{a}"><button type="submit">{l}</button></form>"#,
+                u = link(&format!("{path}moderate/")),
+                cf = if confirm.is_empty() { String::new() } else { format!(r#" data-confirm="{}""#, esc(confirm)) },
+            )
+        };
         let mut items = Vec::new();
         items.push(if t.sticky == 1 { act("unpin", "Unpin", "") } else { act("pin", "📌 Pin in forum", "") });
-        items.push(if t.sticky == 2 { act("unpin", "Remove announcement", "") } else { act("announce", "📣 Make announcement", "") });
+        items.push(if t.sticky == 2 {
+            act("unpin", "Remove announcement", "")
+        } else {
+            act("announce", "📣 Make announcement", "")
+        });
         items.push(if t.locked != 0 { act("open", "🔓 Reopen", "") } else { act("close", "🔒 Close", "") });
-        items.push(match t.status.as_str() { "published" => act("hide", "Hide topic", "Hide this topic from everyone but moderators?"), _ => act("publish", "Publish topic", "") });
+        items.push(match t.status.as_str() {
+            "published" => act("hide", "Hide topic", "Hide this topic from everyone but moderators?"),
+            _ => act("publish", "Publish topic", ""),
+        });
         items.push(act("delete", "Delete topic", "Delete this topic and every post in it?|This cannot be undone."));
         format!(
             r#"<details class="vq-menu vq-modmenu"><summary class="vq-btn vq-btn-ghost vq-btn-sm">🛡 Moderate</summary><div class="vq-menu-list">{}
@@ -1098,19 +1578,34 @@ async fn topic_page(State(state): State<AppState>, headers: HeaderMap, Path(slug
         String::new()
     };
     let watch = if c.me.is_some() {
-        format!(r#"<form method="post" action="{}"><button class="vq-btn vq-btn-ghost vq-btn-sm" type="submit">{}</button></form>"#, link(&format!("{path}watch/")), if watching { "🔔 Watching" } else { "🔕 Watch" })
+        format!(
+            r#"<form method="post" action="{}"><button class="vq-btn vq-btn-ghost vq-btn-sm" type="submit">{}</button></form>"#,
+            link(&format!("{path}watch/")),
+            if watching { "🔔 Watching" } else { "🔕 Watch" }
+        )
     } else {
         String::new()
     };
     let reply_box = match (&c.member, &c.me) {
         (None, _) => sign_in_prompt(&c, "reply"),
         _ if t.status != "published" => String::new(),
-        _ if t.locked != 0 && !c.is_mod() => r#"<div class="vq-card vq-prompt"><p>🔒 This topic is closed to new replies.</p></div>"#.to_string(),
-        (Some(_), me) if me.as_ref().is_some_and(|p| !p.active()) => r#"<div class="vq-card vq-prompt"><p>Your account can't reply right now.</p></div>"#.to_string(),
+        _ if t.locked != 0 && !c.is_mod() => {
+            r#"<div class="vq-card vq-prompt"><p>🔒 This topic is closed to new replies.</p></div>"#.to_string()
+        }
+        (Some(_), me) if me.as_ref().is_some_and(|p| !p.active()) => {
+            r#"<div class="vq-card vq-prompt"><p>Your account can't reply right now.</p></div>"#.to_string()
+        }
         (Some(_), _) => match vuuut_api::forums::can_post(&c.s, &c.tree, &f, &c.viewer) {
             Ok(()) => format!(
                 r#"<section class="vq-card vq-reply" id="reply"><h2 class="vq-h3">Your reply</h2><div class="vq-replying" data-replying hidden>Replying to <b data-replying-name></b> <button type="button" class="vq-link" data-replying-clear>×</button></div>{}</section>"#,
-                composer(&c, &link(&format!("{path}reply/")), r#"<input type="hidden" name="reply_to" value="" data-reply-to>"#, "", "Write a reply…", "Reply")
+                composer(
+                    &c,
+                    &link(&format!("{path}reply/")),
+                    r#"<input type="hidden" name="reply_to" value="" data-reply-to>"#,
+                    "",
+                    "Write a reply…",
+                    "Reply"
+                )
             ),
             Err(m) => format!(r#"<div class="vq-card vq-prompt"><p>{}</p></div>"#, esc(&m)),
         },
@@ -1175,12 +1670,14 @@ async fn render_posts(state: &AppState, c: &Ctx, t: &repo::Topic, f: &repo::Foru
         let can_delete = c.is_mod() || (mine && active && in_window && (p.number > 1 || t.reply_count == 0));
         let is_answer = t.solved_post_id.as_deref() == Some(p.id.as_str());
         let can_solve = f.qa() && p.number > 1 && p.status == "published" && (c.is_mod() || (mine_topic && active));
-        let act = |path: &str, label: &str, confirm: &str| format!(
-            r#"<form method="post" action="{}"{}><button type="submit">{}</button></form>"#,
-            link(&format!("/forums/p/{}/{path}/", p.id)),
-            if confirm.is_empty() { String::new() } else { format!(r#" data-confirm="{}""#, esc(confirm)) },
-            label,
-        );
+        let act = |path: &str, label: &str, confirm: &str| {
+            format!(
+                r#"<form method="post" action="{}"{}><button type="submit">{}</button></form>"#,
+                link(&format!("/forums/p/{}/{path}/", p.id)),
+                if confirm.is_empty() { String::new() } else { format!(r#" data-confirm="{}""#, esc(confirm)) },
+                label,
+            )
+        };
         let mut menu = Vec::new();
         if can_edit {
             menu.push(format!(r#"<a href="{}">✏️ Edit</a>"#, link(&format!("/forums/p/{}/edit/", p.id))));
@@ -1192,7 +1689,11 @@ async fn render_posts(state: &AppState, c: &Ctx, t: &repo::Topic, f: &repo::Foru
             }
         }
         if can_delete {
-            menu.push(act("delete", "🗑 Delete", if p.number == 1 { "Delete this topic?|Every reply in it goes too." } else { "Delete this post?" }));
+            menu.push(act(
+                "delete",
+                "🗑 Delete",
+                if p.number == 1 { "Delete this topic?|Every reply in it goes too." } else { "Delete this post?" },
+            ));
         }
         if c.me.is_some() && !mine && active {
             menu.push(format!(r#"<form method="post" action="{}" data-report><input type="hidden" name="reason" value=""><button type="submit">🚩 Report</button></form>"#, link(&format!("/forums/p/{}/report/", p.id))));
@@ -1207,7 +1708,10 @@ async fn render_posts(state: &AppState, c: &Ctx, t: &repo::Topic, f: &repo::Foru
                 n = if p.like_count > 0 { p.like_count.to_string() } else { String::new() },
             )
         } else {
-            format!(r#"<span class="vq-act vq-act-static" title="Likes">♡ <span>{}</span></span>"#, if p.like_count > 0 { p.like_count.to_string() } else { String::new() })
+            format!(
+                r#"<span class="vq-act vq-act-static" title="Likes">♡ <span>{}</span></span>"#,
+                if p.like_count > 0 { p.like_count.to_string() } else { String::new() }
+            )
         };
         let bookmark = if c.me.is_some() {
             format!(
@@ -1220,7 +1724,10 @@ async fn render_posts(state: &AppState, c: &Ctx, t: &repo::Topic, f: &repo::Foru
         } else {
             String::new()
         };
-        let reply_btns = if c.me.as_ref().is_some_and(|m| m.active()) && t.status == "published" && (t.locked == 0 || c.is_mod()) {
+        let reply_btns = if c.me.as_ref().is_some_and(|m| m.active())
+            && t.status == "published"
+            && (t.locked == 0 || c.is_mod())
+        {
             format!(
                 r#"<button class="vq-act" type="button" data-quote="{id}" data-quote-user="{u}" title="Quote">❝ Quote</button><button class="vq-act" type="button" data-reply="{id}" data-reply-user="{u}">↩ Reply</button>"#,
                 id = esc(&p.id),
@@ -1230,14 +1737,30 @@ async fn render_posts(state: &AppState, c: &Ctx, t: &repo::Topic, f: &repo::Foru
             String::new()
         };
         let solve = if can_solve {
-            format!(r#"<form method="post" action="{}"><button class="vq-act{on}" type="submit" title="{t}">✓ {l}</button></form>"#, link(&format!("/forums/p/{}/solve/", p.id)), on = if is_answer { " on-ok" } else { "" }, t = if is_answer { "Unmark as the answer" } else { "Mark as the accepted answer" }, l = if is_answer { "Accepted" } else { "Accept answer" })
+            format!(
+                r#"<form method="post" action="{}"><button class="vq-act{on}" type="submit" title="{t}">✓ {l}</button></form>"#,
+                link(&format!("/forums/p/{}/solve/", p.id)),
+                on = if is_answer { " on-ok" } else { "" },
+                t = if is_answer { "Unmark as the answer" } else { "Mark as the accepted answer" },
+                l = if is_answer { "Accepted" } else { "Accept answer" }
+            )
         } else {
             String::new()
         };
-        let in_reply = p.reply_to_id.as_ref().and_then(|r| replied.get(r)).map(|r| {
-            let ra = profiles.get(&r.member_id);
-            format!(r#"<a class="vq-inreply" href="{}">↪ in reply to {} #{}</a>"#, post_url(&r.id), esc(ra.map(|x| x.display_name.as_str()).unwrap_or("a former member")), r.number)
-        }).unwrap_or_default();
+        let in_reply = p
+            .reply_to_id
+            .as_ref()
+            .and_then(|r| replied.get(r))
+            .map(|r| {
+                let ra = profiles.get(&r.member_id);
+                format!(
+                    r#"<a class="vq-inreply" href="{}">↪ in reply to {} #{}</a>"#,
+                    post_url(&r.id),
+                    esc(ra.map(|x| x.display_name.as_str()).unwrap_or("a former member")),
+                    r.number
+                )
+            })
+            .unwrap_or_default();
         let author_side = match a {
             Some(a) => format!(
                 r#"<a href="{u}">{av}</a><div class="vq-author-meta"><a class="vq-name" href="{u}">{n}</a><small>@{h}</small>{title}<small class="vq-rank">{rank}</small><small class="vq-hide-sm">{posts}</small>{op}</div>"#,
@@ -1245,15 +1768,31 @@ async fn render_posts(state: &AppState, c: &Ctx, t: &repo::Topic, f: &repo::Foru
                 av = avatar(Some(a), "lg"),
                 n = esc(&a.display_name),
                 h = esc(&a.username),
-                title = if a.moderator() { r#"<span class="vq-pill vq-pill-mod">Moderator</span>"#.to_string() } else if !a.title.is_empty() { format!(r#"<span class="vq-pill">{}</span>"#, esc(&a.title)) } else { String::new() },
+                title = if a.moderator() {
+                    r#"<span class="vq-pill vq-pill-mod">Moderator</span>"#.to_string()
+                } else if !a.title.is_empty() {
+                    format!(r#"<span class="vq-pill">{}</span>"#, esc(&a.title))
+                } else {
+                    String::new()
+                },
                 rank = rules::rank(a.post_count),
                 posts = esc(&plural(a.post_count, "post", "posts")),
-                op = if p.member_id == t.member_id && p.number > 1 { r#"<span class="vq-pill vq-pill-op" title="Started this topic">OP</span>"# } else { "" },
+                op = if p.member_id == t.member_id && p.number > 1 {
+                    r#"<span class="vq-pill vq-pill-op" title="Started this topic">OP</span>"#
+                } else {
+                    ""
+                },
             ),
-            None => format!(r#"{}<div class="vq-author-meta"><span class="vq-name">Former member</span></div>"#, avatar(None, "lg")),
+            None => format!(
+                r#"{}<div class="vq-author-meta"><span class="vq-name">Former member</span></div>"#,
+                avatar(None, "lg")
+            ),
         };
         let signature = match a {
-            Some(a) if c.s.signatures && !a.signature.is_empty() => format!(r#"<div class="vq-signature">{}</div>"#, rules::render_markdown(&a.signature, |_| false, |u| u.into())),
+            Some(a) if c.s.signatures && !a.signature.is_empty() => format!(
+                r#"<div class="vq-signature">{}</div>"#,
+                rules::render_markdown(&a.signature, |_| false, |u| u.into())
+            ),
             _ => String::new(),
         };
         let body_html = rules::render_markdown(&p.body, |u| known.contains(u), user_url);
@@ -1287,17 +1826,25 @@ struct ReplyForm {
     reply_to: String,
 }
 
-async fn topic_reply(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Form(f): Form<ReplyForm>) -> Response {
+async fn topic_reply(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Form(f): Form<ReplyForm>,
+) -> Response {
     let path = format!("{BASE}t/{slug}/");
     let (c, me) = match active_actor(&state, &headers, &path).await {
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some((t, forum)) = visible_topic(&c, repo::topic_by_slug(&state.db, &slug).await) else { return back_to(BASE, "error", "That topic is no longer here.") };
+    let Some((t, forum)) = visible_topic(&c, repo::topic_by_slug(&state.db, &slug).await) else {
+        return back_to(BASE, "error", "That topic is no longer here.");
+    };
     if rate_limited(&state, "post", &me.member_id).await {
         return back_to(&format!("{path}#reply"), "error", "You're posting very quickly — please wait a few minutes.");
     }
-    let reply_to = if vuuut_core::ids::is_objectid(&f.reply_to) { repo::find_post(&state.db, &f.reply_to).await } else { None };
+    let reply_to =
+        if vuuut_core::ids::is_objectid(&f.reply_to) { repo::find_post(&state.db, &f.reply_to).await } else { None };
     match vuuut_api::forums::reply(&state, &me, &c.viewer, &t, &forum, &f.body, reply_to.as_ref()).await {
         Ok((_, true)) => back_to(&path, "ok", "Thanks! Your reply will appear once a moderator approves it."),
         Ok((p, false)) => Redirect::to(&post_url(&p.id)).into_response(),
@@ -1311,10 +1858,20 @@ async fn topic_watch(State(state): State<AppState>, headers: HeaderMap, Path(slu
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some((t, _)) = visible_topic(&c, repo::topic_by_slug(&state.db, &slug).await) else { return back_to(BASE, "error", "That topic is no longer here.") };
+    let Some((t, _)) = visible_topic(&c, repo::topic_by_slug(&state.db, &slug).await) else {
+        return back_to(BASE, "error", "That topic is no longer here.");
+    };
     let on = repo::is_watching(&state.db, &me.member_id, "topic", &t.id).await;
-    let _ = if on { repo::unwatch(&state.db, &me.member_id, "topic", &t.id).await } else { repo::watch(&state.db, &me.member_id, "topic", &t.id).await };
-    back_to(&path, "ok", if on { "You'll no longer be told about replies." } else { "You'll be told about every reply." })
+    let _ = if on {
+        repo::unwatch(&state.db, &me.member_id, "topic", &t.id).await
+    } else {
+        repo::watch(&state.db, &me.member_id, "topic", &t.id).await
+    };
+    back_to(
+        &path,
+        "ok",
+        if on { "You'll no longer be told about replies." } else { "You'll be told about every reply." },
+    )
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -1324,7 +1881,12 @@ struct ModForm {
     forum: String,
 }
 
-async fn topic_moderate(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Form(f): Form<ModForm>) -> Response {
+async fn topic_moderate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Form(f): Form<ModForm>,
+) -> Response {
     let path = format!("{BASE}t/{slug}/");
     let (c, me) = match actor(&state, &headers, &path).await {
         Ok(x) => x,
@@ -1333,17 +1895,26 @@ async fn topic_moderate(State(state): State<AppState>, headers: HeaderMap, Path(
     if !c.is_mod() {
         return back_to(&path, "error", "Only moderators can do that.");
     }
-    let Some(t) = repo::topic_by_slug(&state.db, &slug).await else { return back_to(BASE, "error", "That topic is no longer here.") };
+    let Some(t) = repo::topic_by_slug(&state.db, &slug).await else {
+        return back_to(BASE, "error", "That topic is no longer here.");
+    };
     let r = match f.action.as_str() {
-        "pin" => repo::set_topic_flags(&state.db, &t.id, 1, t.locked != 0).await.map(|_| "Pinned to the top of its forum."),
-        "announce" => repo::set_topic_flags(&state.db, &t.id, 2, t.locked != 0).await.map(|_| "Now an announcement on every forum."),
+        "pin" => {
+            repo::set_topic_flags(&state.db, &t.id, 1, t.locked != 0).await.map(|_| "Pinned to the top of its forum.")
+        }
+        "announce" => repo::set_topic_flags(&state.db, &t.id, 2, t.locked != 0)
+            .await
+            .map(|_| "Now an announcement on every forum."),
         "unpin" => repo::set_topic_flags(&state.db, &t.id, 0, t.locked != 0).await.map(|_| "Unpinned."),
         "close" => repo::set_topic_flags(&state.db, &t.id, t.sticky, true).await.map(|_| "Closed to new replies."),
         "open" => repo::set_topic_flags(&state.db, &t.id, t.sticky, false).await.map(|_| "Reopened."),
         "hide" => repo::set_topic_status(&state.db, &t.id, "hidden").await.map(|_| "Hidden."),
         "publish" => match t.first_post_id.as_ref() {
             Some(p) => match repo::find_post(&state.db, p).await {
-                Some(post) => vuuut_api::forums::approve(&state, &post).await.map(|_| "Published.").map_err(|_| vuuut_core::VuuutError::BadRequest(String::new())),
+                Some(post) => vuuut_api::forums::approve(&state, &post)
+                    .await
+                    .map(|_| "Published.")
+                    .map_err(|_| vuuut_core::VuuutError::BadRequest(String::new())),
                 None => Ok("Published."),
             },
             None => Ok("Published."),
@@ -1360,7 +1931,11 @@ async fn topic_moderate(State(state): State<AppState>, headers: HeaderMap, Path(
         },
         "delete" => {
             return match repo::delete_topic(&state.db, &t.id).await {
-                Ok(()) => back_to(&c.forum(&t.forum_id).map(|x| format!("/forums/f/{}/", x.slug)).unwrap_or_else(|| BASE.into()), "ok", "Topic deleted."),
+                Ok(()) => back_to(
+                    &c.forum(&t.forum_id).map(|x| format!("/forums/f/{}/", x.slug)).unwrap_or_else(|| BASE.into()),
+                    "ok",
+                    "Topic deleted.",
+                ),
                 Err(_) => back_to(&path, "error", "That did not work."),
             };
         }
@@ -1391,16 +1966,26 @@ async fn visible_post(state: &AppState, c: &Ctx, id: &str) -> Option<(repo::Post
     }
 }
 
-async fn post_permalink(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn post_permalink(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}p/{id}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some((p, t, _)) = visible_post(&state, &c, &id).await else { return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await };
+    let Some((p, t, _)) = visible_post(&state, &c, &id).await else {
+        return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
+    };
     let pos = repo::position_in_topic(&state.db, &t.id, p.number, c.me_id(), c.is_mod()).await;
     let pg = rules::page_of(pos, c.s.per_page);
-    let flash = c.flash.as_ref().map(|(e, m)| format!("{}={}", if *e { "error" } else { "ok" }, vuuut_core::social_media::encode(m)));
+    let flash = c
+        .flash
+        .as_ref()
+        .map(|(e, m)| format!("{}={}", if *e { "error" } else { "ok" }, vuuut_core::social_media::encode(m)));
     let mut qs: Vec<String> = Vec::new();
     if pg > 1 {
         qs.push(format!("page={pg}"));
@@ -1408,27 +1993,46 @@ async fn post_permalink(State(state): State<AppState>, headers: HeaderMap, Path(
     if let Some(f) = flash {
         qs.push(f);
     }
-    Redirect::to(&format!("{}{}#post-{}", topic_url(&t), if qs.is_empty() { String::new() } else { format!("?{}", qs.join("&")) }, p.number)).into_response()
+    Redirect::to(&format!(
+        "{}{}#post-{}",
+        topic_url(&t),
+        if qs.is_empty() { String::new() } else { format!("?{}", qs.join("&")) },
+        p.number
+    ))
+    .into_response()
 }
 
 fn may_edit(c: &Ctx, p: &repo::Post, t: &repo::Topic) -> bool {
-    c.is_mod() || (c.me.as_ref().is_some_and(|m| m.active() && m.member_id == p.member_id) && rules::within_edit_window(p.created(), Utc::now(), c.s.edit_window) && t.locked == 0)
+    c.is_mod()
+        || (c.me.as_ref().is_some_and(|m| m.active() && m.member_id == p.member_id)
+            && rules::within_edit_window(p.created(), Utc::now(), c.s.edit_window)
+            && t.locked == 0)
 }
 
-async fn edit_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn edit_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}p/{id}/edit/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some((p, t, f)) = visible_post(&state, &c, &id).await else { return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await };
+    let Some((p, t, f)) = visible_post(&state, &c, &id).await else {
+        return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
+    };
     if !may_edit(&c, &p, &t) {
         return back_to(&format!("/forums/p/{id}/"), "error", "You can't edit that post any more.");
     }
     let head = if p.number == 1 {
         format!(
             r#"<div class="vq-grid2"><label class="vq-field"><span>Title</span><input name="title" value="{}" required minlength="{}" maxlength="{}"></label><label class="vq-field"><span>Tags</span><input name="tags" value="{}" maxlength="200"></label></div>"#,
-            esc(&t.title), rules::MIN_TITLE, rules::MAX_TITLE, esc(&t.tags().join(", ")),
+            esc(&t.title),
+            rules::MIN_TITLE,
+            rules::MAX_TITLE,
+            esc(&t.tags().join(", ")),
         )
     } else {
         String::new()
@@ -1444,13 +2048,20 @@ async fn edit_page(State(state): State<AppState>, headers: HeaderMap, Path(id): 
     page(&state, &headers, &path, "Edit post", "", shell(&c, "", &main, "")).await
 }
 
-async fn edit_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn edit_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}p/{id}/edit/");
     let (c, _) = match active_actor(&state, &headers, &path).await {
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some((p, t, _)) = visible_post(&state, &c, &id).await else { return back_to(BASE, "error", "That post is no longer here.") };
+    let Some((p, t, _)) = visible_post(&state, &c, &id).await else {
+        return back_to(BASE, "error", "That post is no longer here.");
+    };
     if !may_edit(&c, &p, &t) {
         return back_to(&format!("/forums/p/{id}/"), "error", "You can't edit that post any more.");
     }
@@ -1463,7 +2074,13 @@ async fn edit_save(State(state): State<AppState>, headers: HeaderMap, Path(id): 
             Ok(t) => t,
             Err(m) => return back_to(&path, "error", &m),
         };
-        let _ = repo::edit_topic(&state.db, &t.id, &title, &rules::parse_tags(form.get("tags").map(String::as_str).unwrap_or(""))).await;
+        let _ = repo::edit_topic(
+            &state.db,
+            &t.id,
+            &title,
+            &rules::parse_tags(form.get("tags").map(String::as_str).unwrap_or("")),
+        )
+        .await;
     }
     if body != p.body {
         if repo::edit_post(&state.db, &p.id, &body).await.is_err() {
@@ -1480,10 +2097,18 @@ async fn post_like(State(state): State<AppState>, headers: HeaderMap, Path(id): 
         Err(r) => return r,
     };
     let Some((p, t, _)) = visible_post(&state, &c, &id).await.filter(|(p, _, _)| p.status == "published") else {
-        return if wants_json(&headers) { (StatusCode::NOT_FOUND, Json(json!({"error": "Not found"}))).into_response() } else { back_to(BASE, "error", "That post is no longer here.") };
+        return if wants_json(&headers) {
+            (StatusCode::NOT_FOUND, Json(json!({"error": "Not found"}))).into_response()
+        } else {
+            back_to(BASE, "error", "That post is no longer here.")
+        };
     };
     if p.member_id == me.member_id {
-        return if wants_json(&headers) { (StatusCode::BAD_REQUEST, Json(json!({"error": "That's your own post."}))).into_response() } else { back_to(&back, "error", "That's your own post.") };
+        return if wants_json(&headers) {
+            (StatusCode::BAD_REQUEST, Json(json!({"error": "That's your own post."}))).into_response()
+        } else {
+            back_to(&back, "error", "That's your own post.")
+        };
     }
     let on = match repo::toggle_like(&state.db, &p.id, &me.member_id).await {
         Ok(on) => on,
@@ -1505,7 +2130,9 @@ async fn post_bookmark(State(state): State<AppState>, headers: HeaderMap, Path(i
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some((p, _, _)) = visible_post(&state, &c, &id).await else { return back_to(BASE, "error", "That post is no longer here.") };
+    let Some((p, _, _)) = visible_post(&state, &c, &id).await else {
+        return back_to(BASE, "error", "That post is no longer here.");
+    };
     let on = repo::toggle_bookmark(&state.db, &me.member_id, &p.id).await.unwrap_or(false);
     if wants_json(&headers) {
         return Json(json!({ "bookmarked": on })).into_response();
@@ -1519,7 +2146,9 @@ async fn post_solve(State(state): State<AppState>, headers: HeaderMap, Path(id):
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some((p, t, f)) = visible_post(&state, &c, &id).await else { return back_to(BASE, "error", "That post is no longer here.") };
+    let Some((p, t, f)) = visible_post(&state, &c, &id).await else {
+        return back_to(BASE, "error", "That post is no longer here.");
+    };
     if !f.qa() || p.number == 1 || !(c.is_mod() || t.member_id == me.member_id) {
         return back_to(&back, "error", "Only the person who asked can accept an answer.");
     }
@@ -1539,13 +2168,20 @@ struct ReasonForm {
     reason: String,
 }
 
-async fn post_report(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ReasonForm>) -> Response {
+async fn post_report(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ReasonForm>,
+) -> Response {
     let back = format!("{BASE}p/{id}/");
     let (c, me) = match active_actor(&state, &headers, &back).await {
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some((p, t, _)) = visible_post(&state, &c, &id).await else { return back_to(BASE, "error", "That post is no longer here.") };
+    let Some((p, t, _)) = visible_post(&state, &c, &id).await else {
+        return back_to(BASE, "error", "That post is no longer here.");
+    };
     let reason = vuuut_core::directory::clean(&f.reason, 500);
     if let Ok(true) = repo::report(&state.db, &me.member_id, &p.id, &reason).await {
         vuuut_api::forums::email_report(&state, &me, &t.title, &reason);
@@ -1559,9 +2195,14 @@ async fn post_delete(State(state): State<AppState>, headers: HeaderMap, Path(id)
         Ok(x) => x,
         Err(r) => return r,
     };
-    let Some((p, t, f)) = visible_post(&state, &c, &id).await else { return back_to(BASE, "error", "That post is no longer here.") };
+    let Some((p, t, f)) = visible_post(&state, &c, &id).await else {
+        return back_to(BASE, "error", "That post is no longer here.");
+    };
     let mine = p.member_id == me.member_id;
-    let allowed = c.is_mod() || (mine && rules::within_edit_window(p.created(), Utc::now(), c.s.edit_window) && (p.number > 1 || t.reply_count == 0));
+    let allowed = c.is_mod()
+        || (mine
+            && rules::within_edit_window(p.created(), Utc::now(), c.s.edit_window)
+            && (p.number > 1 || t.reply_count == 0));
     if !allowed {
         return back_to(&back, "error", "You can't delete that.");
     }
@@ -1584,7 +2225,9 @@ async fn post_approve(State(state): State<AppState>, headers: HeaderMap, Path(id
     if !c.is_mod() {
         return back_to(&back, "error", "Only moderators can do that.");
     }
-    let Some((p, _, _)) = visible_post(&state, &c, &id).await else { return back_to(BASE, "error", "That post is no longer here.") };
+    let Some((p, _, _)) = visible_post(&state, &c, &id).await else {
+        return back_to(BASE, "error", "That post is no longer here.");
+    };
     let _ = vuuut_api::forums::approve(&state, &p).await;
     let _ = repo::close_reports(&state.db, &p.id, "dismissed", "Approved by a moderator").await;
     back_to(&back, "ok", "Published.")
@@ -1599,7 +2242,9 @@ async fn post_hide(State(state): State<AppState>, headers: HeaderMap, Path(id): 
     if !c.is_mod() {
         return back_to(&back, "error", "Only moderators can do that.");
     }
-    let Some((p, _, _)) = visible_post(&state, &c, &id).await else { return back_to(BASE, "error", "That post is no longer here.") };
+    let Some((p, _, _)) = visible_post(&state, &c, &id).await else {
+        return back_to(BASE, "error", "That post is no longer here.");
+    };
     let _ = repo::set_post_status(&state.db, &p.id, "hidden").await;
     let _ = repo::close_reports(&state.db, &p.id, "resolved", "Post hidden").await;
     back_to(&back, "ok", "Hidden from everyone but moderators.")
@@ -1639,7 +2284,9 @@ async fn upload(State(state): State<AppState>, headers: HeaderMap, mut multipart
             continue;
         }
         let name = field.file_name().map(str::to_string);
-        let Ok(bytes) = field.bytes().await else { return fail(StatusCode::BAD_REQUEST, "That upload did not arrive whole.") };
+        let Ok(bytes) = field.bytes().await else {
+            return fail(StatusCode::BAD_REQUEST, "That upload did not arrive whole.");
+        };
         if bytes.len() > MAX_UPLOAD {
             return fail(StatusCode::PAYLOAD_TOO_LARGE, "Pictures can be up to 8 MB.");
         }
@@ -1667,25 +2314,49 @@ async fn read_all(State(state): State<AppState>, headers: HeaderMap) -> Response
         Err(r) => return r,
     };
     repo::mark_all_read(&state.db, &me.member_id, &c.readable).await;
-    let to = referer_path(&headers).filter(|p| p.contains("/latest/") || p.ends_with('/')).unwrap_or_else(|| link(BASE));
+    let to =
+        referer_path(&headers).filter(|p| p.contains("/latest/") || p.ends_with('/')).unwrap_or_else(|| link(BASE));
     let j = if to.contains('?') { '&' } else { '?' };
-    Redirect::to(&format!("{}{j}ok={}", to.split('#').next().unwrap_or(""), vuuut_core::social_media::encode("Everything is marked as read."))).into_response()
+    Redirect::to(&format!(
+        "{}{j}ok={}",
+        to.split('#').next().unwrap_or(""),
+        vuuut_core::social_media::encode("Everything is marked as read.")
+    ))
+    .into_response()
 }
 
 // ---------------------------------------------------------------------------
 // people
 // ---------------------------------------------------------------------------
 
-async fn members_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn members_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}u/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
-    let sort = match q.get("sort").map(String::as_str) { Some(s @ ("likes" | "new" | "name" | "seen")) => s, _ => "posts" };
+    let sort = match q.get("sort").map(String::as_str) {
+        Some(s @ ("likes" | "new" | "name" | "seen")) => s,
+        _ => "posts",
+    };
     let page_n = page_param(&q);
-    let (list, total) = repo::profiles(&state.db, &repo::Browse { search: Some(&search), order: sort, status: Some("active"), role: None, limit: 30, offset: (page_n - 1) * 30 }).await;
+    let (list, total) = repo::profiles(
+        &state.db,
+        &repo::Browse {
+            search: Some(&search),
+            order: sort,
+            status: Some("active"),
+            role: None,
+            limit: 30,
+            offset: (page_n - 1) * 30,
+        },
+    )
+    .await;
     let rows: String = list.iter().map(|p| format!(
         r#"<a class="vq-card vq-person" href="{u}">{av}<span class="vq-person-name"><b>{n}</b><small>@{h}</small></span><span class="vq-rank">{rank}</span>
 <span class="vq-person-stats"><span><b>{pc}</b> posts</span><span><b>{lc}</b> likes</span>{sol}</span><small class="vq-muted">Joined {joined}</small></a>"#,
@@ -1699,7 +2370,14 @@ async fn members_page(State(state): State<AppState>, headers: HeaderMap, Query(q
         sol = if p.solutions > 0 { format!("<span><b>{}</b> solutions</span>", rules::compact(p.solutions)) } else { String::new() },
         joined = esc(&repo::parse_time(&p.created_at).map(|d| d.format("%b %Y").to_string()).unwrap_or_default()),
     )).collect();
-    let sort_tab = |k: &str, l: &str| format!(r#"<a class="vq-tab{on}" href="{}?sort={k}&amp;q={q}">{l}</a>"#, link(&path), on = if k == sort { " on" } else { "" }, q = vuuut_core::social_media::encode(&search));
+    let sort_tab = |k: &str, l: &str| {
+        format!(
+            r#"<a class="vq-tab{on}" href="{}?sort={k}&amp;q={q}">{l}</a>"#,
+            link(&path),
+            on = if k == sort { " on" } else { "" },
+            q = vuuut_core::social_media::encode(&search)
+        )
+    };
     let main = format!(
         r#"<header class="vq-hero"><h1>Members</h1><p class="vq-lede">{n}</p></header>
 <form class="vq-search" method="get" action="{a}"><input type="hidden" name="sort" value="{sort}"><input type="search" name="q" value="{qv}" placeholder="Search by name or @username"><button class="vq-btn" type="submit">Search</button></form>
@@ -1713,24 +2391,43 @@ async fn members_page(State(state): State<AppState>, headers: HeaderMap, Query(q
         s4 = sort_tab("new", "Newest"),
         s5 = sort_tab("name", "A–Z"),
         empty = if rows.is_empty() { r#"<div class="vq-card vq-empty"><b>Nobody matches.</b></div>"# } else { "" },
-        pager = pager(&format!("{}?sort={sort}&amp;q={}", link(&path), vuuut_core::social_media::encode(&search)), page_n, rules::pages(total, 30)),
+        pager = pager(
+            &format!("{}?sort={sort}&amp;q={}", link(&path), vuuut_core::social_media::encode(&search)),
+            page_n,
+            rules::pages(total, 30)
+        ),
     );
     page(&state, &headers, &path, "Members", "", shell(&c, "members", &main, "")).await
 }
 
-async fn profile_page(State(state): State<AppState>, headers: HeaderMap, Path(username): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn profile_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(username): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let username = rules::normalize_username(&username);
     let path = format!("{BASE}u/{username}/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let Some(p) = repo::profile_by_username(&state.db, &username).await else { return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await };
+    let Some(p) = repo::profile_by_username(&state.db, &username).await else {
+        return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
+    };
     let mine = c.me_id() == Some(p.member_id.as_str());
-    let tab = match q.get("tab").map(String::as_str) { Some("replies") => "replies", Some("bookmarks") if mine => "bookmarks", _ => "topics" };
+    let tab = match q.get("tab").map(String::as_str) {
+        Some("replies") => "replies",
+        Some("bookmarks") if mine => "bookmarks",
+        _ => "topics",
+    };
     let body = match tab {
         "replies" | "bookmarks" => {
-            let posts = if tab == "replies" { repo::member_posts(&state.db, &p.member_id, &c.readable, 30).await } else { repo::bookmarks(&state.db, &p.member_id, 50).await };
+            let posts = if tab == "replies" {
+                repo::member_posts(&state.db, &p.member_id, &c.readable, 30).await
+            } else {
+                repo::bookmarks(&state.db, &p.member_id, 50).await
+            };
             let tids: Vec<String> = posts.iter().map(|x| x.topic_id.clone()).collect();
             let topics = repo::topics_by_ids(&state.db, &tids).await;
             let rows: String = posts.iter().filter_map(|x| {
@@ -1743,15 +2440,46 @@ async fn profile_page(State(state): State<AppState>, headers: HeaderMap, Path(us
                     u = post_url(&x.id), title = esc(&t.title), n = x.number, w = esc(&ago(x.created(), Utc::now())), ex = esc(&rules::excerpt(&x.body, 220)),
                 ))
             }).collect();
-            if rows.is_empty() { format!(r#"<div class="vq-card vq-empty"><b>{}</b></div>"#, if tab == "replies" { "No posts yet." } else { "No bookmarks yet. Tap ☆ on any post to keep it here." }) } else { format!(r#"<div class="vq-results">{rows}</div>"#) }
+            if rows.is_empty() {
+                format!(
+                    r#"<div class="vq-card vq-empty"><b>{}</b></div>"#,
+                    if tab == "replies" {
+                        "No posts yet."
+                    } else {
+                        "No bookmarks yet. Tap ☆ on any post to keep it here."
+                    }
+                )
+            } else {
+                format!(r#"<div class="vq-results">{rows}</div>"#)
+            }
         }
         _ => {
-            let (topics, _) = repo::topics(&state.db, &repo::TopicQuery { forum_ids: Some(&c.readable), author: Some(&p.member_id), order: "new", limit: 30, ..Default::default() }).await;
+            let (topics, _) = repo::topics(
+                &state.db,
+                &repo::TopicQuery {
+                    forum_ids: Some(&c.readable),
+                    author: Some(&p.member_id),
+                    order: "new",
+                    limit: 30,
+                    ..Default::default()
+                },
+            )
+            .await;
             let list = topic_rows(&state, &c, &topics, true).await;
-            if list.is_empty() { r#"<div class="vq-card vq-empty"><b>No topics yet.</b></div>"#.to_string() } else { list }
+            if list.is_empty() {
+                r#"<div class="vq-card vq-empty"><b>No topics yet.</b></div>"#.to_string()
+            } else {
+                list
+            }
         }
     };
-    let t = |k: &str, l: &str| format!(r#"<a class="vq-tab{on}" href="{}?tab={k}">{l}</a>"#, link(&path), on = if k == tab { " on" } else { "" });
+    let t = |k: &str, l: &str| {
+        format!(
+            r#"<a class="vq-tab{on}" href="{}?tab={k}">{l}</a>"#,
+            link(&path),
+            on = if k == tab { " on" } else { "" }
+        )
+    };
     let main = format!(
         r#"<section class="vq-card vq-profile"><div class="vq-profile-cover tint-{tint}"></div><div class="vq-profile-head">{av}<div class="vq-profile-who"><h1>{n}</h1><p>@{h} · {rank}{title}{susp}</p></div>{edit}</div>
 <dl class="vq-stats vq-stats-wide"><div><dt>Topics</dt><dd>{tc}</dd></div><div><dt>Posts</dt><dd>{pc}</dd></div><div><dt>Likes received</dt><dd>{lc}</dd></div><div><dt>Solutions</dt><dd>{sc}</dd></div><div><dt>Joined</dt><dd>{joined}</dd></div><div><dt>Last seen</dt><dd>{seen}</dd></div></dl>
@@ -1763,14 +2491,33 @@ async fn profile_page(State(state): State<AppState>, headers: HeaderMap, Path(us
         rank = if p.moderator() { "Moderator" } else { rules::rank(p.post_count) },
         title = if p.title.is_empty() { String::new() } else { format!(" · {}", esc(&p.title)) },
         susp = if p.active() { "" } else { r#" · <span class="vq-pill vq-pill-bad">Suspended</span>"# },
-        edit = if mine { format!(r#"<a class="vq-btn vq-btn-ghost vq-btn-sm" href="{}">Preferences</a>"#, link("/forums/preferences/")) } else { String::new() },
+        edit = if mine {
+            format!(
+                r#"<a class="vq-btn vq-btn-ghost vq-btn-sm" href="{}">Preferences</a>"#,
+                link("/forums/preferences/")
+            )
+        } else {
+            String::new()
+        },
         tc = rules::compact(p.topic_count),
         pc = rules::compact(p.post_count),
         lc = rules::compact(p.likes_received),
         sc = rules::compact(p.solutions),
         joined = esc(&repo::parse_time(&p.created_at).map(|d| d.format("%-d %b %Y").to_string()).unwrap_or_default()),
-        seen = esc(&p.last_seen_at.as_deref().and_then(repo::parse_time).map(|d| ago(d, Utc::now())).unwrap_or_else(|| "—".into())),
-        sig = if c.s.signatures && !p.signature.is_empty() { format!(r#"<div class="vq-signature">{}</div>"#, rules::render_markdown(&p.signature, |_| false, |u| u.into())) } else { String::new() },
+        seen = esc(&p
+            .last_seen_at
+            .as_deref()
+            .and_then(repo::parse_time)
+            .map(|d| ago(d, Utc::now()))
+            .unwrap_or_else(|| "—".into())),
+        sig = if c.s.signatures && !p.signature.is_empty() {
+            format!(
+                r#"<div class="vq-signature">{}</div>"#,
+                rules::render_markdown(&p.signature, |_| false, |u| u.into())
+            )
+        } else {
+            String::new()
+        },
         t1 = t("topics", "Topics"),
         t2 = t("replies", "Posts"),
         t3 = if mine { t("bookmarks", "Bookmarks") } else { String::new() },
@@ -1779,19 +2526,28 @@ async fn profile_page(State(state): State<AppState>, headers: HeaderMap, Path(us
     page(&state, &headers, &path, &name, "", shell(&c, "", &main, "")).await
 }
 
-async fn preferences_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn preferences_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}preferences/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
     let Some(member) = c.member.as_ref() else {
-        let main = format!(r#"<header class="vq-hero"><h1>Preferences</h1></header>{}"#, sign_in_prompt(&c, "set up your forum profile"));
+        let main = format!(
+            r#"<header class="vq-hero"><h1>Preferences</h1></header>{}"#,
+            sign_in_prompt(&c, "set up your forum profile")
+        );
         return page(&state, &headers, &path, "Preferences", "", shell(&c, "", &main, "")).await;
     };
     let p = match c.me.clone() {
         Some(p) => p,
-        None => match repo::ensure_profile(&state.db, &member.id, member.name.as_deref().unwrap_or(""), &member.email).await {
+        None => match repo::ensure_profile(&state.db, &member.id, member.name.as_deref().unwrap_or(""), &member.email)
+            .await
+        {
             Ok(p) => p,
             Err(_) => return back_to(BASE, "error", "Something went wrong."),
         },
@@ -1809,10 +2565,24 @@ async fn preferences_page(State(state): State<AppState>, headers: HeaderMap, Que
         t = esc(&c.s.title),
         a = link(&path),
         av = avatar(Some(&p), "xl"),
-        remove = if p.avatar.is_empty() { String::new() } else { r#"<label class="vq-check"><input type="checkbox" name="remove_avatar" value="1"> Remove picture</label>"#.to_string() },
+        remove = if p.avatar.is_empty() {
+            String::new()
+        } else {
+            r#"<label class="vq-check"><input type="checkbox" name="remove_avatar" value="1"> Remove picture</label>"#
+                .to_string()
+        },
         n = esc(&p.display_name),
         u = esc(&p.username),
-        sig = if c.s.signatures { format!(r#"<label class="vq-field"><span>Signature <small class="vq-muted">(shown under your posts; Markdown, up to {} characters)</small></span><textarea name="signature" rows="2" maxlength="{}">{}</textarea></label>"#, rules::MAX_SIGNATURE, rules::MAX_SIGNATURE, esc(&p.signature)) } else { String::new() },
+        sig = if c.s.signatures {
+            format!(
+                r#"<label class="vq-field"><span>Signature <small class="vq-muted">(shown under your posts; Markdown, up to {} characters)</small></span><textarea name="signature" rows="2" maxlength="{}">{}</textarea></label>"#,
+                rules::MAX_SIGNATURE,
+                rules::MAX_SIGNATURE,
+                esc(&p.signature)
+            )
+        } else {
+            String::new()
+        },
         er = if p.email_replies != 0 { " checked" } else { "" },
     );
     page(&state, &headers, &path, "Preferences", "", shell(&c, "", &main, "")).await
@@ -1863,13 +2633,17 @@ async fn preferences_save(State(state): State<AppState>, headers: HeaderMap, mut
             Err(m) => return back_to(&path, "error", &m),
         }
     }
-    let r = repo::update_profile(&state.db, &me.member_id, &repo::ProfileUpdate {
-        username: &username,
-        display_name: &display,
-        avatar: &avatar_url,
-        signature: if c.s.signatures { &signature } else { &me.signature },
-        email_replies: get("email_replies") == "1",
-    })
+    let r = repo::update_profile(
+        &state.db,
+        &me.member_id,
+        &repo::ProfileUpdate {
+            username: &username,
+            display_name: &display,
+            avatar: &avatar_url,
+            signature: if c.s.signatures { &signature } else { &me.signature },
+            email_replies: get("email_replies") == "1",
+        },
+    )
     .await;
     match r {
         Ok(()) => back_to(&path, "ok", "Preferences saved."),
@@ -1877,14 +2651,25 @@ async fn preferences_save(State(state): State<AppState>, headers: HeaderMap, mut
     }
 }
 
-async fn notifications_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn notifications_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}notifications/");
     let c = match open(&state, &headers, &q, &path).await {
         Ok(c) => c,
         Err(r) => return r,
     };
     let Some(me) = c.me.clone() else {
-        let main = format!(r#"<header class="vq-hero"><h1>Notifications</h1></header>{}"#, if c.member.is_some() { r#"<div class="vq-card vq-empty"><b>Nothing yet.</b></div>"#.to_string() } else { sign_in_prompt(&c, "see your notifications") });
+        let main = format!(
+            r#"<header class="vq-hero"><h1>Notifications</h1></header>{}"#,
+            if c.member.is_some() {
+                r#"<div class="vq-card vq-empty"><b>Nothing yet.</b></div>"#.to_string()
+            } else {
+                sign_in_prompt(&c, "see your notifications")
+            }
+        );
         return page(&state, &headers, &path, "Notifications", "", shell(&c, "", &main, "")).await;
     };
     let list = repo::notifications(&state.db, &me.member_id, 60).await;
@@ -1912,7 +2697,11 @@ async fn notifications_page(State(state): State<AppState>, headers: HeaderMap, Q
     repo::mark_notifications_read(&state.db, &me.member_id, None).await;
     let main = format!(
         r#"<header class="vq-hero"><h1>Notifications</h1></header><div class="vq-card vq-notes">{}</div>"#,
-        if rows.is_empty() { r#"<div class="vq-empty"><b>Nothing yet.</b><p>Replies, mentions, likes and accepted answers show up here.</p></div>"#.to_string() } else { rows },
+        if rows.is_empty() {
+            r#"<div class="vq-empty"><b>Nothing yet.</b><p>Replies, mentions, likes and accepted answers show up here.</p></div>"#.to_string()
+        } else {
+            rows
+        },
     );
     page(&state, &headers, &path, "Notifications", "", shell(&c, "", &main, "")).await
 }

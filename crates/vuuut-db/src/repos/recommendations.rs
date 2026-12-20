@@ -4,9 +4,9 @@
 //! the theme helper, the Content API, the Admin API and the settings screen —
 //! and only one of them ever selected the display metadata. They all come
 //! through here now, so a recommendation renders the same everywhere.
-use vuuut_core::Result;
-use serde_json::{json, Value};
 use crate::Db;
+use serde_json::{json, Value};
+use vuuut_core::Result;
 
 /// Ghost's default: newest first. `featured` leads within that, which is the
 /// port's own column and the order the settings list is kept in.
@@ -42,7 +42,9 @@ type Row = (
     Option<String>, // updated_at
 );
 
-fn to_json((id, url, title, description, excerpt, featured_image, favicon, one_click, featured, created_at, updated_at): Row) -> Value {
+fn to_json(
+    (id, url, title, description, excerpt, featured_image, favicon, one_click, featured, created_at, updated_at): Row,
+) -> Value {
     json!({
         "id": id,
         "url": url,
@@ -107,8 +109,17 @@ fn order_clause(order: Option<&str>) -> String {
     let Some(order) = order.map(str::trim).filter(|o| !o.is_empty()) else {
         return DEFAULT_ORDER.to_string();
     };
-    const ALLOWED: &[&str] =
-        &["id", "url", "title", "description", "excerpt", "featured", "one_click_subscribe", "created_at", "updated_at"];
+    const ALLOWED: &[&str] = &[
+        "id",
+        "url",
+        "title",
+        "description",
+        "excerpt",
+        "featured",
+        "one_click_subscribe",
+        "created_at",
+        "updated_at",
+    ];
     let mut parts = Vec::new();
     for term in order.split(',') {
         let mut it = term.trim().split_whitespace();
@@ -122,7 +133,11 @@ fn order_clause(order: Option<&str>) -> String {
         };
         parts.push(format!("{field} {dir}"));
     }
-    if parts.is_empty() { DEFAULT_ORDER.to_string() } else { parts.join(", ") }
+    if parts.is_empty() {
+        DEFAULT_ORDER.to_string()
+    } else {
+        parts.join(", ")
+    }
 }
 
 #[cfg(test)]

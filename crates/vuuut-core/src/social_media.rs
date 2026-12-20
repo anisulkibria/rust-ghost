@@ -47,8 +47,14 @@ pub type Field = (&'static str, &'static str, bool, &'static str);
 
 impl Network {
     pub const ALL: [Network; 8] = [
-        Network::X, Network::Bluesky, Network::Mastodon, Network::Threads,
-        Network::LinkedIn, Network::Facebook, Network::Telegram, Network::Discord,
+        Network::X,
+        Network::Bluesky,
+        Network::Mastodon,
+        Network::Threads,
+        Network::LinkedIn,
+        Network::Facebook,
+        Network::Telegram,
+        Network::Discord,
     ];
 
     pub fn key(self) -> &'static str {
@@ -136,37 +142,75 @@ impl Network {
             Network::X => &[
                 ("api_key", "API key", true, "From your app's Keys and tokens page on developer.x.com."),
                 ("api_secret", "API key secret", true, ""),
-                ("access_token", "Access token", true, "Generated for your own account, with Read and Write permission."),
+                (
+                    "access_token",
+                    "Access token",
+                    true,
+                    "Generated for your own account, with Read and Write permission.",
+                ),
                 ("access_secret", "Access token secret", true, ""),
             ],
             Network::Bluesky => &[
                 ("handle", "Handle", false, "For example publication.bsky.social."),
-                ("app_password", "App password", true, "Settings → Privacy and security → App passwords. Never your main password."),
+                (
+                    "app_password",
+                    "App password",
+                    true,
+                    "Settings → Privacy and security → App passwords. Never your main password.",
+                ),
                 ("pds", "Server", false, "Leave as https://bsky.social unless your account lives on another server."),
             ],
             Network::Mastodon => &[
                 ("instance", "Server address", false, "For example https://mastodon.social."),
-                ("access_token", "Access token", true, "Preferences → Development → New application, with the write:statuses scope."),
+                (
+                    "access_token",
+                    "Access token",
+                    true,
+                    "Preferences → Development → New application, with the write:statuses scope.",
+                ),
             ],
             Network::Threads => &[
                 ("user_id", "Threads user ID", false, "From the Threads API: GET /me with your token."),
-                ("access_token", "Long-lived access token", true, "With the threads_basic and threads_content_publish permissions."),
+                (
+                    "access_token",
+                    "Long-lived access token",
+                    true,
+                    "With the threads_basic and threads_content_publish permissions.",
+                ),
             ],
             Network::LinkedIn => &[
-                ("author", "Author URN", false, "urn:li:person:… for you, or urn:li:organization:… for a company page."),
-                ("access_token", "Access token", true, "With w_member_social (people) or w_organization_social (pages)."),
+                (
+                    "author",
+                    "Author URN",
+                    false,
+                    "urn:li:person:… for you, or urn:li:organization:… for a company page.",
+                ),
+                (
+                    "access_token",
+                    "Access token",
+                    true,
+                    "With w_member_social (people) or w_organization_social (pages).",
+                ),
             ],
             Network::Facebook => &[
                 ("page_id", "Page ID", false, "Page → About → Page transparency, or the number in the Page's URL."),
-                ("access_token", "Page access token", true, "A Page token with pages_manage_posts, from Graph API Explorer."),
+                (
+                    "access_token",
+                    "Page access token",
+                    true,
+                    "A Page token with pages_manage_posts, from Graph API Explorer.",
+                ),
             ],
             Network::Telegram => &[
                 ("bot_token", "Bot token", true, "From @BotFather. Add the bot to the channel as an administrator."),
                 ("chat_id", "Channel", false, "@yourchannel, or the numeric id of a private channel."),
             ],
-            Network::Discord => &[
-                ("webhook_url", "Webhook URL", true, "Channel settings → Integrations → Webhooks → Copy webhook URL."),
-            ],
+            Network::Discord => &[(
+                "webhook_url",
+                "Webhook URL",
+                true,
+                "Channel settings → Integrations → Webhooks → Copy webhook URL.",
+            )],
         }
     }
 }
@@ -190,7 +234,11 @@ fn https_base(raw: &str) -> Option<String> {
 /// Rebuild a network's credentials from a form. `existing` supplies a secret
 /// left blank on an edit — the form never shows a stored secret back, so an
 /// empty secret field means "keep it".
-pub fn credentials(network: Network, form: &impl Fn(&str) -> Option<String>, existing: Option<&Map<String, Value>>) -> Result<Map<String, Value>, String> {
+pub fn credentials(
+    network: Network,
+    form: &impl Fn(&str) -> Option<String>,
+    existing: Option<&Map<String, Value>>,
+) -> Result<Map<String, Value>, String> {
     let mut out = Map::new();
     for (name, label, secret, _) in network.fields() {
         let mut v = clean(&form(name).unwrap_or_default(), MAX_FIELD);
@@ -219,7 +267,9 @@ pub fn credentials(network: Network, form: &impl Fn(&str) -> Option<String>, exi
             }
             (Network::LinkedIn, "author") => {
                 (v.starts_with("urn:li:person:") || v.starts_with("urn:li:organization:"))
-                    && v.rsplit(':').next().is_some_and(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+                    && v.rsplit(':').next().is_some_and(|id| {
+                        !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+                    })
             }
             (Network::Facebook, "page_id") | (Network::Threads, "user_id") => v.chars().all(|c| c.is_ascii_digit()),
             (Network::Telegram, "chat_id") => {
@@ -228,9 +278,14 @@ pub fn credentials(network: Network, form: &impl Fn(&str) -> Option<String>, exi
             }
             (Network::Telegram, "bot_token") => v.contains(':') && !v.contains('/'),
             (Network::Discord, "webhook_url") => {
-                ["https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/", "https://ptb.discord.com/api/webhooks/", "https://canary.discord.com/api/webhooks/"]
-                    .iter()
-                    .any(|p| v.starts_with(p))
+                [
+                    "https://discord.com/api/webhooks/",
+                    "https://discordapp.com/api/webhooks/",
+                    "https://ptb.discord.com/api/webhooks/",
+                    "https://canary.discord.com/api/webhooks/",
+                ]
+                .iter()
+                .any(|p| v.starts_with(p))
                     && !v.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>'))
             }
             // Tokens and keys: printable, no spaces.
@@ -252,7 +307,13 @@ pub fn display_name(network: Network, creds: &Map<String, Value>) -> String {
         Network::Bluesky => format!("@{}", get("handle")),
         Network::Mastodon => get("instance").trim_start_matches("https://").to_string(),
         Network::Telegram => get("chat_id"),
-        Network::LinkedIn => if get("author").contains("organization") { "Company page".into() } else { "Personal profile".into() },
+        Network::LinkedIn => {
+            if get("author").contains("organization") {
+                "Company page".into()
+            } else {
+                "Personal profile".into()
+            }
+        }
         Network::Facebook => format!("Page {}", get("page_id")),
         Network::Threads => format!("User {}", get("user_id")),
         Network::X => "X account".into(),
@@ -332,7 +393,9 @@ pub fn compose(template: &str, v: &Vars, network: Network) -> String {
 fn shorten(s: &str) -> String {
     let s = s.trim_end_matches('…').trim_end();
     match s.rfind(char::is_whitespace) {
-        Some(at) if at > 0 => format!("{}…", s[..at].trim_end_matches(|c: char| c.is_ascii_punctuation() || c.is_whitespace())),
+        Some(at) if at > 0 => {
+            format!("{}…", s[..at].trim_end_matches(|c: char| c.is_ascii_punctuation() || c.is_whitespace()))
+        }
         _ => String::new(),
     }
 }
@@ -364,8 +427,13 @@ pub fn with_utm(url: &str, network: Network, campaign: &str) -> String {
         None => (url, String::new()),
     };
     let joiner = if base.contains('?') { '&' } else { '?' };
-    let campaign: String = campaign.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(40).collect();
-    format!("{base}{joiner}utm_source={}&utm_medium=social&utm_campaign={}{frag}", network.key(), if campaign.is_empty() { "share" } else { &campaign })
+    let campaign: String =
+        campaign.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(40).collect();
+    format!(
+        "{base}{joiner}utm_source={}&utm_medium=social&utm_campaign={}{frag}",
+        network.key(),
+        if campaign.is_empty() { "share" } else { &campaign }
+    )
 }
 
 /// Byte ranges of every http(s) link in a text — Bluesky only makes a link
@@ -403,8 +471,16 @@ pub enum ShareButton {
 
 impl ShareButton {
     pub const ALL: [ShareButton; 10] = [
-        ShareButton::X, ShareButton::Facebook, ShareButton::LinkedIn, ShareButton::Bluesky, ShareButton::Threads,
-        ShareButton::WhatsApp, ShareButton::Telegram, ShareButton::Reddit, ShareButton::Email, ShareButton::Copy,
+        ShareButton::X,
+        ShareButton::Facebook,
+        ShareButton::LinkedIn,
+        ShareButton::Bluesky,
+        ShareButton::Threads,
+        ShareButton::WhatsApp,
+        ShareButton::Telegram,
+        ShareButton::Reddit,
+        ShareButton::Email,
+        ShareButton::Copy,
     ];
     pub fn key(self) -> &'static str {
         match self {
@@ -552,20 +628,46 @@ mod tests {
 
     #[test]
     fn credentials_are_checked_for_shape_and_a_blank_secret_keeps_the_old_one() {
-        let c = credentials(Network::Mastodon, &form(&[("instance", "https://mastodon.social/"), ("access_token", "abc")]), None).unwrap();
+        let c = credentials(
+            Network::Mastodon,
+            &form(&[("instance", "https://mastodon.social/"), ("access_token", "abc")]),
+            None,
+        )
+        .unwrap();
         assert_eq!(c["instance"], "https://mastodon.social");
         for bad in ["http://mastodon.social", "https://localhost", "https://a.b/path", "javascript:x"] {
-            assert!(credentials(Network::Mastodon, &form(&[("instance", bad), ("access_token", "abc")]), None).is_err(), "{bad}");
+            assert!(
+                credentials(Network::Mastodon, &form(&[("instance", bad), ("access_token", "abc")]), None).is_err(),
+                "{bad}"
+            );
         }
-        let kept = credentials(Network::Mastodon, &form(&[("instance", "https://m.example"), ("access_token", "")]), Some(&c)).unwrap();
+        let kept =
+            credentials(Network::Mastodon, &form(&[("instance", "https://m.example"), ("access_token", "")]), Some(&c))
+                .unwrap();
         assert_eq!(kept["access_token"], "abc");
-        assert!(credentials(Network::Discord, &form(&[("webhook_url", "https://evil.example/api/webhooks/1/x")]), None).is_err());
-        assert!(credentials(Network::Discord, &form(&[("webhook_url", "https://discord.com/api/webhooks/1/abc")]), None).is_ok());
-        assert!(credentials(Network::LinkedIn, &form(&[("author", "urn:li:person:"), ("access_token", "t")]), None).is_err());
-        assert!(credentials(Network::Telegram, &form(&[("bot_token", "123:abc"), ("chat_id", "@news_room")]), None).is_ok());
-        let bs = credentials(Network::Bluesky, &form(&[("handle", "@Pub.bsky.social"), ("app_password", "x-y")]), None).unwrap();
+        assert!(credentials(
+            Network::Discord,
+            &form(&[("webhook_url", "https://evil.example/api/webhooks/1/x")]),
+            None
+        )
+        .is_err());
+        assert!(credentials(
+            Network::Discord,
+            &form(&[("webhook_url", "https://discord.com/api/webhooks/1/abc")]),
+            None
+        )
+        .is_ok());
+        assert!(credentials(Network::LinkedIn, &form(&[("author", "urn:li:person:"), ("access_token", "t")]), None)
+            .is_err());
+        assert!(
+            credentials(Network::Telegram, &form(&[("bot_token", "123:abc"), ("chat_id", "@news_room")]), None).is_ok()
+        );
+        let bs = credentials(Network::Bluesky, &form(&[("handle", "@Pub.bsky.social"), ("app_password", "x-y")]), None)
+            .unwrap();
         assert_eq!((bs["handle"].as_str(), bs["pds"].as_str()), (Some("pub.bsky.social"), Some("https://bsky.social")));
-        assert!(credentials(Network::X, &form(&[("api_key", "a b")]), None).unwrap_err().contains("does not look right"));
+        assert!(credentials(Network::X, &form(&[("api_key", "a b")]), None)
+            .unwrap_err()
+            .contains("does not look right"));
     }
 
     #[test]
@@ -582,7 +684,10 @@ mod tests {
         // On Bluesky the link counts in full, and still survives.
         let bs = compose("{title} {url}", &v, Network::Bluesky);
         assert!(bs.chars().count() <= 300 && bs.contains(&v.url), "{bs}");
-        assert_eq!(compose("", &Vars { title: "T".into(), url: "https://e.x/".into(), ..Vars::default() }, Network::LinkedIn), "T\n\nhttps://e.x/");
+        assert_eq!(
+            compose("", &Vars { title: "T".into(), url: "https://e.x/".into(), ..Vars::default() }, Network::LinkedIn),
+            "T\n\nhttps://e.x/"
+        );
     }
 
     #[test]
@@ -594,13 +699,20 @@ mod tests {
 
     #[test]
     fn utm_tags_keep_the_existing_query_and_fragment() {
-        assert_eq!(with_utm("https://a.b/p/", Network::Bluesky, "auto"), "https://a.b/p/?utm_source=bluesky&utm_medium=social&utm_campaign=auto");
-        assert_eq!(with_utm("https://a.b/p/?x=1#top", Network::X, "<bad>"), "https://a.b/p/?x=1&utm_source=x&utm_medium=social&utm_campaign=bad#top");
+        assert_eq!(
+            with_utm("https://a.b/p/", Network::Bluesky, "auto"),
+            "https://a.b/p/?utm_source=bluesky&utm_medium=social&utm_campaign=auto"
+        );
+        assert_eq!(
+            with_utm("https://a.b/p/?x=1#top", Network::X, "<bad>"),
+            "https://a.b/p/?x=1&utm_source=x&utm_medium=social&utm_campaign=bad#top"
+        );
     }
 
     #[test]
     fn hashtags_are_camel_case_and_bounded() {
-        let tags: Vec<String> = ["product design", "AI", "2026", "c++", "a", "b", "c"].iter().map(|s| s.to_string()).collect();
+        let tags: Vec<String> =
+            ["product design", "AI", "2026", "c++", "a", "b", "c"].iter().map(|s| s.to_string()).collect();
         assert_eq!(hashtags(&tags), "#ProductDesign #AI #C #A #B");
     }
 

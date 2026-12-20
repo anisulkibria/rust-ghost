@@ -68,7 +68,8 @@ pub fn source_label(key: &str) -> &'static str {
 
 /// `pending` waits for an editor; `published` shows; `hidden` and `spam`
 /// never show.
-pub const STATUSES: &[(&str, &str)] = &[("pending", "Waiting"), ("published", "Published"), ("hidden", "Hidden"), ("spam", "Spam")];
+pub const STATUSES: &[(&str, &str)] =
+    &[("pending", "Waiting"), ("published", "Published"), ("hidden", "Hidden"), ("spam", "Spam")];
 
 pub fn is_status(key: &str) -> bool {
     STATUSES.iter().any(|(k, _)| *k == key)
@@ -111,8 +112,12 @@ pub struct Settings {
 
 impl Settings {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Settings {
-        let collect = get(SETTING_COLLECT).filter(|v| ["off", "members", "anyone"].contains(&v.as_str())).unwrap_or_else(|| "anyone".into());
-        let moderate = get(SETTING_MODERATE).filter(|v| ["all", "visitors", "none"].contains(&v.as_str())).unwrap_or_else(|| "visitors".into());
+        let collect = get(SETTING_COLLECT)
+            .filter(|v| ["off", "members", "anyone"].contains(&v.as_str()))
+            .unwrap_or_else(|| "anyone".into());
+        let moderate = get(SETTING_MODERATE)
+            .filter(|v| ["all", "visitors", "none"].contains(&v.as_str()))
+            .unwrap_or_else(|| "visitors".into());
         let courses = get(SETTING_COURSES).map(|v| v == "true").unwrap_or(true);
         Settings { collect, moderate, courses }
     }
@@ -194,8 +199,15 @@ pub fn clean_photo(v: &str) -> String {
 
 fn clean_email(v: &str) -> String {
     let v = v.trim().to_lowercase();
-    let ok = v.len() <= 190 && v.split_once('@').is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.starts_with('.') && !b.ends_with('.')) && !v.contains([' ', '<', '>', '"']);
-    if ok { v } else { String::new() }
+    let ok = v.len() <= 190
+        && v.split_once('@')
+            .is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.starts_with('.') && !b.ends_with('.'))
+        && !v.contains([' ', '<', '>', '"']);
+    if ok {
+        v
+    } else {
+        String::new()
+    }
 }
 
 impl ReviewInput {
@@ -206,7 +218,10 @@ impl ReviewInput {
         let subject = if is_subject(get("subject")) { get("subject").to_string() } else { "site".to_string() };
         let subject_id = if subject == "site" { String::new() } else { line(get("subject_id"), 24) };
         if subject != "site" && subject_id.is_empty() {
-            return Err(format!("Choose which of the {} this review is about.", subject_label(&subject).to_lowercase()));
+            return Err(format!(
+                "Choose which of the {} this review is about.",
+                subject_label(&subject).to_lowercase()
+            ));
         }
         let author = line(get("author"), 120);
         if author.is_empty() {
@@ -218,7 +233,9 @@ impl ReviewInput {
             return Err("Add the review's words or a star rating.".into());
         }
         let email = get("email").trim();
-        let email = if email.is_empty() { String::new() } else {
+        let email = if email.is_empty() {
+            String::new()
+        } else {
             let e = clean_email(email);
             if e.is_empty() {
                 return Err("That email address doesn't look right.".into());
@@ -226,7 +243,9 @@ impl ReviewInput {
             e
         };
         let written_on = get("written_on").trim();
-        let written_on = if written_on.is_empty() { String::new() } else {
+        let written_on = if written_on.is_empty() {
+            String::new()
+        } else {
             match chrono::NaiveDate::parse_from_str(written_on, "%Y-%m-%d") {
                 Ok(d) if d <= chrono::Utc::now().date_naive() => d.format("%Y-%m-%d").to_string(),
                 _ => return Err("Enter the date it was written as a day that has passed.".into()),
@@ -243,7 +262,11 @@ impl ReviewInput {
             rating,
             title: line(get("title"), 160),
             body,
-            source: if SOURCES.iter().any(|(k, _)| *k == get("source")) { get("source").to_string() } else { "direct".into() },
+            source: if SOURCES.iter().any(|(k, _)| *k == get("source")) {
+                get("source").to_string()
+            } else {
+                "direct".into()
+            },
             status: if is_status(get("status")) { get("status").to_string() } else { "published".into() },
             featured: matches!(get("featured"), "1" | "on" | "true"),
             sort_order: get("sort_order").trim().parse::<i64>().unwrap_or(0).clamp(-9999, 9999),
@@ -276,7 +299,9 @@ pub fn visitor_review(form: &HashMap<String, String>, member: Option<(&str, &str
         return Err("Tell people a little more — at least a sentence.".into());
     }
     let (author, email) = match member {
-        Some((name, email)) => (line(if name.trim().is_empty() { get("author") } else { name }, 120), clean_email(email)),
+        Some((name, email)) => {
+            (line(if name.trim().is_empty() { get("author") } else { name }, 120), clean_email(email))
+        }
         None => (line(get("author"), 120), clean_email(get("email"))),
     };
     if author.is_empty() {
@@ -316,12 +341,20 @@ impl Summary {
 
     /// The average × 10, rounded half up: 4.75 → 48.
     pub fn average10(&self) -> i64 {
-        if self.count == 0 { 0 } else { (self.sum * 20 + self.count) / (self.count * 2) }
+        if self.count == 0 {
+            0
+        } else {
+            (self.sum * 20 + self.count) / (self.count * 2)
+        }
     }
 
     /// `4.8`, or empty with nothing rated.
     pub fn average_label(&self) -> String {
-        if self.count == 0 { String::new() } else { format!("{}.{}", self.average10() / 10, self.average10() % 10) }
+        if self.count == 0 {
+            String::new()
+        } else {
+            format!("{}.{}", self.average10() / 10, self.average10() % 10)
+        }
     }
 
     /// How full the five stars are drawn: `96` for 4.8.
@@ -344,7 +377,11 @@ impl Summary {
 }
 
 pub fn count_label(n: i64) -> String {
-    if n == 1 { "1 review".into() } else { format!("{n} reviews") }
+    if n == 1 {
+        "1 review".into()
+    } else {
+        format!("{n} reviews")
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -373,15 +410,23 @@ pub struct View {
 }
 
 pub fn initials(name: &str) -> String {
-    name.split_whitespace().filter_map(|w| w.chars().find(|c| c.is_alphanumeric())).take(2).collect::<String>().to_uppercase()
+    name.split_whitespace()
+        .filter_map(|w| w.chars().find(|c| c.is_alphanumeric()))
+        .take(2)
+        .collect::<String>()
+        .to_uppercase()
 }
 
 fn date_label(db: &str) -> String {
-    chrono::NaiveDate::parse_from_str(db.get(..10).unwrap_or(""), "%Y-%m-%d").map(|d| d.format("%-d %B %Y").to_string()).unwrap_or_default()
+    chrono::NaiveDate::parse_from_str(db.get(..10).unwrap_or(""), "%Y-%m-%d")
+        .map(|d| d.format("%-d %B %Y").to_string())
+        .unwrap_or_default()
 }
 
 fn month_label(db: &str, fmt: &str) -> String {
-    chrono::NaiveDate::parse_from_str(db.get(..10).unwrap_or(""), "%Y-%m-%d").map(|d| d.format(fmt).to_string()).unwrap_or_default()
+    chrono::NaiveDate::parse_from_str(db.get(..10).unwrap_or(""), "%Y-%m-%d")
+        .map(|d| d.format(fmt).to_string())
+        .unwrap_or_default()
 }
 
 fn byline(role: &str, company: &str) -> String {
@@ -398,7 +443,11 @@ fn byline(role: &str, company: &str) -> String {
 pub fn review_json(v: &View) -> Value {
     let excerpt: String = {
         let words: Vec<&str> = v.body.split_whitespace().collect();
-        if words.len() > 40 { format!("{}…", words[..40].join(" ")) } else { words.join(" ") }
+        if words.len() > 40 {
+            format!("{}…", words[..40].join(" "))
+        } else {
+            words.join(" ")
+        }
     };
     json!({
         "id": v.id,
@@ -462,7 +511,13 @@ impl Default for Embed {
 pub fn is_target(v: &str) -> bool {
     match v.split_once(':') {
         None => matches!(v, "site" | "all" | "featured") || (is_subject(v) && v != "site"),
-        Some((s, id)) => is_subject(s) && s != "site" && !id.is_empty() && id.len() <= 24 && id.chars().all(|c| c.is_ascii_alphanumeric()),
+        Some((s, id)) => {
+            is_subject(s)
+                && s != "site"
+                && !id.is_empty()
+                && id.len() <= 24
+                && id.chars().all(|c| c.is_ascii_alphanumeric())
+        }
     }
 }
 
@@ -531,7 +586,11 @@ pub fn embed_from_parts(of: &str, layout: &str, limit: &str, min: &str, show: &s
 
 /// Five stars filled to `percent`, with the number for screen readers.
 pub fn stars(percent: i64, label: &str) -> String {
-    format!(r#"<span class="vrv-stars" style="--vrv-fill:{}%" role="img" aria-label="{}"></span>"#, percent.clamp(0, 100), esc(label))
+    format!(
+        r#"<span class="vrv-stars" style="--vrv-fill:{}%" role="img" aria-label="{}"></span>"#,
+        percent.clamp(0, 100),
+        esc(label)
+    )
 }
 
 fn paragraphs(body: &str) -> String {
@@ -575,7 +634,8 @@ fn card(v: &View, big: bool) -> String {
         r#"<figure class="vrv-card{feat}{big}">{rated}{title}<blockquote class="vrv-body">{body}</blockquote>{reply}<figcaption class="vrv-by">{face}<span><b>{author}</b>{meta}</span></figcaption></figure>"#,
         feat = if v.featured { " is-featured" } else { "" },
         big = if big { " is-big" } else { "" },
-        title = if v.title.is_empty() { String::new() } else { format!(r#"<h3 class="vrv-title">{}</h3>"#, esc(&v.title)) },
+        title =
+            if v.title.is_empty() { String::new() } else { format!(r#"<h3 class="vrv-title">{}</h3>"#, esc(&v.title)) },
         body = paragraphs(&v.body),
         author = esc(&v.author),
         meta = if meta.is_empty() { String::new() } else { format!("<small>{meta}</small>") },
@@ -627,16 +687,28 @@ pub fn render(e: &Embed, reviews: &[View], summary: &Summary, o: &RenderOpts<'_>
     let shown: Vec<&View> = reviews.iter().filter(|r| e.min == 0 || r.rating >= e.min).take(e.limit as usize).collect();
     if e.layout == "badge" {
         let badge = summary_html(summary, true);
-        return if badge.is_empty() { String::new() } else { format!(r#"<div class="kg-card vrv vrv-badge-only" id="{}">{badge}</div>"#, esc(o.dom_id)) };
+        return if badge.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="kg-card vrv vrv-badge-only" id="{}">{badge}</div>"#, esc(o.dom_id))
+        };
     }
     if shown.is_empty() && o.form.is_empty() && o.empty.is_empty() {
         return String::new();
     }
     let cards: String = if e.layout == "quote" {
-        shown.iter().enumerate().map(|(i, r)| {
-            let c = card(r, true);
-            if i == 0 { c } else { c.replacen("<figure class=\"vrv-card", "<figure hidden class=\"vrv-card", 1) }
-        }).collect()
+        shown
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                let c = card(r, true);
+                if i == 0 {
+                    c
+                } else {
+                    c.replacen("<figure class=\"vrv-card", "<figure hidden class=\"vrv-card", 1)
+                }
+            })
+            .collect()
     } else {
         shown.iter().map(|r| card(r, false)).collect()
     };
@@ -654,13 +726,21 @@ pub fn render(e: &Embed, reviews: &[View], summary: &Summary, o: &RenderOpts<'_>
     let form = if o.form.is_empty() {
         String::new()
     } else {
-        format!(r#"<details class="vrv-write"{open}><summary class="vrv-write-btn">Write a review</summary>{f}</details>"#, open = if shown.is_empty() { " open" } else { "" }, f = o.form)
+        format!(
+            r#"<details class="vrv-write"{open}><summary class="vrv-write-btn">Write a review</summary>{f}</details>"#,
+            open = if shown.is_empty() { " open" } else { "" },
+            f = o.form
+        )
     };
     format!(
         r#"<section class="kg-card vrv vrv-{layout}" id="{id}" data-vrv>{head}{list}</section>"#,
         layout = e.layout,
         id = esc(o.dom_id),
-        head = if summary.is_empty() && form.is_empty() { String::new() } else { format!(r#"<div class="vrv-head">{summary}{form}</div>"#) },
+        head = if summary.is_empty() && form.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="vrv-head">{summary}{form}</div>"#)
+        },
     )
 }
 
@@ -672,7 +752,8 @@ pub fn form_html(dom_id: &str, action: &str, hidden: &[(&str, &str)], started_ms
         .rev()
         .map(|n| format!(r#"<input type="radio" id="{id}-r{n}" name="rating" value="{n}" required><label for="{id}-r{n}" title="{n} star{s}">★</label>"#, s = if n == 1 { "" } else { "s" }))
         .collect();
-    let hidden: String = hidden.iter().map(|(k, v)| format!(r#"<input type="hidden" name="{}" value="{}">"#, esc(k), esc(v))).collect();
+    let hidden: String =
+        hidden.iter().map(|(k, v)| format!(r#"<input type="hidden" name="{}" value="{}">"#, esc(k), esc(v))).collect();
     let who = match member {
         Some(name) => format!(r#"<p class="vrv-as">Posting as <b>{}</b></p>"#, esc(name)),
         None => r#"<div class="vrv-row"><label><span>Your name</span><input name="author" maxlength="120" required autocomplete="name"></label><label><span>Email <small>(never shown)</small></span><input type="email" name="email" maxlength="190" required autocomplete="email"></label></div>"#.to_string(),
@@ -754,7 +835,14 @@ mod tests {
 
     #[test]
     fn a_staff_review_is_cleaned() {
-        let r = ReviewInput::from_form(&form(&[("author", "  Ann \u{7}Lee "), ("rating", "9"), ("body", "Great\r\nwork"), ("source", "nope"), ("status", "bad")])).unwrap();
+        let r = ReviewInput::from_form(&form(&[
+            ("author", "  Ann \u{7}Lee "),
+            ("rating", "9"),
+            ("body", "Great\r\nwork"),
+            ("source", "nope"),
+            ("status", "bad"),
+        ]))
+        .unwrap();
         assert_eq!(r.author, "Ann  Lee");
         assert_eq!(r.rating, 5);
         assert_eq!(r.body, "Great\nwork");
@@ -763,17 +851,38 @@ mod tests {
         assert_eq!(r.subject, "site");
         assert!(ReviewInput::from_form(&form(&[("author", "A"), ("subject", "course")])).is_err());
         assert!(ReviewInput::from_form(&form(&[("author", "A"), ("rating", "0")])).is_err());
-        assert!(ReviewInput::from_form(&form(&[("author", "A"), ("rating", "3"), ("photo", "javascript:alert(1)")])).unwrap().photo.is_empty());
+        assert!(ReviewInput::from_form(&form(&[("author", "A"), ("rating", "3"), ("photo", "javascript:alert(1)")]))
+            .unwrap()
+            .photo
+            .is_empty());
     }
 
     #[test]
     fn a_visitor_needs_stars_words_name_and_email() {
-        assert!(visitor_review(&form(&[("rating", "5"), ("author", "Jo"), ("email", "jo@example.com"), ("body", "Short")]), None).is_err());
-        assert!(visitor_review(&form(&[("rating", "6"), ("author", "Jo"), ("email", "jo@example.com"), ("body", "Long enough words")]), None).is_err());
-        assert!(visitor_review(&form(&[("rating", "4"), ("author", "Jo"), ("body", "Long enough words")]), None).is_err());
-        let ok = visitor_review(&form(&[("rating", "4"), ("author", "Jo"), ("email", "JO@Example.com"), ("body", "Long enough words")]), None).unwrap();
+        assert!(visitor_review(
+            &form(&[("rating", "5"), ("author", "Jo"), ("email", "jo@example.com"), ("body", "Short")]),
+            None
+        )
+        .is_err());
+        assert!(visitor_review(
+            &form(&[("rating", "6"), ("author", "Jo"), ("email", "jo@example.com"), ("body", "Long enough words")]),
+            None
+        )
+        .is_err());
+        assert!(
+            visitor_review(&form(&[("rating", "4"), ("author", "Jo"), ("body", "Long enough words")]), None).is_err()
+        );
+        let ok = visitor_review(
+            &form(&[("rating", "4"), ("author", "Jo"), ("email", "JO@Example.com"), ("body", "Long enough words")]),
+            None,
+        )
+        .unwrap();
         assert_eq!(ok.email, "jo@example.com");
-        let m = visitor_review(&form(&[("rating", "4"), ("body", "Long enough words")]), Some(("Member Name", "m@example.com"))).unwrap();
+        let m = visitor_review(
+            &form(&[("rating", "4"), ("body", "Long enough words")]),
+            Some(("Member Name", "m@example.com")),
+        )
+        .unwrap();
         assert_eq!(m.author, "Member Name");
     }
 
@@ -792,7 +901,8 @@ mod tests {
 
     #[test]
     fn the_placeholder_round_trips_and_refuses_junk() {
-        let e = Embed { of: "course:abc123".into(), layout: "list".into(), limit: 3, min: 4, summary: true, form: true };
+        let e =
+            Embed { of: "course:abc123".into(), layout: "list".into(), limit: 3, min: 4, summary: true, form: true };
         let html = placeholder(&e);
         let re = regex::Regex::new(PLACEHOLDER_PATTERN).unwrap();
         let c = re.captures(&html).unwrap();
@@ -805,10 +915,19 @@ mod tests {
 
     #[test]
     fn the_markup_escapes_everything() {
-        let v = View { author: "<b>x</b>".into(), body: "a <script>\n\nb".into(), rating: 5, source: "google".into(), created_at: "2026-12-01 10:00:00".into(), ..View::default() };
-        let html = render(&Embed::default(), &[v], &Summary::of([5]), &RenderOpts { dom_id: "r1", form: "", empty: "" });
+        let v = View {
+            author: "<b>x</b>".into(),
+            body: "a <script>\n\nb".into(),
+            rating: 5,
+            source: "google".into(),
+            created_at: "2026-12-01 10:00:00".into(),
+            ..View::default()
+        };
+        let html =
+            render(&Embed::default(), &[v], &Summary::of([5]), &RenderOpts { dom_id: "r1", form: "", empty: "" });
         assert!(!html.contains("<script>") && html.contains("&lt;script&gt;"));
         assert!(html.contains("via Google") && html.contains("<p>b</p>"));
-        assert!(render(&Embed::default(), &[], &Summary::default(), &RenderOpts { dom_id: "r", form: "", empty: "" }).is_empty());
+        assert!(render(&Embed::default(), &[], &Summary::default(), &RenderOpts { dom_id: "r", form: "", empty: "" })
+            .is_empty());
     }
 }

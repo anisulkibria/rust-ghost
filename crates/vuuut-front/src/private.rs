@@ -12,11 +12,11 @@
 use axum::extract::{Form, Query, State};
 use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Redirect, Response};
-use vuuut_api::AppState;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use vuuut_api::AppState;
 
 use crate::render::{member_context, render_template, RenderCtx};
 
@@ -48,11 +48,7 @@ pub fn public_access_closed(state: &AppState) -> bool {
 
 /// What a visitor is told when the host has closed the site.
 fn closed_message(state: &AppState) -> String {
-    state
-        .limits
-        .error_message("publicSiteAccess")
-        .unwrap_or("This site is not currently published.")
-        .to_string()
+    state.limits.error_message("publicSiteAccess").unwrap_or("This site is not currently published.").to_string()
 }
 
 /// The configured access code. An empty one means nobody can get in, so the
@@ -191,8 +187,7 @@ pub fn gate(state: &AppState, uri: &Uri, headers: &HeaderMap) -> Gate {
         }
         if path == "/robots.txt" {
             return Gate::Respond(
-                ([(header::CONTENT_TYPE, "text/plain; charset=UTF-8")], PRIVATE_ROBOTS)
-                    .into_response(),
+                ([(header::CONTENT_TYPE, "text/plain; charset=UTF-8")], PRIVATE_ROBOTS).into_response(),
             );
         }
         return Gate::Closed;
@@ -213,9 +208,7 @@ pub fn gate(state: &AppState, uri: &Uri, headers: &HeaderMap) -> Gate {
 
     // A private site tells crawlers to go away, whoever is asking.
     if path == "/robots.txt" {
-        return Gate::Respond(
-            ([(header::CONTENT_TYPE, "text/plain; charset=UTF-8")], PRIVATE_ROBOTS).into_response(),
-        );
+        return Gate::Respond(([(header::CONTENT_TYPE, "text/plain; charset=UTF-8")], PRIVATE_ROBOTS).into_response());
     }
 
     if has_access(state, headers) {
@@ -244,9 +237,7 @@ pub fn gate(state: &AppState, uri: &Uri, headers: &HeaderMap) -> Gate {
         percent_encoding::NON_ALPHANUMERIC,
     )
     .to_string();
-    Gate::Respond(
-        Redirect::to(&vuuut_core::url::base(&format!("/private/?r={back}"))).into_response(),
-    )
+    Gate::Respond(Redirect::to(&vuuut_core::url::base(&format!("/private/?r={back}"))).into_response())
 }
 
 /// The middleware wrapper around [`gate`].
@@ -283,17 +274,10 @@ pub async fn guard(
 /// at any moment and a cached copy would outlive it.
 async fn closed_page(state: &AppState, path: &str, headers: HeaderMap) -> Response {
     let message = closed_message(state);
-    let mut response = crate::render::error_page_with_message(
-        state,
-        StatusCode::SERVICE_UNAVAILABLE,
-        Some(&message),
-        path,
-        headers,
-    )
-    .await;
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
+    let mut response =
+        crate::render::error_page_with_message(state, StatusCode::SERVICE_UNAVAILABLE, Some(&message), path, headers)
+            .await;
+    response.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
     response
 }
 
@@ -372,12 +356,7 @@ pub async fn private_login(
 
 /// Render the theme's `private.hbs` if it has one, else the built-in form —
 /// the same theme-then-fallback shape the error pages use.
-async fn render_private(
-    state: &AppState,
-    headers: HeaderMap,
-    forward: &str,
-    wrong_code: bool,
-) -> Response {
+async fn render_private(state: &AppState, headers: HeaderMap, forward: &str, wrong_code: bool) -> Response {
     let theme = state.theme.read().await.clone();
     let error = if wrong_code { "Incorrect access code." } else { "" };
 
@@ -393,9 +372,7 @@ async fn render_private(
     };
     let candidates = vec!["private".to_string()];
     if theme.has_template("private") {
-        if let Ok(html) =
-            render_template(state, &theme, &candidates, Value::Object(root), &rctx).await
-        {
+        if let Ok(html) = render_template(state, &theme, &candidates, Value::Object(root), &rctx).await {
             if !html.trim().is_empty() {
                 return private_response(wrong_code, Html(html).into_response());
             }
@@ -451,10 +428,7 @@ fn private_response(wrong_code: bool, mut resp: Response) -> Response {
     if wrong_code {
         *resp.status_mut() = StatusCode::FORBIDDEN;
     }
-    resp.headers_mut().insert(
-        header::CACHE_CONTROL,
-        header::HeaderValue::from_static("no-store, private"),
-    );
+    resp.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store, private"));
     resp
 }
 

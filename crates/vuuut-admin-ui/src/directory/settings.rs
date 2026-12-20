@@ -9,7 +9,10 @@ use vuuut_core::directory as d;
 const SETTINGS: &str = "/vuuut/directories/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -24,8 +27,21 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
 }
 
 fn select(name: &str, label: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if v == current { " selected" } else { "" }, l = esc(l))).collect();
-    format!(r#"<label class="field fixed" style="margin:0"><select name="{name}">{o}</select><span>{label}</span>{caret}</label>"#, label = esc(label), caret = SELECT_CARET)
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed" style="margin:0"><select name="{name}">{o}</select><span>{label}</span>{caret}</label>"#,
+        label = esc(label),
+        caret = SELECT_CARET
+    )
 }
 
 fn address_field(name: &str, label: &str, site: &str, value: &str, placeholder: &str, suffix: &str) -> String {
@@ -38,7 +54,11 @@ fn address_field(name: &str, label: &str, site: &str, value: &str, placeholder: 
     )
 }
 
-pub(crate) async fn dir_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn dir_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -112,7 +132,11 @@ pub(crate) async fn dir_settings_page(State(state): State<AppState>, headers: He
     .into_response()
 }
 
-pub(crate) async fn dir_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn dir_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -128,7 +152,11 @@ pub(crate) async fn dir_settings_save(State(state): State<AppState>, headers: He
     let base = form.get(d::SETTING_BASE_PATH).unwrap_or(&current.paths.base);
     let listing = form.get(d::SETTING_LISTING_PATH).unwrap_or(&current.paths.listing);
     let Some(paths) = d::Paths::new(base, listing) else {
-        return flash_to(SETTINGS, "error", "Enter an available directory and listing path with up to three parts, using letters, numbers and dashes.");
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available directory and listing path with up to three parts, using letters, numbers and dashes.",
+        );
     };
     let store = vuuut_core::ecom::Settings::read(|key| state.settings.get_str(key));
     if paths != current.paths {
@@ -142,7 +170,11 @@ pub(crate) async fn dir_settings_save(State(state): State<AppState>, headers: He
     }
     let flag = |k: &str| form.get(k).is_some_and(|v| v == "1");
     let s = d::Settings::read(|key| match key {
-        d::SETTING_ENABLED | d::SETTING_SUBMISSIONS | d::SETTING_MEMBERS_ONLY | d::SETTING_MODERATE | d::SETTING_SHOW_CONTACT => Some(flag(key).to_string()),
+        d::SETTING_ENABLED
+        | d::SETTING_SUBMISSIONS
+        | d::SETTING_MEMBERS_ONLY
+        | d::SETTING_MODERATE
+        | d::SETTING_SHOW_CONTACT => Some(flag(key).to_string()),
         _ => form.get(key).cloned(),
     });
     let title = d::clean(form.get(d::SETTING_TITLE).map(String::as_str).unwrap_or(""), 60);

@@ -18,10 +18,7 @@ fn process_rand() -> [u8; 5] {
 
 /// Generate a new 24-char lowercase hex ObjectId string.
 pub fn new_id() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as u32)
-        .unwrap_or(0);
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as u32).unwrap_or(0);
     let rand5 = process_rand();
     let inc = COUNTER.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
 
@@ -95,7 +92,7 @@ pub fn random_code(digits: u32) -> String {
 pub fn uuid_v4() -> String {
     let mut c: Vec<char> = random_hex(16).chars().collect();
     c[12] = '4'; // version
-    // variant: top two bits must be 10, so the nibble is one of 8/9/a/b
+                 // variant: top two bits must be 10, so the nibble is one of 8/9/a/b
     c[16] = char::from_digit((c[16].to_digit(16).unwrap_or(8) & 0b11) | 0b1000, 16).unwrap();
     let s: String = c.into_iter().collect();
     format!("{}-{}-{}-{}-{}", &s[0..8], &s[8..12], &s[12..16], &s[16..20], &s[20..32])

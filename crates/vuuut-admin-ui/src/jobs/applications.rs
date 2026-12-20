@@ -56,7 +56,11 @@ async fn filters(state: &AppState, q: &HashMap<String, String>) -> Filters {
     }
 }
 
-pub(crate) async fn applications_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn applications_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -66,9 +70,19 @@ pub(crate) async fn applications_page(State(state): State<AppState>, headers: He
     let total_all: i64 = counts.values().sum();
 
     let job_opts: String = {
-        let (jobs, _) = repo::browse(&state.db, &repo::Browse { sort: "updated", limit: 300, ..Default::default() }).await.unwrap_or_default();
+        let (jobs, _) = repo::browse(&state.db, &repo::Browse { sort: "updated", limit: 300, ..Default::default() })
+            .await
+            .unwrap_or_default();
         std::iter::once(r#"<option value="">All jobs</option>"#.to_string())
-            .chain(jobs.iter().map(|j| format!(r#"<option value="{id}"{s}>{t} ({n})</option>"#, id = esc(&j.id), s = if f.job.as_ref().is_some_and(|x| x.id == j.id) { " selected" } else { "" }, t = esc(&j.title), n = j.applications)))
+            .chain(jobs.iter().map(|j| {
+                format!(
+                    r#"<option value="{id}"{s}>{t} ({n})</option>"#,
+                    id = esc(&j.id),
+                    s = if f.job.as_ref().is_some_and(|x| x.id == j.id) { " selected" } else { "" },
+                    t = esc(&j.title),
+                    n = j.applications
+                )
+            }))
             .collect()
     };
     let toolbar = format!(
@@ -93,7 +107,14 @@ pub(crate) async fn applications_page(State(state): State<AppState>, headers: He
         let per = 50;
         let (rows, total) = repo::browse_applications(
             &state.db,
-            &repo::ApplicationQuery { status: f.status, job_id: f.job.as_ref().map(|j| j.id.as_str()), q: Some(f.q.as_str()), limit: per, offset: (f.page - 1) * per, ..Default::default() },
+            &repo::ApplicationQuery {
+                status: f.status,
+                job_id: f.job.as_ref().map(|j| j.id.as_str()),
+                q: Some(f.q.as_str()),
+                limit: per,
+                offset: (f.page - 1) * per,
+                ..Default::default()
+            },
         )
         .await;
         let base_q = Filters { status: None, job: f.job.clone(), q: f.q.clone(), board: false, page: 1 }.query(None);
@@ -106,17 +127,33 @@ pub(crate) async fn applications_page(State(state): State<AppState>, headers: He
                 Some(k) => format!("{APPLICATIONS}?status={k}{}{base_q}", if base_q.is_empty() { "" } else { "&amp;" }),
                 None => format!("{APPLICATIONS}?{base_q}"),
             };
-            format!(r#"<a class="chip{on}" href="{href}">{label} <b>{n}</b></a>"#, on = if f.status == key { " on" } else { "" }, label = esc(label))
+            format!(
+                r#"<a class="chip{on}" href="{href}">{label} <b>{n}</b></a>"#,
+                on = if f.status == key { " on" } else { "" },
+                label = esc(label)
+            )
         };
-        let chips = format!(r#"<div class="pr-chips rise" style="--i:2">{}{}</div>"#, seg(None, "All"), rules::STAGES.iter().map(|(k, l, _)| seg(Some(k), l)).collect::<String>());
+        let chips = format!(
+            r#"<div class="pr-chips rise" style="--i:2">{}{}</div>"#,
+            seg(None, "All"),
+            rules::STAGES.iter().map(|(k, l, _)| seg(Some(k), l)).collect::<String>()
+        );
         let pages = (total + per - 1) / per;
         let pager = if pages > 1 {
             let link = |n: i64| format!("{APPLICATIONS}?page={n}&amp;{}", f.query(None));
             format!(
                 r#"<nav class="pr-pager">{}<span class="muted">Page {} of {pages}</span>{}</nav>"#,
-                if f.page > 1 { format!(r#"<a class="btn text small" href="{}">← Newer</a>"#, link(f.page - 1)) } else { String::new() },
+                if f.page > 1 {
+                    format!(r#"<a class="btn text small" href="{}">← Newer</a>"#, link(f.page - 1))
+                } else {
+                    String::new()
+                },
                 f.page,
-                if f.page < pages { format!(r#"<a class="btn text small" href="{}">Older →</a>"#, link(f.page + 1)) } else { String::new() },
+                if f.page < pages {
+                    format!(r#"<a class="btn text small" href="{}">Older →</a>"#, link(f.page + 1))
+                } else {
+                    String::new()
+                },
             )
         } else {
             String::new()
@@ -152,7 +189,16 @@ pub(crate) async fn applications_page(State(state): State<AppState>, headers: He
 /// The pipeline: a column per stage, each card a candidate with a one-step
 /// "move to" form, so it works without a script.
 async fn board(state: &AppState, f: &Filters) -> String {
-    let (rows, _) = repo::browse_applications(&state.db, &repo::ApplicationQuery { job_id: f.job.as_ref().map(|j| j.id.as_str()), q: Some(f.q.as_str()), limit: 1000, ..Default::default() }).await;
+    let (rows, _) = repo::browse_applications(
+        &state.db,
+        &repo::ApplicationQuery {
+            job_id: f.job.as_ref().map(|j| j.id.as_str()),
+            q: Some(f.q.as_str()),
+            limit: 1000,
+            ..Default::default()
+        },
+    )
+    .await;
     let back = format!("{APPLICATIONS}?{}", f.query(Some("board")));
     let columns: String = rules::STAGES
         .iter()
@@ -191,10 +237,18 @@ async fn board(state: &AppState, f: &Filters) -> String {
             )
         })
         .collect();
-    format!(r#"<div class="jb-board rise" style="--i:3">{columns}</div><script src="{ASSETS}/jobs-editor.js?v={}" defer></script>"#, super::editor::editor_script_hash())
+    format!(
+        r#"<div class="jb-board rise" style="--i:3">{columns}</div><script src="{ASSETS}/jobs-editor.js?v={}" defer></script>"#,
+        super::editor::editor_script_hash()
+    )
 }
 
-pub(crate) async fn application_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn application_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -229,12 +283,26 @@ pub(crate) async fn application_page(State(state): State<AppState>, headers: Hea
     let links: String = [("LinkedIn", &a.linkedin), ("Portfolio", &a.portfolio)]
         .iter()
         .filter(|(_, u)| u.starts_with("https://") || u.starts_with("http://"))
-        .map(|(l, u)| format!(r#"<a class="btn tonal small" href="{}" target="_blank" rel="noopener noreferrer nofollow">{l} ↗</a>"#, esc(u)))
+        .map(|(l, u)| {
+            format!(
+                r#"<a class="btn tonal small" href="{}" target="_blank" rel="noopener noreferrer nofollow">{l} ↗</a>"#,
+                esc(u)
+            )
+        })
         .collect();
     // A mailto only to an address that passed `is_email` when it was stored.
     let reply = if vuuut_core::directory::is_email(&a.email) {
-        let subject = format!("Your application{}", if a.job_title.is_empty() { String::new() } else { format!(": {}", a.job_title) });
-        format!(r#"<a class="btn" href="mailto:{to}?subject={sub}">{ic} Email {first}</a>"#, to = esc(&a.email), sub = esc(&vuuut_core::social_media::encode(&subject)), ic = svg("mail"), first = esc(a.name.split_whitespace().next().unwrap_or(&a.name)))
+        let subject = format!(
+            "Your application{}",
+            if a.job_title.is_empty() { String::new() } else { format!(": {}", a.job_title) }
+        );
+        format!(
+            r#"<a class="btn" href="mailto:{to}?subject={sub}">{ic} Email {first}</a>"#,
+            to = esc(&a.email),
+            sub = esc(&vuuut_core::social_media::encode(&subject)),
+            ic = svg("mail"),
+            first = esc(a.name.split_whitespace().next().unwrap_or(&a.name))
+        )
     } else {
         String::new()
     };
@@ -249,8 +317,17 @@ pub(crate) async fn application_page(State(state): State<AppState>, headers: Hea
     } else {
         r#"<p class="muted">No CV attached.</p>"#.to_string()
     };
-    let answers: String = a.answer_list().iter().map(|x| format!(r#"<div class="jb-answer"><b>{}</b><p>{}</p></div>"#, esc(&x.q), esc(&x.a))).collect();
-    let stage_opts: String = rules::STAGES.iter().map(|(k, l, _)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == a.status { " selected" } else { "" })).collect();
+    let answers: String = a
+        .answer_list()
+        .iter()
+        .map(|x| format!(r#"<div class="jb-answer"><b>{}</b><p>{}</p></div>"#, esc(&x.q), esc(&x.a)))
+        .collect();
+    let stage_opts: String = rules::STAGES
+        .iter()
+        .map(|(k, l, _)| {
+            format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == a.status { " selected" } else { "" })
+        })
+        .collect();
     let stars: String = (1..=5)
         .rev()
         .map(|n| format!(r#"<input type="radio" name="rating" value="{n}" id="jb-r{n}"{c}><label for="jb-r{n}" title="{n} of 5">★</label>"#, c = if a.rating == n { " checked" } else { "" }))
@@ -287,10 +364,25 @@ pub(crate) async fn application_page(State(state): State<AppState>, headers: Hea
         job_title = esc(if a.job_title.is_empty() { "A job since deleted" } else { &a.job_title }),
         chip = stage.2,
         label = stage.1,
-        rating = if a.rating > 0 { format!(r#" <span class="jb-stars">{}</span>"#, "★".repeat(a.rating as usize)) } else { String::new() },
+        rating = if a.rating > 0 {
+            format!(r#" <span class="jb-stars">{}</span>"#, "★".repeat(a.rating as usize))
+        } else {
+            String::new()
+        },
         facts = facts.iter().map(|(k, v)| format!("<dt>{k}</dt><dd>{}</dd>", esc(v))).collect::<String>(),
-        cover = if a.cover_letter.is_empty() { String::new() } else { format!(r#"<div class="section">Cover letter</div><blockquote class="pr-message">{}</blockquote>"#, esc(&a.cover_letter)) },
-        answers = if answers.is_empty() { String::new() } else { format!(r#"<div class="section">Screening questions</div>{answers}"#) },
+        cover = if a.cover_letter.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="section">Cover letter</div><blockquote class="pr-message">{}</blockquote>"#,
+                esc(&a.cover_letter)
+            )
+        },
+        answers = if answers.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="section">Screening questions</div>{answers}"#)
+        },
         id = esc(&a.id),
         caret = SELECT_CARET,
         unrated = if a.rating == 0 { " checked" } else { "" },
@@ -298,7 +390,8 @@ pub(crate) async fn application_page(State(state): State<AppState>, headers: Hea
         del = svg("delete"),
         check = svg("check"),
     );
-    page_for_role(actor.role, &format!("Application from {}", a.name), "tools", Some(&actor.user), &body, true).into_response()
+    page_for_role(actor.role, &format!("Application from {}", a.name), "tools", Some(&actor.user), &body, true)
+        .into_response()
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -310,7 +403,12 @@ pub(crate) struct ApplicationForm {
     back: String,
 }
 
-pub(crate) async fn application_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ApplicationForm>) -> Response {
+pub(crate) async fn application_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ApplicationForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -319,19 +417,31 @@ pub(crate) async fn application_save(State(state): State<AppState>, headers: Hea
     }
     let back = format!("{APPLICATIONS}{id}/");
     let rating = f.rating.trim().parse::<i64>().unwrap_or(0).clamp(0, 5);
-    match repo::save_application(&state.db, &id, &f.status, rating, &vuuut_core::directory::clean_text(&f.note, 4000)).await {
+    match repo::save_application(&state.db, &id, &f.status, rating, &vuuut_core::directory::clean_text(&f.note, 4000))
+        .await
+    {
         Ok(()) => flash_to(&back, "ok", "Saved."),
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
 
 /// Move a candidate from the pipeline board, then back to the board.
-pub(crate) async fn application_stage(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ApplicationForm>) -> Response {
+pub(crate) async fn application_stage(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ApplicationForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     // Only ever back into the applications screen.
-    let back = if f.back.starts_with(APPLICATIONS) && !f.back.contains("//") && !f.back.contains(['\r', '\n', '"', '<']) { f.back.replace("&amp;", "&") } else { format!("{APPLICATIONS}?view=board") };
+    let back = if f.back.starts_with(APPLICATIONS) && !f.back.contains("//") && !f.back.contains(['\r', '\n', '"', '<'])
+    {
+        f.back.replace("&amp;", "&")
+    } else {
+        format!("{APPLICATIONS}?view=board")
+    };
     if !vuuut_core::ids::is_objectid(&id) || repo::find_application(&state.db, &id).await.is_none() {
         return flash_to(&back, "error", "That application could not be found.");
     }
@@ -341,7 +451,11 @@ pub(crate) async fn application_stage(State(state): State<AppState>, headers: He
     }
 }
 
-pub(crate) async fn application_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn application_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -361,7 +475,11 @@ pub(crate) async fn application_delete(State(state): State<AppState>, headers: H
 
 /// Download a candidate's CV. Always an attachment, never rendered: the
 /// file is whatever a stranger uploaded.
-pub(crate) async fn application_resume(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn application_resume(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
@@ -369,7 +487,9 @@ pub(crate) async fn application_resume(State(state): State<AppState>, headers: H
         return StatusCode::NOT_FOUND.into_response();
     }
     let Some(a) = repo::find_application(&state.db, &id).await else { return StatusCode::NOT_FOUND.into_response() };
-    let Some(bytes) = vuuut_api::jobs::read_resume(&state, &a.resume_path).await else { return StatusCode::NOT_FOUND.into_response() };
+    let Some(bytes) = vuuut_api::jobs::read_resume(&state, &a.resume_path).await else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
     let ext = a.resume_path.rsplit('.').next().unwrap_or("pdf");
     let mime = match ext {
         "pdf" => "application/pdf",
@@ -398,15 +518,30 @@ pub(crate) async fn applications_csv(State(state): State<AppState>, headers: Hea
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
-    let (rows, _) = repo::browse_applications(&state.db, &repo::ApplicationQuery { limit: 5000, ..Default::default() }).await;
+    let (rows, _) =
+        repo::browse_applications(&state.db, &repo::ApplicationQuery { limit: 5000, ..Default::default() }).await;
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
-    let mut out = String::from("applied,job,stage,rating,name,email,phone,location,linkedin,portfolio,cv,cover_letter,answers,note\n");
+    let mut out = String::from(
+        "applied,job,stage,rating,name,email,phone,location,linkedin,portfolio,cv,cover_letter,answers,note\n",
+    );
     for a in &rows {
         let answers = a.answer_list().iter().map(|x| format!("{}: {}", x.q, x.a)).collect::<Vec<_>>().join(" | ");
         out.push_str(
             &[
-                cell(&a.created_at), cell(&a.job_title), cell(&a.status), cell(&a.rating.to_string()), cell(&a.name), cell(&a.email), cell(&a.phone),
-                cell(&a.location), cell(&a.linkedin), cell(&a.portfolio), cell(if a.has_resume() { &a.resume_name } else { "" }), cell(&a.cover_letter), cell(&answers), cell(&a.note),
+                cell(&a.created_at),
+                cell(&a.job_title),
+                cell(&a.status),
+                cell(&a.rating.to_string()),
+                cell(&a.name),
+                cell(&a.email),
+                cell(&a.phone),
+                cell(&a.location),
+                cell(&a.linkedin),
+                cell(&a.portfolio),
+                cell(if a.has_resume() { &a.resume_name } else { "" }),
+                cell(&a.cover_letter),
+                cell(&answers),
+                cell(&a.note),
             ]
             .join(","),
         );
@@ -415,7 +550,10 @@ pub(crate) async fn applications_csv(State(state): State<AppState>, headers: Hea
     (
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"job-applications-{}.csv\"", crate::export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"job-applications-{}.csv\"", crate::export_date_stamp()),
+            ),
         ],
         out,
     )

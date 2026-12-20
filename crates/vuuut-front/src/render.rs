@@ -2,10 +2,10 @@
 /// pick the first existing template, render inside spawn_blocking.
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
+use serde_json::{Map, Value};
 use vuuut_api::AppState;
 use vuuut_core::Result;
 use vuuut_render::{context as render_context, ThemeState};
-use serde_json::{Map, Value};
 
 #[derive(Default)]
 pub struct RenderCtx {
@@ -44,17 +44,17 @@ pub async fn member_context(state: &AppState, headers: &HeaderMap) -> Value {
         Some(m) => {
             let tiers = vuuut_db::repos::tiers::member_tier_ids(&state.db, &m.id).await.unwrap_or_default();
             serde_json::json!({
-            "uuid": m.uuid,
-            "tiers": tiers,
-            "email": m.email,
-            "name": m.name,
-            "firstname": m.name.as_deref().and_then(|n| n.split_whitespace().next()),
-            "expertise": m.expertise,
-            "status": m.status,
-            "paid": m.status != "free",
-            "created_at": m.created_at,
-        })
-        },
+                "uuid": m.uuid,
+                "tiers": tiers,
+                "email": m.email,
+                "name": m.name,
+                "firstname": m.name.as_deref().and_then(|n| n.split_whitespace().next()),
+                "expertise": m.expertise,
+                "status": m.status,
+                "paid": m.status != "free",
+                "created_at": m.created_at,
+            })
+        }
         None => Value::Null,
     }
 }
@@ -76,7 +76,11 @@ pub fn member_status(member: &Value) -> Option<&str> {
 /// So without this a signed-in member sees a paywall on a post they have
 /// access to, and no comment form under it.
 pub fn member_tiers(member: &Value) -> Vec<String> {
-    member.get("tiers").and_then(Value::as_array).map(|tiers| tiers.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default()
+    member
+        .get("tiers")
+        .and_then(Value::as_array)
+        .map(|tiers| tiers.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default()
 }
 
 pub fn apply_member_tier_access(post: &mut Value, member_status: Option<&str>, member_tiers: &[String]) {
@@ -111,11 +115,7 @@ fn comments_available(data: &Value, site: &Value, frontend_key: &str, member: &V
     let Some(post) = post else { return false };
     // `comment_id` is the marker for "this is a post, not a page", and
     // `access` for "this visitor may read it".
-    let is_post = post
-        .get("comment_id")
-        .and_then(|v| v.as_str())
-        .map(|s| !s.is_empty())
-        .unwrap_or(false);
+    let is_post = post.get("comment_id").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false);
     is_post && post.get("access") != Some(&Value::Bool(false))
 }
 
@@ -135,9 +135,7 @@ pub async fn render_template(
         .cloned()
         .or_else(|| candidates.iter().find(|c| theme.has_template(c)).cloned());
     let Some(template) = template else {
-        return Err(vuuut_core::VuuutError::ThemeError(format!(
-            "no template found among {candidates:?}"
-        )));
+        return Err(vuuut_core::VuuutError::ThemeError(format!("no template found among {candidates:?}")));
     };
 
     // build the full root: data + site/config/member/labs/custom + context
@@ -162,27 +160,26 @@ pub async fn render_template(
         crate::cards::version(),
     );
 
-    let mut config=config;
-    if state.config.storage["active"].as_str().is_some_and(|s|matches!(s,"s3"|"S3")) {
-        let s3=&state.config.storage["s3"];
-        let prefix=s3["assetHost"].as_str().map(str::to_owned).unwrap_or_else(||{
-            let endpoint=s3["endpoint"].as_str().map(str::to_owned).unwrap_or_else(||format!("https://s3.{}.amazonaws.com",s3["region"].as_str().unwrap_or("us-east-1")));
-            format!("{}/{}",endpoint.trim_end_matches('/'),s3["bucket"].as_str().unwrap_or(""))
+    let mut config = config;
+    if state.config.storage["active"].as_str().is_some_and(|s| matches!(s, "s3" | "S3")) {
+        let s3 = &state.config.storage["s3"];
+        let prefix = s3["assetHost"].as_str().map(str::to_owned).unwrap_or_else(|| {
+            let endpoint = s3["endpoint"].as_str().map(str::to_owned).unwrap_or_else(|| {
+                format!("https://s3.{}.amazonaws.com", s3["region"].as_str().unwrap_or("us-east-1"))
+            });
+            format!("{}/{}", endpoint.trim_end_matches('/'), s3["bucket"].as_str().unwrap_or(""))
         });
-        config["storage_image_prefix"]=serde_json::json!(format!("{}/images/",prefix.trim_end_matches('/')));
+        config["storage_image_prefix"] = serde_json::json!(format!("{}/images/", prefix.trim_end_matches('/')));
     }
 
     // Only public tracker attributes enter the theme context.
-    if let Ok(Some(tracker))=vuuut_api::click::tracker(state).await {
-        config["click_tracker"]=tracker;
+    if let Ok(Some(tracker)) = vuuut_api::click::tracker(state).await {
+        config["click_tracker"] = tracker;
     }
 
     // `@custom`: the theme's declared settings at their defaults, with any
     // the site owner has changed applied on top
-    let overrides = state
-        .settings
-        .get("custom_theme_settings")
-        .and_then(|v| v.get(&theme.name).cloned());
+    let overrides = state.settings.get("custom_theme_settings").and_then(|v| v.get(&theme.name).cloned());
     let custom = theme.custom_settings(overrides.as_ref());
 
     // `ghost_head` reads this to stamp `data-key` onto the Portal and Sodo
@@ -222,7 +219,9 @@ pub async fn render_template(
         let q = vuuut_db::repos::recommendations::BrowseRecommendations::default();
         let (items, _) = vuuut_db::repos::recommendations::browse(&state.db, &q).await?;
         Value::Array(items)
-    } else { Value::Array(vec![]) };
+    } else {
+        Value::Array(vec![])
+    };
 
     // Ads: chosen once for this reader on this page, then placed in two
     // halves — into the post body here, before the theme renders it, and
@@ -252,11 +251,8 @@ pub async fn render_template(
     if rctx.context.iter().any(|c| c == "post" || c == "page") {
         vuuut_api::caching::apply_to_post(state, &mut data);
     }
-    let share_bar = vuuut_api::social_media::apply_share_buttons(
-        state,
-        &mut data,
-        rctx.context.iter().any(|c| c == "post"),
-    );
+    let share_bar =
+        vuuut_api::social_media::apply_share_buttons(state, &mut data, rctx.context.iter().any(|c| c == "post"));
 
     let root = match &mut data {
         Value::Object(m) => {
@@ -325,9 +321,15 @@ pub async fn render_template(
     let theme = theme.clone();
     let template_name = template;
     let fragment = rctx.fragment;
-    let html = tokio::task::spawn_blocking(move || if fragment { theme.render_fragment(&template_name, &root) } else { theme.render(&template_name, &root) })
-        .await
-        .map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))??;
+    let html = tokio::task::spawn_blocking(move || {
+        if fragment {
+            theme.render_fragment(&template_name, &root)
+        } else {
+            theme.render(&template_name, &root)
+        }
+    })
+    .await
+    .map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))??;
     // Form cards are stored as a placeholder and filled in here, per
     // request: the form is always the current one, and its token is fresh.
     let html = vuuut_api::forms::expand_html(state, html).await;
@@ -369,12 +371,7 @@ pub async fn render_template(
 }
 
 /// Render the theme's error page (error-<code> → error-<N>xx → error → builtin).
-pub async fn error_page(
-    state: &AppState,
-    status: StatusCode,
-    path: &str,
-    headers: HeaderMap,
-) -> Response {
+pub async fn error_page(state: &AppState, status: StatusCode, path: &str, headers: HeaderMap) -> Response {
     error_page_with_message(state, status, None, path, headers).await
 }
 
@@ -426,10 +423,7 @@ pub async fn error_page_with_message(
     // builtin fallback. The message is shown here too, not just the status
     // reason: a site with no theme rendered yet is exactly the case where a
     // visitor most needs telling what happened.
-    let escaped = message
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
+    let escaped = message.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     // `noindex,nofollow` because this page has no content of its own and a
     // theme with an `error.hbs` gets the same tag through `{{ghost_head}}`.
     // The status code is already enough for a well-behaved crawler; the tag

@@ -143,11 +143,7 @@ pub async fn dashboard_page(State(state): State<AppState>, headers: HeaderMap) -
     };
 
     let head = header(&actor, &timezone, now);
-    let checklist = if role.is_admin() {
-        setup_card(&state, &snapshot, &audits).await
-    } else {
-        String::new()
-    };
+    let checklist = if role.is_admin() { setup_card(&state, &snapshot, &audits).await } else { String::new() };
     // The tools' own queues are gated per tool rather than per role, so an
     // Editor who has been given the shop is told about the orders to ship.
     let tool_queues = tools::visible_queues(&state, role, &stamp_now).await;
@@ -156,11 +152,8 @@ pub async fn dashboard_page(State(state): State<AppState>, headers: HeaderMap) -
     let business = tools::business_section(&state, role, now).await;
     let modules = if role.is_admin() { health_card(&audits) } else { String::new() };
     let work = work_card(&queue, &timezone, role);
-    let figures = if role.is_admin() {
-        figures_section(&state, &snapshot, &window, &previous).await
-    } else {
-        String::new()
-    };
+    let figures =
+        if role.is_admin() { figures_section(&state, &snapshot, &window, &previous).await } else { String::new() };
     let published = published_card(&state, &recent, &timezone, &since_30, role).await;
 
     // `--i` staggers the rise animation down the page; the numbers only have
@@ -191,15 +184,7 @@ fn header(actor: &Actor, timezone: &str, now: chrono::DateTime<chrono::Utc>) -> 
     // The first word of the name, not the whole thing: "Good morning, Ada"
     // reads like a person talking; "Good morning, Ada Lovelace-Byron" reads
     // like a letter from a bank.
-    let first = actor
-        .user
-        .name
-        .as_deref()
-        .unwrap_or("")
-        .split_whitespace()
-        .next()
-        .unwrap_or("")
-        .to_string();
+    let first = actor.user.name.as_deref().unwrap_or("").split_whitespace().next().unwrap_or("").to_string();
     let greeting = match first.is_empty() {
         true => vuuut_core::dashboard::greeting(hour).to_string(),
         false => format!("{}, {}", vuuut_core::dashboard::greeting(hour), esc(&first)),
@@ -208,10 +193,7 @@ fn header(actor: &Actor, timezone: &str, now: chrono::DateTime<chrono::Utc>) -> 
 
     let mut actions = String::new();
     if role.is_admin() {
-        actions.push_str(&format!(
-            r#"<a class="btn text" href="/vuuut/media/">{ic} Media</a>"#,
-            ic = svg("library"),
-        ));
+        actions.push_str(&format!(r#"<a class="btn text" href="/vuuut/media/">{ic} Media</a>"#, ic = svg("library"),));
     }
     actions.push_str(&format!(
         r#"<a class="btn text" href="/" target="_blank" rel="noopener">{ic} View site</a>
@@ -246,13 +228,7 @@ fn header(actor: &Actor, timezone: &str, now: chrono::DateTime<chrono::Utc>) -> 
 /// something") is a judgement about the site as a whole rather than about the
 /// viewer's own work.
 async fn setup_card(state: &AppState, snapshot: &repo::Snapshot, audits: &Audits) -> String {
-    let has = |key: &str| {
-        state
-            .settings
-            .get_str(key)
-            .map(|value| !value.trim().is_empty())
-            .unwrap_or(false)
-    };
+    let has = |key: &str| state.settings.get_str(key).map(|value| !value.trim().is_empty()).unwrap_or(false);
     let signup = state.settings.get_str("members_signup_access").unwrap_or_else(|| "all".into());
     let site = vuuut_core::dashboard::Site {
         has_published: snapshot.published > 0,
@@ -477,9 +453,7 @@ async fn audits(state: &AppState) -> Audits {
         match security::measure(state).await {
             Ok((posture, _counts)) => {
                 let findings = vuuut_core::security::audit(&posture);
-                let at = |severity| {
-                    findings.iter().filter(|f| f.severity == severity).count() as i64
-                };
+                let at = |severity| findings.iter().filter(|f| f.severity == severity).count() as i64;
                 Some(Security {
                     score: vuuut_core::security::score(&findings),
                     critical: at(vuuut_core::security::Severity::Critical),
@@ -520,8 +494,7 @@ async fn audits(state: &AppState) -> Audits {
         }
     };
 
-    let (security, membership_blocking, newsletter_blocking) =
-        futures::join!(security, memberships, newsletters);
+    let (security, membership_blocking, newsletter_blocking) = futures::join!(security, memberships, newsletters);
     Audits { security, membership_blocking, newsletter_blocking }
 }
 
@@ -721,7 +694,13 @@ fn work_row(entry: &repo::Entry, timezone: &str) -> String {
         r#"<div class="row"><span class="ic tint-{tint}">{ic}</span>{body}
 <div class="trailing"><span class="chip {chip}">{label}</span></div></div>"#,
         tint = if scheduled { "blue" } else { "amber" },
-        ic = svg(if scheduled { "calendar" } else if is_page { "pages" } else { "posts" }),
+        ic = svg(if scheduled {
+            "calendar"
+        } else if is_page {
+            "pages"
+        } else {
+            "posts"
+        }),
         body = body,
         chip = if scheduled { "scheduled" } else { "draft" },
         label = if scheduled { "Scheduled" } else { "Draft" },
@@ -826,21 +805,15 @@ Web traffic for this site is reported by Vuuut Click.
 /// visits is a column of height zero, not a missing column that would squeeze
 /// the rest.
 async fn sparkline(db: &vuuut_db::Db, from: &str) -> String {
-    let counted: std::collections::HashMap<String, i64> =
-        repo::daily_visitors(db, from).await.into_iter().collect();
+    let counted: std::collections::HashMap<String, i64> = repo::daily_visitors(db, from).await.into_iter().collect();
     let days: Vec<DayViews> = (0..WINDOW_DAYS)
         .rev()
         .map(|back| {
-            let day = (chrono::Utc::now() - chrono::Duration::days(back))
-                .format("%Y-%m-%d")
-                .to_string();
+            let day = (chrono::Utc::now() - chrono::Duration::days(back)).format("%Y-%m-%d").to_string();
             DayViews { views: counted.get(&day).copied().unwrap_or(0), day }
         })
         .collect();
-    format!(
-        r#"<p class="dash-chart-title">Unique visitors per day</p>{}"#,
-        views_chart(&days)
-    )
+    format!(r#"<p class="dash-chart-title">Unique visitors per day</p>{}"#, views_chart(&days))
 }
 
 // ---------------------------------------------------------------------------
@@ -855,13 +828,7 @@ async fn sparkline(db: &vuuut_db::Db, from: &str) -> String {
 ///
 /// An Author and above get the per-post analytics screen, which is the role
 /// that screen itself asks for; a Contributor gets the live post.
-async fn published_card(
-    state: &AppState,
-    entries: &[repo::Entry],
-    timezone: &str,
-    since: &str,
-    role: Role,
-) -> String {
+async fn published_card(state: &AppState, entries: &[repo::Entry], timezone: &str, since: &str, role: Role) -> String {
     if entries.is_empty() {
         return String::new();
     }
@@ -875,12 +842,7 @@ async fn published_card(
     let rows: String = entries
         .iter()
         .map(|entry| {
-            let title = entry
-                .title
-                .as_deref()
-                .map(str::trim)
-                .filter(|t| !t.is_empty())
-                .unwrap_or("(Untitled)");
+            let title = entry.title.as_deref().map(str::trim).filter(|t| !t.is_empty()).unwrap_or("(Untitled)");
             let on = entry
                 .published_at
                 .as_deref()
@@ -1059,11 +1021,8 @@ mod tests {
     /// error and the chore chipped tonally.
     #[test]
     fn the_attention_card_distinguishes_a_fault_from_a_chore() {
-        let html = pending_card(&repo::Snapshot {
-            overdue_scheduled: 2,
-            new_responses: 3,
-            ..repo::Snapshot::default()
-        });
+        let html =
+            pending_card(&repo::Snapshot { overdue_scheduled: 2, new_responses: 3, ..repo::Snapshot::default() });
         assert!(html.contains("chip error"), "{html}");
         assert!(html.contains("chip tonal"), "{html}");
         assert!(html.contains("2 scheduled posts"), "{html}");
@@ -1102,10 +1061,7 @@ mod tests {
     fn a_site_with_nothing_to_report_shows_no_module_card() {
         assert!(health_card(&Audits::default()).is_empty());
         assert!(health_card(&Audits {
-            security: Some(vuuut_core::dashboard::Security {
-                score: 100,
-                ..Default::default()
-            }),
+            security: Some(vuuut_core::dashboard::Security { score: 100, ..Default::default() }),
             ..Audits::default()
         })
         .is_empty());
@@ -1166,12 +1122,7 @@ mod tests {
     #[test]
     fn the_module_card_leads_with_the_worst_thing() {
         let html = health_card(&Audits {
-            security: Some(vuuut_core::dashboard::Security {
-                score: 40,
-                critical: 1,
-                warnings: 2,
-                lockouts: 0,
-            }),
+            security: Some(vuuut_core::dashboard::Security { score: 40, critical: 1, warnings: 2, lockouts: 0 }),
             membership_blocking: 2,
             newsletter_blocking: 0,
         });
@@ -1192,13 +1143,7 @@ mod tests {
     /// Each checklist step offers somewhere to go and something to click.
     #[test]
     fn every_setup_step_offers_a_way_to_finish_it() {
-        for step in [
-            Setup::FirstPost,
-            Setup::Describe,
-            Setup::Icon,
-            Setup::ConnectStripe,
-            Setup::TurnOnAnalytics,
-        ] {
+        for step in [Setup::FirstPost, Setup::Describe, Setup::Icon, Setup::ConnectStripe, Setup::TurnOnAnalytics] {
             let html = setup_row(step);
             assert!(html.contains(r#"href="/vuuut/"#), "{step:?} -> {html}");
             assert!(html.contains("btn text"), "{step:?} -> {html}");
@@ -1209,13 +1154,8 @@ mod tests {
     /// name set still gets a greeting rather than a dangling comma.
     #[test]
     fn the_greeting_uses_a_first_name_when_there_is_one() {
-        let user = |name: Option<&str>| vuuut_core::models::User {
-            name: name.map(str::to_string),
-            ..blank_user()
-        };
-        let noon = chrono::DateTime::parse_from_rfc3339("2026-11-16T12:00:00Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let user = |name: Option<&str>| vuuut_core::models::User { name: name.map(str::to_string), ..blank_user() };
+        let noon = chrono::DateTime::parse_from_rfc3339("2026-11-16T12:00:00Z").unwrap().with_timezone(&chrono::Utc);
 
         let actor = Actor { user: user(Some("Ada Lovelace")), role: Role::Owner };
         let html = header(&actor, "Etc/UTC", noon);
@@ -1234,10 +1174,7 @@ mod tests {
     #[test]
     fn a_hostile_name_does_not_survive_the_greeting() {
         let actor = Actor {
-            user: vuuut_core::models::User {
-                name: Some("<img src=x onerror=alert(1)>".into()),
-                ..blank_user()
-            },
+            user: vuuut_core::models::User { name: Some("<img src=x onerror=alert(1)>".into()), ..blank_user() },
             role: Role::Owner,
         };
         let html = header(&actor, "Etc/UTC", chrono::Utc::now());
@@ -1265,9 +1202,8 @@ mod tests {
     #[test]
     fn edit_times_are_relative_only_while_that_means_something() {
         let now = chrono::Utc::now();
-        let ago = |minutes: i64| {
-            when(&(now - chrono::Duration::minutes(minutes)).format("%Y-%m-%d %H:%M:%S").to_string())
-        };
+        let ago =
+            |minutes: i64| when(&(now - chrono::Duration::minutes(minutes)).format("%Y-%m-%d %H:%M:%S").to_string());
         assert_eq!(ago(0), "just now");
         assert_eq!(ago(5), "5m ago");
         assert_eq!(ago(120), "2h ago");

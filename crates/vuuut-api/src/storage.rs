@@ -1,8 +1,8 @@
 //! Native object storage. Uploads retain a local original for resizing and backup.
 //! AWS Signature V4 is used directly; S3-compatible endpoints need no sidecar.
 use crate::AppState;
-use vuuut_core::{VuuutError, Result};
 use sha2::{Digest, Sha256};
+use vuuut_core::{Result, VuuutError};
 fn hmac(key: &[u8], message: &str) -> Vec<u8> {
     let mut key = key.to_vec();
     if key.len() > 64 {
@@ -47,12 +47,8 @@ impl S3Storage {
         };
         let endpoint = read("endpoint");
         let default_endpoint = format!("https://s3.{region}.amazonaws.com");
-        let endpoint = reqwest::Url::parse(if endpoint.is_empty() {
-            &default_endpoint
-        } else {
-            &endpoint
-        })
-        .map_err(|e| VuuutError::ConfigError(e.to_string()))?;
+        let endpoint = reqwest::Url::parse(if endpoint.is_empty() { &default_endpoint } else { &endpoint })
+            .map_err(|e| VuuutError::ConfigError(e.to_string()))?;
         let bucket = read("bucket");
         let access = read("accessKeyId");
         let secret = read("secretAccessKey");
@@ -65,17 +61,13 @@ impl S3Storage {
             || access.is_empty()
             || secret.is_empty()
         {
-            return Err(VuuutError::ConfigError(
-                "S3 needs bucket, region, accessKeyId and secretAccessKey".into(),
-            ));
+            return Err(VuuutError::ConfigError("S3 needs bucket, region, accessKeyId and secretAccessKey".into()));
         }
-        let asset_host = config["assetHost"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned);
-        if asset_host.as_ref().is_some_and(|url| {
-            !reqwest::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
-        }) {
+        let asset_host = config["assetHost"].as_str().filter(|s| !s.is_empty()).map(str::to_owned);
+        if asset_host
+            .as_ref()
+            .is_some_and(|url| !reqwest::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https")))
+        {
             return Err(VuuutError::ConfigError("Invalid S3 assetHost".into()));
         }
         Ok(Self {
@@ -84,10 +76,7 @@ impl S3Storage {
             region,
             access,
             secret,
-            session_token: config["sessionToken"]
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned),
+            session_token: config["sessionToken"].as_str().filter(|s| !s.is_empty()).map(str::to_owned),
             asset_host,
         })
     }
@@ -96,9 +85,8 @@ impl StorageAdapter for S3Storage {
     async fn publish(&self, key: &str, content_type: &str, data: &[u8]) -> Result<String> {
         let mut url = self.endpoint.clone();
         {
-            let mut path = url
-                .path_segments_mut()
-                .map_err(|_| VuuutError::ConfigError("Invalid S3 endpoint".into()))?;
+            let mut path =
+                url.path_segments_mut().map_err(|_| VuuutError::ConfigError("Invalid S3 endpoint".into()))?;
             path.pop_if_empty().push(&self.bucket);
             for segment in key.split('/').filter(|s| !s.is_empty()) {
                 path.push(segment);
@@ -121,21 +109,17 @@ impl StorageAdapter for S3Storage {
             headers.insert("x-amz-security-token", token.clone());
         }
         let signed_headers = headers.keys().copied().collect::<Vec<_>>().join(";");
-        let canonical_headers = headers
-            .iter()
-            .map(|(key, value)| format!("{key}:{}\n", value.trim()))
-            .collect::<String>();
-        let canonical = format!(
-            "PUT\n{}\n\n{canonical_headers}\n{signed_headers}\n{payload}",
-            url.path()
-        );
+        let canonical_headers =
+            headers.iter().map(|(key, value)| format!("{key}:{}\n", value.trim())).collect::<String>();
+        let canonical = format!("PUT\n{}\n\n{canonical_headers}\n{signed_headers}\n{payload}", url.path());
         let scope = format!("{date}/{}/s3/aws4_request", self.region);
-        let string_to_sign = format!(
-            "AWS4-HMAC-SHA256\n{timestamp}\n{scope}\n{}",
-            hex::encode(Sha256::digest(canonical.as_bytes()))
-        );
+        let string_to_sign =
+            format!("AWS4-HMAC-SHA256\n{timestamp}\n{scope}\n{}", hex::encode(Sha256::digest(canonical.as_bytes())));
         let signature = signature(&self.secret, &date, &self.region, &string_to_sign);
-        let authorization=format!("AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed_headers}, Signature={signature}",self.access);
+        let authorization = format!(
+            "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed_headers}, Signature={signature}",
+            self.access
+        );
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(60))
             .redirect(reqwest::redirect::Policy::none())
@@ -150,15 +134,13 @@ impl StorageAdapter for S3Storage {
         if let Some(token) = &self.session_token {
             request = request.header("x-amz-security-token", token)
         }
-        let response =
-            request.body(data.to_vec()).send().await.map_err(|_| {
-                VuuutError::BadRequest("Object storage could not be reached".into())
-            })?;
+        let response = request
+            .body(data.to_vec())
+            .send()
+            .await
+            .map_err(|_| VuuutError::BadRequest("Object storage could not be reached".into()))?;
         if !response.status().is_success() {
-            return Err(VuuutError::BadRequest(format!(
-                "Object storage rejected the upload ({})",
-                response.status()
-            )));
+            return Err(VuuutError::BadRequest(format!("Object storage rejected the upload ({})", response.status())));
         }
         Ok(if let Some(host) = &self.asset_host {
             format!("{}/{}", host.trim_end_matches('/'), key)
@@ -177,14 +159,8 @@ pub async fn publish_upload(
     let storage = &state.config.storage;
     match storage["active"].as_str().unwrap_or("local") {
         "local" | "LocalFileStorage" => Ok(local_url),
-        "s3" | "S3" => {
-            S3Storage::from_config(&storage["s3"])?
-                .publish(key, content_type, data)
-                .await
-        }
-        _ => Err(VuuutError::ConfigError(
-            "Unknown native storage adapter".into(),
-        )),
+        "s3" | "S3" => S3Storage::from_config(&storage["s3"])?.publish(key, content_type, data).await,
+        _ => Err(VuuutError::ConfigError("Unknown native storage adapter".into())),
     }
 }
 #[cfg(test)]

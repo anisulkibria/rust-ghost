@@ -12,7 +12,11 @@ pub(crate) async fn crm_sample(State(state): State<AppState>, headers: HeaderMap
         Err(r) => return r,
     };
     match load(&state, &actor).await {
-        Ok(n) => flash_to(BASE, "ok", &format!("Loaded {n} sample contacts with companies, deals and tasks. They are tagged “sample”.")),
+        Ok(n) => flash_to(
+            BASE,
+            "ok",
+            &format!("Loaded {n} sample contacts with companies, deals and tasks. They are tagged “sample”."),
+        ),
         Err(e) => flash_to(BASE, "error", &e.message()),
     }
 }
@@ -30,7 +34,21 @@ async fn load(state: &AppState, actor: &Actor) -> vuuut_core::Result<usize> {
     ];
     let mut company_ids = Vec::new();
     for (name, domain, industry, size, city, country) in companies {
-        let id = repo::save_company(db, None, &repo::CompanyInput { name: name.into(), domain: domain.into(), industry: industry.into(), size: size.into(), city: city.into(), country: country.into(), owner_id: me.clone(), ..Default::default() }).await?;
+        let id = repo::save_company(
+            db,
+            None,
+            &repo::CompanyInput {
+                name: name.into(),
+                domain: domain.into(),
+                industry: industry.into(),
+                size: size.into(),
+                city: city.into(),
+                country: country.into(),
+                owner_id: me.clone(),
+                ..Default::default()
+            },
+        )
+        .await?;
         company_ids.push(id);
     }
     // name, email local part, company index (or none), title, stage, tags, score adj
@@ -52,12 +70,20 @@ async fn load(state: &AppState, actor: &Actor) -> vuuut_core::Result<usize> {
     for (i, (name, local, company, title, stage, tags, adj)) in people.iter().enumerate() {
         let domain = company.map(|c| companies[c].1).unwrap_or("mail.example");
         let email = format!("{local}@{domain}");
-        let (id, _) = repo::ensure_contact(db, &email, name, &format!("+1 555 01{:02}", i + 10), "manual", stage, "").await?;
+        let (id, _) =
+            repo::ensure_contact(db, &email, name, &format!("+1 555 01{:02}", i + 10), "manual", stage, "").await?;
         let input = repo::ContactInput {
-            email, name: (*name).into(), phone: format!("+1 555 01{:02}", i + 10), job_title: (*title).into(),
-            company_id: company.map(|c| company_ids[c].clone()), owner_id: if i % 3 == 2 { None } else { me.clone() },
-            stage: (*stage).into(), manual_score: *adj, tags: format!("{tags},sample"),
-            city: company.map(|c| companies[c].4).unwrap_or("").into(), country: company.map(|c| companies[c].5).unwrap_or("").into(),
+            email,
+            name: (*name).into(),
+            phone: format!("+1 555 01{:02}", i + 10),
+            job_title: (*title).into(),
+            company_id: company.map(|c| company_ids[c].clone()),
+            owner_id: if i % 3 == 2 { None } else { me.clone() },
+            stage: (*stage).into(),
+            manual_score: *adj,
+            tags: format!("{tags},sample"),
+            city: company.map(|c| companies[c].4).unwrap_or("").into(),
+            country: company.map(|c| companies[c].5).unwrap_or("").into(),
             ..Default::default()
         };
         repo::update_contact(db, &id, &input, "sample").await?;
@@ -75,40 +101,129 @@ async fn load(state: &AppState, actor: &Actor) -> vuuut_core::Result<usize> {
         ("Hana Sato — consulting block", 350_000, 11, 1, 18),
     ];
     for (title, value, who, st, days) in deals {
-        repo::save_deal(db, None, &repo::DealInput {
-            title: (*title).into(), value_cents: *value, stage: stage(*st), contact_id: Some(ids[*who].clone()), owner_id: me.clone(),
-            expected_close: Some((chrono::Utc::now() + chrono::Duration::days(*days)).format("%Y-%m-%d").to_string()), ..Default::default()
-        }, &cfg).await?;
+        repo::save_deal(
+            db,
+            None,
+            &repo::DealInput {
+                title: (*title).into(),
+                value_cents: *value,
+                stage: stage(*st),
+                contact_id: Some(ids[*who].clone()),
+                owner_id: me.clone(),
+                expected_close: Some(
+                    (chrono::Utc::now() + chrono::Duration::days(*days)).format("%Y-%m-%d").to_string(),
+                ),
+                ..Default::default()
+            },
+            &cfg,
+        )
+        .await?;
     }
-    let won = repo::save_deal(db, None, &repo::DealInput { title: "Bluebell — catering order".into(), value_cents: 280_000, stage: stage(4), contact_id: Some(ids[4].clone()), owner_id: me.clone(), ..Default::default() }, &cfg).await?;
+    let won = repo::save_deal(
+        db,
+        None,
+        &repo::DealInput {
+            title: "Bluebell — catering order".into(),
+            value_cents: 280_000,
+            stage: stage(4),
+            contact_id: Some(ids[4].clone()),
+            owner_id: me.clone(),
+            ..Default::default()
+        },
+        &cfg,
+    )
+    .await?;
     repo::close_deal(db, &won, true, "").await?;
-    let lost = repo::save_deal(db, None, &repo::DealInput { title: "Grace Liu — workshop".into(), value_cents: 150_000, stage: stage(1), contact_id: Some(ids[6].clone()), owner_id: me.clone(), ..Default::default() }, &cfg).await?;
+    let lost = repo::save_deal(
+        db,
+        None,
+        &repo::DealInput {
+            title: "Grace Liu — workshop".into(),
+            value_cents: 150_000,
+            stage: stage(1),
+            contact_id: Some(ids[6].clone()),
+            owner_id: me.clone(),
+            ..Default::default()
+        },
+        &cfg,
+    )
+    .await?;
     repo::close_deal(db, &lost, false, "Went with an in-house option").await?;
 
     let day = |d: i64| format!("{} 17:00:00", (chrono::Utc::now() + chrono::Duration::days(d)).format("%Y-%m-%d"));
     let tasks: &[(&str, usize, i64)] = &[
-        ("Send revised proposal", 0, 0), ("Book demo with data team", 3, 1), ("Check in on renewal paperwork", 2, -1),
-        ("Prepare rollout timeline", 5, 3), ("Thank João for the referral", 7, 0), ("Follow up after webinar", 11, 2),
+        ("Send revised proposal", 0, 0),
+        ("Book demo with data team", 3, 1),
+        ("Check in on renewal paperwork", 2, -1),
+        ("Prepare rollout timeline", 5, 3),
+        ("Thank João for the referral", 7, 0),
+        ("Follow up after webinar", 11, 2),
     ];
     for (title, who, d) in tasks {
-        repo::add_activity(db, &repo::ActivityInput { kind: "task".into(), subject: (*title).into(), contact_id: Some(ids[*who].clone()), owner_id: me.clone(), due_at: Some(day(*d)), ..Default::default() }, &actor.user.id).await?;
+        repo::add_activity(
+            db,
+            &repo::ActivityInput {
+                kind: "task".into(),
+                subject: (*title).into(),
+                contact_id: Some(ids[*who].clone()),
+                owner_id: me.clone(),
+                due_at: Some(day(*d)),
+                ..Default::default()
+            },
+            &actor.user.id,
+        )
+        .await?;
     }
     let notes: &[(&str, &str, &str, usize)] = &[
-        ("call", "Discovery call", "Wants to consolidate three suppliers into one. Budget signed off for Q3. Decision by end of month.", 0),
+        (
+            "call",
+            "Discovery call",
+            "Wants to consolidate three suppliers into one. Budget signed off for Q3. Decision by end of month.",
+            0,
+        ),
         ("meeting", "Quarterly review", "Happy with the platform; asked about SSO and an analytics add-on.", 2),
         ("note", "", "Met at the Lisbon design meetup. Very keen; introduced us to two other studios.", 7),
         ("email", "Pricing question", "Asked whether the training package can be split across two sites.", 5),
     ];
     for (kind, subject, body, who) in notes {
-        repo::add_activity(db, &repo::ActivityInput { kind: (*kind).into(), subject: (*subject).into(), body: (*body).into(), contact_id: Some(ids[*who].clone()), ..Default::default() }, &actor.user.id).await?;
+        repo::add_activity(
+            db,
+            &repo::ActivityInput {
+                kind: (*kind).into(),
+                subject: (*subject).into(),
+                body: (*body).into(),
+                contact_id: Some(ids[*who].clone()),
+                ..Default::default()
+            },
+            &actor.user.id,
+        )
+        .await?;
     }
     if repo::segments(db).await.is_empty() {
-        repo::save_segment(db, None, "Hot leads without a deal", &rules::Segment { all: true, rules: vec![
-            rules::Rule { field: "score".into(), op: "gte".into(), value: "25".into() },
-            rules::Rule { field: "open_deal".into(), op: "is".into(), value: "no".into() },
-            rules::Rule { field: "stage".into(), op: "is_not".into(), value: "customer".into() },
-        ] }).await?;
-        repo::save_segment(db, None, "Webinar attendees", &rules::Segment { all: true, rules: vec![rules::Rule { field: "tag".into(), op: "is".into(), value: "webinar".into() }] }).await?;
+        repo::save_segment(
+            db,
+            None,
+            "Hot leads without a deal",
+            &rules::Segment {
+                all: true,
+                rules: vec![
+                    rules::Rule { field: "score".into(), op: "gte".into(), value: "25".into() },
+                    rules::Rule { field: "open_deal".into(), op: "is".into(), value: "no".into() },
+                    rules::Rule { field: "stage".into(), op: "is_not".into(), value: "customer".into() },
+                ],
+            },
+        )
+        .await?;
+        repo::save_segment(
+            db,
+            None,
+            "Webinar attendees",
+            &rules::Segment {
+                all: true,
+                rules: vec![rules::Rule { field: "tag".into(), op: "is".into(), value: "webinar".into() }],
+            },
+        )
+        .await?;
     }
     for id in &ids {
         repo::recompute_score(db, id).await;

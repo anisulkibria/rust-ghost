@@ -33,7 +33,8 @@ use vuuut_db::repos::reviews as repo;
 static CSS: &str = include_str!("../assets/reviews.css");
 static JS: &str = include_str!("../assets/reviews.js");
 
-static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(rules::PLACEHOLDER_PATTERN).expect("pattern"));
+static PLACEHOLDER: LazyLock<regex::Regex> =
+    LazyLock::new(|| regex::Regex::new(rules::PLACEHOLDER_PATTERN).expect("pattern"));
 
 const PER_IP: Budget = Budget { free_retries: 6, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 
@@ -52,11 +53,29 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(
             "/reviews/assets/{v}/reviews.css",
-            get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/reviews.css")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/reviews.css"),
+                )
+                    .into_response()
+            }),
         )
         .route(
             "/reviews/assets/{v}/reviews.js",
-            get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/reviews.js")).into_response() }),
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/reviews.js"),
+                )
+                    .into_response()
+            }),
         )
         .route("/reviews/api/submit/", post(submit))
 }
@@ -86,7 +105,11 @@ pub async fn load(state: &AppState, e: &Embed) -> (Vec<repo::Review>, Summary) {
     };
     let featured = e.of == "featured";
     let reviews = repo::published(&state.db, subject.as_deref(), subject_id.as_deref(), featured, 200).await;
-    let summary = if featured { Summary::of(reviews.iter().map(|r| r.rating)) } else { repo::summary(&state.db, subject.as_deref(), subject_id.as_deref()).await };
+    let summary = if featured {
+        Summary::of(reviews.iter().map(|r| r.rating))
+    } else {
+        repo::summary(&state.db, subject.as_deref(), subject_id.as_deref()).await
+    };
     (reviews, summary)
 }
 
@@ -108,7 +131,13 @@ pub async fn render_embed(state: &AppState, e: &Embed, dom_id: &str, form: Optio
         Some(f) => f,
         None if form_allowed(&s, e) => {
             let (subject, id) = e.subject().unwrap_or_default();
-            rules::form_html(dom_id, &vuuut_core::url::base("/reviews/api/submit/"), &[("subject", &subject), ("subject_id", &id.unwrap_or_default())], now_ms(), None)
+            rules::form_html(
+                dom_id,
+                &vuuut_core::url::base("/reviews/api/submit/"),
+                &[("subject", &subject), ("subject_id", &id.unwrap_or_default())],
+                now_ms(),
+                None,
+            )
         }
         None => String::new(),
     };
@@ -121,7 +150,8 @@ pub async fn expand_html(state: &AppState, html: String) -> String {
     if !html.contains("kg-reviews-card") || !PLACEHOLDER.is_match(&html) {
         return html;
     }
-    let embeds: Vec<Embed> = PLACEHOLDER.captures_iter(&html).map(|c| rules::embed_from_parts(&c[1], &c[2], &c[3], &c[4], &c[5])).collect();
+    let embeds: Vec<Embed> =
+        PLACEHOLDER.captures_iter(&html).map(|c| rules::embed_from_parts(&c[1], &c[2], &c[3], &c[4], &c[5])).collect();
     let mut rendered = Vec::with_capacity(embeds.len());
     for (n, e) in embeds.iter().enumerate() {
         let dom_id = format!("vrv-{}{}", vuuut_core::ids::random_hex(3), n + 1);
@@ -172,11 +202,18 @@ fn answer(headers: &HeaderMap, state: &AppState, ok: bool, message: &str) -> Res
         .filter(|r| r.starts_with(site.trim_end_matches('/')))
         .map(|r| r.split(['?', '#']).next().unwrap_or("/").to_string())
         .unwrap_or_else(|| vuuut_core::url::base("/"));
-    let q = form_urlencoded::Serializer::new(String::new()).append_pair(if ok { "review" } else { "review_error" }, message).finish();
+    let q = form_urlencoded::Serializer::new(String::new())
+        .append_pair(if ok { "review" } else { "review_error" }, message)
+        .finish();
     Redirect::to(&format!("{back}?{q}")).into_response()
 }
 
-async fn submit(State(state): State<AppState>, ClientAddr(peer): ClientAddr, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn submit(
+    State(state): State<AppState>,
+    ClientAddr(peer): ClientAddr,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
     }
@@ -201,7 +238,9 @@ async fn submit(State(state): State<AppState>, ClientAddr(peer): ClientAddr, hea
     if now_ms() - started < rules::MIN_FILL_MS {
         return answer(&headers, &state, true, thanks);
     }
-    if subject == "site" && !subject_id.is_empty() || subject != "site" && repo::subject_name(&state.db, subject, subject_id).await.is_empty() {
+    if subject == "site" && !subject_id.is_empty()
+        || subject != "site" && repo::subject_name(&state.db, subject, subject_id).await.is_empty()
+    {
         return answer(&headers, &state, false, "That review has nothing to be about.");
     }
     let ip = brute::client_ip_for(&state, &headers, peer);
@@ -222,7 +261,9 @@ async fn submit(State(state): State<AppState>, ClientAddr(peer): ClientAddr, hea
     let member_id = member.as_ref().map(|m| m.id.clone()).unwrap_or_default();
     let subject_id = if subject == "site" { "" } else { subject_id };
     match repo::insert_visitor(&state.db, subject, subject_id, &member_id, &input, status, &hash).await {
-        Ok(_) => answer(&headers, &state, true, if status == "published" { "Thank you for your review!" } else { thanks }),
+        Ok(_) => {
+            answer(&headers, &state, true, if status == "published" { "Thank you for your review!" } else { thanks })
+        }
         Err(e) => {
             tracing::error!("reviews: storing a review failed: {}", e.message());
             answer(&headers, &state, false, "Your review could not be saved. Please try again.")

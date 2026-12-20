@@ -25,10 +25,7 @@ pub fn country_flag(code: &str) -> String {
     if bytes.len() != 2 || !bytes.iter().all(|b| b.is_ascii_alphabetic()) {
         return "\u{1f310}".to_string();
     }
-    bytes
-        .iter()
-        .filter_map(|b| char::from_u32(0x1F1E6 + (b.to_ascii_uppercase() - b'A') as u32))
-        .collect()
+    bytes.iter().filter_map(|b| char::from_u32(0x1F1E6 + (b.to_ascii_uppercase() - b'A') as u32)).collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -60,10 +57,7 @@ impl Window {
         let stamp = |t: chrono::DateTime<chrono::Utc>| t.format("%Y-%m-%d %H:%M:%S").to_string();
         let end = now + chrono::Duration::seconds(1);
         match days {
-            None => (
-                Window { from: "0000-01-01 00:00:00".into(), to: stamp(end) },
-                None,
-            ),
+            None => (Window { from: "0000-01-01 00:00:00".into(), to: stamp(end) }, None),
             Some(0) => {
                 let midnight = now.date_naive().and_hms_opt(0, 0, 0).unwrap_or_default().and_utc();
                 // Yesterday is cut at the same clock time, so a comparison made
@@ -71,20 +65,14 @@ impl Window {
                 let yesterday = midnight - chrono::Duration::days(1);
                 (
                     Window { from: stamp(midnight), to: stamp(end) },
-                    Some(Window {
-                        from: stamp(yesterday),
-                        to: stamp(end - chrono::Duration::days(1)),
-                    }),
+                    Some(Window { from: stamp(yesterday), to: stamp(end - chrono::Duration::days(1)) }),
                 )
             }
             Some(n) => {
                 let from = now - chrono::Duration::days(n);
                 (
                     Window { from: stamp(from), to: stamp(end) },
-                    Some(Window {
-                        from: stamp(now - chrono::Duration::days(n * 2)),
-                        to: stamp(from),
-                    }),
+                    Some(Window { from: stamp(now - chrono::Duration::days(n * 2)), to: stamp(from) }),
                 )
             }
         }
@@ -105,9 +93,7 @@ impl Change {
     /// no percentage, and reporting one (or 100%) would be a fiction.
     pub fn percent(&self) -> Option<i64> {
         match self.before {
-            Some(before) if before > 0 => {
-                Some((((self.now - before) as f64 / before as f64) * 100.0).round() as i64)
-            }
+            Some(before) if before > 0 => Some((((self.now - before) as f64 / before as f64) * 100.0).round() as i64),
             _ => None,
         }
     }
@@ -150,25 +136,14 @@ pub async fn traffic(db: &vuuut_db::Db, w: &Window, audience: &str) -> (i64, i64
 /// on a site behind no geolocating proxy that is *every* row, and a locations
 /// table that silently showed nothing would look broken rather than
 /// unconfigured.
-pub async fn locations(
-    db: &vuuut_db::Db,
-    w: &Window,
-    audience: &str,
-    limit: i64,
-) -> Vec<(Option<String>, i64, i64)> {
+pub async fn locations(db: &vuuut_db::Db, w: &Window, audience: &str, limit: i64) -> Vec<(Option<String>, i64, i64)> {
     let sql = format!(
         "SELECT NULLIF(country, ''), COUNT(DISTINCT viewer), COUNT(*) FROM page_views \
          WHERE created_at >= ? AND created_at < ?{} \
          GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT ?",
         audience_clause(audience)
     );
-    sqlx::query_as(&sql)
-        .bind(&w.from)
-        .bind(&w.to)
-        .bind(limit)
-        .fetch_all(db)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as(&sql).bind(&w.from).bind(&w.to).bind(limit).fetch_all(db).await.unwrap_or_default()
 }
 
 /// The campaign dimensions, as (query slug, column, label, what it answers).
@@ -196,8 +171,7 @@ pub async fn campaigns(
     audience: &str,
     limit: i64,
 ) -> Vec<(String, i64, i64)> {
-    let Some((_, column, _, _)) = CAMPAIGN_DIMENSIONS.iter().find(|(slug, ..)| *slug == dimension)
-    else {
+    let Some((_, column, _, _)) = CAMPAIGN_DIMENSIONS.iter().find(|(slug, ..)| *slug == dimension) else {
         return Vec::new();
     };
     let sql = format!(
@@ -206,13 +180,7 @@ pub async fn campaigns(
          GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT ?",
         audience_clause(audience)
     );
-    sqlx::query_as(&sql)
-        .bind(&w.from)
-        .bind(&w.to)
-        .bind(limit)
-        .fetch_all(db)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as(&sql).bind(&w.from).bind(&w.to).bind(limit).fetch_all(db).await.unwrap_or_default()
 }
 
 /// `path IN (?, ?, …)` for however many paths a post is reachable at.
@@ -225,11 +193,7 @@ fn path_placeholders(paths: &[String]) -> String {
 }
 
 /// Visitors and views per country, for one post's paths.
-pub async fn locations_for_paths(
-    db: &vuuut_db::Db,
-    paths: &[String],
-    limit: i64,
-) -> Vec<(Option<String>, i64, i64)> {
+pub async fn locations_for_paths(db: &vuuut_db::Db, paths: &[String], limit: i64) -> Vec<(Option<String>, i64, i64)> {
     if paths.is_empty() {
         return Vec::new();
     }
@@ -252,8 +216,7 @@ pub async fn campaigns_for_paths(
     dimension: &str,
     limit: i64,
 ) -> Vec<(String, i64, i64)> {
-    let Some((_, column, _, _)) = CAMPAIGN_DIMENSIONS.iter().find(|(slug, ..)| *slug == dimension)
-    else {
+    let Some((_, column, _, _)) = CAMPAIGN_DIMENSIONS.iter().find(|(slug, ..)| *slug == dimension) else {
         return Vec::new();
     };
     if paths.is_empty() {
@@ -276,11 +239,7 @@ pub async fn campaigns_for_paths(
 ///
 /// Days with no visits are absent rather than zero; the caller fills the gaps,
 /// because only it knows how wide the chart is meant to be.
-pub async fn daily_for_paths(
-    db: &vuuut_db::Db,
-    paths: &[String],
-    since: &str,
-) -> Vec<(String, i64)> {
+pub async fn daily_for_paths(db: &vuuut_db::Db, paths: &[String], since: &str) -> Vec<(String, i64)> {
     if paths.is_empty() {
         return Vec::new();
     }
@@ -384,11 +343,7 @@ fn breakdown_row(lead: &str, name: &str, detail: &str, share: f64, figures: &str
 
 /// Two right-aligned figure cells.
 fn figures(visitors: i64, views: i64) -> String {
-    format!(
-        r#"<td>{}</td><td>{}</td>"#,
-        compact(visitors),
-        compact(views)
-    )
+    format!(r#"<td>{}</td><td>{}</td>"#, compact(visitors), compact(views))
 }
 
 /// A breakdown table, or a line saying why it is empty.
@@ -437,11 +392,7 @@ fn bin_of(value: i64, max: i64) -> usize {
 /// it by `analytics-map.js` from a cached asset, so the page is complete and
 /// readable before — or without — that script: nothing here is reachable only
 /// by hovering a shape.
-pub fn locations_card(
-    rows: &[(Option<String>, i64, i64)],
-    assets: &str,
-    unknown_only: bool,
-) -> String {
+pub fn locations_card(rows: &[(Option<String>, i64, i64)], assets: &str, unknown_only: bool) -> String {
     // Two scales, deliberately. The proportion bar measures a row against the
     // biggest row in the table, "unknown" included, because that is the table
     // it sits in. The colour class measures a country against the busiest
@@ -451,12 +402,8 @@ pub fn locations_card(
     // led the table, and the swatch beside a row would stop matching the
     // shape it names.
     let max = rows.iter().map(|(_, visitors, _)| *visitors).max().unwrap_or(0);
-    let scale_max = rows
-        .iter()
-        .filter(|(code, _, _)| code.is_some())
-        .map(|(_, visitors, _)| *visitors)
-        .max()
-        .unwrap_or(0);
+    let scale_max =
+        rows.iter().filter(|(code, _, _)| code.is_some()).map(|(_, visitors, _)| *visitors).max().unwrap_or(0);
 
     // Only countries we can place go to the map; "unknown" is a real row in
     // the table but has nowhere to sit on a map.
@@ -472,10 +419,7 @@ pub fn locations_card(
         .iter()
         .map(|(code, visitors, views)| {
             let (lead, name) = match code.as_deref() {
-                Some(code) => (
-                    country_flag(code),
-                    country_name(code).unwrap_or(code).to_string(),
-                ),
+                Some(code) => (country_flag(code), country_name(code).unwrap_or(code).to_string()),
                 None => ("\u{1f310}".to_string(), "Unknown".to_string()),
             };
             let detail = match code.as_deref() {
@@ -504,9 +448,7 @@ pub fn locations_card(
     // one, and "no data" is a swatch of its own rather than a sixth step of
     // the ramp — a country nobody visited is a different statement from one
     // that is merely quiet.
-    let legend: String = (0..MAP_BINS)
-        .map(|i| format!(r#"<span class="sw b{i}"></span>"#))
-        .collect();
+    let legend: String = (0..MAP_BINS).map(|i| format!(r#"<span class="sw b{i}"></span>"#)).collect();
 
     let map = if values.is_empty() {
         // Nothing placeable: the map would be an empty world, which says less
@@ -526,11 +468,7 @@ pub fn locations_card(
             values = values.join(","),
             // One definition of where the classes are cut, sent to the script
             // rather than repeated in it.
-            edges = MAP_EDGES
-                .iter()
-                .map(|e| e.to_string())
-                .collect::<Vec<_>>()
-                .join(","),
+            edges = MAP_EDGES.iter().map(|e| e.to_string()).collect::<Vec<_>>().join(","),
             legend = legend,
         )
     };
@@ -539,11 +477,7 @@ pub fn locations_card(
         r#"<div class="card padded rise locations" style="--i:4">{map}
 <div class="bd-scroll">{table}</div><p class="bd-hint"><a href="https://db-ip.com">DB-IP country database</a></p></div>"#,
         map = map,
-        table = breakdown_table(
-            "Country",
-            table_rows,
-            "No visits recorded in this range yet.",
-        ),
+        table = breakdown_table("Country", table_rows, "No visits recorded in this range yet.",),
     )
 }
 
@@ -552,17 +486,9 @@ pub fn locations_card(
 /// `rows` is what the chosen dimension returned; `tagged` is how many views in
 /// the window carry any tag at all, which is what tells "nobody has tagged a
 /// link" apart from "this particular tag is unused".
-pub fn campaigns_card(
-    dimension: &str,
-    rows: &[(String, i64, i64)],
-    tagged: i64,
-    segs: String,
-) -> String {
-    let (_, _, label, hint) = CAMPAIGN_DIMENSIONS
-        .iter()
-        .find(|(slug, ..)| *slug == dimension)
-        .copied()
-        .unwrap_or(CAMPAIGN_DIMENSIONS[0]);
+pub fn campaigns_card(dimension: &str, rows: &[(String, i64, i64)], tagged: i64, segs: String) -> String {
+    let (_, _, label, hint) =
+        CAMPAIGN_DIMENSIONS.iter().find(|(slug, ..)| *slug == dimension).copied().unwrap_or(CAMPAIGN_DIMENSIONS[0]);
     let max = rows.iter().map(|(_, visitors, _)| *visitors).max().unwrap_or(0);
     let table_rows: String = rows
         .iter()
@@ -651,9 +577,7 @@ mod tests {
     /// current one, or the comparison counts a boundary visit twice.
     #[test]
     fn the_previous_window_abuts_the_current_one() {
-        let now = chrono::DateTime::parse_from_rfc3339("2026-10-30T09:00:00Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let now = chrono::DateTime::parse_from_rfc3339("2026-10-30T09:00:00Z").unwrap().with_timezone(&chrono::Utc);
 
         let (current, previous) = Window::pair(now, Some(30));
         let previous = previous.expect("30 days has a previous window");
@@ -724,10 +648,7 @@ mod tests {
     /// Only placeable countries reach the map; "unknown" stays a table row.
     #[test]
     fn the_map_is_given_countries_and_the_table_keeps_the_unknowns() {
-        let rows = vec![
-            (Some("US".to_string()), 90i64, 140i64),
-            (None, 20, 30),
-        ];
+        let rows = vec![(Some("US".to_string()), 90i64, 140i64), (None, 20, 30)];
         let html = locations_card(&rows, "/vuuut/assets/x", false);
         assert!(html.contains(r#"data-values='{"US":90}'"#), "{html}");
         // The unknown row is still readable in the table.
@@ -750,18 +671,12 @@ mod tests {
     #[test]
     fn the_colour_scale_ignores_rows_the_map_cannot_show() {
         // Unknown leads the table; the busiest placeable country is the US.
-        let rows = vec![
-            (None, 557i64, 1200i64),
-            (Some("US".to_string()), 227, 260),
-            (Some("GB".to_string()), 109, 120),
-        ];
+        let rows =
+            vec![(None, 557i64, 1200i64), (Some("US".to_string()), 227, 260), (Some("GB".to_string()), 109, 120)];
         let html = locations_card(&rows, "/vuuut/assets/x", false);
         // The US is the top of the scale, so it wears the darkest step — the
         // same one the map paints it.
-        let us_row = html
-            .split("<tr>")
-            .find(|row| row.contains("United States"))
-            .expect("a US row");
+        let us_row = html.split("<tr>").find(|row| row.contains("United States")).expect("a US row");
         assert!(
             us_row.contains(&format!("sw b{}", MAP_BINS - 1)),
             "the busiest placeable country should wear the darkest step: {us_row}"
@@ -806,12 +721,8 @@ pub(crate) const ANALYTICS_RANGES: &[(&str, &str, Option<i64>)] = &[
 ];
 
 /// The tabs the Analytics page is split into, mirroring Ghost's.
-pub(crate) const ANALYTICS_TABS: &[(&str, &str)] = &[
-    ("overview", "Overview"),
-    ("web", "Web traffic"),
-    ("growth", "Growth"),
-    ("newsletters", "Newsletters"),
-];
+pub(crate) const ANALYTICS_TABS: &[(&str, &str)] =
+    &[("overview", "Overview"), ("web", "Web traffic"), ("growth", "Growth"), ("newsletters", "Newsletters")];
 
 /// Ghost's posts/pages split on the Top content table.
 pub(crate) const ANALYTICS_CONTENT_KINDS: &[(&str, &str)] =
@@ -819,12 +730,8 @@ pub(crate) const ANALYTICS_CONTENT_KINDS: &[(&str, &str)] =
 
 /// Audience segments for the web traffic breakdown. The values match the
 /// `audience` column written by the page-view middleware.
-pub(crate) const ANALYTICS_AUDIENCES: &[(&str, &str)] = &[
-    ("all", "All traffic"),
-    ("public", "Public visitors"),
-    ("free", "Free members"),
-    ("paid", "Paid members"),
-];
+pub(crate) const ANALYTICS_AUDIENCES: &[(&str, &str)] =
+    &[("all", "All traffic"), ("public", "Public visitors"), ("free", "Free members"), ("paid", "Paid members")];
 
 /// A reporting window resolved into something the queries can use.
 pub(crate) struct AnalyticsRange {
@@ -847,23 +754,18 @@ pub(crate) struct AnalyticsRange {
 impl AnalyticsRange {
     pub(crate) fn from_query(q: &HashMap<String, String>) -> Self {
         let slug = q.get("range").map(String::as_str).unwrap_or("30");
-        let (slug, label, days) = ANALYTICS_RANGES
-            .iter()
-            .find(|(s, _, _)| *s == slug)
-            .copied()
-            .unwrap_or(("30", "30 days", Some(30)));
+        let (slug, label, days) =
+            ANALYTICS_RANGES.iter().find(|(s, _, _)| *s == slug).copied().unwrap_or(("30", "30 days", Some(30)));
         // A cutoff far enough back to include everything stands in for "all
         // time", so every query keeps the same shape and the same index.
         let now = chrono::Utc::now();
         let cutoff = match days {
             // "Today" starts at midnight UTC, which is what `start of day`
             // meant.
-            Some(0) => vuuut_core::dates::to_db_string(
-                &now.date_naive().and_hms_opt(0, 0, 0).unwrap_or_default().and_utc(),
-            ),
-            Some(n) => {
-                vuuut_core::dates::to_db_string(&(now - chrono::Duration::days(n)))
+            Some(0) => {
+                vuuut_core::dates::to_db_string(&now.date_naive().and_hms_opt(0, 0, 0).unwrap_or_default().and_utc())
             }
+            Some(n) => vuuut_core::dates::to_db_string(&(now - chrono::Duration::days(n))),
             // Far enough back to include everything, so "all time" keeps the
             // same query shape and the same index as every other window.
             None => "0001-01-01 00:00:00".to_string(),
@@ -900,19 +802,16 @@ impl AnalyticsRange {
             // All time: back to the first view there is, capped so the chart
             // stays readable.
             None => {
-                let first: Option<String> =
-                    sqlx::query_scalar("SELECT MIN(substr(created_at, 1, 10)) FROM page_views")
-                        .fetch_one(db)
-                        .await
-                        .unwrap_or(None);
+                let first: Option<String> = sqlx::query_scalar("SELECT MIN(substr(created_at, 1, 10)) FROM page_views")
+                    .fetch_one(db)
+                    .await
+                    .unwrap_or(None);
                 // Counted here rather than in SQL. The original used
                 // `julianday` and a two-argument `MIN`, and MySQL has neither
                 // — its `MIN` is an aggregate. This is arithmetic on a date
                 // the query above already returned, so it never needed the
                 // database at all.
-                match first.as_deref().and_then(|day| {
-                    chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").ok()
-                }) {
+                match first.as_deref().and_then(|day| chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").ok()) {
                     Some(day) => {
                         let span = (chrono::Utc::now().date_naive() - day).num_days() + 1;
                         span.clamp(1, 365)
@@ -930,11 +829,7 @@ impl AnalyticsRange {
 /// Counted as distinct viewers per day rather than raw hits, so the chart and
 /// the "unique visitors" figure above it are measuring the same thing — a
 /// reader who opens five posts is one visitor on both.
-pub(crate) async fn analytics_daily_views(
-    db: &vuuut_db::Db,
-    range: &AnalyticsRange,
-    audience: &str,
-) -> Vec<DayViews> {
+pub(crate) async fn analytics_daily_views(db: &vuuut_db::Db, range: &AnalyticsRange, audience: &str) -> Vec<DayViews> {
     let span = range.chart_days(db).await;
     let mut day_map: std::collections::BTreeMap<String, i64> = std::collections::BTreeMap::new();
     let sql = format!(
@@ -942,11 +837,7 @@ pub(crate) async fn analytics_daily_views(
          WHERE created_at >= ?{} GROUP BY day",
         audience_clause(audience)
     );
-    if let Ok(rows) = sqlx::query_as::<_, (String, i64)>(&sql)
-        .bind(&range.cutoff)
-        .fetch_all(db)
-        .await
-    {
+    if let Ok(rows) = sqlx::query_as::<_, (String, i64)>(&sql).bind(&range.cutoff).fetch_all(db).await {
         for (day, views) in rows {
             day_map.insert(day, views);
         }
@@ -956,20 +847,14 @@ pub(crate) async fn analytics_daily_views(
         // Worked out here rather than asked of the database: `date('now', ?)`
         // takes its offset as a bound parameter, which MySQL cannot express,
         // and the answer never depended on the server anyway.
-        let day: String = (chrono::Utc::now() - chrono::Duration::days(back))
-            .format("%Y-%m-%d")
-            .to_string();
+        let day: String = (chrono::Utc::now() - chrono::Duration::days(back)).format("%Y-%m-%d").to_string();
         days.push(DayViews { views: day_map.get(&day).copied().unwrap_or(0), day });
     }
     days
 }
 
 /// Unique visitors and total views over the window.
-pub(crate) async fn analytics_traffic(
-    db: &vuuut_db::Db,
-    range: &AnalyticsRange,
-    audience: &str,
-) -> (i64, i64) {
+pub(crate) async fn analytics_traffic(db: &vuuut_db::Db, range: &AnalyticsRange, audience: &str) -> (i64, i64) {
     let sql = format!(
         "SELECT COUNT(DISTINCT viewer), COUNT(*) FROM page_views \
          WHERE created_at >= ?{}",
@@ -1073,17 +958,21 @@ pub(crate) fn money_minor(minor: i64) -> String {
 /// A simple rows card, or a muted note when there is nothing to show.
 pub(crate) fn analytics_rows(rows: String, empty: &str) -> String {
     if rows.is_empty() {
-        format!(
-            r#"<div class="row"><div class="body"><span class="muted">{}</span></div></div>"#,
-            esc(empty)
-        )
+        format!(r#"<div class="row"><div class="body"><span class="muted">{}</span></div></div>"#, esc(empty))
     } else {
         rows
     }
 }
 
 /// One `title · detail · figure` row.
-pub(crate) fn analytics_row(icon: &str, tint: &str, title: &str, detail: &str, figure: &str, href: Option<&str>) -> String {
+pub(crate) fn analytics_row(
+    icon: &str,
+    tint: &str,
+    title: &str,
+    detail: &str,
+    figure: &str,
+    href: Option<&str>,
+) -> String {
     let body = match href {
         Some(h) => format!(
             r#"<a class="body" href="{h}" target="_blank" rel="noopener"><span class="title">{title}</span><span class="detail">{detail}</span></a>"#,
@@ -1114,7 +1003,11 @@ pub(crate) fn analytics_settings_button(role: Role) -> String {
     format!(r#"<a class="btn tonal" href="/vuuut/analytics/settings/">{} Settings</a>"#, svg("settings"))
 }
 
-pub(crate) async fn analytics_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn analytics_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
@@ -1123,9 +1016,22 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
     // counts on a Click outage or silently mix its periods with local traffic.
     match vuuut_api::click::connection(&state).await {
         Ok(Some(_)) => return click::analytics_home(&state, &headers, &q).await,
-        Err(e) => return page_for_role(actor_role, "Analytics", "analytics", Some(&user),
-            &format!("<p role=\"alert\">{}</p><a href=\"/vuuut/analytics/click/\">Connection settings</a>{}", esc(&e.message()), analytics_settings_button(actor_role)), true).into_response(),
-        Ok(None) => {},
+        Err(e) => {
+            return page_for_role(
+                actor_role,
+                "Analytics",
+                "analytics",
+                Some(&user),
+                &format!(
+                    "<p role=\"alert\">{}</p><a href=\"/vuuut/analytics/click/\">Connection settings</a>{}",
+                    esc(&e.message()),
+                    analytics_settings_button(actor_role)
+                ),
+                true,
+            )
+            .into_response()
+        }
+        Ok(None) => {}
     }
     let range = AnalyticsRange::from_query(&q);
     let tab = q.get("tab").map(String::as_str).unwrap_or("overview");
@@ -1218,18 +1124,13 @@ pub(crate) async fn analytics_page(State(state): State<AppState>, headers: Heade
                     format!(
                         r#"<a class="seg{on}" href="{href}">{label}</a>"#,
                         on = if *slug == campaign { " on" } else { "" },
-                        href = esc(&format!(
-                            "{}&content={content}&campaign={slug}",
-                            link("web", &range.slug, audience)
-                        )),
+                        href =
+                            esc(&format!("{}&content={content}&campaign={slug}", link("web", &range.slug, audience))),
                         label = esc(label),
                     )
                 })
                 .collect();
-            analytics_web_tab(
-                &state, &range, audience, content, campaign, segs, kind_segs, campaign_segs,
-            )
-            .await
+            analytics_web_tab(&state, &range, audience, content, campaign, segs, kind_segs, campaign_segs).await
         }
         "growth" => analytics_growth_tab(&state, &range).await,
         "newsletters" => analytics_newsletters_tab(&state, &range).await,
@@ -1266,15 +1167,24 @@ pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRa
     let (window, previous) = range.windows();
     let previous_label = range.previous_label();
     // Independent reads, run side by side (SQLite serves concurrent readers).
-    let ((visitors, views), (members, _free, paid, mrr), days, live, (before_traffic, before_members), overview_locations, top_rows, source_rows) = tokio::join!(
+    let (
+        (visitors, views),
+        (members, _free, paid, mrr),
+        days,
+        live,
+        (before_traffic, before_members),
+        overview_locations,
+        top_rows,
+        source_rows,
+    ) = tokio::join!(
         analytics_traffic(&state.db, range, "all"),
         analytics_members(&state.db),
         analytics_daily_views(&state.db, range, "all"),
         // "Right now" is the live counter Ghost puts at the top of the overview.
         async {
-            sqlx::query_scalar::<_, i64>(
-                vuuut_db::dialect::sql("SELECT COUNT(DISTINCT viewer) FROM page_views WHERE created_at >= datetime('now', '-5 minutes')"),
-            )
+            sqlx::query_scalar::<_, i64>(vuuut_db::dialect::sql(
+                "SELECT COUNT(DISTINCT viewer) FROM page_views WHERE created_at >= datetime('now', '-5 minutes')",
+            ))
             .fetch_one(&state.db)
             .await
             .unwrap_or(0)
@@ -1454,14 +1364,8 @@ pub(crate) async fn analytics_web_tab(
 {locations}
 <div class="section">Campaigns</div>
 {campaigns}"#,
-        visitors_tile = analytics::tile(
-            "Unique visitors",
-            &compact(visitors),
-            visitor_change,
-            &previous_label,
-        ),
-        views_tile =
-            analytics::tile("Total views", &compact(views), view_change, &previous_label),
+        visitors_tile = analytics::tile("Unique visitors", &compact(visitors), visitor_change, &previous_label,),
+        views_tile = analytics::tile("Total views", &compact(views), view_change, &previous_label),
         segs = segs,
         kind_segs = kind_segs,
         chart = views_chart(&days),
@@ -1498,9 +1402,7 @@ pub(crate) async fn analytics_growth_tab(state: &AppState, range: &AnalyticsRang
         // Worked out here rather than asked of the database: `date('now', ?)`
         // takes its offset as a bound parameter, which MySQL cannot express,
         // and the answer never depended on the server anyway.
-        let day: String = (chrono::Utc::now() - chrono::Duration::days(back))
-            .format("%Y-%m-%d")
-            .to_string();
+        let day: String = (chrono::Utc::now() - chrono::Duration::days(back)).format("%Y-%m-%d").to_string();
         days.push(DayViews { views: day_map.get(&day).copied().unwrap_or(0), day });
     }
     let new_members: i64 = days.iter().map(|d| d.views).sum();
@@ -1607,12 +1509,10 @@ pub(crate) async fn newsletter_open_stats(db: &vuuut_db::Db, cutoff: &str) -> (i
 
 /// Newsletters: subscribers, what went out, and how it was opened.
 pub(crate) async fn analytics_newsletters_tab(state: &AppState, range: &AnalyticsRange) -> String {
-    let subscribers: i64 = sqlx::query_scalar(
-        "SELECT COUNT(DISTINCT member_id) FROM members_newsletters",
-    )
-    .fetch_one(&state.db)
-    .await
-    .unwrap_or(0);
+    let subscribers: i64 = sqlx::query_scalar("SELECT COUNT(DISTINCT member_id) FROM members_newsletters")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
 
     let (sent, opened) = newsletter_open_stats(&state.db, &range.cutoff).await;
     let open_rate = if sent > 0 { (opened as f64 / sent as f64) * 100.0 } else { 0.0 };

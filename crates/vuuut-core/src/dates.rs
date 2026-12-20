@@ -16,9 +16,7 @@ pub fn to_db_string(dt: &DateTime<Utc>) -> String {
 
 /// Parse a DB string; returns None on malformed input.
 pub fn from_db_string(s: &str) -> Option<DateTime<Utc>> {
-    NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-        .ok()
-        .map(|n| Utc.from_utc_datetime(&n))
+    NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S").ok().map(|n| Utc.from_utc_datetime(&n))
 }
 
 /// Parse an API-shaped date back to a timestamp.
@@ -99,9 +97,6 @@ mod tests {
 
     #[test]
     fn api_shape() {
-        assert_eq!(
-            db_to_api(Some("2024-05-01 12:30:00")).as_deref(),
-            Some("2024-05-01T12:30:00.000Z")
-        );
+        assert_eq!(db_to_api(Some("2024-05-01 12:30:00")).as_deref(), Some("2024-05-01T12:30:00.000Z"));
     }
 }

@@ -31,7 +31,10 @@ fn esc(s: &str) -> String {
 
 /// The public address of an order's status page.
 pub fn order_url(state: &AppState, o: &repo::Order) -> String {
-    vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&paths(state).public_path(&format!("/shop/orders/{}/", o.token))))
+    vuuut_core::url::absolute(
+        &state.site_url(),
+        &vuuut_core::url::base(&paths(state).public_path(&format!("/shop/orders/{}/", o.token))),
+    )
 }
 
 fn summary_html(o: &repo::Order, items: &[repo::OrderItem]) -> String {
@@ -48,7 +51,12 @@ fn summary_html(o: &repo::Order, items: &[repo::OrderItem]) -> String {
             )
         })
         .collect();
-    let line = |label: &str, c: i64| format!(r#"<tr><td style="padding:4px 0;color:#555">{label}</td><td style="padding:4px 0;text-align:right">{}</td></tr>"#, money(c));
+    let line = |label: &str, c: i64| {
+        format!(
+            r#"<tr><td style="padding:4px 0;color:#555">{label}</td><td style="padding:4px 0;text-align:right">{}</td></tr>"#,
+            money(c)
+        )
+    };
     let mut totals = line("Subtotal", o.subtotal_cents);
     if o.discount_cents > 0 {
         totals.push_str(&line(&format!("Discount {}", esc(&o.discount_code)), -o.discount_cents));
@@ -77,12 +85,23 @@ fn spawn_send(state: &AppState, to: String, subject: String, html: String, text:
     spawn_send_with(state, to, subject, html, text, Vec::new());
 }
 
-fn spawn_send_with(state: &AppState, to: String, subject: String, html: String, text: String, attachments: Vec<vuuut_mail::Attachment>) {
+fn spawn_send_with(
+    state: &AppState,
+    to: String,
+    subject: String,
+    html: String,
+    text: String,
+    attachments: Vec<vuuut_mail::Attachment>,
+) {
     let site_title = state.settings.get_str("title").unwrap_or_default();
     let cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &site_title, &state.site_url());
     tokio::spawn(async move {
         let msg = vuuut_mail::Message { to: to.clone(), subject, html, text };
-        let sent = if attachments.is_empty() { vuuut_mail::send(&cfg, &msg).await } else { vuuut_mail::send_with_attachments(&cfg, &msg, &attachments).await };
+        let sent = if attachments.is_empty() {
+            vuuut_mail::send(&cfg, &msg).await
+        } else {
+            vuuut_mail::send_with_attachments(&cfg, &msg, &attachments).await
+        };
         if let Err(e) = sent {
             tracing::warn!("ecom: mail to {to} failed: {}", e.message());
         }
@@ -104,7 +123,9 @@ pub async fn receipt(state: &AppState, o: &repo::Order) {
             esc(&s.bank_details).replace('\n', "<br>"),
             o.number
         ),
-        "manual" if !o.is_paid() => "<p style=\"font-size:14px\">You will pay when your order is delivered.</p>".to_string(),
+        "manual" if !o.is_paid() => {
+            "<p style=\"font-size:14px\">You will pay when your order is delivered.</p>".to_string()
+        }
         _ => String::new(),
     };
     let url = order_url(state, o);
@@ -117,11 +138,16 @@ pub async fn receipt(state: &AppState, o: &repo::Order) {
         summary = summary_html(o, &items),
         url = esc(&url),
     );
-    let text = format!("Thank you for your order #{} at {store}.\n\nTotal: {}\n\nView it: {url}\n", o.number, rules::format_money(o.total_cents, &o.currency));
+    let text = format!(
+        "Thank you for your order #{} at {store}.\n\nTotal: {}\n\nView it: {url}\n",
+        o.number,
+        rules::format_money(o.total_cents, &o.currency)
+    );
     // Settings → Store → Invoices & packing slips: the invoice as a PDF.
     let mut attachments = Vec::new();
     if crate::ecom_pdf::doc_settings(state).attach && !o.is_cancelled() {
-        let pdf = crate::ecom_pdf::build(state, crate::ecom_pdf::Kind::Invoice, std::slice::from_ref(o), "system").await;
+        let pdf =
+            crate::ecom_pdf::build(state, crate::ecom_pdf::Kind::Invoice, std::slice::from_ref(o), "system").await;
         let inv = repo::invoice_for(&state.db, &o.id).await;
         attachments.push(vuuut_mail::Attachment {
             filename: crate::ecom_pdf::download_name(crate::ecom_pdf::Kind::Invoice, o, inv.as_ref()),
@@ -129,7 +155,14 @@ pub async fn receipt(state: &AppState, o: &repo::Order) {
             bytes: pdf,
         });
     }
-    spawn_send_with(state, o.email.clone(), format!("Order #{} confirmed — {store}", o.number), wrap(&store, &body), text, attachments);
+    spawn_send_with(
+        state,
+        o.email.clone(),
+        format!("Order #{} confirmed — {store}", o.number),
+        wrap(&store, &body),
+        text,
+        attachments,
+    );
 }
 
 /// The store's own notice of a new order, to the address in Settings.
@@ -151,8 +184,19 @@ pub async fn notify_staff(state: &AppState, o: &repo::Order) {
         summary = summary_html(o, &items),
         admin = esc(&admin),
     );
-    let text = format!("New order #{} from {} — {}\n{admin}\n", o.number, o.email, rules::format_money(o.total_cents, &o.currency));
-    spawn_send(state, s.notify_email.clone(), format!("[{store}] New order #{} — {}", o.number, rules::format_money(o.total_cents, &o.currency)), wrap(&store, &body), text);
+    let text = format!(
+        "New order #{} from {} — {}\n{admin}\n",
+        o.number,
+        o.email,
+        rules::format_money(o.total_cents, &o.currency)
+    );
+    spawn_send(
+        state,
+        s.notify_email.clone(),
+        format!("[{store}] New order #{} — {}", o.number, rules::format_money(o.total_cents, &o.currency)),
+        wrap(&store, &body),
+        text,
+    );
 }
 
 /// "Your order is on its way", with the tracking link when there is one.
@@ -164,7 +208,10 @@ pub async fn shipped(state: &AppState, o: &repo::Order) {
     let title = state.settings.get_str("title").unwrap_or_default();
     let store = s.name(&title).to_string();
     let track = if !o.tracking_url.is_empty() {
-        format!(r#"<p><a href="{u}" style="display:inline-block;background:#222;color:#fff;text-decoration:none;padding:11px 18px;border-radius:999px">Track your package</a></p>"#, u = esc(&o.tracking_url))
+        format!(
+            r#"<p><a href="{u}" style="display:inline-block;background:#222;color:#fff;text-decoration:none;padding:11px 18px;border-radius:999px">Track your package</a></p>"#,
+            u = esc(&o.tracking_url)
+        )
     } else if !o.tracking_number.is_empty() {
         format!("<p>{} tracking number: <b>{}</b></p>", esc(&o.tracking_company), esc(&o.tracking_number))
     } else {
@@ -176,7 +223,8 @@ pub async fn shipped(state: &AppState, o: &repo::Order) {
         n = o.number,
         url = esc(&order_url(state, o)),
     );
-    let text = format!("Your order #{} from {store} has shipped. {} {}\n", o.number, o.tracking_company, o.tracking_number);
+    let text =
+        format!("Your order #{} from {store} has shipped. {} {}\n", o.number, o.tracking_company, o.tracking_number);
     spawn_send(state, o.email.clone(), format!("Order #{} has shipped — {store}", o.number), wrap(&store, &body), text);
 }
 
@@ -189,12 +237,26 @@ pub async fn start_card_payment(
     success_url: &str,
     cancel_url: &str,
 ) -> vuuut_core::Result<(String, String)> {
-    vuuut_payments::create_shop_checkout_session(cfg, &order.id, label, order.total_cents, &order.currency, &order.email, success_url, cancel_url).await
+    vuuut_payments::create_shop_checkout_session(
+        cfg,
+        &order.id,
+        label,
+        order.total_cents,
+        &order.currency,
+        &order.email,
+        success_url,
+        cancel_url,
+    )
+    .await
 }
 
 /// Whether the Checkout Session `session` paid `order` in full, asked of
 /// Stripe. `Some(reference)` (the payment intent) when it did.
-pub async fn card_payment_settled(cfg: &vuuut_payments::StripeConfig, order: &repo::Order, session: &str) -> Option<String> {
+pub async fn card_payment_settled(
+    cfg: &vuuut_payments::StripeConfig,
+    order: &repo::Order,
+    session: &str,
+) -> Option<String> {
     let v = vuuut_payments::get_checkout_session(cfg, session).await.ok()?;
     let paid = v["payment_status"].as_str() == Some("paid");
     let ours = v["client_reference_id"].as_str() == Some(order.id.as_str());
@@ -205,7 +267,9 @@ pub async fn card_payment_settled(cfg: &vuuut_payments::StripeConfig, order: &re
 /// Refund `amount` of a card-paid order through Stripe. The order's
 /// `payment_ref` is the payment intent once paid.
 pub async fn refund_card(state: &AppState, order: &repo::Order, amount: i64) -> vuuut_core::Result<()> {
-    let Some(cfg) = stripe(state) else { return Err(vuuut_core::VuuutError::BadRequest("Stripe is not connected.".into())) };
+    let Some(cfg) = stripe(state) else {
+        return Err(vuuut_core::VuuutError::BadRequest("Stripe is not connected.".into()));
+    };
     if !order.payment_ref.starts_with("pi_") {
         return Err(vuuut_core::VuuutError::BadRequest("This order has no Stripe payment to refund.".into()));
     }
@@ -266,8 +330,22 @@ pub async fn on_paid(state: &AppState, order: &repo::Order) -> bool {
     if let Some((member_id, created)) = &member {
         let _ = repo::grant_downloads(&state.db, &order, Some(member_id)).await;
         if *created {
-            repo::add_event(&state.db, &order.id, "member", &format!("{} became a member of the site.", order.email), "").await;
-            if let Some(link) = crate::members::magic_link_for(state, &order.email, "signup", &paths(state).public_path("/shop/dashboard/")).await {
+            repo::add_event(
+                &state.db,
+                &order.id,
+                "member",
+                &format!("{} became a member of the site.", order.email),
+                "",
+            )
+            .await;
+            if let Some(link) = crate::members::magic_link_for(
+                state,
+                &order.email,
+                "signup",
+                &paths(state).public_path("/shop/dashboard/"),
+            )
+            .await
+            {
                 let (bg, email) = (state.clone(), order.email.clone());
                 tokio::spawn(async move {
                     if let Err(e) = crate::members::send_signup_email(&bg, &email, &link).await {
@@ -278,7 +356,14 @@ pub async fn on_paid(state: &AppState, order: &repo::Order) -> bool {
         }
     }
     send_download_email(state, &order).await;
-    repo::add_event(&state.db, &order.id, "download", &format!("Downloads unlocked; the link was emailed to {}.", order.email), "").await;
+    repo::add_event(
+        &state.db,
+        &order.id,
+        "download",
+        &format!("Downloads unlocked; the link was emailed to {}.", order.email),
+        "",
+    )
+    .await;
     let items = repo::order_items(&state.db, &order.id).await;
     if order.fulfillment_status != "fulfilled" && items.iter().all(|i| i.requires_shipping == 0) {
         let _ = repo::fulfil(&state.db, &order.id, "", "", "").await;
@@ -295,7 +380,12 @@ pub async fn send_download_email(state: &AppState, order: &repo::Order) {
     if grants.is_empty() || order.email.is_empty() {
         return;
     }
-    let Some(link) = crate::members::magic_link_for(state, &order.email, "signin", &paths(state).public_path("/shop/dashboard/")).await else { return };
+    let Some(link) =
+        crate::members::magic_link_for(state, &order.email, "signin", &paths(state).public_path("/shop/dashboard/"))
+            .await
+    else {
+        return;
+    };
     let s = settings(state);
     let title = state.settings.get_str("title").unwrap_or_default();
     let store = s.name(&title).to_string();
@@ -308,7 +398,11 @@ pub async fn send_download_email(state: &AppState, order: &repo::Order) {
             format!(
                 r#"<li style="margin:0 0 8px"><b>{t}</b><br><span style="color:#666;font-size:13px">{f}</span></li>"#,
                 t = esc(&g.title),
-                f = fs.iter().map(|f| format!("{} ({})", esc(&f.name), rules::format_bytes(f.size_bytes.max(0) as u64))).collect::<Vec<_>>().join(" · "),
+                f = fs
+                    .iter()
+                    .map(|f| format!("{} ({})", esc(&f.name), rules::format_bytes(f.size_bytes.max(0) as u64)))
+                    .collect::<Vec<_>>()
+                    .join(" · "),
             )
         })
         .collect();
@@ -335,7 +429,18 @@ pub async fn set_downloads_revoked(state: &AppState, order: &repo::Order, revoke
         return;
     }
     let _ = repo::set_order_downloads_revoked(&state.db, &order.id, revoked).await;
-    repo::add_event(&state.db, &order.id, "download", &format!("Downloads {}{}.", if revoked { "revoked" } else { "restored" }, if why.is_empty() { String::new() } else { format!(" — {why}") }), actor).await;
+    repo::add_event(
+        &state.db,
+        &order.id,
+        "download",
+        &format!(
+            "Downloads {}{}.",
+            if revoked { "revoked" } else { "restored" },
+            if why.is_empty() { String::new() } else { format!(" — {why}") }
+        ),
+        actor,
+    )
+    .await;
 }
 
 /// Copy a remote product image (a Shopify CDN URL, say) into this site's
@@ -354,7 +459,16 @@ pub async fn copy_image(state: &AppState, url: &str) -> Option<String> {
     if !resp.status().is_success() {
         return None;
     }
-    let content_type = resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim().to_string();
+    let content_type = resp
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string();
     if !content_type.starts_with("image/") || resp.content_length().is_some_and(|n| n > 20 * 1024 * 1024) {
         return None;
     }
@@ -363,6 +477,7 @@ pub async fn copy_image(state: &AppState, url: &str) -> Option<String> {
         return None;
     }
     let name = parsed.path_segments().and_then(|mut s| s.next_back()).unwrap_or("image").to_string();
-    let stored = crate::images::store(state, vuuut_core::media::Kind::Image, Some(&name), &content_type, &bytes).await.ok()?;
+    let stored =
+        crate::images::store(state, vuuut_core::media::Kind::Image, Some(&name), &content_type, &bytes).await.ok()?;
     Some(vuuut_core::url::unbase_assets(&stored.url))
 }

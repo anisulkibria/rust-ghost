@@ -17,7 +17,11 @@ use vuuut_core::ecom::ProductStatus;
 
 const PRODUCTS: &str = "/vuuut/ecom/products/";
 
-pub(crate) async fn products_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn products_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -29,12 +33,25 @@ pub(crate) async fn products_page(State(state): State<AppState>, headers: Header
     let (vendors, types) = repo::vendors_and_types(&state.db).await;
     let vendor = q.get("vendor").filter(|v| vendors.contains(v)).cloned();
     let ptype = q.get("type").filter(|v| types.contains(v)).cloned();
-    let sort = q.get("sort").map(String::as_str).filter(|v| matches!(*v, "title" | "price_asc" | "price_desc" | "best" | "updated" | "newest")).unwrap_or("updated");
+    let sort = q
+        .get("sort")
+        .map(String::as_str)
+        .filter(|v| matches!(*v, "title" | "price_asc" | "price_desc" | "best" | "updated" | "newest"))
+        .unwrap_or("updated");
     let page_no: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).clamp(1, 10_000);
     let per = 50;
     let (items, total) = repo::browse_products(
         &state.db,
-        &repo::ProductBrowse { terms: &terms, status, vendor: vendor.as_deref(), product_type: ptype.as_deref(), sort, limit: per, offset: (page_no - 1) * per, ..Default::default() },
+        &repo::ProductBrowse {
+            terms: &terms,
+            status,
+            vendor: vendor.as_deref(),
+            product_type: ptype.as_deref(),
+            sort,
+            limit: per,
+            offset: (page_no - 1) * per,
+            ..Default::default()
+        },
     )
     .await
     .unwrap_or_default();
@@ -80,24 +97,49 @@ pub(crate) async fn products_page(State(state): State<AppState>, headers: Header
     };
     let opt = |list: &[String], cur: &Option<String>, all: &str| -> String {
         std::iter::once(format!(r#"<option value="">{all}</option>"#))
-            .chain(list.iter().map(|v| format!(r#"<option value="{e}"{s}>{e}</option>"#, e = esc(v), s = if cur.as_deref() == Some(v.as_str()) { " selected" } else { "" })))
+            .chain(list.iter().map(|v| {
+                format!(
+                    r#"<option value="{e}"{s}>{e}</option>"#,
+                    e = esc(v),
+                    s = if cur.as_deref() == Some(v.as_str()) { " selected" } else { "" }
+                )
+            }))
             .collect()
     };
-    let sorts = [("updated", "Recently updated"), ("newest", "Newest"), ("title", "Title A–Z"), ("price_asc", "Lowest price"), ("price_desc", "Highest price"), ("best", "Best selling")]
-        .iter()
-        .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == sort { " selected" } else { "" }))
-        .collect::<String>();
+    let sorts = [
+        ("updated", "Recently updated"),
+        ("newest", "Newest"),
+        ("title", "Title A–Z"),
+        ("price_asc", "Lowest price"),
+        ("price_desc", "Highest price"),
+        ("best", "Best selling"),
+    ]
+    .iter()
+    .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == sort { " selected" } else { "" }))
+    .collect::<String>();
     let pages = (total + per - 1) / per;
     let pager = if pages > 1 {
         let mk = |n: i64| {
-            let mut p: Vec<String> = q.iter().filter(|(k, _)| k.as_str() != "page" && k.as_str() != "ok" && k.as_str() != "error").map(|(k, v)| format!("{}={}", esc(k), vuuut_core::social_media::encode(v))).collect();
+            let mut p: Vec<String> = q
+                .iter()
+                .filter(|(k, _)| k.as_str() != "page" && k.as_str() != "ok" && k.as_str() != "error")
+                .map(|(k, v)| format!("{}={}", esc(k), vuuut_core::social_media::encode(v)))
+                .collect();
             p.push(format!("page={n}"));
             format!("?{}", p.join("&amp;"))
         };
         format!(
             r#"<nav class="ec-pager">{}<span>Page {page_no} of {pages}</span>{}</nav>"#,
-            if page_no > 1 { format!(r#"<a class="btn text" href="{}">Previous</a>"#, mk(page_no - 1)) } else { String::new() },
-            if page_no < pages { format!(r#"<a class="btn text" href="{}">Next</a>"#, mk(page_no + 1)) } else { String::new() }
+            if page_no > 1 {
+                format!(r#"<a class="btn text" href="{}">Previous</a>"#, mk(page_no - 1))
+            } else {
+                String::new()
+            },
+            if page_no < pages {
+                format!(r#"<a class="btn text" href="{}">Next</a>"#, mk(page_no + 1))
+            } else {
+                String::new()
+            }
         )
     } else {
         String::new()
@@ -132,11 +174,17 @@ pub(crate) async fn products_page(State(state): State<AppState>, headers: Header
                 r#"<div class="ec-empty">{ic}<p><b>{h}</b></p><p class="muted">{d}</p><a class="btn" href="{PRODUCTS}new/">{add} Add product</a></div>"#,
                 ic = svg("bag"),
                 h = if all == 0 { "Add your first product" } else { "No products match" },
-                d = if all == 0 { "Products are what you sell: give each a title, photos, a description and a price." } else { "Try another search or filter." },
+                d = if all == 0 {
+                    "Products are what you sell: give each a title, photos, a description and a price."
+                } else {
+                    "Try another search or filter."
+                },
                 add = svg("add"),
             )
         } else {
-            format!(r#"<table class="ec-table ec-list"><thead><tr><th class="ec-cb"><input type="checkbox" data-check-all aria-label="Select all"></th><th>Product</th><th>Status</th><th>Inventory</th><th class="ec-num">Price</th><th>Type</th><th>Vendor</th></tr></thead><tbody>{rows}</tbody></table>"#)
+            format!(
+                r#"<table class="ec-table ec-list"><thead><tr><th class="ec-cb"><input type="checkbox" data-check-all aria-label="Select all"></th><th>Product</th><th>Status</th><th>Inventory</th><th class="ec-num">Price</th><th>Type</th><th>Vendor</th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
         },
     );
     ecom_page(
@@ -144,13 +192,22 @@ pub(crate) async fn products_page(State(state): State<AppState>, headers: Header
         "Products",
         "products",
         &q,
-        &format!(r#"<a class="btn text" href="{PRODUCTS}import/">{} Import</a><a class="btn text" href="{PRODUCTS}export.csv">{} Export</a><a class="btn" href="{PRODUCTS}new/">{} Add product</a>"#, svg("upload"), svg("import"), svg("add")),
+        &format!(
+            r#"<a class="btn text" href="{PRODUCTS}import/">{} Import</a><a class="btn text" href="{PRODUCTS}export.csv">{} Export</a><a class="btn" href="{PRODUCTS}new/">{} Add product</a>"#,
+            svg("upload"),
+            svg("import"),
+            svg("add")
+        ),
         Some(BASE),
         &format!(r#"{body}<script src="{ASSETS}/ecom-editor.js" defer></script>"#),
     )
 }
 
-pub(crate) async fn products_bulk(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn products_bulk(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     let _actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -184,7 +241,11 @@ pub(crate) async fn products_bulk(State(state): State<AppState>, headers: Header
 // the editor
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn product_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn product_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -192,7 +253,12 @@ pub(crate) async fn product_new(State(state): State<AppState>, headers: HeaderMa
     product_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn product_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn product_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -207,22 +273,41 @@ pub(crate) async fn product_edit(State(state): State<AppState>, headers: HeaderM
 }
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn check(name: &str, label: &str, on: bool, extra: &str) -> String {
-    format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="1"{c}{extra}> {l}</label>"#, c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ec-check"><input type="checkbox" name="{name}" value="1"{c}{extra}> {l}</label>"#,
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 fn card(title: &str, icon: &str, tint: &str, body: &str, id: &str) -> String {
-    format!(r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#, ic = svg(icon), t = esc(title))
+    format!(
+        r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#,
+        ic = svg(icon),
+        t = esc(title)
+    )
 }
 
 /// One row of the variants table.
 fn variant_row(key: &str, v: Option<&repo::Variant>, base: &repo::Variant, s: &Settings, images: &[String]) -> String {
     let src = v.unwrap_or(base);
     let img_opts: String = std::iter::once(r#"<option value="">—</option>"#.to_string())
-        .chain(images.iter().enumerate().map(|(i, u)| format!(r#"<option value="{u}"{s}>Image {n}</option>"#, u = esc(u), s = if src.image == *u { " selected" } else { "" }, n = i + 1)))
+        .chain(images.iter().enumerate().map(|(i, u)| {
+            format!(
+                r#"<option value="{u}"{s}>Image {n}</option>"#,
+                u = esc(u),
+                s = if src.image == *u { " selected" } else { "" },
+                n = i + 1
+            )
+        }))
         .collect();
     format!(
         r#"<tr data-key="{k}"><td><input type="hidden" name="v_key" value="{k}"><input type="hidden" name="v_id" value="{id}"><b>{k}</b></td>
@@ -240,7 +325,12 @@ fn variant_row(key: &str, v: Option<&repo::Variant>, base: &repo::Variant, s: &S
     )
 }
 
-async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product>, q: &HashMap<String, String>) -> Response {
+async fn product_editor(
+    state: &AppState,
+    actor: &Actor,
+    p: Option<repo::Product>,
+    q: &HashMap<String, String>,
+) -> Response {
     let s = store_settings(state);
     let vs = match &p {
         Some(p) => repo::variants(&state.db, &p.id).await,
@@ -284,7 +374,11 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
     // Koenig: the description as Lexical, opened exactly as the post editor
     // opens a post (an old HTML-only description is wrapped into a card).
     let lexical = get(|p| &p.description_lexical);
-    let initial = if !lexical.trim().is_empty() { Some(lexical.clone()) } else { vuuut_render::lexical::wrap_existing(Some(""), Some(&get(|p| &p.description_html))) };
+    let initial = if !lexical.trim().is_empty() {
+        Some(lexical.clone())
+    } else {
+        vuuut_render::lexical::wrap_existing(Some(""), Some(&get(|p| &p.description_html)))
+    };
     let initial = initial.map(|l| vuuut_core::url::base_assets(&vuuut_core::url::unbase_assets(&l)));
     let site_title = state.settings.get_str("title").unwrap_or_default();
     let config = serde_json::json!({
@@ -313,16 +407,41 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
         r#"<div class="ec-grid2">{price}{compare}</div>
 <div class="ec-grid3">{cost}<div class="ec-calc"><span class="muted">Profit</span><b id="ec-profit">—</b></div><div class="ec-calc"><span class="muted">Margin</span><b id="ec-margin">—</b></div></div>
 {taxable}<p class="muted ec-hint ec-only-variants">With variants, these are the defaults for new ones; set each variant's price in the table below.</p>"#,
-        price = field("price", &format!("Price ({})", s.currency), &rules::money_input(base.price_cents, &s.currency), "text", r#" inputmode="decimal" id="ec-price""#),
-        compare = field("compare_at", "Compare-at price", &rules::money_input(base.compare_at_cents, &s.currency), "text", r#" inputmode="decimal""#),
-        cost = field("cost", "Cost per item", &rules::money_input(base.cost_cents, &s.currency), "text", r#" inputmode="decimal" id="ec-cost""#),
-        taxable = check("taxable", "Charge tax on this product", p.as_ref().map(|p| p.taxable != 0).unwrap_or(true), ""),
+        price = field(
+            "price",
+            &format!("Price ({})", s.currency),
+            &rules::money_input(base.price_cents, &s.currency),
+            "text",
+            r#" inputmode="decimal" id="ec-price""#
+        ),
+        compare = field(
+            "compare_at",
+            "Compare-at price",
+            &rules::money_input(base.compare_at_cents, &s.currency),
+            "text",
+            r#" inputmode="decimal""#
+        ),
+        cost = field(
+            "cost",
+            "Cost per item",
+            &rules::money_input(base.cost_cents, &s.currency),
+            "text",
+            r#" inputmode="decimal" id="ec-cost""#
+        ),
+        taxable =
+            check("taxable", "Charge tax on this product", p.as_ref().map(|p| p.taxable != 0).unwrap_or(true), ""),
     );
     let inventory = format!(
         r#"<div class="ec-grid2">{sku}{barcode}</div>{track}<div class="ec-tracked"><div class="ec-grid2">{qty}<div></div></div>{back}</div>"#,
         track = check("track", "Track quantity", base.tracked(), ""),
         qty = field("qty", "Quantity", &base.inventory.to_string(), "number", ""),
-        sku = field("sku", "SKU (stock keeping unit)", if vs.len() <= 1 { &base.sku } else { "" }, "text", r#" maxlength="80""#),
+        sku = field(
+            "sku",
+            "SKU (stock keeping unit)",
+            if vs.len() <= 1 { &base.sku } else { "" },
+            "text",
+            r#" maxlength="80""#
+        ),
         barcode = field("barcode", "Barcode (ISBN, UPC, GTIN…)", &base.barcode, "text", r#" maxlength="80""#),
         back = check("backorder", "Continue selling when out of stock", base.backorder(), ""),
     );
@@ -338,8 +457,19 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
     );
     let shipping = format!(
         r#"{phys}<div class="ec-physical"><div class="ec-grid2">{w}</div></div><p class="muted ec-hint ec-nonphysical">Not shipped: checkout asks for no address. Use this for digital downloads and services.</p>"#,
-        phys = check("requires_shipping", "This is a physical product", p.as_ref().map(|p| p.requires_shipping != 0).unwrap_or(true), ""),
-        w = field("weight", "Weight (grams)", &if base.weight_grams > 0 { base.weight_grams.to_string() } else { String::new() }, "number", r#" min="0""#),
+        phys = check(
+            "requires_shipping",
+            "This is a physical product",
+            p.as_ref().map(|p| p.requires_shipping != 0).unwrap_or(true),
+            ""
+        ),
+        w = field(
+            "weight",
+            "Weight (grams)",
+            &if base.weight_grams > 0 { base.weight_grams.to_string() } else { String::new() },
+            "number",
+            r#" min="0""#
+        ),
     );
     let option_rows: String = (0..rules::MAX_OPTIONS)
         .map(|i| {
@@ -387,10 +517,20 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
         site = esc(state.site_url().trim_end_matches('/')),
         handle = esc(&get(|p| &p.handle)),
         ppath = esc(&vuuut_api::ecom::paths(state).product),
-        st = esc(&{ let t = get(|p| &p.seo_title); if t.is_empty() { get(|p| &p.title) } else { t } }),
+        st = esc(&{
+            let t = get(|p| &p.seo_title);
+            if t.is_empty() {
+                get(|p| &p.title)
+            } else {
+                t
+            }
+        }),
         sd = esc(&get(|p| &p.seo_description)),
         t = field("seo_title", "Page title", &get(|p| &p.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = format!(r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#, esc(&get(|p| &p.seo_description))),
+        d = format!(
+            r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#,
+            esc(&get(|p| &p.seo_description))
+        ),
         h = field("handle", "URL handle", &get(|p| &p.handle), "text", r#" maxlength="120" id="ec-handle""#),
     );
 
@@ -399,25 +539,67 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
         Some(prod) => {
             let smart: Vec<repo::Collection> = collections.iter().filter(|c| c.is_smart()).cloned().collect();
             let in_each = repo::collections_product_ids(&state.db, &smart, false).await;
-            smart.iter().filter(|c| in_each.get(&c.id).is_some_and(|ids| ids.contains(&prod.id))).map(|c| c.title.clone()).collect()
+            smart
+                .iter()
+                .filter(|c| in_each.get(&c.id).is_some_and(|ids| ids.contains(&prod.id)))
+                .map(|c| c.title.clone())
+                .collect()
         }
         None => Vec::new(),
     };
     let coll_html = if collections.is_empty() {
-        r#"<p class="muted ec-hint">No collections yet. <a href="/vuuut/ecom/collections/new/">Create one</a>.</p>"#.to_string()
+        r#"<p class="muted ec-hint">No collections yet. <a href="/vuuut/ecom/collections/new/">Create one</a>.</p>"#
+            .to_string()
     } else {
         format!(
             "{}{}",
-            manual.iter().map(|c| check("collection", &c.title, in_colls.contains(&c.id), &format!(r#" data-value="{}""#, esc(&c.id))).replace(r#"value="1""#, &format!(r#"value="{}""#, esc(&c.id)))).collect::<String>(),
-            if smart_in.is_empty() { String::new() } else { format!(r#"<p class="muted ec-hint">Also in (automatically): {}</p>"#, esc(&smart_in.join(", "))) }
+            manual
+                .iter()
+                .map(|c| check(
+                    "collection",
+                    &c.title,
+                    in_colls.contains(&c.id),
+                    &format!(r#" data-value="{}""#, esc(&c.id))
+                )
+                .replace(r#"value="1""#, &format!(r#"value="{}""#, esc(&c.id))))
+                .collect::<String>(),
+            if smart_in.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<p class="muted ec-hint">Also in (automatically): {}</p>"#, esc(&smart_in.join(", ")))
+            }
         )
     };
-    let datalist = |id: &str, list: &[String]| format!(r#"<datalist id="{id}">{}</datalist>"#, list.iter().map(|v| format!(r#"<option value="{}">"#, esc(v))).collect::<String>());
-    let status_opts: String = ProductStatus::ALL.iter().map(|x| format!(r#"<option value="{}"{}>{}</option>"#, x.key(), if *x == status { " selected" } else { "" }, x.label())).collect();
+    let datalist = |id: &str, list: &[String]| {
+        format!(
+            r#"<datalist id="{id}">{}</datalist>"#,
+            list.iter().map(|v| format!(r#"<option value="{}">"#, esc(v))).collect::<String>()
+        )
+    };
+    let status_opts: String = ProductStatus::ALL
+        .iter()
+        .map(|x| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                x.key(),
+                if *x == status { " selected" } else { "" },
+                x.label()
+            )
+        })
+        .collect();
     let sales = match &p {
         Some(prod) => {
             let (units, rev) = repo::product_sales(&state.db, &prod.id).await;
-            card("Sales", "chart", "green", &format!(r#"<div class="ec-kpis"><div><b>{units}</b><span class="muted">units sold</span></div><div><b>{}</b><span class="muted">revenue</span></div></div>"#, money(rev, &s)), "ec-sales")
+            card(
+                "Sales",
+                "chart",
+                "green",
+                &format!(
+                    r#"<div class="ec-kpis"><div><b>{units}</b><span class="muted">units sold</span></div><div><b>{}</b><span class="muted">revenue</span></div></div>"#,
+                    money(rev, &s)
+                ),
+                "ec-sales",
+            )
         }
         None => String::new(),
     };
@@ -426,7 +608,17 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
             r#"<section class="card padded ec-card"><div class="ec-side-actions">
 {view}<button class="btn text" type="submit" form="ec-dup">{copy} Duplicate</button>
 <button class="btn text danger" type="submit" form="ec-del">{del} Delete product</button></div></section>"#,
-            view = if prod.is_active() { format!(r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} View in store</a>"#, vuuut_core::url::base(&vuuut_api::ecom::paths(&state).public_path(&format!("/shop/products/{}/", prod.handle))), svg("open")) } else { String::new() },
+            view = if prod.is_active() {
+                format!(
+                    r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} View in store</a>"#,
+                    vuuut_core::url::base(
+                        &vuuut_api::ecom::paths(&state).public_path(&format!("/shop/products/{}/", prod.handle))
+                    ),
+                    svg("open")
+                )
+            } else {
+                String::new()
+            },
             copy = svg("copy"),
             del = svg("delete"),
         ),
@@ -451,19 +643,47 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
     );
     let side = format!(
         r#"{status}{preview}{org}{reviews}{sales}{actions}"#,
-        reviews = crate::reviews::about_card(state, "product", p.as_ref().map(|x| x.id.as_str()), &p.as_ref().map(|x| format!("/vuuut/ecom/products/{}/", x.id)).unwrap_or_default()).await,
-        status = card("Status", "eye", "green", &format!(r#"<label class="field fixed"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
-<p class="muted ec-hint">Only active products are in the store. Drafts are saved but hidden; archived ones are kept for your records.</p>{feat}"#, feat = check("featured", "Feature on the store's home", p.as_ref().is_some_and(|p| p.featured != 0), "")), "ec-status"),
-        org = card("Product organization", "folder", "blue", &format!(
-            r#"{ty}{ve}{dl_t}{dl_v}<label class="field"><input name="tags" value="{tags}" placeholder=" " list="ec-tag-list" maxlength="500"><span>Tags, separated by commas</span></label>{dl_tags}
+        reviews = crate::reviews::about_card(
+            state,
+            "product",
+            p.as_ref().map(|x| x.id.as_str()),
+            &p.as_ref().map(|x| format!("/vuuut/ecom/products/{}/", x.id)).unwrap_or_default()
+        )
+        .await,
+        status = card(
+            "Status",
+            "eye",
+            "green",
+            &format!(
+                r#"<label class="field fixed"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
+<p class="muted ec-hint">Only active products are in the store. Drafts are saved but hidden; archived ones are kept for your records.</p>{feat}"#,
+                feat =
+                    check("featured", "Feature on the store's home", p.as_ref().is_some_and(|p| p.featured != 0), "")
+            ),
+            "ec-status"
+        ),
+        org = card(
+            "Product organization",
+            "folder",
+            "blue",
+            &format!(
+                r#"{ty}{ve}{dl_t}{dl_v}<label class="field"><input name="tags" value="{tags}" placeholder=" " list="ec-tag-list" maxlength="500"><span>Tags, separated by commas</span></label>{dl_tags}
 <div class="ec-sublabel">Collections</div>{coll_html}"#,
-            ty = field("product_type", "Product type", &get(|p| &p.product_type), "text", r#" list="ec-types" maxlength="120""#),
-            ve = field("vendor", "Vendor", &get(|p| &p.vendor), "text", r#" list="ec-vendors" maxlength="120""#),
-            dl_t = datalist("ec-types", &types),
-            dl_v = datalist("ec-vendors", &vendors),
-            tags = esc(&get(|p| &p.tags)),
-            dl_tags = datalist("ec-tag-list", &tags),
-        ), "ec-org"),
+                ty = field(
+                    "product_type",
+                    "Product type",
+                    &get(|p| &p.product_type),
+                    "text",
+                    r#" list="ec-types" maxlength="120""#
+                ),
+                ve = field("vendor", "Vendor", &get(|p| &p.vendor), "text", r#" list="ec-vendors" maxlength="120""#),
+                dl_t = datalist("ec-types", &types),
+                dl_v = datalist("ec-vendors", &vendors),
+                tags = esc(&get(|p| &p.tags)),
+                dl_tags = datalist("ec-tag-list", &tags),
+            ),
+            "ec-org"
+        ),
     );
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}
@@ -473,10 +693,23 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
 <div id="ec-desc-fallback"><label class="field"><textarea name="description_plain" rows="8" placeholder=" ">{plain}</textarea><span>Description (plain text)</span></label></div>
 {excerpt}</section>
 {media}{pricing}{links}{inventory}{shipping}{variants}{digital}{seo}"#,
-        title = field("title", "Title", &get(|p| &p.title), "text", r#" required maxlength="255" id="ec-title" placeholder="Short sleeve t-shirt""#).replace(r#"placeholder=" " required"#, r#"placeholder=" " required"#),
+        title = field(
+            "title",
+            "Title",
+            &get(|p| &p.title),
+            "text",
+            r#" required maxlength="255" id="ec-title" placeholder="Short sleeve t-shirt""#
+        )
+        .replace(r#"placeholder=" " required"#, r#"placeholder=" " required"#),
         config = esc(&config.to_string()),
         plain = esc(&vuuut_render::markdown::html_to_plaintext(&get(|p| &p.description_html))),
-        excerpt = field("excerpt", "Short summary (shown in lists and shares)", &get(|p| &p.excerpt), "text", r#" maxlength="500""#),
+        excerpt = field(
+            "excerpt",
+            "Short summary (shown in lists and shares)",
+            &get(|p| &p.excerpt),
+            "text",
+            r#" maxlength="500""#
+        ),
         media = card("Media", "image", "pink", &media, "ec-media-card"),
         pricing = card("Pricing", "sell", "green", &pricing, "ec-pricing"),
         links = card("Demo & purchase links", "link", "blue", &links, "ec-links"),
@@ -511,11 +744,16 @@ async fn product_editor(state: &AppState, actor: &Actor, p: Option<repo::Product
 <script src="{ASSETS}/ecom-editor.js" defer></script>"#,
         back = svg("chevron"),
         h = esc(&heading),
-        sub = if p.is_some() { format!("{} · {}", status.label(), countable(vs.len() as i64, "variant")) } else { "Products are what customers buy in your store.".into() },
+        sub = if p.is_some() {
+            format!("{} · {}", status.label(), countable(vs.len() as i64, "variant"))
+        } else {
+            "Products are what customers buy in your store.".into()
+        },
         check = svg("check"),
         banner = flash_banner(q),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 pub(crate) fn media_item(u: &str) -> String {
@@ -527,7 +765,11 @@ pub(crate) fn media_item(u: &str) -> String {
 }
 
 /// Parse the editor's form into what the repository writes.
-fn read_form(f: &[(String, String)], s: &Settings, existing: &[repo::Variant]) -> Result<(repo::ProductInput, Vec<repo::VariantInput>, Vec<String>), String> {
+fn read_form(
+    f: &[(String, String)],
+    s: &Settings,
+    existing: &[repo::Variant],
+) -> Result<(repo::ProductInput, Vec<repo::VariantInput>, Vec<String>), String> {
     let get = |k: &str| f.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone()).unwrap_or_default();
     let all = |k: &str| f.iter().filter(|(x, _)| x == k).map(|(_, v)| v.clone()).collect::<Vec<_>>();
     // A checkbox counts only when it says so: a crafted `track=0` is off.
@@ -551,7 +793,11 @@ fn read_form(f: &[(String, String)], s: &Settings, existing: &[repo::Variant]) -
             return Err(format!("The {what} must be a full web address starting with https:// or http://."));
         }
     }
-    let options = rules::build_options(&(0..rules::MAX_OPTIONS).map(|i| (get(&format!("opt_name_{i}")), get(&format!("opt_values_{i}")))).collect::<Vec<_>>());
+    let options = rules::build_options(
+        &(0..rules::MAX_OPTIONS)
+            .map(|i| (get(&format!("opt_name_{i}")), get(&format!("opt_values_{i}"))))
+            .collect::<Vec<_>>(),
+    );
     let handle_raw = get("handle");
     let handle = rules::handleize(if handle_raw.trim().is_empty() { &title } else { &handle_raw });
     let images = rules::clean_images(all("image").iter().map(String::as_str));
@@ -603,7 +849,8 @@ fn read_form(f: &[(String, String)], s: &Settings, existing: &[repo::Variant]) -
     } else {
         let keys = all("v_key");
         let col = |k: &str| all(k);
-        let (ids, prices, compares, skus, qtys, imgs) = (col("v_id"), col("v_price"), col("v_compare"), col("v_sku"), col("v_qty"), col("v_image"));
+        let (ids, prices, compares, skus, qtys, imgs) =
+            (col("v_id"), col("v_price"), col("v_compare"), col("v_sku"), col("v_qty"), col("v_image"));
         rules::combinations(&options)
             .into_iter()
             .map(|values| {
@@ -643,7 +890,13 @@ fn read_form(f: &[(String, String)], s: &Settings, existing: &[repo::Variant]) -
                             weight_grams: weight,
                             image: v.image.clone(),
                         },
-                        None => repo::VariantInput { values, sku: String::new(), barcode: String::new(), inventory: if track { 0 } else { qty }, ..base.clone() },
+                        None => repo::VariantInput {
+                            values,
+                            sku: String::new(),
+                            barcode: String::new(),
+                            inventory: if track { 0 } else { qty },
+                            ..base.clone()
+                        },
                     },
                 }
             })
@@ -653,7 +906,11 @@ fn read_form(f: &[(String, String)], s: &Settings, existing: &[repo::Variant]) -
     Ok((input, variants, colls))
 }
 
-pub(crate) async fn product_create(State(state): State<AppState>, headers: HeaderMap, req: axum::extract::Request) -> Response {
+pub(crate) async fn product_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    req: axum::extract::Request,
+) -> Response {
     let _actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -674,7 +931,11 @@ pub(crate) async fn product_create(State(state): State<AppState>, headers: Heade
     match repo::save_product(&state.db, None, &p, &v, &c).await {
         Ok(id) => match attach(&state, &id, staged).await {
             Ok(n) => flash_to(&format!("{PRODUCTS}{id}/"), "ok", &saved_message("Product created.", n)),
-            Err(e) => flash_to(&format!("{PRODUCTS}{id}/#ec-digital"), "error", &format!("Product created, but its files were not: {e}")),
+            Err(e) => flash_to(
+                &format!("{PRODUCTS}{id}/#ec-digital"),
+                "error",
+                &format!("Product created, but its files were not: {e}"),
+            ),
         },
         Err(e) => {
             discard(&state, &staged).await;
@@ -683,7 +944,12 @@ pub(crate) async fn product_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn product_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, req: axum::extract::Request) -> Response {
+pub(crate) async fn product_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    req: axum::extract::Request,
+) -> Response {
     let _actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -708,7 +974,9 @@ pub(crate) async fn product_save(State(state): State<AppState>, headers: HeaderM
     match repo::save_product(&state.db, Some(&id), &p, &v, &c).await {
         Ok(_) => match attach(&state, &id, staged).await {
             Ok(n) => flash_to(&back, "ok", &saved_message("Product saved.", n)),
-            Err(e) => flash_to(&format!("{back}#ec-digital"), "error", &format!("Product saved, but its files were not: {e}")),
+            Err(e) => {
+                flash_to(&format!("{back}#ec-digital"), "error", &format!("Product saved, but its files were not: {e}"))
+            }
         },
         Err(e) => {
             discard(&state, &staged).await;
@@ -717,7 +985,11 @@ pub(crate) async fn product_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn product_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn product_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -729,7 +1001,11 @@ pub(crate) async fn product_delete(State(state): State<AppState>, headers: Heade
     flash_to(PRODUCTS, "ok", "Product deleted.")
 }
 
-pub(crate) async fn product_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn product_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -818,11 +1094,20 @@ async fn discard(state: &AppState, staged: &[Staged]) {
 /// Read the product form, url-encoded or multipart. Text fields come back
 /// as pairs; each `digital_file` is streamed to `<id>.part` in the private
 /// directory, counted against the size limit as it arrives.
-async fn read_product_request(state: &AppState, req: axum::extract::Request) -> Result<(Vec<(String, String)>, Vec<Staged>), String> {
+async fn read_product_request(
+    state: &AppState,
+    req: axum::extract::Request,
+) -> Result<(Vec<(String, String)>, Vec<Staged>), String> {
     use axum::extract::FromRequest;
-    let multipart = req.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|c| c.starts_with("multipart/form-data"));
+    let multipart = req
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|c| c.starts_with("multipart/form-data"));
     if !multipart {
-        let Form(pairs) = Form::<Vec<(String, String)>>::from_request(req, state).await.map_err(|_| "The form could not be read.".to_string())?;
+        let Form(pairs) = Form::<Vec<(String, String)>>::from_request(req, state)
+            .await
+            .map_err(|_| "The form could not be read.".to_string())?;
         return Ok((pairs, Vec::new()));
     }
     let mut mp = Multipart::from_request(req, state).await.map_err(|_| "The form could not be read.".to_string())?;
@@ -879,7 +1164,11 @@ async fn read_product_request(state: &AppState, req: axum::extract::Request) -> 
                         let fname = st.filename.clone();
                         drop(out);
                         discard(state, &staged).await;
-                        return Err(if too_big { format!("{fname} is over 2 GB.") } else { "The server could not store the file.".into() });
+                        return Err(if too_big {
+                            format!("{fname} is over 2 GB.")
+                        } else {
+                            "The server could not store the file.".into()
+                        });
                     }
                 }
                 Ok(None) => break,
@@ -913,8 +1202,23 @@ async fn attach(state: &AppState, product_id: &str, staged: Vec<Staged>) -> Resu
         if tokio::fs::rename(dir.join(format!("{}.part", f.id)), &final_path).await.is_err() {
             return Err("The server could not store the file.".into());
         }
-        let name = f.filename.rsplit_once('.').map(|(a, _)| a.to_string()).filter(|a| !a.is_empty()).unwrap_or_else(|| f.filename.clone());
-        if let Err(e) = repo::insert_file(&state.db, &f.id, product_id, &rules::clean(&name, 200), &f.filename, f.size as i64, rules::content_type_for(&f.filename)).await {
+        let name = f
+            .filename
+            .rsplit_once('.')
+            .map(|(a, _)| a.to_string())
+            .filter(|a| !a.is_empty())
+            .unwrap_or_else(|| f.filename.clone());
+        if let Err(e) = repo::insert_file(
+            &state.db,
+            &f.id,
+            product_id,
+            &rules::clean(&name, 200),
+            &f.filename,
+            f.size as i64,
+            rules::content_type_for(&f.filename),
+        )
+        .await
+        {
             let _ = tokio::fs::remove_file(&final_path).await;
             return Err(e.to_string());
         }
@@ -933,7 +1237,12 @@ fn saved_message(base: &str, files: usize) -> String {
 /// Upload one file. Streamed to a temporary name in the private directory,
 /// counted against the size limit as it arrives, and renamed into place
 /// only once complete — a cut-off upload leaves nothing behind.
-pub(crate) async fn product_file_upload(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, mut multipart: Multipart) -> Response {
+pub(crate) async fn product_file_upload(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    mut multipart: Multipart,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -975,7 +1284,15 @@ pub(crate) async fn product_file_upload(State(state): State<AppState>, headers: 
                     if size > rules::MAX_FILE_BYTES || out.write_all(&chunk).await.is_err() {
                         drop(out);
                         let _ = tokio::fs::remove_file(&tmp).await;
-                        return flash_to(&back, "error", if size > rules::MAX_FILE_BYTES { "That file is over 2 GB." } else { "The server could not store the file." });
+                        return flash_to(
+                            &back,
+                            "error",
+                            if size > rules::MAX_FILE_BYTES {
+                                "That file is over 2 GB."
+                            } else {
+                                "The server could not store the file."
+                            },
+                        );
                     }
                 }
                 Ok(None) => break,
@@ -992,13 +1309,29 @@ pub(crate) async fn product_file_upload(State(state): State<AppState>, headers: 
             return flash_to(&back, "error", "That file is empty.");
         }
         drop(out);
-        let Some(final_path) = vuuut_api::ecom::stored_path(&state, &file_id) else { return flash_to(&back, "error", "Bad file id.") };
+        let Some(final_path) = vuuut_api::ecom::stored_path(&state, &file_id) else {
+            return flash_to(&back, "error", "Bad file id.");
+        };
         if tokio::fs::rename(&tmp, &final_path).await.is_err() {
             let _ = tokio::fs::remove_file(&tmp).await;
             return flash_to(&back, "error", "The server could not store the file.");
         }
-        let name = filename.rsplit_once('.').map(|(a, _)| a.to_string()).filter(|a| !a.is_empty()).unwrap_or_else(|| filename.clone());
-        if let Err(e) = repo::insert_file(&state.db, &file_id, &id, &rules::clean(&name, 200), &filename, size as i64, rules::content_type_for(&filename)).await {
+        let name = filename
+            .rsplit_once('.')
+            .map(|(a, _)| a.to_string())
+            .filter(|a| !a.is_empty())
+            .unwrap_or_else(|| filename.clone());
+        if let Err(e) = repo::insert_file(
+            &state.db,
+            &file_id,
+            &id,
+            &rules::clean(&name, 200),
+            &filename,
+            size as i64,
+            rules::content_type_for(&filename),
+        )
+        .await
+        {
             let _ = tokio::fs::remove_file(&final_path).await;
             return flash_to(&back, "error", &e.to_string());
         }
@@ -1007,7 +1340,11 @@ pub(crate) async fn product_file_upload(State(state): State<AppState>, headers: 
     flash_to(&back, "error", "Choose a file to upload.")
 }
 
-pub(crate) async fn product_file_delete(State(state): State<AppState>, headers: HeaderMap, Path((id, fid)): Path<(String, String)>) -> Response {
+pub(crate) async fn product_file_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, fid)): Path<(String, String)>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -1022,14 +1359,22 @@ pub(crate) async fn product_file_delete(State(state): State<AppState>, headers: 
 }
 
 /// Staff can download any product file, to check what buyers get.
-pub(crate) async fn product_file_download(State(state): State<AppState>, headers: HeaderMap, Path((id, fid)): Path<(String, String)>) -> Response {
+pub(crate) async fn product_file_download(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, fid)): Path<(String, String)>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, false).await {
         return r;
     }
-    let Some(f) = (valid_id(&fid)).then_some(()).and(repo::find_file(&state.db, &fid).await).filter(|f| f.product_id == id) else {
+    let Some(f) =
+        (valid_id(&fid)).then_some(()).and(repo::find_file(&state.db, &fid).await).filter(|f| f.product_id == id)
+    else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
-    let Some(path) = vuuut_api::ecom::stored_path(&state, &f.stored_name) else { return (StatusCode::NOT_FOUND, "Not found").into_response() };
+    let Some(path) = vuuut_api::ecom::stored_path(&state, &f.stored_name) else {
+        return (StatusCode::NOT_FOUND, "Not found").into_response();
+    };
     match tokio::fs::read(&path).await {
         Ok(bytes) => (
             [

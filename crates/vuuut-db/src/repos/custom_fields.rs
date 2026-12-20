@@ -11,7 +11,7 @@ use super::dberr;
 use crate::Db;
 use serde_json::Value;
 use vuuut_core::custom_fields::{FieldDef, GroupDef, Location};
-use vuuut_core::{dates, ids, VuuutError, Result};
+use vuuut_core::{dates, ids, Result, VuuutError};
 
 #[derive(Clone, Debug)]
 pub struct Group {
@@ -28,13 +28,17 @@ impl Group {
     /// Whether the editor shows this group for an entry of `post_type`
     /// carrying `tag_slugs`.
     pub fn applies(&self, post_type: &str, tag_slugs: &[String], theme: &str) -> bool {
-        self.active && self.def.used_by(theme) && self.def.location.covers(post_type) && (self.def.tag.is_empty() || post_type != "post" || tag_slugs.iter().any(|t| *t == self.def.tag))
+        self.active
+            && self.def.used_by(theme)
+            && self.def.location.covers(post_type)
+            && (self.def.tag.is_empty() || post_type != "post" || tag_slugs.iter().any(|t| *t == self.def.tag))
     }
 }
 
 fn from_row(row: &sqlx::any::AnyRow) -> sqlx::Result<Group> {
     use sqlx::Row;
-    let fields: Vec<FieldDef> = crate::types::long_opt(row, "fields")?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let fields: Vec<FieldDef> =
+        crate::types::long_opt(row, "fields")?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     let location: String = row.try_get("location")?;
     Ok(Group {
         id: row.try_get("id")?,
@@ -43,7 +47,13 @@ fn from_row(row: &sqlx::any::AnyRow) -> sqlx::Result<Group> {
             description: row.try_get("description")?,
             location: Location::from_key(&location).unwrap_or_default(),
             tag: row.try_get("tag")?,
-            themes: row.try_get::<String, _>("themes")?.split(',').map(str::trim).filter(|t| !t.is_empty()).map(str::to_string).collect(),
+            themes: row
+                .try_get::<String, _>("themes")?
+                .split(',')
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .map(str::to_string)
+                .collect(),
             fields,
         },
         active: crate::types::flag(row, "active"),
@@ -152,7 +162,12 @@ pub async fn shift(pool: &Db, id: &str, by: i64) -> Result<()> {
     }
     all.swap(i, j as usize);
     for (n, g) in all.iter().enumerate() {
-        sqlx::query("UPDATE custom_field_groups SET sort_order = ? WHERE id = ?").bind(n as i64).bind(&g.id).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE custom_field_groups SET sort_order = ? WHERE id = ?")
+            .bind(n as i64)
+            .bind(&g.id)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(())
 }

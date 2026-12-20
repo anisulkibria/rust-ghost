@@ -85,13 +85,49 @@ const MATRIX: &[(&str, &str, &[&str])] = &[
 /// that role. A path mapping to something *not* on this list is unknown
 /// rather than forbidden, and falls through.
 const KNOWN_RESOURCES: &[&str] = &[
-    "action", "api_key", "app_installation", "authentication", "automated_email", "automation",
-    "collection", "comment", "content_import", "custom_theme_setting", "db", "email",
-    "email_design_setting", "email_preview", "gift", "gift_link", "identity", "integration",
-    "invite", "label", "link", "mail", "member", "member_custom_field", "member_signin_url",
-    "members_stripe_connect", "mention", "newsletter", "notification", "offer", "post", "product",
-    "recommendation", "redirect", "role", "setting", "slug", "snippet", "tag", "theme", "upgrade",
-    "user", "webhook",
+    "action",
+    "api_key",
+    "app_installation",
+    "authentication",
+    "automated_email",
+    "automation",
+    "collection",
+    "comment",
+    "content_import",
+    "custom_theme_setting",
+    "db",
+    "email",
+    "email_design_setting",
+    "email_preview",
+    "gift",
+    "gift_link",
+    "identity",
+    "integration",
+    "invite",
+    "label",
+    "link",
+    "mail",
+    "member",
+    "member_custom_field",
+    "member_signin_url",
+    "members_stripe_connect",
+    "mention",
+    "newsletter",
+    "notification",
+    "offer",
+    "post",
+    "product",
+    "recommendation",
+    "redirect",
+    "role",
+    "setting",
+    "slug",
+    "snippet",
+    "tag",
+    "theme",
+    "upgrade",
+    "user",
+    "webhook",
 ];
 
 /// Is `role` allowed to perform `action` on `resource`?
@@ -102,10 +138,7 @@ pub fn permits(role: &str, resource: &str, action: &str) -> Option<bool> {
     if !KNOWN_RESOURCES.contains(&resource) {
         return None;
     }
-    let granted = MATRIX
-        .iter()
-        .find(|(r, res, _)| *r == role && *res == resource)
-        .map(|(_, _, actions)| actions);
+    let granted = MATRIX.iter().find(|(r, res, _)| *r == role && *res == resource).map(|(_, _, actions)| actions);
     Some(match granted {
         // A resource the role's matrix does not mention is withheld.
         None => false,
@@ -215,7 +248,11 @@ pub fn action_for(method: &Method, segments: &[&str], resource: &str) -> &'stati
         // One path segment is a collection; more than one addresses a record.
         _ => {
             let addressed = segments.iter().filter(|s| !s.is_empty()).count() > 1;
-            if addressed { "read" } else { "browse" }
+            if addressed {
+                "read"
+            } else {
+                "browse"
+            }
         }
     }
 }
@@ -234,11 +271,7 @@ pub fn denied(resource: &str, action: &str) -> Response {
 
 /// Split an admin API path into its meaningful segments.
 pub fn segments(path: &str) -> Vec<&str> {
-    path.trim_start_matches('/')
-        .trim_end_matches('/')
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .collect()
+    path.trim_start_matches('/').trim_end_matches('/').split('/').filter(|s| !s.is_empty()).collect()
 }
 
 /// Refuse an integration key the action it is asking for, when Ghost would.
@@ -266,15 +299,9 @@ pub async fn enforce(
         .unwrap_or_else(|| request.uri().path().to_string());
     // Trim the mount and any version prefix so the first segment is the
     // resource: `/vuuut/api/admin/v5/posts/` → `posts`.
-    let trimmed = path
-        .split("/admin")
-        .nth(1)
-        .map(str::to_string)
-        .unwrap_or(path);
+    let trimmed = path.split("/admin").nth(1).map(str::to_string).unwrap_or(path);
     let mut parts = segments(&trimmed);
-    if parts.first().is_some_and(|s| {
-        s.len() == 2 && s.starts_with('v') && s[1..].chars().all(|c| c.is_ascii_digit())
-    }) {
+    if parts.first().is_some_and(|s| s.len() == 2 && s.starts_with('v') && s[1..].chars().all(|c| c.is_ascii_digit())) {
         parts.remove(0);
     }
     let Some(resource) = resource_for_path(&parts) else {
@@ -291,10 +318,7 @@ pub async fn enforce(
 }
 
 /// The integration role behind this request, if it is an integration at all.
-async fn integration_role(
-    state: &crate::AppState,
-    headers: &axum::http::HeaderMap,
-) -> Option<String> {
+async fn integration_role(state: &crate::AppState, headers: &axum::http::HeaderMap) -> Option<String> {
     let header = headers.get(axum::http::header::AUTHORIZATION)?.to_str().ok()?;
     let token = crate::apikey_auth::token_from_header(header)?;
     let verified = crate::apikey_auth::verify(state, token, "admin").await?;
@@ -303,14 +327,13 @@ async fn integration_role(
         return None;
     }
     verified.integration_id.as_ref()?;
-    let role: Option<String> = sqlx::query_scalar(
-        "SELECT r.name FROM api_keys k JOIN roles r ON r.id = k.role_id WHERE k.id = ?",
-    )
-    .bind(&verified.key_id)
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten();
+    let role: Option<String> =
+        sqlx::query_scalar("SELECT r.name FROM api_keys k JOIN roles r ON r.id = k.role_id WHERE k.id = ?")
+            .bind(&verified.key_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
     // A key with no role recorded is treated as the ordinary integration
     // role rather than as unrestricted, which is the safe reading.
     Some(role.unwrap_or_else(|| "Admin Integration".to_string()))
@@ -343,8 +366,14 @@ mod tests {
     #[test]
     fn an_admin_integration_can_do_the_everyday_things() {
         for (resource, action) in [
-            ("post", "add"), ("post", "destroy"), ("tag", "edit"), ("member", "add"),
-            ("setting", "edit"), ("theme", "add"), ("user", "browse"), ("webhook", "add"),
+            ("post", "add"),
+            ("post", "destroy"),
+            ("tag", "edit"),
+            ("member", "add"),
+            ("setting", "edit"),
+            ("theme", "add"),
+            ("user", "browse"),
+            ("webhook", "add"),
         ] {
             assert_eq!(permits(ADMIN, resource, action), Some(true), "{resource}.{action}");
         }
@@ -477,9 +506,19 @@ mod tests {
             .collect();
         assert_eq!(
             withheld,
-            vec!["api_key", "app_installation", "authentication", "content_import",
-                 "custom_theme_setting", "db", "gift", "identity", "integration",
-                 "members_stripe_connect", "upgrade"]
+            vec![
+                "api_key",
+                "app_installation",
+                "authentication",
+                "content_import",
+                "custom_theme_setting",
+                "db",
+                "gift",
+                "identity",
+                "integration",
+                "members_stripe_connect",
+                "upgrade"
+            ]
         );
     }
 }

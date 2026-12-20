@@ -5,38 +5,28 @@ use crate::{
 };
 use axum::{
     extract::{Path, Query, State},
-    http::{HeaderMap, StatusCode, Method},
+    http::{HeaderMap, Method, StatusCode},
     response::{IntoResponse, Redirect, Response},
     routing::get,
     Json, Router,
 };
-use vuuut_core::{dates, ids, VuuutError, Result};
 use serde_json::json;
 use std::collections::HashMap;
+use vuuut_core::{dates, ids, Result, VuuutError};
 fn db(e: sqlx::Error) -> VuuutError {
     VuuutError::Db(e.to_string())
 }
 pub fn public_router() -> Router<AppState> {
-    Router::new()
-        .route("/r/a/o/{token}", get(open))
-        .route("/r/a/c/{link}/{token}", get(click))
+    Router::new().route("/r/a/o/{token}", get(open)).route("/r/a/c/{link}/{token}", get(click))
 }
 pub fn admin_router() -> Router<AppState> {
     let mut r = Router::new();
     for s in ["", "/"] {
-        r = r.route(
-            &format!("/automations/{{automation}}/actions/{{action}}/links{s}"),
-            get(links),
-        );
+        r = r.route(&format!("/automations/{{automation}}/actions/{{action}}/links{s}"), get(links));
     }
     r
 }
-pub async fn instrument(
-    state: &AppState,
-    revision: &str,
-    uuid: &str,
-    html: &str,
-) -> Result<String> {
+pub async fn instrument(state: &AppState, revision: &str, uuid: &str, html: &str) -> Result<String> {
     instrument_for_send(state, revision, uuid, "", html).await
 }
 pub async fn instrument_for_send(
@@ -46,22 +36,19 @@ pub async fn instrument_for_send(
     send_id: &str,
     html: &str,
 ) -> Result<String> {
-    if !state.settings.get_bool("email_track_opens")
-        && !state.settings.get_bool("email_track_clicks")
-    {
+    if !state.settings.get_bool("email_track_opens") && !state.settings.get_bool("email_track_clicks") {
         return Ok(html.into());
     }
     let candidate = ids::random_hex(32);
     sqlx::query(vuuut_db::dialect::sql("INSERT INTO automation_tracking(token,revision_id,member_uuid,send_id) VALUES(?,?,?,?) ON CONFLICT(revision_id,member_uuid,send_id) DO NOTHING")).bind(candidate).bind(revision).bind(uuid).bind(send_id).execute(&state.db).await.map_err(db)?;
-    let token: String = sqlx::query_scalar(
-        "SELECT token FROM automation_tracking WHERE revision_id=? AND member_uuid=? AND send_id=?",
-    )
-    .bind(revision)
-    .bind(uuid)
-    .bind(send_id)
-    .fetch_one(&state.db)
-    .await
-    .map_err(db)?;
+    let token: String =
+        sqlx::query_scalar("SELECT token FROM automation_tracking WHERE revision_id=? AND member_uuid=? AND send_id=?")
+            .bind(revision)
+            .bind(uuid)
+            .bind(send_id)
+            .fetch_one(&state.db)
+            .await
+            .map_err(db)?;
     let mut output = String::new();
     let mut previous = 0;
     if state.settings.get_bool("email_track_clicks") {
@@ -73,27 +60,20 @@ pub async fn instrument_for_send(
                 continue;
             }
             sqlx::query(vuuut_db::dialect::sql("INSERT INTO automation_links(id,revision_id,url) VALUES(?,?,?) ON CONFLICT(revision_id,url) DO NOTHING")).bind(ids::new_id()).bind(revision).bind(&url).execute(&state.db).await.map_err(db)?;
-            let link: String =
-                sqlx::query_scalar("SELECT id FROM automation_links WHERE revision_id=? AND url=?")
-                    .bind(revision)
-                    .bind(url)
-                    .fetch_one(&state.db)
-                    .await
-                    .map_err(db)?;
+            let link: String = sqlx::query_scalar("SELECT id FROM automation_links WHERE revision_id=? AND url=?")
+                .bind(revision)
+                .bind(url)
+                .fetch_one(&state.db)
+                .await
+                .map_err(db)?;
             output.push_str(&html[previous..m.start()]);
-            output.push_str(&format!(
-                "href=\"{}/r/a/c/{link}/{token}\"",
-                state.site_url()
-            ));
+            output.push_str(&format!("href=\"{}/r/a/c/{link}/{token}\"", state.site_url()));
             previous = m.end();
         }
     }
     output.push_str(&html[previous..]);
     if state.settings.get_bool("email_track_opens") {
-        let pixel = format!(
-            "<img src=\"{}/r/a/o/{token}\" width=\"1\" height=\"1\" alt=\"\">",
-            state.site_url()
-        );
+        let pixel = format!("<img src=\"{}/r/a/o/{token}\" width=\"1\" height=\"1\" alt=\"\">", state.site_url());
         if let Some(at) = output.rfind("</body>") {
             output.insert_str(at, &pixel)
         } else {
@@ -104,19 +84,15 @@ pub async fn instrument_for_send(
 }
 pub async fn record(state: &AppState, token: &str, link: Option<&str>) -> Result<bool> {
     let mut tx = state.db.begin().await.map_err(db)?;
-    let field = if link.is_some() {
-        "clicked_at"
-    } else {
-        "opened_at"
-    };
+    let field = if link.is_some() { "clicked_at" } else { "opened_at" };
     if let Some(link) = link {
         let valid: bool = sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM automation_links l JOIN automation_tracking t ON t.revision_id=l.revision_id WHERE l.id=? AND t.token=?)").bind(link).bind(token).fetch_one(&mut *tx).await.map_err(db)? != 0;
         if !valid {
             return Ok(false);
         }
-        sqlx::query(
-            vuuut_db::dialect::sql("INSERT OR IGNORE INTO automation_link_clicks(link_id,token,created_at) VALUES(?,?,?)"),
-        )
+        sqlx::query(vuuut_db::dialect::sql(
+            "INSERT OR IGNORE INTO automation_link_clicks(link_id,token,created_at) VALUES(?,?,?)",
+        ))
         .bind(link)
         .bind(token)
         .bind(dates::now_db())
@@ -128,14 +104,12 @@ pub async fn record(state: &AppState, token: &str, link: Option<&str>) -> Result
     // makes this first-write-wins — the `{field} IS NULL` test means a second
     // open or click of the same link changes nothing — so the revision is read
     // only when this call is the one that recorded it.
-    let recorded = sqlx::query(&format!(
-        "UPDATE automation_tracking SET {field}=? WHERE token=? AND {field} IS NULL"
-    ))
-    .bind(dates::now_db())
-    .bind(token)
-    .execute(&mut *tx)
-    .await
-    .map_err(db)?;
+    let recorded = sqlx::query(&format!("UPDATE automation_tracking SET {field}=? WHERE token=? AND {field} IS NULL"))
+        .bind(dates::now_db())
+        .bind(token)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
     let revision: Option<String> = if recorded.rows_affected() == 1 {
         sqlx::query_scalar("SELECT revision_id FROM automation_tracking WHERE token=?")
             .bind(token)
@@ -146,18 +120,12 @@ pub async fn record(state: &AppState, token: &str, link: Option<&str>) -> Result
         None
     };
     if let Some(revision) = &revision {
-        let counter = if link.is_some() {
-            "email_clicked_count"
-        } else {
-            "email_opened_count"
-        };
-        sqlx::query(&format!(
-            "UPDATE automation_action_revisions SET {counter}=COALESCE({counter},0)+1 WHERE id=?"
-        ))
-        .bind(revision)
-        .execute(&mut *tx)
-        .await
-        .map_err(db)?;
+        let counter = if link.is_some() { "email_clicked_count" } else { "email_opened_count" };
+        sqlx::query(&format!("UPDATE automation_action_revisions SET {counter}=COALESCE({counter},0)+1 WHERE id=?"))
+            .bind(revision)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
     }
     tx.commit().await.map_err(db)?;
     Ok(revision.is_some())
@@ -166,34 +134,18 @@ async fn open(State(state): State<AppState>, method: Method, Path(token): Path<S
     if method == Method::GET && state.settings.get_bool("email_track_opens") {
         let _ = record(&state, &token, None).await;
     }
-    (
-        [
-            ("content-type", "image/gif"),
-            ("cache-control", "private,no-store"),
-        ],
-        crate::newsletters::events::PIXEL,
-    )
+    ([("content-type", "image/gif"), ("cache-control", "private,no-store")], crate::newsletters::events::PIXEL)
         .into_response()
 }
-async fn click(
-    State(state): State<AppState>,
-    method: Method,
-    Path((link, token)): Path<(String, String)>,
-) -> Response {
+async fn click(State(state): State<AppState>, method: Method, Path((link, token)): Path<(String, String)>) -> Response {
     let url=sqlx::query_scalar::<_,String>("SELECT l.url FROM automation_links l JOIN automation_tracking t ON t.revision_id=l.revision_id WHERE l.id=? AND t.token=?").bind(&link).bind(&token).fetch_optional(&state.db).await.ok().flatten();
-    let Some(url) = url
-        .filter(|u| reqwest::Url::parse(u).is_ok_and(|u| matches!(u.scheme(), "http" | "https")))
-    else {
+    let Some(url) = url.filter(|u| reqwest::Url::parse(u).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     if method == Method::GET && state.settings.get_bool("email_track_clicks") {
         let _ = record(&state, &token, Some(&link)).await;
     }
-    (
-        [("cache-control", "private,no-store")],
-        Redirect::temporary(&url),
-    )
-        .into_response()
+    ([("cache-control", "private,no-store")], Redirect::temporary(&url)).into_response()
 }
 async fn links(
     State(state): State<AppState>,

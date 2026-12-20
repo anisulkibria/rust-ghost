@@ -1,52 +1,104 @@
 //! @site / @config render context construction (public settings allowlist).
-use vuuut_db::SettingsCache;
 use serde_json::{json, Map, Value};
+use vuuut_db::SettingsCache;
 
 /// Ghost's public settings allowlist (shared/settings-cache/public.js).
 /// Themes branch on many of these — `members_enabled` and the portal keys in
 /// particular gate whole sections of Source and Casper.
 const PUBLIC_KEYS: &[&str] = &[
-    "title", "description", "logo", "icon", "accent_color", "cover_image",
-    "facebook", "twitter", "threads", "bluesky", "mastodon", "tiktok", "youtube",
-    "instagram", "linkedin", "lang", "locale", "timezone", "codeinjection_head",
-    "codeinjection_foot", "navigation", "secondary_navigation", "meta_title",
-    "meta_description", "og_image", "og_title", "og_description",
-    "announcement_content", "announcement_background", "announcement_visibility",
-    "twitter_image", "twitter_title", "twitter_description",
-    "members_support_address", "members_enabled", "donations_enabled",
-    "allow_self_signup", "members_invite_only", "members_signup_access",
-    "paid_members_enabled", "firstpromoter_account",
-    "portal_button_style", "portal_button_signup_text", "portal_button_icon",
-    "portal_signup_terms_html", "portal_signup_checkbox_required", "portal_plans",
-    "portal_default_plan", "portal_name", "portal_button",
+    "title",
+    "description",
+    "logo",
+    "icon",
+    "accent_color",
+    "cover_image",
+    "facebook",
+    "twitter",
+    "threads",
+    "bluesky",
+    "mastodon",
+    "tiktok",
+    "youtube",
+    "instagram",
+    "linkedin",
+    "lang",
+    "locale",
+    "timezone",
+    "codeinjection_head",
+    "codeinjection_foot",
+    "navigation",
+    "secondary_navigation",
+    "meta_title",
+    "meta_description",
+    "og_image",
+    "og_title",
+    "og_description",
+    "announcement_content",
+    "announcement_background",
+    "announcement_visibility",
+    "twitter_image",
+    "twitter_title",
+    "twitter_description",
+    "members_support_address",
+    "members_enabled",
+    "donations_enabled",
+    "allow_self_signup",
+    "members_invite_only",
+    "members_signup_access",
+    "paid_members_enabled",
+    "firstpromoter_account",
+    "portal_button_style",
+    "portal_button_signup_text",
+    "portal_button_icon",
+    "portal_signup_terms_html",
+    "portal_signup_checkbox_required",
+    "portal_plans",
+    "portal_default_plan",
+    "portal_name",
+    "portal_button",
     // The two gift promotions and the Transistor block are settings Portal
     // reads off this payload: without them the `#/portal/gift` upsells never
     // appear and the account page drops the private-feed row, even though
     // Settings → Membership and Settings → Integrations both offer them.
-    "portal_signup_gift_promotion", "portal_account_gift_promotion",
-    "transistor_portal_heading", "transistor_portal_description",
-    "transistor_portal_button_text", "transistor_portal_url_template",
-    "comments_enabled", "comments_visibility", "recommendations_enabled", "outbound_link_tagging",
-    "default_email_address", "support_email_address",
-    "editor_default_email_recipients", "labs", "site_uuid",
+    "portal_signup_gift_promotion",
+    "portal_account_gift_promotion",
+    "transistor_portal_heading",
+    "transistor_portal_description",
+    "transistor_portal_button_text",
+    "transistor_portal_url_template",
+    "comments_enabled",
+    "comments_visibility",
+    "recommendations_enabled",
+    "outbound_link_tagging",
+    "default_email_address",
+    "support_email_address",
+    "editor_default_email_recipients",
+    "labs",
+    "site_uuid",
     // `ghost_head` decides whether to advertise the Markdown source from
     // these two, so both have to reach the render root.
-    "llms_enabled", "is_private",
+    "llms_enabled",
+    "is_private",
     // Settings → SEO. Every tag `ghost_head` emits about this page is decided
     // from one of these, so they have to be on the render root beside the
     // title and the description they modify. `seo_robots_txt` is deliberately
     // *not* here — nothing in a template reads it, and it is the one SEO
     // setting large enough to be worth keeping off every page's context.
-    "seo_structured_data", "seo_append_site_title", "seo_referrer_policy",
+    "seo_structured_data",
+    "seo_append_site_title",
+    "seo_referrer_policy",
     // Which search engine the site runs; `ghost_head` adds Sodo only for
     // "sodo" (or a site that has never set it).
     "search_engine",
-    "seo_noindex_tag_pages", "seo_noindex_author_pages", "seo_noindex_paged_pages",
+    "seo_noindex_tag_pages",
+    "seo_noindex_author_pages",
+    "seo_noindex_paged_pages",
     // Settings → Languages. `locales_enabled` is what tells a theme whether
     // to draw a language switcher at all; the two navigation maps are read
     // by `build_site` and replaced with the one menu this request needs, so
     // they never reach a template themselves.
-    "locales_enabled", "locale_hreflang",
+    "locales_enabled",
+    "locale_hreflang",
 ];
 
 /// Settings read by [`build_site`] and then removed from what it returns.
@@ -73,12 +125,7 @@ pub fn build_site(settings: &SettingsCache, site_url: &str, admin_url: &str) -> 
 /// `@site.navigation`, which is this language's menu rather than the
 /// site-wide one. A language with no menu of its own falls back to the
 /// site-wide `navigation`, so adding a language never empties its menu.
-pub fn build_site_for(
-    settings: &SettingsCache,
-    site_url: &str,
-    admin_url: &str,
-    locale: Option<&str>,
-) -> Value {
+pub fn build_site_for(settings: &SettingsCache, site_url: &str, admin_url: &str, locale: Option<&str>) -> Value {
     build_site_for_page(settings, site_url, admin_url, locale, &Value::Null)
 }
 
@@ -125,11 +172,7 @@ pub fn build_site_for_page(
 
     // Ghost derives the members flags from members_signup_access rather than
     // storing them, and themes branch on them heavily.
-    let signup_access = m
-        .get("members_signup_access")
-        .and_then(|v| v.as_str())
-        .unwrap_or("all")
-        .to_string();
+    let signup_access = m.get("members_signup_access").and_then(|v| v.as_str()).unwrap_or("all").to_string();
     let members_enabled = signup_access != "none";
     m.insert("members_enabled".into(), json!(members_enabled));
     m.insert("members_invite_only".into(), json!(signup_access == "invite"));
@@ -152,7 +195,10 @@ pub fn build_site_for_page(
         Some(Value::String(t)) => serde_json::from_str(t).unwrap_or_default(),
         _ => Vec::new(),
     };
-    m.insert("portal_plans".into(), json!(vuuut_core::memberships::offered_plans(&signup_access, &chosen, stripe_connected)));
+    m.insert(
+        "portal_plans".into(),
+        json!(vuuut_core::memberships::offered_plans(&signup_access, &chosen, stripe_connected)),
+    );
     m.insert("donations_enabled".into(), json!(stripe_connected));
     m.entry("comments_enabled".to_string()).or_insert(json!("off"));
     m.entry("comments_visibility".to_string()).or_insert(json!("everyone"));
@@ -160,9 +206,12 @@ pub fn build_site_for_page(
 
     // Portal loads FirstPromoter from this derived account field, not the
     // separate toggle and id that the settings screen stores.
-    let firstpromoter = settings.get_bool("firstpromoter")
+    let firstpromoter = settings
+        .get_bool("firstpromoter")
         .then(|| settings.get_str("firstpromoter_id"))
-        .flatten().map(|id| id.trim().to_string()).filter(|id| !id.is_empty());
+        .flatten()
+        .map(|id| id.trim().to_string())
+        .filter(|id| !id.is_empty());
     m.insert("firstpromoter_account".into(), json!(firstpromoter));
 
     // Portal shows the private-podcast row when `transistor_portal_enabled` is
@@ -171,10 +220,8 @@ pub fn build_site_for_page(
     // nowhere. The two settings live on separate admin screens, so neither one
     // alone is enough.
     let transistor = settings.get_bool("transistor");
-    let has_template = m
-        .get("transistor_portal_url_template")
-        .and_then(|v| v.as_str())
-        .is_some_and(|t| !t.trim().is_empty());
+    let has_template =
+        m.get("transistor_portal_url_template").and_then(|v| v.as_str()).is_some_and(|t| !t.trim().is_empty());
     m.insert("transistor_portal_enabled".into(), json!(transistor && has_template));
 
     // Labs flags that have gone GA are true whatever the database says —
@@ -218,8 +265,8 @@ pub fn build_site_for_page(
     let own_menus = !shared.iter().any(|c| *c == active);
     for (nav_key, map_key) in
         [("navigation", "navigation_locales"), ("secondary_navigation", "secondary_navigation_locales")]
-        .into_iter()
-        .filter(|_| own_menus)
+            .into_iter()
+            .filter(|_| own_menus)
     {
         let per_locale = settings.get(map_key).and_then(|v| match v {
             // Stored as an object; older rows and form posts hold the JSON
@@ -294,10 +341,8 @@ pub fn build_site_for_page(
     // language: `@site.menus.[footer-links]`, and what
     // `{{navigation type="footer-links"}}` draws.
     let extra = vuuut_core::menus::nav::extra_menus(settings.get("navigation_extra").as_ref());
-    let menus: Map<String, Value> = extra
-        .into_iter()
-        .map(|menu| (menu.slug, Value::Array(prefix_menu(&menu.items))))
-        .collect();
+    let menus: Map<String, Value> =
+        extra.into_iter().map(|menu| (menu.slug, Value::Array(prefix_menu(&menu.items)))).collect();
     m.insert("menus".into(), Value::Object(menus));
     // Tools → Navigations & Menus: the mega menu drawn in place of the
     // primary menu, by handle. `{{navigation}}` leaves a placeholder for it
@@ -373,11 +418,7 @@ impl Switcher {
 /// Each language links to this page in that language where it exists, and
 /// to its home page where it does not — a switcher that dropped a language
 /// on an untranslated post would leave its readers no way across.
-fn language_switcher(
-    locales: &vuuut_core::locales::Locales,
-    active: &str,
-    translations: &Value,
-) -> Option<Switcher> {
+fn language_switcher(locales: &vuuut_core::locales::Locales, active: &str, translations: &Value) -> Option<Switcher> {
     if !locales.multilingual() {
         return None;
     }
@@ -409,9 +450,8 @@ fn language_switcher(
 /// or drop them all when there is no switcher to draw. Reports whether the
 /// menu had a marker.
 fn place_switcher(items: &[Value], switcher: Option<&Switcher>) -> (Vec<Value>, bool) {
-    let is_marker = |item: &Value| {
-        item.get("url").and_then(Value::as_str).is_some_and(vuuut_core::locales::is_switcher)
-    };
+    let is_marker =
+        |item: &Value| item.get("url").and_then(Value::as_str).is_some_and(vuuut_core::locales::is_switcher);
     if !items.iter().any(is_marker) {
         return (items.to_vec(), false);
     }
@@ -448,9 +488,7 @@ mod tests {
     use super::*;
 
     fn site_from(pairs: &[(&str, Value)]) -> Value {
-        let cache = SettingsCache::from_values(
-            pairs.iter().map(|(k, v)| ((*k).to_string(), v.clone())),
-        );
+        let cache = SettingsCache::from_values(pairs.iter().map(|(k, v)| ((*k).to_string(), v.clone())));
         build_site(&cache, "https://site.test", "https://site.test/vuuut")
     }
 
@@ -533,7 +571,11 @@ mod tests {
     fn firstpromoter_account_is_derived_from_the_enabled_integration() {
         assert_eq!(site_from(&[])["firstpromoter_account"], Value::Null);
         assert_eq!(site_from(&[("firstpromoter_id", json!("account"))])["firstpromoter_account"], Value::Null);
-        assert_eq!(site_from(&[("firstpromoter", json!(true)), ("firstpromoter_id", json!(" account "))])["firstpromoter_account"], json!("account"));
+        assert_eq!(
+            site_from(&[("firstpromoter", json!(true)), ("firstpromoter_id", json!(" account "))])
+                ["firstpromoter_account"],
+            json!("account")
+        );
         assert_eq!(site_from(&[("firstpromoter", json!(true))])["firstpromoter_account"], Value::Null);
     }
 
@@ -603,8 +645,12 @@ mod tests {
             "en",
             json!([{"locale": "en", "url": "/hello/", "active": true}]),
         );
-        let urls: Vec<&str> =
-            site["language_switcher"]["languages"].as_array().unwrap().iter().map(|l| l["url"].as_str().unwrap()).collect();
+        let urls: Vec<&str> = site["language_switcher"]["languages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l["url"].as_str().unwrap())
+            .collect();
         assert_eq!(urls, ["/hello/", "/de/", "/fr/"]);
         assert_eq!(site["navigation"][1]["url"], "/de/", "the fallback is the next language");
     }
@@ -613,7 +659,11 @@ mod tests {
     fn a_site_without_a_switcher_gets_no_switcher_data() {
         // Multilingual, but nobody added the switcher to a menu: no script.
         let site = page_site(
-            &[("locale", json!("en")), ("locales_enabled", json!(["de"])), ("navigation", json!([{"label": "Home", "url": "/"}]))],
+            &[
+                ("locale", json!("en")),
+                ("locales_enabled", json!(["de"])),
+                ("navigation", json!([{"label": "Home", "url": "/"}])),
+            ],
             "en",
             json!([]),
         );
@@ -631,12 +681,16 @@ mod tests {
                 ("locale", json!("en")),
                 ("locales_enabled", json!(["de"])),
                 ("navigation", json!([{"label": "Home", "url": "/"}])),
-                ("navigation_locales", json!({"de": [{"label": "Start", "url": "/de/"}, {"label": "Sprache", "url": "#language-switcher"}]})),
+                (
+                    "navigation_locales",
+                    json!({"de": [{"label": "Start", "url": "/de/"}, {"label": "Sprache", "url": "#language-switcher"}]}),
+                ),
             ],
             "de",
             json!([]),
         );
-        let labels: Vec<&str> = site["navigation"].as_array().unwrap().iter().map(|i| i["label"].as_str().unwrap()).collect();
+        let labels: Vec<&str> =
+            site["navigation"].as_array().unwrap().iter().map(|i| i["label"].as_str().unwrap()).collect();
         assert_eq!(labels, ["Start", "Deutsch"]);
     }
 }

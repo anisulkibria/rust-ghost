@@ -6,7 +6,11 @@ use super::*;
 
 const ATTENDANCE: &str = "/vuuut/ims/attendance/";
 
-pub(crate) async fn attendance_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn attendance_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -15,14 +19,25 @@ pub(crate) async fn attendance_page(State(state): State<AppState>, headers: Head
     let t = s.terms();
     let programs = repo::programs(&state.db).await;
     let sections = repo::sections(&state.db).await;
-    let day = q.get("day").map(|d| rules::date_or_empty(d)).filter(|d| !d.is_empty()).unwrap_or_else(|| s.school_day_on_or_before(&today()));
+    let day = q
+        .get("day")
+        .map(|d| rules::date_or_empty(d))
+        .filter(|d| !d.is_empty())
+        .unwrap_or_else(|| s.school_day_on_or_before(&today()));
     let section = id_of(q.get("section")).filter(|id| sections.iter().any(|x| &x.id == id));
     let taken = repo::registers_taken(&state.db, &day).await;
     let sizes = repo::section_sizes(&state.db).await;
 
     let picker = format!(
         r#"<form class="ims-filters rise" style="--i:2" method="get" action="{ATTENDANCE}">{sec}{day}<button class="btn tonal" type="submit">Open register</button></form>"#,
-        sec = select("section", t.section, &section_options(&programs, &sections), section.as_deref().unwrap_or(""), Some("Choose…"), true),
+        sec = select(
+            "section",
+            t.section,
+            &section_options(&programs, &sections),
+            section.as_deref().unwrap_or(""),
+            Some("Choose…"),
+            true
+        ),
         day = input("day", "Day", &day, r#" type="date" required"#),
     );
     let picker = match rules::weekday_of(&day).filter(|w| !s.is_school_day(*w)) {
@@ -58,11 +73,29 @@ pub(crate) async fn attendance_page(State(state): State<AppState>, headers: Head
             let att = rules::attendance(&totals);
             format!(
                 r#"<div class="dr-tiles">{a}{b}{c}</div><div class="section">Registers for {d}</div><div class="card rows">{rows}</div>"#,
-                a = tile("Attended", &format!("{}%", att.rate), &format!("{} present, {} late", att.present, att.late), None, "check", "green"),
+                a = tile(
+                    "Attended",
+                    &format!("{}%", att.rate),
+                    &format!("{} present, {} late", att.present, att.late),
+                    None,
+                    "check",
+                    "green"
+                ),
                 b = tile("Absent", &att.absent.to_string(), &format!("{} excused", att.excused), None, "hide", "red"),
-                c = tile("Registers", &format!("{} / {}", taken.len(), sections.len()), "taken today", None, "checkin", "blue"),
+                c = tile(
+                    "Registers",
+                    &format!("{} / {}", taken.len(), sections.len()),
+                    "taken today",
+                    None,
+                    "checkin",
+                    "blue"
+                ),
                 d = date(&day),
-                rows = if rows.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No sections yet.</p>"#.to_string() } else { rows },
+                rows = if rows.is_empty() {
+                    r#"<p class="muted" style="padding:16px;margin:0">No sections yet.</p>"#.to_string()
+                } else {
+                    rows
+                },
             )
         }
         Some(sid) => {
@@ -90,7 +123,11 @@ pub(crate) async fn attendance_page(State(state): State<AppState>, headers: Head
                 })
                 .collect();
             if students.is_empty() {
-                format!(r#"<div class="card padded"><p class="muted" style="margin:0">No active {} in this {}.</p></div>"#, esc(&t.students.to_lowercase()), esc(&t.section.to_lowercase()))
+                format!(
+                    r#"<div class="card padded"><p class="muted" style="margin:0">No active {} in this {}.</p></div>"#,
+                    esc(&t.students.to_lowercase()),
+                    esc(&t.section.to_lowercase())
+                )
             } else {
                 format!(
                     r#"<form id="ims-register" method="post" action="{ATTENDANCE}"><input type="hidden" name="section" value="{sid}"><input type="hidden" name="day" value="{day}">
@@ -115,7 +152,11 @@ pub(crate) async fn attendance_page(State(state): State<AppState>, headers: Head
     screen(&actor, "Attendance", body)
 }
 
-pub(crate) async fn attendance_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn attendance_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -128,7 +169,11 @@ pub(crate) async fn attendance_save(State(state): State<AppState>, headers: Head
         return flash_to(ATTENDANCE, "error", "Choose a day.");
     }
     if day > today() {
-        return flash_to(&format!("{ATTENDANCE}?section={section}"), "error", "A register cannot be taken for a day still to come.");
+        return flash_to(
+            &format!("{ATTENDANCE}?section={section}"),
+            "error",
+            "A register cannot be taken for a day still to come.",
+        );
     }
     let back = format!("{ATTENDANCE}?section={section}&day={day}");
     let students = repo::students_in_section(&state.db, &section).await;
@@ -151,7 +196,11 @@ pub(crate) async fn attendance_save(State(state): State<AppState>, headers: Head
 
 /// A month's register for a section: one row per student, one column per
 /// day, P / A / L / E, with the totals.
-pub(crate) async fn attendance_sheet(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn attendance_sheet(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -160,9 +209,18 @@ pub(crate) async fn attendance_sheet(State(state): State<AppState>, headers: Hea
     let Some(section) = id_of(q.get("section")) else {
         return not_found_page_for(actor.role, &actor.user, "Choose a section.");
     };
-    let month = q.get("month").filter(|m| rules::valid_date(&format!("{m}-01"))).cloned().unwrap_or_else(|| today()[..7].to_string());
-    let first = chrono::NaiveDate::parse_from_str(&format!("{month}-01"), "%Y-%m-%d").unwrap_or_else(|_| chrono::Utc::now().date_naive());
-    let days: Vec<String> = (0..31).filter_map(|i| first.checked_add_days(chrono::Days::new(i))).filter(|d| d.format("%Y-%m").to_string() == month).map(|d| d.format("%Y-%m-%d").to_string()).collect();
+    let month = q
+        .get("month")
+        .filter(|m| rules::valid_date(&format!("{m}-01")))
+        .cloned()
+        .unwrap_or_else(|| today()[..7].to_string());
+    let first = chrono::NaiveDate::parse_from_str(&format!("{month}-01"), "%Y-%m-%d")
+        .unwrap_or_else(|_| chrono::Utc::now().date_naive());
+    let days: Vec<String> = (0..31)
+        .filter_map(|i| first.checked_add_days(chrono::Days::new(i)))
+        .filter(|d| d.format("%Y-%m").to_string() == month)
+        .map(|d| d.format("%Y-%m-%d").to_string())
+        .collect();
     let students = repo::students_in_section(&state.db, &section).await;
     let ids: Vec<String> = students.iter().map(|x| x.id.clone()).collect();
     let mut by_day = Vec::new();
@@ -188,7 +246,12 @@ pub(crate) async fn attendance_sheet(State(state): State<AppState>, headers: Hea
                 })
                 .collect();
             let att = rules::attendance(&counts);
-            format!(r#"<tr><td>{}</td><td>{}</td>{cells}<td class="n"><b>{}%</b></td></tr>"#, esc(&st.roll_no), esc(&st.name), att.rate)
+            format!(
+                r#"<tr><td>{}</td><td>{}</td>{cells}<td class="n"><b>{}%</b></td></tr>"#,
+                esc(&st.roll_no),
+                esc(&st.name),
+                att.rate
+            )
         })
         .collect();
     let programs = repo::programs(&state.db).await;

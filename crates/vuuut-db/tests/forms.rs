@@ -12,14 +12,33 @@ async fn a_form(db: &vuuut_db::Db, name: &str) -> String {
     let fields = default_fields();
     forms::create(
         db,
-        &FormInput { name, status: "active", fields: &fields, submit_label: "Send", success_message: "Thanks", notify_emails: "", success_action: "message", success_url: "", success_link_label: "" },
+        &FormInput {
+            name,
+            status: "active",
+            fields: &fields,
+            submit_label: "Send",
+            success_message: "Thanks",
+            notify_emails: "",
+            success_action: "message",
+            success_url: "",
+            success_link_label: "",
+        },
     )
     .await
     .unwrap()
 }
 
 fn response<'a>(form_id: &'a str, answers: &'a [Answer], nonce: &'a str) -> NewSubmission<'a> {
-    NewSubmission { form_id, form_name: "Contact", answers, nonce, ip: Some("203.0.113.7"), user_agent: None, page_path: Some("/contact/"), member_id: None }
+    NewSubmission {
+        form_id,
+        form_name: "Contact",
+        answers,
+        nonce,
+        ip: Some("203.0.113.7"),
+        user_agent: None,
+        page_path: Some("/contact/"),
+        member_id: None,
+    }
 }
 
 #[tokio::test]
@@ -123,7 +142,10 @@ async fn retention_removes_only_what_is_older_than_the_window() {
     let body = answers("hello");
     forms::file(&db, &response(&form_id, &body, "old")).await.unwrap();
     forms::file(&db, &response(&form_id, &body, "fresh")).await.unwrap();
-    sqlx::query("UPDATE form_submissions SET created_at = '2001-01-01 00:00:00' WHERE nonce = 'old'").execute(&db).await.unwrap();
+    sqlx::query("UPDATE form_submissions SET created_at = '2001-01-01 00:00:00' WHERE nonce = 'old'")
+        .execute(&db)
+        .await
+        .unwrap();
     assert_eq!(forms::purge_older_than(&db, 0).await.unwrap(), 0);
     assert_eq!(forms::purge_older_than(&db, 30).await.unwrap(), 1);
     assert_eq!(forms::totals(&db, None).await.unwrap(), (1, 0, 0));

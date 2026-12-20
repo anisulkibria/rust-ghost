@@ -16,9 +16,7 @@ struct Fixture {
 
 impl Fixture {
     async fn session(&self) -> String {
-        let id = vuuut_db::repos::sessions::create(&self.state.db, &self.owner)
-            .await
-            .unwrap();
+        let id = vuuut_db::repos::sessions::create(&self.state.db, &self.owner).await.unwrap();
         format!("vuuut-admin-session={id}")
     }
 
@@ -46,9 +44,7 @@ impl Fixture {
             .execute(&self.state.db)
             .await
             .unwrap();
-        let session = vuuut_db::repos::sessions::create(&self.state.db, &id)
-            .await
-            .unwrap();
+        let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
 }
@@ -61,9 +57,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused")
-        .await
-        .unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Dummy content test")),
@@ -78,10 +72,8 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         "paths": {"contentPath": content.to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(
-        vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML,
-    )
-    .unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = vuuut_test_theme_dir(theme);
     let deps = vuuut_render::HelperDeps {
@@ -101,20 +93,14 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
         // Empty: a fixture firewall lets everybody through.
         firewall: vuuut_db::repos::firewall::RuleCache::empty(),
     };
-    Fixture {
-        _db: test_db,
-        state,
-        owner: owner.id,
-    }
+    Fixture { _db: test_db, state, owner: owner.id }
 }
 
 struct Reply {
@@ -144,11 +130,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(uri)
-        .header("host", HOST)
-        .header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -169,32 +151,15 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location = response
-        .headers()
-        .get("location")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
-    Reply {
-        status,
-        location,
-        body: String::from_utf8_lossy(&bytes).into_owned(),
-    }
+    Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
 
 const BASE: &str = "/demos/";
 
 async fn submit(f: &Fixture, cookie: &str, action: &str, fields: &[(&str, &str)]) -> Reply {
-    let response = send(
-        &f.state,
-        "POST",
-        &format!("{BASE}{action}/"),
-        Some(cookie),
-        Some(ORIGIN),
-        Some(fields),
-    )
-    .await;
+    let response = send(&f.state, "POST", &format!("{BASE}{action}/"), Some(cookie), Some(ORIGIN), Some(fields)).await;
     assert_eq!(response.status, StatusCode::SEE_OTHER);
     response
 }
@@ -218,7 +183,9 @@ async fn podcast_and_portfolio_samples_load_from_tool_content() {
     }
     assert!(page.body.contains(r#"<option value="studio">Studio</option>"#));
 
-    let forbidden = send(&f.state, "POST", "/demos/tool/", Some(&cookie), Some("https://other.test"), Some(&[("tool", "podcast")])).await;
+    let forbidden =
+        send(&f.state, "POST", "/demos/tool/", Some(&cookie), Some("https://other.test"), Some(&[("tool", "podcast")]))
+            .await;
     assert_eq!(forbidden.status, StatusCode::FORBIDDEN);
     let invalid = submit(&f, &cookie, "tool", &[("tool", "unknown")]).await;
     assert!(invalid.flash().contains("Choose one of the tools"));
@@ -302,7 +269,13 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     let installed = submit(&f, &cookie, "theme", &[("theme", STUDIO), ("images", "1")]).await;
     let flash = installed.flash();
     assert!(flash.starts_with("Installed "), "{flash}");
-    assert!(flash.contains("8 bookable services") && flash.contains("14 posts") && flash.contains("1 page,") && flash.contains("2 products"), "{flash}");
+    assert!(
+        flash.contains("8 bookable services")
+            && flash.contains("14 posts")
+            && flash.contains("1 page,")
+            && flash.contains("2 products"),
+        "{flash}"
+    );
 
     let batches = demos::batches(db).await;
     assert_eq!(batches.len(), 1);
@@ -348,10 +321,15 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
     assert!(batches[0].remaining.contains(&(Kind::Posts, 15)));
     let custom = f.state.settings.get("custom_theme_settings").unwrap();
     assert_eq!(custom["handbook"]["hero_heading"], "Welcome");
-    assert_eq!(custom["handbook"]["sections"], "getting-started,publishing,customization,reference,support,troubleshooting");
+    assert_eq!(
+        custom["handbook"]["sections"],
+        "getting-started,publishing,customization,reference,support,troubleshooting"
+    );
 
     let public = vuuut_front::site_router(f.state.clone())
-        .oneshot(Request::get("/").body(Body::empty()).unwrap()).await.unwrap();
+        .oneshot(Request::get("/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
     assert_eq!(public.status(), StatusCode::OK);
     let body = to_bytes(public.into_body(), 1_000_000).await.unwrap();
     let html = std::str::from_utf8(&body).unwrap();
@@ -363,7 +341,9 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
     assert!(submit(&f, &cookie, "theme", demo).await.flash().contains("Nothing new"));
     assert_eq!(demos::batches(db).await.len(), 1);
     sqlx::query("UPDATE posts SET title = 'My own publishing guide' WHERE slug = 'write-a-step-by-step-guide'")
-        .execute(db).await.unwrap();
+        .execute(db)
+        .await
+        .unwrap();
     let removed = submit(&f, &cookie, "remove", &[("batch", &batches[0].id)]).await;
     assert!(removed.flash().contains("Kept 2"), "the edited guide and its author: {}", removed.flash());
     assert!(demos::batches(db).await.is_empty());
@@ -383,7 +363,8 @@ async fn a_themes_product_csv_installs_as_store_products() {
     let batches = vuuut_db::repos::demos::batches(&f.state.db).await;
     let products = batches[0].remaining.iter().find(|(k, _)| *k == Kind::Products).map(|(_, n)| *n).unwrap_or(0);
     assert!(products > 0);
-    let images: String = sqlx::query_scalar("SELECT images FROM ecom_products LIMIT 1").fetch_one(&f.state.db).await.unwrap();
+    let images: String =
+        sqlx::query_scalar("SELECT images FROM ecom_products LIMIT 1").fetch_one(&f.state.db).await.unwrap();
     assert!(images == "[]" || images.is_empty(), "Photos unchecked leaves pictures out: {images}");
 }
 
@@ -400,23 +381,12 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
 
     let author = f.author_session().await;
     assert_eq!(get(&author).await.status, StatusCode::FORBIDDEN);
-    let wrong_origin = send(
-        &f.state,
-        "POST",
-        "/demos/full/",
-        Some(&cookie),
-        Some("https://other.test"),
-        Some(&[]),
-    )
-    .await;
+    let wrong_origin =
+        send(&f.state, "POST", "/demos/full/", Some(&cookie), Some("https://other.test"), Some(&[])).await;
     assert_eq!(wrong_origin.status, StatusCode::FORBIDDEN);
 
     let result = submit(&f, &cookie, "full", &[("images", "1")]).await;
-    assert!(
-        result.flash().starts_with("Generated "),
-        "{}",
-        result.flash()
-    );
+    assert!(result.flash().starts_with("Generated "), "{}", result.flash());
     let counts = vuuut_db::repos::demos::totals(db).await;
     for kind in Kind::ALL {
         let actual = counts.iter().find(|(k, _)| *k == kind);
@@ -433,17 +403,14 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
         };
         assert_eq!(actual.map_or(0, |(_, count)| *count), expected, "{kind:?}");
     }
-    let has_images: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM posts WHERE feature_image LIKE 'https://images.unsplash.com/%'",
-    )
-    .fetch_one(db)
-    .await
-    .unwrap();
+    let has_images: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE feature_image LIKE 'https://images.unsplash.com/%'")
+            .fetch_one(db)
+            .await
+            .unwrap();
     assert!(has_images > 0);
-    let disabled: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members WHERE email_disabled = 1")
-        .fetch_one(db)
-        .await
-        .unwrap();
+    let disabled: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM members WHERE email_disabled = 1").fetch_one(db).await.unwrap();
     assert_eq!(disabled, 40);
     for table in ["ecom_products", "directory_listings", "categories", "lms_courses", "booking_services"] {
         let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(db).await.unwrap();
@@ -454,18 +421,13 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
     assert!(get(&cookie).await.body.contains("Remove all demo content"));
 
     let removal = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
-    assert!(
-        removal.flash().starts_with("Removed "),
-        "{}",
-        removal.flash()
-    );
+    assert!(removal.flash().starts_with("Removed "), "{}", removal.flash());
     assert!(vuuut_db::repos::demos::totals(db).await.is_empty());
-    let original_pages: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM posts WHERE slug = 'about' OR slug = 'coming-soon'",
-    )
-    .fetch_one(db)
-    .await
-    .unwrap();
+    let original_pages: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE slug = 'about' OR slug = 'coming-soon'")
+            .fetch_one(db)
+            .await
+            .unwrap();
     assert_eq!(original_pages, 2);
     assert!(vuuut_db::repos::tags::find_by_slug(db, "news").await.unwrap().is_some());
 }
@@ -478,28 +440,15 @@ async fn draft_pages_never_get_public_links_and_navigation_can_be_generated_by_i
         &f,
         &cookie,
         "custom",
-        &[
-            ("count_pages", "2"),
-            ("count_products", "1"),
-            ("count_navigation", "1"),
-            ("status", "draft"),
-        ],
+        &[("count_pages", "2"), ("count_products", "1"), ("count_navigation", "1"), ("status", "draft")],
     )
     .await;
-    assert!(
-        drafts.flash().starts_with("Generated "),
-        "{}",
-        drafts.flash()
-    );
-    let status: String = sqlx::query_scalar("SELECT status FROM posts WHERE slug = 'contact'")
-        .fetch_one(&f.state.db)
-        .await
-        .unwrap();
+    assert!(drafts.flash().starts_with("Generated "), "{}", drafts.flash());
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM posts WHERE slug = 'contact'").fetch_one(&f.state.db).await.unwrap();
     assert_eq!(status, "draft");
-    let product_status: String = sqlx::query_scalar("SELECT status FROM ecom_products")
-        .fetch_one(&f.state.db)
-        .await
-        .unwrap();
+    let product_status: String =
+        sqlx::query_scalar("SELECT status FROM ecom_products").fetch_one(&f.state.db).await.unwrap();
     assert_eq!(product_status, "draft");
     let menus = f.state.settings.get("navigation").unwrap().to_string();
     assert!(!menus.contains("/contact/"), "{menus}");
@@ -507,10 +456,7 @@ async fn draft_pages_never_get_public_links_and_navigation_can_be_generated_by_i
     let menu = submit(&f, &cookie, "custom", &[("count_navigation", "1")]).await;
     assert!(menu.flash().starts_with("Generated "), "{}", menu.flash());
     let menus = f.state.settings.get("navigation").unwrap().to_string();
-    assert!(
-        menus.contains("/about/") || menus.contains("/tag/"),
-        "{menus}"
-    );
+    assert!(menus.contains("/about/") || menus.contains("/tag/"), "{menus}");
 }
 
 #[tokio::test]
@@ -524,39 +470,36 @@ async fn removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_time
     // Posts pick from the generated tag and the seeded "news" tag at random;
     // with 4 posts all of them missed the generated one about 1 run in 50.
     // With 12 that is about 1 in 130,000.
-    assert!(submit(&f, &cookie, "custom", &[("count_posts", "12")])
-        .await
-        .flash()
-        .starts_with("Generated "));
+    assert!(submit(&f, &cookie, "custom", &[("count_posts", "12")]).await.flash().starts_with("Generated "));
     let posts_batch = batch_id(&f, "posts").await;
-    let tagged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts_tags WHERE tag_id IN (SELECT item_id FROM dummy_items WHERE kind = 'tags')")
-        .fetch_one(db).await.unwrap();
+    let tagged: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM posts_tags WHERE tag_id IN (SELECT item_id FROM dummy_items WHERE kind = 'tags')",
+    )
+    .fetch_one(db)
+    .await
+    .unwrap();
     assert!(tagged > 0, "no generated post took the generated tag");
 
     let result = submit(&f, &cookie, "remove", &[("batch", &tag_batch)]).await;
     assert!(result.flash().contains("Kept 1"), "{}", result.flash());
-    let still_tagged: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts_tags WHERE tag_id NOT IN (SELECT id FROM tags WHERE slug = 'news')")
-        .fetch_one(db).await.unwrap();
+    let still_tagged: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM posts_tags WHERE tag_id NOT IN (SELECT id FROM tags WHERE slug = 'news')",
+    )
+    .fetch_one(db)
+    .await
+    .unwrap();
     assert_eq!(still_tagged, tagged);
 
-    let edited: String =
-        sqlx::query_scalar("SELECT item_id FROM dummy_items WHERE batch_id = ? LIMIT 1")
-            .bind(&posts_batch)
-            .fetch_one(db)
-            .await
-            .unwrap();
-    sqlx::query("UPDATE posts SET title = 'Keep this edit' WHERE id = ?")
-        .bind(&edited)
-        .execute(db)
-        .await
-        .unwrap();
-    let result = submit(&f, &cookie, "remove", &[("batch", &posts_batch)]).await;
-    assert!(result.flash().contains("Kept 1"), "{}", result.flash());
-    let title: String = sqlx::query_scalar("SELECT title FROM posts WHERE id = ?")
-        .bind(&edited)
+    let edited: String = sqlx::query_scalar("SELECT item_id FROM dummy_items WHERE batch_id = ? LIMIT 1")
+        .bind(&posts_batch)
         .fetch_one(db)
         .await
         .unwrap();
+    sqlx::query("UPDATE posts SET title = 'Keep this edit' WHERE id = ?").bind(&edited).execute(db).await.unwrap();
+    let result = submit(&f, &cookie, "remove", &[("batch", &posts_batch)]).await;
+    assert!(result.flash().contains("Kept 1"), "{}", result.flash());
+    let title: String =
+        sqlx::query_scalar("SELECT title FROM posts WHERE id = ?").bind(&edited).fetch_one(db).await.unwrap();
     assert_eq!(title, "Keep this edit");
 }
 
@@ -595,7 +538,10 @@ async fn loader_samples_are_removed_with_the_demo_content_and_load_again() {
 
     let school = submit(&f, &cookie, "tool", &[("tool", "ims-school")]).await;
     assert!(school.flash().contains("Brightwater"), "{}", school.flash());
-    assert_eq!(f.state.settings.get_str(vuuut_core::ims::SETTING_WEEKEND).as_deref().map(|v| v.trim_matches('"')), Some("5,6"));
+    assert_eq!(
+        f.state.settings.get_str(vuuut_core::ims::SETTING_WEEKEND).as_deref().map(|v| v.trim_matches('"')),
+        Some("5,6")
+    );
     let fridays = count("SELECT COUNT(*) FROM ims_timetable WHERE day = 5").await;
     assert_eq!(fridays, 0, "no lessons on the weekend");
     assert!(count("SELECT COUNT(*) FROM ims_timetable WHERE day = 7").await > 0, "Sunday is a school day");
@@ -631,7 +577,9 @@ async fn removing_a_theme_demo_removes_menus_settings_tiers_and_tool_rows_it_mad
     assert!(setting("mega_menu_primary").and_then(|v| v.as_str().map(str::to_string)).is_some_and(|h| !h.is_empty()));
     assert_eq!(count("SELECT COUNT(*) FROM products").await, tiers_before + 2, "Team and Scale");
     assert!(count("SELECT COUNT(*) FROM products_benefits").await >= 10);
-    assert!(setting("custom_theme_settings").unwrap()["halyard"]["hero_image"].as_str().is_some_and(|u| u.contains("unsplash")));
+    assert!(setting("custom_theme_settings").unwrap()["halyard"]["hero_image"]
+        .as_str()
+        .is_some_and(|u| u.contains("unsplash")));
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
     assert!(page.body.contains("changed setting"), "the batch lists the settings it changed");
 
@@ -653,7 +601,9 @@ async fn removing_a_theme_demo_removes_menus_settings_tiers_and_tool_rows_it_mad
     let blank = |v: &Option<serde_json::Value>| match v {
         None | Some(serde_json::Value::Null) => json!(""),
         Some(serde_json::Value::Array(a)) if a.is_empty() => json!(""),
-        Some(serde_json::Value::Object(o)) if o.values().all(|t| t.as_object().is_some_and(|m| m.is_empty())) => json!(""),
+        Some(serde_json::Value::Object(o)) if o.values().all(|t| t.as_object().is_some_and(|m| m.is_empty())) => {
+            json!("")
+        }
         Some(v) => v.clone(),
     };
     for (i, key) in ["mega_menu_primary", "navigation_extra", "custom_theme_settings"].iter().enumerate() {
@@ -707,7 +657,9 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
         }
         for theme in std::fs::read_dir(root.join("content/themes")).unwrap().flatten() {
             let into = themes.join(theme.file_name());
-            if !theme.path().is_dir() { continue; }
+            if !theme.path().is_dir() {
+                continue;
+            }
             std::fs::create_dir_all(&into).unwrap();
             for child in std::fs::read_dir(theme.path()).unwrap().flatten() {
                 std::os::unix::fs::symlink(child.path(), into.join(child.file_name())).unwrap();
@@ -717,7 +669,11 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
             std::fs::create_dir_all(to).unwrap();
             for entry in std::fs::read_dir(from).unwrap().flatten() {
                 let target = to.join(entry.file_name());
-                if entry.path().is_dir() { copy(&entry.path(), &target) } else { std::fs::copy(entry.path(), &target).unwrap(); }
+                if entry.path().is_dir() {
+                    copy(&entry.path(), &target)
+                } else {
+                    std::fs::copy(entry.path(), &target).unwrap();
+                }
             }
         }
         let wayletter = root.join("content/themes/wayletter");
@@ -725,7 +681,8 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
         copy(&wayletter, &studio);
         std::fs::remove_file(studio.join("demo/wayletter-demo.json")).unwrap();
         let mut demo: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(wayletter.join("demo/wayletter-demo.json")).unwrap()).unwrap();
+            serde_json::from_str(&std::fs::read_to_string(wayletter.join("demo/wayletter-demo.json")).unwrap())
+                .unwrap();
         demo["vuuut"] = serde_json::json!({
             "theme": STUDIO, "title": "Wellness studio",
             "description": "A booking business with a journal and a small shop.",

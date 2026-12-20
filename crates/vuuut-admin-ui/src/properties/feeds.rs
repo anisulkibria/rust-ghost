@@ -16,7 +16,9 @@ use vuuut_db::repos::property_feeds as feeds;
 const IDX: &str = "/vuuut/properties/idx/";
 
 fn when(t: Option<&str>) -> String {
-    t.and_then(vuuut_core::dates::from_db_string).map(|d| vuuut_core::community::ago(d, chrono::Utc::now())).unwrap_or_else(|| "never".into())
+    t.and_then(vuuut_core::dates::from_db_string)
+        .map(|d| vuuut_core::community::ago(d, chrono::Utc::now()))
+        .unwrap_or_else(|| "never".into())
 }
 
 fn status_dot(f: &feeds::Feed) -> String {
@@ -29,7 +31,11 @@ fn status_dot(f: &feeds::Feed) -> String {
     format!(r#"<span class="idx-feed-status"><i class="idx-dot {class}"></i>{label}</span>"#)
 }
 
-pub(crate) async fn idx_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn idx_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -66,8 +72,26 @@ pub(crate) async fn idx_page(State(state): State<AppState>, headers: HeaderMap, 
         when = esc(&when(Some(&sv.created_at))),
         u = esc(&format!("{}?{}", public_href(&s, "/properties/"), sv.query)),
     )).collect();
-    let reg_opts: String = [0, 1, 2, 3, 5, 10].iter().map(|n| format!(r#"<option value="{n}"{s}>{l}</option>"#, s = if *n == is.registration_after { " selected" } else { "" }, l = if *n == 0 { "Never — anyone can browse".to_string() } else { format!("After {n} {}", if *n == 1 { "listing" } else { "listings" }) })).collect();
-    let toggle = |name: &str, on: bool| format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" });
+    let reg_opts: String = [0, 1, 2, 3, 5, 10]
+        .iter()
+        .map(|n| {
+            format!(
+                r#"<option value="{n}"{s}>{l}</option>"#,
+                s = if *n == is.registration_after { " selected" } else { "" },
+                l = if *n == 0 {
+                    "Never — anyone can browse".to_string()
+                } else {
+                    format!("After {n} {}", if *n == 1 { "listing" } else { "listings" })
+                }
+            )
+        })
+        .collect();
+    let toggle = |name: &str, on: bool| {
+        format!(
+            r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+            c = if on { " checked" } else { "" }
+        )
+    };
     page_for_role(
         actor.role,
         "IDX & MLS feeds",
@@ -107,7 +131,11 @@ pub(crate) async fn idx_page(State(state): State<AppState>, headers: HeaderMap, 
     .into_response()
 }
 
-pub(crate) async fn idx_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn idx_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -124,7 +152,11 @@ pub(crate) async fn idx_settings_save(State(state): State<AppState>, headers: He
     crate::tools::tool_saved(&state, IDX, "Saved.")
 }
 
-pub(crate) async fn feed_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn feed_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -132,28 +164,56 @@ pub(crate) async fn feed_new(State(state): State<AppState>, headers: HeaderMap, 
     feed_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn feed_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn feed_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(f) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_feed(&state.db, &id).await } else { None }) else {
+    let Some(f) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_feed(&state.db, &id).await } else { None })
+    else {
         return not_found_page_for(actor.role, &actor.user, "That feed could not be found.");
     };
     feed_editor(&state, &actor, Some(f), &q).await
 }
 
 fn field(name: &str, label: &str, value: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 async fn feed_editor(state: &AppState, actor: &Actor, f: Option<feeds::Feed>, q: &HashMap<String, String>) -> Response {
     let val = |g: fn(&feeds::Feed) -> &str| f.as_ref().map(g).unwrap_or("").to_string();
     let kind = FeedKind::from_key(&f.as_ref().map(|f| f.kind.clone()).unwrap_or_default());
-    let kinds: String = FeedKind::ALL.iter().map(|k| format!(r#"<option value="{}"{}>{}</option>"#, k.key(), if *k == kind { " selected" } else { "" }, esc(k.label()))).collect();
+    let kinds: String = FeedKind::ALL
+        .iter()
+        .map(|k| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                k.key(),
+                if *k == kind { " selected" } else { "" },
+                esc(k.label())
+            )
+        })
+        .collect();
     let minutes = f.as_ref().map(|f| f.sync_minutes).unwrap_or(360);
-    let syncs: String = idx::SYNC_CHOICES.iter().map(|(m, l)| format!(r#"<option value="{m}"{}>{}</option>"#, if *m == minutes { " selected" } else { "" }, esc(l))).collect();
-    let action = match &f { Some(f) => format!("{IDX}{}/", esc(&f.id)), None => format!("{IDX}new/") };
+    let syncs: String = idx::SYNC_CHOICES
+        .iter()
+        .map(|(m, l)| {
+            format!(r#"<option value="{m}"{}>{}</option>"#, if *m == minutes { " selected" } else { "" }, esc(l))
+        })
+        .collect();
+    let action = match &f {
+        Some(f) => format!("{IDX}{}/", esc(&f.id)),
+        None => format!("{IDX}new/"),
+    };
     let has_token = f.as_ref().is_some_and(|f| !f.token.is_empty());
     let (runs, counts) = match &f {
         Some(f) => (feeds::runs(&state.db, &f.id, 15).await, Some(feeds::listing_count(&state.db, &f.id).await)),
@@ -249,7 +309,11 @@ fn read(form: &HashMap<String, String>) -> Result<idx::FeedInput, String> {
     idx::FeedInput::from_form(|k| form.get(k).cloned())
 }
 
-pub(crate) async fn feed_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn feed_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -262,7 +326,12 @@ pub(crate) async fn feed_create(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn feed_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn feed_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -298,11 +367,19 @@ pub(crate) struct SyncForm {
 }
 
 /// Start a sync in the background and come straight back.
-pub(crate) async fn feed_sync(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<SyncForm>) -> Response {
+pub(crate) async fn feed_sync(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<SyncForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
-    let Some(feed) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_feed(&state.db, &id).await } else { None }) else { return flash_to(IDX, "error", "That feed could not be found.") };
+    let Some(feed) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_feed(&state.db, &id).await } else { None })
+    else {
+        return flash_to(IDX, "error", "That feed could not be found.");
+    };
     let running = feeds::runs(&state.db, &feed.id, 1).await.first().is_some_and(|r| r.status == "running");
     if running {
         return flash_to(&format!("{IDX}{id}/"), "error", "A sync of this feed is already running.");
@@ -319,12 +396,33 @@ pub(crate) async fn feed_test(State(state): State<AppState>, headers: HeaderMap,
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
-    let Some(feed) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_feed(&state.db, &id).await } else { None }) else { return flash_to(IDX, "error", "That feed could not be found.") };
+    let Some(feed) = (if vuuut_core::ids::is_objectid(&id) { feeds::find_feed(&state.db, &id).await } else { None })
+    else {
+        return flash_to(IDX, "error", "That feed could not be found.");
+    };
     let back = format!("{IDX}{id}/");
     match vuuut_api::property_feeds::test_feed(&feed).await {
-        Ok((0, _)) => flash_to(&back, "error", "Connected, but the feed sent no listings. Check the resource and filter."),
-        Ok((n, Some(l))) => flash_to(&back, "ok", &format!("Connected: {n} listings on the first page. The first reads as “{}”, {}.", idx::title_for(&l), if l.price_cents > 0 { vuuut_core::properties::amount(l.price_cents, &property_settings(&state).currency) } else { "no price".into() })),
-        Ok((n, None)) => flash_to(&back, "error", &format!("Connected and got {n} records, but none had a listing key. Is this a listings feed?")),
+        Ok((0, _)) => {
+            flash_to(&back, "error", "Connected, but the feed sent no listings. Check the resource and filter.")
+        }
+        Ok((n, Some(l))) => flash_to(
+            &back,
+            "ok",
+            &format!(
+                "Connected: {n} listings on the first page. The first reads as “{}”, {}.",
+                idx::title_for(&l),
+                if l.price_cents > 0 {
+                    vuuut_core::properties::amount(l.price_cents, &property_settings(&state).currency)
+                } else {
+                    "no price".into()
+                }
+            ),
+        ),
+        Ok((n, None)) => flash_to(
+            &back,
+            "error",
+            &format!("Connected and got {n} records, but none had a listing key. Is this a listings feed?"),
+        ),
         Err(m) => flash_to(&back, "error", &format!("Could not read the feed: {m}.")),
     }
 }

@@ -99,10 +99,16 @@ impl EditorForm {
                 "published_at" => form.published_at = from_datetime_local(&value),
                 "visibility" => form.visibility = keep(value),
                 "publish_action" => form.publish_action = value,
-                "newsletter_id" => {form.audience.newsletter_id=keep(value);form.audience_present=true;},
-                "audience_filter" => {form.audience.filter=keep(value);form.audience_present=true;},
-                "newsletter_include_preview" => form.audience.include_preview=value=="1",
-                "_audience" => form.audience_present=true,
+                "newsletter_id" => {
+                    form.audience.newsletter_id = keep(value);
+                    form.audience_present = true;
+                }
+                "audience_filter" => {
+                    form.audience.filter = keep(value);
+                    form.audience_present = true;
+                }
+                "newsletter_include_preview" => form.audience.include_preview = value == "1",
+                "_audience" => form.audience_present = true,
                 "featured" => form.featured = true,
                 "show_title_and_feature_image" => form.show_title_and_feature_image = true,
                 "feature_image" => form.feature_image = keep(value),
@@ -134,7 +140,12 @@ impl EditorForm {
                     }
                 }
                 "_tiers" => form.tiers_present = true,
-                "tiers" => { form.tiers_present = true; if !value.trim().is_empty() { form.tiers.push(value); } },
+                "tiers" => {
+                    form.tiers_present = true;
+                    if !value.trim().is_empty() {
+                        form.tiers.push(value);
+                    }
+                }
                 "authors" => {
                     if !value.trim().is_empty() {
                         form.authors.push(value);
@@ -192,9 +203,8 @@ impl<S: Send + Sync> axum::extract::FromRequest<S> for EditorForm {
     type Rejection = Response;
 
     async fn from_request(req: axum::extract::Request, state: &S) -> Result<Self, Self::Rejection> {
-        let bytes = axum::body::Bytes::from_request(req, state)
-            .await
-            .map_err(axum::response::IntoResponse::into_response)?;
+        let bytes =
+            axum::body::Bytes::from_request(req, state).await.map_err(axum::response::IntoResponse::into_response)?;
         let body = String::from_utf8_lossy(&bytes);
         Ok(EditorForm::parse(&body))
     }
@@ -297,20 +307,15 @@ pub(crate) fn scheduling(form: &EditorForm, post_type: &str, action: PublishActi
     }
     // `YYYY-MM-DD HH:MM:SS`, so later times sort later as text — no date
     // library needed to tell the future from the past.
-    let future = form
-        .published_at
-        .as_deref()
-        .is_some_and(|at| at.len() >= 19 && at > vuuut_core::dates::now_db().as_str());
+    let future =
+        form.published_at.as_deref().is_some_and(|at| at.len() >= 19 && at > vuuut_core::dates::now_db().as_str());
     if !future {
         return Scheduling::Undated;
     }
     // Pages have no newsletter; a page scheduled "and email" still only
     // appears on the site.
     let sends = post_type == "post" && action.sends_email();
-    Scheduling::At(repos::posts::Delivery {
-        email: sends,
-        email_only: sends && action == PublishAction::EmailOnly,
-    })
+    Scheduling::At(repos::posts::Delivery { email: sends, email_only: sends && action == PublishAction::EmailOnly })
 }
 
 /// What the author is told when a schedule has no usable date. The post is
@@ -330,7 +335,12 @@ pub(crate) fn wants_json(headers: &HeaderMap) -> bool {
 /// What a save answers to the editor's script: the fields it has to adopt —
 /// a first save creates the post, and the page then has to behave as though
 /// it had always been `/posts/<id>/` — plus anything worth a banner.
-pub(crate) async fn editor_saved_json(state: &AppState, post: &vuuut_core::models::Post, message: &str, level: &str) -> Response {
+pub(crate) async fn editor_saved_json(
+    state: &AppState,
+    post: &vuuut_core::models::Post,
+    message: &str,
+    level: &str,
+) -> Response {
     let url = if post.status == "published" {
         // With the language prefix: a German post lives at `/de/<slug>/`.
         Some(crate::languages::public_url(state, post).await)
@@ -356,12 +366,7 @@ pub(crate) async fn editor_saved_json(state: &AppState, post: &vuuut_core::model
 /// A save the script made that the server refused, worded for the banner.
 pub(crate) fn editor_error_json(message: &str, status: StatusCode) -> Response {
     let body = serde_json::json!({"message": message, "level": "error"});
-    (
-        status,
-        [(header::CONTENT_TYPE, "application/json")],
-        body.to_string(),
-    )
-        .into_response()
+    (status, [(header::CONTENT_TYPE, "application/json")], body.to_string()).into_response()
 }
 
 /// Refuse a save that would overwrite a newer edit from another session.
@@ -410,12 +415,16 @@ pub(crate) fn editor_collision(form: &EditorForm, current: &vuuut_core::models::
         "featured": current.featured,
     });
 
-    vuuut_api::collision::collides(&serde_json::Value::Object(submitted), &stored).then(|| {
-        editor_error_json(vuuut_api::collision::MESSAGE, StatusCode::CONFLICT)
-    })
+    vuuut_api::collision::collides(&serde_json::Value::Object(submitted), &stored)
+        .then(|| editor_error_json(vuuut_api::collision::MESSAGE, StatusCode::CONFLICT))
 }
 
-pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mut form: EditorForm, post_type: &str) -> Response {
+pub(crate) async fn editor_create_impl(
+    state: &AppState,
+    headers: &HeaderMap,
+    mut form: EditorForm,
+    post_type: &str,
+) -> Response {
     let actor = match require_actor(state, headers).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -436,7 +445,11 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
         }
     }
     let user = actor.user;
-    if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::validate(state,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+    if form.audience_present {
+        if let Err(e) = vuuut_api::newsletters::audience::validate(state, &form.audience).await {
+            return editor_error_json(&e.message(), StatusCode::UNPROCESSABLE_ENTITY);
+        }
+    }
     let action = PublishAction::parse(&form.publish_action);
     let schedule = scheduling(&form, post_type, action);
     if matches!(schedule, Scheduling::Undated) {
@@ -448,8 +461,19 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
         && action.sends_email()
         && (form.status == "published" || action == PublishAction::EmailOnly);
     let mut new = form_to_new(&form, post_type);
-    let publishing = matches!(schedule, Scheduling::At(_)) || matches!(form.status.as_str(), "published") || action == PublishAction::EmailOnly;
-    match crate::fields::saved_values(&state.db, post_type, &serde_json::Value::Null, &form.cf_groups, &form.cf_values, publishing).await {
+    let publishing = matches!(schedule, Scheduling::At(_))
+        || matches!(form.status.as_str(), "published")
+        || action == PublishAction::EmailOnly;
+    match crate::fields::saved_values(
+        &state.db,
+        post_type,
+        &serde_json::Value::Null,
+        &form.cf_groups,
+        &form.cf_values,
+        publishing,
+    )
+    .await
+    {
         Ok(values) => new.custom_fields = values.map(|v| v.to_string()),
         Err(message) => return editor_error_json(&message, StatusCode::UNPROCESSABLE_ENTITY),
     }
@@ -462,7 +486,11 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
     let json_mode = wants_json(headers);
     match repos::posts::insert(&state.db, &new, &user.id).await {
         Ok(post) => {
-            if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::save(state,&post.id,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+            if form.audience_present {
+                if let Err(e) = vuuut_api::newsletters::audience::save(state, &post.id, &form.audience).await {
+                    return editor_error_json(&e.message(), StatusCode::UNPROCESSABLE_ENTITY);
+                }
+            }
             let _ = repos::actions::record(&state.db, post_type, &post.id, &user.id, "added").await;
             fire_post_webhooks(state, post_type, &post, "added", false);
             if post.status == "published" {
@@ -480,7 +508,11 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
                         // count is who it is going to, and the post's
                         // analytics page is where its progress shows.
                         let message = format!("Published. Sending to {n} subscriber{}.", if n == 1 { "" } else { "s" });
-                        if json_mode { editor_saved_json(&state, &post, &message, "ok").await } else { posts_flash("ok", &message) }
+                        if json_mode {
+                            editor_saved_json(&state, &post, &message, "ok").await
+                        } else {
+                            posts_flash("ok", &message)
+                        }
                     }
                     Err(e) => {
                         let message = format!("Published, but the newsletter was not sent: {e}");
@@ -521,7 +553,14 @@ pub(crate) async fn editor_create_impl(state: &AppState, headers: &HeaderMap, mu
             if json_mode {
                 editor_error_json(&e.message(), StatusCode::UNPROCESSABLE_ENTITY)
             } else {
-                page_u("Error", "", Some(&user), &format!("<div class='banner error'>{}</div>", esc(&e.message())), true).into_response()
+                page_u(
+                    "Error",
+                    "",
+                    Some(&user),
+                    &format!("<div class='banner error'>{}</div>", esc(&e.message())),
+                    true,
+                )
+                .into_response()
             }
         }
     }
@@ -549,9 +588,7 @@ pub(crate) fn url_value(value: &str) -> String {
 }
 
 pub(crate) fn with_flash(path: &str, kind: &str, message: &str) -> String {
-    let encoded: String = form_urlencoded::Serializer::new(String::new())
-        .append_pair(kind, message)
-        .finish();
+    let encoded: String = form_urlencoded::Serializer::new(String::new()).append_pair(kind, message).finish();
     format!("{path}?{encoded}")
 }
 
@@ -626,17 +663,12 @@ pub(crate) async fn newsletter_recipients(
     let sql = vuuut_db::dialect::sql_owned(&sql);
     let query = sqlx::query_as::<_, (String, String, String, String, String)>(&sql).bind(newsletter_id);
     let query = if visibility == "tiers" { query.bind(post_id) } else { query };
-    query.fetch_all(pool)
+    query
+        .fetch_all(pool)
         .await
         .unwrap_or_default()
         .into_iter()
-        .map(|(email, name, uuid, status, created_at)| Subscriber {
-            email,
-            name,
-            uuid,
-            status,
-            created_at,
-        })
+        .map(|(email, name, uuid, status, created_at)| Subscriber { email, name, uuid, status, created_at })
         .collect()
 }
 
@@ -751,12 +783,16 @@ impl BulkTransport {
     }
 }
 
-pub(crate) fn resolve_bulk_transport_for_ses(state: &AppState, mail: &vuuut_mail::MailConfig) -> Result<BulkTransport, String> {
+pub(crate) fn resolve_bulk_transport_for_ses(
+    state: &AppState,
+    mail: &vuuut_mail::MailConfig,
+) -> Result<BulkTransport, String> {
     let cfg = vuuut_mail::MailConfig::for_ses_newsletter(&state.settings, mail);
     if let Some(error) = cfg.configuration_error() {
         return Err(error);
     }
-    let rate = state.settings.get_str("ses_max_send_rate").and_then(|s| s.parse::<u32>().ok()).unwrap_or(1).clamp(1, 10_000);
+    let rate =
+        state.settings.get_str("ses_max_send_rate").and_then(|s| s.parse::<u32>().ok()).unwrap_or(1).clamp(1, 10_000);
     vuuut_mail::RelaySender::new(cfg, rate).map(BulkTransport::Ses).map_err(|e| e.message())
 }
 
@@ -773,7 +809,9 @@ pub(crate) fn resolve_bulk_transport(state: &AppState, mail: &vuuut_mail::MailCo
         "smtp" if mail.uses_relay() => Ok(BulkTransport::Smtp),
         "auto" | "" => match mg {
             Some(mg) => Ok(BulkTransport::Mailgun(mg)),
-            None if matches!(mail.transport, vuuut_mail::Transport::Ses { .. }) => resolve_bulk_transport_for_ses(state, mail),
+            None if matches!(mail.transport, vuuut_mail::Transport::Ses { .. }) => {
+                resolve_bulk_transport_for_ses(state, mail)
+            }
             None if mail.uses_relay() => Ok(BulkTransport::Smtp),
             _ => Err("Configure Amazon SES or Mailgun for newsletters, or set up an SMTP relay.".into()),
         },
@@ -934,11 +972,7 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
     // plan allows", which a site can become without sending anything;
     // `emails` is "would this send go over the allowance for the period",
     // which is about this send specifically.
-    if let Err(e) = state
-        .limits
-        .error_if_is_over(&state.db, "members", vuuut_db::limits::Check::default())
-        .await
-    {
+    if let Err(e) = state.limits.error_if_is_over(&state.db, "members", vuuut_db::limits::Check::default()).await {
         return Err(e.message());
     }
     if let Err(e) = state
@@ -979,16 +1013,10 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
     let post_title = post.title.clone().unwrap_or_else(|| "Untitled".into());
     // an email has no base to resolve `/content/images/…` against, so the
     // body goes out with full URLs
-    let content_html = vuuut_core::url::absolutize_html(
-        &site_url,
-        &post.html.clone().unwrap_or_default(),
-    );
+    let content_html = vuuut_core::url::absolutize_html(&site_url, &post.html.clone().unwrap_or_default());
     let plaintext = post.plaintext.clone().unwrap_or_default();
 
-    let secret = state
-        .settings
-        .get_str("members_email_auth_secret")
-        .unwrap_or_default();
+    let secret = state.settings.get_str("members_email_auth_secret").unwrap_or_default();
     let timezone = state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into());
 
     let site_ctx = vuuut_mail::newsletter::SiteContext {
@@ -1027,10 +1055,7 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
         html: content_html.clone(),
         plaintext: plaintext.clone(),
         custom_excerpt: post.custom_excerpt.clone(),
-        published_at: vuuut_core::dates::short_date_in_zone(
-            post.published_at.as_deref().unwrap_or(""),
-            &timezone,
-        ),
+        published_at: vuuut_core::dates::short_date_in_zone(post.published_at.as_deref().unwrap_or(""), &timezone),
         authors: newsletter_byline(state, &post.id).await,
         feature_image: post.feature_image.clone(),
         feature_image_width: None,
@@ -1080,20 +1105,14 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
         newsletter: &newsletter,
         post: &post_ctx,
         latest_posts: &latest,
-        comments_enabled: state
-            .settings
-            .get_str("comments_enabled")
-            .map(|v| v != "off")
-            .unwrap_or(false),
+        comments_enabled: state.settings.get_str("comments_enabled").map(|v| v != "off").unwrap_or(false),
     };
 
-    let template_html=rendered.render().map_err(|e|e.message())?;
-    let template_text=vuuut_mail::newsletter::plaintext(&template_html);
+    let template_html = rendered.render().map_err(|e| e.message())?;
+    let template_text = vuuut_mail::newsletter::plaintext(&template_html);
 
     // Ghost lets the editor override the subject without changing the title.
-    let subject = email_subject
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| post_title.clone());
+    let subject = email_subject.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| post_title.clone());
 
     // The `emails` row is written before the first message rather than after
     // the last, for two reasons: its id is what the open pixel in each body
@@ -1120,33 +1139,33 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
             .await
     } else {
         sqlx::query(
-        "INSERT INTO emails (id, uuid, post_id, status, recipient_filter, email_count, candidate_count, \
+            "INSERT INTO emails (id, uuid, post_id, status, recipient_filter, email_count, candidate_count, \
          subject, `from`, html, plaintext, source, source_type, track_opens, track_clicks, \
          feedback_enabled, submitted_at, newsletter_id, created_at, updated_at) \
          VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, 'html', 'html', ?, ?, ?, ?, ?, ?, ?)",
-    )
-    .bind(&email_id)
-    .bind(vuuut_core::ids::uuid_v4())
-    .bind(post_id)
-    .bind(&post.visibility)
-    .bind(candidate_count as i64)
-    .bind(candidate_count as i64)
-    .bind(&subject)
-    // the envelope sender, whichever transport carried it
-    .bind(bulk_from)
-    // the email as it went out, not the post body — this is the record of
-    // what subscribers actually received
-    .bind(&template_html)
-    .bind(&template_text)
-    .bind(send_options.track_opens)
-    .bind(send_options.track_clicks)
-    .bind(newsletter.feedback_enabled)
-    .bind(&now)
-    .bind(newsletter.id.clone())
-    .bind(&now)
-    .bind(&now)
-    .execute(&state.db)
-    .await
+        )
+        .bind(&email_id)
+        .bind(vuuut_core::ids::uuid_v4())
+        .bind(post_id)
+        .bind(&post.visibility)
+        .bind(candidate_count as i64)
+        .bind(candidate_count as i64)
+        .bind(&subject)
+        // the envelope sender, whichever transport carried it
+        .bind(bulk_from)
+        // the email as it went out, not the post body — this is the record of
+        // what subscribers actually received
+        .bind(&template_html)
+        .bind(&template_text)
+        .bind(send_options.track_opens)
+        .bind(send_options.track_clicks)
+        .bind(newsletter.feedback_enabled)
+        .bind(&now)
+        .bind(newsletter.id.clone())
+        .bind(&now)
+        .bind(&now)
+        .execute(&state.db)
+        .await
     };
     // `post_id` is unique on `emails`, so this insert is the claim on sending
     // this post. Losing it means another send got there first — which is the
@@ -1170,29 +1189,67 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
     let mut fatal: Option<String> = None;
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     for sub in &recipients {
-        macro_rules! or_abort {($result:expr) => {match $result {Ok(value)=>value,Err(e)=>{fatal=Some(e);break}}}}
+        macro_rules! or_abort {
+            ($result:expr) => {
+                match $result {
+                    Ok(value) => value,
+                    Err(e) => {
+                        fatal = Some(e);
+                        break;
+                    }
+                }
+            };
+        }
         // Mailgun keys `recipient-variables` by address, so a repeated
         // address would quietly shrink the batch below the count recorded
         // against it. Dropped here, where it can be counted as excluded.
         if !seen.insert(sub.email.to_lowercase()) {
             continue;
         }
-        let member_id=or_abort!(sqlx::query_scalar::<_,String>("SELECT id FROM members WHERE uuid=?").bind(&sub.uuid).fetch_one(&state.db).await.map_err(|e|e.to_string()));
-        let tiers=or_abort!(vuuut_db::repos::tiers::member_tier_ids(&state.db,&member_id).await.map_err(|e|e.message()));
-        let access=vuuut_core::comments::check_post_tier_access(&post.visibility,Some(&sub.status),&post.tier_ids,&tiers);
-        let variant_key=format!("{}:{access}",sub.status);
-        if !variants.contains_key(&variant_key){
-            let mut variant=post_ctx.clone();
-            let raw=if access{post.html.as_deref().unwrap_or("")}else{post.html.as_deref().unwrap_or("").split_once("<!--members-only-->").map(|(preview,_)|preview).unwrap_or("")};
-            variant.html=vuuut_core::url::absolutize_html(&site_url,&vuuut_core::models::segment_html(raw,Some(&sub.status)));
-            variant.plaintext=vuuut_mail::newsletter::plaintext(&variant.html);variant.paywall=!access;
-            let body=or_abort!(vuuut_mail::newsletter::NewsletterEmail{site:&site_ctx,newsletter:&newsletter,post:&variant,latest_posts:&latest,comments_enabled:rendered.comments_enabled}.render().map_err(|e|e.message()));
-            let body=or_abort!(vuuut_api::newsletters::events::track_edition_links(state,&post.id,&email_id,&body).await.map_err(|e|e.message()));
+        let member_id = or_abort!(sqlx::query_scalar::<_, String>("SELECT id FROM members WHERE uuid=?")
+            .bind(&sub.uuid)
+            .fetch_one(&state.db)
+            .await
+            .map_err(|e| e.to_string()));
+        let tiers =
+            or_abort!(vuuut_db::repos::tiers::member_tier_ids(&state.db, &member_id).await.map_err(|e| e.message()));
+        let access =
+            vuuut_core::comments::check_post_tier_access(&post.visibility, Some(&sub.status), &post.tier_ids, &tiers);
+        let variant_key = format!("{}:{access}", sub.status);
+        if !variants.contains_key(&variant_key) {
+            let mut variant = post_ctx.clone();
+            let raw = if access {
+                post.html.as_deref().unwrap_or("")
+            } else {
+                post.html
+                    .as_deref()
+                    .unwrap_or("")
+                    .split_once("<!--members-only-->")
+                    .map(|(preview, _)| preview)
+                    .unwrap_or("")
+            };
+            variant.html =
+                vuuut_core::url::absolutize_html(&site_url, &vuuut_core::models::segment_html(raw, Some(&sub.status)));
+            variant.plaintext = vuuut_mail::newsletter::plaintext(&variant.html);
+            variant.paywall = !access;
+            let body = or_abort!(vuuut_mail::newsletter::NewsletterEmail {
+                site: &site_ctx,
+                newsletter: &newsletter,
+                post: &variant,
+                latest_posts: &latest,
+                comments_enabled: rendered.comments_enabled
+            }
+            .render()
+            .map_err(|e| e.message()));
+            let body =
+                or_abort!(vuuut_api::newsletters::events::track_edition_links(state, &post.id, &email_id, &body)
+                    .await
+                    .map_err(|e| e.message()));
             // Plaintext is taken before the pixel goes in: an invisible image
             // has nothing to say in a text-only reader.
-            let text=vuuut_mail::newsletter::plaintext(&body);
-            let body=vuuut_api::newsletters::events::track_opens(state,&email_id,&body);
-            variants.insert(variant_key.clone(),(body,text));
+            let text = vuuut_mail::newsletter::plaintext(&body);
+            let body = vuuut_api::newsletters::events::track_opens(state, &email_id, &body);
+            variants.insert(variant_key.clone(), (body, text));
         }
         let name = Some(sub.name.clone()).filter(|n| !n.trim().is_empty());
         // Per-recipient unsubscribe link, same HMAC the members API verifies.
@@ -1261,25 +1318,25 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
         );
         let segment = format!("status:{status} access:{access} named:{named}");
         for chunk in members.chunks(bulk.batch_size()) {
-            let batch_id = match vuuut_api::newsletters::events::create_batch(state, &email_id, &segment, chunk.len()).await {
-                Ok(id) => id,
-                Err(e) => {
-                    // Without a batch record the send would be unreportable
-                    // and unretryable, which is worse than stopping.
-                    fatal = Some(e.message());
-                    break;
-                }
-            };
+            let batch_id =
+                match vuuut_api::newsletters::events::create_batch(state, &email_id, &segment, chunk.len()).await {
+                    Ok(id) => id,
+                    Err(e) => {
+                        // Without a batch record the send would be unreportable
+                        // and unretryable, which is worse than stopping.
+                        fatal = Some(e.message());
+                        break;
+                    }
+                };
             let outcome = match &bulk {
                 BulkTransport::Mailgun(mg) => {
-                    send_mailgun_chunk(mg, &email_id, &subject, &batch_html, &batch_text, chunk, named, &send_options).await
+                    send_mailgun_chunk(mg, &email_id, &subject, &batch_html, &batch_text, chunk, named, &send_options)
+                        .await
                 }
                 BulkTransport::Ses(sender) => {
                     send_smtp_chunk(sender.config(), Some(sender), &subject, &body, &text, chunk).await
                 }
-                BulkTransport::Smtp => {
-                    send_smtp_chunk(&mail_cfg, None, &subject, &body, &text, chunk).await
-                }
+                BulkTransport::Smtp => send_smtp_chunk(&mail_cfg, None, &subject, &body, &text, chunk).await,
             };
             let batch_error = outcome.error.clone();
             for (member, provider_id, error) in outcome.recipients {
@@ -1304,7 +1361,11 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
                 )
                 .await
                 {
-                    tracing::warn!("newsletter: could not record recipient {}: {}", member.recipient.email, e.message());
+                    tracing::warn!(
+                        "newsletter: could not record recipient {}: {}",
+                        member.recipient.email,
+                        e.message()
+                    );
                 }
             }
             let accepted = chunk.len() - outcome.failed;
@@ -1333,9 +1394,8 @@ pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: O
     }
 
     // Settle the record now the outcome is known.
-    let error = fatal.or_else(|| {
-        (sent == 0).then(|| last_error.clone().unwrap_or_else(|| "no messages were accepted".into()))
-    });
+    let error =
+        fatal.or_else(|| (sent == 0).then(|| last_error.clone().unwrap_or_else(|| "no messages were accepted".into())));
     // Counted from the rows rather than from this attempt's tallies, so a
     // retry reports the whole send and not just the part it just fixed.
     let _ = sqlx::query(
@@ -1418,8 +1478,7 @@ pub(crate) async fn send_mailgun_chunk(
             recipients: chunk
                 .iter()
                 .map(|member| {
-                    let provider_id =
-                        vuuut_mail::recipient_message_id(email_id, &member.recipient.email, &mg.domain);
+                    let provider_id = vuuut_mail::recipient_message_id(email_id, &member.recipient.email, &mg.domain);
                     (member.clone(), Some(provider_id), None)
                 })
                 .collect(),
@@ -1481,7 +1540,6 @@ pub(crate) async fn send_smtp_chunk(
     ChunkOutcome { recipients, provider_id: None, error: None, failed }
 }
 
-
 /// HMAC-SHA256 hex, for the unsubscribe key. Mirrors the members API so the
 /// links this emits validate there.
 pub(crate) fn hmac_hex(key: &str, msg: &str) -> String {
@@ -1532,7 +1590,12 @@ pub(crate) async fn post_author_id(state: &AppState, post_id: &str) -> Option<St
     .flatten()
 }
 
-pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap, mut form: EditorForm) -> Response {
+pub(crate) async fn editor_save(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    mut form: EditorForm,
+) -> Response {
     let actor = match require_actor(&state, &headers).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -1542,7 +1605,11 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
     }
     let actor_role = actor.role;
     let user = actor.user;
-    if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::validate(&state,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+    if form.audience_present {
+        if let Err(e) = vuuut_api::newsletters::audience::validate(&state, &form.audience).await {
+            return editor_error_json(&e.message(), StatusCode::UNPROCESSABLE_ENTITY);
+        }
+    }
     let existing = repos::posts::find_by_id(&state.db, &id).await.ok().flatten();
     // Someone else may have saved this post while this editor sat open. Refuse
     // rather than overwrite them — the editor turns this into a prompt that
@@ -1552,10 +1619,7 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
             return conflict;
         }
     }
-    let post_type = existing
-        .as_ref()
-        .map(|p| p.post_type.clone())
-        .unwrap_or_else(|| "post".into());
+    let post_type = existing.as_ref().map(|p| p.post_type.clone()).unwrap_or_else(|| "post".into());
     // Contributors may write but not publish, so any status they ask for
     // collapses back to draft. Enforced here rather than only in the form:
     // the status field is a plain select anyone can retype. Which roles may
@@ -1571,7 +1635,8 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
     // why nothing went out.
     let going_live = matches!(form.status.as_str(), "published" | "scheduled")
         || PublishAction::parse(&form.publish_action) == PublishAction::EmailOnly;
-    let already_out = existing.as_ref().is_some_and(|p| matches!(p.status.as_str(), "published" | "scheduled" | "sent"));
+    let already_out =
+        existing.as_ref().is_some_and(|p| matches!(p.status.as_str(), "published" | "scheduled" | "sent"));
     if going_live && !already_out {
         if let Some(message) = crate::workflows::publish_blocked(&state, actor_role, Some(&id)).await {
             return editor_error_json(&message, StatusCode::UNPROCESSABLE_ENTITY);
@@ -1585,13 +1650,12 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
     let was_status = existing.as_ref().map(|p| p.status.clone()).unwrap_or_default();
     // The tags before this save, so attach/detach can be told apart from a
     // plain edit. Read as ids, which is what the form posts back.
-    let tags_before: Vec<String> = sqlx::query_scalar(
-        "SELECT tag_id FROM posts_tags WHERE post_id = ? ORDER BY sort_order",
-    )
-    .bind(&id)
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let tags_before: Vec<String> =
+        sqlx::query_scalar("SELECT tag_id FROM posts_tags WHERE post_id = ? ORDER BY sort_order")
+            .bind(&id)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
     // Scheduling is settled here as well as at creation: a draft can be
     // scheduled later, and a scheduled post's date and delivery can both be
     // changed right up until it goes out.
@@ -1675,24 +1739,29 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
         None => already_out,
     };
     let existing_values = existing.as_ref().map(|p| p.custom_fields.clone()).unwrap_or_default();
-    match crate::fields::saved_values(&state.db, &post_type, &existing_values, &form.cf_groups, &form.cf_values, stays_out).await {
+    match crate::fields::saved_values(
+        &state.db,
+        &post_type,
+        &existing_values,
+        &form.cf_groups,
+        &form.cf_values,
+        stays_out,
+    )
+    .await
+    {
         Ok(values) => changes.custom_fields = values.map(|v| v.to_string()),
         Err(message) => return editor_error_json(&message, StatusCode::UNPROCESSABLE_ENTITY),
     }
     let json_mode = wants_json(&headers);
     match repos::posts::update(&state.db, &id, &changes).await {
         Ok(post) => {
-            if form.audience_present {if let Err(e)=vuuut_api::newsletters::audience::save(&state,&post.id,&form.audience).await{return editor_error_json(&e.message(),StatusCode::UNPROCESSABLE_ENTITY)}}
+            if form.audience_present {
+                if let Err(e) = vuuut_api::newsletters::audience::save(&state, &post.id, &form.audience).await {
+                    return editor_error_json(&e.message(), StatusCode::UNPROCESSABLE_ENTITY);
+                }
+            }
             let _ = repos::actions::record(&state.db, &post_type, &post.id, &user.id, "edited").await;
-            fire_post_webhooks_from(
-                &state,
-                &post_type,
-                &post,
-                "edited",
-                was_published,
-                &was_status,
-                existing.as_ref(),
-            );
+            fire_post_webhooks_from(&state, &post_type, &post, "edited", was_published, &was_status, existing.as_ref());
             fire_tag_link_webhooks(&state, &post_type, &post, &tags_before, &form.tags).await;
             if !was_published && post.status == "published" {
                 notify_slack_published(&state, &post).await;
@@ -1754,7 +1823,14 @@ pub(crate) async fn editor_save(State(state): State<AppState>, Path(id): Path<St
             if json_mode {
                 editor_error_json(&e.message(), StatusCode::UNPROCESSABLE_ENTITY)
             } else {
-                page_u("Error", "", Some(&user), &format!("<div class='banner error'>{}</div>", esc(&e.message())), true).into_response()
+                page_u(
+                    "Error",
+                    "",
+                    Some(&user),
+                    &format!("<div class='banner error'>{}</div>", esc(&e.message())),
+                    true,
+                )
+                .into_response()
             }
         }
     }
@@ -1823,9 +1899,8 @@ impl BulkPostsForm {
 impl<S: Send + Sync> axum::extract::FromRequest<S> for BulkPostsForm {
     type Rejection = Response;
     async fn from_request(req: axum::extract::Request, state: &S) -> Result<Self, Self::Rejection> {
-        let bytes = axum::body::Bytes::from_request(req, state)
-            .await
-            .map_err(axum::response::IntoResponse::into_response)?;
+        let bytes =
+            axum::body::Bytes::from_request(req, state).await.map_err(axum::response::IntoResponse::into_response)?;
         Ok(BulkPostsForm::parse(&String::from_utf8_lossy(&bytes)))
     }
 }
@@ -1838,7 +1913,12 @@ impl<S: Send + Sync> axum::extract::FromRequest<S> for BulkPostsForm {
 /// reports what was skipped rather than refusing the whole request. That
 /// matters for the list too: the alternative is a page that empties itself
 /// of rows the user never had visible rights over.
-pub(crate) async fn bulk_impl(state: &AppState, headers: &HeaderMap, form: &BulkPostsForm, post_type: &str) -> Response {
+pub(crate) async fn bulk_impl(
+    state: &AppState,
+    headers: &HeaderMap,
+    form: &BulkPostsForm,
+    post_type: &str,
+) -> Response {
     let actor = match require_actor(state, headers).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -1848,17 +1928,14 @@ pub(crate) async fn bulk_impl(state: &AppState, headers: &HeaderMap, form: &Bulk
     if form.ids.is_empty() {
         return Redirect::to(&with_flash(base, "error", "Nothing was selected.")).into_response();
     }
-    if !matches!(
-        form.action.as_str(),
-        "delete" | "feature" | "unfeature" | "publish" | "draft" | "visibility" | "tags"
-    ) {
+    if !matches!(form.action.as_str(), "delete" | "feature" | "unfeature" | "publish" | "draft" | "visibility" | "tags")
+    {
         return Redirect::to(&with_flash(base, "error", "Unknown batch action.")).into_response();
     }
     // Validate the one argument an action carries before touching anything,
     // so a typo cannot half-apply across a selection.
     if form.action == "visibility" && !matches!(form.visibility.as_str(), "public" | "members" | "paid") {
-        return Redirect::to(&with_flash(base, "error", "Choose who can read them first."))
-            .into_response();
+        return Redirect::to(&with_flash(base, "error", "Choose who can read them first.")).into_response();
     }
 
     let mut done = 0usize;
@@ -1890,11 +1967,8 @@ pub(crate) async fn bulk_impl(state: &AppState, headers: &HeaderMap, form: &Bulk
             };
             // The type check keeps an id lifted from one list from acting on
             // the other kind of row, as the other branches do.
-            let wrong_kind = repos::posts::find_by_id(&state.db, id)
-                .await
-                .ok()
-                .flatten()
-                .is_none_or(|p| p.post_type != post_type);
+            let wrong_kind =
+                repos::posts::find_by_id(&state.db, id).await.ok().flatten().is_none_or(|p| p.post_type != post_type);
             if wrong_kind {
                 skipped += 1;
                 continue;
@@ -1914,11 +1988,8 @@ pub(crate) async fn bulk_impl(state: &AppState, headers: &HeaderMap, form: &Bulk
             // that cannot name what was deleted is not much use to a listener.
             // The type check keeps an id lifted from one list from acting on
             // the other kind of row.
-            let doomed = repos::posts::find_by_id(&state.db, id)
-                .await
-                .ok()
-                .flatten()
-                .filter(|p| p.post_type == post_type);
+            let doomed =
+                repos::posts::find_by_id(&state.db, id).await.ok().flatten().filter(|p| p.post_type == post_type);
             let Some(p) = doomed else {
                 skipped += 1;
                 continue;
@@ -1945,12 +2016,8 @@ pub(crate) async fn bulk_impl(state: &AppState, headers: &HeaderMap, form: &Bulk
     }
 
     if done == 0 {
-        return Redirect::to(&with_flash(
-            base,
-            "error",
-            &format!("None of those {plural} are yours to change."),
-        ))
-        .into_response();
+        return Redirect::to(&with_flash(base, "error", &format!("None of those {plural} are yours to change.")))
+            .into_response();
     }
     let verb = match form.action.as_str() {
         "delete" => "Deleted",

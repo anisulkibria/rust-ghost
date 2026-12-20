@@ -34,10 +34,10 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use vuuut_core::ads::{self as rules, Device, Kind, Placement, SiteSettings, Viewer};
-use vuuut_db::repos::ads::{self as repo, Ad};
 use serde_json::Value;
 use std::collections::HashMap;
+use vuuut_core::ads::{self as rules, Device, Kind, Placement, SiteSettings, Viewer};
+use vuuut_db::repos::ads::{self as repo, Ad};
 
 const MAX_BODY_BYTES: usize = 1024;
 
@@ -60,8 +60,14 @@ pub fn public_router() -> Router<AppState> {
     Router::new()
         .route("/ads/api/events/", post(events).layer(DefaultBodyLimit::max(MAX_BODY_BYTES)))
         .route("/ads.txt", get(ads_txt))
-        .route("/ads/api/assets/{version}/ads.js", get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/ads.js"), "text/javascript; charset=utf-8") }))
-        .route("/ads/api/assets/{version}/ads.css", get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/ads.css"), "text/css; charset=utf-8") }))
+        .route(
+            "/ads/api/assets/{version}/ads.js",
+            get(|| async { asset(vuuut_core::dev_asset!(JS, "../assets/ads.js"), "text/javascript; charset=utf-8") }),
+        )
+        .route(
+            "/ads/api/assets/{version}/ads.css",
+            get(|| async { asset(vuuut_core::dev_asset!(CSS, "../assets/ads.css"), "text/css; charset=utf-8") }),
+        )
 }
 
 fn asset(body: std::borrow::Cow<'static, str>, mime: &'static str) -> Response {
@@ -97,7 +103,11 @@ pub struct Plan {
 
 impl Plan {
     pub fn is_empty(&self) -> bool {
-        self.top.is_none() && self.after.is_empty() && self.bottom.is_none() && self.sticky.is_none() && self.slots.is_empty()
+        self.top.is_none()
+            && self.after.is_empty()
+            && self.bottom.is_none()
+            && self.sticky.is_none()
+            && self.slots.is_empty()
     }
 }
 
@@ -266,10 +276,22 @@ pub fn markup(ad: &Ad, label: &str) -> String {
         Kind::Text => format!(
             r#"<a class="vad-link vad-text" href="{link}" rel="sponsored noopener" target="_blank">{img}<span class="vad-words"><b class="vad-headline">{h}</b>{b}</span>{cta}</a>"#,
             link = esc(&ad.link),
-            img = if ad.image.is_empty() { String::new() } else { format!(r#"<img class="vad-thumb" src="{}" alt="" loading="lazy">"#, esc(&ad.image)) },
+            img = if ad.image.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<img class="vad-thumb" src="{}" alt="" loading="lazy">"#, esc(&ad.image))
+            },
             h = esc(&ad.headline),
-            b = if ad.body.is_empty() { String::new() } else { format!(r#"<span class="vad-body">{}</span>"#, esc(&ad.body)) },
-            cta = if ad.cta.is_empty() { String::new() } else { format!(r#"<span class="vad-cta">{}</span>"#, esc(&ad.cta)) },
+            b = if ad.body.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<span class="vad-body">{}</span>"#, esc(&ad.body))
+            },
+            cta = if ad.cta.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<span class="vad-cta">{}</span>"#, esc(&ad.cta))
+            },
         ),
         Kind::Code => format!(r#"<div class="vad-code">{}</div>"#, ad.code),
     };
@@ -323,10 +345,7 @@ async fn ads_txt(State(state): State<AppState>) -> Response {
         return StatusCode::NOT_FOUND.into_response();
     }
     (
-        [
-            (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
-            (header::CACHE_CONTROL, "public, max-age=3600"),
-        ],
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=3600")],
         format!("{}\n", site.ads_txt),
     )
         .into_response()
@@ -338,14 +357,36 @@ mod tests {
 
     fn ad(kind: &str) -> Ad {
         Ad {
-            id: "aaaaaaaaaaaaaaaaaaaaaaaa".into(), advertiser_id: None, name: "x".into(), status: "live".into(),
-            kind: kind.into(), placement: "post_bottom".into(), paragraph: 2, slot: "".into(),
-            image: "https://cdn.example/a.png".into(), link: "https://shop.example/?a=1&b=2".into(),
-            alt: "\"><script>".into(), headline: "<b>Buy</b>".into(), body: "".into(), cta: "Go".into(),
-            code: "<ins class=\"adsbygoogle\"></ins>".into(), audience: "everyone".into(), device: "mobile".into(),
-            targeting: "everywhere".into(), rules: "".into(), weight: 1, starts_at: None, ends_at: None,
-            max_impressions: 0, max_clicks: 0, cpm_cents: 0, cpc_cents: 0, impressions: 0, clicks: 0,
-            created_at: "".into(), updated_at: "".into(),
+            id: "aaaaaaaaaaaaaaaaaaaaaaaa".into(),
+            advertiser_id: None,
+            name: "x".into(),
+            status: "live".into(),
+            kind: kind.into(),
+            placement: "post_bottom".into(),
+            paragraph: 2,
+            slot: "".into(),
+            image: "https://cdn.example/a.png".into(),
+            link: "https://shop.example/?a=1&b=2".into(),
+            alt: "\"><script>".into(),
+            headline: "<b>Buy</b>".into(),
+            body: "".into(),
+            cta: "Go".into(),
+            code: "<ins class=\"adsbygoogle\"></ins>".into(),
+            audience: "everyone".into(),
+            device: "mobile".into(),
+            targeting: "everywhere".into(),
+            rules: "".into(),
+            weight: 1,
+            starts_at: None,
+            ends_at: None,
+            max_impressions: 0,
+            max_clicks: 0,
+            cpm_cents: 0,
+            cpc_cents: 0,
+            impressions: 0,
+            clicks: 0,
+            created_at: "".into(),
+            updated_at: "".into(),
         }
     }
 
@@ -365,7 +406,11 @@ mod tests {
 
     #[test]
     fn a_slot_keeps_its_wrapper_and_gets_the_ad_inside() {
-        let out = fill_slot(r#"<div class="side" data-ad-slot="sidebar"></div><p data-ad-slot="other"></p>"#, "sidebar", "[AD]");
+        let out = fill_slot(
+            r#"<div class="side" data-ad-slot="sidebar"></div><p data-ad-slot="other"></p>"#,
+            "sidebar",
+            "[AD]",
+        );
         assert_eq!(out, r#"<div class="side" data-ad-slot="sidebar">[AD]</div><p data-ad-slot="other"></p>"#);
     }
 }

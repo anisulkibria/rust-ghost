@@ -31,21 +31,17 @@ pub struct Budget {
 }
 
 /// `spam.user_login` — per IP, across every staff account.
-pub const USER_LOGIN: Budget =
-    Budget { free_retries: 4, min_wait: 600_000, max_wait: 604_800_000, lifetime: 3600 };
+pub const USER_LOGIN: Budget = Budget { free_retries: 4, min_wait: 600_000, max_wait: 604_800_000, lifetime: 3600 };
 
 /// `spam.global_block` — per route per IP. Deliberately generous: a whole
 /// office behind one address must not be locked out by one person's typo.
-pub const GLOBAL_BLOCK: Budget =
-    Budget { free_retries: 99, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
+pub const GLOBAL_BLOCK: Budget = Budget { free_retries: 99, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
 
 /// `spam.global_reset` — per route per IP, for password-reset requests.
-pub const GLOBAL_RESET: Budget =
-    Budget { free_retries: 4, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
+pub const GLOBAL_RESET: Budget = Budget { free_retries: 4, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
 
 /// `spam.user_reset` — per account, so rotating IPs cannot flood one inbox.
-pub const USER_RESET: Budget =
-    Budget { free_retries: 4, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
+pub const USER_RESET: Budget = Budget { free_retries: 4, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
 
 /// `spam.send_verification_code` — per IP.
 pub const SEND_VERIFICATION_CODE: Budget =
@@ -56,8 +52,7 @@ pub const USER_VERIFICATION: Budget =
     Budget { free_retries: 4, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
 
 /// `spam.member_login` — per email address, ignoring IP.
-pub const MEMBER_LOGIN: Budget =
-    Budget { free_retries: 8, min_wait: 600_000, max_wait: 43_200_000, lifetime: 43_200 };
+pub const MEMBER_LOGIN: Budget = Budget { free_retries: 8, min_wait: 600_000, max_wait: 43_200_000, lifetime: 43_200 };
 
 /// `spam.content_api_key` — per IP, reset on an authorized request so only
 /// rejected keys count.
@@ -65,8 +60,7 @@ pub const CONTENT_API_KEY: Budget =
     Budget { free_retries: 99, min_wait: 3_600_000, max_wait: 86_400_000, lifetime: 3600 };
 
 /// `spam.private_block` — the password gate on a private site, per IP.
-pub const PRIVATE_BLOCK: Budget =
-    Budget { free_retries: 99, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
+pub const PRIVATE_BLOCK: Budget = Budget { free_retries: 99, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
 
 /// `spam.email_preview_block` — ten test sends an hour, globally.
 pub const EMAIL_PREVIEW_BLOCK: Budget =
@@ -77,8 +71,7 @@ pub const SUPPORT_REQUEST_BLOCK: Budget =
     Budget { free_retries: 10, min_wait: 3_600_000, max_wait: 3_600_000, lifetime: 3600 };
 
 /// `spam.webmentions_block` — per IP.
-pub const WEBMENTIONS_BLOCK: Budget =
-    Budget { free_retries: 100, min_wait: 10, max_wait: 100, lifetime: 1000 };
+pub const WEBMENTIONS_BLOCK: Budget = Budget { free_retries: 100, min_wait: 10, max_wait: 100, lifetime: 1000 };
 
 /// How long a caller must wait, when they must wait at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,10 +121,7 @@ fn humanise(ms: i64) -> String {
 }
 
 fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
 /// How long the caller must wait after `count` recorded attempts.
@@ -188,10 +178,10 @@ pub async fn check(pool: &Db, key: &str, budget: &Budget) -> Result<(), Blocked>
     }
 
     // No live record: start, or restart, the window.
-    let _ = sqlx::query(
-        vuuut_db::dialect::sql("INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, 1) \
-         ON CONFLICT(`key`) DO UPDATE SET firstRequest = ?, lastRequest = ?, lifetime = ?, count = 1"),
-    )
+    let _ = sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, 1) \
+         ON CONFLICT(`key`) DO UPDATE SET firstRequest = ?, lastRequest = ?, lifetime = ?, count = 1",
+    ))
     .bind(key)
     .bind(now)
     .bind(now)
@@ -222,14 +212,12 @@ pub async fn reset(pool: &Db, key: &str) {
 /// which is the overwhelmingly common case.
 pub async fn peek(pool: &Db, key: &str, budget: &Budget) -> Result<bool, Blocked> {
     let now = now_ms();
-    let row = sqlx::query_as::<_, (Option<i64>, Option<i64>)>(
-        "SELECT lastRequest, count FROM brute WHERE `key` = ?",
-    )
-    .bind(key)
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten();
+    let row = sqlx::query_as::<_, (Option<i64>, Option<i64>)>("SELECT lastRequest, count FROM brute WHERE `key` = ?")
+        .bind(key)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten();
     let Some((Some(last), Some(count))) = row else { return Ok(false) };
     if now.saturating_sub(last) >= budget.lifetime.saturating_mul(1000) {
         return Ok(true);
@@ -245,16 +233,13 @@ pub async fn peek(pool: &Db, key: &str, budget: &Budget) -> Result<bool, Blocked
 /// Charge one failure against `key`.
 pub async fn record_failure(pool: &Db, key: &str, budget: &Budget) {
     let now = now_ms();
-    let fresh: Option<Option<i64>> =
-        sqlx::query_scalar("SELECT lastRequest FROM brute WHERE `key` = ?")
-            .bind(key)
-            .fetch_optional(pool)
-            .await
-            .ok()
-            .flatten();
-    let live = fresh
-        .flatten()
-        .is_some_and(|last| now.saturating_sub(last) < budget.lifetime.saturating_mul(1000));
+    let fresh: Option<Option<i64>> = sqlx::query_scalar("SELECT lastRequest FROM brute WHERE `key` = ?")
+        .bind(key)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten();
+    let live = fresh.flatten().is_some_and(|last| now.saturating_sub(last) < budget.lifetime.saturating_mul(1000));
     if live {
         let _ = sqlx::query("UPDATE brute SET count = count + 1, lastRequest = ? WHERE `key` = ?")
             .bind(now)
@@ -263,10 +248,10 @@ pub async fn record_failure(pool: &Db, key: &str, budget: &Budget) {
             .await;
         return;
     }
-    let _ = sqlx::query(
-        vuuut_db::dialect::sql("INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, 1) \
-         ON CONFLICT(`key`) DO UPDATE SET firstRequest = ?, lastRequest = ?, lifetime = ?, count = 1"),
-    )
+    let _ = sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, 1) \
+         ON CONFLICT(`key`) DO UPDATE SET firstRequest = ?, lastRequest = ?, lifetime = ?, count = 1",
+    ))
     .bind(key)
     .bind(now)
     .bind(now)
@@ -366,15 +351,9 @@ pub struct ClientAddr(pub Option<std::net::IpAddr>);
 impl<S: Send + Sync> axum::extract::FromRequestParts<S> for ClientAddr {
     type Rejection = std::convert::Infallible;
 
-    async fn from_request_parts(
-        parts: &mut axum::http::request::Parts,
-        _state: &S,
-    ) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(parts: &mut axum::http::request::Parts, _state: &S) -> Result<Self, Self::Rejection> {
         Ok(ClientAddr(
-            parts
-                .extensions
-                .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
-                .map(|info| info.0.ip()),
+            parts.extensions.get::<axum::extract::ConnectInfo<std::net::SocketAddr>>().map(|info| info.0.ip()),
         ))
     }
 }
@@ -391,11 +370,7 @@ mod tests {
         // `max_connections(1)`: every connection to `:memory:` gets its own
         // empty database, so a pool of more than one would create the table on
         // one connection and look for it on another.
-        let pool = sqlx::any::AnyPoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .unwrap();
+        let pool = sqlx::any::AnyPoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
         sqlx::query(
             "CREATE TABLE brute (`key` TEXT PRIMARY KEY NOT NULL, firstRequest BIGINT, \
              lastRequest BIGINT, lifetime BIGINT, count INTEGER)",
@@ -512,10 +487,8 @@ mod tests {
             .await
             .unwrap();
         sweep(&pool).await;
-        let keys: Vec<String> = sqlx::query_scalar("SELECT `key` FROM brute ORDER BY `key`")
-            .fetch_all(&pool)
-            .await
-            .unwrap();
+        let keys: Vec<String> =
+            sqlx::query_scalar("SELECT `key` FROM brute ORDER BY `key`").fetch_all(&pool).await.unwrap();
         assert_eq!(keys, vec!["fresh".to_string()]);
     }
 

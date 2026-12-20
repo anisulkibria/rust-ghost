@@ -25,19 +25,40 @@ pub(crate) fn task_row(t: &repo::Activity, staff: &[(String, String)], back: &st
         tip = if done { "Mark not done" } else { "Mark done" },
         tick = if done { svg("check") } else { String::new() },
         subject = esc(if t.subject.is_empty() { t.body.lines().next().unwrap_or("Task") } else { &t.subject }),
-        contact = t.contact_id.as_ref().map(|c| format!(r#"<a href="{CONTACTS}{}/">{}</a>"#, esc(c), esc(&t.contact_name))).unwrap_or_default(),
-        deal = t.deal_id.as_ref().map(|d| format!(r#"{}<a href="{DEALS}{}/">{}</a>"#, if t.contact_id.is_some() { " · " } else { "" }, esc(d), esc(&t.deal_title))).unwrap_or_default(),
+        contact = t
+            .contact_id
+            .as_ref()
+            .map(|c| format!(r#"<a href="{CONTACTS}{}/">{}</a>"#, esc(c), esc(&t.contact_name)))
+            .unwrap_or_default(),
+        deal = t
+            .deal_id
+            .as_ref()
+            .map(|d| format!(
+                r#"{}<a href="{DEALS}{}/">{}</a>"#,
+                if t.contact_id.is_some() { " · " } else { "" },
+                esc(d),
+                esc(&t.deal_title)
+            ))
+            .unwrap_or_default(),
         due = due_chip(t.due_at.as_deref(), done),
     )
 }
 
-pub(crate) async fn tasks_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn tasks_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let db = &state.db;
-    let view = q.get("view").map(String::as_str).filter(|v| matches!(*v, "open" | "overdue" | "today" | "upcoming" | "done")).unwrap_or("open");
+    let view = q
+        .get("view")
+        .map(String::as_str)
+        .filter(|v| matches!(*v, "open" | "overdue" | "today" | "upcoming" | "done"))
+        .unwrap_or("open");
     let mine = q.get("who").map(String::as_str) != Some("all");
     let owner = mine.then_some(actor.user.id.as_str());
     let list = repo::tasks(db, view, owner).await;
@@ -45,12 +66,26 @@ pub(crate) async fn tasks_page(State(state): State<AppState>, headers: HeaderMap
     let staff = repo::staff(db).await;
     let contacts = repo::contact_options(db, 300).await;
     let who = if mine { "" } else { "&amp;who=all" };
-    let chip = |key: &str, label: String| format!(r#"<a class="seg{on}" href="{TASKS}?view={key}{who}">{label}</a>"#, on = if key == view { " on" } else { "" }, label = esc(&label));
+    let chip = |key: &str, label: String| {
+        format!(
+            r#"<a class="seg{on}" href="{TASKS}?view={key}{who}">{label}</a>"#,
+            on = if key == view { " on" } else { "" },
+            label = esc(&label)
+        )
+    };
     let back = format!("{TASKS}?view={view}{}", if mine { "" } else { "&who=all" });
     let rows = if list.is_empty() {
-        empty(match view { "done" => "Nothing finished yet.", "overdue" => "Nothing overdue.", "today" => "Nothing due today.", _ => "Nothing to do. Add a task below, or let a journey create them." })
+        empty(match view {
+            "done" => "Nothing finished yet.",
+            "overdue" => "Nothing overdue.",
+            "today" => "Nothing due today.",
+            _ => "Nothing to do. Add a task below, or let a journey create them.",
+        })
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, list.iter().map(|t| task_row(t, &staff, &back)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            list.iter().map(|t| task_row(t, &staff, &back)).collect::<String>()
+        )
     };
     let contact_opts = opt("", "No contact", "") + &*contacts.iter().map(|(id, n)| opt(id, n, "")).collect::<String>();
     let body = format!(
@@ -74,10 +109,21 @@ pub(crate) async fn tasks_page(State(state): State<AppState>, headers: HeaderMap
         owners = staff_options(&staff, &actor.user.id, "Nobody"),
         add = svg("add"),
     );
-    crm_page(&actor, "Tasks", crate::tools::tool_head_back("crm", BASE, None, ""), tabs_for(&state, "tasks", &actor).await, flash_banner(&q), body)
+    crm_page(
+        &actor,
+        "Tasks",
+        crate::tools::tool_head_back("crm", BASE, None, ""),
+        tabs_for(&state, "tasks", &actor).await,
+        flash_banner(&q),
+        body,
+    )
 }
 
-pub(crate) async fn task_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn task_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -88,7 +134,16 @@ pub(crate) async fn task_create(State(state): State<AppState>, headers: HeaderMa
         Some(c) => repo::find_contact(&state.db, c).await.and_then(|c| c.company_id),
         None => None,
     };
-    let input = repo::ActivityInput { kind: "task".into(), subject: f.get("subject"), body: String::new(), contact_id, company_id, deal_id: f.id("deal_id"), owner_id: f.id("owner_id"), due_at: due_from(&f.get("due"), "task") };
+    let input = repo::ActivityInput {
+        kind: "task".into(),
+        subject: f.get("subject"),
+        body: String::new(),
+        contact_id,
+        company_id,
+        deal_id: f.id("deal_id"),
+        owner_id: f.id("owner_id"),
+        due_at: due_from(&f.get("due"), "task"),
+    };
     let back = f.get("back");
     let back = if back.starts_with("/vuuut/crm/") && !back.contains("//") { back } else { TASKS.to_string() };
     match repo::add_activity(&state.db, &input, &actor.user.id).await {
@@ -97,7 +152,12 @@ pub(crate) async fn task_create(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn task_done(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn task_done(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

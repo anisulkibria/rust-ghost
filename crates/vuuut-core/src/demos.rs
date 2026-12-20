@@ -486,7 +486,11 @@ impl Generator {
             .map(|i| {
                 let article = &ARTICLES[order[i % ARTICLES.len()]];
                 // Past the catalogue, a second round reads as a follow-up.
-                let title = if i < ARTICLES.len() { article.title.to_string() } else { format!("{}, revisited", article.title) };
+                let title = if i < ARTICLES.len() {
+                    article.title.to_string()
+                } else {
+                    format!("{}, revisited", article.title)
+                };
                 let post = DummyPost {
                     title,
                     excerpt: article.excerpt,
@@ -522,7 +526,8 @@ impl Generator {
     }
 
     pub fn pages(&mut self, n: u32) -> Vec<DummyPage> {
-        PAGES.iter()
+        PAGES
+            .iter()
             .take(n as usize)
             .map(|p| DummyPage {
                 title: p.title,
@@ -535,7 +540,8 @@ impl Generator {
     }
 
     pub fn members(&mut self, n: u32) -> Vec<DummyMember> {
-        let mut names: Vec<(usize, usize)> = (0..FIRST_NAMES.len()).flat_map(|f| (0..LAST_NAMES.len()).map(move |l| (f, l))).collect();
+        let mut names: Vec<(usize, usize)> =
+            (0..FIRST_NAMES.len()).flat_map(|f| (0..LAST_NAMES.len()).map(move |l| (f, l))).collect();
         names.shuffle(&mut self.rng);
         names
             .into_iter()
@@ -554,7 +560,8 @@ impl Generator {
     }
 
     pub fn products(&mut self, n: u32) -> Vec<DummyProduct> {
-        PRODUCTS.iter()
+        PRODUCTS
+            .iter()
             .take(n as usize)
             .enumerate()
             .map(|(i, p)| DummyProduct {
@@ -587,7 +594,11 @@ impl Generator {
     }
 
     pub fn pick(&mut self, len: usize) -> usize {
-        if len == 0 { 0 } else { self.rng.random_range(0..len) }
+        if len == 0 {
+            0
+        } else {
+            self.rng.random_range(0..len)
+        }
     }
 }
 
@@ -648,7 +659,8 @@ pub fn list(items: &[&str]) -> Value {
 }
 
 pub fn document(children: Vec<Value>) -> String {
-    json!({"root": {"children": children, "direction": "ltr", "format": "", "indent": 0, "type": "root", "version": 1}}).to_string()
+    json!({"root": {"children": children, "direction": "ltr", "format": "", "indent": 0, "type": "root", "version": 1}})
+        .to_string()
 }
 
 // ---------------------------------------------------------------------------
@@ -675,17 +687,41 @@ pub const IMAGES: &[&str] = &[
 ];
 
 pub const TAGS: &[DummyTag] = &[
-    DummyTag { name: "Design", description: "Interfaces, type and the craft of making things feel considered.", accent: "#9c2f5a" },
-    DummyTag { name: "Engineering", description: "How things are built, and what breaks along the way.", accent: "#2f5aa8" },
+    DummyTag {
+        name: "Design",
+        description: "Interfaces, type and the craft of making things feel considered.",
+        accent: "#9c2f5a",
+    },
+    DummyTag {
+        name: "Engineering",
+        description: "How things are built, and what breaks along the way.",
+        accent: "#2f5aa8",
+    },
     DummyTag { name: "Product", description: "Deciding what to make, and what to leave out.", accent: "#2f7a4b" },
     DummyTag { name: "Culture", description: "How small teams work, day to day.", accent: "#b5591e" },
-    DummyTag { name: "Guides", description: "Step-by-step pieces you can follow from start to finish.", accent: "#5d3fa3" },
+    DummyTag {
+        name: "Guides",
+        description: "Step-by-step pieces you can follow from start to finish.",
+        accent: "#5d3fa3",
+    },
     DummyTag { name: "News", description: "Releases, changes and the occasional milestone.", accent: "#1f6f7a" },
     DummyTag { name: "Interviews", description: "Long conversations with people who make things.", accent: "#7a4a1f" },
     DummyTag { name: "Writing", description: "On drafting, editing and saying things plainly.", accent: "#4a5a6a" },
-    DummyTag { name: "Tools", description: "The software and hardware on our desks, reviewed honestly.", accent: "#3f6f2f" },
-    DummyTag { name: "Remote work", description: "Working well across time zones and kitchen tables.", accent: "#8a3f3f" },
-    DummyTag { name: "Data", description: "Measuring what matters, and reading the numbers carefully.", accent: "#2f4f7a" },
+    DummyTag {
+        name: "Tools",
+        description: "The software and hardware on our desks, reviewed honestly.",
+        accent: "#3f6f2f",
+    },
+    DummyTag {
+        name: "Remote work",
+        description: "Working well across time zones and kitchen tables.",
+        accent: "#8a3f3f",
+    },
+    DummyTag {
+        name: "Data",
+        description: "Measuring what matters, and reading the numbers carefully.",
+        accent: "#2f4f7a",
+    },
     DummyTag { name: "Opinion", description: "Arguments we are willing to have.", accent: "#6a2f6a" },
 ];
 
@@ -696,14 +732,42 @@ struct Person {
 }
 
 const PEOPLE: &[Person] = &[
-    Person { name: "Maya Okafor", bio: "Maya edits the design desk and has opinions about kerning she will share if asked.", location: "Lagos" },
-    Person { name: "Daniel Reyes", bio: "Daniel writes about engineering teams and the systems they inherit.", location: "Mexico City" },
-    Person { name: "Hannah Lindqvist", bio: "Hannah covers product strategy and spent ten years shipping software before writing about it.", location: "Stockholm" },
-    Person { name: "Arjun Mehta", bio: "Arjun writes the guides, tests every step twice, and answers reader email himself.", location: "Pune" },
-    Person { name: "Claire Dubois", bio: "Claire interviews makers and keeps a list of every good question she has ever heard.", location: "Lyon" },
-    Person { name: "Tom Whitaker", bio: "Tom reviews tools and has a drawer full of keyboards to prove it.", location: "Leeds" },
+    Person {
+        name: "Maya Okafor",
+        bio: "Maya edits the design desk and has opinions about kerning she will share if asked.",
+        location: "Lagos",
+    },
+    Person {
+        name: "Daniel Reyes",
+        bio: "Daniel writes about engineering teams and the systems they inherit.",
+        location: "Mexico City",
+    },
+    Person {
+        name: "Hannah Lindqvist",
+        bio: "Hannah covers product strategy and spent ten years shipping software before writing about it.",
+        location: "Stockholm",
+    },
+    Person {
+        name: "Arjun Mehta",
+        bio: "Arjun writes the guides, tests every step twice, and answers reader email himself.",
+        location: "Pune",
+    },
+    Person {
+        name: "Claire Dubois",
+        bio: "Claire interviews makers and keeps a list of every good question she has ever heard.",
+        location: "Lyon",
+    },
+    Person {
+        name: "Tom Whitaker",
+        bio: "Tom reviews tools and has a drawer full of keyboards to prove it.",
+        location: "Leeds",
+    },
     Person { name: "Sofia Marino", bio: "Sofia writes about data, and about when not to trust it.", location: "Turin" },
-    Person { name: "Kenji Watanabe", bio: "Kenji covers remote teams from wherever his laptop is that month.", location: "Osaka" },
+    Person {
+        name: "Kenji Watanabe",
+        bio: "Kenji covers remote teams from wherever his laptop is that month.",
+        location: "Osaka",
+    },
 ];
 
 struct Article {
@@ -904,13 +968,13 @@ pub const PAGES: &[PageSpec] = &[
 ];
 
 const FIRST_NAMES: &[&str] = &[
-    "Amara", "Ben", "Chloe", "Diego", "Elena", "Farah", "Gabriel", "Hana", "Isaac", "Julia",
-    "Kofi", "Lena", "Marco", "Nadia", "Oliver", "Priya", "Rosa", "Samuel", "Tara", "Victor",
+    "Amara", "Ben", "Chloe", "Diego", "Elena", "Farah", "Gabriel", "Hana", "Isaac", "Julia", "Kofi", "Lena", "Marco",
+    "Nadia", "Oliver", "Priya", "Rosa", "Samuel", "Tara", "Victor",
 ];
 
 const LAST_NAMES: &[&str] = &[
-    "Adams", "Bianchi", "Chen", "Dlamini", "Evans", "Fischer", "Garcia", "Haddad", "Ivanova", "Jensen",
-    "Kowalski", "Larsen", "Moreau", "Nakamura", "Osei", "Patel", "Quinn", "Rossi", "Silva", "Tanaka",
+    "Adams", "Bianchi", "Chen", "Dlamini", "Evans", "Fischer", "Garcia", "Haddad", "Ivanova", "Jensen", "Kowalski",
+    "Larsen", "Moreau", "Nakamura", "Osei", "Patel", "Quinn", "Rossi", "Silva", "Tanaka",
 ];
 
 struct ProductSpec {
@@ -924,18 +988,114 @@ struct ProductSpec {
 }
 
 const PRODUCTS: &[ProductSpec] = &[
-    ProductSpec { title: "Field notebook, set of three", excerpt: "Dot-grid pocket notebooks with a stitched spine and a cover that softens with use.", detail: "Forty-eight pages each, 90 gsm paper that takes a fountain pen without bleeding through.", price_cents: 1800, product_type: "Stationery", tags: &["paper", "bestseller"], digital: false },
-    ProductSpec { title: "The long-read typography guide", excerpt: "A practical PDF guide to setting type for reading on screens.", detail: "Sixty pages with worked examples, a printable checklist and sample stylesheets.", price_cents: 2400, product_type: "Guide", tags: &["design", "pdf"], digital: true },
-    ProductSpec { title: "Desk print: the grid", excerpt: "A risograph print of our modular grid, signed and numbered.", detail: "A3, printed in two colours on recycled paper. Shipped flat in a rigid sleeve.", price_cents: 3500, product_type: "Print", tags: &["art", "limited"], digital: false },
-    ProductSpec { title: "Interface icon set", excerpt: "Four hundred outline icons, drawn on one grid, in SVG and PNG.", detail: "Includes a design-tool library and a licence for unlimited commercial projects.", price_cents: 4900, product_type: "Digital asset", tags: &["design", "icons"], digital: true },
-    ProductSpec { title: "Canvas tote bag", excerpt: "A heavy canvas tote with the masthead printed on one side.", detail: "Holds a laptop, two notebooks and lunch. Machine washable.", price_cents: 2200, product_type: "Merchandise", tags: &["merch"], digital: false },
-    ProductSpec { title: "Writing workshop recording", excerpt: "A three-hour workshop on editing your own drafts, recorded live.", detail: "Includes the exercises, the slides and a transcript of the questions.", price_cents: 3900, product_type: "Course", tags: &["writing", "video"], digital: true },
-    ProductSpec { title: "Enamel mug", excerpt: "A camp mug for the desk, the garden and the long meeting.", detail: "Holds 350 ml. Dishwasher safe; microwave very much not.", price_cents: 1600, product_type: "Merchandise", tags: &["merch", "bestseller"], digital: false },
-    ProductSpec { title: "Remote team handbook template", excerpt: "The handbook we use ourselves, as an editable template.", detail: "Covers working hours, decisions, meetings and how to disagree well.", price_cents: 1900, product_type: "Template", tags: &["remote", "docs"], digital: true },
-    ProductSpec { title: "Wall planner", excerpt: "A year on one sheet, for planning in pencil rather than in software.", detail: "A2, printed on uncoated paper that takes pencil and eraser well.", price_cents: 2800, product_type: "Stationery", tags: &["paper"], digital: false },
-    ProductSpec { title: "Annual print edition", excerpt: "The year's best pieces, edited and printed as a paperback.", detail: "Two hundred and forty pages, sewn binding, ships worldwide.", price_cents: 3200, product_type: "Book", tags: &["book", "limited"], digital: false },
-    ProductSpec { title: "Presentation slide kit", excerpt: "Clean slide layouts for talks, built on our type system.", detail: "Keynote, PowerPoint and Google Slides versions, with forty layouts.", price_cents: 2900, product_type: "Template", tags: &["design", "slides"], digital: true },
-    ProductSpec { title: "Gift membership, one year", excerpt: "A year of paid membership for someone else, delivered by email.", detail: "Choose the date it arrives. The recipient can start reading straight away.", price_cents: 6000, product_type: "Gift", tags: &["gift"], digital: true },
+    ProductSpec {
+        title: "Field notebook, set of three",
+        excerpt: "Dot-grid pocket notebooks with a stitched spine and a cover that softens with use.",
+        detail: "Forty-eight pages each, 90 gsm paper that takes a fountain pen without bleeding through.",
+        price_cents: 1800,
+        product_type: "Stationery",
+        tags: &["paper", "bestseller"],
+        digital: false,
+    },
+    ProductSpec {
+        title: "The long-read typography guide",
+        excerpt: "A practical PDF guide to setting type for reading on screens.",
+        detail: "Sixty pages with worked examples, a printable checklist and sample stylesheets.",
+        price_cents: 2400,
+        product_type: "Guide",
+        tags: &["design", "pdf"],
+        digital: true,
+    },
+    ProductSpec {
+        title: "Desk print: the grid",
+        excerpt: "A risograph print of our modular grid, signed and numbered.",
+        detail: "A3, printed in two colours on recycled paper. Shipped flat in a rigid sleeve.",
+        price_cents: 3500,
+        product_type: "Print",
+        tags: &["art", "limited"],
+        digital: false,
+    },
+    ProductSpec {
+        title: "Interface icon set",
+        excerpt: "Four hundred outline icons, drawn on one grid, in SVG and PNG.",
+        detail: "Includes a design-tool library and a licence for unlimited commercial projects.",
+        price_cents: 4900,
+        product_type: "Digital asset",
+        tags: &["design", "icons"],
+        digital: true,
+    },
+    ProductSpec {
+        title: "Canvas tote bag",
+        excerpt: "A heavy canvas tote with the masthead printed on one side.",
+        detail: "Holds a laptop, two notebooks and lunch. Machine washable.",
+        price_cents: 2200,
+        product_type: "Merchandise",
+        tags: &["merch"],
+        digital: false,
+    },
+    ProductSpec {
+        title: "Writing workshop recording",
+        excerpt: "A three-hour workshop on editing your own drafts, recorded live.",
+        detail: "Includes the exercises, the slides and a transcript of the questions.",
+        price_cents: 3900,
+        product_type: "Course",
+        tags: &["writing", "video"],
+        digital: true,
+    },
+    ProductSpec {
+        title: "Enamel mug",
+        excerpt: "A camp mug for the desk, the garden and the long meeting.",
+        detail: "Holds 350 ml. Dishwasher safe; microwave very much not.",
+        price_cents: 1600,
+        product_type: "Merchandise",
+        tags: &["merch", "bestseller"],
+        digital: false,
+    },
+    ProductSpec {
+        title: "Remote team handbook template",
+        excerpt: "The handbook we use ourselves, as an editable template.",
+        detail: "Covers working hours, decisions, meetings and how to disagree well.",
+        price_cents: 1900,
+        product_type: "Template",
+        tags: &["remote", "docs"],
+        digital: true,
+    },
+    ProductSpec {
+        title: "Wall planner",
+        excerpt: "A year on one sheet, for planning in pencil rather than in software.",
+        detail: "A2, printed on uncoated paper that takes pencil and eraser well.",
+        price_cents: 2800,
+        product_type: "Stationery",
+        tags: &["paper"],
+        digital: false,
+    },
+    ProductSpec {
+        title: "Annual print edition",
+        excerpt: "The year's best pieces, edited and printed as a paperback.",
+        detail: "Two hundred and forty pages, sewn binding, ships worldwide.",
+        price_cents: 3200,
+        product_type: "Book",
+        tags: &["book", "limited"],
+        digital: false,
+    },
+    ProductSpec {
+        title: "Presentation slide kit",
+        excerpt: "Clean slide layouts for talks, built on our type system.",
+        detail: "Keynote, PowerPoint and Google Slides versions, with forty layouts.",
+        price_cents: 2900,
+        product_type: "Template",
+        tags: &["design", "slides"],
+        digital: true,
+    },
+    ProductSpec {
+        title: "Gift membership, one year",
+        excerpt: "A year of paid membership for someone else, delivered by email.",
+        detail: "Choose the date it arrives. The recipient can start reading straight away.",
+        price_cents: 6000,
+        product_type: "Gift",
+        tags: &["gift"],
+        digital: true,
+    },
 ];
 
 // ---------------------------------------------------------------------------
@@ -962,24 +1122,60 @@ fn photo(id: &str) -> String {
 }
 
 pub const LISTING_CATEGORIES: &[ListingCategorySeed] = &[
-    ListingCategorySeed { name: "Restaurants", slug: "restaurants", description: "Where to sit down and eat well, from neighbourhood places to the ones worth booking weeks ahead.", tint: "pink", image: "1517248135467-4c7edcad34c4",
+    ListingCategorySeed {
+        name: "Restaurants",
+        slug: "restaurants",
+        description: "Where to sit down and eat well, from neighbourhood places to the ones worth booking weeks ahead.",
+        tint: "pink",
+        image: "1517248135467-4c7edcad34c4",
         hours: r#"{"mon":"closed","tue":"12:00-15:00,18:00-22:30","wed":"12:00-15:00,18:00-22:30","thu":"12:00-15:00,18:00-22:30","fri":"12:00-15:00,18:00-23:30","sat":"12:00-15:00,18:00-23:30","sun":"12:00-16:00"}"#,
-        payments: &["cash", "credit", "debit", "contactless", "apple-pay"] },
-    ListingCategorySeed { name: "Cafés", slug: "cafes", description: "Good coffee, a table by the window and somewhere to read for an hour.", tint: "amber", image: "1501339847302-ac426a4a7cbb",
+        payments: &["cash", "credit", "debit", "contactless", "apple-pay"],
+    },
+    ListingCategorySeed {
+        name: "Cafés",
+        slug: "cafes",
+        description: "Good coffee, a table by the window and somewhere to read for an hour.",
+        tint: "amber",
+        image: "1501339847302-ac426a4a7cbb",
         hours: r#"{"mon":"07:00-18:00","tue":"07:00-18:00","wed":"07:00-18:00","thu":"07:00-18:00","fri":"07:00-18:00","sat":"08:00-17:00","sun":"08:00-17:00"}"#,
-        payments: &["cash", "credit", "contactless", "apple-pay", "google-pay"] },
-    ListingCategorySeed { name: "Hotels", slug: "hotels", description: "Places to stay that make the city feel like yours for a few nights.", tint: "blue", image: "1566073771259-6a8506099945",
+        payments: &["cash", "credit", "contactless", "apple-pay", "google-pay"],
+    },
+    ListingCategorySeed {
+        name: "Hotels",
+        slug: "hotels",
+        description: "Places to stay that make the city feel like yours for a few nights.",
+        tint: "blue",
+        image: "1566073771259-6a8506099945",
         hours: r#"{"mon":"24h","tue":"24h","wed":"24h","thu":"24h","fri":"24h","sat":"24h","sun":"24h"}"#,
-        payments: &["credit", "debit", "bank"] },
-    ListingCategorySeed { name: "Bars", slug: "bars", description: "Cocktail rooms, wine bars and the corner pub everyone ends up in.", tint: "purple", image: "1514933651103-005eec06c04b",
+        payments: &["credit", "debit", "bank"],
+    },
+    ListingCategorySeed {
+        name: "Bars",
+        slug: "bars",
+        description: "Cocktail rooms, wine bars and the corner pub everyone ends up in.",
+        tint: "purple",
+        image: "1514933651103-005eec06c04b",
         hours: r#"{"mon":"17:00-01:00","tue":"17:00-01:00","wed":"17:00-01:00","thu":"17:00-01:00","fri":"17:00-02:00","sat":"17:00-02:00","sun":"16:00-00:00"}"#,
-        payments: &["cash", "credit", "contactless"] },
-    ListingCategorySeed { name: "Museums & galleries", slug: "museums-galleries", description: "Collections large and small, and the galleries showing what comes next.", tint: "teal", image: "1518998053901-5348d3961a04",
+        payments: &["cash", "credit", "contactless"],
+    },
+    ListingCategorySeed {
+        name: "Museums & galleries",
+        slug: "museums-galleries",
+        description: "Collections large and small, and the galleries showing what comes next.",
+        tint: "teal",
+        image: "1518998053901-5348d3961a04",
         hours: r#"{"mon":"closed","tue":"10:00-18:00","wed":"10:00-18:00","thu":"10:00-21:00","fri":"10:00-18:00","sat":"10:00-18:00","sun":"10:00-18:00"}"#,
-        payments: &["credit", "debit", "contactless"] },
-    ListingCategorySeed { name: "Shops", slug: "shops", description: "Independent shops: books, records, clothes and things made nearby.", tint: "green", image: "1441986300917-64674bd600d8",
+        payments: &["credit", "debit", "contactless"],
+    },
+    ListingCategorySeed {
+        name: "Shops",
+        slug: "shops",
+        description: "Independent shops: books, records, clothes and things made nearby.",
+        tint: "green",
+        image: "1441986300917-64674bd600d8",
         hours: r#"{"mon":"10:00-19:00","tue":"10:00-19:00","wed":"10:00-19:00","thu":"10:00-19:00","fri":"10:00-19:00","sat":"10:00-19:00","sun":"11:00-17:00"}"#,
-        payments: &["cash", "credit", "debit", "contactless", "apple-pay", "google-pay"] },
+        payments: &["cash", "credit", "debit", "contactless", "apple-pay", "google-pay"],
+    },
 ];
 
 pub struct CitySeed {
@@ -993,10 +1189,42 @@ pub struct CitySeed {
 }
 
 pub const CITIES: &[CitySeed] = &[
-    CitySeed { name: "New York", region: "NY", country: "United States", postal: "10012", phone: "+1 212 555 01", lat: 40.7233, lng: -73.9985 },
-    CitySeed { name: "Lisbon", region: "Lisboa", country: "Portugal", postal: "1200-195", phone: "+351 21 555 01", lat: 38.7110, lng: -9.1440 },
-    CitySeed { name: "Tokyo", region: "Tokyo", country: "Japan", postal: "150-0001", phone: "+81 3 5550 01", lat: 35.6640, lng: 139.6980 },
-    CitySeed { name: "London", region: "Greater London", country: "United Kingdom", postal: "E2 7DJ", phone: "+44 20 7946 01", lat: 51.5246, lng: -0.0740 },
+    CitySeed {
+        name: "New York",
+        region: "NY",
+        country: "United States",
+        postal: "10012",
+        phone: "+1 212 555 01",
+        lat: 40.7233,
+        lng: -73.9985,
+    },
+    CitySeed {
+        name: "Lisbon",
+        region: "Lisboa",
+        country: "Portugal",
+        postal: "1200-195",
+        phone: "+351 21 555 01",
+        lat: 38.7110,
+        lng: -9.1440,
+    },
+    CitySeed {
+        name: "Tokyo",
+        region: "Tokyo",
+        country: "Japan",
+        postal: "150-0001",
+        phone: "+81 3 5550 01",
+        lat: 35.6640,
+        lng: 139.6980,
+    },
+    CitySeed {
+        name: "London",
+        region: "Greater London",
+        country: "United Kingdom",
+        postal: "E2 7DJ",
+        phone: "+44 20 7946 01",
+        lat: 51.5246,
+        lng: -0.0740,
+    },
 ];
 
 struct ListingSpec {
@@ -1122,12 +1350,23 @@ impl Generator {
                     amenities: l.amenities.iter().map(|s| s.to_string()).collect(),
                     payments: cat.payments.iter().map(|s| s.to_string()).collect(),
                     socials: vec![
-                        ("instagram".into(), format!("https://instagram.com/{}", crate::directory::slugify(l.title).replace('-', ""))),
-                        ("facebook".into(), format!("https://facebook.com/{}", crate::directory::slugify(l.title).replace('-', ""))),
+                        (
+                            "instagram".into(),
+                            format!("https://instagram.com/{}", crate::directory::slugify(l.title).replace('-', "")),
+                        ),
+                        (
+                            "facebook".into(),
+                            format!("https://facebook.com/{}", crate::directory::slugify(l.title).replace('-', "")),
+                        ),
                     ],
                     photos: l.photos.iter().map(|p| photo(p)).collect(),
                     established: l.established,
-                    keywords: format!("{} {} {}", cat.name.to_lowercase(), city.name.to_lowercase(), l.highlights.join(" ").to_lowercase()),
+                    keywords: format!(
+                        "{} {} {}",
+                        cat.name.to_lowercase(),
+                        city.name.to_lowercase(),
+                        l.highlights.join(" ").to_lowercase()
+                    ),
                     featured: i % 4 == 0,
                 }
             })
@@ -1145,7 +1384,8 @@ mod tests {
 
     #[test]
     fn custom_clamps_every_count_to_its_ceiling() {
-        let plan = Plan::custom(&fields(&[("count_posts", "100000"), ("count_tags", "999"), ("count_members", "5")])).unwrap();
+        let plan =
+            Plan::custom(&fields(&[("count_posts", "100000"), ("count_tags", "999"), ("count_members", "5")])).unwrap();
         assert_eq!(plan.count(Kind::Posts), Kind::Posts.max());
         assert_eq!(plan.count(Kind::Tags), TAGS.len() as u32);
         assert_eq!(plan.count(Kind::Members), 5);
@@ -1153,7 +1393,8 @@ mod tests {
 
     #[test]
     fn unreadable_or_negative_counts_are_zero() {
-        let plan = Plan::custom(&fields(&[("count_posts", "-3"), ("count_pages", "lots"), ("count_tags", "2")])).unwrap();
+        let plan =
+            Plan::custom(&fields(&[("count_posts", "-3"), ("count_pages", "lots"), ("count_tags", "2")])).unwrap();
         assert_eq!(plan.count(Kind::Posts), 0);
         assert_eq!(plan.count(Kind::Pages), 0);
         assert_eq!(plan.count(Kind::Tags), 2);

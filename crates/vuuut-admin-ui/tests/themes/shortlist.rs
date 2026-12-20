@@ -27,7 +27,8 @@ async fn state() -> (vuuut_db::TestDb, vuuut_api::AppState) {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/shortlist");
     let deps = vuuut_render::HelperDeps {
@@ -64,7 +65,12 @@ struct Reply {
 }
 
 async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option<&[(&str, &str)]>) -> Reply {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html").header("origin", ORIGIN);
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
+        .header("accept", "text/html")
+        .header("origin", ORIGIN);
     let body = match form {
         Some(pairs) => {
             req = req.header("content-type", "application/x-www-form-urlencoded");
@@ -132,15 +138,30 @@ async fn the_job_board_renders_through_shortlist() {
     // and jobs/alert.hbs around Vuuut's own forms.
     let post = page(&state, "/jobs/post/").await;
     assert!(post.contains("post-steps") && post.contains("data-preview"), "the theme's post template");
-    assert!(post.contains(r#"<form class="vj-post" method="post" action="/jobs/post/">"#) && post.contains(r#"name="company_name""#), "Vuuut's post form, whole");
+    assert!(
+        post.contains(r#"<form class="vj-post" method="post" action="/jobs/post/">"#)
+            && post.contains(r#"name="company_name""#),
+        "Vuuut's post form, whole"
+    );
     let alerts = page(&state, "/jobs/alerts/").await;
-    assert!(alerts.contains("alerts-card") && alerts.contains(r#"action="/jobs/alerts/""#) && alerts.contains(r#"name="frequency""#), "the alert form inside the theme");
-    assert!(alerts.matches("<form").count() >= 1 && !alerts.contains("vj-narrow"), "only the form, not Vuuut's page around it");
+    assert!(
+        alerts.contains("alerts-card")
+            && alerts.contains(r#"action="/jobs/alerts/""#)
+            && alerts.contains(r#"name="frequency""#),
+        "the alert form inside the theme"
+    );
+    assert!(
+        alerts.matches("<form").count() >= 1 && !alerts.contains("vj-narrow"),
+        "only the form, not Vuuut's page around it"
+    );
     let expired = page(&state, "/jobs/alerts/confirm/no-such-token/").await;
     assert!(expired.contains("kind-expired") && expired.contains("That link has expired"), "an unknown alert link");
 
     // A pending company is never named, on the board or by {{#get}}.
-    sqlx::query("UPDATE job_companies SET status = 'pending' WHERE slug = 'harbor-analytics'").execute(&state.db).await.unwrap();
+    sqlx::query("UPDATE job_companies SET status = 'pending' WHERE slug = 'harbor-analytics'")
+        .execute(&state.db)
+        .await
+        .unwrap();
     let board = page(&state, "/jobs/").await;
     assert!(!board.contains(">Harbor Analytics<"), "a pending company isn't named on the board");
     let home = page(&state, "/").await;

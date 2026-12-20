@@ -86,17 +86,52 @@ pub(crate) fn section_switch(active: &str, admin: bool) -> String {
         )
     };
     let mut nav = String::new();
-    nav.push_str(&card("web", "/vuuut/sharing/", "globe", "teal", "Fediverse",
-        "Your site as its own account on Mastodon, Threads and other ActivityPub apps.", false));
-    nav.push_str(&card("media", BASE, "share", "pink", "Social sharing",
-        "Share posts to X, Bluesky, LinkedIn and more, and add share buttons.", false));
+    nav.push_str(&card(
+        "web",
+        "/vuuut/sharing/",
+        "globe",
+        "teal",
+        "Fediverse",
+        "Your site as its own account on Mastodon, Threads and other ActivityPub apps.",
+        false,
+    ));
+    nav.push_str(&card(
+        "media",
+        BASE,
+        "share",
+        "pink",
+        "Social sharing",
+        "Share posts to X, Bluesky, LinkedIn and more, and add share buttons.",
+        false,
+    ));
     if admin {
-        nav.push_str(&card("recommendations", "/vuuut/sharing/recommendations/", "star", "amber", "Recommendations",
-            "Recommend publications to your members, and get recommended back.", false));
-        nav.push_str(&card("signup", "/vuuut/sharing/signup-forms/", "form", "blue", "Signup forms",
-            "Embed a signup form on any other site to collect members.", false));
-        nav.push_str(&card("explore", "/vuuut/sharing/explore/", "search", "purple", "Vuuut Explore",
-            "A directory where readers discover Vuuut publications.", true));
+        nav.push_str(&card(
+            "recommendations",
+            "/vuuut/sharing/recommendations/",
+            "star",
+            "amber",
+            "Recommendations",
+            "Recommend publications to your members, and get recommended back.",
+            false,
+        ));
+        nav.push_str(&card(
+            "signup",
+            "/vuuut/sharing/signup-forms/",
+            "form",
+            "blue",
+            "Signup forms",
+            "Embed a signup form on any other site to collect members.",
+            false,
+        ));
+        nav.push_str(&card(
+            "explore",
+            "/vuuut/sharing/explore/",
+            "search",
+            "purple",
+            "Vuuut Explore",
+            "A directory where readers discover Vuuut publications.",
+            true,
+        ));
     }
     format!(
         r#"<header class="page-head rise"><div><h1>Sharing</h1>
@@ -118,13 +153,22 @@ fn tabs(active: &str, admin: bool) -> String {
         a = tab("accounts", "Accounts", BASE),
         b = tab("compose", "Share a post", "/vuuut/sharing/media/compose/"),
         c = tab("history", "History", "/vuuut/sharing/media/history/"),
-        d = if admin { tab("settings", "Settings & share buttons", "/vuuut/sharing/media/settings/") } else { String::new() },
+        d = if admin {
+            tab("settings", "Settings & share buttons", "/vuuut/sharing/media/settings/")
+        } else {
+            String::new()
+        },
     )
 }
 
 fn badge(network: Option<Network>) -> String {
     match network {
-        Some(n) => format!(r#"<span class="sm-badge sm-{key} tint-{tint}" aria-hidden="true">{mark}</span>"#, key = n.key(), tint = n.tint(), mark = esc(n.mark())),
+        Some(n) => format!(
+            r#"<span class="sm-badge sm-{key} tint-{tint}" aria-hidden="true">{mark}</span>"#,
+            key = n.key(),
+            tint = n.tint(),
+            mark = esc(n.mark())
+        ),
         None => r#"<span class="sm-badge tint-slate" aria-hidden="true">?</span>"#.to_string(),
     }
 }
@@ -325,7 +369,11 @@ async fn load_account(state: &AppState, id: &str) -> Option<(repo::Account, Netw
     Some((a, n))
 }
 
-pub(crate) async fn account_test(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn account_test(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -358,7 +406,11 @@ pub(crate) async fn account_auto(
     };
     let on = form.get("on").is_some_and(|v| v == "1");
     match repo::update_account(&state.db, &id, &a.name, &a.creds(), on, &a.template).await {
-        Ok(()) => flash_to(BASE, "ok", if on { "New posts will be shared automatically." } else { "Automatic sharing is off for that account." }),
+        Ok(()) => flash_to(
+            BASE,
+            "ok",
+            if on { "New posts will be shared automatically." } else { "Automatic sharing is off for that account." },
+        ),
         Err(_) => flash_to(BASE, "error", "That could not be saved."),
     }
 }
@@ -452,7 +504,14 @@ pub(crate) async fn account_save(
     };
     let template: String = form
         .get("template")
-        .map(|t| t.chars().filter(|c| !c.is_control() || *c == '\n').take(rules::MAX_TEMPLATE).collect::<String>().trim().to_string())
+        .map(|t| {
+            t.chars()
+                .filter(|c| !c.is_control() || *c == '\n')
+                .take(rules::MAX_TEMPLATE)
+                .collect::<String>()
+                .trim()
+                .to_string()
+        })
         .unwrap_or_default();
     let auto = form.get("auto_share").is_some_and(|v| v == "1");
     if repo::update_account(&state.db, &id, &a.name, &creds, auto, &template).await.is_err() {
@@ -470,7 +529,11 @@ pub(crate) async fn account_save(
     }
 }
 
-pub(crate) async fn account_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn account_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -488,12 +551,18 @@ pub(crate) async fn account_delete(State(state): State<AppState>, headers: Heade
 // ---------------------------------------------------------------------------
 
 /// The text an account would post for this post, from its template.
-pub(crate) async fn text_for(state: &AppState, account: &repo::Account, post: &vuuut_core::models::Post, campaign: &str) -> String {
+pub(crate) async fn text_for(
+    state: &AppState,
+    account: &repo::Account,
+    post: &vuuut_core::models::Post,
+    campaign: &str,
+) -> String {
     let network = Network::from_key(&account.network).unwrap_or(Network::Mastodon);
     let s = share_settings(state);
     let url = crate::languages::public_url(state, post).await;
     let url = if s.utm { rules::with_utm(&url, network, campaign) } else { url };
-    let tags = if s.hashtags { rules::hashtags(&repo::post_tag_names(&state.db, &post.id).await) } else { String::new() };
+    let tags =
+        if s.hashtags { rules::hashtags(&repo::post_tag_names(&state.db, &post.id).await) } else { String::new() };
     let vars = rules::Vars {
         title: post.title.clone().unwrap_or_default(),
         excerpt: post
@@ -520,9 +589,17 @@ pub(crate) async fn compose_page(
     };
     let accounts = repo::accounts(&state.db).await.unwrap_or_default();
     let recent = repo::recent_posts(&state.db, 60).await;
-    let chosen = q.get("post").filter(|p| vuuut_core::ids::is_objectid(p)).cloned().or_else(|| recent.first().map(|r| r.0.clone()));
+    let chosen = q
+        .get("post")
+        .filter(|p| vuuut_core::ids::is_objectid(p))
+        .cloned()
+        .or_else(|| recent.first().map(|r| r.0.clone()));
     let post = match &chosen {
-        Some(id) => vuuut_db::repos::posts::find_by_id(&state.db, id).await.ok().flatten().filter(|p| matches!(p.status.as_str(), "published" | "sent")),
+        Some(id) => vuuut_db::repos::posts::find_by_id(&state.db, id)
+            .await
+            .ok()
+            .flatten()
+            .filter(|p| matches!(p.status.as_str(), "published" | "sent")),
         None => None,
     };
     let picker: String = recent
@@ -608,11 +685,7 @@ fn compose_script_hash() -> &'static str {
     &HASH
 }
 
-pub(crate) async fn compose_send(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    body: String,
-) -> Response {
+pub(crate) async fn compose_send(State(state): State<AppState>, headers: HeaderMap, body: String) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -628,7 +701,8 @@ pub(crate) async fn compose_send(
         }
     }
     let post_id = form.get("post").cloned().unwrap_or_default();
-    let back = format!("{BASE}compose/?post={}", if vuuut_core::ids::is_objectid(&post_id) { post_id.as_str() } else { "" });
+    let back =
+        format!("{BASE}compose/?post={}", if vuuut_core::ids::is_objectid(&post_id) { post_id.as_str() } else { "" });
     if !vuuut_core::ids::is_objectid(&post_id) {
         return flash_to(&back, "error", "Choose a post to share.");
     }
@@ -660,7 +734,11 @@ pub(crate) async fn compose_send(
             return flash_to(&back, "error", &format!("The text for {} is empty.", a.name));
         }
         if rules::weight(&text, network) > network.limit() {
-            return flash_to(&back, "error", &format!("The text for {} is over {}'s {} characters.", a.name, network.label(), network.limit()));
+            return flash_to(
+                &back,
+                "error",
+                &format!("The text for {} is over {}'s {} characters.", a.name, network.label(), network.limit()),
+            );
         }
         match repo::add_share(&state.db, &a.id, &post.id, &text, "manual", send_at.as_deref(), &actor.user.id).await {
             Ok(share_id) => {
@@ -698,17 +776,27 @@ pub(crate) async fn history_page(
         _ => None,
     };
     let shares = repo::history(&state.db, status, 200).await.unwrap_or_default();
-    let accounts: HashMap<String, repo::Account> = repo::accounts(&state.db).await.unwrap_or_default().into_iter().map(|a| (a.id.clone(), a)).collect();
+    let accounts: HashMap<String, repo::Account> =
+        repo::accounts(&state.db).await.unwrap_or_default().into_iter().map(|a| (a.id.clone(), a)).collect();
     let tz = state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into());
     let mut rows = String::new();
     for s in &shares {
         let account = accounts.get(&s.account_id);
         let network = account.and_then(|a| Network::from_key(&a.network));
-        let title = vuuut_db::repos::posts::find_by_id(&state.db, &s.post_id).await.ok().flatten().and_then(|p| p.title).unwrap_or_else(|| "A deleted post".into());
+        let title = vuuut_db::repos::posts::find_by_id(&state.db, &s.post_id)
+            .await
+            .ok()
+            .flatten()
+            .and_then(|p| p.title)
+            .unwrap_or_else(|| "A deleted post".into());
         let (chip, label) = status_chip(&s.status);
         let when = s.sent_at.as_deref().or(s.send_at.as_deref()).unwrap_or(&s.created_at);
         let remote = if s.remote_url.starts_with("https://") || s.remote_url.starts_with("http://") {
-            format!(r#"<a class="btn text small" href="{u}" target="_blank" rel="noopener noreferrer">{ic} View</a>"#, u = esc(&s.remote_url), ic = svg("open"))
+            format!(
+                r#"<a class="btn text small" href="{u}" target="_blank" rel="noopener noreferrer">{ic} View</a>"#,
+                u = esc(&s.remote_url),
+                ic = svg("open")
+            )
         } else {
             String::new()
         };
@@ -735,9 +823,17 @@ pub(crate) async fn history_page(
             title = esc(&title),
             auto = if s.trigger_kind == "auto" { r#" <span class="chip tonal">Automatic</span>"# } else { "" },
             account = esc(account.map(|a| a.name.as_str()).unwrap_or("A disconnected account")),
-            when = esc(&format!("{} {}", vuuut_core::dates::short_date_in_zone(when, &tz), vuuut_core::dates::clock_in_zone(when, &tz))),
+            when = esc(&format!(
+                "{} {}",
+                vuuut_core::dates::short_date_in_zone(when, &tz),
+                vuuut_core::dates::clock_in_zone(when, &tz)
+            )),
             text = esc(&s.body),
-            err = if s.status == "failed" && !s.error.is_empty() { format!(r#"<span class="sm-err">{}</span>"#, esc(&s.error)) } else { String::new() },
+            err = if s.status == "failed" && !s.error.is_empty() {
+                format!(r#"<span class="sm-err">{}</span>"#, esc(&s.error))
+            } else {
+                String::new()
+            },
         ));
     }
     let filter = |key: Option<&str>, label: &str| {
@@ -792,7 +888,11 @@ pub(crate) async fn share_retry(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn share_cancel(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn share_cancel(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -819,7 +919,10 @@ pub(crate) async fn sm_settings_page(
     };
     let s = share_settings(&state);
     let switch = |name: &str, on: bool| {
-        format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+        format!(
+            r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+            c = if on { " checked" } else { "" }
+        )
     };
     let boxes: String = ShareButton::ALL
         .iter()
@@ -833,7 +936,9 @@ pub(crate) async fn sm_settings_page(
     let positions = [("bottom", "End of every post"), ("top", "Top of every post"), ("both", "Top and end")];
     let pos_opts: String = positions
         .iter()
-        .map(|(k, l)| format!(r#"<option value="{k}"{sel}>{l}</option>"#, sel = if s.position == *k { " selected" } else { "" }))
+        .map(|(k, l)| {
+            format!(r#"<option value="{k}"{sel}>{l}</option>"#, sel = if s.position == *k { " selected" } else { "" })
+        })
         .collect();
     let preview = vuuut_api::social_media::share_bar(&s, "https://example.com/a-post/", "A post");
     page_for_role(
@@ -894,11 +999,7 @@ pub(crate) async fn sm_settings_page(
     .into_response()
 }
 
-pub(crate) async fn sm_settings_save(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    body: String,
-) -> Response {
+pub(crate) async fn sm_settings_save(State(state): State<AppState>, headers: HeaderMap, body: String) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -917,8 +1018,15 @@ pub(crate) async fn sm_settings_save(
         rules::SETTING_BUTTON_LIST => Some(buttons.join(",")),
         _ => form.get(key).cloned(),
     });
-    let label: String = form.get(rules::SETTING_BUTTON_LABEL).map(|l| l.trim().chars().filter(|c| !c.is_control()).take(60).collect()).unwrap_or_default();
-    let template = if form.get(rules::SETTING_TEMPLATE).is_some_and(|t| t.trim().is_empty()) { String::new() } else { s.template.clone() };
+    let label: String = form
+        .get(rules::SETTING_BUTTON_LABEL)
+        .map(|l| l.trim().chars().filter(|c| !c.is_control()).take(60).collect())
+        .unwrap_or_default();
+    let template = if form.get(rules::SETTING_TEMPLATE).is_some_and(|t| t.trim().is_empty()) {
+        String::new()
+    } else {
+        s.template.clone()
+    };
     let writes = [
         (rules::SETTING_TEMPLATE, serde_json::json!(template)),
         (rules::SETTING_UTM, serde_json::json!(s.utm)),
@@ -962,7 +1070,10 @@ pub(crate) async fn auto_share(state: &AppState, post: &vuuut_core::models::Post
             continue;
         }
         let text = text_for(state, a, post, "auto").await;
-        if let Ok(id) = repo::add_share(&state.db, &a.id, &post.id, &text, "auto", None, post.published_by.as_deref().unwrap_or("")).await {
+        if let Ok(id) =
+            repo::add_share(&state.db, &a.id, &post.id, &text, "auto", None, post.published_by.as_deref().unwrap_or(""))
+                .await
+        {
             vuuut_api::social_media::spawn_send(state, id);
         }
     }

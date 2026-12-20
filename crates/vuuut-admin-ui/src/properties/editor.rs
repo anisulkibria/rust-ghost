@@ -15,24 +15,54 @@
 use super::*;
 
 fn field(name: &str, label: &str, value: &str, kind: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn area(name: &str, label: &str, value: &str, rows: u8, extra: &str) -> String {
-    format!(r#"<label class="field"><textarea name="{name}" rows="{rows}" placeholder=" "{extra}>{v}</textarea><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><textarea name="{name}" rows="{rows}" placeholder=" "{extra}>{v}</textarea><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn card(title: &str, icon: &str, tint: &str, body: &str, id: &str) -> String {
-    format!(r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#, ic = svg(icon), t = esc(title))
+    format!(
+        r#"<section class="card padded ec-card" id="{id}"><h2 class="ec-card-title"><span class="ic tint-{tint}">{ic}</span>{t}</h2>{body}</section>"#,
+        ic = svg(icon),
+        t = esc(title)
+    )
 }
 
 fn check(name: &str, value: &str, label: &str, on: bool) -> String {
-    format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#, v = esc(value), c = if on { " checked" } else { "" }, l = esc(label))
+    format!(
+        r#"<label class="ec-check"><input type="checkbox" name="{name}" value="{v}"{c}> {l}</label>"#,
+        v = esc(value),
+        c = if on { " checked" } else { "" },
+        l = esc(label)
+    )
 }
 
 fn select(name: &str, label: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l))).collect();
-    format!(r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{o}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
 fn money(cents: i64) -> String {
@@ -46,10 +76,18 @@ fn money(cents: i64) -> String {
 }
 
 fn num(n: i64) -> String {
-    if n > 0 { n.to_string() } else { String::new() }
+    if n > 0 {
+        n.to_string()
+    } else {
+        String::new()
+    }
 }
 
-pub(crate) async fn listing_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listing_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -57,7 +95,12 @@ pub(crate) async fn listing_new(State(state): State<AppState>, headers: HeaderMa
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn listing_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listing_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -82,8 +125,20 @@ fn plan_row(p: Option<&rules::FloorPlan>) -> String {
 <label class="btn tonal small pr-upload">{up} Upload<input type="file" accept="image/*" hidden></label>
 <button type="button" class="icon-btn" data-remove-row title="Remove this floor plan">{del}</button></div></div></div>"#,
         preview = if img.is_empty() { String::new() } else { format!(r#"<img src="{}" alt="">"#, esc(img)) },
-        t = field("fp_title", "Name — e.g. Ground floor", p.map(|p| p.title.as_str()).unwrap_or(""), "text", r#" maxlength="80""#),
-        s = field("fp_size", "Size — e.g. 85 m²", p.map(|p| p.size.as_str()).unwrap_or(""), "text", r#" maxlength="40""#),
+        t = field(
+            "fp_title",
+            "Name — e.g. Ground floor",
+            p.map(|p| p.title.as_str()).unwrap_or(""),
+            "text",
+            r#" maxlength="80""#
+        ),
+        s = field(
+            "fp_size",
+            "Size — e.g. 85 m²",
+            p.map(|p| p.size.as_str()).unwrap_or(""),
+            "text",
+            r#" maxlength="40""#
+        ),
         img = esc(img),
         up = svg("upload"),
         del = svg("delete"),
@@ -117,7 +172,11 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
 
     let lexical = get(|p| &p.description_lexical);
     let legacy_html = p.as_ref().map(|p| p.description_markup()).unwrap_or_default();
-    let initial = if !lexical.trim().is_empty() { Some(lexical) } else { vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy_html)) };
+    let initial = if !lexical.trim().is_empty() {
+        Some(lexical)
+    } else {
+        vuuut_render::lexical::wrap_existing(Some(""), Some(&legacy_html))
+    };
     let initial = initial.map(|x| vuuut_core::url::base_assets(&vuuut_core::url::unbase_assets(&x)));
     let config = serde_json::json!({
         "lexical": initial,
@@ -143,7 +202,9 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
     );
 
     // Facts.
-    let energy: Vec<(String, String)> = std::iter::once((String::new(), "Not rated".to_string())).chain(rules::ENERGY_RATINGS.iter().map(|r| (r.to_string(), r.to_string()))).collect();
+    let energy: Vec<(String, String)> = std::iter::once((String::new(), "Not rated".to_string()))
+        .chain(rules::ENERGY_RATINGS.iter().map(|r| (r.to_string(), r.to_string())))
+        .collect();
     let facts = format!(
         r#"<div class="pr-grid4">{beds}{baths}{half}{rooms}</div>
 <div class="pr-grid4">{area}{lot}{parking}{floors}</div>
@@ -172,17 +233,53 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
 <div class="pr-map-wrap"><div class="ec-grid2">{lat}{lng}</div>
 <p class="muted ec-hint">The pin on the map. <a href="https://www.openstreetmap.org/" id="pr-find-coords" target="_blank" rel="noopener">Find the address on OpenStreetMap</a>, right-click the spot, choose “Show address”, and copy the two numbers here.</p>
 <div class="pr-map" id="pr-map">{map}</div></div>{on_map}"#,
-        on_map = crate::pick::map_field(state, "map_id", &match &p { Some(p) => vuuut_db::repos::maps::item_map(&state.db, "properties", &p.id).await, None => String::new() }).await,
+        on_map = crate::pick::map_field(
+            state,
+            "map_id",
+            &match &p {
+                Some(p) => vuuut_db::repos::maps::item_map(&state.db, "properties", &p.id).await,
+                None => String::new(),
+            }
+        )
+        .await,
         addr = field("address", "Street address", &get(|p| &p.address), "text", r#" maxlength="120" id="pr-address""#),
         hood = field("neighborhood", "Neighbourhood / area", &get(|p| &p.neighborhood), "text", r#" maxlength="80""#),
-        city = field("city", "Town or city", &get(|p| &p.city), "text", r#" maxlength="80" id="pr-city" list="pr-cities""#),
+        city = field(
+            "city",
+            "Town or city",
+            &get(|p| &p.city),
+            "text",
+            r#" maxlength="80" id="pr-city" list="pr-cities""#
+        ),
         region = field("region", "County / state", &get(|p| &p.region), "text", r#" maxlength="80""#),
         postal = field("postal_code", "Postcode / ZIP", &get(|p| &p.postal_code), "text", r#" maxlength="20""#),
         country = field("country", "Country", &get(|p| &p.country), "text", r#" maxlength="60" id="pr-country""#),
-        hide = check("hide_address", "1", "Hide the street address on the site — show the area only, with an approximate pin", n(|p| p.hide_address) != 0),
-        lat = field("latitude", "Latitude", &get(|p| &p.latitude), "text", r#" inputmode="decimal" maxlength="20" id="pr-lat" placeholder="51.5072""#),
-        lng = field("longitude", "Longitude", &get(|p| &p.longitude), "text", r#" inputmode="decimal" maxlength="20" id="pr-lng" placeholder="-0.1276""#),
-        map = coords.map(|(lat, lng)| format!(r#"<iframe title="Map" loading="lazy" src="{}"></iframe>"#, esc(&repo::map_embed(lat, lng, true)))).unwrap_or_else(|| r#"<span class="muted">The map appears when the pin is set.</span>"#.to_string()),
+        hide = check(
+            "hide_address",
+            "1",
+            "Hide the street address on the site — show the area only, with an approximate pin",
+            n(|p| p.hide_address) != 0
+        ),
+        lat = field(
+            "latitude",
+            "Latitude",
+            &get(|p| &p.latitude),
+            "text",
+            r#" inputmode="decimal" maxlength="20" id="pr-lat" placeholder="51.5072""#
+        ),
+        lng = field(
+            "longitude",
+            "Longitude",
+            &get(|p| &p.longitude),
+            "text",
+            r#" inputmode="decimal" maxlength="20" id="pr-lng" placeholder="-0.1276""#
+        ),
+        map = coords
+            .map(|(lat, lng)| format!(
+                r#"<iframe title="Map" loading="lazy" src="{}"></iframe>"#,
+                esc(&repo::map_embed(lat, lng, true))
+            ))
+            .unwrap_or_else(|| r#"<span class="muted">The map appears when the pin is set.</span>"#.to_string()),
     );
 
     // Features.
@@ -199,10 +296,20 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
             .iter()
             .map(|g| format!(
                 r#"<div class="ec-sublabel">{g}</div><div class="dr-checks pr-checks">{}</div>"#,
-                rules::FEATURES.iter().filter(|f| f.2 == *g).map(|f| check("feature", f.0, f.1, chosen.contains(&f.0))).collect::<String>()
+                rules::FEATURES
+                    .iter()
+                    .filter(|f| f.2 == *g)
+                    .map(|f| check("feature", f.0, f.1, chosen.contains(&f.0)))
+                    .collect::<String>()
             ))
             .collect::<String>(),
-        extra = area("extra_features", "Anything else — one per line (e.g. “South-facing garden”, “Walk to the station”)", &get(|p| &p.extra_features), 3, r#" maxlength="2000""#),
+        extra = area(
+            "extra_features",
+            "Anything else — one per line (e.g. “South-facing garden”, “Walk to the station”)",
+            &get(|p| &p.extra_features),
+            3,
+            r#" maxlength="2000""#
+        ),
     );
 
     // Floor plans and open houses.
@@ -238,81 +345,178 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
         site = esc(state.site_url().trim_end_matches('/')),
         prefix = esc(&s.paths.public_path("/properties/")),
         slug = esc(&get(|p| &p.slug)),
-        st = esc(&{ let t = get(|p| &p.seo_title); if t.is_empty() { get(|p| &p.title) } else { t } }),
-        sd = esc(&{ let d = get(|p| &p.seo_description); if d.is_empty() { get(|p| &p.summary) } else { d } }),
+        st = esc(&{
+            let t = get(|p| &p.seo_title);
+            if t.is_empty() {
+                get(|p| &p.title)
+            } else {
+                t
+            }
+        }),
+        sd = esc(&{
+            let d = get(|p| &p.seo_description);
+            if d.is_empty() {
+                get(|p| &p.summary)
+            } else {
+                d
+            }
+        }),
         t = field("seo_title", "Page title", &get(|p| &p.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = area("seo_description", "Meta description", &get(|p| &p.seo_description), 2, r#" maxlength="320" id="ec-seo-desc""#),
-        h = field("slug", "Address on the site", &get(|p| &p.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#),
+        d = area(
+            "seo_description",
+            "Meta description",
+            &get(|p| &p.seo_description),
+            2,
+            r#" maxlength="320" id="ec-seo-desc""#
+        ),
+        h = field(
+            "slug",
+            "Address on the site",
+            &get(|p| &p.slug),
+            "text",
+            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+        ),
         kw = field("keywords", "Keywords for search (not shown)", &get(|p| &p.keywords), "text", r#" maxlength="200""#),
     );
 
     // Side: status.
-    let status_opts: Vec<(String, String)> = Status::ALL.iter().map(|x| (x.key().to_string(), x.label().to_string())).collect();
-    let market_opts: Vec<(String, String)> = Market::ALL.iter().map(|x| (x.key().to_string(), x.label().to_string())).collect();
-    let view = p.as_ref().filter(|p| p.is_published() && s.enabled).map(|p| format!(r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#, public_href(&s, &format!("/properties/{}/", p.slug)), svg("open"))).unwrap_or_default();
-    let status_card = card("Status", "eye", "green", &format!(
-        r#"{chips}{sel}{mk}<p class="muted ec-hint">Only published properties are on the site{off}. Sold and let ones stay, marked{sold}.</p>{feat}{view}"#,
-        chips = p.as_ref().map(|p| { let (k, l) = status_chip(&p.status); format!(r#"<p style="margin:0 0 10px"><span class="chip {k}">{l}</span> {}</p>"#, market_chip(p)) }).unwrap_or_default(),
-        sel = select("status", "Status", &status_opts, status.key()),
-        mk = select("market", "On the market", &market_opts, market.key()),
-        off = if s.enabled { "" } else { " — and the catalogue itself is switched off in Settings" },
-        sold = if s.show_sold { "" } else { " (switched off in Settings: they leave the site)" },
-        feat = check("featured", "1", "Featured — shown first and marked", n(|p| p.featured) != 0),
-    ), "pr-status");
+    let status_opts: Vec<(String, String)> =
+        Status::ALL.iter().map(|x| (x.key().to_string(), x.label().to_string())).collect();
+    let market_opts: Vec<(String, String)> =
+        Market::ALL.iter().map(|x| (x.key().to_string(), x.label().to_string())).collect();
+    let view = p
+        .as_ref()
+        .filter(|p| p.is_published() && s.enabled)
+        .map(|p| {
+            format!(
+                r#"<a class="btn text small" href="{}" target="_blank" rel="noopener">{} View on the site</a>"#,
+                public_href(&s, &format!("/properties/{}/", p.slug)),
+                svg("open")
+            )
+        })
+        .unwrap_or_default();
+    let status_card = card(
+        "Status",
+        "eye",
+        "green",
+        &format!(
+            r#"{chips}{sel}{mk}<p class="muted ec-hint">Only published properties are on the site{off}. Sold and let ones stay, marked{sold}.</p>{feat}{view}"#,
+            chips = p
+                .as_ref()
+                .map(|p| {
+                    let (k, l) = status_chip(&p.status);
+                    format!(r#"<p style="margin:0 0 10px"><span class="chip {k}">{l}</span> {}</p>"#, market_chip(p))
+                })
+                .unwrap_or_default(),
+            sel = select("status", "Status", &status_opts, status.key()),
+            mk = select("market", "On the market", &market_opts, market.key()),
+            off = if s.enabled { "" } else { " — and the catalogue itself is switched off in Settings" },
+            sold = if s.show_sold { "" } else { " (switched off in Settings: they leave the site)" },
+            feat = check("featured", "1", "Featured — shown first and marked", n(|p| p.featured) != 0),
+        ),
+        "pr-status",
+    );
 
     // Side: price.
     let kinds: String = Purpose::ALL.iter().map(|x| format!(
         r#"<label class="dr-kind pr-kind"><input type="radio" name="purpose" value="{k}"{c}><b>{l}</b></label>"#,
         k = x.key(), c = if *x == purpose { " checked" } else { "" }, l = esc(x.label()),
     )).collect();
-    let prefixes: Vec<(String, String)> = ["", "Offers over", "Offers in the region of", "Guide price", "From", "Fixed price", "Starting at"].iter().map(|x| (x.to_string(), if x.is_empty() { "No wording".to_string() } else { x.to_string() })).collect();
-    let periods: Vec<(String, String)> = rules::RENT_PERIODS.iter().map(|(k, l, _)| (k.to_string(), l.to_string())).collect();
-    let price = card("Price", "sell", "amber", &format!(
-        r#"<div class="pr-kinds">{kinds}</div>
+    let prefixes: Vec<(String, String)> =
+        ["", "Offers over", "Offers in the region of", "Guide price", "From", "Fixed price", "Starting at"]
+            .iter()
+            .map(|x| (x.to_string(), if x.is_empty() { "No wording".to_string() } else { x.to_string() }))
+            .collect();
+    let periods: Vec<(String, String)> =
+        rules::RENT_PERIODS.iter().map(|(k, l, _)| (k.to_string(), l.to_string())).collect();
+    let price = card(
+        "Price",
+        "sell",
+        "amber",
+        &format!(
+            r#"<div class="pr-kinds">{kinds}</div>
 <div class="ec-grid2">{price}<span class="pr-only-rent">{period}</span><span class="pr-only-sale">{prefix}</span></div>
 {poa}
 <div class="pr-only-rent">{deposit}</div>
 <div class="ec-grid2">{service}{tax}</div>
 <p class="muted ec-hint">In {cur} (set in Payments). Service charge is a month; property tax a year.</p>"#,
-        price = field("price", "Price", &money(n(|p| p.price_cents)), "text", r#" inputmode="decimal" id="pr-price""#),
-        period = select("rent_period", "Per", &periods, &{ let r = get(|p| &p.rent_period); if r.is_empty() { "month".into() } else { r } }),
-        prefix = select("price_prefix", "Wording", &prefixes, &get(|p| &p.price_prefix)),
-        poa = check("price_poa", "1", "Show “Price on application” instead", n(|p| p.price_poa) != 0),
-        deposit = field("deposit", "Deposit", &money(n(|p| p.deposit_cents)), "text", r#" inputmode="decimal""#),
-        service = field("service_charge", "Service charge / HOA", &money(n(|p| p.service_charge_cents)), "text", r#" inputmode="decimal""#),
-        tax = field("tax", "Property tax", &money(n(|p| p.tax_cents)), "text", r#" inputmode="decimal""#),
-        cur = esc(&s.currency),
-    ), "pr-price-card");
+            price =
+                field("price", "Price", &money(n(|p| p.price_cents)), "text", r#" inputmode="decimal" id="pr-price""#),
+            period = select("rent_period", "Per", &periods, &{
+                let r = get(|p| &p.rent_period);
+                if r.is_empty() {
+                    "month".into()
+                } else {
+                    r
+                }
+            }),
+            prefix = select("price_prefix", "Wording", &prefixes, &get(|p| &p.price_prefix)),
+            poa = check("price_poa", "1", "Show “Price on application” instead", n(|p| p.price_poa) != 0),
+            deposit = field("deposit", "Deposit", &money(n(|p| p.deposit_cents)), "text", r#" inputmode="decimal""#),
+            service = field(
+                "service_charge",
+                "Service charge / HOA",
+                &money(n(|p| p.service_charge_cents)),
+                "text",
+                r#" inputmode="decimal""#
+            ),
+            tax = field("tax", "Property tax", &money(n(|p| p.tax_cents)), "text", r#" inputmode="decimal""#),
+            cur = esc(&s.currency),
+        ),
+        "pr-price-card",
+    );
 
     // Side: organisation.
     let mut type_opts = vec![(String::new(), "No type".to_string())];
     type_opts.extend(types.iter().map(|t| (t.id.clone(), t.name.clone())));
     let mut agent_opts = vec![(String::new(), "No agent shown".to_string())];
-    agent_opts.extend(agents.iter().map(|a| (a.id.clone(), if a.is_active() { a.name.clone() } else { format!("{} (hidden)", a.name) })));
-    let org = card("Organisation", "folder", "blue", &format!(
-        "{t}{a}{r}{links}",
-        t = select("type_id", "Type", &type_opts, &get(|p| p.type_id.as_deref().unwrap_or(""))),
-        a = select("agent_id", "Agent", &agent_opts, &get(|p| p.agent_id.as_deref().unwrap_or(""))),
-        r = field("reference", "Reference / MLS number", &get(|p| &p.reference), "text", r#" maxlength="40""#),
-        links = if actor.role.is_admin() && types.is_empty() {
-            r#"<p class="muted ec-hint"><a href="/vuuut/properties/types/">Add types</a> — House, Apartment, Land… — to group properties.</p>"#.to_string()
-        } else if agents.is_empty() {
-            format!(r#"<p class="muted ec-hint"><a href="{AGENTS}new/">Add an agent</a> to show who to contact.</p>"#)
-        } else {
-            String::new()
-        },
-    ), "pr-org");
+    agent_opts.extend(
+        agents
+            .iter()
+            .map(|a| (a.id.clone(), if a.is_active() { a.name.clone() } else { format!("{} (hidden)", a.name) })),
+    );
+    let org = card(
+        "Organisation",
+        "folder",
+        "blue",
+        &format!(
+            "{t}{a}{r}{links}",
+            t = select("type_id", "Type", &type_opts, &get(|p| p.type_id.as_deref().unwrap_or(""))),
+            a = select("agent_id", "Agent", &agent_opts, &get(|p| p.agent_id.as_deref().unwrap_or(""))),
+            r = field("reference", "Reference / MLS number", &get(|p| &p.reference), "text", r#" maxlength="40""#),
+            links = if actor.role.is_admin() && types.is_empty() {
+                r#"<p class="muted ec-hint"><a href="/vuuut/properties/types/">Add types</a> — House, Apartment, Land… — to group properties.</p>"#.to_string()
+            } else if agents.is_empty() {
+                format!(
+                    r#"<p class="muted ec-hint"><a href="{AGENTS}new/">Add an agent</a> to show who to contact.</p>"#
+                )
+            } else {
+                String::new()
+            },
+        ),
+        "pr-org",
+    );
 
     let numbers = match &p {
-        Some(prop) => card("Numbers", "chart", "green", &format!(
-            r#"<div class="ec-kpis lm-kpis"><div><b>{views}</b><span class="muted">page views</span></div><div><b>{enq}</b><span class="muted">enquiries</span></div></div>
+        Some(prop) => card(
+            "Numbers",
+            "chart",
+            "green",
+            &format!(
+                r#"<div class="ec-kpis lm-kpis"><div><b>{views}</b><span class="muted">page views</span></div><div><b>{enq}</b><span class="muted">enquiries</span></div></div>
 <p class="muted ec-hint"><a href="{ENQUIRIES}?property={id}">See its enquiries</a> · listed {created}{closed}</p>"#,
-            views = prop.views,
-            enq = prop.enquiries,
-            id = esc(&prop.id),
-            created = date(&prop.created_at),
-            closed = prop.closed_at.as_deref().map(|c| format!(" · {} {}", if prop.purpose() == Purpose::Rent { "let" } else { "sold" }, date(c))).unwrap_or_default(),
-        ), "pr-numbers"),
+                views = prop.views,
+                enq = prop.enquiries,
+                id = esc(&prop.id),
+                created = date(&prop.created_at),
+                closed = prop
+                    .closed_at
+                    .as_deref()
+                    .map(|c| format!(" · {} {}", if prop.purpose() == Purpose::Rent { "let" } else { "sold" }, date(c)))
+                    .unwrap_or_default(),
+            ),
+            "pr-numbers",
+        ),
         None => String::new(),
     };
     let actions = match &p {
@@ -332,8 +536,20 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
 <div id="ec-desc-fallback"><label class="field"><textarea name="description" rows="8" placeholder=" " maxlength="20000">{plain}</textarea><span>Description (plain text)</span></label></div>
 </section>
 {photos}{facts}{location}{features}{plans}{opens}{media}{seo}"#,
-        title = field("title", "Title — e.g. Bright 3-bed townhouse with garden", &get(|p| &p.title), "text", r#" required maxlength="160" id="ec-title""#),
-        summary = field("summary", "One line for cards and search results", &get(|p| &p.summary), "text", r#" maxlength="300""#),
+        title = field(
+            "title",
+            "Title — e.g. Bright 3-bed townhouse with garden",
+            &get(|p| &p.title),
+            "text",
+            r#" required maxlength="160" id="ec-title""#
+        ),
+        summary = field(
+            "summary",
+            "One line for cards and search results",
+            &get(|p| &p.summary),
+            "text",
+            r#" maxlength="300""#
+        ),
         config = esc(&config.to_string()),
         plain = esc(&get(|p| &p.description)),
         photos = card("Photos", "image", "pink", &photos, "pr-photos"),
@@ -345,7 +561,13 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
         media = card("Video, virtual tour & brochure", "play", "amber", &media, "pr-media-card"),
         seo = card("Search engine listing", "search", "slate", &seo, "pr-seo"),
     );
-    let reviews = crate::reviews::about_card(state, "property", p.as_ref().map(|x| x.id.as_str()), &p.as_ref().map(|x| format!("/vuuut/properties/listings/{}/", x.id)).unwrap_or_default()).await;
+    let reviews = crate::reviews::about_card(
+        state,
+        "property",
+        p.as_ref().map(|x| x.id.as_str()),
+        &p.as_ref().map(|x| format!("/vuuut/properties/listings/{}/", x.id)).unwrap_or_default(),
+    )
+    .await;
     let side = format!("{status_card}{price}{org}{reviews}{numbers}{actions}");
 
     let forms = match &p {
@@ -357,10 +579,15 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
         ),
         None => String::new(),
     };
-    let cities: String = repo::cities(&state.db).await.iter().map(|(c, _)| format!(r#"<option value="{}">"#, esc(c))).collect();
+    let cities: String =
+        repo::cities(&state.db).await.iter().map(|(c, _)| format!(r#"<option value="{}">"#, esc(c))).collect();
     let heading = p.as_ref().map(|p| p.title.clone()).unwrap_or_else(|| "New property".into());
     let sub = match &p {
-        Some(prop) => [prop.price_label(&s.currency), prop.short_location(), specs(&s, prop)].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "),
+        Some(prop) => [prop.price_label(&s.currency), prop.short_location(), specs(&s, prop)]
+            .into_iter()
+            .filter(|x| !x.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · "),
         None => "Photos, price, rooms, the address and pin — then publish.".into(),
     };
     let body = format!(
@@ -390,11 +617,13 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
         purpose = purpose.key(),
         hash = editor_script_hash(),
     );
-    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true).into_response()
+    page_for_role(actor.role, &heading, "tools", Some(&actor.user), &format!(r#"<div class="ec">{body}</div>"#), true)
+        .into_response()
 }
 
 fn editor_script_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/properties-editor.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/properties-editor.js")));
     &HASH
 }
 
@@ -430,7 +659,11 @@ async fn read_form(state: &AppState, pairs: &[(String, String)]) -> Result<rules
     Ok(input)
 }
 
-pub(crate) async fn listing_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn listing_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -444,8 +677,19 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
     };
     match repo::insert(&state.db, &input).await {
         Ok(id) => {
-            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "properties", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
-            flash_to(&format!("{LISTINGS}{id}/"), "ok", if input.status == "published" { "Property created and published." } else { "Property created as a draft." })
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "properties", &id, &map, &input.title).await
+            {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
+            flash_to(
+                &format!("{LISTINGS}{id}/"),
+                "ok",
+                if input.status == "published" {
+                    "Property created and published."
+                } else {
+                    "Property created as a draft."
+                },
+            )
         }
         Err(e) => {
             tracing::error!("properties: creating a property failed: {}", e.message());
@@ -454,7 +698,12 @@ pub(crate) async fn listing_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn listing_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -472,7 +721,10 @@ pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderM
     };
     match repo::update(&state.db, &id, &input).await {
         Ok(()) => {
-            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "properties", &id, &map, &input.title).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "properties", &id, &map, &input.title).await
+            {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(&back, "ok", "Saved.")
         }
         Err(e) => {
@@ -482,7 +734,11 @@ pub(crate) async fn listing_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn listing_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn listing_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -491,14 +747,20 @@ pub(crate) async fn listing_delete(State(state): State<AppState>, headers: Heade
     }
     match repo::delete(&state.db, &id).await {
         Ok(()) => {
-            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "properties", &id).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "properties", &id).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(LISTINGS, "ok", "Property deleted.")
         }
         Err(_) => flash_to(LISTINGS, "error", "That could not be deleted."),
     }
 }
 
-pub(crate) async fn listing_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn listing_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

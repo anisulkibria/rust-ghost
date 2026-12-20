@@ -62,10 +62,7 @@ pub fn index_now(state: &AppState, url: String) {
             percent_encoding::utf8_percent_encode(&url, percent_encoding::NON_ALPHANUMERIC),
             percent_encoding::utf8_percent_encode(&key, percent_encoding::NON_ALPHANUMERIC),
         );
-        let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(10))
-            .build()
-            .unwrap_or_default();
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).build().unwrap_or_default();
         match client.get(&endpoint).send().await {
             // 200 and 202 both mean accepted; 422 means the key did not
             // validate, which is worth saying out loud because it is a

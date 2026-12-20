@@ -52,10 +52,7 @@ mod tests {
         // a bare `div {}` here would still be a surprise to read.
         for line in PORTAL_CSS.lines().map(str::trim) {
             if line.ends_with('{') && !line.starts_with('@') {
-                assert!(
-                    line.starts_with(".gh-portal") || line.starts_with(":root"),
-                    "unscoped Portal rule: {line}"
-                );
+                assert!(line.starts_with(".gh-portal") || line.starts_with(":root"), "unscoped Portal rule: {line}");
             }
         }
     }

@@ -83,8 +83,7 @@ async fn a_revision_records_who_made_the_edit_and_tolerates_not_knowing() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Ada Lovelace", "ada@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Ada Lovelace", "ada@example.test", "unused").await.unwrap();
     let id = a_post(&db, "First").await;
 
     edit(&db, &id, "Second", Some(&owner.id)).await;
@@ -133,8 +132,7 @@ async fn a_snapshot_carries_the_tags_and_authors_as_well_as_the_text() {
     let test = connect_test().await.unwrap();
     let db = test.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Ada", "ada@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Ada", "ada@example.test", "unused").await.unwrap();
     let id = a_post(&db, "First").await;
 
     let tag = vuuut_core::ids::new_id();
@@ -182,24 +180,15 @@ async fn a_snapshot_carries_the_tags_and_authors_as_well_as_the_text() {
     let snapshot = publishing::revision_snapshot(&db, &id, &revision).await.unwrap().unwrap();
     assert_eq!(snapshot.tag_ids, vec![tag.clone()]);
     assert_eq!(snapshot.author_ids, vec![owner.id.clone()]);
-    assert_eq!(
-        snapshot.post.meta.as_ref().and_then(|m| m.meta_description.clone()).as_deref(),
-        Some("A description")
-    );
+    assert_eq!(snapshot.post.meta.as_ref().and_then(|m| m.meta_description.clone()).as_deref(), Some("A description"));
 
     // And restoring puts them back.
     publishing::restore(&db, &id, &revision).await.unwrap();
-    let tags: Vec<String> = sqlx::query_scalar("SELECT tag_id FROM posts_tags WHERE post_id = ?")
-        .bind(&id)
-        .fetch_all(&db)
-        .await
-        .unwrap();
+    let tags: Vec<String> =
+        sqlx::query_scalar("SELECT tag_id FROM posts_tags WHERE post_id = ?").bind(&id).fetch_all(&db).await.unwrap();
     assert_eq!(tags, vec![tag]);
     let restored = posts::find_by_id(&db, &id).await.unwrap().unwrap();
-    assert_eq!(
-        restored.meta.and_then(|m| m.meta_description).as_deref(),
-        Some("A description")
-    );
+    assert_eq!(restored.meta.and_then(|m| m.meta_description).as_deref(), Some("A description"));
 }
 
 // ---------------------------------------------------------------------------
@@ -323,23 +312,13 @@ async fn publishing_and_unpublishing_always_keep_a_version() {
     let before = publishing::revision_count(&db, &id).await.unwrap();
 
     // Publishing, with no change to the text at all.
-    posts::update(
-        &db,
-        &id,
-        &posts::PostChanges { status: Some("published".into()), ..Default::default() },
-    )
-    .await
-    .unwrap();
+    posts::update(&db, &id, &posts::PostChanges { status: Some("published".into()), ..Default::default() })
+        .await
+        .unwrap();
     assert_eq!(publishing::revision_count(&db, &id).await.unwrap(), before + 1);
 
     // And pulling it back to a draft.
-    posts::update(
-        &db,
-        &id,
-        &posts::PostChanges { status: Some("draft".into()), ..Default::default() },
-    )
-    .await
-    .unwrap();
+    posts::update(&db, &id, &posts::PostChanges { status: Some("draft".into()), ..Default::default() }).await.unwrap();
     assert_eq!(publishing::revision_count(&db, &id).await.unwrap(), before + 2);
 
     let reasons: Vec<String> =

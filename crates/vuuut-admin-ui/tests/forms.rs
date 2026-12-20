@@ -19,7 +19,9 @@ async fn fixture() -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     (db, state, owner)
 }
 
-async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
+async fn fixture_with(
+    extra_settings: Vec<(String, serde_json::Value)>,
+) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
@@ -34,7 +36,8 @@ async fn fixture_with(extra_settings: Vec<(String, serde_json::Value)>) -> (vuuu
         "paths": {"contentPath": std::env::temp_dir().join(format!("vuuut-forms-test-{}", vuuut_core::ids::new_id())).to_string_lossy()}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -72,7 +75,14 @@ struct Reply {
 
 /// One request to the admin, as a browser on the admin's own pages sends it
 /// unless `origin` says otherwise.
-async fn admin(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, form: Option<&str>) -> Reply {
+async fn admin(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    form: Option<&str>,
+) -> Reply {
     let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
@@ -171,7 +181,10 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     let modules = admin(&state, "GET", "/tools/", cookie, None, None).await;
     assert!(modules.body.contains(r#"href="/vuuut/forms/""#), "Forms is not on the Tools page");
     let settings = admin(&state, "GET", "/settings/", cookie, None, None).await;
-    assert!(!settings.body.contains(r#"href="/vuuut/forms/settings/""#), "Forms settings still appear on the Settings page");
+    assert!(
+        !settings.body.contains(r#"href="/vuuut/forms/settings/""#),
+        "Forms settings still appear on the Settings page"
+    );
 
     // --- a state-changing request from another site is refused, signed in or not
     let forged = admin(&state, "POST", "/forms/new/", cookie, Some("https://evil.test"), Some("")).await;
@@ -187,7 +200,10 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     let builder = admin(&state, "GET", &format!("/forms/{form_id}/"), cookie, None, None).await;
     assert_eq!(builder.status, StatusCode::OK);
     assert!(builder.body.contains("forms-builder.js?v=") && builder.body.contains("data-builder="));
-    assert!(builder.body.contains(r#"id="fb-upload""#) && builder.body.contains("/vuuut/api/admin/files/upload/"), "the upload control is not on the builder");
+    assert!(
+        builder.body.contains(r#"id="fb-upload""#) && builder.body.contains("/vuuut/api/admin/files/upload/"),
+        "the upload control is not on the builder"
+    );
 
     // Save a definition the way the builder posts it — with a hostile label,
     // a forged field key and a property the builder never sends.
@@ -286,9 +302,12 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     assert_eq!(replay.status, StatusCode::CONFLICT, "{}", replay.body);
     assert_eq!(vuuut_db::repos::forms::totals(&state.db, None).await.unwrap(), (1, 0, 0));
 
-    let (rows, _) = vuuut_db::repos::forms::browse(&state.db, &vuuut_db::repos::forms::Browse { page: 1, limit: 10, ..Default::default() })
-        .await
-        .unwrap();
+    let (rows, _) = vuuut_db::repos::forms::browse(
+        &state.db,
+        &vuuut_db::repos::forms::Browse { page: 1, limit: 10, ..Default::default() },
+    )
+    .await
+    .unwrap();
     let stored = &rows[0];
     assert_eq!(stored.answers.len(), 4, "something other than the form's fields was stored");
     assert_eq!(stored.form_id, form_id, "a posted form_id overrode the real one");
@@ -301,11 +320,17 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     let list = admin(&state, "GET", "/forms/responses/", cookie, None, None).await;
     assert_eq!(list.status, StatusCode::OK);
     assert!(list.body.contains("&lt;img src=x"), "the response is not in the list");
-    assert!(!list.body.contains("<img src=x") && !list.body.contains("<script>alert(2)"), "the list renders a visitor's markup");
+    assert!(
+        !list.body.contains("<img src=x") && !list.body.contains("<script>alert(2)"),
+        "the list renders a visitor's markup"
+    );
 
     let detail = admin(&state, "GET", &format!("/forms/responses/{}/", stored.id), cookie, None, None).await;
     assert_eq!(detail.status, StatusCode::OK);
-    assert!(!detail.body.contains("<img src=x") && !detail.body.contains("<script>alert(2)"), "the detail page renders a visitor's markup");
+    assert!(
+        !detail.body.contains("<img src=x") && !detail.body.contains("<script>alert(2)"),
+        "the detail page renders a visitor's markup"
+    );
     assert!(detail.body.contains("mailto:ada@example.com"));
     assert!(detail.body.contains("203.0.113.9"));
     // opening it marked it read
@@ -318,18 +343,50 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     assert!(!export.body.contains(",=HYPERLINK") && !export.body.contains("\"=HYPERLINK"), "{}", export.body);
 
     // --- file as spam, from the admin only
-    let forged = admin(&state, "POST", &format!("/forms/responses/{}/delete/", stored.id), cookie, Some("https://evil.test"), Some("")).await;
+    let forged = admin(
+        &state,
+        "POST",
+        &format!("/forms/responses/{}/delete/", stored.id),
+        cookie,
+        Some("https://evil.test"),
+        Some(""),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
-    let spam = admin(&state, "POST", &format!("/forms/responses/{}/status/", stored.id), cookie, Some(ORIGIN), Some("status=spam")).await;
+    let spam = admin(
+        &state,
+        "POST",
+        &format!("/forms/responses/{}/status/", stored.id),
+        cookie,
+        Some(ORIGIN),
+        Some("status=spam"),
+    )
+    .await;
     assert!(spam.location.contains("ok="), "{}", spam.location);
-    let bogus = admin(&state, "POST", &format!("/forms/responses/{}/status/", stored.id), cookie, Some(ORIGIN), Some("status=owner")).await;
+    let bogus = admin(
+        &state,
+        "POST",
+        &format!("/forms/responses/{}/status/", stored.id),
+        cookie,
+        Some(ORIGIN),
+        Some("status=owner"),
+    )
+    .await;
     assert!(bogus.location.contains("error="), "{}", bogus.location);
     assert_eq!(vuuut_db::repos::forms::totals(&state.db, None).await.unwrap(), (0, 0, 1));
 
     // --- settings
     let page = admin(&state, "GET", "/forms/settings/", cookie, None, None).await;
     assert_eq!(page.status, StatusCode::OK);
-    let saved = admin(&state, "POST", "/forms/settings/", cookie, Some(ORIGIN), Some("notify_emails=ops%40example.test&retention_days=90")).await;
+    let saved = admin(
+        &state,
+        "POST",
+        "/forms/settings/",
+        cookie,
+        Some(ORIGIN),
+        Some("notify_emails=ops%40example.test&retention_days=90"),
+    )
+    .await;
     assert!(saved.location.contains("ok="), "{}", saved.location);
     let config = vuuut_db::repos::forms::config(&state.db).await.unwrap();
     assert_eq!((config.notify_enabled, config.store_ip, config.retention_days), (false, false, 90));
@@ -463,7 +520,10 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     let deleted = admin(&state, "POST", &format!("/forms/{form_id}/delete/"), cookie, Some(ORIGIN), Some("")).await;
     assert!(deleted.location.contains("ok="), "{}", deleted.location);
     assert_eq!(vuuut_db::repos::forms::totals(&state.db, None).await.unwrap(), (0, 0, 0));
-    assert_eq!(vuuut_api::forms::expand_html(&state, format!("<p>a</p>{placeholder}<p>b</p>")).await, "<p>a</p><p>b</p>");
+    assert_eq!(
+        vuuut_api::forms::expand_html(&state, format!("<p>a</p>{placeholder}<p>b</p>")).await,
+        "<p>a</p><p>b</p>"
+    );
 }
 
 /// A loopback SMTP server that records who each message was addressed to.
@@ -489,7 +549,11 @@ async fn smtp_sink() -> (u16, Arc<std::sync::Mutex<Vec<(String, String)>>>) {
                     let reply: &[u8] = if upper.starts_with("EHLO") || upper.starts_with("HELO") {
                         b"250-sink\r\n250 SIZE 10485760\r\n"
                     } else if upper.starts_with("RCPT TO") {
-                        recipient = line.split_once('<').and_then(|(_, rest)| rest.split_once('>')).map(|(a, _)| a.to_string()).unwrap_or_default();
+                        recipient = line
+                            .split_once('<')
+                            .and_then(|(_, rest)| rest.split_once('>'))
+                            .map(|(a, _)| a.to_string())
+                            .unwrap_or_default();
                         b"250 OK\r\n"
                     } else if upper.starts_with("DATA") {
                         if write.write_all(b"354 go ahead\r\n").await.is_err() {
@@ -588,7 +652,15 @@ async fn a_response_is_emailed_to_the_owner_by_default_through_the_sites_mail_se
     assert!(html_part.contains("&lt;b&gt;there&lt;/b&gt;"), "the answer is missing from the HTML part:\n{html_part}");
 
     // --- the site-wide list replaces the owner
-    let saved = admin(&state, "POST", "/forms/settings/", Some(&cookie), Some(ORIGIN), Some("notify_enabled=1&notify_emails=ops%40example.test")).await;
+    let saved = admin(
+        &state,
+        "POST",
+        "/forms/settings/",
+        Some(&cookie),
+        Some(ORIGIN),
+        Some("notify_enabled=1&notify_emails=ops%40example.test"),
+    )
+    .await;
     assert!(saved.location.contains("ok="), "{}", saved.location);
     let mail = respond_and_collect(&state, &form_id, &received, 1).await;
     assert_eq!(mail.iter().map(|(to, _)| to.as_str()).collect::<Vec<_>>(), ["ops@example.test"]);
@@ -616,7 +688,8 @@ async fn a_response_is_emailed_to_the_owner_by_default_through_the_sites_mail_se
     assert_eq!(to, ["lead@example.test", "sales@example.test"]);
 
     // --- switched off: stored, and nobody is mailed
-    admin(&state, "POST", "/forms/settings/", Some(&cookie), Some(ORIGIN), Some("notify_emails=ops%40example.test")).await;
+    admin(&state, "POST", "/forms/settings/", Some(&cookie), Some(ORIGIN), Some("notify_emails=ops%40example.test"))
+        .await;
     let mail = respond_and_collect(&state, &form_id, &received, 1).await;
     assert!(mail.is_empty(), "a notification was sent with notifications off");
     assert_eq!(vuuut_db::repos::forms::totals(&state.db, None).await.unwrap().0, 4);

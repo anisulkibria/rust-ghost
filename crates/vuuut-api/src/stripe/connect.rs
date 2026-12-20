@@ -102,10 +102,7 @@ pub fn oauth_url(mode: &str, state: &str) -> String {
 }
 
 fn now_unix_seconds() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64
 }
 
 /// Mint a nonce for `mode` and record it against this session.
@@ -114,9 +111,8 @@ fn now_unix_seconds() -> i64 {
 /// there to write to, and the caller must not proceed: a handshake with no
 /// stored state is one that [`decode_secure_key`] could never verify.
 pub async fn mint_state(db: &Db, session_id: &str, mode: &str) -> Option<String> {
-    let encoded = base64::engine::general_purpose::STANDARD.encode(
-        serde_json::json!({ "mode": mode, "randomState": vuuut_core::ids::random_hex(16) }).to_string(),
-    );
+    let encoded = base64::engine::general_purpose::STANDARD
+        .encode(serde_json::json!({ "mode": mode, "randomState": vuuut_core::ids::random_hex(16) }).to_string());
     let written = sqlx::query(&format!(
         "UPDATE sessions SET session_data = json_set(session_data, '$.\"{STATE_PROP}\"', ?, '$.\"{STARTED_PROP}\"', ?) WHERE session_id = ?"
     ))
@@ -197,9 +193,7 @@ pub struct SecureKey {
 /// because the next step spends real time and a real Stripe API call on these
 /// strings — a truncated paste should fail at the form, naming what is wrong.
 pub fn decode_secure_key(encoded: &str, expected: &str) -> Result<SecureKey, &'static str> {
-    let raw = base64::engine::general_purpose::STANDARD
-        .decode(encoded.trim())
-        .map_err(|_| BAD_TOKEN)?;
+    let raw = base64::engine::general_purpose::STANDARD.decode(encoded.trim()).map_err(|_| BAD_TOKEN)?;
     let payload: Payload = serde_json::from_slice(&raw).map_err(|_| BAD_TOKEN)?;
     if expected.is_empty() || payload.s != expected {
         return Err(INCORRECT_STATE);
@@ -228,10 +222,7 @@ pub fn decode_secure_key(encoded: &str, expected: &str) -> Result<SecureKey, &'s
 /// are what reconciles those subscriptions, so dropping them leaves members
 /// paying Stripe for access this site can no longer confirm.
 pub async fn has_paid_members(db: &Db) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM members WHERE status = 'paid'")
-        .fetch_one(db)
-        .await
-        .unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM members WHERE status = 'paid'").fetch_one(db).await.unwrap_or(0)
         > 0
 }
 
@@ -253,11 +244,7 @@ pub struct Adopted {
 /// return facts rather than an HTTP response, because those two callers
 /// report failure very differently — one as a JSON error, one as a redirect
 /// with a flash message — and that difference is all they should differ by.
-pub async fn adopt_keys(
-    state: &AppState,
-    secret_key: &str,
-    publishable_key: &str,
-) -> Result<Adopted, String> {
+pub async fn adopt_keys(state: &AppState, secret_key: &str, publishable_key: &str) -> Result<Adopted, String> {
     let secret = secret_key.trim().to_string();
     let publishable = publishable_key.trim().to_string();
     if !secret.starts_with("sk_") && !secret.starts_with("rk_") {
@@ -326,16 +313,10 @@ pub async fn adopt_keys(
     };
     let mut notes = Vec::new();
     if let Err(error) = crate::stripe::tiers::sync_active_tiers(state, &cfg).await {
-        notes.push(format!(
-            "Tier price setup failed: {}. Checkout will retry setup when needed.",
-            error.message()
-        ));
+        notes.push(format!("Tier price setup failed: {}. Checkout will retry setup when needed.", error.message()));
     }
     let hook_url = format!("{}/members/webhooks/stripe/", state.site_url());
-    let have_hook = state
-        .settings
-        .get_str("members_stripe_webhook_secret")
-        .is_some_and(|secret| !secret.is_empty());
+    let have_hook = state.settings.get_str("members_stripe_webhook_secret").is_some_and(|secret| !secret.is_empty());
     if !have_hook {
         match vuuut_payments::create_webhook(&cfg, &hook_url).await {
             Ok((id, whsec)) => {
@@ -448,10 +429,7 @@ mod tests {
             serde_json::json!({"a": "whsec_x", "p": "pk_test_x", "s": "s", "l": false, "i": "acct_1"}),
             serde_json::json!({"a": "sk_test_x", "p": "sk_test_x", "s": "s", "l": false, "i": "acct_1"}),
         ] {
-            assert_eq!(
-                decode_secure_key(&blob(partial), "s").err(),
-                Some("The Stripe secure key is incomplete.")
-            );
+            assert_eq!(decode_secure_key(&blob(partial), "s").err(), Some("The Stripe secure key is incomplete."));
         }
     }
 

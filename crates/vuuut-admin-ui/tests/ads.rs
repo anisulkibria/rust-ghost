@@ -105,8 +105,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Ads test")),
@@ -118,8 +117,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -139,9 +137,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -176,8 +172,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -198,8 +193,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -208,32 +202,42 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
 
-
-
-
 const LIVE_IMAGE: &[(&str, &str)] = &[
-    ("name", "Spring banner"), ("status", "live"), ("kind", "image"),
-    ("image", "https://cdn.example/banner.png"), ("link", "https://shop.example/spring"), ("alt", "Spring sale"),
-    ("placement", "post_paragraph"), ("paragraph", "1"),
-    ("audience", "everyone"), ("device", "all"), ("targeting", "everywhere"), ("weight", "1"),
-    ("cpm", "2.00"), ("cpc", "0.50"),
+    ("name", "Spring banner"),
+    ("status", "live"),
+    ("kind", "image"),
+    ("image", "https://cdn.example/banner.png"),
+    ("link", "https://shop.example/spring"),
+    ("alt", "Spring sale"),
+    ("placement", "post_paragraph"),
+    ("paragraph", "1"),
+    ("audience", "everyone"),
+    ("device", "all"),
+    ("targeting", "everywhere"),
+    ("weight", "1"),
+    ("cpm", "2.00"),
+    ("cpc", "0.50"),
 ];
 
 async fn ad_id(f: &Fixture, name: &str) -> String {
     vuuut_db::repos::ads::list(&f.state.db).await.unwrap().into_iter().find(|a| a.name == name).unwrap().id
 }
 
-async fn public(state: &vuuut_api::AppState, method: &str, uri: &str, body: &str, origin: Option<&str>) -> (StatusCode, String) {
-    let mut req = Request::builder().method(method).uri(uri).header("host", HOST)
+async fn public(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    body: &str,
+    origin: Option<&str>,
+) -> (StatusCode, String) {
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("host", HOST)
         .header("content-type", "application/x-www-form-urlencoded");
     if let Some(o) = origin {
         req = req.header("origin", o);
@@ -256,7 +260,8 @@ async fn the_tool_is_closed_to_anyone_who_is_not_a_signed_in_administrator() {
     }
     let cookie = f.session().await;
     for uri in ["/ads/new/", "/ads/settings/", "/ads/settings/switch/", "/ads/advertisers/"] {
-        let forged = send(&f.state, "POST", uri, Some(&cookie), Some("https://elsewhere.example"), Some(&[("name", "x")])).await;
+        let forged =
+            send(&f.state, "POST", uri, Some(&cookie), Some("https://elsewhere.example"), Some(&[("name", "x")])).await;
         assert_eq!(forged.status, StatusCode::FORBIDDEN, "{uri}");
     }
 }
@@ -271,10 +276,19 @@ async fn an_ad_built_in_the_admin_is_placed_labelled_and_counted() {
 
     // Ads are off: nothing is chosen, and ads.txt is a 404.
     assert!(vuuut_api::ads::plan(&f.state, "/hello/", &serde_json::Value::Null, "post", &[]).await.is_none());
-    post(&f.state, "/ads/settings/", &cookie, &[
-        ("ads_enabled", "1"), ("ads_hide_paid", "1"), ("ads_label", "Sponsored"), ("ads_max_in_content", "3"),
-        ("ads_txt", "google.com, pub-123, DIRECT, f08c47fec0942fa0\nnot a record"),
-    ]).await;
+    post(
+        &f.state,
+        "/ads/settings/",
+        &cookie,
+        &[
+            ("ads_enabled", "1"),
+            ("ads_hide_paid", "1"),
+            ("ads_label", "Sponsored"),
+            ("ads_max_in_content", "3"),
+            ("ads_txt", "google.com, pub-123, DIRECT, f08c47fec0942fa0\nnot a record"),
+        ],
+    )
+    .await;
 
     let plan = vuuut_api::ads::plan(&f.state, "/hello/", &serde_json::Value::Null, "post", &[]).await.expect("an ad");
     let mut data = serde_json::json!({"post": {"html": "<p>one</p><p>two</p>"}});
@@ -293,7 +307,10 @@ async fn an_ad_built_in_the_admin_is_placed_labelled_and_counted() {
 
     // Counting: same-origin only, forged ids ignored.
     let body = format!("i={id},nope,ffffffffffffffffffffffff&c={id}");
-    assert_eq!(public(&f.state, "POST", "/ads/api/events/", &body, Some("https://elsewhere.example")).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(
+        public(&f.state, "POST", "/ads/api/events/", &body, Some("https://elsewhere.example")).await.0,
+        StatusCode::FORBIDDEN
+    );
     assert_eq!(public(&f.state, "POST", "/ads/api/events/", &body, Some(ORIGIN)).await.0, StatusCode::NO_CONTENT);
     let ad = vuuut_db::repos::ads::find(&f.state.db, &id).await.unwrap().unwrap();
     assert_eq!((ad.impressions, ad.clicks), (1, 1));
@@ -326,7 +343,13 @@ async fn a_bad_link_is_refused_and_a_code_ad_never_runs_in_the_admin() {
     assert!(r.location.contains("error="), "{}", r.location);
     assert!(vuuut_db::repos::ads::list(&f.state.db).await.unwrap().is_empty());
 
-    post(&f.state, "/ads/new/", &cookie, &[("name", "Network"), ("kind", "code"), ("code", "<script>window.pwned=1</script>")]).await;
+    post(
+        &f.state,
+        "/ads/new/",
+        &cookie,
+        &[("name", "Network"), ("kind", "code"), ("code", "<script>window.pwned=1</script>")],
+    )
+    .await;
     let id = ad_id(&f, "Network").await;
     let edit = get(&f.state, &format!("/ads/{id}/"), &cookie).await;
     assert!(!edit.body.contains("<script>window.pwned"), "the code ran in the admin");
@@ -339,7 +362,13 @@ async fn advertisers_get_their_own_report_and_survive_as_house_ads() {
     let cookie = f.session().await;
     let bad = post(&f.state, "/ads/advertisers/", &cookie, &[("name", "Acme"), ("website", "javascript:x")]).await;
     assert!(bad.location.contains("error="));
-    let r = post(&f.state, "/ads/advertisers/", &cookie, &[("name", "Acme <Ltd>"), ("email", "ads@acme.test"), ("website", "https://acme.test")]).await;
+    let r = post(
+        &f.state,
+        "/ads/advertisers/",
+        &cookie,
+        &[("name", "Acme <Ltd>"), ("email", "ads@acme.test"), ("website", "https://acme.test")],
+    )
+    .await;
     let adv = r.location.trim_start_matches("/vuuut/ads/advertisers/").split('/').next().unwrap().to_string();
     assert!(vuuut_core::ids::is_objectid(&adv), "{}", r.location);
     let mut with = LIVE_IMAGE.to_vec();
@@ -363,7 +392,12 @@ async fn duplicating_makes_a_draft_with_fresh_counters() {
     let id = ad_id(&f, "Spring banner").await;
     vuuut_db::repos::ads::count(&f.state.db, std::slice::from_ref(&id), false).await;
     post(&f.state, &format!("/ads/{id}/duplicate/"), &cookie, &[]).await;
-    let copy = vuuut_db::repos::ads::list(&f.state.db).await.unwrap().into_iter().find(|a| a.name == "Spring banner (copy)").unwrap();
+    let copy = vuuut_db::repos::ads::list(&f.state.db)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|a| a.name == "Spring banner (copy)")
+        .unwrap();
     assert_eq!((copy.status.as_str(), copy.impressions, copy.cpc_cents), ("draft", 0, 50));
     post(&f.state, &format!("/ads/{}/delete/", copy.id), &cookie, &[]).await;
     assert!(vuuut_db::repos::ads::find(&f.state.db, &copy.id).await.unwrap().is_none());

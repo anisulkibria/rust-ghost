@@ -21,11 +21,11 @@
 //!   apart, matching Ghost, after which the step is marked failed and the run
 //!   ends rather than looping forever on a bad address.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use vuuut_core::automations::{self as rules, ActionKind};
 use vuuut_db::repos::automations as repo;
 use vuuut_db::repos::automations::StepToRun;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use crate::AppState;
 
@@ -184,11 +184,7 @@ async fn process_step(state: &AppState, step: &StepToRun) {
         return;
     }
 
-    let Some(scope) = step
-        .automation_trigger_tier_scope
-        .as_deref()
-        .and_then(rules::TriggerScope::parse)
-    else {
+    let Some(scope) = step.automation_trigger_tier_scope.as_deref().and_then(rules::TriggerScope::parse) else {
         tracing::error!("automations: step {} has no usable trigger scope", step.id);
         let _ = repo::finish_step(&state.db, step, "failed").await;
         return;
@@ -221,7 +217,16 @@ async fn process_step(state: &AppState, step: &StepToRun) {
                 let _ = repo::finish_step(&state.db, step, "member unsubscribed").await;
                 return;
             }
-            match send_automation_email_for(state, &member, subject, lexical,&step.automation_action_revision_id,&step.id).await {
+            match send_automation_email_for(
+                state,
+                &member,
+                subject,
+                lexical,
+                &step.automation_action_revision_id,
+                &step.id,
+            )
+            .await
+            {
                 Ok(()) => {
                     // Recording is best-effort: the email is already gone, and
                     // losing a statistic is not worth re-sending it.
@@ -237,11 +242,7 @@ async fn process_step(state: &AppState, step: &StepToRun) {
                     )
                     .await
                     {
-                        tracing::warn!(
-                            "automations: sent step {} but could not record it: {}",
-                            step.id,
-                            e.message()
-                        );
+                        tracing::warn!("automations: sent step {} but could not record it: {}", step.id, e.message());
                     }
                 }
                 Err(e) => {
@@ -282,9 +283,8 @@ async fn handle_failure(state: &AppState, step: &StepToRun, error: &str) {
         let _ = repo::finish_step(&state.db, step, "failed").await;
         return;
     }
-    let retry_at = vuuut_core::dates::to_db_string(
-        &(chrono::Utc::now() + chrono::Duration::seconds(repo::RETRY_DELAY_SECS)),
-    );
+    let retry_at =
+        vuuut_core::dates::to_db_string(&(chrono::Utc::now() + chrono::Duration::seconds(repo::RETRY_DELAY_SECS)));
     let _ = repo::retry_step(&state.db, step, &retry_at).await;
 }
 
@@ -305,14 +305,25 @@ pub async fn send_automation_email(
     subject: &str,
     lexical: &str,
 ) -> Result<(), String> {
-    send_automation_email_with_design(state,member,subject,lexical,None).await
+    send_automation_email_with_design(state, member, subject, lexical, None).await
 }
 pub async fn send_automation_email_with_design(
-    state:&AppState,member:&MemberSnapshotLike<'_>,subject:&str,lexical:&str,design_id:Option<&str>,
-)->Result<(),String>{
-    send_automation_email_tracked(state,member,subject,lexical,design_id,None).await
+    state: &AppState,
+    member: &MemberSnapshotLike<'_>,
+    subject: &str,
+    lexical: &str,
+    design_id: Option<&str>,
+) -> Result<(), String> {
+    send_automation_email_tracked(state, member, subject, lexical, design_id, None).await
 }
-async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLike<'_>,subject:&str,lexical:&str,design_id:Option<&str>,revision:Option<(&str,&str)>)->Result<(),String>{
+async fn send_automation_email_tracked(
+    state: &AppState,
+    member: &MemberSnapshotLike<'_>,
+    subject: &str,
+    lexical: &str,
+    design_id: Option<&str>,
+    revision: Option<(&str, &str)>,
+) -> Result<(), String> {
     let site_url = state.site_url();
     let title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
     let timezone = state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into());
@@ -321,11 +332,9 @@ async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLik
         .await
         .ok()
         .flatten()
-        .ok_or_else(|| {
-            "No newsletter to send on. Create one in Settings → Newsletters.".to_string()
-        })?;
+        .ok_or_else(|| "No newsletter to send on. Create one in Settings → Newsletters.".to_string())?;
 
-    let newsletter=crate::automations::designs::apply(state,newsletter,design_id).await.map_err(|e|e.message())?;
+    let newsletter = crate::automations::designs::apply(state, newsletter, design_id).await.map_err(|e| e.message())?;
 
     // The newsletter supplies the design, but not its post-shaped furniture.
     // An automation email has no post behind it, so the title block, byline,
@@ -342,8 +351,10 @@ async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLik
         ..newsletter
     };
 
-    let body_html =
-        vuuut_core::url::absolutize_html(&site_url, &vuuut_core::models::segment_html(&vuuut_render::lexical::to_html(lexical),Some(member.status)));
+    let body_html = vuuut_core::url::absolutize_html(
+        &site_url,
+        &vuuut_core::models::segment_html(&vuuut_render::lexical::to_html(lexical), Some(member.status)),
+    );
     // Derived from the rendered HTML rather than from the Lexical nodes: a
     // body written as a markdown card has no text nodes to walk, and the
     // rendered form is what the reader actually gets either way.
@@ -371,10 +382,7 @@ async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLik
         url: site_url.clone(),
         html: body_html,
         plaintext,
-        published_at: vuuut_core::dates::short_date_in_zone(
-            &vuuut_core::dates::now_db(),
-            &timezone,
-        ),
+        published_at: vuuut_core::dates::short_date_in_zone(&vuuut_core::dates::now_db(), &timezone),
         authors: title.clone(),
         email_only: true,
         ..Default::default()
@@ -388,20 +396,22 @@ async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLik
         // The comment CTA points at a post. There isn't one.
         comments_enabled: false,
     };
-    let html = rendered
-        .render()
-        .map_err(|e| format!("could not render the automation email: {}", e.message()))?;
-    let html=match revision {Some((revision,send_id))=>crate::automations::tracking::instrument_for_send(state,revision,member.uuid,send_id,&html).await.map_err(|e|e.message())?,None=>html};
+    let html = rendered.render().map_err(|e| format!("could not render the automation email: {}", e.message()))?;
+    let html = match revision {
+        Some((revision, send_id)) => {
+            crate::automations::tracking::instrument_for_send(state, revision, member.uuid, send_id, &html)
+                .await
+                .map_err(|e| e.message())?
+        }
+        None => html,
+    };
     let text = vuuut_mail::newsletter::plaintext(&html);
 
     // The unsubscribe link lands on the updates-and-announcements preference
     // rather than a newsletter, because that is the switch that governs
     // these. Same HMAC the members API verifies.
     let key = crate::members::newsletter_key(state, member.uuid);
-    let unsubscribe_url = format!(
-        "{site_url}/unsubscribe/?uuid={}&key={key}&updatesAndAnnouncements=1",
-        member.uuid
-    );
+    let unsubscribe_url = format!("{site_url}/unsubscribe/?uuid={}&key={key}&updatesAndAnnouncements=1", member.uuid);
     let recipient = vuuut_mail::newsletter::Recipient {
         uuid: member.uuid.to_string(),
         email: member.email.to_string(),
@@ -416,30 +426,45 @@ async fn send_automation_email_tracked(state:&AppState,member:&MemberSnapshotLik
     let text = vuuut_mail::newsletter::personalize(&text, &recipient);
 
     let mut cfg = vuuut_mail::MailConfig::from_settings(&state.settings, &title, &site_url);
-    if let Some(name)=state.settings.get_str("automated_email_sender_name").filter(|s|!s.is_empty()){cfg.from_name=name;}
-    if let Some(email)=state.settings.get_str("automated_email_sender_email").filter(|s|!s.is_empty()){cfg.from_address=email;}
-    if let Some(reply)=state.settings.get_str("automated_email_sender_reply_to").filter(|s|!s.is_empty()){cfg.reply_to=Some(reply);}
-    if let Some(id)=design_id {
-        if let Ok(Some(raw))=sqlx::query_scalar::<_,String>("SELECT settings FROM email_design_settings WHERE id=?").bind(id).fetch_optional(&state.db).await{
-            if let Ok(values)=serde_json::from_str::<serde_json::Value>(&raw){
-                if let Some(v)=values["sender_name"].as_str().filter(|s|!s.is_empty()){cfg.from_name=v.into();}
-                if let Some(v)=values["sender_email"].as_str().filter(|s|!s.is_empty()){cfg.from_address=v.into();}
-                if let Some(v)=values["sender_reply_to"].as_str().filter(|s|!s.is_empty()){cfg.reply_to=Some(v.into());}
+    if let Some(name) = state.settings.get_str("automated_email_sender_name").filter(|s| !s.is_empty()) {
+        cfg.from_name = name;
+    }
+    if let Some(email) = state.settings.get_str("automated_email_sender_email").filter(|s| !s.is_empty()) {
+        cfg.from_address = email;
+    }
+    if let Some(reply) = state.settings.get_str("automated_email_sender_reply_to").filter(|s| !s.is_empty()) {
+        cfg.reply_to = Some(reply);
+    }
+    if let Some(id) = design_id {
+        if let Ok(Some(raw)) = sqlx::query_scalar::<_, String>("SELECT settings FROM email_design_settings WHERE id=?")
+            .bind(id)
+            .fetch_optional(&state.db)
+            .await
+        {
+            if let Ok(values) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(v) = values["sender_name"].as_str().filter(|s| !s.is_empty()) {
+                    cfg.from_name = v.into();
+                }
+                if let Some(v) = values["sender_email"].as_str().filter(|s| !s.is_empty()) {
+                    cfg.from_address = v.into();
+                }
+                if let Some(v) = values["sender_reply_to"].as_str().filter(|s| !s.is_empty()) {
+                    cfg.reply_to = Some(v.into());
+                }
             }
         }
     }
-    let msg = vuuut_mail::Message {
-        to: member.email.to_string(),
-        subject: subject.to_string(),
-        html,
-        text,
-    };
+    let msg = vuuut_mail::Message { to: member.email.to_string(), subject: subject.to_string(), html, text };
 
     // Mailgun when it is configured, since that is what the newsletter uses
     // and an automation email is the same kind of mail to the same people.
     if let Some(mut mg) = vuuut_mail::MailgunConfig::from_settings(&state.settings, &cfg) {
-        mg.from_address=cfg.from_address.clone();mg.from_name=cfg.from_name.clone();
-        return vuuut_mail::send_mailgun_with_reply(&mg, &msg,cfg.reply_to.as_deref()).await.map(|_| ()).map_err(|e| e.message());
+        mg.from_address = cfg.from_address.clone();
+        mg.from_name = cfg.from_name.clone();
+        return vuuut_mail::send_mailgun_with_reply(&mg, &msg, cfg.reply_to.as_deref())
+            .await
+            .map(|_| ())
+            .map_err(|e| e.message());
     }
     vuuut_mail::send(&cfg, &msg).await.map_err(|e| e.message())
 }
@@ -457,12 +482,7 @@ pub struct MemberSnapshotLike<'a> {
 
 impl MemberSnapshot {
     fn borrowed(&self) -> MemberSnapshotLike<'_> {
-        MemberSnapshotLike {
-            uuid: &self.uuid,
-            email: &self.email,
-            name: self.name.as_deref(),
-            status: &self.status,
-        }
+        MemberSnapshotLike { uuid: &self.uuid, email: &self.email, name: self.name.as_deref(), status: &self.status }
     }
 }
 
@@ -472,11 +492,24 @@ async fn send_automation_email_for(
     member: &MemberSnapshot,
     subject: &str,
     lexical: &str,
-    revision_id:&str,
-    send_id:&str,
+    revision_id: &str,
+    send_id: &str,
 ) -> Result<(), String> {
-    let design_id:Option<String>=sqlx::query_scalar("SELECT email_design_setting_id FROM automation_action_revisions WHERE id=?").bind(revision_id).fetch_one(&state.db).await.map_err(|e|e.to_string())?;
-    send_automation_email_tracked(state, &member.borrowed(), subject, lexical,design_id.as_deref(),Some((revision_id,send_id))).await
+    let design_id: Option<String> =
+        sqlx::query_scalar("SELECT email_design_setting_id FROM automation_action_revisions WHERE id=?")
+            .bind(revision_id)
+            .fetch_one(&state.db)
+            .await
+            .map_err(|e| e.to_string())?;
+    send_automation_email_tracked(
+        state,
+        &member.borrowed(),
+        subject,
+        lexical,
+        design_id.as_deref(),
+        Some((revision_id, send_id)),
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -497,25 +530,14 @@ pub async fn trigger_for_member(state: &AppState, member_id: &str) {
     let Some(member) = load_member(state, member_id).await else {
         return;
     };
-    match repo::trigger(
-        &state.db,
-        &member.id,
-        &member.email,
-        &member.status,
-        &member.tier_ids,
-    )
-    .await
-    {
+    match repo::trigger(&state.db, &member.id, &member.email, &member.status, &member.tier_ids).await {
         Ok(0) => {}
         Ok(n) => {
             tracing::info!("automations: started {n} automation(s) for member {member_id}");
             // The first step of a chain that opens with an email is due now.
             request_poll();
         }
-        Err(e) => tracing::warn!(
-            "automations: could not start automations for member {member_id}: {}",
-            e.message()
-        ),
+        Err(e) => tracing::warn!("automations: could not start automations for member {member_id}: {}", e.message()),
     }
 }
 
@@ -593,11 +615,47 @@ mod tests {
     }
 }
 
-pub async fn preview_email(state:&AppState,subject:&str,lexical:&str,design:Option<&str>)->Result<String,String>{
-    let newsletter=vuuut_db::repos::newsletters::default_newsletter(&state.db).await.map_err(|e|e.message())?.ok_or("Create a newsletter first")?;
-    let newsletter=crate::automations::designs::apply(state,newsletter,design).await.map_err(|e|e.message())?;
-    let newsletter=vuuut_db::repos::newsletters::Newsletter{show_post_title_section:false,show_feature_image:false,show_latest_posts:false,show_share_button:false,feedback_enabled:false,show_comment_cta:false,..newsletter};
-    let site=vuuut_mail::newsletter::SiteContext{title:state.settings.site_name(),url:state.site_url(),icon_url:state.settings.get_str("icon"),locale:state.settings.get_str("locale").unwrap_or_else(||"en".into()),direction:"ltr".into(),accent_color:state.settings.get_str("accent_color").unwrap_or_default()};
-    let post=vuuut_mail::newsletter::PostContext{title:subject.into(),html:vuuut_core::url::absolutize_html(&state.site_url(),&vuuut_render::lexical::to_html(lexical)),email_only:true,..Default::default()};
-    vuuut_mail::newsletter::NewsletterEmail{site:&site,newsletter:&newsletter,post:&post,latest_posts:&[],comments_enabled:false}.render().map_err(|e|e.message())
+pub async fn preview_email(
+    state: &AppState,
+    subject: &str,
+    lexical: &str,
+    design: Option<&str>,
+) -> Result<String, String> {
+    let newsletter = vuuut_db::repos::newsletters::default_newsletter(&state.db)
+        .await
+        .map_err(|e| e.message())?
+        .ok_or("Create a newsletter first")?;
+    let newsletter = crate::automations::designs::apply(state, newsletter, design).await.map_err(|e| e.message())?;
+    let newsletter = vuuut_db::repos::newsletters::Newsletter {
+        show_post_title_section: false,
+        show_feature_image: false,
+        show_latest_posts: false,
+        show_share_button: false,
+        feedback_enabled: false,
+        show_comment_cta: false,
+        ..newsletter
+    };
+    let site = vuuut_mail::newsletter::SiteContext {
+        title: state.settings.site_name(),
+        url: state.site_url(),
+        icon_url: state.settings.get_str("icon"),
+        locale: state.settings.get_str("locale").unwrap_or_else(|| "en".into()),
+        direction: "ltr".into(),
+        accent_color: state.settings.get_str("accent_color").unwrap_or_default(),
+    };
+    let post = vuuut_mail::newsletter::PostContext {
+        title: subject.into(),
+        html: vuuut_core::url::absolutize_html(&state.site_url(), &vuuut_render::lexical::to_html(lexical)),
+        email_only: true,
+        ..Default::default()
+    };
+    vuuut_mail::newsletter::NewsletterEmail {
+        site: &site,
+        newsletter: &newsletter,
+        post: &post,
+        latest_posts: &[],
+        comments_enabled: false,
+    }
+    .render()
+    .map_err(|e| e.message())
 }

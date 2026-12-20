@@ -45,17 +45,35 @@ type Row = (String, String, String, String, String, i64, String, Text, String, S
 const COLS: &str = "id, name, slug, status, kind, votes, last_vote_at, data, created_at, updated_at";
 
 fn to_row((id, name, slug, status, kind, votes, last_vote_at, data, created_at, updated_at): Row) -> PollRow {
-    PollRow { id, name, slug, status, kind, votes: votes.max(0) as u64, last_vote_at, data: rules::parse(&data), created_at, updated_at }
+    PollRow {
+        id,
+        name,
+        slug,
+        status,
+        kind,
+        votes: votes.max(0) as u64,
+        last_vote_at,
+        data: rules::parse(&data),
+        created_at,
+        updated_at,
+    }
 }
 
 /// Every poll, newest edit first.
 pub async fn list(pool: &Db) -> Result<Vec<PollRow>> {
-    let rows: Vec<Row> = sqlx::query_as(&format!("SELECT {COLS} FROM polls ORDER BY updated_at DESC")).fetch_all(pool).await.map_err(dberr)?;
+    let rows: Vec<Row> = sqlx::query_as(&format!("SELECT {COLS} FROM polls ORDER BY updated_at DESC"))
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     Ok(rows.into_iter().map(to_row).collect())
 }
 
 pub async fn find(pool: &Db, id: &str) -> Result<Option<PollRow>> {
-    let row: Option<Row> = sqlx::query_as(&format!("SELECT {COLS} FROM polls WHERE id = ?")).bind(id).fetch_optional(pool).await.map_err(dberr)?;
+    let row: Option<Row> = sqlx::query_as(&format!("SELECT {COLS} FROM polls WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?;
     Ok(row.map(to_row))
 }
 
@@ -78,7 +96,11 @@ pub async fn free_slug(pool: &Db, wanted: &str, except_id: Option<&str>) -> Resu
     }
     for n in 1..500 {
         let candidate = if n == 1 { base.clone() } else { format!("{base}-{n}") };
-        let taken: Option<(String,)> = sqlx::query_as("SELECT id FROM polls WHERE slug = ?").bind(&candidate).fetch_optional(pool).await.map_err(dberr)?;
+        let taken: Option<(String,)> = sqlx::query_as("SELECT id FROM polls WHERE slug = ?")
+            .bind(&candidate)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
         match taken {
             None => return Ok(candidate),
             Some((id,)) if Some(id.as_str()) == except_id => return Ok(candidate),
@@ -138,7 +160,13 @@ pub async fn update(pool: &Db, id: &str, name: &str, slug: &str, status: &str, d
 }
 
 pub async fn set_status(pool: &Db, id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE polls SET status = ?, updated_at = ? WHERE id = ?").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE polls SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     crate::content::touch();
     Ok(())
 }
@@ -161,7 +189,11 @@ pub async fn duplicate(pool: &Db, id: &str) -> Result<Option<String>> {
 pub async fn reset(pool: &Db, id: &str) -> Result<()> {
     sqlx::query("DELETE FROM poll_picks WHERE poll_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM poll_votes WHERE poll_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("UPDATE polls SET votes = 0, last_vote_at = '' WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE polls SET votes = 0, last_vote_at = '' WHERE id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -171,12 +203,17 @@ pub async fn reset(pool: &Db, id: &str) -> Result<()> {
 
 /// The counts results are drawn from.
 pub async fn tally(pool: &Db, poll_id: &str) -> Result<Tally> {
-    let (ballots,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM poll_votes WHERE poll_id = ?").bind(poll_id).fetch_one(pool).await.map_err(dberr)?;
-    let rows: Vec<(String, i64, i64)> = sqlx::query_as("SELECT choice, position, COUNT(*) FROM poll_picks WHERE poll_id = ? GROUP BY choice, position")
+    let (ballots,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM poll_votes WHERE poll_id = ?")
         .bind(poll_id)
-        .fetch_all(pool)
+        .fetch_one(pool)
         .await
         .map_err(dberr)?;
+    let rows: Vec<(String, i64, i64)> =
+        sqlx::query_as("SELECT choice, position, COUNT(*) FROM poll_picks WHERE poll_id = ? GROUP BY choice, position")
+            .bind(poll_id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     let mut t = Tally { ballots: ballots.max(0) as u64, ..Tally::default() };
     for (choice, position, n) in rows {
         let n = n.max(0) as u64;
@@ -188,12 +225,14 @@ pub async fn tally(pool: &Db, poll_id: &str) -> Result<Tally> {
 
 /// This voter's latest ballot: `(id, created_at)`.
 pub async fn latest_by_voter(pool: &Db, poll_id: &str, voter: &str) -> Result<Option<(String, String)>> {
-    sqlx::query_as("SELECT id, created_at FROM poll_votes WHERE poll_id = ? AND voter = ? ORDER BY created_at DESC LIMIT 1")
-        .bind(poll_id)
-        .bind(voter)
-        .fetch_optional(pool)
-        .await
-        .map_err(dberr)
+    sqlx::query_as(
+        "SELECT id, created_at FROM poll_votes WHERE poll_id = ? AND voter = ? ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(poll_id)
+    .bind(voter)
+    .fetch_optional(pool)
+    .await
+    .map_err(dberr)
 }
 
 /// Whether another voter on this network has already voted.
@@ -201,19 +240,24 @@ pub async fn network_voted(pool: &Db, poll_id: &str, net: &str, except_voter: &s
     if net.is_empty() {
         return Ok(false);
     }
-    let row: Option<(String,)> = sqlx::query_as("SELECT id FROM poll_votes WHERE poll_id = ? AND net = ? AND voter <> ? LIMIT 1")
-        .bind(poll_id)
-        .bind(net)
-        .bind(except_voter)
-        .fetch_optional(pool)
-        .await
-        .map_err(dberr)?;
+    let row: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM poll_votes WHERE poll_id = ? AND net = ? AND voter <> ? LIMIT 1")
+            .bind(poll_id)
+            .bind(net)
+            .bind(except_voter)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
     Ok(row.is_some())
 }
 
 /// The answers a ballot named, in order.
 pub async fn picks_of(pool: &Db, vote_id: &str) -> Result<Vec<String>> {
-    let rows: Vec<(String,)> = sqlx::query_as("SELECT choice FROM poll_picks WHERE vote_id = ? ORDER BY position").bind(vote_id).fetch_all(pool).await.map_err(dberr)?;
+    let rows: Vec<(String,)> = sqlx::query_as("SELECT choice FROM poll_picks WHERE vote_id = ? ORDER BY position")
+        .bind(vote_id)
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?;
     Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
@@ -232,9 +276,18 @@ pub async fn record(pool: &Db, v: &NewVote<'_>, replace: Option<&str>) -> Result
     let mut tx = pool.begin().await.map_err(dberr)?;
     if let Some(old) = replace {
         sqlx::query("DELETE FROM poll_picks WHERE vote_id = ?").bind(old).execute(&mut *tx).await.map_err(dberr)?;
-        let gone = sqlx::query("DELETE FROM poll_votes WHERE id = ? AND poll_id = ?").bind(old).bind(v.poll_id).execute(&mut *tx).await.map_err(dberr)?;
+        let gone = sqlx::query("DELETE FROM poll_votes WHERE id = ? AND poll_id = ?")
+            .bind(old)
+            .bind(v.poll_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
         if gone.rows_affected() > 0 {
-            sqlx::query("UPDATE polls SET votes = votes - 1 WHERE id = ? AND votes > 0").bind(v.poll_id).execute(&mut *tx).await.map_err(dberr)?;
+            sqlx::query("UPDATE polls SET votes = votes - 1 WHERE id = ? AND votes > 0")
+                .bind(v.poll_id)
+                .execute(&mut *tx)
+                .await
+                .map_err(dberr)?;
         }
     }
     let id = ids::new_id();
@@ -263,7 +316,12 @@ pub async fn record(pool: &Db, v: &NewVote<'_>, replace: Option<&str>) -> Result
             .await
             .map_err(dberr)?;
     }
-    sqlx::query("UPDATE polls SET votes = votes + 1, last_vote_at = ? WHERE id = ?").bind(&now).bind(v.poll_id).execute(&mut *tx).await.map_err(dberr)?;
+    sqlx::query("UPDATE polls SET votes = votes + 1, last_vote_at = ? WHERE id = ?")
+        .bind(&now)
+        .bind(v.poll_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
     tx.commit().await.map_err(dberr)?;
     Ok(id)
 }
@@ -300,13 +358,20 @@ pub async fn audience(pool: &Db, poll_id: &str) -> Result<Audience> {
     .fetch_one(pool)
     .await
     .map_err(dberr)?;
-    let span: Option<(String, String)> = sqlx::query_as("SELECT MIN(created_at), MAX(created_at) FROM poll_votes WHERE poll_id = ? HAVING COUNT(*) > 0")
-        .bind(poll_id)
-        .fetch_optional(pool)
-        .await
-        .map_err(dberr)?;
+    let span: Option<(String, String)> =
+        sqlx::query_as("SELECT MIN(created_at), MAX(created_at) FROM poll_votes WHERE poll_id = ? HAVING COUNT(*) > 0")
+            .bind(poll_id)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
     let (first, last) = span.unwrap_or_default();
-    Ok(Audience { ballots: ballots.max(0) as u64, voters: voters.max(0) as u64, members: members.max(0) as u64, first, last })
+    Ok(Audience {
+        ballots: ballots.max(0) as u64,
+        voters: voters.max(0) as u64,
+        members: members.max(0) as u64,
+        first,
+        last,
+    })
 }
 
 /// The pages votes came from, most first.
@@ -337,17 +402,40 @@ pub async fn written(pool: &Db, poll_id: &str, limit: i64, offset: i64) -> Resul
         .fetch_all(pool)
         .await
         .map_err(dberr)?;
-    let (n,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM poll_votes WHERE poll_id = ? AND answer <> ''").bind(poll_id).fetch_one(pool).await.map_err(dberr)?;
-    Ok((rows.into_iter().map(|(id, answer, member_id, created_at)| Written { id, answer, member_id, created_at }).collect(), n.max(0) as u64))
+    let (n,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM poll_votes WHERE poll_id = ? AND answer <> ''")
+        .bind(poll_id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
+    Ok((
+        rows.into_iter()
+            .map(|(id, answer, member_id, created_at)| Written { id, answer, member_id, created_at })
+            .collect(),
+        n.max(0) as u64,
+    ))
 }
 
 /// Remove one ballot (spam in a written answer, say).
 pub async fn delete_vote(pool: &Db, poll_id: &str, vote_id: &str) -> Result<bool> {
     let mut tx = pool.begin().await.map_err(dberr)?;
-    sqlx::query("DELETE FROM poll_picks WHERE vote_id = ? AND poll_id = ?").bind(vote_id).bind(poll_id).execute(&mut *tx).await.map_err(dberr)?;
-    let gone = sqlx::query("DELETE FROM poll_votes WHERE id = ? AND poll_id = ?").bind(vote_id).bind(poll_id).execute(&mut *tx).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM poll_picks WHERE vote_id = ? AND poll_id = ?")
+        .bind(vote_id)
+        .bind(poll_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    let gone = sqlx::query("DELETE FROM poll_votes WHERE id = ? AND poll_id = ?")
+        .bind(vote_id)
+        .bind(poll_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
     if gone.rows_affected() > 0 {
-        sqlx::query("UPDATE polls SET votes = votes - 1 WHERE id = ? AND votes > 0").bind(poll_id).execute(&mut *tx).await.map_err(dberr)?;
+        sqlx::query("UPDATE polls SET votes = votes - 1 WHERE id = ? AND votes > 0")
+            .bind(poll_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
     }
     tx.commit().await.map_err(dberr)?;
     Ok(gone.rows_affected() > 0)
@@ -366,30 +454,45 @@ pub struct ExportRow {
 
 /// Every ballot with what it named, oldest first — for the CSV.
 pub async fn export(pool: &Db, poll_id: &str) -> Result<Vec<ExportRow>> {
-    let votes: Vec<(String, String, String, String, String, String)> = sqlx::query_as("SELECT id, created_at, voter, member_id, page, answer FROM poll_votes WHERE poll_id = ? ORDER BY created_at")
-        .bind(poll_id)
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
-    let picks: Vec<(String, String, i64)> = sqlx::query_as("SELECT vote_id, choice, position FROM poll_picks WHERE poll_id = ? ORDER BY position")
-        .bind(poll_id)
-        .fetch_all(pool)
-        .await
-        .map_err(dberr)?;
+    let votes: Vec<(String, String, String, String, String, String)> = sqlx::query_as(
+        "SELECT id, created_at, voter, member_id, page, answer FROM poll_votes WHERE poll_id = ? ORDER BY created_at",
+    )
+    .bind(poll_id)
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)?;
+    let picks: Vec<(String, String, i64)> =
+        sqlx::query_as("SELECT vote_id, choice, position FROM poll_picks WHERE poll_id = ? ORDER BY position")
+            .bind(poll_id)
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
     let mut by_vote: HashMap<String, Vec<(String, i64)>> = HashMap::new();
     for (vote, choice, position) in picks {
         by_vote.entry(vote).or_default().push((choice, position));
     }
     Ok(votes
         .into_iter()
-        .map(|(id, created_at, voter, member_id, page, answer)| ExportRow { picks: by_vote.remove(&id).unwrap_or_default(), id, created_at, voter, member_id, page, answer })
+        .map(|(id, created_at, voter, member_id, page, answer)| ExportRow {
+            picks: by_vote.remove(&id).unwrap_or_default(),
+            id,
+            created_at,
+            voter,
+            member_id,
+            page,
+            answer,
+        })
         .collect())
 }
 
 /// Votes across every poll: all time, and since `since`.
 pub async fn totals(pool: &Db, since: &str) -> Result<(u64, u64)> {
     let (all,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM poll_votes").fetch_one(pool).await.map_err(dberr)?;
-    let (recent,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM poll_votes WHERE created_at >= ?").bind(since).fetch_one(pool).await.map_err(dberr)?;
+    let (recent,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM poll_votes WHERE created_at >= ?")
+        .bind(since)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
     Ok((all.max(0) as u64, recent.max(0) as u64))
 }
 

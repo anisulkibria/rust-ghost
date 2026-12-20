@@ -60,8 +60,38 @@ pub const COOKIE: &str = "vuuut-aff";
 /// First segments no affiliate address may take: the admin, the APIs and
 /// the other tools' public roots.
 const TAKEN_ROOTS: &[&str] = &[
-    "ghost", "vuuut", "members", "content", "assets", "public", "p", "rss", "sitemap.xml", "robots.txt", "shop", "directory", "courses", "book", "events",
-    "community", "network", "forums", "properties", "jobs", "institute", "podcast", "portfolio", "search", "tag", "author", "page", "email", "unsubscribe", "webmentions", "forms", "cookies",
+    "ghost",
+    "vuuut",
+    "members",
+    "content",
+    "assets",
+    "public",
+    "p",
+    "rss",
+    "sitemap.xml",
+    "robots.txt",
+    "shop",
+    "directory",
+    "courses",
+    "book",
+    "events",
+    "community",
+    "network",
+    "forums",
+    "properties",
+    "jobs",
+    "institute",
+    "podcast",
+    "portfolio",
+    "search",
+    "tag",
+    "author",
+    "page",
+    "email",
+    "unsubscribe",
+    "webmentions",
+    "forms",
+    "cookies",
 ];
 
 /// Where the portal lives on the site; `affiliates` unless changed.
@@ -153,7 +183,11 @@ impl RateType {
         }
     }
     pub fn from_key(k: &str) -> RateType {
-        if k.trim().trim_matches('"') == "flat" { RateType::Flat } else { RateType::Percentage }
+        if k.trim().trim_matches('"') == "flat" {
+            RateType::Flat
+        } else {
+            RateType::Percentage
+        }
     }
 }
 
@@ -240,9 +274,13 @@ impl Settings {
             terms: clean_text(&raw(SETTING_TERMS).unwrap_or_default(), 20_000),
             paths: Paths::read(&get),
             param: raw(SETTING_PARAM).and_then(|p| param_name(&p)).unwrap_or_else(|| DEFAULT_PARAM.into()),
-            cookie_days: raw(SETTING_COOKIE_DAYS).and_then(|v| v.parse::<i64>().ok()).map(|n| n.clamp(1, 365)).unwrap_or(30),
+            cookie_days: raw(SETTING_COOKIE_DAYS)
+                .and_then(|v| v.parse::<i64>().ok())
+                .map(|n| n.clamp(1, 365))
+                .unwrap_or(30),
             credit: if raw(SETTING_CREDIT).as_deref() == Some("first") { Credit::First } else { Credit::Last },
-            rate: Rate::parse(kind, &raw(SETTING_RATE).unwrap_or_default()).unwrap_or(Rate { kind: RateType::Percentage, value: 2000 }),
+            rate: Rate::parse(kind, &raw(SETTING_RATE).unwrap_or_default())
+                .unwrap_or(Rate { kind: RateType::Percentage, value: 2000 }),
             signup_cents: raw(SETTING_SIGNUP).and_then(|v| parse_price(&v)).unwrap_or(0),
             recurring: flag(SETTING_RECURRING, false),
             auto_approve: flag(SETTING_AUTO_APPROVE, false),
@@ -250,7 +288,9 @@ impl Settings {
             min_payout_cents: raw(SETTING_MIN_PAYOUT).and_then(|v| parse_price(&v)).unwrap_or(5000),
             notify_email: raw(SETTING_NOTIFY_EMAIL).filter(|e| is_email(e)).unwrap_or_default(),
             links: flag(SETTING_LINKS, true),
-            link_prefix: raw(SETTING_LINK_PREFIX).and_then(|p| link_prefix(&p)).unwrap_or_else(|| DEFAULT_PREFIX.into()),
+            link_prefix: raw(SETTING_LINK_PREFIX)
+                .and_then(|p| link_prefix(&p))
+                .unwrap_or_else(|| DEFAULT_PREFIX.into()),
             currency: crate::currency::preferred(&get),
         }
     }
@@ -263,7 +303,11 @@ impl Settings {
 pub fn amount(cents: i64, currency: &str) -> String {
     let neg = cents < 0;
     let s = crate::properties::amount(cents.abs(), currency);
-    if neg { format!("−{s}") } else { s }
+    if neg {
+        format!("−{s}")
+    } else {
+        s
+    }
 }
 
 /// What an affiliate earns on a sale of `amount_cents`: a share of it,
@@ -282,19 +326,22 @@ pub fn commission(amount_cents: i64, rate: Rate) -> i64 {
 // affiliates
 // ---------------------------------------------------------------------------
 
-pub const STATUSES: &[(&str, &str)] = &[("pending", "Waiting for review"), ("active", "Active"), ("inactive", "Inactive"), ("rejected", "Rejected")];
+pub const STATUSES: &[(&str, &str)] =
+    &[("pending", "Waiting for review"), ("active", "Active"), ("inactive", "Inactive"), ("rejected", "Rejected")];
 
 pub fn status(k: &str) -> &'static str {
     STATUSES.iter().find(|s| s.0 == k.trim()).map(|s| s.0).unwrap_or("pending")
 }
 
-pub const REFERRAL_STATUSES: &[(&str, &str)] = &[("pending", "Pending"), ("unpaid", "Unpaid"), ("paid", "Paid"), ("rejected", "Rejected")];
+pub const REFERRAL_STATUSES: &[(&str, &str)] =
+    &[("pending", "Pending"), ("unpaid", "Unpaid"), ("paid", "Paid"), ("rejected", "Rejected")];
 
 pub fn referral_status(k: &str) -> &'static str {
     REFERRAL_STATUSES.iter().find(|s| s.0 == k.trim()).map(|s| s.0).unwrap_or("pending")
 }
 
-pub const KINDS: &[(&str, &str)] = &[("sale", "Sale"), ("signup", "Signup"), ("subscription", "Subscription"), ("manual", "Manual")];
+pub const KINDS: &[(&str, &str)] =
+    &[("sale", "Sale"), ("signup", "Signup"), ("subscription", "Subscription"), ("manual", "Manual")];
 
 pub fn kind_label(k: &str) -> &'static str {
     KINDS.iter().find(|s| s.0 == k).map(|s| s.1).unwrap_or("Referral")
@@ -332,7 +379,8 @@ impl AffiliateInput {
         if !is_email(&email) {
             return Err("Give the affiliate's email address — it is how they sign in.".into());
         }
-        let code = code(if get("code").trim().is_empty() { &name } else { get("code") }).ok_or("The referral code needs at least two letters or digits.")?;
+        let code = code(if get("code").trim().is_empty() { &name } else { get("code") })
+            .ok_or("The referral code needs at least two letters or digits.")?;
         let rate = match get("rate_type") {
             "percentage" | "flat" => {
                 let kind = RateType::from_key(get("rate_type"));
@@ -389,7 +437,11 @@ impl ApplicationInput {
             website: safe_url(&g("website")).ok_or("Your website must start with https://.")?,
             promotion,
             payment_email,
-            code: if wanted.trim().is_empty() { None } else { Some(code(&wanted).ok_or("Your code needs at least two letters or digits.")?) },
+            code: if wanted.trim().is_empty() {
+                None
+            } else {
+                Some(code(&wanted).ok_or("Your code needs at least two letters or digits.")?)
+            },
         })
     }
 }
@@ -413,11 +465,16 @@ impl Tracking {
     /// affiliate (which a click on their link would have done anyway).
     pub fn decode(raw: &str) -> Option<Tracking> {
         let (a, v) = raw.trim().split_once('.')?;
-        (crate::ids::is_objectid(a) && crate::ids::is_objectid(v)).then(|| Tracking { affiliate_id: a.into(), visit_id: v.into() })
+        (crate::ids::is_objectid(a) && crate::ids::is_objectid(v))
+            .then(|| Tracking { affiliate_id: a.into(), visit_id: v.into() })
     }
     /// The cookie's value from a `Cookie` header.
     pub fn from_cookie_header(header: &str) -> Option<Tracking> {
-        header.split(';').filter_map(|p| p.trim().split_once('=')).find(|(k, _)| *k == COOKIE).and_then(|(_, v)| Tracking::decode(v))
+        header
+            .split(';')
+            .filter_map(|p| p.trim().split_once('='))
+            .find(|(k, _)| *k == COOKIE)
+            .and_then(|(_, v)| Tracking::decode(v))
     }
 }
 
@@ -425,7 +482,23 @@ impl Tracking {
 pub fn is_bot(user_agent: &str) -> bool {
     let ua = user_agent.to_ascii_lowercase();
     ua.is_empty()
-        || ["bot", "crawl", "spider", "slurp", "preview", "facebookexternalhit", "embedly", "curl/", "wget", "python-requests", "headless", "monitor", "lighthouse"].iter().any(|b| ua.contains(b))
+        || [
+            "bot",
+            "crawl",
+            "spider",
+            "slurp",
+            "preview",
+            "facebookexternalhit",
+            "embedly",
+            "curl/",
+            "wget",
+            "python-requests",
+            "headless",
+            "monitor",
+            "lighthouse",
+        ]
+        .iter()
+        .any(|b| ua.contains(b))
 }
 
 /// A visitor's address, hashed with the site's own salt — enough to spot
@@ -440,13 +513,24 @@ pub fn ip_hash(ip: &str, salt: &str) -> String {
 pub fn referral_url(url: &str, site: &str, param: &str, code: &str) -> Option<String> {
     let site = site.trim_end_matches('/');
     let u = url.trim();
-    let u = if u.is_empty() { format!("{site}/") } else if u.starts_with('/') && !u.starts_with("//") { format!("{site}{u}") } else { u.to_string() };
-    if !(u == site || u.starts_with(&format!("{site}/")) || u.starts_with(&format!("{site}?"))) || u.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>')) {
+    let u = if u.is_empty() {
+        format!("{site}/")
+    } else if u.starts_with('/') && !u.starts_with("//") {
+        format!("{site}{u}")
+    } else {
+        u.to_string()
+    };
+    if !(u == site || u.starts_with(&format!("{site}/")) || u.starts_with(&format!("{site}?")))
+        || u.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>'))
+    {
         return None;
     }
-    let (base, frag) = u.split_once('#').map(|(a, b)| (a.to_string(), format!("#{b}"))).unwrap_or((u.clone(), String::new()));
-    let (path, query) = base.split_once('?').map(|(a, b)| (a.to_string(), b.to_string())).unwrap_or((base.clone(), String::new()));
-    let mut pairs: Vec<String> = query.split('&').filter(|p| !p.is_empty() && p.split('=').next() != Some(param)).map(str::to_string).collect();
+    let (base, frag) =
+        u.split_once('#').map(|(a, b)| (a.to_string(), format!("#{b}"))).unwrap_or((u.clone(), String::new()));
+    let (path, query) =
+        base.split_once('?').map(|(a, b)| (a.to_string(), b.to_string())).unwrap_or((base.clone(), String::new()));
+    let mut pairs: Vec<String> =
+        query.split('&').filter(|p| !p.is_empty() && p.split('=').next() != Some(param)).map(str::to_string).collect();
     pairs.push(format!("{param}={code}"));
     Some(format!("{path}?{}{frag}", pairs.join("&")))
 }
@@ -475,7 +559,10 @@ impl LinkInput {
         let on = |k: &str| matches!(get(k), "1" | "on" | "true");
         let target = clean(get("target_url"), 1000);
         let lower = target.to_ascii_lowercase();
-        if !(lower.starts_with("https://") || lower.starts_with("http://")) || target.len() < 12 || target.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\')) {
+        if !(lower.starts_with("https://") || lower.starts_with("http://"))
+            || target.len() < 12
+            || target.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'))
+        {
             return Err("The destination must be a full address starting with https://.".into());
         }
         let title = clean(get("title"), 160);
@@ -510,9 +597,16 @@ pub fn destination(target: &str, forward: bool, visitor_query: Option<&str>) -> 
         Some(q) => q,
         None => return target.to_string(),
     };
-    let (base, frag) = target.split_once('#').map(|(a, b)| (a.to_string(), format!("#{b}"))).unwrap_or((target.to_string(), String::new()));
-    let existing: Vec<&str> = base.split_once('?').map(|(_, qs)| qs.split('&').filter_map(|p| p.split('=').next()).collect()).unwrap_or_default();
-    let extra: Vec<&str> = q.split('&').filter(|p| !p.is_empty() && !existing.contains(&p.split('=').next().unwrap_or(""))).collect();
+    let (base, frag) = target
+        .split_once('#')
+        .map(|(a, b)| (a.to_string(), format!("#{b}")))
+        .unwrap_or((target.to_string(), String::new()));
+    let existing: Vec<&str> = base
+        .split_once('?')
+        .map(|(_, qs)| qs.split('&').filter_map(|p| p.split('=').next()).collect())
+        .unwrap_or_default();
+    let extra: Vec<&str> =
+        q.split('&').filter(|p| !p.is_empty() && !existing.contains(&p.split('=').next().unwrap_or(""))).collect();
     if extra.is_empty() {
         return target.to_string();
     }
@@ -550,7 +644,14 @@ impl CreativeInput {
         if !url.is_empty() && !url.starts_with('/') && safe_url(&url).filter(|u| !u.is_empty()).is_none() {
             return Err("The landing page must be a path on this site or an https:// address.".into());
         }
-        Ok(CreativeInput { name, kind: kind.into(), image, text: clean_text(get("text"), 1000), url, status: if get("status") == "hidden" { "hidden".into() } else { "active".into() } })
+        Ok(CreativeInput {
+            name,
+            kind: kind.into(),
+            image,
+            text: clean_text(get("text"), 1000),
+            url,
+            status: if get("status") == "hidden" { "hidden".into() } else { "active".into() },
+        })
     }
 }
 
@@ -576,7 +677,8 @@ mod tests {
 
     #[test]
     fn the_cookie_names_two_ids_or_nothing() {
-        let t = Tracking { affiliate_id: "0123456789abcdef01234567".into(), visit_id: "76543210fedcba9876543210".into() };
+        let t =
+            Tracking { affiliate_id: "0123456789abcdef01234567".into(), visit_id: "76543210fedcba9876543210".into() };
         assert_eq!(Tracking::decode(&t.encode()), Some(t.clone()));
         assert_eq!(Tracking::from_cookie_header(&format!("a=b; {COOKIE}={}; c=d", t.encode())), Some(t));
         assert!(Tracking::decode("'; DROP TABLE affiliates; --.x").is_none());
@@ -598,7 +700,10 @@ mod tests {
     fn a_referral_url_stays_on_this_site_and_replaces_an_old_code() {
         let site = "https://example.com";
         assert_eq!(referral_url("", site, "ref", "jane").as_deref(), Some("https://example.com/?ref=jane"));
-        assert_eq!(referral_url("/shop/?ref=old&x=1#top", site, "ref", "jane").as_deref(), Some("https://example.com/shop/?x=1&ref=jane#top"));
+        assert_eq!(
+            referral_url("/shop/?ref=old&x=1#top", site, "ref", "jane").as_deref(),
+            Some("https://example.com/shop/?x=1&ref=jane#top")
+        );
         assert!(referral_url("https://evil.example/", site, "ref", "jane").is_none());
         assert!(referral_url("https://example.com.evil.example/", site, "ref", "jane").is_none());
         assert!(referral_url("//evil.example/", site, "ref", "jane").is_none());
@@ -609,9 +714,17 @@ mod tests {
         let p = |v: &[(&str, &str)]| v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
         assert!(LinkInput::from_form(&p(&[("target_url", "javascript:alert(1)"), ("slug", "x")])).is_err());
         assert!(LinkInput::from_form(&p(&[("target_url", "/local"), ("slug", "x")])).is_err());
-        let l = LinkInput::from_form(&p(&[("target_url", "https://shop.example/p?aff=9"), ("title", "Best Camera!"), ("redirect", "999")])).unwrap();
+        let l = LinkInput::from_form(&p(&[
+            ("target_url", "https://shop.example/p?aff=9"),
+            ("title", "Best Camera!"),
+            ("redirect", "999"),
+        ]))
+        .unwrap();
         assert_eq!((l.slug.as_str(), l.redirect), ("best-camera", 307));
-        assert_eq!(destination("https://shop.example/p?aff=9", true, Some("utm_source=x&aff=evil")), "https://shop.example/p?aff=9&utm_source=x");
+        assert_eq!(
+            destination("https://shop.example/p?aff=9", true, Some("utm_source=x&aff=evil")),
+            "https://shop.example/p?aff=9&utm_source=x"
+        );
         assert_eq!(destination("https://shop.example/p", false, Some("a=1")), "https://shop.example/p");
     }
 
@@ -625,7 +738,19 @@ mod tests {
 
     #[test]
     fn an_application_needs_terms_and_a_word_on_promotion() {
-        let get = |terms: &'static str| move |k: &str| Some(match k { "terms" => terms, "promotion" => "I write a camera blog.", "website" => "https://jane.example", _ => return None }.to_string());
+        let get = |terms: &'static str| {
+            move |k: &str| {
+                Some(
+                    match k {
+                        "terms" => terms,
+                        "promotion" => "I write a camera blog.",
+                        "website" => "https://jane.example",
+                        _ => return None,
+                    }
+                    .to_string(),
+                )
+            }
+        };
         assert!(ApplicationInput::from_form(get(""), true).is_err());
         assert!(ApplicationInput::from_form(get("1"), true).is_ok());
         assert!(ApplicationInput::from_form(get(""), false).is_ok());

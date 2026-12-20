@@ -1,9 +1,9 @@
 //! VBuilder template JSON interchange and scoped rendering of supported styles.
 
-pub(super) mod style;
 mod addons;
 mod globals;
 mod media;
+pub(super) mod style;
 
 use super::{spec, Settings};
 use serde_json::{json, Map, Value};
@@ -16,7 +16,8 @@ pub const MAX_UPLOAD_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_KIT_SETTINGS_BYTES: usize = 1_000_000;
 pub const MAX_LINKED_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_LINKED_FILES: usize = 12;
-pub const MAX_IMPORT_BODY: usize = MAX_UPLOAD_BYTES + MAX_COMPANION_BYTES + MAX_KIT_SETTINGS_BYTES + MAX_LINKED_BYTES + 16384;
+pub const MAX_IMPORT_BODY: usize =
+    MAX_UPLOAD_BYTES + MAX_COMPANION_BYTES + MAX_KIT_SETTINGS_BYTES + MAX_LINKED_BYTES + 16384;
 pub const MAX_INTERCHANGE_BODY: usize = MAX_UPLOAD_BYTES + 6 * MAX_COMPANION_BYTES + MAX_KIT_SETTINGS_BYTES + 8192;
 pub(super) const MAX_CONTAINER_DEPTH: u8 = 10;
 
@@ -211,19 +212,11 @@ fn widget(kind: &str) -> Option<(&'static str, &'static [Control])> {
         ),
         "progress" => (
             "progress",
-            &[
-                ("title", "title", Plain),
-                ("value", "percent", Slider("%")),
-                ("colour", "bar_color", Plain),
-            ],
+            &[("title", "title", Plain), ("value", "percent", Slider("%")), ("colour", "bar_color", Plain)],
         ),
         "map" => (
             "google_maps",
-            &[
-                ("address", "address", Plain),
-                ("zoom", "zoom", Slider("px")),
-                ("height", "height", Slider("px")),
-            ],
+            &[("address", "address", Plain), ("zoom", "zoom", Slider("px")), ("height", "height", Slider("px"))],
         ),
         "testimonial" => (
             "testimonial",
@@ -236,39 +229,16 @@ fn widget(kind: &str) -> Option<(&'static str, &'static [Control])> {
         ),
         "alert" => (
             "alert",
-            &[
-                ("kind", "alert_type", Plain),
-                ("title", "alert_title", Plain),
-                ("text", "alert_description", Plain),
-            ],
+            &[("kind", "alert_type", Plain), ("title", "alert_title", Plain), ("text", "alert_description", Plain)],
         ),
-        "gallery" => (
-            "image-gallery",
-            &[("columns", "gallery_columns", Responsive)],
-        ),
-        "icon" => (
-            "icon",
-            &[
-                ("size", "size", Slider("px")),
-                ("link", "link", Link),
-                ("align", "align", Responsive),
-            ],
-        ),
-        "list" => (
-            "icon-list",
-            &[
-                ("icon_colour", "icon_color", Plain),
-                ("gap", "space_between", Slider("px")),
-            ],
-        ),
+        "gallery" => ("image-gallery", &[("columns", "gallery_columns", Responsive)]),
+        "icon" => ("icon", &[("size", "size", Slider("px")), ("link", "link", Link), ("align", "align", Responsive)]),
+        "list" => ("icon-list", &[("icon_colour", "icon_color", Plain), ("gap", "space_between", Slider("px"))]),
         "form" => ("form", &[]),
         "accordion" => ("accordion", &[]),
         "carousel" => (
             "image-carousel",
-            &[
-                ("per_view", "slides_to_show", Responsive),
-                ("gap", "image_spacing_custom", Slider("px")),
-            ],
+            &[("per_view", "slides_to_show", Responsive), ("gap", "image_spacing_custom", Slider("px"))],
         ),
         "social" => (
             "social-icons",
@@ -320,26 +290,18 @@ fn str_at<'a>(value: &'a Value, key: &str) -> &'a str {
 }
 
 fn number(value: &Value) -> Option<f64> {
-    value
-        .as_f64()
-        .or_else(|| value.as_str()?.parse().ok())
-        .filter(|n| n.is_finite())
+    value.as_f64().or_else(|| value.as_str()?.parse().ok()).filter(|n| n.is_finite())
 }
 
 fn children(value: &Value) -> &[Value] {
-    value["elements"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
+    value["elements"].as_array().map(Vec::as_slice).unwrap_or_default()
 }
 
 fn toggle(value: &Value) -> bool {
     value == true
         || matches!(
             value.as_str(),
-            Some(
-                "yes" | "on" | "1" | "true" | "hidden-desktop" | "hidden-tablet" | "hidden-mobile"
-            )
+            Some("yes" | "on" | "1" | "true" | "hidden-desktop" | "hidden-tablet" | "hidden-mobile")
         )
 }
 
@@ -365,9 +327,7 @@ fn import_controls(source: &Value, target: &mut Object, controls: &[Control]) {
             }
             let converted = match format {
                 Plain | Responsive => Some(v.clone()),
-                Rich => v
-                    .as_str()
-                    .map(|s| json!(crate::comments::sanitize_rich_html(s))),
+                Rich => v.as_str().map(|s| json!(crate::comments::sanitize_rich_html(s))),
                 Link | Media => v.get("url").cloned(),
                 Toggle => Some(json!(toggle(v))),
                 Slider(unit) => (str_at(v, "unit").is_empty() || v["unit"] == unit)
@@ -376,13 +336,7 @@ fn import_controls(source: &Value, target: &mut Object, controls: &[Control]) {
                     .map(|n| json!(n)),
                 Sides if str_at(v, "unit").is_empty() || v["unit"] == "px" => {
                     let values: Option<Vec<_>> = EDGES.iter().map(|k| number(&v[*k])).collect();
-                    values.map(|values| {
-                        json!(values
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join(" "))
-                    })
+                    values.map(|values| json!(values.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ")))
                 }
                 Sides => None,
                 Font => super::FONTS
@@ -391,8 +345,7 @@ fn import_controls(source: &Value, target: &mut Object, controls: &[Control]) {
                         v.as_str().is_some_and(|s| {
                             s.eq_ignore_ascii_case(f.3)
                                 || s.eq_ignore_ascii_case(f.1)
-                                || (s.eq_ignore_ascii_case("Source Sans Pro")
-                                    && f.0 == "source-sans-3")
+                                || (s.eq_ignore_ascii_case("Source Sans Pro") && f.0 == "source-sans-3")
                         })
                     })
                     .map(|f| json!(f.0)),
@@ -407,9 +360,7 @@ fn import_controls(source: &Value, target: &mut Object, controls: &[Control]) {
 fn background(source: &Value, target: &mut Object, key: &str, prefix: &str) {
     let mode = match str_at(source, &format!("{prefix}background_background")) {
         "gradient" => "gradient",
-        "classic" if !str_at(&source[format!("{prefix}background_image")], "url").is_empty() => {
-            "image"
-        }
+        "classic" if !str_at(&source[format!("{prefix}background_image")], "url").is_empty() => "image",
         "classic" => "colour",
         _ => return,
     };
@@ -417,11 +368,7 @@ fn background(source: &Value, target: &mut Object, key: &str, prefix: &str) {
 }
 
 fn icon_name(value: &Value) -> &'static str {
-    match value
-        .as_str()
-        .and_then(|icon| icon.split_whitespace().last())
-        .unwrap_or("")
-    {
+    match value.as_str().and_then(|icon| icon.split_whitespace().last()).unwrap_or("") {
         "fa-arrow-right" | "fa-chevron-right" => "arrow",
         "fa-check" | "fa-check-circle" | "fa-circle-check" => "check",
         "fa-users" | "fa-user-group" => "users",
@@ -456,31 +403,13 @@ fn widget_import(kind: &str, external: &str, source: &Value) -> Object {
     match kind {
         "image-box" => copy_value(&mut settings, "alt", &source["image"]["alt"]),
         "icon" => {
-            settings.insert(
-                "icon".into(),
-                json!(icon_name(&source["selected_icon"]["value"])),
-            );
+            settings.insert("icon".into(), json!(icon_name(&source["selected_icon"]["value"])));
             let stacked = source["view"] == "stacked";
             if stacked {
-                settings.insert(
-                    "shape".into(),
-                    json!(if source["shape"] == "square" {
-                        "square"
-                    } else {
-                        "circle"
-                    }),
-                );
+                settings.insert("shape".into(), json!(if source["shape"] == "square" { "square" } else { "circle" }));
                 copy_value(&mut settings, "bg", &source["primary_color"]);
             }
-            copy_value(
-                &mut settings,
-                "colour",
-                &source[if stacked {
-                    "secondary_color"
-                } else {
-                    "primary_color"
-                }],
-            );
+            copy_value(&mut settings, "colour", &source[if stacked { "secondary_color" } else { "primary_color" }]);
         }
         "list" => {
             let items: Vec<_> = source["icon_list"].as_array().into_iter().flatten().map(|item| {
@@ -491,27 +420,23 @@ fn widget_import(kind: &str, external: &str, source: &Value) -> Object {
                 settings.insert("layout".into(), json!("inline"));
             }
             let typ = |key: &str| source.get(format!("icon_{key}")).cloned();
-            let typography = Object::from_iter(
-                TYPOGRAPHY
-                    .iter()
-                    .filter_map(|(_, key, _)| typ(key).map(|v| (key.to_string(), v))),
-            );
+            let typography =
+                Object::from_iter(TYPOGRAPHY.iter().filter_map(|(_, key, _)| typ(key).map(|v| (key.to_string(), v))));
             import_controls(&Value::Object(typography), &mut settings, TYPOGRAPHY);
         }
         "carousel" => {
-            let images: Vec<_> = source["carousel"].as_array().into_iter().flatten()
-                .filter_map(|image| Some(json!({"src": image["url"].as_str()?, "alt": image["alt"], "caption": image["caption"]})))
+            let images: Vec<_> = source["carousel"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|image| {
+                    Some(json!({"src": image["url"].as_str()?, "alt": image["alt"], "caption": image["caption"]}))
+                })
                 .collect();
             settings.insert("images".into(), json!(images));
             let navigation = str_at(source, "navigation");
-            settings.insert(
-                "arrows".into(),
-                json!(!matches!(navigation, "dots" | "none")),
-            );
-            settings.insert(
-                "dots".into(),
-                json!(!matches!(navigation, "arrows" | "none")),
-            );
+            settings.insert("arrows".into(), json!(!matches!(navigation, "dots" | "none")));
+            settings.insert("dots".into(), json!(!matches!(navigation, "arrows" | "none")));
             settings.insert("lightbox".into(), json!(source["open_lightbox"] == "yes"));
             if source["autoplay"] == "yes" {
                 settings.insert("autoplay".into(), json!(true));
@@ -526,11 +451,8 @@ fn widget_import(kind: &str, external: &str, source: &Value) -> Object {
                 .into_iter()
                 .flatten()
                 .filter_map(|item| {
-                    let network = item["social_icon"]["value"]
-                        .as_str()?
-                        .split_whitespace()
-                        .last()?
-                        .strip_prefix("fa-")?;
+                    let network =
+                        item["social_icon"]["value"].as_str()?.split_whitespace().last()?.strip_prefix("fa-")?;
                     let network = match network {
                         "twitter" | "x-twitter" => "x",
                         "envelope" => "email",
@@ -562,27 +484,12 @@ fn widget_import(kind: &str, external: &str, source: &Value) -> Object {
             }
         }
         "button" => {
-            let sizes = [
-                ("xs", "xs"),
-                ("sm", "s"),
-                ("md", "m"),
-                ("lg", "l"),
-                ("xl", "xl"),
-            ];
-            if let Some((_, size)) = sizes
-                .iter()
-                .find(|(external, _)| source["size"] == *external)
-            {
+            let sizes = [("xs", "xs"), ("sm", "s"), ("md", "m"), ("lg", "l"), ("xl", "xl")];
+            if let Some((_, size)) = sizes.iter().find(|(external, _)| source["size"] == *external) {
                 settings.insert("size".into(), json!(size));
             }
-            settings.insert(
-                "new_tab".into(),
-                json!(toggle(&source["link"]["is_external"])),
-            );
-            settings.insert(
-                "nofollow".into(),
-                json!(toggle(&source["link"]["nofollow"])),
-            );
+            settings.insert("new_tab".into(), json!(toggle(&source["link"]["is_external"])));
+            settings.insert("nofollow".into(), json!(toggle(&source["link"]["nofollow"])));
             for (device, suffix) in DEVICES {
                 if source[format!("align{suffix}")] == "justify" {
                     settings.insert(format!("align{device}"), json!("full"));
@@ -590,11 +497,7 @@ fn widget_import(kind: &str, external: &str, source: &Value) -> Object {
             }
         }
         "image" => {
-            copy_value(
-                &mut settings,
-                "alt",
-                source.get("image_alt").unwrap_or(&source["image"]["alt"]),
-            );
+            copy_value(&mut settings, "alt", source.get("image_alt").unwrap_or(&source["image"]["alt"]));
             if source["link_to"] == "file" {
                 settings.insert("lightbox".into(), json!(source["open_lightbox"] != "no"));
             }
@@ -603,22 +506,23 @@ fn widget_import(kind: &str, external: &str, source: &Value) -> Object {
             }
         }
         "gallery" => {
-            let images: Vec<_> = source["wp_gallery"].as_array().into_iter().flatten()
-                .filter_map(|image| Some(json!({"src": image["url"].as_str()?, "alt": image["alt"], "caption": image["caption"]})))
+            let images: Vec<_> = source["wp_gallery"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|image| {
+                    Some(json!({"src": image["url"].as_str()?, "alt": image["alt"], "caption": image["caption"]}))
+                })
                 .collect();
             settings.insert("images".into(), json!(images));
-            settings.insert(
-                "lightbox".into(),
-                json!(source["gallery_link"] != "none" && source["open_lightbox"] != "no"),
-            );
+            settings
+                .insert("lightbox".into(), json!(source["gallery_link"] != "none" && source["open_lightbox"] != "no"));
         }
         "video" => {
             let url = match str_at(source, "video_type") {
                 "vimeo" => &source["vimeo_url"],
                 "hosted" if toggle(&source["insert_url"]) => &source["external_url"]["url"],
-                "hosted" => source["hosted_url"]
-                    .get("url")
-                    .unwrap_or(&source["external_url"]["url"]),
+                "hosted" => source["hosted_url"].get("url").unwrap_or(&source["external_url"]["url"]),
                 _ => &source["youtube_url"],
             };
             copy_value(&mut settings, "url", url);
@@ -705,11 +609,19 @@ impl Importer<'_> {
                 let mut settings = widget_import(native, kind, source_settings);
                 let panels = children(element);
                 let titles = &source_settings[if native == "tabs" { "tabs" } else { "items" }];
-                let items: Vec<_> = panels.iter().enumerate().map(|(i, panel)| {
-                    let title = str_at(&titles[i], if native == "tabs" { "tab_title" } else { "item_title" });
-                    let title = if title.is_empty() { str_at(&panel["settings"], "_title") } else { title };
-                    if native == "tabs" { json!({"title":title}) } else { json!({"q":title}) }
-                }).collect();
+                let items: Vec<_> = panels
+                    .iter()
+                    .enumerate()
+                    .map(|(i, panel)| {
+                        let title = str_at(&titles[i], if native == "tabs" { "tab_title" } else { "item_title" });
+                        let title = if title.is_empty() { str_at(&panel["settings"], "_title") } else { title };
+                        if native == "tabs" {
+                            json!({"title":title})
+                        } else {
+                            json!({"q":title})
+                        }
+                    })
+                    .collect();
                 settings.insert("items".into(), json!(items));
                 if native == "tabs" && source_settings["tabs_direction"] == "inline-start" {
                     settings.insert("layout".into(), json!("left"));
@@ -718,10 +630,13 @@ impl Importer<'_> {
                     settings.insert("open_first".into(), json!(source_settings["default_state"] != "all_collapsed"));
                     settings.insert("single".into(), json!(source_settings["max_items_expended"] != "multiple"));
                 }
-                let cols: Vec<_> = panels.iter().map(|panel| {
-                    let item = self.item(panel, depth + 1);
-                    self.column(Object::new(), vec![item])
-                }).collect();
+                let cols: Vec<_> = panels
+                    .iter()
+                    .map(|panel| {
+                        let item = self.item(panel, depth + 1);
+                        self.column(Object::new(), vec![item])
+                    })
+                    .collect();
                 json!({"id": self.id(), "t":native, "s":settings, "cols":cols, "vbuilder":source(element, false)})
             }
             "widget" if children(element).is_empty() && native_widget(kind).is_some() => {
@@ -730,14 +645,8 @@ impl Importer<'_> {
                 json!({"id": self.id(), "t": native, "s": settings, "vbuilder": source(element, false)})
             }
             _ => {
-                let label: String = if kind.is_empty() {
-                    str_at(element, "elType")
-                } else {
-                    kind
-                }
-                .chars()
-                .take(70)
-                .collect();
+                let label: String =
+                    if kind.is_empty() { str_at(element, "elType") } else { kind }.chars().take(70).collect();
                 if label != "html" || style::style_blocks(str_at(&element["settings"], "html")).is_none() {
                     self.unsupported.insert(label.clone());
                 }
@@ -755,14 +664,20 @@ impl Importer<'_> {
         if slides.is_empty() || slides.len() > spec::MAX_COLUMNS {
             return None;
         }
-        let content: Vec<_> = slides.iter().map(|slide| {
-            self.linked.get(&str_at(slide, "premium_carousel_repeater_item").trim().to_lowercase()).cloned()
-        }).collect::<Option<_>>()?;
+        let content: Vec<_> = slides
+            .iter()
+            .map(|slide| {
+                self.linked.get(&str_at(slide, "premium_carousel_repeater_item").trim().to_lowercase()).cloned()
+            })
+            .collect::<Option<_>>()?;
         self.resolving_linked = true;
-        let cols: Vec<_> = content.into_iter().map(|elements| {
-            let items = elements.iter().map(|item| self.item(item, depth + 1)).collect();
-            self.column(Object::new(), items)
-        }).collect();
+        let cols: Vec<_> = content
+            .into_iter()
+            .map(|elements| {
+                let items = elements.iter().map(|item| self.item(item, depth + 1)).collect();
+                self.column(Object::new(), items)
+            })
+            .collect();
         self.resolving_linked = false;
         let desktop = number(&settings["premium_carousel_responsive_desktop"]).unwrap_or(1.0);
         let tablet = number(&settings["premium_carousel_responsive_tabs"]).unwrap_or(desktop.min(2.0));
@@ -770,8 +685,11 @@ impl Importer<'_> {
         let autoplay = number(&settings["premium_carousel_autoplay_speed"]).filter(|n| *n > 0.0);
         let mut style = widget_import("slides", "premium-carousel-widget", settings);
         style.extend(Object::from_iter([
-            ("per_view".into(), json!(desktop)), ("per_view_t".into(), json!(tablet)), ("per_view_m".into(), json!(mobile)),
-            ("arrows".into(), json!(true)), ("dots".into(), json!(true)),
+            ("per_view".into(), json!(desktop)),
+            ("per_view_t".into(), json!(tablet)),
+            ("per_view_m".into(), json!(mobile)),
+            ("arrows".into(), json!(true)),
+            ("dots".into(), json!(true)),
             ("autoplay".into(), json!(autoplay.is_some())),
         ]));
         if let Some(speed) = autoplay {
@@ -784,33 +702,18 @@ impl Importer<'_> {
         let items = children(element);
         let widths: Vec<_> = items
             .iter()
-            .map(|c| {
-                number(&c["settings"]["_inline_size"])
-                    .or_else(|| number(&c["settings"]["_column_size"]))
-            })
+            .map(|c| number(&c["settings"]["_inline_size"]).or_else(|| number(&c["settings"]["_column_size"])))
             .collect();
-        let min_width = widths
-            .iter()
-            .flatten()
-            .copied()
-            .filter(|w| *w > 0.0)
-            .reduce(f64::min)
-            .unwrap_or(1.0);
+        let min_width = widths.iter().flatten().copied().filter(|w| *w > 0.0).reduce(f64::min).unwrap_or(1.0);
         items
             .iter()
             .zip(widths)
             .map(|(col, width)| {
                 let mut settings = structure_settings(&col["settings"], false, false);
                 if let Some(width) = width {
-                    settings.insert(
-                        "w".into(),
-                        json!((width / min_width).round().clamp(1.0, 12.0)),
-                    );
+                    settings.insert("w".into(), json!((width / min_width).round().clamp(1.0, 12.0)));
                 }
-                let items = children(col)
-                    .iter()
-                    .map(|child| self.item(child, depth))
-                    .collect();
+                let items = children(col).iter().map(|child| self.item(child, depth)).collect();
                 let mut converted = self.column(settings, items);
                 converted["vbuilder"] = source(col, false);
                 converted
@@ -837,18 +740,10 @@ impl Importer<'_> {
                 .iter()
                 .map(|child| {
                     let width = &child["settings"]["width"];
-                    (width["unit"] == "%")
-                        .then(|| number(&width["size"]))
-                        .flatten()
+                    (width["unit"] == "%").then(|| number(&width["size"])).flatten()
                 })
                 .collect();
-            let min = widths
-                .iter()
-                .flatten()
-                .copied()
-                .filter(|w| *w > 0.0)
-                .reduce(f64::min)
-                .unwrap_or(1.0);
+            let min = widths.iter().flatten().copied().filter(|w| *w > 0.0).reduce(f64::min).unwrap_or(1.0);
             elements
                 .iter()
                 .zip(widths)
@@ -864,10 +759,7 @@ impl Importer<'_> {
                 })
                 .collect()
         } else {
-            let items = elements
-                .iter()
-                .map(|child| self.item(child, depth))
-                .collect();
+            let items = elements.iter().map(|child| self.item(child, depth)).collect();
             let mut column = Object::new();
             copy_value(&mut column, "gap", &json!(container_gap(raw, "row")));
             let mut column = self.column(column, items);
@@ -880,10 +772,7 @@ impl Importer<'_> {
     fn section(&mut self, element: &Value) -> Value {
         let (settings, cols) = match str_at(element, "elType") {
             "container" => self.container(element, true, 0),
-            "section" => (
-                structure_settings(&element["settings"], true, false),
-                self.legacy_columns(element, 0),
-            ),
+            "section" => (structure_settings(&element["settings"], true, false), self.legacy_columns(element, 0)),
             _ => {
                 let item = self.item(element, 0);
                 return json!({"id": self.id(), "s": {}, "cols": [self.column(Object::new(), vec![item])]});
@@ -907,11 +796,7 @@ fn structure_settings(raw: &Value, section: bool, container: bool) -> Object {
     if section {
         import_controls(raw, &mut settings, SECTION);
         background(raw, &mut settings, "bg", "");
-        let layout = if raw["content_width"] == "full" || raw["layout"] == "full_width" {
-            "full"
-        } else {
-            "boxed"
-        };
+        let layout = if raw["content_width"] == "full" || raw["layout"] == "full_width" { "full" } else { "boxed" };
         settings.insert("layout".into(), json!(layout));
         for (device, _) in DEVICES {
             if let Some(padding) = settings.remove(&format!("padding{device}")) {
@@ -965,33 +850,28 @@ pub fn import(input: &Value) -> Result<Import, String> {
     import_with_html(input, None, &Default::default())
 }
 
-fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections::HashMap<String, Vec<Value>>) -> Result<Import, String> {
-    let content = input["content"]
-        .as_array()
-        .ok_or("Choose a single VBuilder template JSON file exported from WordPress.")?;
+fn import_with_html(
+    input: &Value,
+    html: Option<&str>,
+    linked: &std::collections::HashMap<String, Vec<Value>>,
+) -> Result<Import, String> {
+    let content =
+        input["content"].as_array().ok_or("Choose a single VBuilder template JSON file exported from WordPress.")?;
     if !input["type"].is_string() || !input["version"].is_string() {
         return Err("The file is missing the VBuilder template type or version.".into());
     }
     fn valid_elements(elements: &[Value]) -> bool {
         elements.iter().all(|element| {
-            element["elType"]
-                .as_str()
-                .is_some_and(|kind| !kind.is_empty())
+            element["elType"].as_str().is_some_and(|kind| !kind.is_empty())
                 && element.get("elements").is_none_or(Value::is_array)
                 && valid_elements(children(element))
-                && (element["elType"] != "section"
-                    || children(element).iter().all(|e| e["elType"] == "column"))
+                && (element["elType"] != "section" || children(element).iter().all(|e| e["elType"] == "column"))
         })
     }
     if !valid_elements(content) {
         return Err("The VBuilder file contains invalid elements.".into());
     }
-    let mut importer = Importer {
-        next_id: 0,
-        unsupported: BTreeSet::new(),
-        linked,
-        resolving_linked: false,
-    };
+    let mut importer = Importer { next_id: 0, unsupported: BTreeSet::new(), linked, resolving_linked: false };
     let sections: Vec<_> = content.iter().map(|e| importer.section(e)).collect();
     let mut page = Object::new();
     import_controls(&input["page_settings"], &mut page, PAGE);
@@ -1009,37 +889,26 @@ fn import_with_html(input: &Value, html: Option<&str>, linked: &std::collections
     spec::check_layout_size(&layout)?;
     let mut warnings = Vec::new();
     if missing_images > 0 {
-        let missing = if missing_images == 1 { "1 image widget has".into() } else { format!("{missing_images} image widgets have") };
+        let missing = if missing_images == 1 {
+            "1 image widget has".into()
+        } else {
+            format!("{missing_images} image widgets have")
+        };
         warnings.push(format!("{missing} no usable image URL. Add the matching companion HTML when importing, or assign images in the builder."));
     }
     if !importer.unsupported.is_empty() {
-        let names = importer
-            .unsupported
-            .iter()
-            .take(12)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(", ");
-        warnings.push(format!("These elements are preserved for VBuilder export and hidden on the Vuuut page ({names})."));
+        let names = importer.unsupported.iter().take(12).cloned().collect::<Vec<_>>().join(", ");
+        warnings
+            .push(format!("These elements are preserved for VBuilder export and hidden on the Vuuut page ({names})."));
         if importer.unsupported.contains("premium-carousel-widget") {
             warnings.push("Add the carousel’s linked template JSON files along with its main layout.".into());
         }
     }
     if content.iter().any(has_form) {
-        warnings.push(
-            "Imported forms show their design. Connect a Vuuut form to accept submissions.".into(),
-        );
+        warnings.push("Imported forms show their design. Connect a Vuuut form to accept submissions.".into());
     }
     let title: String = str_at(input, "title").trim().chars().take(200).collect();
-    Ok(Import {
-        title: if title.is_empty() {
-            "Imported VBuilder template".into()
-        } else {
-            title
-        },
-        layout,
-        warnings,
-    })
+    Ok(Import { title: if title.is_empty() { "Imported VBuilder template".into() } else { title }, layout, warnings })
 }
 
 /// The existing Vuuut clipboard format and VBuilder files share the same
@@ -1056,7 +925,12 @@ pub fn import_layout_with_kit(input: &Value, html: Option<&str>, kit: Option<&Va
     import_layout_with_links(input, html, kit, &[])
 }
 
-pub fn import_layout_with_links(input: &Value, html: Option<&str>, kit: Option<&Value>, files: &[Value]) -> Result<Import, String> {
+pub fn import_layout_with_links(
+    input: &Value,
+    html: Option<&str>,
+    kit: Option<&Value>,
+    files: &[Value],
+) -> Result<Import, String> {
     if input.get("content").is_some() {
         if html.is_some_and(|html| html.len() > MAX_COMPANION_BYTES) {
             return Err("The companion HTML file exceeds 1 MB.".into());
@@ -1068,7 +942,9 @@ pub fn import_layout_with_links(input: &Value, html: Option<&str>, kit: Option<&
             let title = str_at(file, "title").trim().to_lowercase();
             let mut file = file.clone();
             unresolved |= globals::apply(&mut file, kit)?;
-            let content = file.get_mut("content").and_then(Value::as_array_mut)
+            let content = file
+                .get_mut("content")
+                .and_then(Value::as_array_mut)
                 .filter(|nodes| !nodes.is_empty() && nodes.iter().all(|node| node["elType"] == "container"))
                 .ok_or("A linked carousel template must contain VBuilder containers.")?;
             if title.is_empty() || linked.insert(title, std::mem::take(content)).is_some() {
@@ -1092,18 +968,10 @@ pub fn import_layout_with_links(input: &Value, html: Option<&str>, kit: Option<&
     if !sections.iter().all(|section| section["cols"].is_array()) {
         return Err("The Vuuut file contains invalid sections.".into());
     }
-    let layout = if input.is_array() {
-        json!({"sections": sections})
-    } else {
-        input.clone()
-    };
+    let layout = if input.is_array() { json!({"sections": sections}) } else { input.clone() };
     let layout = super::normalise(&layout)?;
     spec::check_layout_size(&layout)?;
-    Ok(Import {
-        title: "Imported layout".into(),
-        layout,
-        warnings: Vec::new(),
-    })
+    Ok(Import { title: "Imported layout".into(), layout, warnings: Vec::new() })
 }
 
 fn portable_url(url: &str, site_url: &str) -> String {
@@ -1115,29 +983,15 @@ fn portable_url(url: &str, site_url: &str) -> String {
 }
 
 fn external_colour(value: &Value, site: &Settings) -> Value {
-    if let Some(index) = value
-        .as_str()
-        .and_then(|v| v.strip_prefix('c'))
-        .and_then(|v| v.parse::<usize>().ok())
-    {
+    if let Some(index) = value.as_str().and_then(|v| v.strip_prefix('c')).and_then(|v| v.parse::<usize>().ok()) {
         if let Some(colour) = index.checked_sub(1).and_then(|i| site.palette.get(i)) {
-            return json!(if colour.is_empty() {
-                "#1f4e79"
-            } else {
-                colour.as_str()
-            });
+            return json!(if colour.is_empty() { "#1f4e79" } else { colour.as_str() });
         }
     }
     value.clone()
 }
 
-fn export_controls(
-    source: &Value,
-    snapshot: &Value,
-    target: &mut Object,
-    controls: &[Control],
-    export: &Exporter<'_>,
-) {
+fn export_controls(source: &Value, snapshot: &Value, target: &mut Object, controls: &[Control], export: &Exporter<'_>) {
     for &(native, external, format) in controls {
         let devices = match format {
             Responsive | Slider(_) | Sides => DEVICES,
@@ -1161,14 +1015,18 @@ fn export_controls(
                         "hide_mobile" => "hidden-mobile",
                         _ => "yes",
                     }
-                } else { "" })),
+                } else {
+                    ""
+                })),
                 Slider(unit) => number(v).map(|n| json!({"unit": unit, "size": n, "sizes": []})),
                 Sides => v.as_str().and_then(|v| {
                     let parts: Vec<_> = v.split_whitespace().collect();
                     let [top, right, bottom, left] = parts.as_slice() else { return None };
                     Some(json!({"unit":"px", "top":top, "right":right, "bottom":bottom, "left":left, "isLinked":false}))
                 }),
-                Font => v.as_str().and_then(|v| super::FONTS.iter().find(|f| f.0 == v && !f.3.is_empty()))
+                Font => v
+                    .as_str()
+                    .and_then(|v| super::FONTS.iter().find(|f| f.0 == v && !f.3.is_empty()))
                     .map(|f| json!(f.1)),
             };
             if let Some(value) = converted {
@@ -1217,10 +1075,7 @@ impl Exporter<'_> {
         elements: Vec<Value>,
         inner: bool,
     ) -> Value {
-        let mut element = node["vbuilder"]["source"]
-            .as_object()
-            .cloned()
-            .unwrap_or_default();
+        let mut element = node["vbuilder"]["source"].as_object().cloned().unwrap_or_default();
         if element.get("id").and_then(Value::as_str).is_none() {
             element.insert("id".into(), json!(self.generated_id()));
         }
@@ -1229,10 +1084,7 @@ impl Exporter<'_> {
         element.insert(
             "settings".into(),
             if settings.is_empty() {
-                element
-                    .get("settings")
-                    .filter(|s| s.is_object())
-                    .map_or_else(|| json!([]), |_| json!({}))
+                element.get("settings").filter(|s| s.is_object()).map_or_else(|| json!([]), |_| json!({}))
             } else {
                 json!(settings)
             },
@@ -1250,40 +1102,50 @@ impl Exporter<'_> {
             return Some(self.structure(node, false, legacy));
         }
         if kind == "vbuilder-widget" {
-            return node["vbuilder"]["source"]
-                .is_object()
-                .then(|| node["vbuilder"]["source"].clone());
+            return node["vbuilder"]["source"].is_object().then(|| node["vbuilder"]["source"].clone());
         }
         let original = &node["vbuilder"]["source"];
         if original["widgetType"] == "premium-carousel-widget" && kind == "slides" {
-            return Some(if node["s"] == node["vbuilder"]["snapshot"] { original.clone() } else { self.fallback(node) });
+            return Some(if node["s"] == node["vbuilder"]["snapshot"] {
+                original.clone()
+            } else {
+                self.fallback(node)
+            });
         }
         if nested_kind(original) == Some(kind) {
             let mut settings = source_settings(node);
             let key = if kind == "tabs" { "tabs" } else { "items" };
             let title = if kind == "tabs" { "tab_title" } else { "item_title" };
             let old = settings.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
-            let items: Vec<_> = node["s"]["items"].as_array().into_iter().flatten().enumerate().map(|(i, item)| {
-                let mut row = old.get(i).and_then(Value::as_object).cloned().unwrap_or_default();
-                row.insert(title.into(), item[if kind == "tabs" { "title" } else { "q" }].clone());
-                json!(row)
-            }).collect();
+            let items: Vec<_> = node["s"]["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(|(i, item)| {
+                    let mut row = old.get(i).and_then(Value::as_object).cloned().unwrap_or_default();
+                    row.insert(title.into(), item[if kind == "tabs" { "title" } else { "q" }].clone());
+                    json!(row)
+                })
+                .collect();
             settings.insert(key.into(), json!(items));
-            let panels = node["cols"].as_array().into_iter().flatten().filter_map(|col| {
-                self.widget(col["items"].get(0)?, false)
-            }).collect();
+            let panels = node["cols"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|col| self.widget(col["items"].get(0)?, false))
+                .collect();
             return Some(self.element(node, "widget", original["widgetType"].as_str(), settings, panels, false));
         }
         if addons::native(str_at(original, "widgetType")).is_some() || original["widgetType"] == "rating" {
             return Some(if node["s"] == node["vbuilder"]["snapshot"] {
                 self.element(node, "widget", original["widgetType"].as_str(), source_settings(node), Vec::new(), false)
-            } else { self.fallback(node) });
+            } else {
+                self.fallback(node)
+            });
         }
         if !node["vbuilder"]["source"].is_object()
-            && matches!(
-                kind,
-                "icon" | "list" | "form" | "accordion" | "carousel" | "social"
-            )
+            && matches!(kind, "icon" | "list" | "form" | "accordion" | "carousel" | "social")
         {
             return Some(self.fallback(node));
         }
@@ -1298,13 +1160,8 @@ impl Exporter<'_> {
         write_background(node, "box_bg", &mut settings, "_");
         export_controls(m, snapshot, &mut settings, TYPOGRAPHY, self);
         export_controls(m, snapshot, &mut settings, controls, self);
-        if TYPOGRAPHY
-            .iter()
-            .any(|(key, _, _)| m[*key].is_string() || m[*key].is_number())
-        {
-            settings
-                .entry("typography_typography")
-                .or_insert(json!("custom"));
+        if TYPOGRAPHY.iter().any(|(key, _, _)| m[*key].is_string() || m[*key].is_number()) {
+            settings.entry("typography_typography").or_insert(json!("custom"));
         }
         match kind {
             "heading" if setting_changed(node, "text") => {
@@ -1334,12 +1191,8 @@ impl Exporter<'_> {
                 {
                     let link = settings.entry("link").or_insert(json!({"url": ""}));
                     if let Some(link) = link.as_object_mut() {
-                        for (key, remote) in [("new_tab", "is_external"), ("nofollow", "nofollow")]
-                        {
-                            link.insert(
-                                remote.into(),
-                                json!(if m[key] == true { "on" } else { "" }),
-                            );
+                        for (key, remote) in [("new_tab", "is_external"), ("nofollow", "nofollow")] {
+                            link.insert(remote.into(), json!(if m[key] == true { "on" } else { "" }));
                         }
                     }
                 }
@@ -1363,10 +1216,7 @@ impl Exporter<'_> {
                         "none"
                     };
                     settings.insert("link_to".into(), json!(link_to));
-                    settings.insert(
-                        "open_lightbox".into(),
-                        json!(if m["lightbox"] == true { "yes" } else { "no" }),
-                    );
+                    settings.insert("open_lightbox".into(), json!(if m["lightbox"] == true { "yes" } else { "no" }));
                 }
             }
             "image-box" if setting_changed(node, "src") || setting_changed(node, "alt") => {
@@ -1382,14 +1232,7 @@ impl Exporter<'_> {
                     settings.insert("wp_gallery".into(), json!(images));
                 }
                 if !imported || setting_changed(node, "lightbox") {
-                    settings.insert(
-                        "gallery_link".into(),
-                        json!(if m["lightbox"] == true {
-                            "file"
-                        } else {
-                            "none"
-                        }),
-                    );
+                    settings.insert("gallery_link".into(), json!(if m["lightbox"] == true { "file" } else { "none" }));
                 }
             }
             "video" => {
@@ -1406,16 +1249,11 @@ impl Exporter<'_> {
                     settings.insert(key.into(), value);
                 }
                 if setting_changed(node, "controls") {
-                    settings.insert(
-                        "controls".into(),
-                        json!(if m["controls"] == "off" { "" } else { "yes" }),
-                    );
+                    settings.insert("controls".into(), json!(if m["controls"] == "off" { "" } else { "yes" }));
                 }
                 if setting_changed(node, "poster") {
-                    settings.insert(
-                        "show_image_overlay".into(),
-                        json!(if m["poster"].is_string() { "yes" } else { "" }),
-                    );
+                    settings
+                        .insert("show_image_overlay".into(), json!(if m["poster"].is_string() { "yes" } else { "" }));
                 }
                 if setting_changed(node, "ratio") {
                     let ratio = match str_at(m, "ratio") {
@@ -1429,47 +1267,27 @@ impl Exporter<'_> {
             }
             _ => {}
         }
-        let external = node["vbuilder"]["source"]["widgetType"]
-            .as_str()
-            .unwrap_or(external);
+        let external = node["vbuilder"]["source"]["widgetType"].as_str().unwrap_or(external);
         Some(self.element(node, "widget", Some(external), settings, Vec::new(), false))
     }
 
     fn fallback(&mut self, node: &Value) -> Value {
         let kind = str_at(node, "t");
-        self.warnings.insert(format!(
-            "Exported as HTML: {}.",
-            spec::widget(kind).map_or(kind, |widget| widget.label)
-        ));
+        self.warnings.insert(format!("Exported as HTML: {}.", spec::widget(kind).map_or(kind, |widget| widget.label)));
         let scope = format!("vbuilder{}", self.generated_id());
         let layout = json!({"sections": [{"id": "section", "s": {"pt": 0, "pb": 0, "layout": "full"},
             "cols": [{"id": "column", "s": {}, "items": [node]}]}]});
-        let ctx = super::Ctx {
-            settings: self.site,
-            scope: &scope,
-            editing: false,
-            templates: self.templates,
-        };
+        let ctx = super::Ctx { settings: self.site, scope: &scope, editing: false, templates: self.templates };
         let html = super::render_with(&layout, &ctx);
-        let css = if std::mem::replace(&mut self.fallback_css, true) {
-            ""
-        } else {
-            super::CSS
-        };
+        let css = if std::mem::replace(&mut self.fallback_css, true) { "" } else { super::CSS };
         let prefix = self.site_url.trim_end_matches('/');
         let html = html
             .replace("src=\"/content/", &format!("src=\"{prefix}/content/"))
             .replace("href=\"/content/", &format!("href=\"{prefix}/content/"))
             .replace("url('/content/", &format!("url('{prefix}/content/"));
-        let html = format!("<style>{css}.vb-L{scope}{{width:100%;max-width:100%;margin-inline:0!important}}</style>{html}");
-        self.element(
-            node,
-            "widget",
-            Some("html"),
-            Object::from_iter([("html".into(), json!(html))]),
-            Vec::new(),
-            false,
-        )
+        let html =
+            format!("<style>{css}.vb-L{scope}{{width:100%;max-width:100%;margin-inline:0!important}}</style>{html}");
+        self.element(node, "widget", Some("html"), Object::from_iter([("html".into(), json!(html))]), Vec::new(), false)
     }
 
     fn column(&mut self, node: &Value, legacy: bool, width: f64) -> Value {
@@ -1480,12 +1298,7 @@ impl Exporter<'_> {
         export_controls(m, snapshot, &mut settings, STRUCTURE, self);
         export_controls(m, snapshot, &mut settings, BOX, self);
         write_background(node, "box_bg", &mut settings, "");
-        let elements = node["items"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|w| self.widget(w, legacy))
-            .collect();
+        let elements = node["items"].as_array().into_iter().flatten().filter_map(|w| self.widget(w, legacy)).collect();
         if legacy {
             if !imported || setting_changed(node, "w") {
                 settings.insert("_column_size".into(), json!(width.round() as i64));
@@ -1494,25 +1307,12 @@ impl Exporter<'_> {
         } else {
             settings.insert("flex_direction".into(), json!("column"));
             settings.insert("content_width".into(), json!("full"));
-            settings.insert(
-                "width".into(),
-                json!({"unit":"%", "size":width, "sizes":[]}),
-            );
+            settings.insert("width".into(), json!({"unit":"%", "size":width, "sizes":[]}));
             if let Some(gap) = number(&m["gap"]) {
-                settings.insert(
-                    "flex_gap".into(),
-                    json!({"unit":"px", "column":gap, "row":gap, "isLinked":true}),
-                );
+                settings.insert("flex_gap".into(), json!({"unit":"px", "column":gap, "row":gap, "isLinked":true}));
             }
         }
-        self.element(
-            node,
-            if legacy { "column" } else { "container" },
-            None,
-            settings,
-            elements,
-            !legacy,
-        )
+        self.element(node, if legacy { "column" } else { "container" }, None, settings, elements, !legacy)
     }
 
     fn structure(&mut self, node: &Value, section: bool, legacy_parent: bool) -> Value {
@@ -1537,8 +1337,7 @@ impl Exporter<'_> {
                     || (!imported && device.is_empty())
                 {
                     let existing = str_at(m, &key);
-                    let mut sides: Vec<_> =
-                        existing.split_whitespace().map(str::to_owned).collect();
+                    let mut sides: Vec<_> = existing.split_whitespace().map(str::to_owned).collect();
                     if sides.len() != 4 {
                         sides = vec!["0".into(); 4];
                     }
@@ -1559,20 +1358,11 @@ impl Exporter<'_> {
         if !imported || setting_changed(node, "layout") {
             let full = m["layout"] == "full" || !section;
             if legacy {
-                settings.insert(
-                    "layout".into(),
-                    json!(if full { "full_width" } else { "boxed" }),
-                );
+                settings.insert("layout".into(), json!(if full { "full_width" } else { "boxed" }));
             } else {
-                settings.insert(
-                    "content_width".into(),
-                    json!(if full { "full" } else { "boxed" }),
-                );
+                settings.insert("content_width".into(), json!(if full { "full" } else { "boxed" }));
                 if !full && !settings.contains_key("boxed_width") {
-                    settings.insert(
-                        "boxed_width".into(),
-                        json!({"unit":"px", "size":self.site.width, "sizes":[]}),
-                    );
+                    settings.insert("boxed_width".into(), json!({"unit":"px", "size":self.site.width, "sizes":[]}));
                 }
             }
         }
@@ -1587,19 +1377,11 @@ impl Exporter<'_> {
             if !imported || setting_changed(node, "row_reverse") {
                 settings.insert(
                     "flex_direction".into(),
-                    json!(if m["row_reverse"] == true {
-                        "row-reverse"
-                    } else {
-                        "row"
-                    }),
+                    json!(if m["row_reverse"] == true { "row-reverse" } else { "row" }),
                 );
             }
             if !imported || setting_changed(node, "stack") {
-                let mobile = if m["stack"] == "never" {
-                    "row"
-                } else {
-                    "column"
-                };
+                let mobile = if m["stack"] == "never" { "row" } else { "column" };
                 settings.insert("flex_direction_mobile".into(), json!(mobile));
                 if m["stack"] == "tablet" {
                     settings.insert("flex_direction_tablet".into(), json!("column"));
@@ -1625,19 +1407,12 @@ impl Exporter<'_> {
                 }
             }
         }
-        let total = cols
-            .iter()
-            .map(|c| number(&c["s"]["w"]).unwrap_or(1.0))
-            .sum::<f64>();
-        let row = matches!(
-            settings.get("flex_direction").and_then(Value::as_str),
-            Some("row" | "row-reverse")
-        );
+        let total = cols.iter().map(|c| number(&c["s"]["w"]).unwrap_or(1.0)).sum::<f64>();
+        let row = matches!(settings.get("flex_direction").and_then(Value::as_str), Some("row" | "row-reverse"));
         let mut elements = Vec::new();
         for column in cols {
             let items = column["items"].as_array().into_iter().flatten();
-            let unchanged = column["vbuilder"]["synthetic"] == true
-                && column["s"] == column["vbuilder"]["snapshot"];
+            let unchanged = column["vbuilder"]["synthetic"] == true && column["s"] == column["vbuilder"]["snapshot"];
             if !legacy && imported && unchanged && (!row || items.clone().count() == 1) {
                 elements.extend(items.filter_map(|widget| self.widget(widget, false)));
             } else {
@@ -1645,14 +1420,7 @@ impl Exporter<'_> {
                 elements.push(self.column(column, legacy, width));
             }
         }
-        self.element(
-            node,
-            if legacy { "section" } else { "container" },
-            None,
-            settings,
-            elements,
-            !section,
-        )
+        self.element(node, if legacy { "section" } else { "container" }, None, settings, elements, !section)
     }
 }
 
@@ -1668,10 +1436,7 @@ fn write_background(node: &Value, key: &str, settings: &mut Object, prefix: &str
 }
 
 fn source_settings(node: &Value) -> Object {
-    node["vbuilder"]["source"]["settings"]
-        .as_object()
-        .cloned()
-        .unwrap_or_default()
+    node["vbuilder"]["source"]["settings"].as_object().cloned().unwrap_or_default()
 }
 
 fn visit_source_ids(node: &Value, ids: &mut HashSet<String>) {
@@ -1694,10 +1459,7 @@ fn reserve_source_ids(node: &Value, ids: &mut HashSet<String>) {
 
 fn make_ids_unique(elements: &mut [Value], used: &mut HashSet<String>, export: &mut Exporter<'_>) {
     for element in elements {
-        if !element["id"]
-            .as_str()
-            .is_some_and(|id| !id.is_empty() && used.insert(id.to_owned()))
-        {
+        if !element["id"].as_str().is_some_and(|id| !id.is_empty() && used.insert(id.to_owned())) {
             let id = export.generated_id();
             used.insert(id.clone());
             element["id"] = json!(id);
@@ -1731,52 +1493,22 @@ pub fn export(
         fallback_css: false,
     };
     reserve_source_ids(layout, &mut export.ids);
-    let mut content: Vec<_> = layout["sections"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|node| export.structure(node, true, false))
-        .collect();
+    let mut content: Vec<_> =
+        layout["sections"].as_array().into_iter().flatten().map(|node| export.structure(node, true, false)).collect();
     if content.is_empty() {
         return Err("Add a section before exporting this layout.".into());
     }
     make_ids_unique(&mut content, &mut HashSet::new(), &mut export);
     let metadata = &layout["vbuilder"];
-    let mut document = metadata["document"]
-        .as_object()
-        .cloned()
-        .unwrap_or_default();
-    let mut page_settings = document
-        .get("page_settings")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
+    let mut document = metadata["document"].as_object().cloned().unwrap_or_default();
+    let mut page_settings = document.get("page_settings").and_then(Value::as_object).cloned().unwrap_or_default();
     let page = &layout["page"];
-    export_controls(
-        page,
-        &metadata["snapshot"],
-        &mut page_settings,
-        PAGE,
-        &export,
-    );
+    export_controls(page, &metadata["snapshot"], &mut page_settings, PAGE, &export);
     if page["bg_colour"] != metadata["snapshot"]["bg_colour"] {
-        page_settings.insert(
-            "background_background".into(),
-            json!(if page["bg_colour"].is_string() {
-                "classic"
-            } else {
-                ""
-            }),
-        );
+        page_settings
+            .insert("background_background".into(), json!(if page["bg_colour"].is_string() { "classic" } else { "" }));
     }
-    document.insert(
-        "page_settings".into(),
-        if page_settings.is_empty() {
-            json!([])
-        } else {
-            json!(page_settings)
-        },
-    );
+    document.insert("page_settings".into(), if page_settings.is_empty() { json!([]) } else { json!(page_settings) });
     let kind = match template_kind {
         "section" | "header" | "footer" | "single" | "popup" => template_kind,
         _ => "page",
@@ -1785,10 +1517,7 @@ pub fn export(
     document.insert("version".into(), json!(VERSION));
     document.insert("title".into(), json!(title));
     document.insert("content".into(), json!(content));
-    Ok(Export {
-        document: Value::Object(document),
-        warnings: export.warnings.into_iter().collect(),
-    })
+    Ok(Export { document: Value::Object(document), warnings: export.warnings.into_iter().collect() })
 }
 
 #[cfg(test)]
@@ -1817,10 +1546,12 @@ mod tests {
         assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
         let layout = super::super::normalise(&imported.layout).unwrap();
         let html = super::super::render(&layout, &Settings::default());
-        for expected in ["#914821", "Kit heading", "A subtitle", "First panel", "data-vb-tabs", "data-vb-count=\"25\""] {
+        for expected in ["#914821", "Kit heading", "A subtitle", "First panel", "data-vb-tabs", "data-vb-count=\"25\""]
+        {
             assert!(html.contains(expected), "missing {expected}");
         }
-        let exported = export(&layout, "Kit", "page", &Settings::default(), "https://example.test", &Default::default()).unwrap();
+        let exported =
+            export(&layout, "Kit", "page", &Settings::default(), "https://example.test", &Default::default()).unwrap();
         assert_eq!(exported.document["content"][0]["elements"][1]["elements"].as_array().unwrap().len(), 2);
     }
 
@@ -1844,15 +1575,9 @@ mod tests {
         assert!(rendered.contains("A title"));
         assert!(!rendered.contains("[example]"));
         assert!(!super::super::plain_text(&layout).contains("third-party-form"));
-        let output = export(
-            &layout,
-            "Legacy",
-            "page",
-            &Settings::default(),
-            "https://example.test",
-            &Default::default(),
-        )
-        .unwrap();
+        let output =
+            export(&layout, "Legacy", "page", &Settings::default(), "https://example.test", &Default::default())
+                .unwrap();
         assert_eq!(output.document, input);
     }
 
@@ -1864,22 +1589,13 @@ mod tests {
             {"t":"button", "s":{"text":"Learn more", "href":"https://example.org", "new_tab":true}}
         ]}]}]});
         let layout = import_layout(&input).unwrap().layout;
-        let output = export(
-            &layout,
-            "Native page",
-            "page",
-            &Settings::default(),
-            "https://example.test",
-            &Default::default(),
-        )
-        .unwrap();
+        let output =
+            export(&layout, "Native page", "page", &Settings::default(), "https://example.test", &Default::default())
+                .unwrap();
         let items = &output.document["content"][0]["elements"][0]["elements"];
         assert_eq!(items[0]["widgetType"], "heading");
         assert_eq!(items[0]["settings"]["align_mobile"], "center");
-        assert_eq!(
-            items[1]["settings"]["image"]["url"],
-            "https://example.test/content/images/example.png"
-        );
+        assert_eq!(items[1]["settings"]["image"]["url"], "https://example.test/content/images/example.png");
         assert_eq!(items[2]["settings"]["link"]["is_external"], "on");
         let restored = import(&output.document).unwrap().layout;
         let items = &restored["sections"][0]["cols"][0]["items"][0]["cols"][0]["items"];

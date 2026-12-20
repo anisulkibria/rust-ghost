@@ -1,5 +1,3 @@
-# `cargo fmt --all` has not been run over the whole tree yet (plan 9b.10);
-# format the code you touch.
 edition = "2021"
 max_width = 120
 use_small_heuristics = "Max"

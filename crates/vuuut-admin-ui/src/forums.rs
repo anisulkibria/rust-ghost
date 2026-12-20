@@ -66,8 +66,15 @@ fn public_href(s: &Settings, path: &str) -> String {
 }
 
 async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_posts WHERE status = 'pending'").fetch_one(&state.db).await.unwrap_or(0);
-    let reports = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'").fetch_one(&state.db).await.unwrap_or(0);
+    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_posts WHERE status = 'pending'")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+    let reports =
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'")
+            .fetch_one(&state.db)
+            .await
+            .unwrap_or(0);
     let tab = |key: &str, label: &str, href: &str, badge: i64| {
         format!(
             r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
@@ -93,7 +100,10 @@ async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
-        ic = svg(icon), value = esc(value), label = esc(label), detail = esc(detail),
+        ic = svg(icon),
+        value = esc(value),
+        label = esc(label),
+        detail = esc(detail),
     );
     match href {
         Some(h) => format!(r#"<a class="card padded dr-tile" href="{h}">{body}</a>"#),
@@ -103,8 +113,13 @@ fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, 
 
 pub(crate) fn avatar(p: Option<&repo::Profile>) -> String {
     match p {
-        Some(p) if !p.avatar.is_empty() => format!(r#"<img class="cm-av" src="{}" alt="" loading="lazy">"#, esc(&p.avatar)),
-        Some(p) => format!(r#"<span class="cm-av cm-av-init">{}</span>"#, esc(&vuuut_core::community::initials(&p.display_name))),
+        Some(p) if !p.avatar.is_empty() => {
+            format!(r#"<img class="cm-av" src="{}" alt="" loading="lazy">"#, esc(&p.avatar))
+        }
+        Some(p) => format!(
+            r#"<span class="cm-av cm-av-init">{}</span>"#,
+            esc(&vuuut_core::community::initials(&p.display_name))
+        ),
         None => r#"<span class="cm-av cm-av-init">?</span>"#.to_string(),
     }
 }
@@ -117,18 +132,44 @@ fn small_form(action: &str, fields: &[(&str, &str)], label: &str, style: &str, c
     format!(
         r#"<form method="post" action="{action}"{c}>{f}<button class="btn {style} small" type="submit">{label}</button></form>"#,
         c = if confirm.is_empty() { String::new() } else { format!(r#" data-confirm="{}""#, esc(confirm)) },
-        f = fields.iter().map(|(k, v)| format!(r#"<input type="hidden" name="{k}" value="{}">"#, esc(v))).collect::<String>(),
+        f = fields
+            .iter()
+            .map(|(k, v)| format!(r#"<input type="hidden" name="{k}" value="{}">"#, esc(v)))
+            .collect::<String>(),
     )
 }
 
 /// Where an action returns: one of this tool's pages, else `fallback`.
 pub(crate) fn safe_back(back: &str, fallback: &str) -> String {
-    if (back.starts_with("/vuuut/forums/") || back.starts_with("/vuuut/moderation/")) && !back.contains("//") && !back.contains('\\') && !back.contains('"') && !back.contains('<') { back.to_string() } else { fallback.to_string() }
+    if (back.starts_with("/vuuut/forums/") || back.starts_with("/vuuut/moderation/"))
+        && !back.contains("//")
+        && !back.contains('\\')
+        && !back.contains('"')
+        && !back.contains('<')
+    {
+        back.to_string()
+    } else {
+        fallback.to_string()
+    }
 }
 
 /// One post in a staff list, with its actions.
-pub(crate) fn post_row(s: &Settings, p: &repo::Post, author: Option<&repo::Profile>, topic: Option<&repo::Topic>, back: &str) -> String {
-    let act = |action: &str, label: &str, style: &str, confirm: &str| small_form(&format!("/vuuut/forums/posts/{}/", esc(&p.id)), &[("action", action), ("back", back)], label, style, confirm);
+pub(crate) fn post_row(
+    s: &Settings,
+    p: &repo::Post,
+    author: Option<&repo::Profile>,
+    topic: Option<&repo::Topic>,
+    back: &str,
+) -> String {
+    let act = |action: &str, label: &str, style: &str, confirm: &str| {
+        small_form(
+            &format!("/vuuut/forums/posts/{}/", esc(&p.id)),
+            &[("action", action), ("back", back)],
+            label,
+            style,
+            confirm,
+        )
+    };
     let mut actions = Vec::new();
     match p.status.as_str() {
         "pending" => {
@@ -138,8 +179,21 @@ pub(crate) fn post_row(s: &Settings, p: &repo::Post, author: Option<&repo::Profi
         "hidden" => actions.push(act("restore", "Restore", "tonal", "")),
         _ => actions.push(act("hide", "Hide", "text", "")),
     }
-    actions.push(act("delete", "Delete", "text danger", if p.number == 1 { "Delete this topic?|It is the opening post, so the whole topic and its replies go." } else { "Delete this post for good?" }));
-    let (chip, label) = match p.status.as_str() { "pending" => ("scheduled", "Awaiting approval"), "hidden" => ("error", "Hidden"), _ => ("published", "Published") };
+    actions.push(act(
+        "delete",
+        "Delete",
+        "text danger",
+        if p.number == 1 {
+            "Delete this topic?|It is the opening post, so the whole topic and its replies go."
+        } else {
+            "Delete this post for good?"
+        },
+    ));
+    let (chip, label) = match p.status.as_str() {
+        "pending" => ("scheduled", "Awaiting approval"),
+        "hidden" => ("error", "Hidden"),
+        _ => ("published", "Published"),
+    };
     format!(
         r#"<div class="row dr-listing cm-post">{av}<div class="body"><span class="title">{name} <span class="muted">@{handle}</span> <span class="chip {chip}">{label}</span>{kind}</span>
 <span class="detail">in <b>{topic}</b> · {when} · ♥ {likes}</span><span class="cm-body">{body}</span><span class="detail"><a href="{view}" target="_blank" rel="noopener">View on the board</a></span></div>
@@ -158,7 +212,10 @@ pub(crate) fn post_row(s: &Settings, p: &repo::Post, author: Option<&repo::Profi
 }
 
 /// Authors and topics for a list of posts.
-pub(crate) async fn names_for(state: &AppState, posts: &[repo::Post]) -> (HashMap<String, repo::Profile>, HashMap<String, repo::Topic>) {
+pub(crate) async fn names_for(
+    state: &AppState,
+    posts: &[repo::Post],
+) -> (HashMap<String, repo::Profile>, HashMap<String, repo::Topic>) {
     let ids: Vec<String> = posts.iter().map(|p| p.member_id.clone()).collect();
     let tids: Vec<String> = posts.iter().map(|p| p.topic_id.clone()).collect();
     (repo::profiles_by_ids(&state.db, &ids).await, repo::topics_by_ids(&state.db, &tids).await)
@@ -172,8 +229,16 @@ fn pager(base: &str, page_n: i64, total: i64, per: i64) -> String {
     let j = if base.contains('?') { "&amp;" } else { "?" };
     format!(
         r#"<div class="ev-pager">{}<span class="muted">Page {page_n} of {last}</span>{}</div>"#,
-        if page_n > 1 { format!(r#"<a class="btn text small" href="{base}{j}page={}">← Newer</a>"#, page_n - 1) } else { String::new() },
-        if page_n < last { format!(r#"<a class="btn text small" href="{base}{j}page={}">Older →</a>"#, page_n + 1) } else { String::new() },
+        if page_n > 1 {
+            format!(r#"<a class="btn text small" href="{base}{j}page={}">← Newer</a>"#, page_n - 1)
+        } else {
+            String::new()
+        },
+        if page_n < last {
+            format!(r#"<a class="btn text small" href="{base}{j}page={}">Older →</a>"#, page_n + 1)
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -181,7 +246,11 @@ fn pager(base: &str, page_n: i64, total: i64, per: i64) -> String {
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn forums_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -196,7 +265,11 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
             href = public_href(&s, "/forums/"),
             site = esc(state.site_url().trim_end_matches('/')),
             path = esc(&s.paths.public_path("/forums/")),
-            who = if s.visibility == "members" { "readable by signed-in members" } else { "public forums readable by everyone" },
+            who = if s.visibility == "members" {
+                "readable by signed-in members"
+            } else {
+                "public forums readable by everyone"
+            },
             mod_ = esc(&s.moderation.label().to_lowercase()),
         )
     } else {
@@ -204,7 +277,11 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
             r#"<div class="card padded dr-live dr-off rise" style="--i:2"><span class="ic tint-amber">{ic}</span><div><b>Your forums are not open yet.</b>
 <p class="muted">Set up categories and forums under Structure, then switch the board on in Settings. Members sign in with their site account.</p></div>{btn}</div>"#,
             ic = svg("hide"),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/forums/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/forums/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
     let empty = if st.forums == 0 {
@@ -214,7 +291,14 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
 <div class="lm-empty-actions">{sample}<a class="btn tonal" href="/vuuut/forums/boards/new/?kind=category">{add} New category</a><a class="btn tonal" href="/vuuut/forums/boards/new/">{add} New forum</a></div></div>"#,
             ic = svg("forum"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/forums/sample/"><button class="btn" type="submit">{} Load a sample board</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/forums/sample/"><button class="btn" type="submit">{} Load a sample board</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -230,9 +314,18 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
         if st.unanswered > 0 {
             v.push(format!(r#"<a class="row dr-listing" href="{}" target="_blank" rel="noopener"><span class="ic tint-blue">{}</span><div class="body"><span class="title">{} without a reply</span><span class="detail">A friendly first answer keeps people coming back</span></div></a>"#, public_href(&s, "/forums/latest/?view=unanswered"), svg("comment"), countable(st.unanswered, "topic")));
         }
-        if v.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing needs you right now.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, v.join("")) }
+        if v.is_empty() {
+            r#"<div class="card padded"><p class="muted" style="margin:0">Nothing needs you right now.</p></div>"#
+                .to_string()
+        } else {
+            format!(r#"<div class="card rows">{}</div>"#, v.join(""))
+        }
     };
-    let (recent, _) = repo::topics(&state.db, &repo::TopicQuery { status: Some("any"), order: "latest", limit: 7, ..Default::default() }).await;
+    let (recent, _) = repo::topics(
+        &state.db,
+        &repo::TopicQuery { status: Some("any"), order: "latest", limit: 7, ..Default::default() },
+    )
+    .await;
     let tree = repo::all_forums(&state.db).await;
     let people: Vec<String> = recent.iter().filter_map(|t| t.last_member_id.clone()).collect();
     let people = repo::profiles_by_ids(&state.db, &people).await;
@@ -267,12 +360,24 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
     let now = Utc::now();
     let since = vuuut_core::dates::to_db_string(&(now - Duration::days(30)));
     let per: HashMap<String, i64> = repo::per_day(&state.db, &since).await.into_iter().collect();
-    let days: Vec<(String, i64)> = (0..30).rev().map(|i| { let d = (now - Duration::days(i)).format("%Y-%m-%d").to_string(); let v = per.get(&d).copied().unwrap_or(0); (d, v) }).collect();
+    let days: Vec<(String, i64)> = (0..30)
+        .rev()
+        .map(|i| {
+            let d = (now - Duration::days(i)).format("%Y-%m-%d").to_string();
+            let v = per.get(&d).copied().unwrap_or(0);
+            (d, v)
+        })
+        .collect();
     let peak = days.iter().map(|(_, v)| *v).max().unwrap_or(0).max(1);
     let made: i64 = days.iter().map(|(_, v)| v).sum();
     let chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{made}</b><span class="muted">posts in the last 30 days</span></div><div class="lm-chart">{}</div></div>"#,
-        days.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{}%"></span>"#, (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>()
+        days.iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{}%"></span>"#,
+                (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>()
     );
     page_for_role(
         actor.role,
@@ -306,21 +411,44 @@ pub(crate) async fn forums_page(State(state): State<AppState>, headers: HeaderMa
 // Topics
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn topics_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn topics_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = forum_settings(&state);
     let tree = repo::all_forums(&state.db).await;
-    let status = match q.get("status").map(String::as_str) { Some(v @ ("published" | "pending" | "hidden")) => v, _ => "any" };
+    let status = match q.get("status").map(String::as_str) {
+        Some(v @ ("published" | "pending" | "hidden")) => v,
+        _ => "any",
+    };
     let forum = q.get("forum").filter(|f| tree.iter().any(|x| &x.id == *f)).cloned();
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
     let page_n = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);
-    let (topics, total) = repo::topics(&state.db, &repo::TopicQuery { status: Some(status), forum_id: forum.as_deref(), search: Some(&search), order: "latest", limit: 40, offset: (page_n - 1) * 40, ..Default::default() }).await;
+    let (topics, total) = repo::topics(
+        &state.db,
+        &repo::TopicQuery {
+            status: Some(status),
+            forum_id: forum.as_deref(),
+            search: Some(&search),
+            order: "latest",
+            limit: 40,
+            offset: (page_n - 1) * 40,
+            ..Default::default()
+        },
+    )
+    .await;
     let ids: Vec<String> = topics.iter().map(|t| t.member_id.clone()).collect();
     let people = repo::profiles_by_ids(&state.db, &ids).await;
-    let base = format!("{TOPICS}?status={status}&amp;forum={}&amp;q={}", esc(forum.as_deref().unwrap_or("")), vuuut_core::social_media::encode(&search));
+    let base = format!(
+        "{TOPICS}?status={status}&amp;forum={}&amp;q={}",
+        esc(forum.as_deref().unwrap_or("")),
+        vuuut_core::social_media::encode(&search)
+    );
     let back = format!("{}&page={page_n}", base.replace("&amp;", "&"));
     let rows: String = topics.iter().map(|t| {
         let a = people.get(&t.member_id);
@@ -359,8 +487,25 @@ pub(crate) async fn topics_page(State(state): State<AppState>, headers: HeaderMa
             acts = acts.join(""),
         )
     }).collect();
-    let seg = |k: &str, l: &str| format!(r#"<a class="seg{on}" href="{TOPICS}?status={k}&amp;forum={f}">{l}</a>"#, on = if k == status { " on" } else { "" }, f = esc(forum.as_deref().unwrap_or("")));
-    let forum_opts: String = tree.iter().filter(|f| !f.is_category()).map(|f| format!(r#"<option value="{}"{}>{}</option>"#, esc(&f.id), if forum.as_deref() == Some(f.id.as_str()) { " selected" } else { "" }, esc(&f.name))).collect();
+    let seg = |k: &str, l: &str| {
+        format!(
+            r#"<a class="seg{on}" href="{TOPICS}?status={k}&amp;forum={f}">{l}</a>"#,
+            on = if k == status { " on" } else { "" },
+            f = esc(forum.as_deref().unwrap_or(""))
+        )
+    };
+    let forum_opts: String = tree
+        .iter()
+        .filter(|f| !f.is_category())
+        .map(|f| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                esc(&f.id),
+                if forum.as_deref() == Some(f.id.as_str()) { " selected" } else { "" },
+                esc(&f.name)
+            )
+        })
+        .collect();
     page_for_role(
         actor.role,
         "Forum topics",
@@ -397,12 +542,20 @@ pub(crate) struct ActionForm {
     title: String,
 }
 
-pub(crate) async fn topic_action(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn topic_action(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let back = safe_back(&f.back, TOPICS);
-    let Some(t) = (if vuuut_core::ids::is_objectid(&id) { repo::find_topic(&state.db, &id).await } else { None }) else { return flash_to(&back, "error", "That topic could not be found.") };
+    let Some(t) = (if vuuut_core::ids::is_objectid(&id) { repo::find_topic(&state.db, &id).await } else { None })
+    else {
+        return flash_to(&back, "error", "That topic could not be found.");
+    };
     let r = match f.action.as_str() {
         "approve" => match t.first_post_id.as_ref() {
             Some(p) => match repo::find_post(&state.db, p).await {
@@ -411,11 +564,26 @@ pub(crate) async fn topic_action(State(state): State<AppState>, headers: HeaderM
             },
             None => Err(String::new()),
         },
-        "hide" => repo::set_topic_status(&state.db, &t.id, "hidden").await.map(|_| "Hidden from the board.").map_err(|_| String::new()),
-        "pin" => repo::set_topic_flags(&state.db, &t.id, 1, t.locked != 0).await.map(|_| "Pinned.").map_err(|_| String::new()),
-        "unpin" => repo::set_topic_flags(&state.db, &t.id, 0, t.locked != 0).await.map(|_| "Unpinned.").map_err(|_| String::new()),
-        "close" => repo::set_topic_flags(&state.db, &t.id, t.sticky, true).await.map(|_| "Closed to new replies.").map_err(|_| String::new()),
-        "open" => repo::set_topic_flags(&state.db, &t.id, t.sticky, false).await.map(|_| "Reopened.").map_err(|_| String::new()),
+        "hide" => repo::set_topic_status(&state.db, &t.id, "hidden")
+            .await
+            .map(|_| "Hidden from the board.")
+            .map_err(|_| String::new()),
+        "pin" => repo::set_topic_flags(&state.db, &t.id, 1, t.locked != 0)
+            .await
+            .map(|_| "Pinned.")
+            .map_err(|_| String::new()),
+        "unpin" => repo::set_topic_flags(&state.db, &t.id, 0, t.locked != 0)
+            .await
+            .map(|_| "Unpinned.")
+            .map_err(|_| String::new()),
+        "close" => repo::set_topic_flags(&state.db, &t.id, t.sticky, true)
+            .await
+            .map(|_| "Closed to new replies.")
+            .map_err(|_| String::new()),
+        "open" => repo::set_topic_flags(&state.db, &t.id, t.sticky, false)
+            .await
+            .map(|_| "Reopened.")
+            .map_err(|_| String::new()),
         "delete" => repo::delete_topic(&state.db, &t.id).await.map(|_| "Deleted.").map_err(|_| String::new()),
         _ => Err("Unknown action.".to_string()),
     };
@@ -429,20 +597,30 @@ pub(crate) async fn topic_action(State(state): State<AppState>, headers: HeaderM
 // Queue: posts by status
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn queue_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn queue_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = forum_settings(&state);
-    let status = match q.get("status").map(String::as_str) { Some(v @ ("hidden" | "published" | "all")) => v, _ => "pending" };
+    let status = match q.get("status").map(String::as_str) {
+        Some(v @ ("hidden" | "published" | "all")) => v,
+        _ => "pending",
+    };
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
     let page_n = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);
-    let (posts, total) = repo::admin_posts(&state.db, Some(status).filter(|s| *s != "all"), Some(&search), 40, (page_n - 1) * 40).await;
+    let (posts, total) =
+        repo::admin_posts(&state.db, Some(status).filter(|s| *s != "all"), Some(&search), 40, (page_n - 1) * 40).await;
     let (people, topics) = names_for(&state, &posts).await;
     let base = format!("{QUEUE}?status={status}&amp;q={}", vuuut_core::social_media::encode(&search));
     let back = format!("{}&page={page_n}", base.replace("&amp;", "&"));
-    let seg = |k: &str, l: &str| format!(r#"<a class="seg{on}" href="{QUEUE}?status={k}">{l}</a>"#, on = if k == status { " on" } else { "" });
+    let seg = |k: &str, l: &str| {
+        format!(r#"<a class="seg{on}" href="{QUEUE}?status={k}">{l}</a>"#, on = if k == status { " on" } else { "" })
+    };
     page_for_role(
         actor.role,
         "Forum queue",
@@ -471,21 +649,42 @@ pub(crate) async fn queue_page(State(state): State<AppState>, headers: HeaderMap
     .into_response()
 }
 
-pub(crate) async fn post_action(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn post_action(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let back = safe_back(&f.back, QUEUE);
-    let Some(p) = (if vuuut_core::ids::is_objectid(&id) { repo::find_post(&state.db, &id).await } else { None }) else { return flash_to(&back, "error", "That post could not be found.") };
+    let Some(p) = (if vuuut_core::ids::is_objectid(&id) { repo::find_post(&state.db, &id).await } else { None }) else {
+        return flash_to(&back, "error", "That post could not be found.");
+    };
     let r = match f.action.as_str() {
         "approve" => vuuut_api::forums::approve(&state, &p).await.map(|_| "Approved and published."),
-        "hide" => repo::set_post_status(&state.db, &p.id, "hidden").await.map(|_| "Hidden from the board.").map_err(|_| String::new()),
-        "restore" => repo::set_post_status(&state.db, &p.id, "published").await.map(|_| "Restored.").map_err(|_| String::new()),
-        "delete" => repo::delete_post(&state.db, &p.id).await.map(|_| if p.number == 1 { "Topic deleted." } else { "Deleted." }).map_err(|_| String::new()),
+        "hide" => repo::set_post_status(&state.db, &p.id, "hidden")
+            .await
+            .map(|_| "Hidden from the board.")
+            .map_err(|_| String::new()),
+        "restore" => {
+            repo::set_post_status(&state.db, &p.id, "published").await.map(|_| "Restored.").map_err(|_| String::new())
+        }
+        "delete" => repo::delete_post(&state.db, &p.id)
+            .await
+            .map(|_| if p.number == 1 { "Topic deleted." } else { "Deleted." })
+            .map_err(|_| String::new()),
         _ => Err("Unknown action.".to_string()),
     };
     if matches!(f.action.as_str(), "hide" | "delete") {
-        let _ = repo::close_reports(&state.db, &p.id, "resolved", if f.action == "hide" { "Post hidden" } else { "Post deleted" }).await;
+        let _ = repo::close_reports(
+            &state.db,
+            &p.id,
+            "resolved",
+            if f.action == "hide" { "Post hidden" } else { "Post deleted" },
+        )
+        .await;
     }
     match r {
         Ok(m) => flash_to(&back, "ok", m),
@@ -497,23 +696,33 @@ pub(crate) async fn post_action(State(state): State<AppState>, headers: HeaderMa
 // Members
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn members_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = forum_settings(&state);
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
-    let filter = match q.get("filter").map(String::as_str) { Some(v @ ("moderators" | "suspended")) => v, _ => "" };
+    let filter = match q.get("filter").map(String::as_str) {
+        Some(v @ ("moderators" | "suspended")) => v,
+        _ => "",
+    };
     let page_n = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);
-    let (list, total) = repo::profiles(&state.db, &repo::Browse {
-        search: Some(&search),
-        order: "new",
-        status: (filter == "suspended").then_some("suspended"),
-        role: (filter == "moderators").then_some("moderator"),
-        limit: 50,
-        offset: (page_n - 1) * 50,
-    })
+    let (list, total) = repo::profiles(
+        &state.db,
+        &repo::Browse {
+            search: Some(&search),
+            order: "new",
+            status: (filter == "suspended").then_some("suspended"),
+            role: (filter == "moderators").then_some("moderator"),
+            limit: 50,
+            offset: (page_n - 1) * 50,
+        },
+    )
     .await;
     let rows: String = list.iter().map(|p| {
         let action = format!("{MEMBERS}{}/", esc(&p.member_id));
@@ -544,7 +753,9 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
             toggle = if p.active() { small_form(&action, &[("action", "suspend")], "Suspend", "text danger", &format!("Suspend @{}?|They can still read, but cannot post, like or report.", p.username)) } else { small_form(&action, &[("action", "restore")], "Restore", "tonal", "") },
         )
     }).collect();
-    let seg = |k: &str, l: &str| format!(r#"<a class="seg{on}" href="{MEMBERS}?filter={k}">{l}</a>"#, on = if k == filter { " on" } else { "" });
+    let seg = |k: &str, l: &str| {
+        format!(r#"<a class="seg{on}" href="{MEMBERS}?filter={k}">{l}</a>"#, on = if k == filter { " on" } else { "" })
+    };
     page_for_role(
         actor.role,
         "Forum members",
@@ -571,18 +782,35 @@ pub(crate) async fn members_page(State(state): State<AppState>, headers: HeaderM
     .into_response()
 }
 
-pub(crate) async fn member_action(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<ActionForm>) -> Response {
+pub(crate) async fn member_action(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<ActionForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     let back = safe_back(&f.back, MEMBERS);
-    let Some(p) = (if vuuut_core::ids::is_objectid(&id) { repo::profile(&state.db, &id).await } else { None }) else { return flash_to(&back, "error", "That member could not be found.") };
+    let Some(p) = (if vuuut_core::ids::is_objectid(&id) { repo::profile(&state.db, &id).await } else { None }) else {
+        return flash_to(&back, "error", "That member could not be found.");
+    };
     let r = match f.action.as_str() {
-        "suspend" => repo::set_profile_status(&state.db, &id, "suspended").await.map(|_| format!("@{} is suspended.", p.username)),
-        "restore" => repo::set_profile_status(&state.db, &id, "active").await.map(|_| format!("@{} can post again.", p.username)),
-        "mod" => repo::set_profile_role(&state.db, &id, "moderator", &p.title).await.map(|_| format!("@{} is now a moderator.", p.username)),
-        "unmod" => repo::set_profile_role(&state.db, &id, "member", &p.title).await.map(|_| format!("@{} is no longer a moderator.", p.username)),
-        "title" => repo::set_profile_role(&state.db, &id, &p.role, &vuuut_core::directory::clean(&f.title, 40)).await.map(|_| format!("Title saved for @{}.", p.username)),
+        "suspend" => repo::set_profile_status(&state.db, &id, "suspended")
+            .await
+            .map(|_| format!("@{} is suspended.", p.username)),
+        "restore" => {
+            repo::set_profile_status(&state.db, &id, "active").await.map(|_| format!("@{} can post again.", p.username))
+        }
+        "mod" => repo::set_profile_role(&state.db, &id, "moderator", &p.title)
+            .await
+            .map(|_| format!("@{} is now a moderator.", p.username)),
+        "unmod" => repo::set_profile_role(&state.db, &id, "member", &p.title)
+            .await
+            .map(|_| format!("@{} is no longer a moderator.", p.username)),
+        "title" => repo::set_profile_role(&state.db, &id, &p.role, &vuuut_core::directory::clean(&f.title, 40))
+            .await
+            .map(|_| format!("Title saved for @{}.", p.username)),
         _ => return flash_to(&back, "error", "Unknown action."),
     };
     match r {
@@ -601,7 +829,14 @@ mod tests {
         for bad in ["https://evil.example/", "//evil", "/vuuut/members/", "/vuuut/forums//x", "/vuuut/forums/\"><b>"] {
             assert_eq!(safe_back(bad, QUEUE), QUEUE, "{bad}");
         }
-        let p = repo::Post { id: "a".repeat(24), number: 2, body: "<script>alert(1)</script>".into(), status: "published".into(), created_at: "2026-01-01 00:00:00".into(), ..Default::default() };
+        let p = repo::Post {
+            id: "a".repeat(24),
+            number: 2,
+            body: "<script>alert(1)</script>".into(),
+            status: "published".into(),
+            created_at: "2026-01-01 00:00:00".into(),
+            ..Default::default()
+        };
         let a = repo::Profile { username: "h".into(), display_name: "<b>x</b>".into(), ..Default::default() };
         let html = post_row(&Settings::default(), &p, Some(&a), None, QUEUE);
         assert!(!html.contains("<script>") && !html.contains("<b>x</b>"));

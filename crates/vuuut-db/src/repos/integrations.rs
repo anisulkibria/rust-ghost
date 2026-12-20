@@ -1,7 +1,7 @@
 //! Integrations: the builtin apps' keys, and custom integration CRUD.
+use crate::Db;
 use vuuut_core::models::Integration;
 use vuuut_core::{dates, ids, Result};
-use crate::Db;
 
 pub async fn list(pool: &Db) -> Result<Vec<Integration>> {
     let rows = sqlx::query_as::<_, (String, String, String, Option<String>)>(
@@ -58,7 +58,12 @@ pub const BUILTIN_RENAMES: [(&str, &str, &str); 4] = [
 /// Give any built-in integration still under its old slug its Vuuut name.
 pub async fn rename_builtin(conn: &mut sqlx::AnyConnection) -> std::result::Result<(), sqlx::Error> {
     for (old, slug, name) in BUILTIN_RENAMES {
-        sqlx::query("UPDATE integrations SET slug = ?, name = ? WHERE slug = ?").bind(slug).bind(name).bind(old).execute(&mut *conn).await?;
+        sqlx::query("UPDATE integrations SET slug = ?, name = ? WHERE slug = ?")
+            .bind(slug)
+            .bind(name)
+            .bind(old)
+            .execute(&mut *conn)
+            .await?;
     }
     Ok(())
 }
@@ -112,8 +117,14 @@ pub async fn find_by_id(pool: &Db, id: &str) -> Result<Option<Integration>> {
     )
     .bind(id).fetch_optional(pool).await.map_err(super::dberr)?;
     Ok(row.map(|r| Integration {
-        id: r.0, integration_type: r.1, name: r.2, slug: r.3,
-        description: r.4, created_at: r.5, updated_at: r.6, icon_image: r.7,
+        id: r.0,
+        integration_type: r.1,
+        name: r.2,
+        slug: r.3,
+        description: r.4,
+        created_at: r.5,
+        updated_at: r.6,
+        icon_image: r.7,
     }))
 }
 
@@ -156,10 +167,8 @@ pub async fn create_custom(pool: &Db, name: &str, description: Option<&str>) -> 
         .map_err(super::dberr)?;
     // Lengths match Ghost's: a 26-char content key, and an admin key that is
     // an `id:secret` pair where the secret half is 64 hex characters.
-    for (key_type, secret, role) in [
-        ("content", ids::random_hex(13), None),
-        ("admin", ids::random_hex(32), admin_role),
-    ] {
+    for (key_type, secret, role) in [("content", ids::random_hex(13), None), ("admin", ids::random_hex(32), admin_role)]
+    {
         sqlx::query(
             "INSERT INTO api_keys (id, type, secret, role_id, integration_id, created_at, updated_at) \
              VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -266,11 +275,7 @@ pub async fn delete_custom(pool: &Db, id: &str) -> Result<()> {
         .execute(&mut *tx)
         .await
         .map_err(super::dberr)?;
-    sqlx::query("DELETE FROM integrations WHERE id = ?")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(super::dberr)?;
+    sqlx::query("DELETE FROM integrations WHERE id = ?").bind(id).execute(&mut *tx).await.map_err(super::dberr)?;
     tx.commit().await.map_err(super::dberr)?;
     Ok(())
 }

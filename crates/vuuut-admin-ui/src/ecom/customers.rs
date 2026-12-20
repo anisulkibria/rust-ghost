@@ -12,18 +12,27 @@ pub(super) fn spending(stats: &repo::CustomerStats, default: &str, average: bool
     if stats.spending.is_empty() {
         return rules::format_money(0, default);
     }
-    stats.spending.iter().map(|(code, (count, net))| {
-        let value = if average { net / count } else { *net };
-        let formatted = rules::format_money(value, code);
-        if stats.spending.len() == 1 || rules::symbol(code).is_empty() {
-            formatted
-        } else {
-            format!("{formatted} {code}")
-        }
-    }).collect::<Vec<_>>().join(" · ")
+    stats
+        .spending
+        .iter()
+        .map(|(code, (count, net))| {
+            let value = if average { net / count } else { *net };
+            let formatted = rules::format_money(value, code);
+            if stats.spending.len() == 1 || rules::symbol(code).is_empty() {
+                formatted
+            } else {
+                format!("{formatted} {code}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
-pub(crate) async fn customers_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn customers_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -56,11 +65,25 @@ pub(crate) async fn customers_page(State(state): State<AppState>, headers: Heade
         .collect();
     let pages = (total + per - 1) / per;
     let pager = if pages > 1 {
-        let mk = |n: i64| format!("?q={}{}&amp;page={n}", vuuut_core::social_media::encode(&query), if marketing { "&amp;marketing=1" } else { "" });
+        let mk = |n: i64| {
+            format!(
+                "?q={}{}&amp;page={n}",
+                vuuut_core::social_media::encode(&query),
+                if marketing { "&amp;marketing=1" } else { "" }
+            )
+        };
         format!(
             r#"<nav class="ec-pager">{}<span>Page {page_no} of {pages}</span>{}</nav>"#,
-            if page_no > 1 { format!(r#"<a class="btn text" href="{}">Previous</a>"#, mk(page_no - 1)) } else { String::new() },
-            if page_no < pages { format!(r#"<a class="btn text" href="{}">Next</a>"#, mk(page_no + 1)) } else { String::new() }
+            if page_no > 1 {
+                format!(r#"<a class="btn text" href="{}">Previous</a>"#, mk(page_no - 1))
+            } else {
+                String::new()
+            },
+            if page_no < pages {
+                format!(r#"<a class="btn text" href="{}">Next</a>"#, mk(page_no + 1))
+            } else {
+                String::new()
+            }
         )
     } else {
         String::new()
@@ -77,9 +100,14 @@ pub(crate) async fn customers_page(State(state): State<AppState>, headers: Heade
         search = svg("search"),
         count = esc(&countable(total, "customer")),
         table = if list.is_empty() {
-            format!(r#"<div class="ec-empty">{}<p><b>No customers yet</b></p><p class="muted">Everyone who orders becomes a customer here, with their orders and addresses.</p></div>"#, svg("group"))
+            format!(
+                r#"<div class="ec-empty">{}<p><b>No customers yet</b></p><p class="muted">Everyone who orders becomes a customer here, with their orders and addresses.</p></div>"#,
+                svg("group")
+            )
         } else {
-            format!(r#"<table class="ec-table ec-list"><thead><tr><th>Customer</th><th>Email marketing</th><th>Location</th><th>Orders</th><th class="ec-num">Spent</th><th>Last order</th></tr></thead><tbody>{rows}</tbody></table>"#)
+            format!(
+                r#"<table class="ec-table ec-list"><thead><tr><th>Customer</th><th>Email marketing</th><th>Location</th><th>Orders</th><th class="ec-num">Spent</th><th>Last order</th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
         },
     );
     ecom_page(
@@ -87,7 +115,11 @@ pub(crate) async fn customers_page(State(state): State<AppState>, headers: Heade
         "Customers",
         "customers",
         &q,
-        &format!(r#"<a class="btn text" href="{CUSTOMERS}export.csv">{} Export</a><a class="btn" href="{CUSTOMERS}new/">{} Add customer</a>"#, svg("import"), svg("add")),
+        &format!(
+            r#"<a class="btn text" href="{CUSTOMERS}export.csv">{} Export</a><a class="btn" href="{CUSTOMERS}new/">{} Add customer</a>"#,
+            svg("import"),
+            svg("add")
+        ),
         Some(BASE),
         &body,
     )
@@ -101,18 +133,50 @@ pub(crate) async fn customers_export(State(state): State<AppState>, headers: Hea
     let stats = repo::customer_stats(&state.db, &list.iter().map(|c| c.id.clone()).collect::<Vec<_>>()).await;
     let s = store_settings(&state);
     let cell = |v: &str| format!("\"{}\"", rules::csv_cell(v).replace('"', "\"\""));
-    let mut out = String::from("Email,First name,Last name,Phone,Accepts marketing,City,Country,Orders,Spent,Tags,Note\n");
+    let mut out =
+        String::from("Email,First name,Last name,Phone,Accepts marketing,City,Country,Orders,Spent,Tags,Note\n");
     for c in &list {
         let st = stats.get(&c.id).cloned().unwrap_or_default();
         let a = c.address();
-        let row = [c.email.clone(), c.first_name.clone(), c.last_name.clone(), c.phone.clone(), if c.accepts_marketing != 0 { "yes".into() } else { "no".into() }, a.city, a.country, st.orders.to_string(), if st.spending.is_empty() { rules::decimal(0, &s.currency) } else { st.spending.iter().map(|(code, (_, net))| format!("{} {code}", rules::decimal(*net, code))).collect::<Vec<_>>().join(" | ") }, c.tags.clone(), c.note.clone()];
+        let row = [
+            c.email.clone(),
+            c.first_name.clone(),
+            c.last_name.clone(),
+            c.phone.clone(),
+            if c.accepts_marketing != 0 { "yes".into() } else { "no".into() },
+            a.city,
+            a.country,
+            st.orders.to_string(),
+            if st.spending.is_empty() {
+                rules::decimal(0, &s.currency)
+            } else {
+                st.spending
+                    .iter()
+                    .map(|(code, (_, net))| format!("{} {code}", rules::decimal(*net, code)))
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            },
+            c.tags.clone(),
+            c.note.clone(),
+        ];
         out.push_str(&row.iter().map(|x| cell(x)).collect::<Vec<_>>().join(","));
         out.push('\n');
     }
-    ([(header::CONTENT_TYPE, "text/csv; charset=utf-8"), (header::CONTENT_DISPOSITION, "attachment; filename=\"customers.csv\"")], out).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
+            (header::CONTENT_DISPOSITION, "attachment; filename=\"customers.csv\""),
+        ],
+        out,
+    )
+        .into_response()
 }
 
-pub(crate) async fn customer_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn customer_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -120,7 +184,12 @@ pub(crate) async fn customer_new(State(state): State<AppState>, headers: HeaderM
     customer_view(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn customer_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn customer_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -131,19 +200,34 @@ pub(crate) async fn customer_page(State(state): State<AppState>, headers: Header
     customer_view(&state, &actor, Some(c), &q).await
 }
 
-async fn customer_view(state: &AppState, actor: &Actor, c: Option<repo::Customer>, q: &HashMap<String, String>) -> Response {
+async fn customer_view(
+    state: &AppState,
+    actor: &Actor,
+    c: Option<repo::Customer>,
+    q: &HashMap<String, String>,
+) -> Response {
     let s = store_settings(state);
     let a = c.as_ref().map(|c| c.address()).unwrap_or_default();
     let get = |f: fn(&repo::Customer) -> &str| c.as_ref().map(f).unwrap_or("").to_string();
-    let f = |n: &str, l: &str, v: &str, extra: &str| format!(r#"<label class="field"><input name="{n}" value="{}" placeholder=" " maxlength="120"{extra}><span>{l}</span></label>"#, esc(v));
+    let f = |n: &str, l: &str, v: &str, extra: &str| {
+        format!(
+            r#"<label class="field"><input name="{n}" value="{}" placeholder=" " maxlength="120"{extra}><span>{l}</span></label>"#,
+            esc(v)
+        )
+    };
     let action = match &c {
         Some(c) => format!("{CUSTOMERS}{}/", esc(&c.id)),
         None => format!("{CUSTOMERS}new/"),
     };
     let (orders, stats) = match &c {
         Some(c) => {
-            let (o, _) = repo::browse_orders(&state.db, &repo::OrderBrowse { customer_id: Some(&c.id), view: "all", limit: 100, ..Default::default() }).await;
-            let st = repo::customer_stats(&state.db, std::slice::from_ref(&c.id)).await.remove(&c.id).unwrap_or_default();
+            let (o, _) = repo::browse_orders(
+                &state.db,
+                &repo::OrderBrowse { customer_id: Some(&c.id), view: "all", limit: 100, ..Default::default() },
+            )
+            .await;
+            let st =
+                repo::customer_stats(&state.db, std::slice::from_ref(&c.id)).await.remove(&c.id).unwrap_or_default();
             (o, st)
         }
         None => (Vec::new(), repo::CustomerStats::default()),
@@ -153,22 +237,53 @@ async fn customer_view(state: &AppState, actor: &Actor, c: Option<repo::Customer
         .map(|o| format!(r#"<a class="row" href="/vuuut/ecom/orders/{id}/"><div class="body"><span class="title">#{n}</span><span class="detail">{d}</span></div><span class="trailing">{fin} {ful} <b>{t}</b></span></a>"#, id = esc(&o.id), n = o.number, d = date(&o.created_at), fin = chip_for_financial(&o.financial_status), ful = chip_for_fulfillment(&o.fulfillment_status), t = esc(&rules::format_money(o.total_cents, &o.currency))))
         .collect();
     let member_link = match c.as_ref().and_then(|c| c.member_id.clone()) {
-        Some(m) => format!(r#"<p class="ec-p"><a href="/vuuut/members/{}/">{} Also a member of this site</a></p>"#, esc(&m), svg("person")),
+        Some(m) => format!(
+            r#"<p class="ec-p"><a href="/vuuut/members/{}/">{} Also a member of this site</a></p>"#,
+            esc(&m),
+            svg("person")
+        ),
         None => String::new(),
     };
     let main = format!(
         r#"{kpis}<section class="card padded ec-card"><h2 class="ec-card-title"><span class="ic tint-amber">{rc}</span>Orders</h2><div class="rows">{rows}</div>{create}</section>"#,
         kpis = if c.is_some() {
-            format!(r#"<div class="ec-tiles">{}{}{}</div>"#,
+            format!(
+                r#"<div class="ec-tiles">{}{}{}</div>"#,
                 tile("Orders", &stats.orders.to_string(), "Not counting cancelled", None, "receipt", "blue"),
-                tile("Amount spent", &spending(&stats, &s.currency, false), "Paid, net of refunds", None, "chart", "green"),
-                tile("Average order", &spending(&stats, &s.currency, true), &if stats.last.is_empty() { "No orders yet".into() } else { format!("Last on {}", stats.last.get(..10).unwrap_or(&stats.last)) }, None, "trending", "purple"))
+                tile(
+                    "Amount spent",
+                    &spending(&stats, &s.currency, false),
+                    "Paid, net of refunds",
+                    None,
+                    "chart",
+                    "green"
+                ),
+                tile(
+                    "Average order",
+                    &spending(&stats, &s.currency, true),
+                    &if stats.last.is_empty() {
+                        "No orders yet".into()
+                    } else {
+                        format!("Last on {}", stats.last.get(..10).unwrap_or(&stats.last))
+                    },
+                    None,
+                    "trending",
+                    "purple"
+                )
+            )
         } else {
             String::new()
         },
         rc = svg("receipt"),
         rows = if order_rows.is_empty() { r#"<p class="muted">No orders yet.</p>"#.to_string() } else { order_rows },
-        create = c.as_ref().map(|c| format!(r#"<a class="btn text" href="/vuuut/ecom/orders/new/?email={}">{} Create order</a>"#, vuuut_core::social_media::encode(&c.email), svg("add"))).unwrap_or_default(),
+        create = c
+            .as_ref()
+            .map(|c| format!(
+                r#"<a class="btn text" href="/vuuut/ecom/orders/new/?email={}">{} Create order</a>"#,
+                vuuut_core::social_media::encode(&c.email),
+                svg("add")
+            ))
+            .unwrap_or_default(),
     );
     let form = format!(
         r#"<form method="post" action="{action}" id="ec-customer">
@@ -201,7 +316,10 @@ async fn customer_view(state: &AppState, actor: &Actor, c: Option<repo::Customer
         delete = c.as_ref().map(|c| format!(r#"<form method="post" action="{CUSTOMERS}{}/delete/" data-confirm="Delete customer|Their orders stay, without a customer attached."><button class="btn text danger" type="submit">{} Delete customer</button></form>"#, esc(&c.id), svg("delete"))).unwrap_or_default(),
     );
     let title = c.as_ref().map(|c| c.name()).unwrap_or_else(|| "Add customer".into());
-    let body = format!(r#"<h2 class="ec-subhead">{}</h2><div class="ec-edit"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{form}</aside></div>"#, esc(&title));
+    let body = format!(
+        r#"<h2 class="ec-subhead">{}</h2><div class="ec-edit"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{form}</aside></div>"#,
+        esc(&title)
+    );
     ecom_page(actor, &title, "customers", q, "", Some(CUSTOMERS), &body)
 }
 
@@ -223,7 +341,11 @@ fn read_customer(f: &HashMap<String, String>) -> Result<repo::CustomerInput, Str
     })
 }
 
-pub(crate) async fn customer_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn customer_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -236,7 +358,12 @@ pub(crate) async fn customer_create(State(state): State<AppState>, headers: Head
     }
 }
 
-pub(crate) async fn customer_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn customer_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -253,7 +380,11 @@ pub(crate) async fn customer_save(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn customer_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn customer_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

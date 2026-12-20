@@ -24,8 +24,8 @@
 //! after a batch is accepted, so a crash mid-run resends that batch rather
 //! than dropping it. The warehouse de-duplicates on `(type, id, updated_at)`.
 use crate::AppState;
-use vuuut_core::{dates, ids};
 use serde_json::{json, Value};
+use vuuut_core::{dates, ids};
 
 /// A table to ship, and the columns the warehouse reads from it.
 ///
@@ -97,11 +97,7 @@ impl Config {
         if site_uuid.is_empty() {
             return None;
         }
-        Some(Config {
-            endpoint: endpoint.to_string(),
-            token: token.to_string(),
-            site_uuid,
-        })
+        Some(Config { endpoint: endpoint.to_string(), token: token.to_string(), site_uuid })
     }
 }
 
@@ -156,17 +152,8 @@ pub fn chunk(lines: Vec<String>, max_bytes: usize, max_messages: usize) -> Vec<V
 /// cursor AND id > cursor_id)` is what makes two rows sharing a timestamp
 /// both get sent, exactly once each.
 fn batch_sql(target: &Target, has_cursor: bool) -> String {
-    let columns = target
-        .columns
-        .iter()
-        .map(|c| format!("`{c}`"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let after = if has_cursor {
-        "AND (updated_at > ? OR (updated_at = ? AND id > ?)) "
-    } else {
-        ""
-    };
+    let columns = target.columns.iter().map(|c| format!("`{c}`")).collect::<Vec<_>>().join(", ");
+    let after = if has_cursor { "AND (updated_at > ? OR (updated_at = ? AND id > ?)) " } else { "" };
     format!(
         "SELECT {columns} FROM `{}` WHERE updated_at IS NOT NULL AND updated_at < ? {after}\
          ORDER BY updated_at, id LIMIT {BATCH_SIZE}",
@@ -175,27 +162,26 @@ fn batch_sql(target: &Target, has_cursor: bool) -> String {
 }
 
 async fn read_watermark(pool: &vuuut_db::Db, table: &str) -> Option<Cursor> {
-    let row: Option<(String, String)> = sqlx::query_as(
-        "SELECT last_synced_updated_at, last_synced_id FROM tinybird_syncs WHERE table_name = ?",
-    )
-    .bind(table)
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten();
+    let row: Option<(String, String)> =
+        sqlx::query_as("SELECT last_synced_updated_at, last_synced_id FROM tinybird_syncs WHERE table_name = ?")
+            .bind(table)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
     row.map(|(updated_at, id)| Cursor { updated_at, id })
 }
 
 async fn write_watermark(pool: &vuuut_db::Db, table: &str, cursor: &Cursor) {
     let now = dates::now_db();
-    let _ = sqlx::query(
-        vuuut_db::dialect::sql("INSERT INTO tinybird_syncs (id, table_name, last_synced_updated_at, last_synced_id, created_at, updated_at) \
+    let _ = sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO tinybird_syncs (id, table_name, last_synced_updated_at, last_synced_id, created_at, updated_at) \
          VALUES (?, ?, ?, ?, ?, ?) \
          ON CONFLICT(table_name) DO UPDATE SET \
            last_synced_updated_at = excluded.last_synced_updated_at, \
            last_synced_id = excluded.last_synced_id, \
-           updated_at = excluded.updated_at"),
-    )
+           updated_at = excluded.updated_at",
+    ))
     .bind(ids::new_id())
     .bind(table)
     .bind(&cursor.updated_at)
@@ -208,10 +194,8 @@ async fn write_watermark(pool: &vuuut_db::Db, table: &str, cursor: &Cursor) {
 
 /// POST one chunk as newline-delimited JSON.
 async fn post(config: &Config, lines: &[String]) -> Result<(), String> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client =
+        reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
     let response = client
         .post(&config.endpoint)
         .header("Authorization", format!("Bearer {}", config.token))
@@ -235,14 +219,9 @@ async fn post(config: &Config, lines: &[String]) -> Result<(), String> {
 ///
 /// Takes the pool rather than the whole application state: the sync reads
 /// rows and writes a watermark, and nothing else about the site concerns it.
-pub async fn sync_table(
-    pool: &vuuut_db::Db,
-    config: &Config,
-    target: &Target,
-) -> Result<u64, String> {
-    let cutoff = (chrono::Utc::now() - chrono::Duration::seconds(SAFETY_LAG_SECS))
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+pub async fn sync_table(pool: &vuuut_db::Db, config: &Config, target: &Target) -> Result<u64, String> {
+    let cutoff =
+        (chrono::Utc::now() - chrono::Duration::seconds(SAFETY_LAG_SECS)).format("%Y-%m-%d %H:%M:%S").to_string();
     let mut cursor = read_watermark(pool, target.table).await;
     let mut sent = 0u64;
 
@@ -302,22 +281,16 @@ fn row_to_json(row: &sqlx::any::AnyRow) -> Value {
             // On the `Any` type kind, not a name string: the names differ
             // per engine and a mismatch falls through to `String`.
             match raw.type_info().kind() {
-                k if k.is_integer() || k == sqlx::any::AnyTypeInfoKind::Bool => row
-                    .try_get::<i64, _>(column.ordinal())
-                    .map(|v| json!(v))
-                    .unwrap_or(Value::Null),
-                sqlx::any::AnyTypeInfoKind::Real | sqlx::any::AnyTypeInfoKind::Double => row
-                    .try_get::<f64, _>(column.ordinal())
-                    .map(|v| json!(v))
-                    .unwrap_or(Value::Null),
-                sqlx::any::AnyTypeInfoKind::Blob => row
-                    .try_get::<vuuut_db::types::Text, _>(column.ordinal())
-                    .map(|v| json!(v.0))
-                    .unwrap_or(Value::Null),
-                _ => row
-                    .try_get::<String, _>(column.ordinal())
-                    .map(|v| json!(v))
-                    .unwrap_or(Value::Null),
+                k if k.is_integer() || k == sqlx::any::AnyTypeInfoKind::Bool => {
+                    row.try_get::<i64, _>(column.ordinal()).map(|v| json!(v)).unwrap_or(Value::Null)
+                }
+                sqlx::any::AnyTypeInfoKind::Real | sqlx::any::AnyTypeInfoKind::Double => {
+                    row.try_get::<f64, _>(column.ordinal()).map(|v| json!(v)).unwrap_or(Value::Null)
+                }
+                sqlx::any::AnyTypeInfoKind::Blob => {
+                    row.try_get::<vuuut_db::types::Text, _>(column.ordinal()).map(|v| json!(v.0)).unwrap_or(Value::Null)
+                }
+                _ => row.try_get::<String, _>(column.ordinal()).map(|v| json!(v)).unwrap_or(Value::Null),
             }
         };
         out.insert(column.name().to_string(), value);

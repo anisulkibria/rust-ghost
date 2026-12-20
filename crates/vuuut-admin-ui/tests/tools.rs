@@ -25,7 +25,15 @@ impl Fixture {
     /// A published entry, in `locale` (None = the default) and translation
     /// `group`.
     #[allow(dead_code)]
-    async fn entry(&self, kind: &str, slug: &str, title: &str, locale: Option<&str>, group: Option<&str>, status: &str) -> String {
+    async fn entry(
+        &self,
+        kind: &str,
+        slug: &str,
+        title: &str,
+        locale: Option<&str>,
+        group: Option<&str>,
+        status: &str,
+    ) -> String {
         let id = vuuut_core::ids::new_id();
         sqlx::query(
             "INSERT INTO posts (id, uuid, title, slug, html, plaintext, type, status, visibility, locale, translation_group, created_at, updated_at, published_at) \
@@ -54,8 +62,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Languages test")),
@@ -70,8 +77,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = vuuut_test_theme_dir(theme);
     let deps = vuuut_render::HelperDeps {
@@ -91,9 +97,7 @@ async fn fixture_with_theme(theme: &str) -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -128,8 +132,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -150,8 +153,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -160,16 +162,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
 
 #[tokio::test]
 async fn the_hub_lists_every_tool_with_its_state() {
@@ -177,17 +172,29 @@ async fn the_hub_lists_every_tool_with_its_state() {
     let cookie = f.session().await;
     let page = get(&f.state, "/tools/", &cookie).await;
     assert_eq!(page.status, StatusCode::OK);
-    for href in ["/vuuut/navigations/", "/vuuut/announcement/",
-                 "/vuuut/routes/", "/vuuut/backups/"] {
+    for href in ["/vuuut/navigations/", "/vuuut/announcement/", "/vuuut/routes/", "/vuuut/backups/"] {
         assert!(page.body.contains(&format!(r#"class="tool-card" href="{href}""#)), "{href} missing");
     }
     // Languages, Security, Machine payments, Integrations, Code injection,
     // Search and Staffs were tools until 2026-12-10; their pages remain but
     // none of them is offered here any more.
-    for gone in ["/vuuut/machine-payments/", "/vuuut/languages/", "/vuuut/security/",
-                 "/vuuut/integrations/", "/vuuut/code-injection/", "/vuuut/search/", "/vuuut/staffs/",
-                 "/vuuut/history/", "/vuuut/seo/", "/vuuut/analytics/", "/vuuut/cookies/",
-                 "/vuuut/sharing/", "/vuuut/caching/", "/vuuut/memberships/", "/vuuut/newsletters/"] {
+    for gone in [
+        "/vuuut/machine-payments/",
+        "/vuuut/languages/",
+        "/vuuut/security/",
+        "/vuuut/integrations/",
+        "/vuuut/code-injection/",
+        "/vuuut/search/",
+        "/vuuut/staffs/",
+        "/vuuut/history/",
+        "/vuuut/seo/",
+        "/vuuut/analytics/",
+        "/vuuut/cookies/",
+        "/vuuut/sharing/",
+        "/vuuut/caching/",
+        "/vuuut/memberships/",
+        "/vuuut/newsletters/",
+    ] {
         assert!(!page.body.contains(&format!(r#"class="tool-card" href="{gone}""#)), "{gone} still a tool card");
     }
     assert!(page.body.contains("0 redirects"), "the merged card counts redirects");
@@ -215,7 +222,10 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
             page.body.contains(r#"title="Back to tools""#) || new == "/vuuut/tools/",
             "{new} goes back up the Tools tree"
         );
-        assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{new} lights Tools in the rail");
+        assert!(
+            page.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#),
+            "{new} lights Tools in the rail"
+        );
     }
     // History became a settings group on 2026-12-10 at the same address;
     // its old /settings/ bookmark still lands there, under Settings.
@@ -242,7 +252,10 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
         assert_eq!(r.location, new, "{old}");
     }
     let payments = get(&f.state, "/payments/", &cookie).await;
-    assert!(payments.body.contains(r#"<div class="section" id="machine">Machine payments</div>"#), "the machine payments section is on the Payments settings page");
+    assert!(
+        payments.body.contains(r#"<div class="section" id="machine">Machine payments</div>"#),
+        "the machine payments section is on the Payments settings page"
+    );
     assert!(payments.body.contains("machine-payments.js"), "its script is linked");
     let custom = get(&f.state, "/customizations/", &cookie).await;
     assert!(custom.body.contains("/edit/\">"), "Customizations links to the theme's code");
@@ -288,7 +301,10 @@ async fn integrations_code_injection_search_and_staff_are_settings() {
         let page = get(&f.state, path, &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{path}");
         assert!(page.body.contains(&format!(r#"title="{back}""#)), "{path} goes back to {back}");
-        assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "{path} lights Settings in the rail");
+        assert!(
+            page.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#),
+            "{path} lights Settings in the rail"
+        );
     }
     // Integrations and Code injection are two groups again, each its own page.
     for (path, h1) in [("/integrations/", "Integrations"), ("/code-injection/", "Code injection")] {
@@ -296,7 +312,13 @@ async fn integrations_code_injection_search_and_staff_are_settings() {
         assert!(page.body.contains(&format!("<h1>{h1}</h1>")), "{path}");
     }
     // Code injection still saves where it always did.
-    let saved = post(&f.state, "/code-injection/", &cookie, &[("codeinjection_head", "<!-- hi -->"), ("codeinjection_foot", "")]).await;
+    let saved = post(
+        &f.state,
+        "/code-injection/",
+        &cookie,
+        &[("codeinjection_head", "<!-- hi -->"), ("codeinjection_foot", "")],
+    )
+    .await;
     assert!(saved.status.is_redirection(), "{}", saved.status);
     assert_eq!(f.state.settings.get_str("codeinjection_head").as_deref(), Some("<!-- hi -->"));
 }
@@ -313,14 +335,17 @@ async fn broadsheet_homepage_preview_uses_unsaved_order_without_polluting_the_pu
             let slug = format!("{}-{n}", tag.slug.as_deref().unwrap());
             let entry = f.entry("post", &slug, &slug, None, None, "published").await;
             sqlx::query("INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, 0)")
-                .bind(vuuut_core::ids::new_id()).bind(entry).bind(&tag.id)
-                .execute(&f.state.db).await.unwrap();
+                .bind(vuuut_core::ids::new_id())
+                .bind(entry)
+                .bind(&tag.id)
+                .execute(&f.state.db)
+                .await
+                .unwrap();
         }
     }
     f.state.settings.set(&f.state.db, vuuut_core::caching::SETTING_PAGE_CACHE, &serde_json::json!(true)).await.unwrap();
     let public = || async {
-        let response = vuuut_front::site_router(f.state.clone())
-            .oneshot(Request::new(Body::empty())).await.unwrap();
+        let response = vuuut_front::site_router(f.state.clone()).oneshot(Request::new(Body::empty())).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         String::from_utf8(to_bytes(response.into_body(), usize::MAX).await.unwrap().to_vec()).unwrap()
     };
@@ -334,12 +359,21 @@ async fn broadsheet_homepage_preview_uses_unsaved_order_without_polluting_the_pu
     assert!(custom.body.contains("Homepage section tags"));
     assert!(custom.body.contains("Live site preview"));
 
-    let response = vuuut_admin_ui::admin_ui_router(f.state.clone()).with_state(f.state.clone())
-        .oneshot(Request::post("/customizations/preview/")
-            .header("host", HOST).header("origin", ORIGIN).header("cookie", &cookie)
-            .header("content-type", "application/json")
-            .body(Body::from(r#"{"homepage_section_tags":" arts-desk, missing, climate-desk, arts-desk, empty-desk "}"#)).unwrap())
-        .await.unwrap();
+    let response = vuuut_admin_ui::admin_ui_router(f.state.clone())
+        .with_state(f.state.clone())
+        .oneshot(
+            Request::post("/customizations/preview/")
+                .header("host", HOST)
+                .header("origin", ORIGIN)
+                .header("cookie", &cookie)
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"homepage_section_tags":" arts-desk, missing, climate-desk, arts-desk, empty-desk "}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["cache-control"], "private, no-store");
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
@@ -363,11 +397,23 @@ async fn broadsheet_homepage_preview_uses_unsaved_order_without_polluting_the_pu
 async fn redirects_are_edited_saved_and_tested_on_screen() {
     let f = fixture().await;
     let cookie = f.session().await;
-    let saved = post(&f.state, "/routes/redirects/", &cookie, &[
-        ("status", "301"), ("from", "/old/"), ("to", "/new/"),
-        ("status", "302"), ("from", "/post/(\\d+)/"), ("to", "/posts/$1/"),
-        ("status", "301"), ("from", ""), ("to", ""),
-    ]).await;
+    let saved = post(
+        &f.state,
+        "/routes/redirects/",
+        &cookie,
+        &[
+            ("status", "301"),
+            ("from", "/old/"),
+            ("to", "/new/"),
+            ("status", "302"),
+            ("from", "/post/(\\d+)/"),
+            ("to", "/posts/$1/"),
+            ("status", "301"),
+            ("from", ""),
+            ("to", ""),
+        ],
+    )
+    .await;
     assert!(saved.status.is_redirection(), "{}", saved.body);
     assert!(saved.flash().contains("2 rules"), "{}", saved.flash());
     let on_disk = std::fs::read_to_string(f.state.config.content_path().join("redirects.yaml")).unwrap();
@@ -386,12 +432,19 @@ async fn redirects_are_edited_saved_and_tested_on_screen() {
 
     // one tool, two tabs; the old address still lands on the tab
     let hub = get(&f.state, "/tools/", &cookie).await;
-    assert!(hub.body.contains("Routes &amp; Redirects") && !hub.body.contains(r#"class="tool-card" href="/vuuut/redirects/""#));
-    assert!(page.body.contains(r#"class="tt-tab on" href="/vuuut/routes/redirects/""#) && page.body.contains(r#"href="/vuuut/routes/""#));
+    assert!(
+        hub.body.contains("Routes &amp; Redirects")
+            && !hub.body.contains(r#"class="tool-card" href="/vuuut/redirects/""#)
+    );
+    assert!(
+        page.body.contains(r#"class="tt-tab on" href="/vuuut/routes/redirects/""#)
+            && page.body.contains(r#"href="/vuuut/routes/""#)
+    );
     assert_eq!(get(&f.state, "/redirects/?test=/old/", &cookie).await.location, "/vuuut/routes/redirects/?test=/old/");
 
     // a broken pattern is refused, and what was typed comes back
-    let bad = post(&f.state, "/routes/redirects/", &cookie, &[("status", "301"), ("from", "/a/(b/"), ("to", "/c/")]).await;
+    let bad =
+        post(&f.state, "/routes/redirects/", &cookie, &[("status", "301"), ("from", "/a/(b/"), ("to", "/c/")]).await;
     assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(bad.body.contains("Nothing was saved") && bad.body.contains(r#"value="/a/(b/""#));
     assert_eq!(f.state.redirects.read().await.rules().len(), 2, "live rules untouched");
@@ -406,12 +459,27 @@ async fn routes_are_edited_saved_and_tested_on_screen() {
     assert!(page.body.contains(r#"name="c_permalink" value="/{slug}/""#), "default collection on screen");
     assert!(page.body.contains("<b>Post</b>"), "{}", page.body.split("test-result").nth(1).unwrap_or(""));
 
-    let saved = post(&f.state, "/routes/", &cookie, &[
-        ("r_start", "1"), ("r_path", "/team/"), ("r_templates", "page"), ("r_filter", ""),
-        ("c_start", "1"), ("c_path", "/blog/"), ("c_permalink", "/blog/{slug}/"), ("c_filter", ""),
-        ("c_templates", "index"), ("c_rss", "on"),
-        ("tag_on", "1"), ("tag", "/topic/{slug}/"), ("author", "/author/{slug}/"),
-    ]).await;
+    let saved = post(
+        &f.state,
+        "/routes/",
+        &cookie,
+        &[
+            ("r_start", "1"),
+            ("r_path", "/team/"),
+            ("r_templates", "page"),
+            ("r_filter", ""),
+            ("c_start", "1"),
+            ("c_path", "/blog/"),
+            ("c_permalink", "/blog/{slug}/"),
+            ("c_filter", ""),
+            ("c_templates", "index"),
+            ("c_rss", "on"),
+            ("tag_on", "1"),
+            ("tag", "/topic/{slug}/"),
+            ("author", "/author/{slug}/"),
+        ],
+    )
+    .await;
     assert!(saved.status.is_redirection(), "{}", saved.body);
     let on_disk = std::fs::read_to_string(f.state.config.content_path().join("routes.yaml")).unwrap();
     assert!(on_disk.contains("/blog/{slug}/") && on_disk.contains("/topic/{slug}/"), "{on_disk}");
@@ -424,7 +492,8 @@ async fn routes_are_edited_saved_and_tested_on_screen() {
     let custom = get(&f.state, "/routes/?test=/team/", &cookie).await;
     assert!(custom.body.contains("Template page"));
 
-    let bad = post(&f.state, "/routes/", &cookie, &[("c_start", "1"), ("c_path", "/"), ("c_permalink", "/post/")]).await;
+    let bad =
+        post(&f.state, "/routes/", &cookie, &[("c_start", "1"), ("c_path", "/"), ("c_permalink", "/post/")]).await;
     assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(bad.body.contains("needs {slug}"));
 }
@@ -442,7 +511,9 @@ async fn backup_and_migration_is_one_tool_with_four_tabs() {
     for tab in ["/vuuut/backups/migrate/", "/vuuut/backups/import/", "/vuuut/backups/exports/"] {
         assert!(b.body.contains(&format!(r#"href="{tab}""#)), "{tab} tab");
     }
-    assert!(b.body.contains("No backups yet") && b.body.contains(r#"name="note""#) && b.body.contains(r#"name="keep""#));
+    assert!(
+        b.body.contains("No backups yet") && b.body.contains(r#"name="note""#) && b.body.contains(r#"name="keep""#)
+    );
 
     let m = get(&f.state, "/backups/migrate/", &cookie).await;
     assert_eq!(m.status, StatusCode::OK);
@@ -454,7 +525,10 @@ async fn backup_and_migration_is_one_tool_with_four_tabs() {
     let e = get(&f.state, "/backups/exports/", &cookie).await;
     assert!(e.body.contains(r#"action="/vuuut/backups/export/""#) && e.body.contains("Download archive"));
     assert!(e.body.contains(r#"href="/vuuut/backups/export/wordpress/""#), "Export for WordPress");
-    assert!(e.body.contains(r#"name="tool_shop""#) && e.body.contains(r#"name="tool_courses""#), "tools' data is exportable");
+    assert!(
+        e.body.contains(r#"name="tool_shop""#) && e.body.contains(r#"name="tool_courses""#),
+        "tools' data is exportable"
+    );
 }
 
 #[tokio::test]
@@ -467,8 +541,14 @@ async fn crm_and_automations_is_one_tool_with_both_engines_on_one_tab() {
 
     let a = get(&f.state, "/crm/automations/", &cookie).await;
     assert_eq!(a.status, StatusCode::OK);
-    assert!(a.body.contains("Contact journeys") && a.body.contains("Member email sequences"), "both engines are listed");
-    assert!(a.body.contains(r#"action="/vuuut/crm/automations/new/""#) && a.body.contains(r#"href="/vuuut/crm/journeys/new/""#));
+    assert!(
+        a.body.contains("Contact journeys") && a.body.contains("Member email sequences"),
+        "both engines are listed"
+    );
+    assert!(
+        a.body.contains(r#"action="/vuuut/crm/automations/new/""#)
+            && a.body.contains(r#"href="/vuuut/crm/journeys/new/""#)
+    );
     assert!(!a.body.contains(r#"href="/vuuut/crm/journeys/""#), "no separate Journeys tab");
 
     // the old addresses land on the tab, flashes and views included
@@ -479,13 +559,20 @@ async fn crm_and_automations_is_one_tool_with_both_engines_on_one_tab() {
 
     // a member sequence is created and edited inside the CRM shell
     let made = post(&f.state, "/crm/automations/new/", &cookie, &[]).await;
-    assert!(made.location.starts_with("/vuuut/crm/automations/") && made.location.len() > "/vuuut/crm/automations/".len(), "{}", made.location);
+    assert!(
+        made.location.starts_with("/vuuut/crm/automations/") && made.location.len() > "/vuuut/crm/automations/".len(),
+        "{}",
+        made.location
+    );
     let id = made.location.trim_start_matches("/vuuut/crm/automations/").trim_end_matches('/').to_string();
     let old = get(&f.state, &format!("/automations/{id}/"), &cookie).await;
     assert_eq!(old.location, format!("/vuuut/crm/automations/{id}/"));
     let e = get(&f.state, &format!("/crm/automations/{id}/"), &cookie).await;
     assert_eq!(e.status, StatusCode::OK);
-    assert!(e.body.contains("Member sequence") && e.body.contains(r#"href="/vuuut/crm/contacts/""#), "the CRM tabs frame the editor");
+    assert!(
+        e.body.contains("Member sequence") && e.body.contains(r#"href="/vuuut/crm/contacts/""#),
+        "the CRM tabs frame the editor"
+    );
     assert!(e.body.contains(&format!(r#"action="/vuuut/crm/automations/{id}/""#)));
 }
 
@@ -500,12 +587,23 @@ async fn growth_lives_in_growth_and_social_sharing() {
 
     // the old page sends each part to its tab
     assert_eq!(get(&f.state, "/growth/", &cookie).await.location, "/vuuut/sharing/recommendations/");
-    assert_eq!(get(&f.state, "/growth/?sf_layout=minimal", &cookie).await.location, "/vuuut/sharing/signup-forms/?sf_layout=minimal");
+    assert_eq!(
+        get(&f.state, "/growth/?sf_layout=minimal", &cookie).await.location,
+        "/vuuut/sharing/signup-forms/?sf_layout=minimal"
+    );
 
-    let r = post(&f.state, "/sharing/recommendations/new/", &cookie, &[("url", "https://example.com"), ("title", "Example")]).await;
+    let r = post(
+        &f.state,
+        "/sharing/recommendations/new/",
+        &cookie,
+        &[("url", "https://example.com"), ("title", "Example")],
+    )
+    .await;
     assert!(r.location.starts_with("/vuuut/sharing/recommendations/?"), "{}", r.location);
     let page = get(&f.state, "/sharing/recommendations/", &cookie).await;
-    assert!(page.body.contains(r#"value="Example""#) && page.body.contains(r#"action="/vuuut/sharing/recommendations/""#));
+    assert!(
+        page.body.contains(r#"value="Example""#) && page.body.contains(r#"action="/vuuut/sharing/recommendations/""#)
+    );
 
     let s = get(&f.state, "/sharing/signup-forms/?sf_layout=minimal", &cookie).await;
     assert!(s.body.contains(r#"action="/vuuut/sharing/signup-forms/""#) && s.body.contains("data-button-color"));
@@ -520,7 +618,8 @@ async fn growth_lives_in_growth_and_social_sharing() {
 async fn a_migration_refuses_private_addresses_and_missing_keys() {
     let f = fixture().await;
     let cookie = f.session().await;
-    let r = post(&f.state, "/backups/migrate/", &cookie, &[("source", "wordpress"), ("url", "http://127.0.0.1:8080")]).await;
+    let r = post(&f.state, "/backups/migrate/", &cookie, &[("source", "wordpress"), ("url", "http://127.0.0.1:8080")])
+        .await;
     assert!(r.flash().contains("public website"), "{}", r.location);
     assert!(r.location.starts_with("/vuuut/backups/migrate/?source=wordpress&"), "the choice is kept: {}", r.location);
     let r = post(&f.state, "/backups/migrate/", &cookie, &[("source", "ghost"), ("url", "https://example.com")]).await;
@@ -528,7 +627,15 @@ async fn a_migration_refuses_private_addresses_and_missing_keys() {
     let r = post(&f.state, "/backups/migrate/", &cookie, &[("source", "nope"), ("url", "https://example.com")]).await;
     assert!(r.flash().contains("Pick where"), "{}", r.flash());
     // writes need the admin's own origin
-    let forged = send(&f.state, "POST", "/backups/migrate/", Some(&cookie), Some("https://evil.test"), Some(&[("source", "feed"), ("url", "https://example.com")])).await;
+    let forged = send(
+        &f.state,
+        "POST",
+        "/backups/migrate/",
+        Some(&cookie),
+        Some("https://evil.test"),
+        Some(&[("source", "feed"), ("url", "https://example.com")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
 }
 
@@ -576,14 +683,21 @@ Line two]]></content:encoded><wp:post_name>from-wordpress</wp:post_name><wp:stat
     assert!(r.location.starts_with("/vuuut/backups/import/"), "{}", r.location);
     assert!(r.flash().starts_with("From WordPress: Imported 1 post"), "{}", r.flash());
     assert!(r.flash().contains("1 item was skipped"), "{}", r.flash());
-    let (html, status): (vuuut_db::types::Text, String) = sqlx::query_as("SELECT html, status FROM posts WHERE slug = 'from-wordpress'").fetch_one(&f.state.db).await.unwrap();
+    let (html, status): (vuuut_db::types::Text, String) =
+        sqlx::query_as("SELECT html, status FROM posts WHERE slug = 'from-wordpress'")
+            .fetch_one(&f.state.db)
+            .await
+            .unwrap();
     let html = html.0;
     assert_eq!(status, "published");
     assert!(html.contains("<p>Line one</p>"), "{html}");
     assert!(tag_names(&f).await.contains(&"Moved".to_string()));
     // the second time it updates, rather than copying
     upload(&f.state, "/backups/import/", &cookie, "old.xml", wxr.as_bytes()).await;
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE slug LIKE 'from-wordpress%'").fetch_one(&f.state.db).await.unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE slug LIKE 'from-wordpress%'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(n, 1);
 
     let out = get(&f.state, "/backups/export/wordpress/", &cookie).await;
@@ -601,7 +715,12 @@ async fn tools_data_rides_in_the_export_and_back() {
         .execute(&f.state.db)
         .await
         .unwrap();
-    let request = Request::builder().uri("/backups/export/?tool_design=1").header("host", HOST).header("cookie", &cookie).body(Body::empty()).unwrap();
+    let request = Request::builder()
+        .uri("/backups/export/?tool_design=1")
+        .header("host", HOST)
+        .header("cookie", &cookie)
+        .body(Body::empty())
+        .unwrap();
     let app = vuuut_admin_ui::admin_ui_router(f.state.clone()).with_state(f.state.clone());
     let response = app.oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -613,7 +732,8 @@ async fn tools_data_rides_in_the_export_and_back() {
     sqlx::query("DELETE FROM sliders").execute(&f.state.db).await.unwrap();
     let r = upload(&f.state, "/backups/import/", &cookie, "site-export.zip", &bytes).await;
     assert!(r.flash().contains("Tools' data"), "{}", r.flash());
-    let name: String = sqlx::query_scalar("SELECT name FROM sliders WHERE id = 's1'").fetch_one(&f.state.db).await.unwrap();
+    let name: String =
+        sqlx::query_scalar("SELECT name FROM sliders WHERE id = 's1'").fetch_one(&f.state.db).await.unwrap();
     assert_eq!(name, "Home hero");
 }
 
@@ -660,7 +780,11 @@ async fn a_backup_is_taken_restored_and_capped_at_ten() {
     assert_eq!(tag_names(&f).await, before, "the database is back");
     assert_eq!(std::fs::read(images.join("a.png")).unwrap(), b"one", "files are back");
     assert!(!images.join("b.png").exists(), "files added since are gone");
-    assert_eq!(f.state.settings.get_str("backup_schedule").as_deref(), Some("daily"), "the schedule survives a restore");
+    assert_eq!(
+        f.state.settings.get_str("backup_schedule").as_deref(),
+        Some("daily"),
+        "the schedule survives a restore"
+    );
     // still signed in, and the site before the restore was kept
     assert_eq!(get(&f.state, "/backups/", &cookie).await.status, StatusCode::OK);
     let list = vuuut_api::backups::list(&f.state).await;
@@ -678,7 +802,11 @@ async fn a_backup_is_taken_restored_and_capped_at_ten() {
     }
     let list = vuuut_api::backups::list(&f.state).await;
     assert_eq!(list.len(), vuuut_api::backups::MAX_BACKUPS);
-    assert!(!list.iter().any(|b| b.name == name), "the oldest went first: {name} still in {:?}", list.iter().map(|b| &b.name).collect::<Vec<_>>());
+    assert!(
+        !list.iter().any(|b| b.name == name),
+        "the oldest went first: {name} still in {:?}",
+        list.iter().map(|b| &b.name).collect::<Vec<_>>()
+    );
 
     // fewer kept, when asked
     let s = post(&f.state, "/backups/schedule/", &cookie, &[("schedule", "daily"), ("keep", "3")]).await;
@@ -693,7 +821,6 @@ async fn a_backup_is_taken_restored_and_capped_at_ten() {
     let bad = post(&f.state, "/backups/restore/", &cookie, &[("name", "../../data/ghost.db")]).await;
     assert!(bad.flash().starts_with("Nothing was restored"));
 }
-
 
 #[tokio::test]
 async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
@@ -711,11 +838,7 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
         assert!(old.location.starts_with(&format!("/vuuut/{group}/?ok=Saved")), "{}", old.location);
     }
 
-    for (group, tool) in [
-        ("forms", "forms"),
-        ("images", "media"),
-        ("popups", "popups"),
-    ] {
+    for (group, tool) in [("forms", "forms"), ("images", "media"), ("popups", "popups")] {
         let old = format!("/settings/{group}/");
         let path = format!("/{tool}/settings/");
         let href = format!("/vuuut{path}");
@@ -786,7 +909,11 @@ async fn only_messages_the_admin_wrote_itself_are_shown() {
     assert!(done.status.is_redirection(), "{}", done.status);
     // (the fixture has no such theme installed, so the admin answers with
     // an error — as much its own message as a success would be)
-    assert!((done.location.contains("ok=") || done.location.contains("error=")) && done.location.contains("fs="), "{}", done.location);
+    assert!(
+        (done.location.contains("ok=") || done.location.contains("error=")) && done.location.contains("fs="),
+        "{}",
+        done.location
+    );
     let landed = get(&f.state, done.location.trim_start_matches("/vuuut"), &cookie).await;
     assert!(landed.body.contains(r#"class="banner "#) && landed.body.contains("source"), "the real message is shown");
 
@@ -807,20 +934,47 @@ async fn announcements_are_a_list_with_timers_and_the_live_one_reaches_the_site(
     assert!(empty.body.contains("No announcements yet"));
 
     // One live for everybody, one waiting for next year, one for paid members.
-    let r = post(&f.state, "/announcement/new/", &cookie, &[
-        ("title", "Sale"), ("content", "Sale ends **Sunday**"), ("background", "accent"),
-        ("visibility", "visitors"), ("visibility", "free_members"), ("visibility", "paid_members"),
-        ("status", "off"), ("status", "on"), ("priority", "1"),
-    ]).await;
+    let r = post(
+        &f.state,
+        "/announcement/new/",
+        &cookie,
+        &[
+            ("title", "Sale"),
+            ("content", "Sale ends **Sunday**"),
+            ("background", "accent"),
+            ("visibility", "visitors"),
+            ("visibility", "free_members"),
+            ("visibility", "paid_members"),
+            ("status", "off"),
+            ("status", "on"),
+            ("priority", "1"),
+        ],
+    )
+    .await;
     assert!(r.status.is_redirection(), "{}", r.flash());
     assert_eq!(r.flash(), "Announcement created.");
-    post(&f.state, "/announcement/new/", &cookie, &[
-        ("title", "Later"), ("content", "Coming soon"), ("visibility", "visitors"),
-        ("starts_at", "2099-01-01T09:00"), ("ends_at", "2099-01-02T09:00"), ("status", "off"), ("status", "on"),
-    ]).await;
-    let bad = post(&f.state, "/announcement/new/", &cookie, &[
-        ("content", "Backwards"), ("starts_at", "2099-01-02T09:00"), ("ends_at", "2099-01-01T09:00"),
-    ]).await;
+    post(
+        &f.state,
+        "/announcement/new/",
+        &cookie,
+        &[
+            ("title", "Later"),
+            ("content", "Coming soon"),
+            ("visibility", "visitors"),
+            ("starts_at", "2099-01-01T09:00"),
+            ("ends_at", "2099-01-02T09:00"),
+            ("status", "off"),
+            ("status", "on"),
+        ],
+    )
+    .await;
+    let bad = post(
+        &f.state,
+        "/announcement/new/",
+        &cookie,
+        &[("content", "Backwards"), ("starts_at", "2099-01-02T09:00"), ("ends_at", "2099-01-01T09:00")],
+    )
+    .await;
     assert_eq!(bad.flash(), "The end has to come after the start.");
 
     let all = repo::list(&f.state.db).await.unwrap();
@@ -864,7 +1018,15 @@ async fn announcements_are_a_list_with_timers_and_the_live_one_reaches_the_site(
     assert!(repo::find(&f.state.db, &later.id).await.unwrap().is_none());
 
     // Writes need the admin's own origin.
-    let foreign = send(&f.state, "POST", &format!("/announcement/{}/on/", sale.id), Some(&cookie), Some("https://evil.test"), Some(&[])).await;
+    let foreign = send(
+        &f.state,
+        "POST",
+        &format!("/announcement/{}/on/", sale.id),
+        Some(&cookie),
+        Some("https://evil.test"),
+        Some(&[]),
+    )
+    .await;
     assert_eq!(foreign.status, StatusCode::FORBIDDEN);
 }
 
@@ -884,12 +1046,22 @@ async fn comments_has_a_settings_tab_for_who_can_comment_and_read() {
     assert!(page.body.contains(r#"name="write" value="tiers""#) && page.body.contains(r#"name="see" value="members""#));
 
     // On, chosen tiers, members-only reading, held for review.
-    let tier: String = sqlx::query_scalar("SELECT id FROM products WHERE type = 'paid' LIMIT 1")
-        .fetch_one(&f.state.db).await.unwrap();
-    let r = post(&f.state, "/comments/settings/", &cookie, &[
-        ("on", "1"), ("write", "tiers"), ("tier", &tier), ("tier", "not-a-tier"),
-        ("see", "members"), ("moderation", "review"),
-    ]).await;
+    let tier: String =
+        sqlx::query_scalar("SELECT id FROM products WHERE type = 'paid' LIMIT 1").fetch_one(&f.state.db).await.unwrap();
+    let r = post(
+        &f.state,
+        "/comments/settings/",
+        &cookie,
+        &[
+            ("on", "1"),
+            ("write", "tiers"),
+            ("tier", &tier),
+            ("tier", "not-a-tier"),
+            ("see", "members"),
+            ("moderation", "review"),
+        ],
+    )
+    .await;
     assert_eq!(r.flash(), "Comment settings saved.");
     assert_eq!(s("comments_enabled"), serde_json::json!("paid"));
     assert_eq!(vuuut_api::comments::allowed_tiers(&f.state), vec![tier.clone()]);
@@ -905,7 +1077,8 @@ async fn comments_has_a_settings_tab_for_who_can_comment_and_read() {
     assert!(vuuut_api::comments::allowed_tiers(&f.state).is_empty());
 
     // Off, and the audience is remembered for next time.
-    let r = post(&f.state, "/comments/settings/", &cookie, &[("write", "tiers"), ("tier", &tier), ("see", "everyone")]).await;
+    let r = post(&f.state, "/comments/settings/", &cookie, &[("write", "tiers"), ("tier", &tier), ("see", "everyone")])
+        .await;
     assert_eq!(r.flash(), "Comments are off.");
     assert_eq!(s("comments_enabled"), serde_json::json!("off"));
     let page = get(&f.state, "/comments/settings/", &cookie).await;
@@ -942,7 +1115,9 @@ async fn the_admin_search_follows_the_apps_tools_and_settings_split() {
     let f = fixture().await;
     let cookie = f.session().await;
     let section = |body: &str, label: &str| -> String {
-        let start = body.find(&format!(r#"<p class="omni-label">{label}</p>"#)).unwrap_or_else(|| panic!("no {label} section in {body}"));
+        let start = body
+            .find(&format!(r#"<p class="omni-label">{label}</p>"#))
+            .unwrap_or_else(|| panic!("no {label} section in {body}"));
         let rest = &body[start..];
         rest[..rest[1..].find(r#"<div class="omni-group">"#).map_or(rest.len(), |i| i + 1)].to_string()
     };
@@ -950,7 +1125,10 @@ async fn the_admin_search_follows_the_apps_tools_and_settings_split() {
     // An app is listed under Apps, not Tools.
     let found = get(&f.state, "/omnisearch/?q=courses", &cookie).await;
     assert!(section(&found.body, "Apps").contains(r#"href="/vuuut/lms/""#));
-    assert!(!found.body.contains(r#"<p class="omni-label">Tools</p>"#) || !section(&found.body, "Tools").contains("/vuuut/lms/"));
+    assert!(
+        !found.body.contains(r#"<p class="omni-label">Tools</p>"#)
+            || !section(&found.body, "Tools").contains("/vuuut/lms/")
+    );
 
     // The hubs answer to their own names.
     let found = get(&f.state, "/omnisearch/?q=apps", &cookie).await;
@@ -959,8 +1137,9 @@ async fn the_admin_search_follows_the_apps_tools_and_settings_split() {
     assert!(section(&found.body, "Tools").contains(r#"href="/vuuut/tools/""#));
 
     // The names of the tools merged away still find the tool that took them in.
-    for (q, href) in [("migrations", "/vuuut/backups/"), ("redirects", "/vuuut/routes/"),
-                      ("automations", "/vuuut/crm/")] {
+    for (q, href) in
+        [("migrations", "/vuuut/backups/"), ("redirects", "/vuuut/routes/"), ("automations", "/vuuut/crm/")]
+    {
         let found = get(&f.state, &format!("/omnisearch/?q={q}"), &cookie).await;
         assert!(section(&found.body, "Tools").contains(&format!(r#"href="{href}""#)), "{q}");
     }
@@ -1001,17 +1180,31 @@ async fn history_settings_keep_only_offered_values_and_prune_old_entries() {
     assert!(page.body.contains("Keep history for"), "{}", page.body);
 
     // A period the page never offered is not a way to empty the log.
-    let forged = post(&f.state, "/history/settings/", &cookie, &[("history_retention_days", "1"), ("history_page_size", "25")]).await;
+    let forged =
+        post(&f.state, "/history/settings/", &cookie, &[("history_retention_days", "1"), ("history_page_size", "25")])
+            .await;
     assert_eq!(forged.status, StatusCode::SEE_OTHER);
     assert_eq!(f.state.settings.get_str("history_retention_days").as_deref(), Some("0"));
     assert_eq!(f.state.settings.get_str("history_page_size").as_deref(), Some("25"));
     assert!(!f.state.settings.get_bool("history_show_system"), "an absent checkbox is off");
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM actions WHERE id IN ('old-entry', 'new-entry')").fetch_one(&f.state.db).await.unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM actions WHERE id IN ('old-entry', 'new-entry')")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(n, 2);
 
-    let saved = post(&f.state, "/history/settings/", &cookie, &[("history_retention_days", "30"), ("history_show_system", "1")]).await;
+    let saved = post(
+        &f.state,
+        "/history/settings/",
+        &cookie,
+        &[("history_retention_days", "30"), ("history_show_system", "1")],
+    )
+    .await;
     assert!(saved.location.starts_with("/vuuut/history/settings/?"), "{}", saved.location);
-    let left: Vec<String> = sqlx::query_scalar("SELECT id FROM actions WHERE id IN ('old-entry', 'new-entry')").fetch_all(&f.state.db).await.unwrap();
+    let left: Vec<String> = sqlx::query_scalar("SELECT id FROM actions WHERE id IN ('old-entry', 'new-entry')")
+        .fetch_all(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(left, ["new-entry"]);
 
     // The export carries the same rows the screen shows.
@@ -1040,14 +1233,22 @@ async fn every_app_settings_page_can_pin_its_main_list_to_the_sidebar() {
     ];
     let f = fixture().await;
     let cookie = f.session().await;
-    let item = |href: &str, active: bool| format!(r#"class="nav-item{}" href="{href}" title="#, if active { " active" } else { "" });
+    let item = |href: &str, active: bool| {
+        format!(r#"class="nav-item{}" href="{href}" title="#, if active { " active" } else { "" })
+    };
     for (home, href, label) in PINS {
         let settings = format!("{home}settings/");
         let page = get(&f.state, &settings, &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{settings}");
         assert!(page.body.contains(&format!(r#"action="/vuuut{home}sidebar/""#)), "{settings} has no sidebar switch");
-        assert!(page.body.contains(&format!(r#"aria-label="Show {label} in the sidebar"><span"#)), "{home} starts pinned");
-        assert!(!page.body.contains(&item(href, false)) && !page.body.contains(&item(href, true)), "{home} is in the rail while off");
+        assert!(
+            page.body.contains(&format!(r#"aria-label="Show {label} in the sidebar"><span"#)),
+            "{home} starts pinned"
+        );
+        assert!(
+            !page.body.contains(&item(href, false)) && !page.body.contains(&item(href, true)),
+            "{home} is in the rail while off"
+        );
 
         let r = post(&f.state, &format!("{home}sidebar/"), &cookie, &[("on", "1")]).await;
         assert_eq!(r.status, StatusCode::SEE_OTHER, "{home}");
@@ -1055,10 +1256,17 @@ async fn every_app_settings_page_can_pin_its_main_list_to_the_sidebar() {
         let page = get(&f.state, &settings, &cookie).await;
         assert!(page.body.contains(&item(href, true)), "{home} does not light its pinned item");
         assert!(page.body.contains(&format!(r#"<span class="nav-label">{label}</span>"#)));
-        assert!(page.body.contains(&format!(r#"aria-label="Show {label} in the sidebar" checked>"#)), "{home} switch not on");
+        assert!(
+            page.body.contains(&format!(r#"aria-label="Show {label} in the sidebar" checked>"#)),
+            "{home} switch not on"
+        );
         assert!(!page.body.contains(r#"class="nav-item active" href="/vuuut/apps/""#), "{home} lights Apps as well");
         let hub = get(&f.state, "/apps/", &cookie).await;
-        assert!(hub.body.contains(&item(href, false)) && hub.body.contains(r#"class="nav-item active" href="/vuuut/apps/""#), "{home} on the Apps hub");
+        assert!(
+            hub.body.contains(&item(href, false))
+                && hub.body.contains(r#"class="nav-item active" href="/vuuut/apps/""#),
+            "{home} on the Apps hub"
+        );
 
         let r = post(&f.state, &format!("{home}sidebar/"), &cookie, &[]).await;
         assert_eq!(r.status, StatusCode::SEE_OTHER);

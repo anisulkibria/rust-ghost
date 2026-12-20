@@ -35,11 +35,11 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
 use vuuut_core::comments as rules;
 use vuuut_db::repos::comments as repo;
 use vuuut_db::repos::comments::{BrowseComments, CommentMember, CommentWithRelations};
-use serde_json::{json, Map, Value};
-use std::collections::HashMap;
 
 use crate::members::Member;
 use crate::AppState;
@@ -90,11 +90,7 @@ impl Commenting {
     }
 
     pub fn disabled(reason: &str, until: Option<&str>) -> Self {
-        Self {
-            disabled: true,
-            disabled_reason: Some(reason.to_string()),
-            disabled_until: until.map(str::to_string),
-        }
+        Self { disabled: true, disabled_reason: Some(reason.to_string()), disabled_until: until.map(str::to_string) }
     }
 
     pub fn to_storage(&self) -> String {
@@ -190,10 +186,7 @@ fn api_error(e: &vuuut_core::VuuutError) -> Response {
 }
 
 fn err(status: StatusCode, message: &str, error_type: &str) -> Response {
-    private_json(
-        status,
-        json!({ "errors": [{ "message": message, "type": error_type, "errorType": error_type }] }),
-    )
+    private_json(status, json!({ "errors": [{ "message": message, "type": error_type, "errorType": error_type }] }))
 }
 
 // ---------------------------------------------------------------------------
@@ -288,10 +281,7 @@ async fn check_post_access(state: &AppState, post_id: &str, m: &Member) -> vuuut
         .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?
         .flatten();
     let Some(visibility) = visibility else {
-        return Err(vuuut_core::VuuutError::NotFoundError {
-            message: "Post not found.".into(),
-            context: None,
-        });
+        return Err(vuuut_core::VuuutError::NotFoundError { message: "Post not found.".into(), context: None });
     };
     let post_tiers = vuuut_db::repos::tiers::post_tier_ids(&state.db, post_id).await?;
     let member_tiers = vuuut_db::repos::tiers::member_tier_ids(&state.db, &m.id).await?;
@@ -343,17 +333,17 @@ pub fn comment_json(c: &CommentWithRelations, audience: Audience, site_url: &str
     // from everybody — including the admin screens, since the commenter
     // chose to retract it.
     let withhold = (public && c.comment.status != "published") || c.comment.status == "deleted";
-    o.insert(
-        "html".into(),
-        if withhold { Value::Null } else { json!(c.comment.html) },
-    );
+    o.insert("html".into(), if withhold { Value::Null } else { json!(c.comment.html) });
     o.insert("created_at".into(), json!(vuuut_core::dates::db_to_api(Some(&c.comment.created_at))));
     o.insert("edited_at".into(), json!(vuuut_core::dates::db_to_api(c.comment.edited_at.as_deref())));
 
-    o.insert("member".into(), match &c.member {
-        Some(m) => member_json(m, public),
-        None => Value::Null,
-    });
+    o.insert(
+        "member".into(),
+        match &c.member {
+            Some(m) => member_json(m, public),
+            None => Value::Null,
+        },
+    );
 
     if !c.replies.is_empty() || c.comment.parent_id.is_none() {
         o.insert(
@@ -445,9 +435,8 @@ fn member_json(m: &CommentMember, public: bool) -> Value {
 
 fn post_json(p: &repo::CommentPost, site_url: &str) -> Value {
     let url = format!("{}/{}/", site_url.trim_end_matches('/'), p.slug.clone().unwrap_or_default());
-    let excerpt = p.custom_excerpt.clone().or_else(|| {
-        p.plaintext.as_deref().map(|t| t.chars().take(500).collect::<String>())
-    });
+    let excerpt =
+        p.custom_excerpt.clone().or_else(|| p.plaintext.as_deref().map(|t| t.chars().take(500).collect::<String>()));
     json!({
         "id": p.id,
         "uuid": p.uuid,
@@ -485,11 +474,8 @@ pub fn list_params(q: &HashMap<String, String>) -> vuuut_core::Result<ListParams
         Some(f) => Some(vuuut_nql::parse(f)?),
         None => None,
     };
-    let limit = q
-        .get("limit")
-        .and_then(|l| l.parse::<i64>().ok())
-        .map(|l| l.clamp(1, MAX_LIMIT))
-        .unwrap_or(DEFAULT_LIMIT);
+    let limit =
+        q.get("limit").and_then(|l| l.parse::<i64>().ok()).map(|l| l.clamp(1, MAX_LIMIT)).unwrap_or(DEFAULT_LIMIT);
     Ok(ListParams {
         filter,
         order: q.get("order").cloned().filter(|o| !o.trim().is_empty()),
@@ -532,14 +518,8 @@ async fn counts(State(state): State<AppState>, Query(q): Query<HashMap<String, S
     };
     match rows {
         Ok(rows) => {
-            let body: Map<String, Value> =
-                rows.into_iter().map(|(id, n)| (id, json!(n))).collect();
-            (
-                StatusCode::OK,
-                [(header::CACHE_CONTROL, "public, max-age=0")],
-                Json(Value::Object(body)),
-            )
-                .into_response()
+            let body: Map<String, Value> = rows.into_iter().map(|(id, n)| (id, json!(n))).collect();
+            (StatusCode::OK, [(header::CACHE_CONTROL, "public, max-age=0")], Json(Value::Object(body))).into_response()
         }
         Err(e) => api_error(&e),
     }
@@ -648,11 +628,7 @@ async fn replies(
 
 /// One comment by id — how a `#ghost-comments-<id>` deep link out of a
 /// notification email resolves the comment it should scroll to.
-async fn read(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    headers: HeaderMap,
-) -> Response {
+async fn read(State(state): State<AppState>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     if let Err(e) = check_enabled(&state) {
         return api_error(&e);
     }
@@ -660,22 +636,14 @@ async fn read(
     if let Err(e) = check_may_read(&state, member.as_ref()) {
         return api_error(&e);
     }
-    let found = repo::find_with_relations(
-        &state.db,
-        &id,
-        false,
-        member.as_ref().map(|m| m.id.as_str()),
-        true,
-    )
-    .await;
+    let found = repo::find_with_relations(&state.db, &id, false, member.as_ref().map(|m| m.id.as_str()), true).await;
     match found {
         // A hidden comment is not "present but empty" to a visitor — it is
         // not there at all, which is what lets the widget show its "this
         // comment is no longer available" notice.
-        Ok(Some(c)) if c.comment.status != "hidden" => private_json(
-            StatusCode::OK,
-            json!({ "comments": [comment_json(&c, Audience::Public, &state.site_url())] }),
-        ),
+        Ok(Some(c)) if c.comment.status != "hidden" => {
+            private_json(StatusCode::OK, json!({ "comments": [comment_json(&c, Audience::Public, &state.site_url())] }))
+        }
         Ok(_) => err(StatusCode::NOT_FOUND, "Comment could not be found", "NotFoundError"),
         Err(e) => api_error(&e),
     }
@@ -695,11 +663,7 @@ pub fn post_id_filter(post_id: &str) -> vuuut_nql::Expr {
 // POST a comment or a reply
 // ---------------------------------------------------------------------------
 
-async fn add(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn add(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(e) = check_enabled(&state) {
         return api_error(&e);
     }
@@ -864,11 +828,7 @@ async fn edit(
     // Only the author may change their own comment. Moderators act through
     // the Admin API, which has its own staff session.
     if existing.member_id.as_deref() != Some(member.id.as_str()) {
-        return err(
-            StatusCode::FORBIDDEN,
-            "You do not have permission to edit comments",
-            "NoPermissionError",
-        );
+        return err(StatusCode::FORBIDDEN, "You do not have permission to edit comments", "NoPermissionError");
     }
 
     let wants_delete = data.get("status").and_then(Value::as_str) == Some("deleted");
@@ -909,11 +869,7 @@ async fn edit(
 /// replies beneath it would lose their thread. Retraction is a `PUT` with
 /// `status: "deleted"`.
 async fn destroy() -> Response {
-    err(
-        StatusCode::METHOD_NOT_ALLOWED,
-        "You cannot destroy comments.",
-        "MethodNotAllowedError",
-    )
+    err(StatusCode::METHOD_NOT_ALLOWED, "You cannot destroy comments.", "MethodNotAllowedError")
 }
 
 /// Ghost sets `X-Cache-Invalidate` on every comment write so a cache in
@@ -1178,10 +1134,7 @@ mod tests {
         );
 
         reply.in_reply_to = Some(comment("hidden", "<p>Original text</p>"));
-        assert_eq!(
-            comment_json(&reply, Audience::Public, "https://x.test")["in_reply_to_snippet"],
-            json!("[removed]")
-        );
+        assert_eq!(comment_json(&reply, Audience::Public, "https://x.test")["in_reply_to_snippet"], json!("[removed]"));
         // a moderator sees the hidden text, because they are judging it
         assert_eq!(
             comment_json(&reply, Audience::Admin, "https://x.test")["in_reply_to_snippet"],
@@ -1199,10 +1152,7 @@ mod tests {
         reply.parent = Some(comment("published", "<p>Thread opener</p>"));
         // a first-level reply has no `in_reply_to_id`, so the public API has
         // nothing to summarise
-        assert_eq!(
-            comment_json(&reply, Audience::Public, "https://x.test")["in_reply_to_snippet"],
-            Value::Null
-        );
+        assert_eq!(comment_json(&reply, Audience::Public, "https://x.test")["in_reply_to_snippet"], Value::Null);
         assert_eq!(
             comment_json(&reply, Audience::Admin, "https://x.test")["in_reply_to_snippet"],
             json!("Thread opener")
@@ -1211,9 +1161,7 @@ mod tests {
 
     #[test]
     fn limits_are_clamped_not_refused() {
-        let p = |v: &str| {
-            list_params(&HashMap::from([("limit".to_string(), v.to_string())])).unwrap().limit
-        };
+        let p = |v: &str| list_params(&HashMap::from([("limit".to_string(), v.to_string())])).unwrap().limit;
         assert_eq!(p("20"), 20);
         assert_eq!(p("5000"), MAX_LIMIT);
         assert_eq!(p("0"), 1);
@@ -1228,12 +1176,8 @@ mod tests {
     /// step knows what a comment has.
     #[test]
     fn an_unknown_filter_key_is_rejected_at_compile_time() {
-        let parse = |f: &str| {
-            list_params(&HashMap::from([("filter".to_string(), f.to_string())]))
-                .unwrap()
-                .filter
-                .unwrap()
-        };
+        let parse =
+            |f: &str| list_params(&HashMap::from([("filter".to_string(), f.to_string())])).unwrap().filter.unwrap();
         assert!(vuuut_nql::compile(&parse("secret:1"), "comments").is_err());
         assert!(vuuut_nql::compile(&parse("post_id:abc"), "comments").is_ok());
         assert!(vuuut_nql::compile(&parse("created_at:<=2026-01-01T00:00:00.000Z"), "comments").is_ok());

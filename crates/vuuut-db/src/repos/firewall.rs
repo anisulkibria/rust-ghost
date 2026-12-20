@@ -32,9 +32,9 @@
 //! attacker more than it costs us.
 use super::dberr;
 use crate::Db;
+use std::sync::{Arc, RwLock};
 use vuuut_core::firewall::{Action, Pattern, Rule, Scope, MAX_RULES};
 use vuuut_core::{dates, ids, Result};
-use std::sync::{Arc, RwLock};
 
 /// A rule as it is stored, with the columns the screen shows that the
 /// matching does not need.
@@ -111,8 +111,7 @@ impl From<RuleRow> for StoredRule {
     }
 }
 
-const COLS: &str =
-    "id, action, scope, pattern, note, created_at, expires_at, hits, last_hit_at";
+const COLS: &str = "id, action, scope, pattern, note, created_at, expires_at, hits, last_hit_at";
 
 /// Every rule, expired ones included, for the admin screen.
 ///
@@ -121,12 +120,11 @@ const COLS: &str =
 /// address gets through sees the allow that let it before the block that
 /// would have stopped it.
 pub async fn all(db: &Db) -> Result<Vec<StoredRule>> {
-    let rows: Vec<RuleRow> = sqlx::query_as(&format!(
-        "SELECT {COLS} FROM firewall_rules ORDER BY action ASC, scope ASC, pattern ASC"
-    ))
-    .fetch_all(db)
-    .await
-    .map_err(dberr)?;
+    let rows: Vec<RuleRow> =
+        sqlx::query_as(&format!("SELECT {COLS} FROM firewall_rules ORDER BY action ASC, scope ASC, pattern ASC"))
+            .fetch_all(db)
+            .await
+            .map_err(dberr)?;
     Ok(rows.into_iter().map(StoredRule::from).collect())
 }
 
@@ -216,11 +214,7 @@ pub async fn upsert(db: &Db, rule: &NewRule<'_>) -> Result<String> {
 }
 
 pub async fn delete(db: &Db, id: &str) -> Result<bool> {
-    let done = sqlx::query("DELETE FROM firewall_rules WHERE id = ?")
-        .bind(id)
-        .execute(db)
-        .await
-        .map_err(dberr)?;
+    let done = sqlx::query("DELETE FROM firewall_rules WHERE id = ?").bind(id).execute(db).await.map_err(dberr)?;
     Ok(done.rows_affected() > 0)
 }
 
@@ -233,13 +227,12 @@ pub async fn delete_all(db: &Db) -> Result<u64> {
 /// Remove rules whose expiry has passed. Called at boot beside the other
 /// sweeps; reads already filter them, so this only keeps the table tidy.
 pub async fn sweep_expired(db: &Db) -> Result<u64> {
-    let done = sqlx::query(
-        "DELETE FROM firewall_rules WHERE expires_at IS NOT NULL AND expires_at <> '' AND expires_at <= ?",
-    )
-    .bind(dates::now_db())
-    .execute(db)
-    .await
-    .map_err(dberr)?;
+    let done =
+        sqlx::query("DELETE FROM firewall_rules WHERE expires_at IS NOT NULL AND expires_at <> '' AND expires_at <= ?")
+            .bind(dates::now_db())
+            .execute(db)
+            .await
+            .map_err(dberr)?;
     Ok(done.rows_affected())
 }
 

@@ -10,8 +10,7 @@ use sha2::{Digest, Sha256};
 /// The hash for RSA signatures: rsa's own sha2 (a newer `digest` than the
 /// `sha2` this crate uses for body digests).
 type RsaSha256 = rsa::sha2::Sha256;
-const B64: base64::engine::general_purpose::GeneralPurpose =
-    base64::engine::general_purpose::STANDARD;
+const B64: base64::engine::general_purpose::GeneralPurpose = base64::engine::general_purpose::STANDARD;
 /// The publication's ActivityPub keypair (`signing_keys` row
 /// `'publication'`), generated on first use.
 pub async fn keys(state: &AppState) -> vuuut_core::Result<(String, String)> {
@@ -21,13 +20,8 @@ pub fn digest(body: &str) -> String {
     format!("SHA-256={}", B64.encode(Sha256::digest(body.as_bytes())))
 }
 pub fn sign(private: &str, message: &str) -> vuuut_core::Result<String> {
-    let key = PrivateKey::from_pkcs8_pem(private)
-        .map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
-    Ok(B64.encode(
-        SigningKey::<RsaSha256>::new(key)
-            .sign(message.as_bytes())
-            .to_bytes(),
-    ))
+    let key = PrivateKey::from_pkcs8_pem(private).map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
+    Ok(B64.encode(SigningKey::<RsaSha256>::new(key).sign(message.as_bytes()).to_bytes()))
 }
 fn parameters(header: &str) -> Option<std::collections::HashMap<&str, &str>> {
     if header.len() > 8192 {
@@ -47,25 +41,17 @@ pub fn key_id(headers: &HeaderMap) -> Option<String> {
 }
 /// Require freshness, a body digest and all request-binding headers before RSA verification.
 pub fn verify(headers: &HeaderMap, path: &str, body: &str, key_id: &str, public_pem: &str) -> bool {
-    let signature = headers
-        .get("signature")
-        .and_then(|v| v.to_str().ok())
-        .and_then(parameters);
+    let signature = headers.get("signature").and_then(|v| v.to_str().ok()).and_then(parameters);
     let Some(signature) = signature else {
         return false;
     };
     if signature.get("keyId").copied() != Some(key_id)
-        || !matches!(
-            signature.get("algorithm").copied(),
-            Some("rsa-sha256" | "hs2019")
-        )
+        || !matches!(signature.get("algorithm").copied(), Some("rsa-sha256" | "hs2019"))
     {
         return false;
     }
-    let Some(date) = headers
-        .get("date")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|date| httpdate::parse_http_date(date).ok())
+    let Some(date) =
+        headers.get("date").and_then(|v| v.to_str().ok()).and_then(|date| httpdate::parse_http_date(date).ok())
     else {
         return false;
     };
@@ -82,16 +68,8 @@ pub fn verify(headers: &HeaderMap, path: &str, body: &str, key_id: &str, public_
     {
         return false;
     }
-    let names = signature
-        .get("headers")
-        .copied()
-        .unwrap_or("")
-        .split_whitespace()
-        .collect::<Vec<_>>();
-    if !["(request-target)", "host", "date", "digest"]
-        .iter()
-        .all(|name| names.contains(name))
-    {
+    let names = signature.get("headers").copied().unwrap_or("").split_whitespace().collect::<Vec<_>>();
+    if !["(request-target)", "host", "date", "digest"].iter().all(|name| names.contains(name)) {
         return false;
     }
     let mut lines = Vec::new();
@@ -105,10 +83,7 @@ pub fn verify(headers: &HeaderMap, path: &str, body: &str, key_id: &str, public_
             lines.push(format!("{name}: {value}"));
         }
     }
-    let Some(bytes) = signature
-        .get("signature")
-        .and_then(|value| B64.decode(value).ok())
-    else {
+    let Some(bytes) = signature.get("signature").and_then(|value| B64.decode(value).ok()) else {
         return false;
     };
     let Ok(signature) = Signature::try_from(bytes.as_slice()) else {
@@ -120,9 +95,7 @@ pub fn verify(headers: &HeaderMap, path: &str, body: &str, key_id: &str, public_
     if key.size() < 256 {
         return false;
     }
-    VerifyingKey::<RsaSha256>::new(key)
-        .verify(lines.join("\n").as_bytes(), &signature)
-        .is_ok()
+    VerifyingKey::<RsaSha256>::new(key).verify(lines.join("\n").as_bytes(), &signature).is_ok()
 }
 // ---------------------------------------------------------------------------
 // RFC 9421 — HTTP Message Signatures
@@ -148,11 +121,8 @@ fn signature_input(header: &str) -> Option<(Vec<String>, String)> {
     let (_label, rest) = header.split_once('=')?;
     let rest = rest.trim();
     let close = rest.find(')')?;
-    let components: Vec<String> = rest[1..close]
-        .split_whitespace()
-        .map(|c| c.trim_matches('"').to_string())
-        .filter(|c| !c.is_empty())
-        .collect();
+    let components: Vec<String> =
+        rest[1..close].split_whitespace().map(|c| c.trim_matches('"').to_string()).filter(|c| !c.is_empty()).collect();
     if components.is_empty() {
         return None;
     }
@@ -257,16 +227,12 @@ pub fn verify_rfc9421(
     lines.push(format!("\"@signature-params\": {params}"));
     let base = lines.join("\n");
 
-    let Some(bytes) = headers
-        .get("signature")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|value| {
-            // `sig1=:base64:`
-            let (_, rest) = value.split_once('=')?;
-            let inner = rest.trim().trim_matches(':');
-            B64.decode(inner).ok()
-        })
-    else {
+    let Some(bytes) = headers.get("signature").and_then(|v| v.to_str().ok()).and_then(|value| {
+        // `sig1=:base64:`
+        let (_, rest) = value.split_once('=')?;
+        let inner = rest.trim().trim_matches(':');
+        B64.decode(inner).ok()
+    }) else {
         return false;
     };
     let Ok(signature) = Signature::try_from(bytes.as_slice()) else {
@@ -278,9 +244,7 @@ pub fn verify_rfc9421(
     if key.size() < 256 {
         return false;
     }
-    VerifyingKey::<RsaSha256>::new(key)
-        .verify(base.as_bytes(), &signature)
-        .is_ok()
+    VerifyingKey::<RsaSha256>::new(key).verify(base.as_bytes(), &signature).is_ok()
 }
 
 /// Whichever signature format this request carries.
@@ -315,76 +279,35 @@ mod tests {
     #[test]
     fn signatures_bind_the_body_path_and_fresh_date() {
         let key = PrivateKey::new(&mut getrandom_04::SysRng, 2048).unwrap();
-        let public = PublicKey::from(&key)
-            .to_public_key_pem(LineEnding::LF)
-            .unwrap();
+        let public = PublicKey::from(&key).to_public_key_pem(LineEnding::LF).unwrap();
         let private = key.to_pkcs8_pem(LineEnding::LF).unwrap();
         let body = r#"{"type":"Follow"}"#;
         let date = httpdate::fmt_http_date(std::time::SystemTime::now());
         let digest = digest(body);
-        let content = format!(
-            "(request-target): post /inbox\nhost: example.test\ndate: {date}\ndigest: {digest}"
-        );
+        let content = format!("(request-target): post /inbox\nhost: example.test\ndate: {date}\ndigest: {digest}");
         let signature = sign(&private, &content).unwrap();
         let mut headers = HeaderMap::new();
         headers.insert("host", "example.test".parse().unwrap());
         headers.insert("date", date.parse().unwrap());
         headers.insert("digest", digest.parse().unwrap());
         headers.insert("signature",format!("keyId=\"https://example.test/actor#main-key\",algorithm=\"rsa-sha256\",headers=\"(request-target) host date digest\",signature=\"{signature}\"").parse().unwrap());
-        assert!(verify(
-            &headers,
-            "/inbox",
-            body,
-            "https://example.test/actor#main-key",
-            &public
-        ));
-        assert!(!verify(
-            &headers,
-            "/other",
-            body,
-            "https://example.test/actor#main-key",
-            &public
-        ));
-        assert!(!verify(
-            &headers,
-            "/inbox",
-            "{}",
-            "https://example.test/actor#main-key",
-            &public
-        ));
+        assert!(verify(&headers, "/inbox", body, "https://example.test/actor#main-key", &public));
+        assert!(!verify(&headers, "/other", body, "https://example.test/actor#main-key", &public));
+        assert!(!verify(&headers, "/inbox", "{}", "https://example.test/actor#main-key", &public));
         headers.insert("date", "Thu, 01 Jan 1970 00:00:00 GMT".parse().unwrap());
-        assert!(!verify(
-            &headers,
-            "/inbox",
-            body,
-            "https://example.test/actor#main-key",
-            &public
-        ));
+        assert!(!verify(&headers, "/inbox", body, "https://example.test/actor#main-key", &public));
     }
 
     /// Sign an RFC 9421 base the way a conforming peer would, so the test
     /// verifies against an independently constructed signature rather than
     /// against this module's own idea of one.
-    fn sign_9421(
-        private: &str,
-        components: &[&str],
-        params_tail: &str,
-        values: &[(&str, String)],
-    ) -> (String, String) {
-        let list = components
-            .iter()
-            .map(|c| format!("\"{c}\""))
-            .collect::<Vec<_>>()
-            .join(" ");
+    fn sign_9421(private: &str, components: &[&str], params_tail: &str, values: &[(&str, String)]) -> (String, String) {
+        let list = components.iter().map(|c| format!("\"{c}\"")).collect::<Vec<_>>().join(" ");
         let params = format!("({list}){params_tail}");
         let mut lines: Vec<String> = components
             .iter()
             .map(|c| {
-                let value = values
-                    .iter()
-                    .find(|(name, _)| name == c)
-                    .map(|(_, v)| v.clone())
-                    .unwrap_or_default();
+                let value = values.iter().find(|(name, _)| name == c).map(|(_, v)| v.clone()).unwrap_or_default();
                 format!("\"{c}\": {value}")
             })
             .collect();
@@ -407,11 +330,7 @@ mod tests {
             private,
             &["@method", "@path", "content-digest"],
             &format!(";created={created};keyid=\"{KEY}\""),
-            &[
-                ("@method", "POST".into()),
-                ("@path", "/inbox".into()),
-                ("content-digest", cd.clone()),
-            ],
+            &[("@method", "POST".into()), ("@path", "/inbox".into()), ("content-digest", cd.clone())],
         );
         let mut headers = HeaderMap::new();
         headers.insert("host", "us.test".parse().unwrap());
@@ -481,9 +400,7 @@ mod tests {
         // Legacy, as the deployed network sends it.
         let date = httpdate::fmt_http_date(std::time::SystemTime::now());
         let legacy_digest = digest(body);
-        let canonical = format!(
-            "(request-target): post /inbox\nhost: us.test\ndate: {date}\ndigest: {legacy_digest}"
-        );
+        let canonical = format!("(request-target): post /inbox\nhost: us.test\ndate: {date}\ndigest: {legacy_digest}");
         let signature = sign(&private, &canonical).unwrap();
         let mut headers = HeaderMap::new();
         headers.insert("host", "us.test".parse().unwrap());
@@ -513,8 +430,7 @@ mod tests {
 
     #[test]
     fn signature_input_is_parsed_into_components_and_the_exact_parameters() {
-        let (components, params) =
-            signature_input(r#"sig1=("@method" "@path");created=1;keyid="k""#).unwrap();
+        let (components, params) = signature_input(r#"sig1=("@method" "@path");created=1;keyid="k""#).unwrap();
         assert_eq!(components, vec!["@method", "@path"]);
         // The parameter string has to come back byte-for-byte: it is signed.
         assert_eq!(params, r#"("@method" "@path");created=1;keyid="k""#);
@@ -526,10 +442,7 @@ mod tests {
     #[test]
     fn an_outbound_get_is_signed_over_the_target_and_date() {
         let (private, public) = keypair();
-        let signer = super::super::network::Signer {
-            key_id: KEY.to_string(),
-            private_pem: private,
-        };
+        let signer = super::super::network::Signer { key_id: KEY.to_string(), private_pem: private };
         let url = reqwest::Url::parse("https://peer.test/users/alice").unwrap();
         let date = httpdate::fmt_http_date(std::time::SystemTime::now());
         let header = super::super::network::sign_get_for_test(&signer, &url, &date).unwrap();
@@ -537,13 +450,13 @@ mod tests {
         assert_eq!(params.get("keyId").copied(), Some(KEY));
         // A GET has no body, so no digest is claimed or signed.
         assert_eq!(params.get("headers").copied(), Some("(request-target) host date"));
-        let canonical =
-            format!("(request-target): get /users/alice\nhost: peer.test\ndate: {date}");
+        let canonical = format!("(request-target): get /users/alice\nhost: peer.test\ndate: {date}");
         let bytes = B64.decode(params.get("signature").unwrap()).unwrap();
         let signature = Signature::try_from(bytes.as_slice()).unwrap();
         let key = PublicKey::from_public_key_pem(&public).unwrap();
-        assert!(VerifyingKey::<RsaSha256>::new(key)
-            .verify(canonical.as_bytes(), &signature)
-            .is_ok(), "a peer must be able to verify what we send");
+        assert!(
+            VerifyingKey::<RsaSha256>::new(key).verify(canonical.as_bytes(), &signature).is_ok(),
+            "a peer must be able to verify what we send"
+        );
     }
 }

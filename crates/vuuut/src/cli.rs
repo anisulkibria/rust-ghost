@@ -5,11 +5,11 @@
 //! you whether this machine can actually serve it, and `systemd` emits the
 //! unit — including the one line (`AmbientCapabilities`) that otherwise makes
 //! port 443 fail for a non-root user.
-use vuuut_core::config::TlsPlan;
-use vuuut_core::Config;
 use std::collections::HashMap;
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
+use vuuut_core::config::TlsPlan;
+use vuuut_core::Config;
 
 pub enum Command {
     /// Run the server (the default).
@@ -330,9 +330,8 @@ pub fn setup(args: &Args) -> Result<(), String> {
 
     // Prove the file we just wrote actually loads, rather than leaving the
     // person to discover it at first boot.
-    let check = Config::load(Some(&env)).map_err(|e| {
-        format!("wrote {} but it does not load: {}", path.display(), e.message())
-    })?;
+    let check = Config::load(Some(&env))
+        .map_err(|e| format!("wrote {} but it does not load: {}", path.display(), e.message()))?;
     let plan = check.serve_plan().map_err(|e| e.message())?;
 
     println!("\n  wrote {}\n", path.display());
@@ -394,12 +393,7 @@ const PORT_SEARCH_WINDOW: u16 = 64;
 /// - Otherwise — a local install, or one behind a reverse proxy — walk upwards
 ///   from the intended port until something is free. A developer machine
 ///   commonly has more than one site on it, so the first choice is often taken.
-fn choose_port(
-    host: &str,
-    url: &str,
-    asked_for: Option<u16>,
-    ssl: bool,
-) -> Result<(Option<u16>, String), String> {
+fn choose_port(host: &str, url: &str, asked_for: Option<u16>, ssl: bool) -> Result<(Option<u16>, String), String> {
     // the url's own port is the stated intent, so it is where a search starts
     let from_url = url_port(url);
 
@@ -560,15 +554,15 @@ fn probe_config(url: &str) -> Result<Config, String> {
         "database": { "client": "sqlite3", "connection": { "filename": "x.db" } },
         "paths": { "contentPath": "content" },
     });
-    serde_json::from_value::<Config>(json)
-        .map_err(|e| format!("'{url}' is not a usable site url: {e}"))
-        .and_then(|mut c| {
+    serde_json::from_value::<Config>(json).map_err(|e| format!("'{url}' is not a usable site url: {e}")).and_then(
+        |mut c| {
             if !c.url.contains("://") {
                 return Err(format!("'{url}' needs a scheme, e.g. https://{url}"));
             }
             c.base_dir = std::env::current_dir().unwrap_or_default();
             Ok(c)
-        })
+        },
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -665,10 +659,7 @@ pub async fn doctor() -> bool {
         ),
         _ => match vuuut_db::connect(&db_path).await {
             Ok(pool) => {
-                let seeded: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM roles")
-                    .fetch_one(&pool)
-                    .await
-                    .unwrap_or(0);
+                let seeded: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM roles").fetch_one(&pool).await.unwrap_or(0);
                 let owner: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE status = 'active'")
                     .fetch_one(&pool)
                     .await
@@ -761,15 +752,12 @@ pub async fn doctor() -> bool {
                     "browsers will not trust these certificates — remove \"staging\" when ready",
                 );
             }
-            let cached = cache_dir.is_dir()
-                && std::fs::read_dir(cache_dir).map(|mut d| d.next().is_some()).unwrap_or(false);
+            let cached =
+                cache_dir.is_dir() && std::fs::read_dir(cache_dir).map(|mut d| d.next().is_some()).unwrap_or(false);
             if cached {
                 report.ok("certificates", &format!("cached in {}", cache_dir.display()));
             } else {
-                report.note(
-                    "certificates",
-                    "none cached yet — one will be requested on the first HTTPS request",
-                );
+                report.note("certificates", "none cached yet — one will be requested on the first HTTPS request");
             }
         }
     }
@@ -824,9 +812,7 @@ fn local_addresses() -> Vec<std::net::IpAddr> {
     let Ok(out) = out else { return vec![] };
     String::from_utf8_lossy(&out.stdout)
         .split_whitespace()
-        .filter_map(|tok| {
-            tok.split('/').next().unwrap_or(tok).trim_end_matches(',').parse::<std::net::IpAddr>().ok()
-        })
+        .filter_map(|tok| tok.split('/').next().unwrap_or(tok).trim_end_matches(',').parse::<std::net::IpAddr>().ok())
         .collect()
 }
 
@@ -880,13 +866,10 @@ const UNIT_DIR: &str = "/etc/systemd/system";
 /// `/etc/systemd/system`, never a path out of it.
 fn unit_name(args: &Args) -> Result<String, String> {
     let name = args.get("name").unwrap_or("vuuut").trim().to_string();
-    let ok = !name.is_empty()
-        && name.len() <= 64
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let ok =
+        !name.is_empty() && name.len() <= 64 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     if !ok {
-        return Err(format!(
-            "--name '{name}' is not usable as a service name (letters, digits, '-' and '_' only)"
-        ));
+        return Err(format!("--name '{name}' is not usable as a service name (letters, digits, '-' and '_' only)"));
     }
     Ok(name)
 }
@@ -903,10 +886,7 @@ fn refuse_to_clobber(unit_path: &std::path::Path) -> Result<(), String> {
     let Ok(existing) = std::fs::read_to_string(unit_path) else {
         return Ok(()); // absent, or unreadable — the write will report that
     };
-    let serving = existing
-        .lines()
-        .find_map(|l| l.strip_prefix("WorkingDirectory="))
-        .unwrap_or("(unknown directory)");
+    let serving = existing.lines().find_map(|l| l.strip_prefix("WorkingDirectory=")).unwrap_or("(unknown directory)");
     Err(format!(
         "{} already exists, serving {serving}.\n\n\
          To run this site alongside that one, give it its own name:\n\
@@ -920,16 +900,12 @@ fn refuse_to_clobber(unit_path: &std::path::Path) -> Result<(), String> {
 pub fn systemd(args: &Args) -> Result<(), String> {
     let name = unit_name(args)?;
     let unit_path = format!("{UNIT_DIR}/{name}.service");
-    let binary = std::env::current_exe()
-        .map_err(|e| format!("cannot find this binary's path: {e}"))?;
+    let binary = std::env::current_exe().map_err(|e| format!("cannot find this binary's path: {e}"))?;
     let workdir = std::env::current_dir().map_err(|e| e.to_string())?;
     let workdir = workdir.display().to_string();
     let binary = binary.display().to_string();
-    let user = args
-        .get("user")
-        .map(String::from)
-        .or_else(|| std::env::var("USER").ok())
-        .unwrap_or_else(|| "vuuut".into());
+    let user =
+        args.get("user").map(String::from).or_else(|| std::env::var("USER").ok()).unwrap_or_else(|| "vuuut".into());
     let env = std::env::var("VUUUT_ENV").unwrap_or_else(|_| "production".into());
 
     // only ask for the port capability when a privileged port is actually in
@@ -1030,10 +1006,7 @@ mod tests {
     #[test]
     fn rewrites_the_url_port_in_step() {
         assert_eq!(set_url_port("http://localhost:1971", 2371), "http://localhost:2371");
-        assert_eq!(
-            set_url_port("http://localhost:1971/blog", 2371),
-            "http://localhost:2371/blog"
-        );
+        assert_eq!(set_url_port("http://localhost:1971/blog", 2371), "http://localhost:2371/blog");
         assert_eq!(set_url_port("http://[::1]:1971/", 2371), "http://[::1]:2371/");
     }
 
@@ -1065,8 +1038,7 @@ mod tests {
 
     #[test]
     fn an_explicit_port_is_honoured_and_synced_into_the_url() {
-        let (port, url) =
-            choose_port("127.0.0.1", "http://localhost:1971", Some(9000), false).unwrap();
+        let (port, url) = choose_port("127.0.0.1", "http://localhost:1971", Some(9000), false).unwrap();
         assert_eq!(port, Some(9000));
         assert_eq!(url, "http://localhost:9000");
     }
@@ -1141,10 +1113,7 @@ mod service_tests {
     #[test]
     fn refuses_a_name_that_could_escape_the_unit_directory() {
         for bad in ["../../etc/passwd", "a/b", "", "  ", "with space", "sem;colon", "dot.service"] {
-            assert!(
-                unit_name(&args(&[("name", bad)])).is_err(),
-                "should have rejected {bad:?}"
-            );
+            assert!(unit_name(&args(&[("name", bad)])).is_err(), "should have rejected {bad:?}");
         }
     }
 

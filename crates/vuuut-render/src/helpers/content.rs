@@ -37,10 +37,8 @@ impl HelperDef for Foreach {
             let first = pairs.first().map(|(_, v)| v)?;
             (is_post(first) || is_newsletter(first)).then(|| "all".to_string())
         });
-        let pairs: Vec<(String, Value)> = pairs
-            .into_iter()
-            .filter(|(_, v)| visibility_keeps(v, visibility.as_deref()))
-            .collect();
+        let pairs: Vec<(String, Value)> =
+            pairs.into_iter().filter(|(_, v)| visibility_keeps(v, visibility.as_deref())).collect();
 
         let length = pairs.len();
         if length == 0 {
@@ -147,7 +145,11 @@ impl HelperDef for Content {
         // words=N / characters=N truncation
         let words = hash_count(h, "words").or_else(|| (h.hash_get("words").is_some()).then_some(0));
         let chars = hash_count(h, "characters").or_else(|| (h.hash_get("characters").is_some()).then_some(0));
-        let html=crate::lexical::personalize_transistor(html,root_get(rc,ctx,"member.uuid").as_str(),root_get(rc,ctx,"site.site_uuid").as_str());
+        let html = crate::lexical::personalize_transistor(
+            html,
+            root_get(rc, ctx, "member.uuid").as_str(),
+            root_get(rc, ctx, "site.site_uuid").as_str(),
+        );
         let html_out = downsize(&html, words, chars);
         write_out(rc, out, &html_out, false)
     }
@@ -155,10 +157,8 @@ impl HelperDef for Content {
 
 /// Elements that never have a closing tag, so they must not go on the
 /// open-tag stack while truncating.
-pub(crate) const VOID_ELEMENTS: &[&str] = &[
-    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
-    "track", "wbr",
-];
+pub(crate) const VOID_ELEMENTS: &[&str] =
+    &["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
 
 /// Port of the `downsize` package Ghost truncates with. Markup does not count
 /// towards the budget, and any element left open by the cut is closed again,
@@ -274,11 +274,7 @@ pub(crate) fn track_tag(tag: &str, open: &mut Vec<String>) {
 }
 
 pub(crate) fn tag_name(s: &str) -> String {
-    s.trim()
-        .split(|c: char| c.is_whitespace() || c == '/' || c == '>')
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase()
+    s.trim().split(|c: char| c.is_whitespace() || c == '/' || c == '>').next().unwrap_or("").to_ascii_lowercase()
 }
 
 pub struct Excerpt;
@@ -292,13 +288,8 @@ impl HelperDef for Excerpt {
         out: &mut dyn Output,
     ) -> HelperResult {
         let this = current_value(rc, ctx);
-        let custom = this
-            .get("custom_excerpt")
-            .and_then(|v| v.as_str())
-            .filter(|s| !s.is_empty());
-        let text = custom
-            .or_else(|| this.get("excerpt").and_then(|v| v.as_str()))
-            .unwrap_or_default();
+        let custom = this.get("custom_excerpt").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+        let text = custom.or_else(|| this.get("excerpt").and_then(|v| v.as_str())).unwrap_or_default();
         // Ghost escapes first, then truncates the escaped string
         let escaped = html_escape_full(text);
 
@@ -355,10 +346,7 @@ impl HelperDef for UrlHelper {
             Some(Value::String(s)) => {
                 let url = vuuut_core::url::base(s);
                 let url = match hash_flag(h, "absolute") {
-                    true => vuuut_core::url::absolute(
-                        root_get(rc, ctx, "site.url").as_str().unwrap_or_default(),
-                        &url,
-                    ),
+                    true => vuuut_core::url::absolute(root_get(rc, ctx, "site.url").as_str().unwrap_or_default(), &url),
                     false => url,
                 };
                 return write_out(rc, out, &encode_uri(&url), false);

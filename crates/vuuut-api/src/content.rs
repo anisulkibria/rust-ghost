@@ -4,11 +4,11 @@ use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
-use vuuut_db::repos;
-use vuuut_routing::RouterTree;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
+use vuuut_db::repos;
+use vuuut_routing::RouterTree;
 
 use crate::state::AppState;
 
@@ -68,12 +68,14 @@ pub fn content_router(state: AppState) -> Router<AppState> {
         .route("/search-index/tags", get(search_index_tags))
         .layer(axum::middleware::from_fn(crate::api_headers))
         .layer(axum::middleware::from_fn_with_state(state, content_key_brute))
-        .layer(tower_http::cors::CorsLayer::new()
-            .allow_origin(tower_http::cors::Any)
-            .allow_methods([axum::http::Method::GET, axum::http::Method::HEAD, axum::http::Method::OPTIONS])
-            .allow_headers(tower_http::cors::Any)
-            .expose_headers([axum::http::HeaderName::from_static("content-version")])
-            .max_age(std::time::Duration::from_secs(86_400)))
+        .layer(
+            tower_http::cors::CorsLayer::new()
+                .allow_origin(tower_http::cors::Any)
+                .allow_methods([axum::http::Method::GET, axum::http::Method::HEAD, axum::http::Method::OPTIONS])
+                .allow_headers(tower_http::cors::Any)
+                .expose_headers([axum::http::HeaderName::from_static("content-version")])
+                .max_age(std::time::Duration::from_secs(86_400)),
+        )
 }
 
 // ---------------------------------------------------------------------------
@@ -133,10 +135,7 @@ async fn authenticate(state: &AppState, params: &HashMap<String, String>) -> Res
     if let Some(key) = params.get("key") {
         match repos::api_keys::find_by_secret(&state.db, key).await {
             Ok(Some(k)) if k.key_type == "content" => Ok(()),
-            _ => Err(error_response(
-                StatusCode::UNAUTHORIZED,
-                "Unknown Content API key",
-            )),
+            _ => Err(error_response(StatusCode::UNAUTHORIZED, "Unknown Content API key")),
         }
     } else {
         Err(error_response(StatusCode::UNAUTHORIZED, "Content API key is required"))
@@ -176,13 +175,26 @@ pub struct BrowseParams {
 
 pub(crate) fn parse_browse(params: &HashMap<String, String>) -> BrowseParams {
     BrowseParams {
-        limit: params.get("limit").map(|l| if l == "all" { -1 } else { l.parse::<i64>().ok().filter(|n| *n > 0).unwrap_or(15).min(100) }).unwrap_or(15),
+        limit: params
+            .get("limit")
+            .map(|l| if l == "all" { -1 } else { l.parse::<i64>().ok().filter(|n| *n > 0).unwrap_or(15).min(100) })
+            .unwrap_or(15),
         page: params.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000_000),
         order: params.get("order").cloned(),
         filter: params.get("filter").cloned(),
-        include: params.get("include").map(|i| i.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default(),
-        formats: params.get("formats").or_else(|| params.get("fields")).map(|s| s.split(',').map(str::trim).map(str::to_string).collect()).unwrap_or_else(|| vec!["html".into()]),
-        fields: params.get("fields").map(|i| i.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default(),
+        include: params
+            .get("include")
+            .map(|i| i.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect())
+            .unwrap_or_default(),
+        formats: params
+            .get("formats")
+            .or_else(|| params.get("fields"))
+            .map(|s| s.split(',').map(str::trim).map(str::to_string).collect())
+            .unwrap_or_else(|| vec!["html".into()]),
+        fields: params
+            .get("fields")
+            .map(|i| i.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect())
+            .unwrap_or_default(),
     }
 }
 
@@ -190,8 +202,17 @@ pub(crate) fn parse_browse(params: &HashMap<String, String>) -> BrowseParams {
 fn public_post(j: &mut Value) {
     if let Value::Object(m) = j {
         for k in [
-            "mobiledoc", "lexical", "markdown", "status", "type", "email_recipient_filter", "published_by",
-            "newsletter_id", "locale", "email_subject", "show_title_and_feature_image",
+            "mobiledoc",
+            "lexical",
+            "markdown",
+            "status",
+            "type",
+            "email_recipient_filter",
+            "published_by",
+            "newsletter_id",
+            "locale",
+            "email_subject",
+            "show_title_and_feature_image",
         ] {
             m.remove(k);
         }
@@ -243,8 +264,12 @@ fn content_post(
     value["html"] = json!(vuuut_core::url::absolutize_html(site_url, &html));
     value["plaintext"] = json!(plain);
     if !access || html != post.html.as_deref().unwrap_or_default() {
-        value["excerpt"] = json!(if html.is_empty() { String::new() } else {
-            post.custom_excerpt.clone().unwrap_or_else(|| vuuut_core::models::excerpt_from_plaintext(Some(&plain), 50).unwrap_or_default())
+        value["excerpt"] = json!(if html.is_empty() {
+            String::new()
+        } else {
+            post.custom_excerpt
+                .clone()
+                .unwrap_or_else(|| vuuut_core::models::excerpt_from_plaintext(Some(&plain), 50).unwrap_or_default())
         });
     }
     for relation in ["authors", "tags"] {
@@ -285,11 +310,7 @@ fn absolute_images(value: &mut Value, site: &str) {
 // posts / pages
 // ---------------------------------------------------------------------------
 
-async fn browse_posts_impl(
-    state: AppState,
-    params: HashMap<String, String>,
-    post_type: &'static str,
-) -> Response {
+async fn browse_posts_impl(state: AppState, params: HashMap<String, String>, post_type: &'static str) -> Response {
     if let Err(resp) = authenticate(&state, &params).await {
         return resp;
     }
@@ -335,12 +356,24 @@ async fn browse_posts_impl(
 }
 
 fn envelope(doc: &str, items: Vec<Value>, q: &BrowseParams, total: i64, page: i64, limit: i64) -> Response {
-    let pagination = vuuut_core::models::pagination_json(page, if q.limit < 0 { total.max(1) } else if limit > 0 { limit } else { 15 }, total);
+    let pagination = vuuut_core::models::pagination_json(
+        page,
+        if q.limit < 0 {
+            total.max(1)
+        } else if limit > 0 {
+            limit
+        } else {
+            15
+        },
+        total,
+    );
     let mut m = Map::new();
     m.insert(doc.to_string(), Value::Array(items));
     m.insert("meta".into(), json!({ "pagination": pagination }));
     if let Some(items) = m.get_mut(doc).and_then(Value::as_array_mut) {
-        for item in items { select_fields(item, q); }
+        for item in items {
+            select_fields(item, q);
+        }
     }
     ok_json(Value::Object(m))
 }
@@ -348,29 +381,31 @@ fn envelope(doc: &str, items: Vec<Value>, q: &BrowseParams, total: i64, page: i6
 fn ok_json(body: Value) -> Response {
     (
         StatusCode::OK,
-        [(
-            header::CACHE_CONTROL,
-            "public, max-age=0, s-maxage=60, stale-while-revalidate=120",
-        )],
+        [(header::CACHE_CONTROL, "public, max-age=0, s-maxage=60, stale-while-revalidate=120")],
         axum::Json(body),
     )
         .into_response()
 }
 
-async fn read_post_impl(state: AppState, params: HashMap<String, String>, by: BySelector, post_type: &'static str) -> Response {
+async fn read_post_impl(
+    state: AppState,
+    params: HashMap<String, String>,
+    by: BySelector,
+    post_type: &'static str,
+) -> Response {
     if let Err(resp) = authenticate(&state, &params).await {
         return resp;
     }
     let found = match by {
         BySelector::Slug(slug) => repos::posts::find_by_slug(&state.db, &slug, post_type, true).await,
-        BySelector::Id(id) => repos::posts::find_by_id(&state.db, &id).await.map(|p| p.filter(|p| p.status == "published" && p.post_type == post_type)),
+        BySelector::Id(id) => repos::posts::find_by_id(&state.db, &id)
+            .await
+            .map(|p| p.filter(|p| p.status == "published" && p.post_type == post_type)),
     };
     match found {
         Ok(Some(post)) => {
             let resolver = resolve(&state).await;
-            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post))
-                .await
-                .unwrap_or_default();
+            let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
             let authors = rel.authors_for(&post.id);
             let tags = rel.tags_for(&post.id);
             let q = parse_browse(&params);
@@ -449,7 +484,9 @@ async fn browse_tags(State(state): State<AppState>, Query(params): Query<HashMap
     };
     let include_count = q.include.iter().any(|i| i == "count.posts");
 
-    match repos::tags::browse(&state.db, filter.as_ref(), q.order.as_deref(), q.limit, q.page, true, include_count).await {
+    match repos::tags::browse(&state.db, filter.as_ref(), q.order.as_deref(), q.limit, q.page, true, include_count)
+        .await
+    {
         Ok((tags, total)) => {
             let resolver = resolve(&state).await;
             let items: Vec<Value> = tags
@@ -527,10 +564,17 @@ async fn author_post_counts(state: &AppState) -> Result<HashMap<String, i64>, vu
 }
 
 fn sort_items(items: &mut [Value], order: Option<&str>) {
-    let fields: Vec<_> = order.unwrap_or("name asc").split(',').map(|part| {
-        let mut words = part.split_whitespace();
-        (words.next().unwrap_or("name"), words.next().is_some_and(|direction| direction.eq_ignore_ascii_case("desc")))
-    }).collect();
+    let fields: Vec<_> = order
+        .unwrap_or("name asc")
+        .split(',')
+        .map(|part| {
+            let mut words = part.split_whitespace();
+            (
+                words.next().unwrap_or("name"),
+                words.next().is_some_and(|direction| direction.eq_ignore_ascii_case("desc")),
+            )
+        })
+        .collect();
     let at = |item: &Value, path: &str| {
         path.split('.').try_fold(item, |value, key| value.get(key)).cloned().unwrap_or(Value::Null)
     };
@@ -541,7 +585,9 @@ fn sort_items(items: &mut [Value], order: Option<&str>) {
                 (Some(left), Some(right)) => left.cmp(&right),
                 _ => left.as_str().unwrap_or("").cmp(right.as_str().unwrap_or("")),
             };
-            if !comparison.is_eq() { return if *descending { comparison.reverse() } else { comparison }; }
+            if !comparison.is_eq() {
+                return if *descending { comparison.reverse() } else { comparison };
+            }
         }
         std::cmp::Ordering::Equal
     });
@@ -556,7 +602,10 @@ async fn browse_authors(State(state): State<AppState>, Query(params): Query<Hash
         Ok(f) => f,
         Err(e) => return error_from(e),
     };
-    let counts = match author_post_counts(&state).await { Ok(counts) => counts, Err(error) => return error_from(error) };
+    let counts = match author_post_counts(&state).await {
+        Ok(counts) => counts,
+        Err(error) => return error_from(error),
+    };
     // Switched off in Search and Filtering: an empty list, which Sodo reads
     // as "no authors section".
     if !crate::site_search::settings(&state).show_authors {
@@ -571,7 +620,9 @@ async fn browse_authors(State(state): State<AppState>, Query(params): Query<Hash
                 .map(|u| {
                     let mut j = vuuut_core::models::user_public_json(u, None);
                     absolute_images(&mut j, &state.site_url());
-                    if q.include.iter().any(|include| include == "count.posts") { j["count"] = json!({"posts": counts.get(&u.id).unwrap_or(&0)}); }
+                    if q.include.iter().any(|include| include == "count.posts") {
+                        j["count"] = json!({"posts": counts.get(&u.id).unwrap_or(&0)});
+                    }
                     let url = resolver(&j);
                     if let Value::Object(m) = &mut j {
                         m.insert("url".into(), json!(url));
@@ -585,11 +636,8 @@ async fn browse_authors(State(state): State<AppState>, Query(params): Query<Hash
             sort_items(&mut items, q.order.as_deref());
             let total = items.len() as i64;
             let start = ((q.page.max(1) - 1) * q.limit.max(1)) as usize;
-            let items: Vec<Value> = if q.limit < 0 {
-                items
-            } else {
-                items.into_iter().skip(start).take(q.limit as usize).collect()
-            };
+            let items: Vec<Value> =
+                if q.limit < 0 { items } else { items.into_iter().skip(start).take(q.limit as usize).collect() };
             envelope("authors", items, &q, total, q.page, q.limit)
         }
         Err(e) => error_from(e),
@@ -606,9 +654,14 @@ async fn read_author_by(state: AppState, by: BySelector, params: HashMap<String,
     };
     match found {
         Ok(Some(u)) if u.status.as_deref() == Some("active") && u.visibility.as_deref() == Some("public") => {
-            let counts = match author_post_counts(&state).await { Ok(counts) => counts, Err(error) => return error_from(error) };
+            let counts = match author_post_counts(&state).await {
+                Ok(counts) => counts,
+                Err(error) => return error_from(error),
+            };
             let count = counts.get(&u.id).copied().unwrap_or(0);
-            if count == 0 { return not_found("author"); }
+            if count == 0 {
+                return not_found("author");
+            }
             let q = parse_browse(&params);
             let resolver = resolve(&state).await;
             let mut j = vuuut_core::models::user_public_json(&u, None);
@@ -617,7 +670,9 @@ async fn read_author_by(state: AppState, by: BySelector, params: HashMap<String,
             if let Value::Object(m) = &mut j {
                 m.insert("url".into(), json!(url));
             }
-            if q.include.iter().any(|include| include == "count.posts") { j["count"] = json!({"posts": count}); }
+            if q.include.iter().any(|include| include == "count.posts") {
+                j["count"] = json!({"posts": count});
+            }
             select_fields(&mut j, &q);
             ok_json(json!({ "authors": [j] }))
         }
@@ -726,7 +781,10 @@ async fn search_index_posts(State(state): State<AppState>, Query(params): Query<
     }
 }
 
-async fn search_index_authors(State(state): State<AppState>, Query(params): Query<HashMap<String, String>>) -> Response {
+async fn search_index_authors(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Response {
     if let Err(resp) = authenticate(&state, &params).await {
         return resp;
     }
@@ -869,18 +927,13 @@ async fn browse_newsletters(State(state): State<AppState>, Query(params): Query<
         Some(Err(e)) => return error_from(e),
         None => None,
     };
-    let (mut items, total) = match repos::tiers::browse_newsletters_public(
-        &state.db,
-        filter.as_ref(),
-        p.order.as_deref(),
-        p.limit,
-        p.page,
-    )
-    .await
-    {
-        Ok(found) => found,
-        Err(e) => return error_from(e),
-    };
+    let (mut items, total) =
+        match repos::tiers::browse_newsletters_public(&state.db, filter.as_ref(), p.order.as_deref(), p.limit, p.page)
+            .await
+        {
+            Ok(found) => found,
+            Err(e) => return error_from(e),
+        };
     for item in items.iter_mut() {
         select_fields(item, &p);
     }
@@ -930,12 +983,8 @@ async fn browse_recommendations(
         Some(Err(e)) => return error_from(e),
         None => None,
     };
-    let q = repos::recommendations::BrowseRecommendations {
-        filter,
-        order: p.order.clone(),
-        limit: p.limit,
-        page: p.page,
-    };
+    let q =
+        repos::recommendations::BrowseRecommendations { filter, order: p.order.clone(), limit: p.limit, page: p.page };
     let (mut items, total) = match repos::recommendations::browse(&state.db, &q).await {
         Ok(found) => found,
         Err(e) => return error_from(e),

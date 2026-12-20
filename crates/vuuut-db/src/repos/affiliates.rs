@@ -63,22 +63,48 @@ const COLS: &str = "id, member_id, code, name, email, status, rate_type, rate, p
 
 pub async fn list(pool: &Db, status: Option<&str>) -> Vec<Affiliate> {
     match status {
-        Some(s) => sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates WHERE status = ? ORDER BY created_at DESC, id DESC")).bind(s).fetch_all(pool).await,
-        None => sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates ORDER BY created_at DESC, id DESC")).fetch_all(pool).await,
+        Some(s) => {
+            sqlx::query_as::<_, Affiliate>(&format!(
+                "SELECT {COLS} FROM affiliates WHERE status = ? ORDER BY created_at DESC, id DESC"
+            ))
+            .bind(s)
+            .fetch_all(pool)
+            .await
+        }
+        None => {
+            sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates ORDER BY created_at DESC, id DESC"))
+                .fetch_all(pool)
+                .await
+        }
     }
     .unwrap_or_default()
 }
 
 pub async fn find(pool: &Db, id: &str) -> Option<Affiliate> {
-    sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn by_member(pool: &Db, member_id: &str) -> Option<Affiliate> {
-    sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates WHERE member_id = ?")).bind(member_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates WHERE member_id = ?"))
+        .bind(member_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn by_code(pool: &Db, code: &str) -> Option<Affiliate> {
-    sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates WHERE code = ?")).bind(code.to_lowercase()).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Affiliate>(&format!("SELECT {COLS} FROM affiliates WHERE code = ?"))
+        .bind(code.to_lowercase())
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// A code no other affiliate has: `jane`, then `jane-2`…
@@ -86,7 +112,12 @@ pub async fn unique_code(pool: &Db, wanted: &str, except: Option<&str>) -> Strin
     let base = if wanted.is_empty() { "partner".to_string() } else { wanted.to_string() };
     let mut candidate = base.clone();
     for n in 2..500 {
-        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM affiliates WHERE code = ? AND id <> ?").bind(&candidate).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0);
+        let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM affiliates WHERE code = ? AND id <> ?")
+            .bind(&candidate)
+            .bind(except.unwrap_or(""))
+            .fetch_one(pool)
+            .await
+            .unwrap_or(0);
         if taken == 0 {
             return candidate;
         }
@@ -124,13 +155,25 @@ pub async fn update(pool: &Db, id: &str, a: &AffiliateInput) -> Result<()> {
 }
 
 pub async fn set_status(pool: &Db, id: &str, status: &str) -> Result<()> {
-    sqlx::query("UPDATE affiliates SET status = ?, updated_at = ? WHERE id = ?").bind(rules::status(status)).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE affiliates SET status = ?, updated_at = ? WHERE id = ?")
+        .bind(rules::status(status))
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 /// The affiliate's own changes from the portal: where to be paid.
 pub async fn set_payment_email(pool: &Db, id: &str, email: &str) -> Result<()> {
-    sqlx::query("UPDATE affiliates SET payment_email = ?, updated_at = ? WHERE id = ?").bind(email).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE affiliates SET payment_email = ?, updated_at = ? WHERE id = ?")
+        .bind(email)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -138,14 +181,23 @@ pub async fn set_payment_email(pool: &Db, id: &str, email: &str) -> Result<()> {
 /// stay, as the record of money that left.
 pub async fn delete(pool: &Db, id: &str) -> Result<()> {
     sqlx::query("DELETE FROM affiliate_visits WHERE affiliate_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM affiliate_referrals WHERE affiliate_id = ? AND status <> 'paid'").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM affiliate_referrals WHERE affiliate_id = ? AND status <> 'paid'")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     sqlx::query("DELETE FROM affiliate_orders WHERE affiliate_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM affiliates WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     Ok(())
 }
 
 pub async fn counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM affiliates GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM affiliates GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// One affiliate's (or everybody's) numbers.
@@ -172,8 +224,21 @@ pub async fn stats(pool: &Db, affiliate_id: Option<&str>, since: Option<&str>) -
     let mut s = Stats::default();
     let since = since.unwrap_or("0000");
     let visits = match affiliate_id {
-        Some(a) => sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM affiliate_visits WHERE affiliate_id = ? AND created_at >= ?").bind(a).bind(since).fetch_one(pool).await,
-        None => sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM affiliate_visits WHERE created_at >= ?").bind(since).fetch_one(pool).await,
+        Some(a) => {
+            sqlx::query_scalar::<_, i64>(
+                "SELECT COUNT(*) FROM affiliate_visits WHERE affiliate_id = ? AND created_at >= ?",
+            )
+            .bind(a)
+            .bind(since)
+            .fetch_one(pool)
+            .await
+        }
+        None => {
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM affiliate_visits WHERE created_at >= ?")
+                .bind(since)
+                .fetch_one(pool)
+                .await
+        }
     };
     s.visits = visits.unwrap_or(0);
     let rows = match affiliate_id {
@@ -199,10 +264,21 @@ pub async fn stats(pool: &Db, affiliate_id: Option<&str>, since: Option<&str>) -
 /// Stats for every affiliate at once, keyed by id.
 pub async fn stats_by_affiliate(pool: &Db) -> HashMap<String, Stats> {
     let mut out: HashMap<String, Stats> = HashMap::new();
-    for (a, n) in sqlx::query_as::<_, (String, i64)>("SELECT affiliate_id, COUNT(*) FROM affiliate_visits GROUP BY affiliate_id").fetch_all(pool).await.unwrap_or_default() {
+    for (a, n) in
+        sqlx::query_as::<_, (String, i64)>("SELECT affiliate_id, COUNT(*) FROM affiliate_visits GROUP BY affiliate_id")
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default()
+    {
         out.entry(a).or_default().visits = n;
     }
-    for (a, status, c, amt) in sqlx::query_as::<_, (String, String, i64, i64)>("SELECT affiliate_id, status, commission_cents, amount_cents FROM affiliate_referrals").fetch_all(pool).await.unwrap_or_default() {
+    for (a, status, c, amt) in sqlx::query_as::<_, (String, String, i64, i64)>(
+        "SELECT affiliate_id, status, commission_cents, amount_cents FROM affiliate_referrals",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    {
         if status == "rejected" {
             continue;
         }
@@ -237,7 +313,14 @@ pub struct Visit {
 
 const VISIT_COLS: &str = "id, affiliate_id, url, referrer, campaign, ip_hash, referral_id, created_at";
 
-pub async fn insert_visit(pool: &Db, affiliate_id: &str, url: &str, referrer: &str, campaign: &str, ip_hash: &str) -> Result<String> {
+pub async fn insert_visit(
+    pool: &Db,
+    affiliate_id: &str,
+    url: &str,
+    referrer: &str,
+    campaign: &str,
+    ip_hash: &str,
+) -> Result<String> {
     let id = ids::new_id();
     sqlx::query("INSERT INTO affiliate_visits (id, affiliate_id, url, referrer, campaign, ip_hash, referral_id, created_at) VALUES (?,?,?,?,?,?,NULL,?)")
         .bind(&id).bind(affiliate_id).bind(url).bind(referrer).bind(campaign).bind(ip_hash).bind(dates::now_db())
@@ -265,7 +348,8 @@ pub async fn visits(pool: &Db, affiliate_id: Option<&str>, limit: i64, offset: i
         None => ("", None),
     };
     let count_sql = format!("SELECT COUNT(*) FROM affiliate_visits{clause}");
-    let rows_sql = format!("SELECT {VISIT_COLS} FROM affiliate_visits{clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
+    let rows_sql =
+        format!("SELECT {VISIT_COLS} FROM affiliate_visits{clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
     let mut count = sqlx::query_scalar::<_, i64>(&count_sql);
     let mut rows = sqlx::query_as::<_, Visit>(&rows_sql);
     if let Some(b) = &bind {
@@ -337,7 +421,12 @@ pub struct NewReferral<'a> {
 /// Record a referral. `Ok(None)` when this (kind, reference) was already
 /// credited — to anybody.
 pub async fn insert_referral(pool: &Db, r: &NewReferral<'_>) -> Result<Option<String>> {
-    let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM affiliate_referrals WHERE kind = ? AND reference = ?").bind(r.kind).bind(r.reference).fetch_one(pool).await.map_err(dberr)?;
+    let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM affiliate_referrals WHERE kind = ? AND reference = ?")
+        .bind(r.kind)
+        .bind(r.reference)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
     if taken > 0 {
         return Ok(None);
     }
@@ -350,11 +439,18 @@ pub async fn insert_referral(pool: &Db, r: &NewReferral<'_>) -> Result<Option<St
     match inserted {
         Ok(_) => {}
         // Two requests racing for the same order: the unique key decided.
-        Err(e) if e.to_string().to_lowercase().contains("unique") || e.to_string().contains("Duplicate") => return Ok(None),
+        Err(e) if e.to_string().to_lowercase().contains("unique") || e.to_string().contains("Duplicate") => {
+            return Ok(None)
+        }
         Err(e) => return Err(dberr(e)),
     }
     if let Some(v) = r.visit_id {
-        sqlx::query("UPDATE affiliate_visits SET referral_id = ? WHERE id = ? AND referral_id IS NULL").bind(&id).bind(v).execute(pool).await.map_err(dberr)?;
+        sqlx::query("UPDATE affiliate_visits SET referral_id = ? WHERE id = ? AND referral_id IS NULL")
+            .bind(&id)
+            .bind(v)
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(Some(id))
 }
@@ -386,7 +482,9 @@ pub struct ReferralQuery<'a> {
 pub async fn referrals(pool: &Db, q: &ReferralQuery<'_>) -> (Vec<Referral>, i64) {
     let mut clause = String::from(" WHERE 1 = 1");
     let mut binds: Vec<String> = Vec::new();
-    for (col, v) in [("r.status", q.status), ("r.affiliate_id", q.affiliate_id), ("r.kind", q.kind), ("r.payout_id", q.payout_id)] {
+    for (col, v) in
+        [("r.status", q.status), ("r.affiliate_id", q.affiliate_id), ("r.kind", q.kind), ("r.payout_id", q.payout_id)]
+    {
         if let Some(v) = v {
             clause.push_str(&format!(" AND {col} = ?"));
             binds.push(v.into());
@@ -411,7 +509,13 @@ pub async fn set_referral_status(pool: &Db, id: &str, status: &str) -> Result<bo
     if status == "paid" {
         return Ok(false);
     }
-    let r = sqlx::query("UPDATE affiliate_referrals SET status = ?, updated_at = ? WHERE id = ? AND status <> 'paid'").bind(status).bind(dates::now_db()).bind(id).execute(pool).await.map_err(dberr)?;
+    let r = sqlx::query("UPDATE affiliate_referrals SET status = ?, updated_at = ? WHERE id = ? AND status <> 'paid'")
+        .bind(status)
+        .bind(dates::now_db())
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(r.rows_affected() == 1)
 }
 
@@ -429,13 +533,26 @@ pub async fn reject_reference(pool: &Db, kind: &str, reference: &str) -> Result<
 }
 
 pub async fn delete_referral(pool: &Db, id: &str) -> Result<()> {
-    sqlx::query("UPDATE affiliate_visits SET referral_id = NULL WHERE referral_id = ?").bind(id).execute(pool).await.map_err(dberr)?;
-    sqlx::query("DELETE FROM affiliate_referrals WHERE id = ? AND status <> 'paid'").bind(id).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE affiliate_visits SET referral_id = NULL WHERE referral_id = ?")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    sqlx::query("DELETE FROM affiliate_referrals WHERE id = ? AND status <> 'paid'")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn referral_counts(pool: &Db) -> HashMap<String, i64> {
-    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM affiliate_referrals GROUP BY status").fetch_all(pool).await.unwrap_or_default().into_iter().collect()
+    sqlx::query_as::<_, (String, i64)>("SELECT status, COUNT(*) FROM affiliate_referrals GROUP BY status")
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
 }
 
 /// Referrals per day since `since` (rejected ones left out).
@@ -460,18 +577,34 @@ pub async fn referrer_of_member(pool: &Db, member_id: &str) -> Option<(String, O
 
 /// Remember which affiliate referred an order until it is paid.
 pub async fn attach_order(pool: &Db, order_id: &str, affiliate_id: &str, visit_id: Option<&str>) -> Result<()> {
-    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM affiliate_orders WHERE order_id = ?").bind(order_id).fetch_one(pool).await.map_err(dberr)?;
+    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM affiliate_orders WHERE order_id = ?")
+        .bind(order_id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
     if exists == 0 {
         sqlx::query("INSERT INTO affiliate_orders (order_id, affiliate_id, visit_id, created_at) VALUES (?,?,?,?)")
-            .bind(order_id).bind(affiliate_id).bind(visit_id.map(str::to_string)).bind(dates::now_db())
-            .execute(pool).await.map_err(dberr)?;
+            .bind(order_id)
+            .bind(affiliate_id)
+            .bind(visit_id.map(str::to_string))
+            .bind(dates::now_db())
+            .execute(pool)
+            .await
+            .map_err(dberr)?;
     }
     Ok(())
 }
 
 /// The affiliate (and visit) an order was placed through.
 pub async fn order_affiliate(pool: &Db, order_id: &str) -> Option<(String, Option<String>)> {
-    sqlx::query_as::<_, (String, Option<String>)>("SELECT affiliate_id, visit_id FROM affiliate_orders WHERE order_id = ?").bind(order_id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, (String, Option<String>)>(
+        "SELECT affiliate_id, visit_id FROM affiliate_orders WHERE order_id = ?",
+    )
+    .bind(order_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 // ---------------------------------------------------------------------------
@@ -500,7 +633,13 @@ const PAYOUT_COLS: &str = "p.id, p.affiliate_id, p.amount_cents, p.currency, p.m
 /// biggest first. Only approved ("unpaid") referrals count.
 pub async fn owed(pool: &Db) -> Vec<(String, i64, i64)> {
     let mut map: HashMap<String, (i64, i64)> = HashMap::new();
-    for (a, c) in sqlx::query_as::<_, (String, i64)>("SELECT affiliate_id, commission_cents FROM affiliate_referrals WHERE status = 'unpaid'").fetch_all(pool).await.unwrap_or_default() {
+    for (a, c) in sqlx::query_as::<_, (String, i64)>(
+        "SELECT affiliate_id, commission_cents FROM affiliate_referrals WHERE status = 'unpaid'",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    {
         let e = map.entry(a).or_default();
         e.0 += c;
         e.1 += 1;
@@ -513,8 +652,21 @@ pub async fn owed(pool: &Db) -> Vec<(String, i64, i64)> {
 /// Pay an affiliate everything approved and unpaid, in one payout. Reads
 /// first, then writes in one transaction, so the payout always equals the
 /// referrals it marks paid. `Ok(None)` when there was nothing to pay.
-pub async fn create_payout(pool: &Db, affiliate_id: &str, method: &str, reference: &str, note: &str, currency: &str) -> Result<Option<String>> {
-    let rows = sqlx::query_as::<_, (String, i64)>("SELECT id, commission_cents FROM affiliate_referrals WHERE affiliate_id = ? AND status = 'unpaid'").bind(affiliate_id).fetch_all(pool).await.map_err(dberr)?;
+pub async fn create_payout(
+    pool: &Db,
+    affiliate_id: &str,
+    method: &str,
+    reference: &str,
+    note: &str,
+    currency: &str,
+) -> Result<Option<String>> {
+    let rows = sqlx::query_as::<_, (String, i64)>(
+        "SELECT id, commission_cents FROM affiliate_referrals WHERE affiliate_id = ? AND status = 'unpaid'",
+    )
+    .bind(affiliate_id)
+    .fetch_all(pool)
+    .await
+    .map_err(dberr)?;
     if rows.is_empty() {
         return Ok(None);
     }
@@ -541,13 +693,27 @@ pub async fn payouts(pool: &Db, affiliate_id: Option<&str>, limit: i64) -> Vec<P
 }
 
 pub async fn find_payout(pool: &Db, id: &str) -> Option<Payout> {
-    sqlx::query_as::<_, Payout>(&format!("SELECT {PAYOUT_COLS} FROM affiliate_payouts p LEFT JOIN affiliates a ON a.id = p.affiliate_id WHERE p.id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Payout>(&format!(
+        "SELECT {PAYOUT_COLS} FROM affiliate_payouts p LEFT JOIN affiliates a ON a.id = p.affiliate_id WHERE p.id = ?"
+    ))
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 /// Undo a payout: its referrals are owed again.
 pub async fn delete_payout(pool: &Db, id: &str) -> Result<()> {
     let mut tx = pool.begin().await.map_err(dberr)?;
-    sqlx::query("UPDATE affiliate_referrals SET status = 'unpaid', payout_id = NULL, updated_at = ? WHERE payout_id = ?").bind(dates::now_db()).bind(id).execute(&mut *tx).await.map_err(dberr)?;
+    sqlx::query(
+        "UPDATE affiliate_referrals SET status = 'unpaid', payout_id = NULL, updated_at = ? WHERE payout_id = ?",
+    )
+    .bind(dates::now_db())
+    .bind(id)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
     sqlx::query("DELETE FROM affiliate_payouts WHERE id = ?").bind(id).execute(&mut *tx).await.map_err(dberr)?;
     tx.commit().await.map_err(dberr)?;
     Ok(())
@@ -573,11 +739,21 @@ const CREATIVE_COLS: &str = "id, name, kind, image, text, url, status, sort_orde
 
 pub async fn creatives(pool: &Db, active_only: bool) -> Vec<Creative> {
     let filter = if active_only { " WHERE status = 'active'" } else { "" };
-    sqlx::query_as::<_, Creative>(&format!("SELECT {CREATIVE_COLS} FROM affiliate_creatives{filter} ORDER BY sort_order, created_at")).fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_as::<_, Creative>(&format!(
+        "SELECT {CREATIVE_COLS} FROM affiliate_creatives{filter} ORDER BY sort_order, created_at"
+    ))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn find_creative(pool: &Db, id: &str) -> Option<Creative> {
-    sqlx::query_as::<_, Creative>(&format!("SELECT {CREATIVE_COLS} FROM affiliate_creatives WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Creative>(&format!("SELECT {CREATIVE_COLS} FROM affiliate_creatives WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn save_creative(pool: &Db, id: Option<&str>, c: &CreativeInput) -> Result<String> {
@@ -590,7 +766,8 @@ pub async fn save_creative(pool: &Db, id: Option<&str>, c: &CreativeInput) -> Re
         }
         None => {
             let id = ids::new_id();
-            let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM affiliate_creatives").fetch_one(pool).await.unwrap_or(0);
+            let n: i64 =
+                sqlx::query_scalar("SELECT COUNT(*) FROM affiliate_creatives").fetch_one(pool).await.unwrap_or(0);
             sqlx::query("INSERT INTO affiliate_creatives (id, name, kind, image, text, url, status, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(&c.name).bind(&c.kind).bind(&c.image).bind(&c.text).bind(&c.url).bind(&c.status).bind(n).bind(&now).bind(&now).execute(pool).await.map_err(dberr)?;
             Ok(id)
@@ -648,22 +825,51 @@ const LINK_COLS: &str = "id, slug, title, target_url, redirect, nofollow, sponso
 
 pub async fn links(pool: &Db, category: Option<&str>) -> Vec<Link> {
     match category {
-        Some(c) => sqlx::query_as::<_, Link>(&format!("SELECT {LINK_COLS} FROM affiliate_links WHERE category = ? ORDER BY created_at DESC, id DESC")).bind(c).fetch_all(pool).await,
-        None => sqlx::query_as::<_, Link>(&format!("SELECT {LINK_COLS} FROM affiliate_links ORDER BY created_at DESC, id DESC")).fetch_all(pool).await,
+        Some(c) => {
+            sqlx::query_as::<_, Link>(&format!(
+                "SELECT {LINK_COLS} FROM affiliate_links WHERE category = ? ORDER BY created_at DESC, id DESC"
+            ))
+            .bind(c)
+            .fetch_all(pool)
+            .await
+        }
+        None => {
+            sqlx::query_as::<_, Link>(&format!(
+                "SELECT {LINK_COLS} FROM affiliate_links ORDER BY created_at DESC, id DESC"
+            ))
+            .fetch_all(pool)
+            .await
+        }
     }
     .unwrap_or_default()
 }
 
 pub async fn find_link(pool: &Db, id: &str) -> Option<Link> {
-    sqlx::query_as::<_, Link>(&format!("SELECT {LINK_COLS} FROM affiliate_links WHERE id = ?")).bind(id).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Link>(&format!("SELECT {LINK_COLS} FROM affiliate_links WHERE id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn link_by_slug(pool: &Db, slug: &str) -> Option<Link> {
-    sqlx::query_as::<_, Link>(&format!("SELECT {LINK_COLS} FROM affiliate_links WHERE slug = ?")).bind(slug).fetch_optional(pool).await.ok().flatten()
+    sqlx::query_as::<_, Link>(&format!("SELECT {LINK_COLS} FROM affiliate_links WHERE slug = ?"))
+        .bind(slug)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
 }
 
 pub async fn link_slug_taken(pool: &Db, slug: &str, except: Option<&str>) -> bool {
-    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM affiliate_links WHERE slug = ? AND id <> ?").bind(slug).bind(except.unwrap_or("")).fetch_one(pool).await.unwrap_or(0) > 0
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM affiliate_links WHERE slug = ? AND id <> ?")
+        .bind(slug)
+        .bind(except.unwrap_or(""))
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0)
+        > 0
 }
 
 pub async fn save_link(pool: &Db, id: Option<&str>, l: &LinkInput) -> Result<String> {
@@ -695,13 +901,31 @@ pub async fn delete_link(pool: &Db, id: &str) -> Result<()> {
 pub async fn record_click(pool: &Db, id: &str) {
     let now = dates::now_db();
     let day = now.get(..10).unwrap_or_default().to_string();
-    let _ = sqlx::query("UPDATE affiliate_links SET clicks = clicks + 1, last_click_at = ? WHERE id = ?").bind(&now).bind(id).execute(pool).await;
-    let updated = sqlx::query("UPDATE affiliate_link_clicks SET clicks = clicks + 1 WHERE link_id = ? AND day = ?").bind(id).bind(&day).execute(pool).await.map(|r| r.rows_affected()).unwrap_or(0);
+    let _ = sqlx::query("UPDATE affiliate_links SET clicks = clicks + 1, last_click_at = ? WHERE id = ?")
+        .bind(&now)
+        .bind(id)
+        .execute(pool)
+        .await;
+    let updated = sqlx::query("UPDATE affiliate_link_clicks SET clicks = clicks + 1 WHERE link_id = ? AND day = ?")
+        .bind(id)
+        .bind(&day)
+        .execute(pool)
+        .await
+        .map(|r| r.rows_affected())
+        .unwrap_or(0);
     if updated == 0 {
-        let inserted = sqlx::query("INSERT INTO affiliate_link_clicks (link_id, day, clicks) VALUES (?, ?, 1)").bind(id).bind(&day).execute(pool).await;
+        let inserted = sqlx::query("INSERT INTO affiliate_link_clicks (link_id, day, clicks) VALUES (?, ?, 1)")
+            .bind(id)
+            .bind(&day)
+            .execute(pool)
+            .await;
         if inserted.is_err() {
             // Another click made today's row first.
-            let _ = sqlx::query("UPDATE affiliate_link_clicks SET clicks = clicks + 1 WHERE link_id = ? AND day = ?").bind(id).bind(&day).execute(pool).await;
+            let _ = sqlx::query("UPDATE affiliate_link_clicks SET clicks = clicks + 1 WHERE link_id = ? AND day = ?")
+                .bind(id)
+                .bind(&day)
+                .execute(pool)
+                .await;
         }
     }
 }
@@ -709,8 +933,21 @@ pub async fn record_click(pool: &Db, id: &str) {
 /// Clicks per day since `since`, for one link or all.
 pub async fn clicks_per_day(pool: &Db, link_id: Option<&str>, since: &str) -> Vec<(String, i64)> {
     let rows = match link_id {
-        Some(l) => sqlx::query_as::<_, (String, i64)>("SELECT day, clicks FROM affiliate_link_clicks WHERE link_id = ? AND day >= ?").bind(l).bind(since).fetch_all(pool).await,
-        None => sqlx::query_as::<_, (String, i64)>("SELECT day, clicks FROM affiliate_link_clicks WHERE day >= ?").bind(since).fetch_all(pool).await,
+        Some(l) => {
+            sqlx::query_as::<_, (String, i64)>(
+                "SELECT day, clicks FROM affiliate_link_clicks WHERE link_id = ? AND day >= ?",
+            )
+            .bind(l)
+            .bind(since)
+            .fetch_all(pool)
+            .await
+        }
+        None => {
+            sqlx::query_as::<_, (String, i64)>("SELECT day, clicks FROM affiliate_link_clicks WHERE day >= ?")
+                .bind(since)
+                .fetch_all(pool)
+                .await
+        }
     };
     let mut map: HashMap<String, i64> = HashMap::new();
     for (d, n) in rows.unwrap_or_default() {
@@ -722,5 +959,10 @@ pub async fn clicks_per_day(pool: &Db, link_id: Option<&str>, since: &str) -> Ve
 }
 
 pub async fn link_categories(pool: &Db) -> Vec<String> {
-    sqlx::query_scalar::<_, String>("SELECT DISTINCT category FROM affiliate_links WHERE category <> '' ORDER BY category").fetch_all(pool).await.unwrap_or_default()
+    sqlx::query_scalar::<_, String>(
+        "SELECT DISTINCT category FROM affiliate_links WHERE category <> '' ORDER BY category",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }

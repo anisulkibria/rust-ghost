@@ -43,8 +43,7 @@ fn hmac_sha256(secret: &str, message: &str) -> Vec<u8> {
 /// Sign `claims` as a compact HS256 JWT.
 pub fn sign_hs256(claims: &Value, secret: &str) -> String {
     let header = json!({ "alg": "HS256", "typ": "JWT" });
-    let signing_input =
-        format!("{}.{}", b64url(header.to_string().as_bytes()), b64url(claims.to_string().as_bytes()));
+    let signing_input = format!("{}.{}", b64url(header.to_string().as_bytes()), b64url(claims.to_string().as_bytes()));
     let signature = b64url(&hmac_sha256(secret, &signing_input));
     format!("{signing_input}.{signature}")
 }

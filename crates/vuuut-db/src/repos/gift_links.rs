@@ -1,8 +1,8 @@
 //! Gift links: every link ever minted (`gift_links`, kept as history) and the
 //! single live link for each post (`post_gift_links`).
 use super::dberr;
-use vuuut_core::{dates, Result};
 use crate::Db;
+use vuuut_core::{dates, Result};
 
 #[derive(Debug, sqlx::FromRow)]
 pub struct GiftLink {
@@ -16,21 +16,14 @@ pub async fn read(pool: &Db, post: &str) -> Result<Option<GiftLink>> {
 }
 
 /// Acquire the write lock before reading so concurrent ensures reuse one token.
-pub async fn mint(
-    pool: &Db,
-    post: &str,
-    token: &str,
-    ensure: bool,
-) -> Result<(GiftLink, bool)> {
+pub async fn mint(pool: &Db, post: &str, token: &str, ensure: bool) -> Result<(GiftLink, bool)> {
     // `BEGIN IMMEDIATE` takes SQLite's write lock before the read, so two
     // concurrent ensures cannot both decide the post has no live link. MySQL
     // has no such transaction start; locking the post's own row is the
     // equivalent, because every mint names a post that exists — the children
     // rows may not exist yet, and InnoDB cannot lock an absent row.
     let mut tx = match crate::pool::engine() {
-        vuuut_core::database::Engine::Sqlite => {
-            pool.begin_with("BEGIN IMMEDIATE").await.map_err(dberr)?
-        }
+        vuuut_core::database::Engine::Sqlite => pool.begin_with("BEGIN IMMEDIATE").await.map_err(dberr)?,
         vuuut_core::database::Engine::MySql => {
             let mut tx = pool.begin().await.map_err(dberr)?;
             sqlx::query("SELECT id FROM posts WHERE id=? FOR UPDATE")
@@ -60,13 +53,7 @@ pub async fn mint(
     sqlx::query(crate::dialect::sql("INSERT INTO post_gift_links(post_id,gift_link_token,created_at) VALUES(?,?,?) ON CONFLICT(post_id) DO UPDATE SET gift_link_token=excluded.gift_link_token,updated_at=excluded.created_at"))
         .bind(post).bind(token).bind(&created_at).execute(&mut *tx).await.map_err(dberr)?;
     tx.commit().await.map_err(dberr)?;
-    Ok((
-        GiftLink {
-            token: token.into(),
-            created_at,
-        },
-        true,
-    ))
+    Ok((GiftLink { token: token.into(), created_at }, true))
 }
 
 /// Revocation removes live associations, preserving history for audits/backups.
@@ -74,9 +61,7 @@ pub async fn revoke(pool: &Db, post: Option<&str>) -> Result<u64> {
     // Only writes, so the engine difference is the transaction start: MySQL
     // locks the rows it deletes without needing SQLite's eager write lock.
     let mut tx = match crate::pool::engine() {
-        vuuut_core::database::Engine::Sqlite => {
-            pool.begin_with("BEGIN IMMEDIATE").await.map_err(dberr)?
-        }
+        vuuut_core::database::Engine::Sqlite => pool.begin_with("BEGIN IMMEDIATE").await.map_err(dberr)?,
         vuuut_core::database::Engine::MySql => pool.begin().await.map_err(dberr)?,
     };
     let current = sqlx::query("DELETE FROM post_gift_links WHERE (? IS NULL OR post_id=?)")
@@ -92,13 +77,11 @@ pub async fn revoke(pool: &Db, post: Option<&str>) -> Result<u64> {
 
 pub async fn valid(pool: &Db, post: &str, token: &str) -> Result<bool> {
     // `EXISTS` yields 0/1; `Any` does not decode an integer as a `bool`.
-    sqlx::query_scalar::<_, i64>(
-        "SELECT EXISTS(SELECT 1 FROM post_gift_links WHERE post_id=? AND gift_link_token=?)",
-    )
-    .bind(post)
-    .bind(token)
-    .fetch_one(pool)
-    .await
-    .map(|n| n != 0)
-    .map_err(dberr)
+    sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM post_gift_links WHERE post_id=? AND gift_link_token=?)")
+        .bind(post)
+        .bind(token)
+        .fetch_one(pool)
+        .await
+        .map(|n| n != 0)
+        .map_err(dberr)
 }

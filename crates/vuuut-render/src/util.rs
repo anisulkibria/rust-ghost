@@ -61,14 +61,10 @@ fn walk<'a>(mut v: &'a Value, path: &'a [String]) -> Option<&'a Value> {
 /// Read `@root.<path>` from the render data (post-preprocess access to
 /// site/config/member/...).
 pub fn root_get(rc: &RenderContext<'_, '_>, ctx: &Context, path: &str) -> Value {
-    rc.evaluate(ctx, &format!("@root.{path}"))
-        .map(|v| v.as_json().clone())
-        .unwrap_or_else(|_| {
-            // fallback: walk the root data directly
-            walk(ctx.data(), &path.split('.').map(str::to_string).collect::<Vec<_>>())
-                .cloned()
-                .unwrap_or(Value::Null)
-        })
+    rc.evaluate(ctx, &format!("@root.{path}")).map(|v| v.as_json().clone()).unwrap_or_else(|_| {
+        // fallback: walk the root data directly
+        walk(ctx.data(), &path.split('.').map(str::to_string).collect::<Vec<_>>()).cloned().unwrap_or(Value::Null)
+    })
 }
 
 /// The whole render root data.
@@ -128,7 +124,12 @@ pub fn resolve_nested_urls(post: &mut Value, resolve: &dyn Fn(&Value) -> String)
 /// `{{#get "tags"}}` list on `/bn/`, or the archive's own `tag` on
 /// `/bn/tag/news/` — so it links to that language's archive. A tag with a
 /// language of its own keeps it.
-pub fn resolve_for_page(item: &Value, page_locale: Option<&str>, is_tag: bool, resolve: &dyn Fn(&Value) -> String) -> String {
+pub fn resolve_for_page(
+    item: &Value,
+    page_locale: Option<&str>,
+    is_tag: bool,
+    resolve: &dyn Fn(&Value) -> String,
+) -> String {
     let own = is_tag && item.get("locale").and_then(Value::as_str).is_some_and(|c| !c.is_empty());
     match page_locale.filter(|c| !c.is_empty()) {
         Some(code) if !own => {
@@ -204,4 +205,3 @@ mod nested_url_tests {
         assert_eq!(post["tags"][0]["url"], "/x/news/");
     }
 }
-

@@ -59,7 +59,11 @@ fn without_param(query: &str) -> String {
         .finish()
 }
 
-pub async fn gate(State(state): State<AppState>, req: axum::extract::Request, next: axum::middleware::Next) -> Response<Body> {
+pub async fn gate(
+    State(state): State<AppState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response<Body> {
     let s = settings(&state);
     let mode = s.effective(chrono::Utc::now());
     let path = req.uri().path().to_string();
@@ -78,7 +82,8 @@ pub async fn gate(State(state): State<AppState>, req: axum::extract::Request, ne
     // so it is not left in the history, in a shared screenshot or in a
     // Referer.
     if let Some(query) = req.uri().query() {
-        let given = form_urlencoded::parse(query.as_bytes()).find(|(k, _)| k == rules::PARAM).map(|(_, v)| v.into_owned());
+        let given =
+            form_urlencoded::parse(query.as_bytes()).find(|(k, _)| k == rules::PARAM).map(|(_, v)| v.into_owned());
         if let Some(given) = given {
             if s.key_matches(&given) {
                 let rest = without_param(query);
@@ -107,7 +112,9 @@ pub async fn gate(State(state): State<AppState>, req: axum::extract::Request, ne
     }
     // A request that carries the admin session (tests, or an admin served on
     // the site's own path) is staff too.
-    if vuuut_api::admin::session_id_from(&headers).is_some() && vuuut_api::admin::current_user(&state, &headers).await.is_some() {
+    if vuuut_api::admin::session_id_from(&headers).is_some()
+        && vuuut_api::admin::current_user(&state, &headers).await.is_some()
+    {
         let mut resp = next.run(req).await;
         resp.headers_mut().insert("x-vuuut-maintenance", HeaderValue::from_static("staff-bypass"));
         return resp;
@@ -120,7 +127,10 @@ pub async fn gate(State(state): State<AppState>, req: axum::extract::Request, ne
     let h = resp.headers_mut();
     h.insert("x-robots-tag", HeaderValue::from_static("noindex"));
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    h.insert("x-vuuut-maintenance", HeaderValue::from_static(if mode == Mode::Maintenance { "maintenance" } else { "coming-soon" }));
+    h.insert(
+        "x-vuuut-maintenance",
+        HeaderValue::from_static(if mode == Mode::Maintenance { "maintenance" } else { "coming-soon" }),
+    );
     if mode == Mode::Maintenance {
         *resp.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
         if let Ok(v) = HeaderValue::from_str(&(s.retry_hours * 3600).to_string()) {
@@ -135,7 +145,9 @@ pub async fn gate(State(state): State<AppState>, req: axum::extract::Request, ne
 /// A drawn design as a response: full screen, or inside the active theme.
 pub async fn respond(state: &AppState, s: &Settings, body: String, path: &str, headers: &HeaderMap) -> Response<Body> {
     match s.frame {
-        Frame::Theme => crate::routes::render_virtual_page_hidden(state, headers, path, &page_title(state, s), body).await,
+        Frame::Theme => {
+            crate::routes::render_virtual_page_hidden(state, headers, path, &page_title(state, s), body).await
+        }
         Frame::Full => document(state, s, &body).await.into_response(),
     }
 }
@@ -155,11 +167,19 @@ pub fn page_title(state: &AppState, s: &Settings) -> String {
 /// A design drawn and expanded, ready for a page. `None` when `design` is
 /// not a maintenance template. `staff_check` adds the script that lets
 /// signed-in staff through.
-pub async fn page_html(state: &AppState, s: &Settings, design: &str, path: &str, headers: &HeaderMap, staff_check: bool) -> Option<String> {
+pub async fn page_html(
+    state: &AppState,
+    s: &Settings,
+    design: &str,
+    path: &str,
+    headers: &HeaderMap,
+    staff_check: bool,
+) -> Option<String> {
     if design.is_empty() {
         return None;
     }
-    let t = repos::builder::template(&state.db, design).await.ok().flatten().filter(|t| t.kind == rules::TEMPLATE_KIND)?;
+    let t =
+        repos::builder::template(&state.db, design).await.ok().flatten().filter(|t| t.kind == rules::TEMPLATE_KIND)?;
     let html = if t.html.trim().is_empty() {
         // Never saved from the editor: draw it now.
         let layout: Value = serde_json::from_str(&t.data).ok()?;
@@ -168,7 +188,11 @@ pub async fn page_html(state: &AppState, s: &Settings, design: &str, path: &str,
         t.html
     };
     let member = crate::render::member_context(state, headers).await;
-    let mut out = format!("{}{}", crate::builder_site::asset_tags(), crate::builder_site::expand(state, &html, None, None, &member, path).await);
+    let mut out = format!(
+        "{}{}",
+        crate::builder_site::asset_tags(),
+        crate::builder_site::expand(state, &html, None, None, &member, path).await
+    );
     if staff_check {
         out.push_str(&staff_script(state));
     }
@@ -180,7 +204,10 @@ pub async fn page_html(state: &AppState, s: &Settings, design: &str, path: &str,
 pub fn draw(state: &AppState, layout: &Value, scope: &str) -> String {
     let bs = vuuut_core::builder::Settings::read(|k| state.settings.get_str(k));
     let layout = vuuut_core::builder::normalise(layout).unwrap_or_else(|_| vuuut_core::builder::blank());
-    vuuut_core::builder::render_with(&layout, &vuuut_core::builder::Ctx { settings: &bs, scope, editing: false, templates: &Default::default() })
+    vuuut_core::builder::render_with(
+        &layout,
+        &vuuut_core::builder::Ctx { settings: &bs, scope, editing: false, templates: &Default::default() },
+    )
 }
 
 /// When no design is chosen yet, the premade one for the mode — so turning a
@@ -209,7 +236,13 @@ fn staff_script(state: &AppState) -> String {
 
 /// The whole document for a full-screen page.
 pub async fn document(state: &AppState, s: &Settings, body: &str) -> axum::response::Html<String> {
-    let site = vuuut_render::context::build_site_for_page(&state.settings, &state.site_url(), &state.admin_url(), None, &Value::Null);
+    let site = vuuut_render::context::build_site_for_page(
+        &state.settings,
+        &state.site_url(),
+        &state.admin_url(),
+        None,
+        &Value::Null,
+    );
     let key = state.frontend_key().await.unwrap_or_default();
     let members = vuuut_render::helpers::members_helper(&site, state.site_url().trim_end_matches('/'), &key);
     let get = |k: &str| state.settings.get_str(k).unwrap_or_default();
@@ -229,7 +262,11 @@ pub async fn document(state: &AppState, s: &Settings, body: &str) -> axum::respo
 <style>html,body{{margin:0;padding:0}}body{{min-height:100vh;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}}body>.vb-page{{min-height:100vh}}</style>
 {members}</head><body class="vuuut-maintenance">{body}</body></html>"#,
         title = vuuut_core::builder::esc(&page_title(state, s)),
-        desc = if description.is_empty() { String::new() } else { format!(r#"<meta name="description" content="{}">"#, vuuut_core::builder::esc(&description)) },
+        desc = if description.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<meta name="description" content="{}">"#, vuuut_core::builder::esc(&description))
+        },
     ))
 }
 

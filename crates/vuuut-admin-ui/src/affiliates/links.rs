@@ -6,7 +6,11 @@
 
 use super::*;
 
-pub(crate) async fn links_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn links_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -40,9 +44,17 @@ pub(crate) async fn links_page(State(state): State<AppState>, headers: HeaderMap
             )
         })
         .collect();
-    let chips: String = std::iter::once(format!(r#"<a class="chip{}" href="{LINKS}">All</a>"#, if cat.is_none() { " on" } else { "" }))
-        .chain(cats.iter().map(|c| format!(r#"<a class="chip{on}" href="{LINKS}?category={q}">{c}</a>"#, on = if cat.as_deref() == Some(c.as_str()) { " on" } else { "" }, q = esc(&vuuut_core::social_media::encode(c)), c = esc(c))))
-        .collect();
+    let chips: String =
+        std::iter::once(format!(r#"<a class="chip{}" href="{LINKS}">All</a>"#, if cat.is_none() { " on" } else { "" }))
+            .chain(cats.iter().map(|c| {
+                format!(
+                    r#"<a class="chip{on}" href="{LINKS}?category={q}">{c}</a>"#,
+                    on = if cat.as_deref() == Some(c.as_str()) { " on" } else { "" },
+                    q = esc(&vuuut_core::social_media::encode(c)),
+                    c = esc(c)
+                )
+            }))
+            .collect();
     page_for_role(
         actor.role,
         "Links",
@@ -77,11 +89,16 @@ pub(crate) async fn links_page(State(state): State<AppState>, headers: HeaderMap
 }
 
 pub(crate) fn admin_script_hash() -> &'static str {
-    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/affiliates-admin.js")));
+    static HASH: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/affiliates-admin.js")));
     &HASH
 }
 
-pub(crate) async fn link_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn link_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -89,7 +106,12 @@ pub(crate) async fn link_new(State(state): State<AppState>, headers: HeaderMap, 
     link_editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn link_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn link_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -109,15 +131,32 @@ async fn link_editor(state: &AppState, actor: &Actor, l: Option<repo::Link>, q: 
     let get = |f: fn(&repo::Link) -> &str| l.as_ref().map(f).unwrap_or("").to_string();
     let flag = |f: fn(&repo::Link) -> i64, d: bool| l.as_ref().map(|x| f(x) != 0).unwrap_or(d);
     let field = |name: &str, label: &str, value: &str, kind: &str, extra: &str| {
-        format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{lb}</span></label>"#, v = esc(value), lb = esc(label))
+        format!(
+            r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{lb}</span></label>"#,
+            v = esc(value),
+            lb = esc(label)
+        )
     };
-    let check = |name: &str, label: &str, on: bool| format!(r#"<label class="ec-check"><input type="checkbox" name="{name}" value="1"{c}> {l}</label>"#, c = if on { " checked" } else { "" }, l = esc(label));
+    let check = |name: &str, label: &str, on: bool| {
+        format!(
+            r#"<label class="ec-check"><input type="checkbox" name="{name}" value="1"{c}> {l}</label>"#,
+            c = if on { " checked" } else { "" },
+            l = esc(label)
+        )
+    };
     let redirect = l.as_ref().map(|x| x.redirect).unwrap_or(307);
-    let red_opts: String = [(307, "307 Temporary (recommended)"), (302, "302 Found"), (301, "301 Permanent — browsers remember it, clicks stop counting")]
-        .iter()
-        .map(|(k, lb)| format!(r#"<option value="{k}"{s}>{lb}</option>"#, s = if *k == redirect { " selected" } else { "" }))
-        .collect();
-    let cats: String = repo::link_categories(&state.db).await.iter().map(|c| format!(r#"<option value="{}">"#, esc(c))).collect();
+    let red_opts: String = [
+        (307, "307 Temporary (recommended)"),
+        (302, "302 Found"),
+        (301, "301 Permanent — browsers remember it, clicks stop counting"),
+    ]
+    .iter()
+    .map(|(k, lb)| {
+        format!(r#"<option value="{k}"{s}>{lb}</option>"#, s = if *k == redirect { " selected" } else { "" })
+    })
+    .collect();
+    let cats: String =
+        repo::link_categories(&state.db).await.iter().map(|c| format!(r#"<option value="{}">"#, esc(c))).collect();
     let stats = match &l {
         Some(link) => {
             let since = (chrono::Utc::now() - chrono::Duration::days(30)).format("%Y-%m-%d").to_string();
@@ -142,7 +181,10 @@ async fn link_editor(state: &AppState, actor: &Actor, l: Option<repo::Link>, q: 
         Some(x) => format!("{LINKS}{}/", esc(&x.id)),
         None => format!("{LINKS}new/"),
     };
-    let heading = l.as_ref().map(|x| if x.title.is_empty() { x.slug.clone() } else { x.title.clone() }).unwrap_or_else(|| "New link".into());
+    let heading = l
+        .as_ref()
+        .map(|x| if x.title.is_empty() { x.slug.clone() } else { x.title.clone() })
+        .unwrap_or_else(|| "New link".into());
     let body = format!(
         r#"{head}{banner}
 <div class="dr-split">
@@ -188,19 +230,30 @@ async fn save(state: &AppState, id: Option<&str>, form: &[(String, String)]) -> 
         return flash_to(&back, "error", "Another link already uses that address.");
     }
     match repo::save_link(&state.db, id, &input).await {
-        Ok(new_id) => flash_to(&format!("{LINKS}{new_id}/"), "ok", if id.is_some() { "Saved." } else { "Link created." }),
+        Ok(new_id) => {
+            flash_to(&format!("{LINKS}{new_id}/"), "ok", if id.is_some() { "Saved." } else { "Link created." })
+        }
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn link_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn link_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     save(&state, None, &form).await
 }
 
-pub(crate) async fn link_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn link_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }

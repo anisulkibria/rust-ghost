@@ -166,11 +166,7 @@ fn foreach_index_is_absolute_and_first_follows_from() {
     let data = json!({"items": [1, 2, 3, 4, 5]});
     // @index keeps counting from the start of the collection, and @first
     // marks the first item actually rendered
-    check(&[(
-        "{{#foreach items from=3}}{{@index}}{{#if @first}}F{{/if}}|{{/foreach}}",
-        &data,
-        "2F|3|4|",
-    )]);
+    check(&[("{{#foreach items from=3}}{{@index}}{{#if @first}}F{{/if}}|{{/foreach}}", &data, "2F|3|4|")]);
 }
 
 #[test]
@@ -204,11 +200,7 @@ fn foreach_columns_drive_row_markers() {
             "[12][34]",
         ),
         // without columns= neither marker is ever set
-        (
-            "{{#foreach items}}{{#if @rowStart}}S{{/if}}{{#if @rowEnd}}E{{/if}}{{this}}{{/foreach}}",
-            &data,
-            "1234",
-        ),
+        ("{{#foreach items}}{{#if @rowStart}}S{{/if}}{{#if @rowEnd}}E{{/if}}{{this}}{{/foreach}}", &data, "1234"),
     ]);
 }
 
@@ -229,11 +221,7 @@ fn foreach_iterates_object_values_with_keys() {
 #[test]
 fn foreach_block_params_bind_value_then_key() {
     let data = json!({"items": [{"n": "a"}, {"n": "b"}]});
-    check(&[(
-        "{{#foreach items as |item idx|}}{{idx}}:{{item.n}} {{/foreach}}",
-        &data,
-        "0:a 1:b ",
-    )]);
+    check(&[("{{#foreach items as |item idx|}}{{idx}}:{{item.n}} {{/foreach}}", &data, "0:a 1:b ")]);
 }
 
 // ---------------------------------------------------------------------------
@@ -278,16 +266,8 @@ fn has_number_and_index_use_the_loop_position() {
     let data = json!({"items": [1, 2, 3, 4, 5, 6]});
     // nth:3 means "every third", not "the third"
     check(&[
-        (
-            r#"{{#foreach items}}{{#has number="nth:3"}}[{{this}}]{{/has}}{{/foreach}}"#,
-            &data,
-            "[3][6]",
-        ),
-        (
-            r#"{{#foreach items}}{{#has index="0,2"}}[{{this}}]{{/has}}{{/foreach}}"#,
-            &data,
-            "[1][3]",
-        ),
+        (r#"{{#foreach items}}{{#has number="nth:3"}}[{{this}}]{{/has}}{{/foreach}}"#, &data, "[3][6]"),
+        (r#"{{#foreach items}}{{#has index="0,2"}}[{{this}}]{{/has}}{{/foreach}}"#, &data, "[1][3]"),
     ]);
 }
 
@@ -337,11 +317,7 @@ fn match_supports_one_two_and_three_arguments() {
 #[test]
 fn match_chains_through_else() {
     let data = json!({"style": "Magazine"});
-    check(&[(
-        r#"{{#match style "Highlight"}}H{{else match style "Magazine"}}M{{else}}other{{/match}}"#,
-        &data,
-        "M",
-    )]);
+    check(&[(r#"{{#match style "Highlight"}}H{{else match style "Magazine"}}M{{else}}other{{/match}}"#, &data, "M")]);
 }
 
 // ---------------------------------------------------------------------------
@@ -387,10 +363,7 @@ fn excerpt_escapes_and_defaults_to_fifty_words() {
 fn excerpt_prefers_a_custom_excerpt_whole() {
     // a custom excerpt is shown in full, ignoring words=
     let data = json!({"custom_excerpt": "one two three four", "excerpt": "ignored"});
-    check(&[
-        ("{{excerpt}}", &data, "one two three four"),
-        ("{{excerpt words=2}}", &data, "one two three four"),
-    ]);
+    check(&[("{{excerpt}}", &data, "one two three four"), ("{{excerpt words=2}}", &data, "one two three four")]);
 }
 
 // ---------------------------------------------------------------------------
@@ -419,16 +392,8 @@ fn img_url_builds_ghosts_size_paths() {
     check(&[
         ("{{img_url post.feature_image}}", &data, "/content/images/2024/01/pic.jpg"),
         // width-only and width+height sizes
-        (
-            r#"{{img_url post.feature_image size="s"}}"#,
-            &data,
-            "/content/images/size/w300/2024/01/pic.jpg",
-        ),
-        (
-            r#"{{img_url post.feature_image size="m"}}"#,
-            &data,
-            "/content/images/size/w720h400/2024/01/pic.jpg",
-        ),
+        (r#"{{img_url post.feature_image size="s"}}"#, &data, "/content/images/size/w300/2024/01/pic.jpg"),
+        (r#"{{img_url post.feature_image size="m"}}"#, &data, "/content/images/size/w720h400/2024/01/pic.jpg"),
         (
             r#"{{img_url post.feature_image size="m" format="webp"}}"#,
             &data,
@@ -448,13 +413,10 @@ fn img_url_builds_ghosts_size_paths() {
 
 #[test]
 fn img_url_passes_external_images_through() {
-    let data = json!({"site": {"url": "https://example.com"}, "config": {"image_sizes": [{"name": "s", "width": 300}]}});
+    let data =
+        json!({"site": {"url": "https://example.com"}, "config": {"image_sizes": [{"name": "s", "width": 300}]}});
     check(&[
-        (
-            r#"{{img_url "https://cdn.other.com/a.png" size="s"}}"#,
-            &data,
-            "https://cdn.other.com/a.png",
-        ),
+        (r#"{{img_url "https://cdn.other.com/a.png" size="s"}}"#, &data, "https://cdn.other.com/a.png"),
         // Unsplash can resize, so the size becomes a query parameter
         (
             r#"{{img_url "https://images.unsplash.com/photo-1?ixlib=rb-1.2.1" size="s"}}"#,
@@ -498,16 +460,8 @@ fn date_formats_with_moment_tokens() {
 fn date_honours_the_timezone() {
     let data = json!({"published_at": "2024-03-05T23:30:00.000Z"});
     check(&[
-        (
-            r#"{{date published_at format="YYYY-MM-DD HH:mm" timezone="Asia/Tokyo"}}"#,
-            &data,
-            "2024-03-06 08:30",
-        ),
-        (
-            r#"{{date published_at format="YYYY-MM-DD HH:mm" timezone="Etc/UTC"}}"#,
-            &data,
-            "2024-03-05 23:30",
-        ),
+        (r#"{{date published_at format="YYYY-MM-DD HH:mm" timezone="Asia/Tokyo"}}"#, &data, "2024-03-06 08:30"),
+        (r#"{{date published_at format="YYYY-MM-DD HH:mm" timezone="Etc/UTC"}}"#, &data, "2024-03-05 23:30"),
     ]);
 }
 
@@ -522,16 +476,8 @@ fn tags_renders_links_and_respects_visibility() {
         // internal tags are hidden by default
         ("{{tags}}", &data, r#"<a href="/tag/news/">News</a>"#),
         (r#"{{tags autolink="false"}}"#, &data, "News"),
-        (
-            r#"{{tags visibility="all" autolink="false" separator=" - "}}"#,
-            &data,
-            "News - Hidden",
-        ),
-        (
-            r#"{{tags autolink="false" prefix="on " suffix="!"}}"#,
-            &data,
-            "on News!",
-        ),
+        (r#"{{tags visibility="all" autolink="false" separator=" - "}}"#, &data, "News - Hidden"),
+        (r#"{{tags autolink="false" prefix="on " suffix="!"}}"#, &data, "on News!"),
         (r#"{{tags visibility="all" autolink="false" limit=1}}"#, &data, "News"),
         (r#"{{tags visibility="all" autolink="false" from=2}}"#, &data, "Hidden"),
     ]);
@@ -555,32 +501,16 @@ fn authors_joins_names() {
 #[test]
 fn body_class_follows_the_context() {
     check(&[
-        (
-            "{{body_class}}",
-            &json!({"context": ["home", "index"], "post": null}),
-            "home-template",
-        ),
+        ("{{body_class}}", &json!({"context": ["home", "index"], "post": null}), "home-template"),
         ("{{body_class}}", &json!({"context": ["post"], "post": post()}), "post-template tag-news tag-hidden"),
         (
             "{{body_class}}",
             &json!({"context": ["page"], "page": {"slug": "about", "tags": []}}),
             "page-template page-about",
         ),
-        (
-            "{{body_class}}",
-            &json!({"context": ["tag"], "tag": {"slug": "news"}}),
-            "tag-template tag-news",
-        ),
-        (
-            "{{body_class}}",
-            &json!({"context": ["author"], "author": {"slug": "pat"}}),
-            "author-template author-pat",
-        ),
-        (
-            "{{body_class}}",
-            &json!({"context": ["index", "paged"]}),
-            "paged",
-        ),
+        ("{{body_class}}", &json!({"context": ["tag"], "tag": {"slug": "news"}}), "tag-template tag-news"),
+        ("{{body_class}}", &json!({"context": ["author"], "author": {"slug": "pat"}}), "author-template author-pat"),
+        ("{{body_class}}", &json!({"context": ["index", "paged"]}), "paged"),
     ]);
 }
 
@@ -588,11 +518,7 @@ fn body_class_follows_the_context() {
 fn post_class_describes_the_post() {
     check(&[
         ("{{post_class}}", &post(), "post tag-news tag-hidden featured"),
-        (
-            "{{post_class}}",
-            &json!({"tags": [], "featured": false, "feature_image": null}),
-            "post no-image",
-        ),
+        ("{{post_class}}", &json!({"tags": [], "featured": false, "feature_image": null}), "post no-image"),
         // also works where the post sits under `post`
         ("{{post_class}}", &json!({"post": post()}), "post tag-news tag-hidden featured"),
     ]);
@@ -627,11 +553,7 @@ fn encode_uses_uri_component_rules() {
 fn json_is_safe_to_embed_in_a_script_tag() {
     check(&[
         // the characters that could close a <script> early are unicode-escaped
-        (
-            "{{json data}}",
-            &json!({"data": {"a": "<b>&</b>"}}),
-            r#"{"a":"\u003Cb\u003E\u0026\u003C/b\u003E"}"#,
-        ),
+        ("{{json data}}", &json!({"data": {"a": "<b>&</b>"}}), r#"{"a":"\u003Cb\u003E\u0026\u003C/b\u003E"}"#),
         (r#"{{json a=1 b="x"}}"#, &json!({}), r#"{"a":1,"b":"x"}"#),
     ]);
 }
@@ -662,15 +584,9 @@ fn split_yields_an_iterable() {
 #[test]
 fn reading_time_labels_are_overridable() {
     let data = post();
-    check(&[
-        ("{{reading_time}}", &data, "4 min read"),
-        (r#"{{reading_time minutes="% min"}}"#, &data, "4 min"),
-    ]);
+    check(&[("{{reading_time}}", &data, "4 min read"), (r#"{{reading_time minutes="% min"}}"#, &data, "4 min")]);
     let one = json!({"html": "", "title": "t", "slug": "s", "reading_time": 1});
-    check(&[
-        ("{{reading_time}}", &one, "1 min read"),
-        (r#"{{reading_time minute="één minuut"}}"#, &one, "één minuut"),
-    ]);
+    check(&[("{{reading_time}}", &one, "1 min read"), (r#"{{reading_time minute="één minuut"}}"#, &one, "één minuut")]);
     // nothing at all outside a post
     check(&[("{{reading_time}}", &json!({"reading_time": 3}), "")]);
 }
@@ -686,10 +602,7 @@ fn page_url_walks_the_current_channel() {
     ]);
     // a tag archive keeps its base path
     let tag = json!({"relativeUrl": "/tag/news/page/2/", "pagination": {"page": 2, "pages": 5, "next": 3, "prev": 1}});
-    check(&[
-        (r#"{{page_url "next"}}"#, &tag, "/tag/news/page/3/"),
-        (r#"{{page_url "prev"}}"#, &tag, "/tag/news/"),
-    ]);
+    check(&[(r#"{{page_url "next"}}"#, &tag, "/tag/news/page/3/"), (r#"{{page_url "prev"}}"#, &tag, "/tag/news/")]);
 }
 
 #[test]
@@ -764,11 +677,7 @@ fn social_accounts_iterates_in_canonical_order() {
          youtube=https://www.youtube.com/@ghostcms instagram=https://www.instagram.com/ghost ",
     )]);
     // the else branch covers a site with nothing configured
-    check(&[(
-        "{{#social_accounts @site}}x{{else}}none{{/social_accounts}}",
-        &json!({"site": {"title": "t"}}),
-        "none",
-    )]);
+    check(&[("{{#social_accounts @site}}x{{else}}none{{/social_accounts}}", &json!({"site": {"title": "t"}}), "none")]);
 }
 
 // ---------------------------------------------------------------------------
@@ -782,11 +691,7 @@ fn link_class_marks_the_current_page() {
         (r#"{{link_class for="/about/"}}"#, &data, "nav-current"),
         (r#"{{link_class for="/other/"}}"#, &data, ""),
         (r#"{{link_class for="/about/" class="nav-item"}}"#, &data, "nav-item nav-current"),
-        (
-            r#"{{link_class for="/about/" activeClass="active"}}"#,
-            &data,
-            "active",
-        ),
+        (r#"{{link_class for="/about/" activeClass="active"}}"#, &data, "active"),
         // an absolute href is compared after the site URL is stripped
         (r#"{{link_class for="https://example.com/about/"}}"#, &data, "nav-current"),
     ]);
@@ -796,16 +701,8 @@ fn link_class_marks_the_current_page() {
 fn link_builds_an_anchor() {
     let data = json!({"relativeUrl": "/about/", "site": {"url": "https://example.com"}});
     check(&[
-        (
-            r#"{{#link href="/about/"}}About{{/link}}"#,
-            &data,
-            r#"<a class="nav-current" href="/about/">About</a>"#,
-        ),
-        (
-            r#"{{#link href="/other/" title="Go"}}Other{{/link}}"#,
-            &data,
-            r#"<a href="/other/" title="Go">Other</a>"#,
-        ),
+        (r#"{{#link href="/about/"}}About{{/link}}"#, &data, r#"<a class="nav-current" href="/about/">About</a>"#),
+        (r#"{{#link href="/other/" title="Go"}}Other{{/link}}"#, &data, r#"<a href="/other/" title="Go">Other</a>"#),
     ]);
 }
 
@@ -863,11 +760,7 @@ fn pagination_exposes_its_fields_at_the_top_level() {
 fn tiers_lists_names_with_a_final_separator() {
     check(&[
         ("{{tiers}}", &json!({"tiers": [{"name": "Gold"}]}), "Gold tier"),
-        (
-            "{{tiers}}",
-            &json!({"tiers": [{"name": "Gold"}, {"name": "Silver"}]}),
-            "Gold and Silver tiers",
-        ),
+        ("{{tiers}}", &json!({"tiers": [{"name": "Gold"}, {"name": "Silver"}]}), "Gold and Silver tiers"),
         (
             r#"{{tiers separator=", " lastSeparator=" or " suffix=""}}"#,
             &json!({"tiers": [{"name": "A"}, {"name": "B"}, {"name": "C"}]}),
@@ -1029,10 +922,7 @@ fn ghost_head_links_the_announcement_bar_widget() {
         "{out}"
     );
     assert!(out.contains(r#"data-announcement-bar="https://site.test""#), "{out}");
-    assert!(
-        out.contains(r#"data-api-url="https://site.test/members/api/announcement/""#),
-        "{out}"
-    );
+    assert!(out.contains(r#"data-api-url="https://site.test/members/api/announcement/""#), "{out}");
     // The content itself is never in the page — that is the point, since the
     // page is cacheable and the answer is not.
     assert!(!out.contains("We moved"), "{out}");
@@ -1055,10 +945,7 @@ fn ghost_head_links_the_announcement_bar_widget() {
 #[test]
 fn ghost_head_advertises_the_webmention_endpoint() {
     let out = render("{{ghost_head}}", &root_with_post());
-    assert!(
-        out.contains(r#"<link href="https://example.com/webmentions/receive/" rel="webmention">"#),
-        "{out}"
-    );
+    assert!(out.contains(r#"<link href="https://example.com/webmentions/receive/" rel="webmention">"#), "{out}");
 }
 
 // ---------------------------------------------------------------------------
@@ -1073,10 +960,7 @@ fn meta_title_and_description_follow_the_context() {
         "context": ["home"],
         "site": {"title": "My Site", "description": "A blog"}
     });
-    check(&[
-        ("{{meta_title}}", &home, "My Site"),
-        ("{{meta_description}}", &home, "A blog"),
-    ]);
+    check(&[("{{meta_title}}", &home, "My Site"), ("{{meta_description}}", &home, "A blog")]);
     let seo_titled = json!({
         "context": ["home"],
         "site": {"title": "My Site", "description": "A blog", "meta_title": "My Site — essays on building things"}
@@ -1091,10 +975,7 @@ fn meta_title_and_description_follow_the_context() {
         "custom_excerpt": "Some words",
         "site": {"title": "My Site"}
     });
-    check(&[
-        ("{{meta_title}}", &post_ctx, "A Post"),
-        ("{{meta_description}}", &post_ctx, "Some words"),
-    ]);
+    check(&[("{{meta_title}}", &post_ctx, "A Post"), ("{{meta_description}}", &post_ctx, "Some words")]);
 
     // An archive does get the site title appended — that one is Ghost's.
     let tag_ctx = json!({
@@ -1102,10 +983,7 @@ fn meta_title_and_description_follow_the_context() {
         "tag": {"id": "t", "name": "Engineering", "description": "How we build"},
         "site": {"title": "My Site"}
     });
-    check(&[
-        ("{{meta_title}}", &tag_ctx, "Engineering - My Site"),
-        ("{{meta_description}}", &tag_ctx, "How we build"),
-    ]);
+    check(&[("{{meta_title}}", &tag_ctx, "Engineering - My Site"), ("{{meta_description}}", &tag_ctx, "How we build")]);
     let author_ctx = json!({
         "context": ["author"],
         "author": {"id": "a", "name": "Ada Lovelace", "bio": "Writes about engines"},
@@ -1193,11 +1071,7 @@ fn ghost_foot_emits_code_injection() {
 #[test]
 fn bare_block_on_a_value_uses_it_as_context() {
     check(&[
-        (
-            "{{#post}}{{title}}{{/post}}",
-            &json!({"post": {"title": "Hi"}}),
-            "Hi",
-        ),
+        ("{{#post}}{{title}}{{/post}}", &json!({"post": {"title": "Hi"}}), "Hi"),
         ("{{#post}}x{{else}}none{{/post}}", &json!({"post": null}), "none"),
     ]);
 }
@@ -1238,7 +1112,10 @@ fn ghost_head_links_the_koenig_card_assets() {
     // styles ship with the platform rather than with the theme.
     let data = json!({"config": {"card_assets": true, "card_assets_version": "abc123"}, "site": {}});
     let head = render("{{ghost_head}}", &data);
-    assert!(head.contains(r#"<link rel="stylesheet" type="text/css" href="/public/cards.min.css?v=abc123">"#), "{head}");
+    assert!(
+        head.contains(r#"<link rel="stylesheet" type="text/css" href="/public/cards.min.css?v=abc123">"#),
+        "{head}"
+    );
     assert!(head.contains(r#"<script defer src="/public/cards.min.js?v=abc123"></script>"#), "{head}");
 }
 
@@ -1309,10 +1186,7 @@ fn a_block_opened_on_a_value_enters_or_inverts() {
 #[test]
 fn a_block_can_be_opened_on_a_parent_scope_path() {
     let data = json!({"primary_tag": {"name": "Design"}, "posts": [{"title": "A"}]});
-    assert_eq!(
-        render("{{#foreach posts}}{{#../primary_tag}}{{name}}{{/../primary_tag}}{{/foreach}}", &data),
-        "Design"
-    );
+    assert_eq!(render("{{#foreach posts}}{{#../primary_tag}}{{name}}{{/../primary_tag}}{{/foreach}}", &data), "Design");
 }
 
 /// `{{^helper}}…{{else}}…{{/helper}}` inverts the test and nothing else, so
@@ -1405,31 +1279,38 @@ fn feature_image_caption_renders_html_in_theme_contexts() {
         "<figcaption>Photo by <a href=\"https://unsplash.com/@author\">Author &amp; Co</a></figcaption>"
     );
     assert_eq!(render("{{post.feature_image_caption}}", &data), "<em>Credit</em>");
-    assert_eq!(render("{{#foreach posts}}{{feature_image_caption}} / {{../feature_image_caption}}{{/foreach}}", &data),
-        "<strong>Nested credit</strong> / Photo by <a href=\"https://unsplash.com/@author\">Author &amp; Co</a>");
+    assert_eq!(
+        render("{{#foreach posts}}{{feature_image_caption}} / {{../feature_image_caption}}{{/foreach}}", &data),
+        "<strong>Nested credit</strong> / Photo by <a href=\"https://unsplash.com/@author\">Author &amp; Co</a>"
+    );
     assert_eq!(render("{{{feature_image_caption}}}", &data), data["feature_image_caption"].as_str().unwrap());
     assert_eq!(render("{{title}}", &data), "&lt;b&gt;Title&lt;/b&gt;");
     assert_eq!(render("{{! feature_image_caption}}", &data), "");
 }
 
 #[test]
-fn remote_storage_images_use_local_originals_for_responsive_variants(){
-    let mut data=root_with_post();
-    data["post"]["feature_image"]=json!("https://assets.example.org/images/2026/10/remote.avif");
-    data["config"]["storage_image_prefix"]=json!("https://assets.example.org/images/");
+fn remote_storage_images_use_local_originals_for_responsive_variants() {
+    let mut data = root_with_post();
+    data["post"]["feature_image"] = json!("https://assets.example.org/images/2026/10/remote.avif");
+    data["config"]["storage_image_prefix"] = json!("https://assets.example.org/images/");
     check(&[
-        ("{{img_url post.feature_image}}",&data,"https://assets.example.org/images/2026/10/remote.avif"),
-        (r#"{{img_url post.feature_image size="s" format="webp" absolute="true"}}"#,&data,"https://example.com/content/images/size/w300/format/webp/2026/10/remote.avif"),
+        ("{{img_url post.feature_image}}", &data, "https://assets.example.org/images/2026/10/remote.avif"),
+        (
+            r#"{{img_url post.feature_image size="s" format="webp" absolute="true"}}"#,
+            &data,
+            "https://example.com/content/images/size/w300/format/webp/2026/10/remote.avif",
+        ),
     ]);
 }
 
 #[test]
-fn transistor_content_uses_member_and_publication_identity_at_render_time(){
-    let mut data=root_with_post();
-    let lexical=r#"{"root":{"children":[{"type":"transistor","version":1}]}}"#;
-    data["html"]=json!(vuuut_render::lexical::to_html(lexical));
-    data["member"]=json!({"uuid":"member-123"});data["site"]["site_uuid"]=json!("publication-456");
-    let html=registry().render_template("{{content}}",&data).unwrap();
-    assert!(html.contains("/ghost/embed/member-123?ctx=publication%2D456"),"{html}");
+fn transistor_content_uses_member_and_publication_identity_at_render_time() {
+    let mut data = root_with_post();
+    let lexical = r#"{"root":{"children":[{"type":"transistor","version":1}]}}"#;
+    data["html"] = json!(vuuut_render::lexical::to_html(lexical));
+    data["member"] = json!({"uuid":"member-123"});
+    data["site"]["site_uuid"] = json!("publication-456");
+    let html = registry().render_template("{{content}}", &data).unwrap();
+    assert!(html.contains("/ghost/embed/member-123?ctx=publication%2D456"), "{html}");
     assert!(!html.contains("%7Buuid%7D"));
 }

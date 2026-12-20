@@ -1,7 +1,7 @@
 use axum::{
     body::{self, Body},
     extract::Request,
-    http::{header, uri::PathAndQuery, Uri, StatusCode},
+    http::{header, uri::PathAndQuery, StatusCode, Uri},
     middleware::Next,
     response::{IntoResponse, Redirect, Response},
 };
@@ -47,8 +47,8 @@ pub async fn route(state: &AppState, mut request: Request, next: Next) -> Respon
         return next.run(request).await;
     }
     if let Some(tail) = settings::suffix(&path, INTERNAL) {
-        let redirect = state.settings.get(settings::REDIRECT_KEY).is_none()
-            || state.settings.get_bool(settings::REDIRECT_KEY);
+        let redirect =
+            state.settings.get(settings::REDIRECT_KEY).is_none() || state.settings.get_bool(settings::REDIRECT_KEY);
         if redirect {
             let tail = if tail.is_empty() { "/" } else { tail };
             return temporary(&url::base(&format!("{current}{tail}{query}")));
@@ -105,8 +105,9 @@ async fn public_response(mut response: Response, state: &AppState) -> Response {
         }
     }
 
-    let rewrite = response.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok())
-        .is_some_and(|kind| kind.starts_with("text/html") || kind.starts_with("text/css") || kind.contains("javascript"));
+    let rewrite = response.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|kind| {
+        kind.starts_with("text/html") || kind.starts_with("text/css") || kind.contains("javascript")
+    });
     if !rewrite || response.headers().contains_key(header::CONTENT_ENCODING) {
         return response;
     }

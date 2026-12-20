@@ -336,8 +336,7 @@ pub fn audit(p: &Programme) -> Vec<Gap> {
             "signups-closed",
             Severity::Note,
             "Nobody new can subscribe",
-            "Membership signups are closed, so the subscriber list can only shrink."
-                .into(),
+            "Membership signups are closed, so the subscriber list can only shrink.".into(),
             Some(AUDIENCE),
         );
     }

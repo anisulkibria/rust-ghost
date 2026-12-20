@@ -8,8 +8,17 @@ use super::*;
 /// and names identical means a file exported here imports into Ghost, and
 /// vice versa.
 pub(crate) const MEMBER_CSV_COLUMNS: &[&str] = &[
-    "id", "email", "name", "note", "subscribed_to_emails", "complimentary_plan",
-    "stripe_customer_id", "created_at", "deleted_at", "labels", "tiers",
+    "id",
+    "email",
+    "name",
+    "note",
+    "subscribed_to_emails",
+    "complimentary_plan",
+    "stripe_customer_id",
+    "created_at",
+    "deleted_at",
+    "labels",
+    "tiers",
 ];
 
 /// Every member as CSV, or only those in `only` when the caller is exporting
@@ -153,7 +162,11 @@ pub(crate) const IMPORT_FIELDS: &[(&str, &str)] = &[
 ///
 /// Ghost guesses by name and lets you correct it, which is the whole point —
 /// before this, a column called `Email Address` simply did not import.
-pub(crate) async fn members_import(State(state): State<AppState>, headers: HeaderMap, mut multipart: Multipart) -> Response {
+pub(crate) async fn members_import(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
@@ -201,14 +214,11 @@ pub(crate) async fn members_import(State(state): State<AppState>, headers: Heade
     let guess = |field: &str| -> Option<usize> {
         let norm = |s: &str| s.trim().to_lowercase().replace([' ', '-'], "_");
         let target = norm(field);
-        columns
-            .iter()
-            .position(|c| norm(c) == target)
-            .or_else(|| match field {
-                "email" => columns.iter().position(|c| norm(c).contains("email")),
-                "subscribed_to_emails" => columns.iter().position(|c| norm(c) == "subscribed"),
-                _ => None,
-            })
+        columns.iter().position(|c| norm(c) == target).or_else(|| match field {
+            "email" => columns.iter().position(|c| norm(c).contains("email")),
+            "subscribed_to_emails" => columns.iter().position(|c| norm(c) == "subscribed"),
+            _ => None,
+        })
     };
 
     let options = |selected: Option<usize>| -> String {
@@ -333,9 +343,8 @@ pub(crate) async fn members_import_run(
     if reader.headers().is_err() {
         return members_flash("error", "That file is not valid CSV.");
     }
-    let mapped = |field: &str| -> Option<usize> {
-        form.get(&format!("map_{field}")).and_then(|v| v.parse::<usize>().ok())
-    };
+    let mapped =
+        |field: &str| -> Option<usize> { form.get(&format!("map_{field}")).and_then(|v| v.parse::<usize>().ok()) };
     let (c_email, c_name, c_note, c_sub, c_comp, c_labels, c_stripe) = (
         mapped("email"),
         mapped("name"),
@@ -353,8 +362,7 @@ pub(crate) async fn members_import_run(
     let metafield_cols: Vec<(String, usize)> = form
         .iter()
         .filter_map(|(k, v)| {
-            k.strip_prefix("mf_")
-                .and_then(|key| v.parse::<usize>().ok().map(|i| (key.to_string(), i)))
+            k.strip_prefix("mf_").and_then(|key| v.parse::<usize>().ok().map(|i| (key.to_string(), i)))
         })
         .collect();
 
@@ -396,8 +404,13 @@ pub(crate) async fn members_import_run(
                     "UPDATE members SET name = COALESCE(NULLIF(?, ''), name), \
                      note = COALESCE(NULLIF(?, ''), note), status = ?, updated_at = ? WHERE id = ?",
                 )
-                .bind(&name).bind(&note).bind(status).bind(&now).bind(&id)
-                .execute(&state.db).await;
+                .bind(&name)
+                .bind(&note)
+                .bind(status)
+                .bind(&now)
+                .bind(&id)
+                .execute(&state.db)
+                .await;
                 if res.is_err() {
                     tally.skipped += 1;
                     continue;
@@ -418,15 +431,22 @@ pub(crate) async fn members_import_run(
                 .bind(if name.is_empty() { None } else { Some(&name) })
                 .bind(if note.is_empty() { None } else { Some(&note) })
                 .bind(status)
-                .bind(&now).bind(&now)
-                .execute(&state.db).await;
+                .bind(&now)
+                .bind(&now)
+                .execute(&state.db)
+                .await;
                 if res.is_err() {
                     tally.skipped += 1;
                     continue;
                 }
-                let _ = sqlx::query("INSERT INTO members_created_events (id, member_id, source, created_at) VALUES (?, ?, 'import', ?)")
-                    .bind(vuuut_core::ids::new_id()).bind(&id).bind(&now)
-                    .execute(&state.db).await;
+                let _ = sqlx::query(
+                    "INSERT INTO members_created_events (id, member_id, source, created_at) VALUES (?, ?, 'import', ?)",
+                )
+                .bind(vuuut_core::ids::new_id())
+                .bind(&id)
+                .bind(&now)
+                .execute(&state.db)
+                .await;
                 tally.created += 1;
                 id
             }
@@ -464,8 +484,13 @@ pub(crate) async fn members_import_run(
                      SELECT ?, ?, ?, 'confirmed' WHERE NOT EXISTS \
                      (SELECT 1 FROM members_newsletters WHERE member_id = ? AND newsletter_id = ?)",
                 )
-                .bind(vuuut_core::ids::new_id()).bind(&member_id).bind(nid).bind(&member_id).bind(nid)
-                .execute(&state.db).await;
+                .bind(vuuut_core::ids::new_id())
+                .bind(&member_id)
+                .bind(nid)
+                .bind(&member_id)
+                .bind(nid)
+                .execute(&state.db)
+                .await;
             }
         } else {
             let _ = sqlx::query("DELETE FROM members_newsletters WHERE member_id = ?")
@@ -479,8 +504,14 @@ pub(crate) async fn members_import_run(
                 "INSERT INTO members_stripe_customers (id, member_id, customer_id, created_at, updated_at) \
                  SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM members_stripe_customers WHERE customer_id = ?)",
             )
-            .bind(vuuut_core::ids::new_id()).bind(&member_id).bind(&stripe).bind(&now).bind(&now).bind(&stripe)
-            .execute(&state.db).await;
+            .bind(vuuut_core::ids::new_id())
+            .bind(&member_id)
+            .bind(&stripe)
+            .bind(&now)
+            .bind(&now)
+            .bind(&stripe)
+            .execute(&state.db)
+            .await;
         }
     }
 
@@ -489,8 +520,5 @@ pub(crate) async fn members_import_run(
     } else {
         String::new()
     };
-    members_flash(
-        "ok",
-        &format!("Imported {} new and updated {}{skipped}.", tally.created, tally.updated),
-    )
+    members_flash("ok", &format!("Imported {} new and updated {}{skipped}.", tally.created, tally.updated))
 }

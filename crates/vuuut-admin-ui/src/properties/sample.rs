@@ -36,8 +36,31 @@ const AGENTS: &[(&str, &str, &str, &str, &str, &str, &str, &str)] = &[
 
 /// title, type, agent, purpose, market, price (whole dollars), period, prefix, beds, baths, half, area, lot, year,
 /// neighborhood, street, lat, lng, features, photos, summary, description, featured.
-type Sample = (&'static str, usize, usize, &'static str, &'static str, i64, &'static str, &'static str, i64, i64, i64, i64, i64, i64,
-    &'static str, &'static str, f64, f64, &'static [&'static str], &'static [&'static str], &'static str, &'static str, bool);
+type Sample = (
+    &'static str,
+    usize,
+    usize,
+    &'static str,
+    &'static str,
+    i64,
+    &'static str,
+    &'static str,
+    i64,
+    i64,
+    i64,
+    i64,
+    i64,
+    i64,
+    &'static str,
+    &'static str,
+    f64,
+    f64,
+    &'static [&'static str],
+    &'static [&'static str],
+    &'static str,
+    &'static str,
+    bool,
+);
 
 const LISTINGS: &[Sample] = &[
     ("Shingle-style family home near the Eastern Promenade", 0, 0, "sale", "available", 895_000, "", "", 4, 2, 1, 2_640, 6_100, 1912,
@@ -108,7 +131,11 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
     }
     match seed_sample_properties(&state.db, &state.settings).await {
         Ok(Loaded { properties: 0, .. }) => flash_to(BASE, "ok", "The sample properties are already here."),
-        Ok(l) => flash_to(BASE, "ok", &format!("Loaded {} sample properties and {} agents, and opened the catalogue.", l.properties, l.agents)),
+        Ok(l) => flash_to(
+            BASE,
+            "ok",
+            &format!("Loaded {} sample properties and {} agents, and opened the catalogue.", l.properties, l.agents),
+        ),
         Err(e) => {
             tracing::error!("properties: loading the sample failed: {}", e.message());
             flash_to(BASE, "error", "The sample could not be loaded.")
@@ -117,7 +144,10 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
 }
 
 /// `vuuut seed-properties` and the Overview button: the sample agency, once.
-pub async fn seed_sample_properties(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<Loaded> {
+pub async fn seed_sample_properties(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+) -> vuuut_core::Result<Loaded> {
     if repo::by_slug(db, "shingle-style-family-home-near-the-eastern-promenade").await.is_some() {
         return Ok(Loaded::default());
     }
@@ -132,30 +162,66 @@ pub async fn seed_sample_properties(db: &vuuut_db::Db, settings: &vuuut_db::Sett
     }
     let mut agent_ids = Vec::new();
     for (name, title, email, phone, photo, bio, license, languages) in AGENTS {
-        let id = repo::save_agent(db, None, &rules::AgentInput {
-            name: name.to_string(),
-            slug: vuuut_core::directory::slugify(name),
-            title: title.to_string(),
-            agency: "Harbor & Pine Realty".into(),
-            email: email.to_string(),
-            phone: phone.to_string(),
-            mobile: String::new(),
-            photo: format!("{IMG}{photo}?w=400&h=400&q=80&auto=format&fit=crop&crop=faces"),
-            bio: bio.to_string(),
-            website: String::new(),
-            license: license.to_string(),
-            languages: languages.to_string(),
-            status: "active".into(),
-        })
+        let id = repo::save_agent(
+            db,
+            None,
+            &rules::AgentInput {
+                name: name.to_string(),
+                slug: vuuut_core::directory::slugify(name),
+                title: title.to_string(),
+                agency: "Harbor & Pine Realty".into(),
+                email: email.to_string(),
+                phone: phone.to_string(),
+                mobile: String::new(),
+                photo: format!("{IMG}{photo}?w=400&h=400&q=80&auto=format&fit=crop&crop=faces"),
+                bio: bio.to_string(),
+                website: String::new(),
+                license: license.to_string(),
+                languages: languages.to_string(),
+                status: "active".into(),
+            },
+        )
         .await?;
         agent_ids.push(id);
     }
     let today = Utc::now().date_naive();
     let mut made = 0;
-    for (n, (title, ty, agent, purpose, market, price, period, prefix, beds, baths, half, area, lot, year, hood, street, lat, lng, feats, photos, summary, desc, featured)) in LISTINGS.iter().enumerate() {
+    for (
+        n,
+        (
+            title,
+            ty,
+            agent,
+            purpose,
+            market,
+            price,
+            period,
+            prefix,
+            beds,
+            baths,
+            half,
+            area,
+            lot,
+            year,
+            hood,
+            street,
+            lat,
+            lng,
+            feats,
+            photos,
+            summary,
+            desc,
+            featured,
+        ),
+    ) in LISTINGS.iter().enumerate()
+    {
         let photo = |p: &str| format!("{IMG}{p}?w=1600&q=80&auto=format&fit=crop");
         let open_houses = if *market == "available" && n % 3 == 0 {
-            vec![rules::OpenHouse { date: (today + Duration::days(4 + n as i64)).format("%Y-%m-%d").to_string(), start: "11:00".into(), end: "13:00".into() }]
+            vec![rules::OpenHouse {
+                date: (today + Duration::days(4 + n as i64)).format("%Y-%m-%d").to_string(),
+                start: "11:00".into(),
+                end: "13:00".into(),
+            }]
         } else {
             Vec::new()
         };
@@ -189,9 +255,19 @@ pub async fn seed_sample_properties(db: &vuuut_db::Db, settings: &vuuut_db::Sett
             area: *area,
             lot_area: *lot,
             year_built: *year,
-            floors: if *ty == 2 { 4 } else if *ty == 0 { 2 } else { 1 },
+            floors: if *ty == 2 {
+                4
+            } else if *ty == 0 {
+                2
+            } else {
+                1
+            },
             energy_rating: ["B", "C", "A", "D"][n % 4].to_string(),
-            available_from: if *purpose == "rent" { (today + Duration::days(30)).format("%Y-%m-%d").to_string() } else { String::new() },
+            available_from: if *purpose == "rent" {
+                (today + Duration::days(30)).format("%Y-%m-%d").to_string()
+            } else {
+                String::new()
+            },
             address: street.to_string(),
             neighborhood: hood.to_string(),
             city: if ["Cape Elizabeth", "Falmouth"].contains(hood) { hood.to_string() } else { "Portland".into() },
@@ -203,7 +279,15 @@ pub async fn seed_sample_properties(db: &vuuut_db::Db, settings: &vuuut_db::Sett
             hide_address: false,
             features: feats.iter().map(|f| f.to_string()).collect(),
             extra_features: String::new(),
-            floor_plans: if *featured { vec![rules::FloorPlan { title: "Ground floor".into(), image: photo("1600585154340-be6161a56a0c"), size: rules::area_label(area / 2, rules::AreaUnit::SqFt) }] } else { Vec::new() },
+            floor_plans: if *featured {
+                vec![rules::FloorPlan {
+                    title: "Ground floor".into(),
+                    image: photo("1600585154340-be6161a56a0c"),
+                    size: rules::area_label(area / 2, rules::AreaUnit::SqFt),
+                }]
+            } else {
+                Vec::new()
+            },
             open_houses,
             video_url: String::new(),
             tour_url: if n == 0 { "https://my.matterport.com/show/?m=SxQL3iGyoDo".into() } else { String::new() },
@@ -220,10 +304,28 @@ pub async fn seed_sample_properties(db: &vuuut_db::Db, settings: &vuuut_db::Sett
     // A few enquiries on the newest listings.
     let today_s = today.format("%Y-%m-%d").to_string();
     let enquiries: &[(usize, &str, &str, &str, &str)] = &[
-        (0, "viewing", "Jamie Foster", "jamie@example.com", "We're relocating from Boston in the spring — could we see the house on a Saturday?"),
+        (
+            0,
+            "viewing",
+            "Jamie Foster",
+            "jamie@example.com",
+            "We're relocating from Boston in the spring — could we see the house on a Saturday?",
+        ),
         (1, "info", "Dana Liu", "dana@example.com", "What are the monthly HOA fees, and is the parking space deeded?"),
-        (8, "viewing", "Sam Ortiz", "sam@example.com", "Interested in the loft from January. Is a 6-month lease possible?"),
-        (4, "info", "Robin Adams", "robin@example.com", "Is the pool heated year-round, and how old is the solar system?"),
+        (
+            8,
+            "viewing",
+            "Sam Ortiz",
+            "sam@example.com",
+            "Interested in the loft from January. Is a 6-month lease possible?",
+        ),
+        (
+            4,
+            "info",
+            "Robin Adams",
+            "robin@example.com",
+            "Is the pool heated year-round, and how old is the solar system?",
+        ),
     ];
     for (i, kind, name, email, message) in enquiries {
         let Some(p) = repo::by_slug(db, &vuuut_core::directory::slugify(LISTINGS[*i].0)).await else { continue };
@@ -233,17 +335,31 @@ pub async fn seed_sample_properties(db: &vuuut_db::Db, settings: &vuuut_db::Sett
             email: email.to_string(),
             phone: String::new(),
             message: message.to_string(),
-            preferred_date: if *kind == "viewing" { (today + Duration::days(6)).format("%Y-%m-%d").to_string() } else { String::new() },
+            preferred_date: if *kind == "viewing" {
+                (today + Duration::days(6)).format("%Y-%m-%d").to_string()
+            } else {
+                String::new()
+            },
             preferred_time: if *kind == "viewing" { "morning".into() } else { String::new() },
         };
         let _ = &today_s;
         repo::insert_enquiry(db, Some(&p), p.agent_id.as_deref(), &e).await?;
     }
-    settings.set_many(db, &[
-        (rules::SETTING_ENABLED, serde_json::json!(true)),
-        (rules::SETTING_TITLE, serde_json::json!("Homes for sale & rent")),
-        (rules::SETTING_INTRO, serde_json::json!("Houses, apartments and land in Portland and along the Maine coast, from Harbor & Pine Realty.")),
-        (rules::SETTING_AREA_UNIT, serde_json::json!("sqft")),
-    ]).await?;
+    settings
+        .set_many(
+            db,
+            &[
+                (rules::SETTING_ENABLED, serde_json::json!(true)),
+                (rules::SETTING_TITLE, serde_json::json!("Homes for sale & rent")),
+                (
+                    rules::SETTING_INTRO,
+                    serde_json::json!(
+                        "Houses, apartments and land in Portland and along the Maine coast, from Harbor & Pine Realty."
+                    ),
+                ),
+                (rules::SETTING_AREA_UNIT, serde_json::json!("sqft")),
+            ],
+        )
+        .await?;
     Ok(Loaded { properties: made, agents: agent_ids.len() })
 }

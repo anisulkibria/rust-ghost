@@ -24,11 +24,11 @@
 //! [`CSS`] and [`RUNTIME`] are served to the site at `/public/vuuut-builder.*`.
 
 pub mod dynamic;
-pub mod vbuilder;
 pub mod icons;
 pub mod parts;
 pub mod render;
 pub mod spec;
+pub mod vbuilder;
 mod widgets;
 
 pub use icons::{icon_svg, ICONS};
@@ -61,9 +61,21 @@ pub const SETTING_HOMEPAGE: &str = "builder_homepage";
 
 /// Every settings key this tool owns.
 pub const SETTING_KEYS: &[&str] = &[
-    SETTING_ENABLED, SETTING_POST_TYPES, SETTING_WHO, SETTING_WIDTH, SETTING_SPACE, SETTING_RADIUS,
-    SETTING_PALETTE, SETTING_FONT, SETTING_BODY_FONT, SETTING_GOOGLE_FONTS, SETTING_CUSTOM_FONT_NAME,
-    SETTING_CUSTOM_FONT_URL, SETTING_ANIMATIONS, SETTING_HIDE_HEADER, SETTING_HIDE_FOOTER,
+    SETTING_ENABLED,
+    SETTING_POST_TYPES,
+    SETTING_WHO,
+    SETTING_WIDTH,
+    SETTING_SPACE,
+    SETTING_RADIUS,
+    SETTING_PALETTE,
+    SETTING_FONT,
+    SETTING_BODY_FONT,
+    SETTING_GOOGLE_FONTS,
+    SETTING_CUSTOM_FONT_NAME,
+    SETTING_CUSTOM_FONT_URL,
+    SETTING_ANIMATIONS,
+    SETTING_HIDE_HEADER,
+    SETTING_HIDE_FOOTER,
     SETTING_HOMEPAGE,
 ];
 
@@ -83,7 +95,12 @@ pub const RADII: &[u32] = &[0, 4, 8, 12, 999];
 /// is only requested from Google when a page uses it and the site allows it.
 pub const FONTS: &[(&str, &str, &str, &str)] = &[
     ("theme", "The theme's font", "inherit", ""),
-    ("sans", "System sans-serif", "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif", ""),
+    (
+        "sans",
+        "System sans-serif",
+        "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+        "",
+    ),
     ("serif", "System serif", "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif", ""),
     ("rounded", "System rounded", "ui-rounded, 'SF Pro Rounded', system-ui, sans-serif", ""),
     ("mono", "Monospace", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", ""),
@@ -108,11 +125,21 @@ pub const FONTS: &[(&str, &str, &str, &str)] = &[
     ("fraunces", "Fraunces", "'Fraunces', serif", "Fraunces:wght@400;600;700;800"),
     ("source-serif", "Source Serif 4", "'Source Serif 4', serif", "Source+Serif+4:wght@400;600;700"),
     ("rubik", "Rubik", "'Rubik', sans-serif", "Rubik:wght@400;500;600;700;800"),
-    ("plus-jakarta-sans", "Plus Jakarta Sans", "'Plus Jakarta Sans', sans-serif", "Plus+Jakarta+Sans:wght@400;500;600;700;800"),
+    (
+        "plus-jakarta-sans",
+        "Plus Jakarta Sans",
+        "'Plus Jakarta Sans', sans-serif",
+        "Plus+Jakarta+Sans:wght@400;500;600;700;800",
+    ),
     ("karla", "Karla", "'Karla', sans-serif", "Karla:wght@300;400;500;600;700;800"),
     ("archivo", "Archivo", "'Archivo', sans-serif", "Archivo:wght@400;500;600;700;800"),
     ("oxygen", "Oxygen", "'Oxygen', sans-serif", "Oxygen:wght@300;400;700"),
-    ("bricolage-grotesque", "Bricolage Grotesque", "'Bricolage Grotesque', sans-serif", "Bricolage+Grotesque:wght@400;500;600;700;800"),
+    (
+        "bricolage-grotesque",
+        "Bricolage Grotesque",
+        "'Bricolage Grotesque', sans-serif",
+        "Bricolage+Grotesque:wght@400;500;600;700;800",
+    ),
     ("barlow", "Barlow", "'Barlow', sans-serif", "Barlow:wght@400;500;600;700;800"),
     ("trispace", "Trispace", "'Trispace', sans-serif", "Trispace:wght@400;500;600;700;800"),
     ("manrope", "Manrope", "'Manrope', sans-serif", "Manrope:wght@400;500;600;700;800"),
@@ -128,7 +155,12 @@ pub const FONTS: &[(&str, &str, &str, &str)] = &[
     ("akshar", "Akshar", "'Akshar', sans-serif", "Akshar:wght@400;500;600;700"),
     ("preahvihear", "Preahvihear", "'Preahvihear', sans-serif", "Preahvihear"),
     ("cinzel", "Cinzel", "'Cinzel', serif", "Cinzel:wght@400;500;600;700;800;900"),
-    ("cormorant-garamond", "Cormorant Garamond", "'Cormorant Garamond', serif", "Cormorant+Garamond:wght@400;500;600;700"),
+    (
+        "cormorant-garamond",
+        "Cormorant Garamond",
+        "'Cormorant Garamond', serif",
+        "Cormorant+Garamond:wght@400;500;600;700",
+    ),
     ("josefin-sans", "Josefin Sans", "'Josefin Sans', sans-serif", "Josefin+Sans:wght@400;500;600;700"),
     ("didact-gothic", "Didact Gothic", "'Didact Gothic', sans-serif", "Didact+Gothic"),
     ("pinyon-script", "Pinyon Script", "'Pinyon Script', cursive", "Pinyon+Script"),
@@ -212,7 +244,12 @@ fn nearest(list: &[u32], v: Option<u32>, default: u32) -> u32 {
 /// A CSS selector list a setting may hold: no braces, no `<`, no `@`, so it
 /// can only ever be a selector.
 pub fn clean_selector(s: &str) -> String {
-    s.chars().filter(|c| !matches!(c, '{' | '}' | '<' | '>' | '@' | ';' | '\\') || *c == '>').take(400).collect::<String>().trim().to_string()
+    s.chars()
+        .filter(|c| !matches!(c, '{' | '}' | '<' | '>' | '@' | ';' | '\\') || *c == '>')
+        .take(400)
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 impl Settings {
@@ -237,7 +274,11 @@ impl Settings {
         });
         let font_of = |k: &str| {
             let f = get(k).unwrap_or_default();
-            if FONTS.iter().any(|x| x.0 == f) { f } else { "theme".into() }
+            if FONTS.iter().any(|x| x.0 == f) {
+                f
+            } else {
+                "theme".into()
+            }
         };
         let custom_url = get(SETTING_CUSTOM_FONT_URL).unwrap_or_default();
         let selector = |k: &str, d: &str| match get(k) {
@@ -246,7 +287,11 @@ impl Settings {
         };
         Settings {
             enabled: flag(SETTING_ENABLED, true),
-            post_types: if get(SETTING_POST_TYPES).as_deref() == Some("pages") { PostTypes::Pages } else { PostTypes::All },
+            post_types: if get(SETTING_POST_TYPES).as_deref() == Some("pages") {
+                PostTypes::Pages
+            } else {
+                PostTypes::All
+            },
             who: Who::from_key(get(SETTING_WHO).as_deref().unwrap_or("")),
             width: nearest(WIDTHS, num(SETTING_WIDTH), 1140),
             space: nearest(SPACES, num(SETTING_SPACE), 80),
@@ -255,8 +300,17 @@ impl Settings {
             font: font_of(SETTING_FONT),
             body_font: font_of(SETTING_BODY_FONT),
             google_fonts: flag(SETTING_GOOGLE_FONTS, true),
-            custom_font_name: get(SETTING_CUSTOM_FONT_NAME).unwrap_or_default().chars().filter(|c| c.is_alphanumeric() || *c == ' ' || *c == '-').take(60).collect(),
-            custom_font_url: if custom_url.starts_with("https://") || custom_url.starts_with("/content/") { custom_url.chars().filter(|c| !matches!(c, '\'' | '"' | ')' | '(' | '\\' | ' ')).collect() } else { String::new() },
+            custom_font_name: get(SETTING_CUSTOM_FONT_NAME)
+                .unwrap_or_default()
+                .chars()
+                .filter(|c| c.is_alphanumeric() || *c == ' ' || *c == '-')
+                .take(60)
+                .collect(),
+            custom_font_url: if custom_url.starts_with("https://") || custom_url.starts_with("/content/") {
+                custom_url.chars().filter(|c| !matches!(c, '\'' | '"' | ')' | '(' | '\\' | ' ')).collect()
+            } else {
+                String::new()
+            },
             animations: flag(SETTING_ANIMATIONS, true),
             hide_header: selector(SETTING_HIDE_HEADER, DEFAULT_HIDE_HEADER),
             hide_footer: selector(SETTING_HIDE_FOOTER, DEFAULT_HIDE_FOOTER),
@@ -346,7 +400,8 @@ pub fn safe_url(s: &str) -> Option<String> {
     if let Some(tag) = s.strip_prefix("[[").and_then(|r| r.strip_suffix("]]")) {
         return dynamic::URL_TAGS.contains(&tag).then(|| s.to_string());
     }
-    let squashed: String = s.chars().filter(|c| !c.is_control() && !c.is_whitespace()).collect::<String>().to_ascii_lowercase();
+    let squashed: String =
+        s.chars().filter(|c| !c.is_control() && !c.is_whitespace()).collect::<String>().to_ascii_lowercase();
     let ok = squashed.starts_with("https://")
         || squashed.starts_with("http://")
         || squashed.starts_with("mailto:")
@@ -402,7 +457,21 @@ pub fn plain_text(layout: &Value) -> String {
                     if k == "vbuilder" {
                         continue;
                     }
-                    if matches!(k.as_str(), "text" | "title" | "quote" | "q" | "a" | "label" | "caption" | "before" | "after" | "words" | "heading" | "desc") {
+                    if matches!(
+                        k.as_str(),
+                        "text"
+                            | "title"
+                            | "quote"
+                            | "q"
+                            | "a"
+                            | "label"
+                            | "caption"
+                            | "before"
+                            | "after"
+                            | "words"
+                            | "heading"
+                            | "desc"
+                    ) {
                         if let Some(s) = v.as_str() {
                             out.push(s.to_string());
                             continue;
@@ -444,28 +513,38 @@ pub fn starter(title: &str, html: &str) -> Value {
 /// The starter layout for each Theme Builder part.
 pub fn starter_for(kind: &str) -> Value {
     match kind {
-        "header" => json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"pt": 16, "pb": 16, "valign": "center", "tag": "header", "sticky": "top"}, "cols": [
+        "header" => {
+            json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"pt": 16, "pb": 16, "valign": "center", "tag": "header", "sticky": "top"}, "cols": [
             {"id": "c1", "s": {"w": 1}, "items": [{"id": "w1", "t": "site-logo", "s": {}}]},
             {"id": "c2", "s": {"w": 3, "align": "right"}, "items": [{"id": "w2", "t": "nav-menu", "s": {"align": "right"}}]},
-            {"id": "c3", "s": {"w": 1, "align": "right"}, "items": [{"id": "w3", "t": "login", "s": {"align": "right"}}]}]}]}),
-        "footer" => json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"tag": "footer", "bg": "colour", "bg_colour": "c3", "colour": "#ffffff", "pt": 56, "pb": 40}, "cols": [
+            {"id": "c3", "s": {"w": 1, "align": "right"}, "items": [{"id": "w3", "t": "login", "s": {"align": "right"}}]}]}]})
+        }
+        "footer" => {
+            json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"tag": "footer", "bg": "colour", "bg_colour": "c3", "colour": "#ffffff", "pt": 56, "pb": 40}, "cols": [
             {"id": "c1", "s": {}, "items": [{"id": "w1", "t": "site-logo", "s": {}}, {"id": "w2", "t": "text", "s": {"html": "<p>[[site.description]]</p>"}}]},
             {"id": "c2", "s": {}, "items": [{"id": "w3", "t": "nav-menu", "s": {"layout": "vertical", "menu": "secondary"}}]},
             {"id": "c3", "s": {}, "items": [{"id": "w4", "t": "signup", "s": {}}]}]},
-            {"id": "s2", "s": {"tag": "div", "bg": "colour", "bg_colour": "c3", "colour": "#ffffff", "pt": 0, "pb": 24}, "cols": [{"id": "c4", "s": {}, "items": [{"id": "w5", "t": "text", "s": {"html": "<p>© [[year]] [[site.title]]</p>", "size": 14}}]}]}]}),
-        "single" => json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"width": 760}, "cols": [{"id": "c1", "s": {}, "items": [
+            {"id": "s2", "s": {"tag": "div", "bg": "colour", "bg_colour": "c3", "colour": "#ffffff", "pt": 0, "pb": 24}, "cols": [{"id": "c4", "s": {}, "items": [{"id": "w5", "t": "text", "s": {"html": "<p>© [[year]] [[site.title]]</p>", "size": 14}}]}]}]})
+        }
+        "single" => {
+            json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"width": 760}, "cols": [{"id": "c1", "s": {}, "items": [
             {"id": "w1", "t": "heading", "s": {"text": "[[post.title]]", "tag": "h1"}},
             {"id": "w2", "t": "text", "s": {"html": "<p>[[post.author]] · [[post.date]] · [[post.reading_time]]</p>", "colour": "c4"}},
             {"id": "w3", "t": "image", "s": {"src": "[[post.feature_image]]", "radius": 16}},
             {"id": "w4", "t": "post-content", "s": {}},
             {"id": "w5", "t": "share", "s": {}},
             {"id": "w6", "t": "author-box", "s": {}},
-            {"id": "w7", "t": "post-nav", "s": {}}]}]}]}),
-        "popup" => json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"pt": 40, "pb": 40}, "cols": [{"id": "c1", "s": {"align": "center"}, "items": [
+            {"id": "w7", "t": "post-nav", "s": {}}]}]}]})
+        }
+        "popup" => {
+            json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {"pt": 40, "pb": 40}, "cols": [{"id": "c1", "s": {"align": "center"}, "items": [
             {"id": "w1", "t": "heading", "s": {"text": "Before you go", "tag": "h2", "align": "center"}},
             {"id": "w2", "t": "text", "s": {"html": "<p>Get the best of what we publish, once a week.</p>", "align": "center"}},
-            {"id": "w3", "t": "signup", "s": {"align": "center"}}]}]}]}),
-        "widget" => json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {}, "cols": [{"id": "c1", "s": {}, "items": [{"id": "w1", "t": "button", "s": {"text": "Get started", "href": "#/portal/signup"}}]}]}]}),
+            {"id": "w3", "t": "signup", "s": {"align": "center"}}]}]}]})
+        }
+        "widget" => {
+            json!({"v": 2, "page": {}, "sections": [{"id": "s1", "s": {}, "cols": [{"id": "c1", "s": {}, "items": [{"id": "w1", "t": "button", "s": {"text": "Get started", "href": "#/portal/signup"}}]}]}]})
+        }
         _ => blank(),
     }
 }

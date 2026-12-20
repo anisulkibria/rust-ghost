@@ -26,7 +26,11 @@ pub(crate) fn payout_row(_s: &Settings, p: &repo::Payout) -> String {
     )
 }
 
-pub(crate) async fn payouts_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn payouts_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -97,7 +101,11 @@ pub(crate) struct PayForm {
     reference: String,
 }
 
-pub(crate) async fn payout_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<PayForm>) -> Response {
+pub(crate) async fn payout_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<PayForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -127,7 +135,11 @@ pub(crate) async fn payout_create(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn payout_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn payout_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -141,7 +153,17 @@ pub(crate) async fn payout_delete(State(state): State<AppState>, headers: Header
 }
 
 fn csv(name: &str, body: String) -> Response {
-    ([(header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}-{}.csv\"", crate::export_date_stamp()))], body).into_response()
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}-{}.csv\"", crate::export_date_stamp()),
+            ),
+        ],
+        body,
+    )
+        .into_response()
 }
 
 fn cents(c: i64) -> String {
@@ -163,7 +185,16 @@ pub(crate) async fn owed_csv(State(state): State<AppState>, headers: HeaderMap) 
     for (aid, owed, _) in repo::owed(&state.db).await.into_iter().filter(|o| o.1 >= s.min_payout_cents) {
         let Some(a) = people.iter().find(|p| p.id == aid) else { continue };
         let to = if a.payment_email.is_empty() { &a.email } else { &a.payment_email };
-        out.push_str(&[cell(to), cell(&cents(owed)), cell(&s.currency), cell(&a.code), cell(&format!("{title} affiliate commission"))].join(","));
+        out.push_str(
+            &[
+                cell(to),
+                cell(&cents(owed)),
+                cell(&s.currency),
+                cell(&a.code),
+                cell(&format!("{title} affiliate commission")),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     csv("affiliate-payouts-owed", out)
@@ -177,11 +208,24 @@ pub(crate) async fn payout_csv(State(state): State<AppState>, headers: HeaderMap
     if !vuuut_core::ids::is_objectid(&id) || repo::find_payout(&state.db, &id).await.is_none() {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let (rows, _) = repo::referrals(&state.db, &repo::ReferralQuery { payout_id: Some(&id), limit: 5000, ..Default::default() }).await;
+    let (rows, _) =
+        repo::referrals(&state.db, &repo::ReferralQuery { payout_id: Some(&id), limit: 5000, ..Default::default() })
+            .await;
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
     let mut out = String::from("date,affiliate,kind,description,sale_amount,commission,currency\n");
     for r in &rows {
-        out.push_str(&[cell(&r.created_at), cell(&r.affiliate_name), cell(&r.kind), cell(&r.description), cell(&cents(r.amount_cents)), cell(&cents(r.commission_cents)), cell(&r.currency)].join(","));
+        out.push_str(
+            &[
+                cell(&r.created_at),
+                cell(&r.affiliate_name),
+                cell(&r.kind),
+                cell(&r.description),
+                cell(&cents(r.amount_cents)),
+                cell(&cents(r.commission_cents)),
+                cell(&r.currency),
+            ]
+            .join(","),
+        );
         out.push('\n');
     }
     csv("affiliate-payout", out)

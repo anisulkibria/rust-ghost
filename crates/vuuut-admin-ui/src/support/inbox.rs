@@ -33,7 +33,11 @@ impl Filters {
             status,
             owner,
             q: vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 100),
-            label: rules::labels(q.get("label").map(String::as_str).unwrap_or("")).split(',').next().unwrap_or("").to_string(),
+            label: rules::labels(q.get("label").map(String::as_str).unwrap_or(""))
+                .split(',')
+                .next()
+                .unwrap_or("")
+                .to_string(),
         }
     }
 
@@ -53,7 +57,11 @@ impl Filters {
             s.append_pair("label", &self.label);
         }
         let out = s.finish();
-        if out.is_empty() { out } else { format!("?{out}") }
+        if out.is_empty() {
+            out
+        } else {
+            format!("?{out}")
+        }
     }
 
     fn with(&self, f: impl FnOnce(&mut Filters)) -> String {
@@ -78,7 +86,8 @@ impl Filters {
 pub(crate) fn list_row(c: &repo::Conversation, active: Option<&str>, query: &str) -> String {
     let (chip, label) = status_chip(&c.status);
     let unread = c.unread_agent > 0 && c.status != "resolved";
-    let labels: String = c.label_list().iter().take(3).map(|l| format!(r#"<span class="sp-label">{}</span>"#, esc(l))).collect();
+    let labels: String =
+        c.label_list().iter().take(3).map(|l| format!(r#"<span class="sp-label">{}</span>"#, esc(l))).collect();
     format!(
         r#"<a class="sp-conv{on}{un}" href="{INBOX}{id}/{query}" data-id="{id}"><span class="sp-av tint-{tint}">{ini}</span>
 <span class="sp-conv-body"><span class="sp-conv-top"><b>{name}</b><time>{when}</time></span>
@@ -95,7 +104,11 @@ pub(crate) fn list_row(c: &repo::Conversation, active: Option<&str>, query: &str
         from = if c.last_from == "agent" { "You: " } else { "" },
         preview = esc(&c.last_preview),
         channel = if c.channel == "form" { r#"<span class="sp-tag">Left a message</span>"# } else { "" },
-        assignee = if c.assignee_name.is_empty() { String::new() } else { format!(r#"<span class="sp-tag">{}</span>"#, esc(&c.assignee_name)) },
+        assignee = if c.assignee_name.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<span class="sp-tag">{}</span>"#, esc(&c.assignee_name))
+        },
         count = if unread { format!(r#"<span class="sp-count">{}</span>"#, c.unread_agent) } else { String::new() },
     )
 }
@@ -105,7 +118,13 @@ pub(crate) fn message_html(m: &repo::Message, visitor_name: &str) -> String {
     let at = m.created_at.get(11..16).unwrap_or("");
     let date = m.created_at.get(..10).unwrap_or("");
     match m.author.as_str() {
-        "system" => format!(r#"<div class="sp-msg system" data-seq="{seq}"><span>{body}</span> <time title="{date}">{at}</time></div>"#, seq = m.seq, body = rules::render_text(&m.body), date = esc(date), at = esc(at)),
+        "system" => format!(
+            r#"<div class="sp-msg system" data-seq="{seq}"><span>{body}</span> <time title="{date}">{at}</time></div>"#,
+            seq = m.seq,
+            body = rules::render_text(&m.body),
+            date = esc(date),
+            at = esc(at)
+        ),
         "visitor" => format!(
             r#"<div class="sp-msg visitor" data-seq="{seq}"><div class="sp-bubble">{body}</div><div class="sp-msg-meta">{who} · <time title="{date} UTC">{at}</time></div></div>"#,
             seq = m.seq,
@@ -146,17 +165,30 @@ async fn list_html(state: &AppState, f: &Filters, me: &str, active: Option<&str>
             "resolved" => "Nothing resolved yet.",
             _ => "No conversations.",
         };
-        return format!(r#"<div class="sp-list-empty">{}<p>{}</p></div>"#, svg("inbox"), esc(if f.q.is_empty() && f.label.is_empty() { what } else { "Nothing matches." }));
+        return format!(
+            r#"<div class="sp-list-empty">{}<p>{}</p></div>"#,
+            svg("inbox"),
+            esc(if f.q.is_empty() && f.label.is_empty() { what } else { "Nothing matches." })
+        );
     }
     let q = f.query();
     list.iter().map(|c| list_row(c, active, &q)).collect()
 }
 
-pub(crate) async fn inbox_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn inbox_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     inbox(state, headers, q, None).await
 }
 
-pub(crate) async fn conversation_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn conversation_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     inbox(state, headers, q, Some(id)).await
 }
 
@@ -186,10 +218,18 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
     let labels = repo::all_labels(&state.db).await;
     let owner_opts: String = [("all", "Everyone's"), ("mine", "Mine"), ("unassigned", "Unassigned")]
         .iter()
-        .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == f.owner { " selected" } else { "" }))
+        .map(|(k, l)| {
+            format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == f.owner { " selected" } else { "" })
+        })
         .collect();
     let label_opts: String = std::iter::once(format!(r#"<option value="">All labels</option>"#))
-        .chain(labels.iter().take(30).map(|(l, n)| format!(r#"<option value="{l}"{s}>{l} ({n})</option>"#, l = esc(l), s = if *l == f.label { " selected" } else { "" })))
+        .chain(labels.iter().take(30).map(|(l, n)| {
+            format!(
+                r#"<option value="{l}"{s}>{l} ({n})</option>"#,
+                l = esc(l),
+                s = if *l == f.label { " selected" } else { "" }
+            )
+        }))
         .collect();
 
     let (thread, side, after) = match &conversation {
@@ -202,8 +242,23 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
             format!(
                 r#"<div class="sp-thread-empty">{ic}<h3>{title}</h3><p class="muted">{sub}</p></div>"#,
                 ic = svg("support"),
-                title = if counts.unread > 0 { format!("{} waiting for a reply", if counts.unread == 1 { "1 conversation".into() } else { format!("{} conversations", counts.unread) }) } else { "Pick a conversation".into() },
-                sub = if s.enabled { "New chats appear on the left as they arrive. Keep this page open to show visitors you're online." } else { "The widget is switched off, so no new chats will arrive. Turn it on in Settings." },
+                title = if counts.unread > 0 {
+                    format!(
+                        "{} waiting for a reply",
+                        if counts.unread == 1 {
+                            "1 conversation".into()
+                        } else {
+                            format!("{} conversations", counts.unread)
+                        }
+                    )
+                } else {
+                    "Pick a conversation".into()
+                },
+                sub = if s.enabled {
+                    "New chats appear on the left as they arrive. Keep this page open to show visitors you're online."
+                } else {
+                    "The widget is switched off, so no new chats will arrive. Turn it on in Settings."
+                },
             ),
             String::new(),
             0,
@@ -211,13 +266,19 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
     };
     let canned = repo::canned(&state.db).await;
     // Canned replies for the `/` picker, as JSON that cannot close the tag.
-    let canned_json = serde_json::to_string(&canned.iter().map(|c| serde_json::json!({ "id": c.id, "s": c.shortcut, "t": c.title, "b": c.body })).collect::<Vec<_>>())
-        .unwrap_or_else(|_| "[]".into())
-        .replace('<', "\\u003c")
-        .replace('>', "\\u003e")
-        .replace('&', "\\u0026");
+    let canned_json = serde_json::to_string(
+        &canned
+            .iter()
+            .map(|c| serde_json::json!({ "id": c.id, "s": c.shortcut, "t": c.title, "b": c.body }))
+            .collect::<Vec<_>>(),
+    )
+    .unwrap_or_else(|_| "[]".into())
+    .replace('<', "\\u003c")
+    .replace('>', "\\u003e")
+    .replace('&', "\\u0026");
     let hash = {
-        static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/support-inbox.js")));
+        static HASH: std::sync::LazyLock<String> =
+            std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../../assets/support-inbox.js")));
         HASH.as_str()
     };
 
@@ -276,22 +337,50 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
     .into_response()
 }
 
-async fn thread_html(state: &AppState, c: &repo::Conversation, msgs: &[repo::Message], actor: &Actor, f: &Filters) -> String {
+async fn thread_html(
+    state: &AppState,
+    c: &repo::Conversation,
+    msgs: &[repo::Message],
+    actor: &Actor,
+    f: &Filters,
+) -> String {
     let name = c.display_name();
     let back = f.query();
     let agents = repo::agents(&state.db).await;
     let assign_opts: String = std::iter::once(format!(r#"<option value="">Unassigned</option>"#))
-        .chain(agents.iter().map(|(id, n)| format!(r#"<option value="{id}"{s}>{n}{me}</option>"#, id = esc(id), n = esc(n), s = if *id == c.assignee_id { " selected" } else { "" }, me = if *id == actor.user.id { " (me)" } else { "" })))
+        .chain(agents.iter().map(|(id, n)| {
+            format!(
+                r#"<option value="{id}"{s}>{n}{me}</option>"#,
+                id = esc(id),
+                n = esc(n),
+                s = if *id == c.assignee_id { " selected" } else { "" },
+                me = if *id == actor.user.id { " (me)" } else { "" }
+            )
+        }))
         .collect();
     let status_btns = match c.status.as_str() {
-        "resolved" => format!(r#"<button class="btn tonal small" name="status" value="open" type="submit">{} Reopen</button>"#, svg("repeat")),
-        "pending" => format!(r#"<button class="btn tonal small" name="status" value="open" type="submit">Open</button><button class="btn small" name="status" value="resolved" type="submit">{} Resolve</button>"#, svg("check")),
-        _ => format!(r#"<button class="btn text small" name="status" value="pending" type="submit" title="Waiting on the visitor">Pending</button><button class="btn small" name="status" value="resolved" type="submit">{} Resolve</button>"#, svg("check")),
+        "resolved" => format!(
+            r#"<button class="btn tonal small" name="status" value="open" type="submit">{} Reopen</button>"#,
+            svg("repeat")
+        ),
+        "pending" => format!(
+            r#"<button class="btn tonal small" name="status" value="open" type="submit">Open</button><button class="btn small" name="status" value="resolved" type="submit">{} Resolve</button>"#,
+            svg("check")
+        ),
+        _ => format!(
+            r#"<button class="btn text small" name="status" value="pending" type="submit" title="Waiting on the visitor">Pending</button><button class="btn small" name="status" value="resolved" type="submit">{} Resolve</button>"#,
+            svg("check")
+        ),
     };
-    let typing = vuuut_core::dates::from_db_string(&c.visitor_typing_at).is_some_and(|t| (chrono::Utc::now() - t).num_seconds() < 6);
+    let typing = vuuut_core::dates::from_db_string(&c.visitor_typing_at)
+        .is_some_and(|t| (chrono::Utc::now() - t).num_seconds() < 6);
     let msgs_html: String = msgs.iter().map(|m| message_html(m, &name)).collect();
     let (chip, label) = status_chip(&c.status);
-    let blocked = if c.is_blocked() { r#"<div class="sp-blocked">This visitor is blocked — they can no longer send messages.</div>"# } else { "" };
+    let blocked = if c.is_blocked() {
+        r#"<div class="sp-blocked">This visitor is blocked — they can no longer send messages.</div>"#
+    } else {
+        ""
+    };
     format!(
         r#"<header class="sp-thread-head"><a class="icon-btn sp-back" href="{INBOX}{back}" title="Back to the list">{back_ic}</a><span class="sp-av tint-{tint}">{ini}</span>
 <div class="sp-thread-title"><b>{name}</b><span class="muted">#{number} · <span class="chip {chip}" data-sp-status>{label}</span> · started {started}</span></div>
@@ -340,15 +429,43 @@ async fn side_html(state: &AppState, c: &repo::Conversation, actor: &Actor, f: &
     let member = if c.member_id.is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="sp-fact">{} <a href="/vuuut/members/{}/">Site member</a></div>"#, svg("person"), esc(&c.member_id))
+        format!(
+            r#"<div class="sp-fact">{} <a href="/vuuut/members/{}/">Site member</a></div>"#,
+            svg("person"),
+            esc(&c.member_id)
+        )
     };
     let site = state.site_url().trim_end_matches('/').to_string();
-    let page = if c.page_url.starts_with('/') { format!(r#"<a href="{site}{p}" target="_blank" rel="noopener">{p}</a>"#, site = esc(&site), p = esc(&c.page_url)) } else { "—".into() };
-    let last_page = if c.last_page.starts_with('/') && c.last_page != c.page_url { format!(r#"<div class="sp-fact">{} Now on <a href="{site}{p}" target="_blank" rel="noopener">{p}</a></div>"#, svg("eye"), site = esc(&site), p = esc(&c.last_page)) } else { String::new() };
-    let online = vuuut_core::dates::from_db_string(&c.last_seen_at).is_some_and(|t| (chrono::Utc::now() - t).num_seconds() < 120);
+    let page = if c.page_url.starts_with('/') {
+        format!(
+            r#"<a href="{site}{p}" target="_blank" rel="noopener">{p}</a>"#,
+            site = esc(&site),
+            p = esc(&c.page_url)
+        )
+    } else {
+        "—".into()
+    };
+    let last_page = if c.last_page.starts_with('/') && c.last_page != c.page_url {
+        format!(
+            r#"<div class="sp-fact">{} Now on <a href="{site}{p}" target="_blank" rel="noopener">{p}</a></div>"#,
+            svg("eye"),
+            site = esc(&site),
+            p = esc(&c.last_page)
+        )
+    } else {
+        String::new()
+    };
+    let online = vuuut_core::dates::from_db_string(&c.last_seen_at)
+        .is_some_and(|t| (chrono::Utc::now() - t).num_seconds() < 120);
     let rating = match c.rating {
-        r if r > 0 => format!(r#"<div class="sp-fact">👍 Rated good{}</div>"#, if c.rating_comment.is_empty() { String::new() } else { format!(": “{}”", esc(&c.rating_comment)) }),
-        r if r < 0 => format!(r#"<div class="sp-fact">👎 Rated bad{}</div>"#, if c.rating_comment.is_empty() { String::new() } else { format!(": “{}”", esc(&c.rating_comment)) }),
+        r if r > 0 => format!(
+            r#"<div class="sp-fact">👍 Rated good{}</div>"#,
+            if c.rating_comment.is_empty() { String::new() } else { format!(": “{}”", esc(&c.rating_comment)) }
+        ),
+        r if r < 0 => format!(
+            r#"<div class="sp-fact">👎 Rated bad{}</div>"#,
+            if c.rating_comment.is_empty() { String::new() } else { format!(": “{}”", esc(&c.rating_comment)) }
+        ),
         _ => String::new(),
     };
     let admin = actor.role.is_admin();
@@ -376,24 +493,54 @@ async fn side_html(state: &AppState, c: &repo::Conversation, actor: &Actor, f: &
         tint = tint_for(c.number),
         ini = esc(&c.initials()),
         name = esc(&c.display_name()),
-        email = if c.email.is_empty() { r#"<span class="muted">No email address</span>"#.to_string() } else { format!(r#"<a href="mailto:{e}">{e}</a>"#, e = esc(&c.email)) },
+        email = if c.email.is_empty() {
+            r#"<span class="muted">No email address</span>"#.to_string()
+        } else {
+            format!(r#"<a href="mailto:{e}">{e}</a>"#, e = esc(&c.email))
+        },
         on = if online { " on" } else { "" },
-        online_label = if online { "On the site now".to_string() } else { format!("Last seen {}", esc(&ago(&c.last_seen_at))) },
+        online_label =
+            if online { "On the site now".to_string() } else { format!("Last seen {}", esc(&ago(&c.last_seen_at))) },
         globe = svg("globe"),
-        referrer = if c.referrer.is_empty() { String::new() } else { format!(r#"<div class="sp-fact">{} From {}</div>"#, svg("link"), esc(&c.referrer.chars().take(80).collect::<String>())) },
+        referrer = if c.referrer.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="sp-fact">{} From {}</div>"#,
+                svg("link"),
+                esc(&c.referrer.chars().take(80).collect::<String>())
+            )
+        },
         device = svg("monitor"),
         browser = esc(&rules::browser_label(&c.user_agent)),
         clock = svg("history"),
-        first = c.first_response_seconds().map(|s| format!("after {}", rules::duration_label(s))).unwrap_or_else(|| "— not yet".into()),
+        first = c
+            .first_response_seconds()
+            .map(|s| format!("after {}", rules::duration_label(s)))
+            .unwrap_or_else(|| "— not yet".into()),
         id = esc(&c.id),
         name_v = esc(&c.name),
         email_v = esc(&c.email),
         labels = esc(&c.labels.replace(',', ", ")),
-        history = if history_html.is_empty() { String::new() } else { format!(r#"<details class="sp-side-card" open><summary>Earlier conversations</summary>{history_html}</details>"#) },
+        history = if history_html.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<details class="sp-side-card" open><summary>Earlier conversations</summary>{history_html}</details>"#
+            )
+        },
         block_next = if c.is_blocked() { "0" } else { "1" },
         block_ic = svg("block"),
         block_label = if c.is_blocked() { "Unblock visitor" } else { "Block visitor" },
-        delete = if admin { format!(r#"<form method="post" action="{INBOX}{id}/delete/" onsubmit="return confirm('Delete this conversation and all its messages?')"><button class="btn text small danger" type="submit">{} Delete conversation</button></form>"#, svg("delete"), id = esc(&c.id)) } else { String::new() },
+        delete = if admin {
+            format!(
+                r#"<form method="post" action="{INBOX}{id}/delete/" onsubmit="return confirm('Delete this conversation and all its messages?')"><button class="btn text small danger" type="submit">{} Delete conversation</button></form>"#,
+                svg("delete"),
+                id = esc(&c.id)
+            )
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -403,19 +550,32 @@ async fn side_html(state: &AppState, c: &repo::Conversation, actor: &Actor, f: &
 
 /// What the visitor and the log call an agent.
 pub(crate) fn name_of(a: &Actor) -> String {
-    a.user.name.clone().filter(|n| !n.trim().is_empty()).or_else(|| a.user.email.clone()).unwrap_or_else(|| "Support".into())
+    a.user
+        .name
+        .clone()
+        .filter(|n| !n.trim().is_empty())
+        .or_else(|| a.user.email.clone())
+        .unwrap_or_else(|| "Support".into())
 }
 
 /// Where to go after a write: the `back` field if it is an inbox address.
 fn back_to(form: &HashMap<String, String>, id: &str) -> String {
-    form.get("back").filter(|b| b.starts_with(INBOX) && !b.contains("//") && !b.contains('\n')).cloned().unwrap_or_else(|| format!("{INBOX}{id}/"))
+    form.get("back")
+        .filter(|b| b.starts_with(INBOX) && !b.contains("//") && !b.contains('\n'))
+        .cloned()
+        .unwrap_or_else(|| format!("{INBOX}{id}/"))
 }
 
 fn wants_json(headers: &HeaderMap) -> bool {
     headers.get(header::ACCEPT).and_then(|v| v.to_str().ok()).is_some_and(|a| a.starts_with("application/json"))
 }
 
-async fn load(state: &AppState, headers: &HeaderMap, id: &str, role: Role) -> Result<(Actor, repo::Conversation), Response> {
+async fn load(
+    state: &AppState,
+    headers: &HeaderMap,
+    id: &str,
+    role: Role,
+) -> Result<(Actor, repo::Conversation), Response> {
     let actor = guard(state, headers, role, true).await?;
     if !valid_id(id) {
         return Err(flash_to(INBOX, "error", "That conversation no longer exists."));
@@ -426,7 +586,12 @@ async fn load(state: &AppState, headers: &HeaderMap, id: &str, role: Role) -> Re
     }
 }
 
-pub(crate) async fn reply(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn reply(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (actor, c) = match load(&state, &headers, &id, Role::Editor).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -434,14 +599,28 @@ pub(crate) async fn reply(State(state): State<AppState>, headers: HeaderMap, Pat
     let back = back_to(&form, &c.id);
     let json = wants_json(&headers);
     let Some(body) = rules::message(form.get("body").map(String::as_str).unwrap_or("")) else {
-        return if json { (StatusCode::BAD_REQUEST, axum::Json(serde_json::json!({ "error": "Write a reply first." }))).into_response() } else { flash_to(&back, "error", "Write a reply first.") };
+        return if json {
+            (StatusCode::BAD_REQUEST, axum::Json(serde_json::json!({ "error": "Write a reply first." })))
+                .into_response()
+        } else {
+            flash_to(&back, "error", "Write a reply first.")
+        };
     };
     let note = form.get("kind").is_some_and(|k| k == "note");
     let me = name_of(&actor);
-    let author = if note { repo::Author::Note { user_id: &actor.user.id, name: &me } } else { repo::Author::Agent { user_id: &actor.user.id, name: &me } };
+    let author = if note {
+        repo::Author::Note { user_id: &actor.user.id, name: &me }
+    } else {
+        repo::Author::Agent { user_id: &actor.user.id, name: &me }
+    };
     if let Err(e) = repo::add_message(&state.db, &c.id, author, &body).await {
         tracing::error!("support: saving a reply failed: {}", e.message());
-        return if json { (StatusCode::INTERNAL_SERVER_ERROR, axum::Json(serde_json::json!({ "error": "Sending failed." }))).into_response() } else { flash_to(&back, "error", "Sending failed. Check the logs.") };
+        return if json {
+            (StatusCode::INTERNAL_SERVER_ERROR, axum::Json(serde_json::json!({ "error": "Sending failed." })))
+                .into_response()
+        } else {
+            flash_to(&back, "error", "Sending failed. Check the logs.")
+        };
     }
     if let Some(cid) = form.get("canned").filter(|c| valid_id(c)) {
         repo::canned_used(&state.db, cid).await;
@@ -452,7 +631,13 @@ pub(crate) async fn reply(State(state): State<AppState>, headers: HeaderMap, Pat
     }
     if form.get("resolve").is_some_and(|r| r == "1") {
         let _ = repo::set_status(&state.db, &c.id, "resolved").await;
-        let _ = repo::add_message(&state.db, &c.id, repo::Author::System, &format!("{} resolved the conversation", name_of(&actor))).await;
+        let _ = repo::add_message(
+            &state.db,
+            &c.id,
+            repo::Author::System,
+            &format!("{} resolved the conversation", name_of(&actor)),
+        )
+        .await;
     }
     repo::heartbeat(&state.db, &actor.user.id, None).await;
     if json {
@@ -461,7 +646,12 @@ pub(crate) async fn reply(State(state): State<AppState>, headers: HeaderMap, Pat
     Redirect::to(&back).into_response()
 }
 
-pub(crate) async fn set_status(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn set_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (actor, c) = match load(&state, &headers, &id, Role::Editor).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -486,7 +676,12 @@ pub(crate) async fn set_status(State(state): State<AppState>, headers: HeaderMap
     Redirect::to(&back).into_response()
 }
 
-pub(crate) async fn assign(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn assign(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (actor, c) = match load(&state, &headers, &id, Role::Editor).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -518,7 +713,12 @@ pub(crate) async fn assign(State(state): State<AppState>, headers: HeaderMap, Pa
     Redirect::to(&back).into_response()
 }
 
-pub(crate) async fn set_labels(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn set_labels(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (_, c) = match load(&state, &headers, &id, Role::Editor).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -531,13 +731,22 @@ pub(crate) async fn set_labels(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn set_visitor(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn set_visitor(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (_, c) = match load(&state, &headers, &id, Role::Editor).await {
         Ok(x) => x,
         Err(r) => return r,
     };
     let back = back_to(&form, &c.id);
-    let v = match rules::VisitorInput::from(form.get("name").map(String::as_str).unwrap_or(""), form.get("email").map(String::as_str).unwrap_or(""), rules::PreChat::None) {
+    let v = match rules::VisitorInput::from(
+        form.get("name").map(String::as_str).unwrap_or(""),
+        form.get("email").map(String::as_str).unwrap_or(""),
+        rules::PreChat::None,
+    ) {
         Ok(v) => v,
         Err(e) => return flash_to(&back, "error", e),
     };
@@ -547,7 +756,12 @@ pub(crate) async fn set_visitor(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn block(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn block(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (actor, c) = match load(&state, &headers, &id, Role::Editor).await {
         Ok(x) => x,
         Err(r) => return r,
@@ -560,8 +774,22 @@ pub(crate) async fn block(State(state): State<AppState>, headers: HeaderMap, Pat
     if on {
         let _ = repo::set_status(&state.db, &c.id, "resolved").await;
     }
-    let _ = repo::add_message(&state.db, &c.id, repo::Author::System, &format!("{} {} the visitor", name_of(&actor), if on { "blocked" } else { "unblocked" })).await;
-    flash_to(&back, "ok", if on { "Visitor blocked. They can no longer send messages from this browser or address." } else { "Visitor unblocked." })
+    let _ = repo::add_message(
+        &state.db,
+        &c.id,
+        repo::Author::System,
+        &format!("{} {} the visitor", name_of(&actor), if on { "blocked" } else { "unblocked" }),
+    )
+    .await;
+    flash_to(
+        &back,
+        "ok",
+        if on {
+            "Visitor blocked. They can no longer send messages from this browser or address."
+        } else {
+            "Visitor unblocked."
+        },
+    )
 }
 
 pub(crate) async fn delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
@@ -575,7 +803,11 @@ pub(crate) async fn delete(State(state): State<AppState>, headers: HeaderMap, Pa
     }
 }
 
-pub(crate) async fn presence(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn presence(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -585,11 +817,16 @@ pub(crate) async fn presence(State(state): State<AppState>, headers: HeaderMap, 
     if wants_json(&headers) {
         return axum::Json(serde_json::json!({ "ok": true, "away": away })).into_response();
     }
-    let back = form.get("back").filter(|b| b.starts_with(INBOX) && !b.contains("//")).cloned().unwrap_or_else(|| INBOX.into());
+    let back =
+        form.get("back").filter(|b| b.starts_with(INBOX) && !b.contains("//")).cloned().unwrap_or_else(|| INBOX.into());
     Redirect::to(&back).into_response()
 }
 
-pub(crate) async fn agent_typing(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn agent_typing(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -607,10 +844,16 @@ pub(crate) async fn agent_typing(State(state): State<AppState>, headers: HeaderM
 /// What the inbox script polls: new messages in the open conversation, the
 /// list as it now stands, and whether the visitor is typing. Also the
 /// agent's heartbeat — an open inbox is what makes the team "online".
-pub(crate) async fn live(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn live(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
-        Err(_) => return (StatusCode::UNAUTHORIZED, axum::Json(serde_json::json!({ "error": "signed out" }))).into_response(),
+        Err(_) => {
+            return (StatusCode::UNAUTHORIZED, axum::Json(serde_json::json!({ "error": "signed out" }))).into_response()
+        }
     };
     repo::heartbeat(&state.db, &actor.user.id, None).await;
     let f = Filters::from(&q);
@@ -627,7 +870,8 @@ pub(crate) async fn live(State(state): State<AppState>, headers: HeaderMap, Quer
             repo::mark_read(&state.db, &c.id).await;
         }
         let name = c.display_name();
-        let typing = vuuut_core::dates::from_db_string(&c.visitor_typing_at).is_some_and(|t| (chrono::Utc::now() - t).num_seconds() < 6);
+        let typing = vuuut_core::dates::from_db_string(&c.visitor_typing_at)
+            .is_some_and(|t| (chrono::Utc::now() - t).num_seconds() < 6);
         let (chip, label) = status_chip(&c.status);
         out["conversation"] = serde_json::json!({
             "id": c.id,
@@ -655,7 +899,11 @@ mod tests {
 
     #[test]
     fn filters_are_reduced_to_known_values() {
-        let q: HashMap<String, String> = [("status", "deleted\"><script>"), ("owner", "x"), ("label", "Bug Report, x"), ("q", "  hi ")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let q: HashMap<String, String> =
+            [("status", "deleted\"><script>"), ("owner", "x"), ("label", "Bug Report, x"), ("q", "  hi ")]
+                .iter()
+                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .collect();
         let f = Filters::from(&q);
         assert_eq!((f.status, f.owner, f.label.as_str(), f.q.as_str()), ("open", "all", "bug-report", "hi"));
         assert_eq!(f.query(), "?q=hi&label=bug-report");
@@ -663,13 +911,34 @@ mod tests {
 
     #[test]
     fn a_hostile_visitor_is_escaped_everywhere() {
-        let c = repo::Conversation { id: "abc".into(), number: 3, name: "<img src=x onerror=alert(1)>".into(), last_preview: "<script>x</script>".into(), labels: "a".into(), status: "open".into(), ..Default::default() };
+        let c = repo::Conversation {
+            id: "abc".into(),
+            number: 3,
+            name: "<img src=x onerror=alert(1)>".into(),
+            last_preview: "<script>x</script>".into(),
+            labels: "a".into(),
+            status: "open".into(),
+            ..Default::default()
+        };
         let row = list_row(&c, None, "");
         assert!(!row.contains("<img src=x") && !row.contains("<script>"));
-        let m = repo::Message { seq: 1, author: "visitor".into(), body: "<b>hi</b>".into(), created_at: "2026-12-01 10:00:00".into(), ..Default::default() };
+        let m = repo::Message {
+            seq: 1,
+            author: "visitor".into(),
+            body: "<b>hi</b>".into(),
+            created_at: "2026-12-01 10:00:00".into(),
+            ..Default::default()
+        };
         let html = message_html(&m, "<i>x</i>");
         assert!(!html.contains("<b>hi") && !html.contains("<i>x"));
-        let n = repo::Message { seq: 2, author: "note".into(), author_name: "Ann".into(), body: "secret".into(), created_at: "2026-12-01 10:00:00".into(), ..Default::default() };
+        let n = repo::Message {
+            seq: 2,
+            author: "note".into(),
+            author_name: "Ann".into(),
+            body: "secret".into(),
+            created_at: "2026-12-01 10:00:00".into(),
+            ..Default::default()
+        };
         assert!(message_html(&n, "").contains("Private note"));
     }
 

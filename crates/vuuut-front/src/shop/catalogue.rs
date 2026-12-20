@@ -84,17 +84,29 @@ pub(crate) fn collection_json(c: &repo::Collection) -> Value {
 /// A collection with its department as `parent` (null at the top level).
 pub(crate) fn collection_in(c: &repo::Collection, all: &[repo::Collection]) -> Value {
     let mut j = collection_json(c);
-    j["parent"] = all.iter().find(|p| !c.parent_id.is_empty() && p.id == c.parent_id).map(collection_json).unwrap_or(Value::Null);
+    j["parent"] =
+        all.iter().find(|p| !c.parent_id.is_empty() && p.id == c.parent_id).map(collection_json).unwrap_or(Value::Null);
     j
 }
 
 /// Each collection's active products (by collection id), and the first image
 /// of every product that leads a collection without its own picture: the
 /// whole lot in a handful of queries rather than a few per collection.
-pub(crate) async fn membership_and_images(state: &AppState, colls: &[repo::Collection]) -> (HashMap<String, Vec<String>>, HashMap<String, String>) {
+pub(crate) async fn membership_and_images(
+    state: &AppState,
+    colls: &[repo::Collection],
+) -> (HashMap<String, Vec<String>>, HashMap<String, String>) {
     let in_each = repo::collections_product_ids(&state.db, colls, true).await;
-    let firsts: Vec<String> = colls.iter().filter(|c| c.image.is_empty()).filter_map(|c| in_each.get(&c.id).and_then(|ids| ids.first()).cloned()).collect();
-    let images = repo::products_by_ids(&state.db, &firsts).await.into_iter().map(|p| (p.id.clone(), p.first_image().unwrap_or_default())).collect();
+    let firsts: Vec<String> = colls
+        .iter()
+        .filter(|c| c.image.is_empty())
+        .filter_map(|c| in_each.get(&c.id).and_then(|ids| ids.first()).cloned())
+        .collect();
+    let images = repo::products_by_ids(&state.db, &firsts)
+        .await
+        .into_iter()
+        .map(|p| (p.id.clone(), p.first_image().unwrap_or_default()))
+        .collect();
     (in_each, images)
 }
 
@@ -107,7 +119,11 @@ pub(crate) async fn collection_tiles(state: &AppState, list: &[&repo::Collection
     let none: Vec<String> = Vec::new();
     for c in list {
         let ids = in_each.get(&c.id).unwrap_or(&none);
-        let image = if c.image.is_empty() { ids.first().and_then(|id| first_images.get(id)).cloned().unwrap_or_default() } else { c.image.clone() };
+        let image = if c.image.is_empty() {
+            ids.first().and_then(|id| first_images.get(id)).cloned().unwrap_or_default()
+        } else {
+            c.image.clone()
+        };
         let mut j = collection_json(c);
         j["feature_image"] = if image.is_empty() { Value::Null } else { json!(image) };
         j["product_count"] = json!(ids.len());
@@ -133,7 +149,20 @@ pub(crate) async fn theme_page(
     let count: i64 = current_cart(state, headers).await.map(|c| c.lines().iter().map(|l| l.qty).sum()).unwrap_or(0);
     data.insert("shop".into(), shop_json(state, &s, count));
     let public_url = public(path);
-    let res = render_virtual_page_as(state, headers, &public_url, title, excerpt, String::new(), image, false, &templates, data, &["shop", kind]).await;
+    let res = render_virtual_page_as(
+        state,
+        headers,
+        &public_url,
+        title,
+        excerpt,
+        String::new(),
+        image,
+        false,
+        &templates,
+        data,
+        &["shop", kind],
+    )
+    .await;
     keep_private(res, count, path)
 }
 
@@ -173,8 +202,14 @@ pub(crate) fn card(p: &repo::Product, vs: &[repo::Variant], s: &Settings) -> Str
         r#"<a class="vs-card" href="{href}"><span class="vs-card-img">{img}{alt}{badge}</span>
 <span class="vs-card-body"><span class="vs-card-vendor">{vendor}</span><span class="vs-card-title">{title}</span>{price}</span></a>"#,
         href = link(&format!("/shop/products/{}/", p.handle)),
-        img = images.first().map(|i| format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(i))).unwrap_or_else(|| r#"<span class="vs-noimg"></span>"#.to_string()),
-        alt = images.get(1).map(|i| format!(r#"<img class="vs-alt" src="{}" alt="" loading="lazy">"#, esc(i))).unwrap_or_default(),
+        img = images
+            .first()
+            .map(|i| format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(i)))
+            .unwrap_or_else(|| r#"<span class="vs-noimg"></span>"#.to_string()),
+        alt = images
+            .get(1)
+            .map(|i| format!(r#"<img class="vs-alt" src="{}" alt="" loading="lazy">"#, esc(i)))
+            .unwrap_or_default(),
         vendor = esc(&p.vendor),
         title = esc(&p.title),
         price = price_html(vs, s),
@@ -186,34 +221,61 @@ pub(crate) async fn builder_cards(state: &AppState, ids: &[String]) -> String {
     if !s.enabled {
         return String::new();
     }
-    let products: HashMap<_, _> = repo::products_by_ids(&state.db, ids).await.into_iter()
-        .filter(repo::Product::is_active).map(|product| (product.id.clone(), product)).collect();
+    let products: HashMap<_, _> = repo::products_by_ids(&state.db, ids)
+        .await
+        .into_iter()
+        .filter(repo::Product::is_active)
+        .map(|product| (product.id.clone(), product))
+        .collect();
     if products.is_empty() {
         return String::new();
     }
     let product_ids: Vec<_> = products.keys().cloned().collect();
     let variants = repo::variants_for(&state.db, &product_ids).await;
-    PATHS.scope(rules::Paths::from_settings(&s), async {
-        let cards: String = ids.iter().filter_map(|id| {
-            let product = products.get(id)?;
-            Some(card(product, variants.get(id).map(Vec::as_slice).unwrap_or_default(), &s))
-        }).collect();
-        let css = link(&format!("/shop/assets/{}/shop.css", assets_version()));
-        format!(r#"<link rel="stylesheet" href="{css}"><div class="vs"><div class="vb-catalogue">{cards}</div></div>"#)
-    }).await
+    PATHS
+        .scope(rules::Paths::from_settings(&s), async {
+            let cards: String = ids
+                .iter()
+                .filter_map(|id| {
+                    let product = products.get(id)?;
+                    Some(card(product, variants.get(id).map(Vec::as_slice).unwrap_or_default(), &s))
+                })
+                .collect();
+            let css = link(&format!("/shop/assets/{}/shop.css", assets_version()));
+            format!(
+                r#"<link rel="stylesheet" href="{css}"><div class="vs"><div class="vb-catalogue">{cards}</div></div>"#
+            )
+        })
+        .await
 }
 
 // ---------------------------------------------------------------------------
 // catalogue
 // ---------------------------------------------------------------------------
 
-pub(crate) const PUBLIC_SORTS: &[(&str, &str)] = &[("featured", "Featured"), ("best", "Best selling"), ("title", "A–Z"), ("price_asc", "Price, low to high"), ("price_desc", "Price, high to low"), ("newest", "Newest")];
+pub(crate) const PUBLIC_SORTS: &[(&str, &str)] = &[
+    ("featured", "Featured"),
+    ("best", "Best selling"),
+    ("title", "A–Z"),
+    ("price_asc", "Price, low to high"),
+    ("price_desc", "Price, high to low"),
+    ("newest", "Newest"),
+];
 
-pub(crate) async fn index(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn index(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     listing(state, headers, q, None).await
 }
 
-pub(crate) async fn collection(State(state): State<AppState>, headers: HeaderMap, Path(handle): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn collection(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(handle): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("/shop/collections/{handle}/");
     if !settings(&state).enabled {
         return not_found(&state, &path, headers).await;
@@ -224,7 +286,12 @@ pub(crate) async fn collection(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<String, String>, coll: Option<repo::Collection>) -> Response {
+pub(crate) async fn listing(
+    state: AppState,
+    headers: HeaderMap,
+    q: HashMap<String, String>,
+    coll: Option<repo::Collection>,
+) -> Response {
     let s = settings(&state);
     let path = coll.as_ref().map(|c| format!("/shop/collections/{}/", c.handle)).unwrap_or_else(|| BASE.to_string());
     if !s.enabled {
@@ -233,38 +300,56 @@ pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<Stri
     let query = q.get("q").map(|v| v.chars().take(100).collect::<String>()).unwrap_or_default();
     let terms = rules::search_terms(&query);
     let default_sort = coll.as_ref().map(|c| c.sort.as_str()).unwrap_or("featured");
-    let sort = q.get("sort").map(String::as_str).filter(|k| PUBLIC_SORTS.iter().any(|(x, _)| x == k)).unwrap_or(default_sort).to_string();
+    let sort = q
+        .get("sort")
+        .map(String::as_str)
+        .filter(|k| PUBLIC_SORTS.iter().any(|(x, _)| x == k))
+        .unwrap_or(default_sort)
+        .to_string();
     let page_no: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).max(1);
     let offset = (page_no - 1).saturating_mul(s.per_page);
     let ids = match &coll {
         Some(c) => Some(repo::collection_product_ids(&state.db, c, true).await),
         None => None,
     };
-    let (products, total) = if coll.as_ref().is_some_and(|c| !c.is_smart()) && (sort == "manual" || sort == "featured") && terms.is_empty() {
-        // The collection's own hand-made order.
-        let all = ids.as_deref().unwrap_or_default();
-        let total = all.len() as i64;
-        let start = offset.min(total) as usize;
-        let end = offset.saturating_add(s.per_page).min(total) as usize;
-        let mut products = Vec::new();
-        for batch in all[start..end].chunks(500) {
-            let mut by_id: HashMap<_, _> = repo::products_by_ids(&state.db, batch).await
-                .into_iter().map(|product| (product.id.clone(), product)).collect();
-            products.extend(batch.iter().filter_map(|id| by_id.remove(id)));
-        }
-        (products, total)
-    } else {
-        let sql_sort = match sort.as_str() {
-            "featured" | "manual" => "newest",
-            other => other,
+    let (products, total) =
+        if coll.as_ref().is_some_and(|c| !c.is_smart()) && (sort == "manual" || sort == "featured") && terms.is_empty()
+        {
+            // The collection's own hand-made order.
+            let all = ids.as_deref().unwrap_or_default();
+            let total = all.len() as i64;
+            let start = offset.min(total) as usize;
+            let end = offset.saturating_add(s.per_page).min(total) as usize;
+            let mut products = Vec::new();
+            for batch in all[start..end].chunks(500) {
+                let mut by_id: HashMap<_, _> = repo::products_by_ids(&state.db, batch)
+                    .await
+                    .into_iter()
+                    .map(|product| (product.id.clone(), product))
+                    .collect();
+                products.extend(batch.iter().filter_map(|id| by_id.remove(id)));
+            }
+            (products, total)
+        } else {
+            let sql_sort = match sort.as_str() {
+                "featured" | "manual" => "newest",
+                other => other,
+            };
+            repo::browse_storefront(
+                &state.db,
+                &repo::ProductBrowse {
+                    terms: &terms,
+                    status: Some("active"),
+                    ids: ids.as_deref(),
+                    sort: sql_sort,
+                    limit: s.per_page,
+                    offset,
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap_or_default()
         };
-        repo::browse_storefront(
-            &state.db,
-            &repo::ProductBrowse { terms: &terms, status: Some("active"), ids: ids.as_deref(), sort: sql_sort, limit: s.per_page, offset, ..Default::default() },
-        )
-        .await
-        .unwrap_or_default()
-    };
     // Featured products first on the default catalogue order.
     let mut products = products;
     if sort == "featured" && coll.is_none() {
@@ -272,7 +357,8 @@ pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<Stri
     }
     let pids: Vec<String> = products.iter().map(|p| p.id.clone()).collect();
     let vs = repo::variants_for(&state.db, &pids).await;
-    let colls: Vec<repo::Collection> = repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0).collect();
+    let colls: Vec<repo::Collection> =
+        repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0).collect();
     let pages = total / s.per_page + i64::from(total % s.per_page != 0);
     let page_link = |n: i64| {
         let mut p = vec![format!("page={n}")];
@@ -287,10 +373,20 @@ pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<Stri
     let site_title = state.settings.get_str("title").unwrap_or_default();
     let (title, intro, hero) = match &coll {
         Some(c) => (c.title.clone(), c.description.clone(), c.image.clone()),
-        None => (if query.is_empty() { s.name(&site_title).to_string() } else { format!("Search: {query}") }, if query.is_empty() { s.intro.clone() } else { String::new() }, String::new()),
+        None => (
+            if query.is_empty() { s.name(&site_title).to_string() } else { format!("Search: {query}") },
+            if query.is_empty() { s.intro.clone() } else { String::new() },
+            String::new(),
+        ),
     };
-    let excerpt = coll.as_ref().map(|c| if c.seo_description.is_empty() { c.description.clone() } else { c.seo_description.clone() }).unwrap_or_else(|| s.intro.clone());
-    let page_title = coll.as_ref().map(|c| if c.seo_title.is_empty() { c.title.clone() } else { c.seo_title.clone() }).unwrap_or_else(|| title.clone());
+    let excerpt = coll
+        .as_ref()
+        .map(|c| if c.seo_description.is_empty() { c.description.clone() } else { c.seo_description.clone() })
+        .unwrap_or_else(|| s.intro.clone());
+    let page_title = coll
+        .as_ref()
+        .map(|c| if c.seo_title.is_empty() { c.title.clone() } else { c.seo_title.clone() })
+        .unwrap_or_else(|| title.clone());
 
     // The theme's `shop/collection.hbs` (falling back to `shop/shop.hbs`)
     // or `shop/shop.hbs`: `products`, `collection` (on a collection, with
@@ -302,7 +398,12 @@ pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<Stri
     let templates = theme_templates(&state, names).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
-        data.insert("products".into(), Value::Array(products.iter().map(|p| product_card(p, vs.get(&p.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect()));
+        data.insert(
+            "products".into(),
+            Value::Array(
+                products.iter().map(|p| product_card(p, vs.get(&p.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect(),
+            ),
+        );
         data.insert("collection".into(), coll.as_ref().map(|c| collection_in(c, &colls)).unwrap_or(Value::Null));
         let children: Vec<&repo::Collection> = match &coll {
             Some(c) => colls.iter().filter(|x| x.parent_id == c.id).collect(),
@@ -310,19 +411,41 @@ pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<Stri
         };
         data.insert("children".into(), Value::Array(collection_tiles(&state, &children).await));
         let level = coll.as_ref().map(|c| c.parent_id.clone()).unwrap_or_default();
-        data.insert("siblings".into(), Value::Array(colls.iter().filter(|x| x.parent_id == level).map(|c| {
-            let mut j = collection_json(c);
-            j["current"] = json!(coll.as_ref().is_some_and(|x| x.id == c.id));
-            j
-        }).collect()));
-        data.insert("collections".into(), Value::Array(colls.iter().map(|c| {
-            let mut j = collection_json(c);
-            j["current"] = json!(coll.as_ref().is_some_and(|x| x.id == c.id));
-            j
-        }).collect()));
+        data.insert(
+            "siblings".into(),
+            Value::Array(
+                colls
+                    .iter()
+                    .filter(|x| x.parent_id == level)
+                    .map(|c| {
+                        let mut j = collection_json(c);
+                        j["current"] = json!(coll.as_ref().is_some_and(|x| x.id == c.id));
+                        j
+                    })
+                    .collect(),
+            ),
+        );
+        data.insert(
+            "collections".into(),
+            Value::Array(
+                colls
+                    .iter()
+                    .map(|c| {
+                        let mut j = collection_json(c);
+                        j["current"] = json!(coll.as_ref().is_some_and(|x| x.id == c.id));
+                        j
+                    })
+                    .collect(),
+            ),
+        );
         data.insert("query".into(), json!(query));
         data.insert("sort".into(), json!(sort));
-        data.insert("sorts".into(), Value::Array(PUBLIC_SORTS.iter().map(|(k, l)| json!({ "value": k, "label": l, "selected": *k == sort })).collect()));
+        data.insert(
+            "sorts".into(),
+            Value::Array(
+                PUBLIC_SORTS.iter().map(|(k, l)| json!({ "value": k, "label": l, "selected": *k == sort })).collect(),
+            ),
+        );
         data.insert("heading".into(), json!(title));
         data.insert("intro".into(), json!(intro));
         data.insert("total".into(), json!(total));
@@ -342,22 +465,37 @@ pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<Stri
     }
 
     let cards: String = products.iter().map(|p| card(p, vs.get(&p.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect();
-    let chips: String = std::iter::once(format!(r#"<a class="vs-chip{on}" href="{h}">All products</a>"#, on = if coll.is_none() { " on" } else { "" }, h = link(BASE)))
-        .chain(colls.iter().take(12).map(|c| {
-            format!(
-                r#"<a class="vs-chip{on}" href="{h}">{t}</a>"#,
-                on = if coll.as_ref().is_some_and(|x| x.id == c.id) { " on" } else { "" },
-                h = link(&format!("/shop/collections/{}/", c.handle)),
-                t = esc(&c.title)
-            )
-        }))
+    let chips: String = std::iter::once(format!(
+        r#"<a class="vs-chip{on}" href="{h}">All products</a>"#,
+        on = if coll.is_none() { " on" } else { "" },
+        h = link(BASE)
+    ))
+    .chain(colls.iter().take(12).map(|c| {
+        format!(
+            r#"<a class="vs-chip{on}" href="{h}">{t}</a>"#,
+            on = if coll.as_ref().is_some_and(|x| x.id == c.id) { " on" } else { "" },
+            h = link(&format!("/shop/collections/{}/", c.handle)),
+            t = esc(&c.title)
+        )
+    }))
+    .collect();
+    let sort_opts: String = PUBLIC_SORTS
+        .iter()
+        .map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == sort { " selected" } else { "" }))
         .collect();
-    let sort_opts: String = PUBLIC_SORTS.iter().map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == sort { " selected" } else { "" })).collect();
     let pager = if pages > 1 {
         format!(
             r#"<nav class="vs-pager">{prev}<span>Page {page_no} of {pages}</span>{next}</nav>"#,
-            prev = if page_no > 1 { format!(r#"<a href="{}">← Previous</a>"#, page_link(page_no - 1)) } else { String::new() },
-            next = if page_no < pages { format!(r#"<a href="{}">Next →</a>"#, page_link(page_no + 1)) } else { String::new() },
+            prev = if page_no > 1 {
+                format!(r#"<a href="{}">← Previous</a>"#, page_link(page_no - 1))
+            } else {
+                String::new()
+            },
+            next = if page_no < pages {
+                format!(r#"<a href="{}">Next →</a>"#, page_link(page_no + 1))
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -373,11 +511,28 @@ pub(crate) async fn listing(state: AppState, headers: HeaderMap, q: HashMap<Stri
         title = esc(&title),
         intro = if intro.is_empty() { String::new() } else { format!("<p>{}</p>", esc(&intro)) },
         action = link(&path),
-        qkeep = if query.is_empty() { String::new() } else { format!(r#"<input type="hidden" name="q" value="{}">"#, esc(&query)) },
+        qkeep = if query.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<input type="hidden" name="q" value="{}">"#, esc(&query))
+        },
         count = if total == 1 { "1 product".to_string() } else { format!("{total} products") },
-        empty = if products.is_empty() { r#"<p class="vs-empty">No products here yet.</p>"#.to_string() } else { String::new() },
+        empty = if products.is_empty() {
+            r#"<p class="vs-empty">No products here yet.</p>"#.to_string()
+        } else {
+            String::new()
+        },
     );
-    page(&state, &headers, &path, &page_title, &excerpt, body, coll.and_then(|c| (!c.image.is_empty()).then_some(c.image))).await
+    page(
+        &state,
+        &headers,
+        &path,
+        &page_title,
+        &excerpt,
+        body,
+        coll.and_then(|c| (!c.image.is_empty()).then_some(c.image)),
+    )
+    .await
 }
 
 pub(crate) async fn collections_index(State(state): State<AppState>, headers: HeaderMap) -> Response {
@@ -386,7 +541,8 @@ pub(crate) async fn collections_index(State(state): State<AppState>, headers: He
     if !s.enabled {
         return not_found(&state, path, headers).await;
     }
-    let colls: Vec<repo::Collection> = repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0).collect();
+    let colls: Vec<repo::Collection> =
+        repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0).collect();
     // The theme's `shop/collections.hbs`: `collections`, each with `image`
     // (its own, else its first product's) and `product_count`.
     let templates = theme_templates(&state, &["shop/collections"]).await;
@@ -396,7 +552,11 @@ pub(crate) async fn collections_index(State(state): State<AppState>, headers: He
     let none: Vec<String> = Vec::new();
     for c in &colls {
         let ids = in_each.get(&c.id).unwrap_or(&none);
-        let image = if c.image.is_empty() { ids.first().and_then(|id| first_images.get(id)).cloned().unwrap_or_default() } else { c.image.clone() };
+        let image = if c.image.is_empty() {
+            ids.first().and_then(|id| first_images.get(id)).cloned().unwrap_or_default()
+        } else {
+            c.image.clone()
+        };
         let mut j = collection_in(c, &colls);
         j["feature_image"] = if image.is_empty() { Value::Null } else { json!(image) };
         j["product_count"] = json!(ids.len());
@@ -404,7 +564,11 @@ pub(crate) async fn collections_index(State(state): State<AppState>, headers: He
         cards.push_str(&format!(
             r#"<a class="vs-coll" href="{h}">{img}<span><b>{t}</b><small>{n}</small></span></a>"#,
             h = link(&format!("/shop/collections/{}/", c.handle)),
-            img = if image.is_empty() { r#"<span class="vs-noimg"></span>"#.to_string() } else { format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&image)) },
+            img = if image.is_empty() {
+                r#"<span class="vs-noimg"></span>"#.to_string()
+            } else {
+                format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(&image))
+            },
             t = esc(&c.title),
             n = if ids.len() == 1 { "1 product".to_string() } else { format!("{} products", ids.len()) },
         ));
@@ -425,13 +589,20 @@ pub(crate) async fn collections_index(State(state): State<AppState>, headers: He
 // one product
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, Path(handle): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn product(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(handle): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("/shop/products/{handle}/");
     if !s.enabled {
         return not_found(&state, &path, headers).await;
     }
-    let Some(p) = repo::product_by_handle(&state.db, &rules::handleize(&handle)).await.ok().flatten().filter(|p| p.is_active()) else {
+    let Some(p) =
+        repo::product_by_handle(&state.db, &rules::handleize(&handle)).await.ok().flatten().filter(|p| p.is_active())
+    else {
         return not_found(&state, &path, headers).await;
     };
     let vs = repo::variants(&state.db, &p.id).await;
@@ -523,7 +694,14 @@ pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, P
     } else {
         format!(
             r#"<div class="vs-digital"><b>Digital download</b><ul>{}</ul><p>{}</p></div>"#,
-            files.iter().map(|f| format!("<li>{} <span>{}</span></li>", esc(&f.name), esc(&rules::format_bytes(f.size_bytes.max(0) as u64)))).collect::<String>(),
+            files
+                .iter()
+                .map(|f| format!(
+                    "<li>{} <span>{}</span></li>",
+                    esc(&f.name),
+                    esc(&rules::format_bytes(f.size_bytes.max(0) as u64))
+                ))
+                .collect::<String>(),
             if free {
                 "Free — enter your email at checkout and the files are yours. They stay in your account under Downloads."
             } else {
@@ -531,23 +709,45 @@ pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, P
             }
         )
     };
-    let published: Vec<repo::Collection> = repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0).collect();
+    let published: Vec<repo::Collection> =
+        repo::collections(&state.db).await.into_iter().filter(|c| c.published != 0).collect();
     let in_each = repo::collections_product_ids(&state.db, &published, true).await;
-    let collections: Vec<repo::Collection> = published.into_iter().filter(|c| in_each.get(&c.id).is_some_and(|ids| ids.contains(&p.id))).collect();
+    let collections: Vec<repo::Collection> =
+        published.into_iter().filter(|c| in_each.get(&c.id).is_some_and(|ids| ids.contains(&p.id))).collect();
     // Related: others in the first collection, else newest.
     let related_ids: Vec<String> = match collections.first() {
         Some(c) => in_each.get(&c.id).cloned().unwrap_or_default().into_iter().filter(|i| i != &p.id).take(4).collect(),
-        None => repo::browse_products(&state.db, &repo::ProductBrowse { status: Some("active"), sort: "newest", limit: 5, ..Default::default() }).await.map(|(r, _)| r).unwrap_or_default().into_iter().map(|x| x.id).filter(|i| i != &p.id).take(4).collect(),
+        None => repo::browse_products(
+            &state.db,
+            &repo::ProductBrowse { status: Some("active"), sort: "newest", limit: 5, ..Default::default() },
+        )
+        .await
+        .map(|(r, _)| r)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|x| x.id)
+        .filter(|i| i != &p.id)
+        .take(4)
+        .collect(),
     };
     let related = repo::products_by_ids(&state.db, &related_ids).await;
     let rvs = repo::variants_for(&state.db, &related_ids).await;
     let related_html = if related.is_empty() {
         String::new()
     } else {
-        format!(r#"<section class="vs-related"><h2>You may also like</h2><div class="vs-grid">{}</div></section>"#, related.iter().map(|r| card(r, rvs.get(&r.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect::<String>())
+        format!(
+            r#"<section class="vs-related"><h2>You may also like</h2><div class="vs-grid">{}</div></section>"#,
+            related.iter().map(|r| card(r, rvs.get(&r.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect::<String>()
+        )
     };
     let absolute = vuuut_core::url::absolute(&state.site_url(), &link(&path));
-    let excerpt = if !p.seo_description.is_empty() { p.seo_description.clone() } else if !p.excerpt.is_empty() { p.excerpt.clone() } else { vuuut_render::markdown::html_to_plaintext(&p.description_html).chars().take(160).collect() };
+    let excerpt = if !p.seo_description.is_empty() {
+        p.seo_description.clone()
+    } else if !p.excerpt.is_empty() {
+        p.excerpt.clone()
+    } else {
+        vuuut_render::markdown::html_to_plaintext(&p.description_html).chars().take(160).collect()
+    };
     let page_title = if p.seo_title.is_empty() { p.title.clone() } else { p.seo_title.clone() };
 
     // The theme's `shop/product.hbs`: `product` (the card data plus
@@ -558,20 +758,22 @@ pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, P
     let templates = theme_templates(&state, &["shop/product"]).await;
     if !templates.is_empty() {
         let chosen = first.values();
-        let variant = |v: &repo::Variant| json!({
-            "id": v.id,
-            "title": v.title,
-            "options": v.values(),
-            "price": rules::format_money(v.price_cents, &s.currency),
-            "price_cents": v.price_cents,
-            "compare_at": if v.compare_at_cents > v.price_cents { json!(rules::format_money(v.compare_at_cents, &s.currency)) } else { Value::Null },
-            "available": v.available(1),
-            "selected": v.id == first.id,
-            "feature_image": if v.image.is_empty() { Value::Null } else { json!(v.image) },
-            "stock": if v.tracked() { json!(v.inventory) } else { Value::Null },
-            "low_stock": v.tracked() && v.inventory > 0 && v.inventory <= s.low_stock && !v.backorder(),
-            "stock_line": stock_line(v, &s),
-        });
+        let variant = |v: &repo::Variant| {
+            json!({
+                "id": v.id,
+                "title": v.title,
+                "options": v.values(),
+                "price": rules::format_money(v.price_cents, &s.currency),
+                "price_cents": v.price_cents,
+                "compare_at": if v.compare_at_cents > v.price_cents { json!(rules::format_money(v.compare_at_cents, &s.currency)) } else { Value::Null },
+                "available": v.available(1),
+                "selected": v.id == first.id,
+                "feature_image": if v.image.is_empty() { Value::Null } else { json!(v.image) },
+                "stock": if v.tracked() { json!(v.inventory) } else { Value::Null },
+                "low_stock": v.tracked() && v.inventory > 0 && v.inventory <= s.low_stock && !v.backorder(),
+                "stock_line": stock_line(v, &s),
+            })
+        };
         let mut product = product_card(&p, &vs, &s);
         product["description"] = json!(p.description_html);
         product["options"] = Value::Array(options.iter().enumerate().map(|(i, o)| json!({
@@ -585,11 +787,22 @@ pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, P
         product["variant"] = variant(first);
         product["has_variants"] = json!(vs.len() > 1);
         product["variants_json"] = json!(variant_json);
-        product["files"] = Value::Array(files.iter().map(|f| json!({ "name": f.name, "size": rules::format_bytes(f.size_bytes.max(0) as u64) })).collect());
+        product["files"] = Value::Array(
+            files
+                .iter()
+                .map(|f| json!({ "name": f.name, "size": rules::format_bytes(f.size_bytes.max(0) as u64) }))
+                .collect(),
+        );
         product["digital"] = json!(!files.is_empty());
         product["get_free"] = json!(free && !files.is_empty());
         product["available"] = json!(first.available(1));
-        product["button_label"] = json!(if !first.available(1) { "Sold out" } else if free && !files.is_empty() { "Get it free" } else { "Add to cart" });
+        product["button_label"] = json!(if !first.available(1) {
+            "Sold out"
+        } else if free && !files.is_empty() {
+            "Get it free"
+        } else {
+            "Add to cart"
+        });
         product["max_quantity"] = json!(rules::MAX_LINE_QTY);
         product["added"] = json!(added);
         product["schema"] = json!(product_schema(&p, &vs, &images, &s, &absolute, &state.site_url()));
@@ -601,8 +814,24 @@ pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, P
         let all_colls = repo::collections(&state.db).await;
         let best = collections.iter().find(|c| !c.parent_id.is_empty()).or_else(|| collections.first());
         data.insert("collection".into(), best.map(|c| collection_in(c, &all_colls)).unwrap_or(Value::Null));
-        data.insert("related".into(), Value::Array(related.iter().map(|r| product_card(r, rvs.get(&r.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect()));
-        return theme_page(&state, &headers, &path, &page_title, &excerpt, images.first().cloned(), templates, data, "shop-product").await;
+        data.insert(
+            "related".into(),
+            Value::Array(
+                related.iter().map(|r| product_card(r, rvs.get(&r.id).map(Vec::as_slice).unwrap_or(&[]), &s)).collect(),
+            ),
+        );
+        return theme_page(
+            &state,
+            &headers,
+            &path,
+            &page_title,
+            &excerpt,
+            images.first().cloned(),
+            templates,
+            data,
+            "shop-product",
+        )
+        .await;
     }
 
     let body = format!(
@@ -625,14 +854,36 @@ pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, P
 {related}
 <script type="application/ld+json">{schema}</script>"#,
         home = link(BASE),
-        crumb = collections.first().map(|c| format!(r#" › <a href="{}">{}</a>"#, link(&format!("/shop/collections/{}/", c.handle)), esc(&c.title))).unwrap_or_default(),
+        crumb = collections
+            .first()
+            .map(|c| format!(
+                r#" › <a href="{}">{}</a>"#,
+                link(&format!("/shop/collections/{}/", c.handle)),
+                esc(&c.title)
+            ))
+            .unwrap_or_default(),
         title = esc(&p.title),
-        vendor = if p.vendor.is_empty() { String::new() } else { format!(r#"<p class="vs-vendor">{}</p>"#, esc(&p.vendor)) },
+        vendor =
+            if p.vendor.is_empty() { String::new() } else { format!(r#"<p class="vs-vendor">{}</p>"#, esc(&p.vendor)) },
         price = {
-            let was = if first.compare_at_cents > first.price_cents { format!(r#" <s class="vs-was">{}</s> <span class="vs-tag">Sale</span>"#, money(first.compare_at_cents, &s)) } else { String::new() };
+            let was = if first.compare_at_cents > first.price_cents {
+                format!(
+                    r#" <s class="vs-was">{}</s> <span class="vs-tag">Sale</span>"#,
+                    money(first.compare_at_cents, &s)
+                )
+            } else {
+                String::new()
+            };
             format!(r#"<span class="vs-price vs-price-lg">{}</span>{was}"#, money(first.price_cents, &s))
         },
-        tax_note = if s.tax_rate_bp > 0 { format!(r#"<p class="vs-note">{}</p>"#, if s.tax_included { "Tax included." } else { "Tax calculated at checkout." }) } else { String::new() },
+        tax_note = if s.tax_rate_bp > 0 {
+            format!(
+                r#"<p class="vs-note">{}</p>"#,
+                if s.tax_included { "Tax included." } else { "Tax calculated at checkout." }
+            )
+        } else {
+            String::new()
+        },
         add = link("/shop/cart/add/"),
         vjson = esc(&variant_json),
         stock = stock_line(first, &s),
@@ -655,15 +906,43 @@ pub(crate) async fn product(State(state): State<AppState>, headers: HeaderMap, P
 <button class="vs-btn vs-btn-big" id="vs-add" type="submit"{disabled}>{add_label}</button>"#,
                 maxq = rules::MAX_LINE_QTY,
                 disabled = if first.available(1) { "" } else { " disabled" },
-                add_label = if !first.available(1) { "Sold out" } else if free && !files.is_empty() { "Get it free" } else { "Add to cart" },
+                add_label = if !first.available(1) {
+                    "Sold out"
+                } else if free && !files.is_empty() {
+                    "Get it free"
+                } else {
+                    "Add to cart"
+                },
             )
         } else {
-            format!(r#"<a class="vs-btn vs-btn-big vs-buy-now" href="{}" rel="noopener">Buy now ↗</a>"#, esc(&p.purchase_url))
+            format!(
+                r#"<a class="vs-btn vs-btn-big vs-buy-now" href="{}" rel="noopener">Buy now ↗</a>"#,
+                esc(&p.purchase_url)
+            )
         },
-        demo = if p.demo_url.is_empty() { String::new() } else { format!(r#"<a class="vs-btn vs-btn-big vs-btn-tonal vs-demo" href="{}" target="_blank" rel="noopener">Live demo ↗</a>"#, esc(&p.demo_url)) },
-        free_back = if free && !files.is_empty() { r#"<input type="hidden" name="back" value="checkout" data-keep>"# } else { "" },
+        demo = if p.demo_url.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<a class="vs-btn vs-btn-big vs-btn-tonal vs-demo" href="{}" target="_blank" rel="noopener">Live demo ↗</a>"#,
+                esc(&p.demo_url)
+            )
+        },
+        free_back = if free && !files.is_empty() {
+            r#"<input type="hidden" name="back" value="checkout" data-keep>"#
+        } else {
+            ""
+        },
         digital = digital,
-        added = if added { format!(r#"<p class="vs-added" role="status">Added to your cart. <a href="{}">View cart</a> · <a href="{}">Check out</a></p>"#, link("/shop/cart/"), link("/shop/checkout/")) } else { String::new() },
+        added = if added {
+            format!(
+                r#"<p class="vs-added" role="status">Added to your cart. <a href="{}">View cart</a> · <a href="{}">Check out</a></p>"#,
+                link("/shop/cart/"),
+                link("/shop/checkout/")
+            )
+        } else {
+            String::new()
+        },
         desc = p.description_html,
         policies = policy_links(&s),
         related = related_html,
@@ -692,10 +971,21 @@ pub(crate) fn policy_links(s: &Settings) -> String {
     if !s.policy_refund.is_empty() {
         l.push(format!(r#"<a href="{}">Refund policy</a>"#, link("/shop/policies/refund/")));
     }
-    if l.is_empty() { String::new() } else { format!(r#"<p class="vs-policies">{}</p>"#, l.join(" · ")) }
+    if l.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<p class="vs-policies">{}</p>"#, l.join(" · "))
+    }
 }
 
-pub(crate) fn product_schema(p: &repo::Product, vs: &[repo::Variant], images: &[String], s: &Settings, url: &str, site: &str) -> String {
+pub(crate) fn product_schema(
+    p: &repo::Product,
+    vs: &[repo::Variant],
+    images: &[String],
+    s: &Settings,
+    url: &str,
+    site: &str,
+) -> String {
     let abs = |u: &str| if u.starts_with('/') { vuuut_core::url::absolute(site, u) } else { u.to_string() };
     let offers: Vec<serde_json::Value> = vs
         .iter()

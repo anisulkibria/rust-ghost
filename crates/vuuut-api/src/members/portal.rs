@@ -38,10 +38,7 @@ pub(crate) async fn read_announcement(State(state): State<AppState>, headers: He
             _ => no_content(),
         };
     }
-    let content = state
-        .settings
-        .get_str("announcement_content")
-        .filter(|c| !c.is_empty());
+    let content = state.settings.get_str("announcement_content").filter(|c| !c.is_empty());
     let Some(content) = content else {
         return no_content();
     };
@@ -88,18 +85,12 @@ pub(crate) async fn read_site(State(state): State<AppState>) -> Response {
         Some(p) => json!(vuuut_core::url::base_asset(p)),
         None => v,
     };
-    let signup_access = state
-        .settings
-        .get_str("members_signup_access")
-        .unwrap_or_else(|| "all".into());
+    let signup_access = state.settings.get_str("members_signup_access").unwrap_or_else(|| "all".into());
     // Ghost withholds external signup when the publisher requires a terms
     // checkbox: a signup form embedded on another site cannot show those terms,
     // so accepting the signup there would collect consent that was never given.
     let terms_gated = state.settings.get_bool("portal_signup_checkbox_required")
-        && state
-            .settings
-            .get_str("portal_signup_terms_html")
-            .is_some_and(|t| !t.trim().is_empty());
+        && state.settings.get_str("portal_signup_terms_html").is_some_and(|t| !t.trim().is_empty());
     private_json(
         StatusCode::OK,
         json!({ "site": {
@@ -142,11 +133,8 @@ pub(crate) async fn get_metafields(State(state): State<AppState>, headers: Heade
     let Some(member) = current_member(&state, &headers).await else {
         return api_error(StatusCode::UNAUTHORIZED, "You must be signed in.", "UnauthorizedError");
     };
-    let defs = vuuut_db::repos::metafields::readable_definitions(&state.db, true)
-        .await
-        .unwrap_or_default();
-    let values =
-        vuuut_db::repos::metafields::values_for_member(&state.db, &member.id).await.unwrap_or_default();
+    let defs = vuuut_db::repos::metafields::readable_definitions(&state.db, true).await.unwrap_or_default();
+    let values = vuuut_db::repos::metafields::values_for_member(&state.db, &member.id).await.unwrap_or_default();
 
     let fields: Vec<Value> = defs
         .iter()
@@ -199,18 +187,10 @@ pub(crate) async fn put_metafields(
     let mut writes: HashMap<String, HashMap<String, String>> = HashMap::new();
     for (key, value) in incoming {
         let Some(def) = defs.iter().find(|d| d.key == *key) else {
-            return api_error(
-                StatusCode::BAD_REQUEST,
-                &format!("No such field: {key}"),
-                "BadRequestError",
-            );
+            return api_error(StatusCode::BAD_REQUEST, &format!("No such field: {key}"), "BadRequestError");
         };
         if !def.is_active() || !vuuut_core::metafields::member_can_write(&def.member_access) {
-            return api_error(
-                StatusCode::FORBIDDEN,
-                &format!("You cannot change {}.", def.name),
-                "NoPermissionError",
-            );
+            return api_error(StatusCode::FORBIDDEN, &format!("You cannot change {}.", def.name), "NoPermissionError");
         }
         let leaves = writes.entry(key.clone()).or_default();
         match (def.parts(), value) {
@@ -313,26 +293,14 @@ pub(crate) async fn add_feedback(
         None => auth_member_by_uuid(&state, &params).await,
     };
     let Some(member) = member else {
-        return api_error(
-            StatusCode::UNAUTHORIZED,
-            "You must be signed in to leave feedback.",
-            "UnauthorizedError",
-        );
+        return api_error(StatusCode::UNAUTHORIZED, "You must be signed in to leave feedback.", "UnauthorizedError");
     };
 
-    let entry = body
-        .get("feedback")
-        .and_then(|f| f.as_array())
-        .and_then(|a| a.first())
-        .or(body.get("feedback"));
+    let entry = body.get("feedback").and_then(|f| f.as_array()).and_then(|a| a.first()).or(body.get("feedback"));
     let post_id = entry.and_then(|e| e.get("post_id")).and_then(|v| v.as_str()).unwrap_or_default();
     let score = entry.and_then(|e| e.get("score")).and_then(|v| v.as_i64()).unwrap_or(-1);
     if post_id.is_empty() || !(0..=1).contains(&score) {
-        return api_error(
-            StatusCode::BAD_REQUEST,
-            "Feedback needs a post and a score of 0 or 1.",
-            "BadRequestError",
-        );
+        return api_error(StatusCode::BAD_REQUEST, "Feedback needs a post and a score of 0 or 1.", "BadRequestError");
     }
 
     // The post has to exist; a feedback row pointing at nothing would break
@@ -349,11 +317,11 @@ pub(crate) async fn add_feedback(
 
     let now = now_rfc3339();
     let id = ids::new_id();
-    let saved = sqlx::query(
-        vuuut_db::dialect::sql("INSERT INTO members_feedback (id, score, member_id, post_id, created_at, updated_at) \
+    let saved = sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO members_feedback (id, score, member_id, post_id, created_at, updated_at) \
          VALUES (?, ?, ?, ?, ?, ?) \
-         ON CONFLICT (member_id, post_id) DO UPDATE SET score = excluded.score, updated_at = excluded.updated_at"),
-    )
+         ON CONFLICT (member_id, post_id) DO UPDATE SET score = excluded.score, updated_at = excluded.updated_at",
+    ))
     .bind(&id)
     .bind(score)
     .bind(&member.id)
@@ -363,11 +331,7 @@ pub(crate) async fn add_feedback(
     .execute(&state.db)
     .await;
     if saved.is_err() {
-        return api_error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Could not save your feedback.",
-            "InternalServerError",
-        );
+        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not save your feedback.", "InternalServerError");
     }
     // Read the id back: when the upsert hit an existing row, the one minted
     // above was never used, and reporting it would name a record that is not

@@ -13,9 +13,20 @@ pub struct Loaded {
 }
 
 /// (name, email, page, user agent, status, labels, rating, minutes ago, messages: (who, text) — v visitor, a agent, n note)
-type Thread = (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, i64, i64, &'static [(char, &'static str)]);
+type Thread = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    i64,
+    i64,
+    &'static [(char, &'static str)],
+);
 
-const MAC: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+const MAC: &str =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const IPHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
 const WIN: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
 
@@ -86,18 +97,34 @@ fn at(minutes_ago: i64) -> String {
 }
 
 pub async fn seed_sample_support(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<Loaded> {
-    let existing: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM support_conversations").fetch_one(db).await.unwrap_or(0);
+    let existing: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM support_conversations").fetch_one(db).await.unwrap_or(0);
     if existing > 0 {
         return Ok(Loaded::default());
     }
     // The first staff member answers.
-    let agent: Option<(String, String)> = sqlx::query_as("SELECT id, name FROM users ORDER BY created_at LIMIT 1").fetch_optional(db).await.ok().flatten();
+    let agent: Option<(String, String)> = sqlx::query_as("SELECT id, name FROM users ORDER BY created_at LIMIT 1")
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten();
     let (agent_id, agent_name) = agent.unwrap_or_else(|| ("1".into(), "Support".into()));
     let mut loaded = Loaded::default();
     for (i, (name, email, page, ua, status, labels, rating, ago_min, msgs)) in THREADS.iter().enumerate() {
         let token = vuuut_core::support::new_token();
         let input = vuuut_core::support::VisitorInput { name: name.to_string(), email: email.to_string() };
-        let v = repo::create_visitor(db, &repo::NewVisitor { token_hash: &vuuut_core::support::token_hash(&token), input: &input, member_id: None, ip_hash: &format!("sample-{i}"), user_agent: ua, page }).await?;
+        let v = repo::create_visitor(
+            db,
+            &repo::NewVisitor {
+                token_hash: &vuuut_core::support::token_hash(&token),
+                input: &input,
+                member_id: None,
+                ip_hash: &format!("sample-{i}"),
+                user_agent: ua,
+                page,
+            },
+        )
+        .await?;
         let id = repo::create(db, &v.id, "chat", page, if i % 2 == 0 { "https://www.google.com/" } else { "" }).await?;
         let n = msgs.len() as i64;
         for (j, (who, text)) in msgs.iter().enumerate() {
@@ -109,7 +136,12 @@ pub async fn seed_sample_support(db: &vuuut_db::Db, settings: &vuuut_db::Setting
             let m = repo::add_message(db, &id, author, text).await?;
             // Spread the thread out over the minutes before `ago_min`.
             let when = at(ago_min + (n - 1 - j as i64) * 2);
-            sqlx::query("UPDATE support_messages SET created_at = ? WHERE id = ?").bind(&when).bind(&m.id).execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+            sqlx::query("UPDATE support_messages SET created_at = ? WHERE id = ?")
+                .bind(&when)
+                .bind(&m.id)
+                .execute(db)
+                .await
+                .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         }
         let start = at(ago_min + (n - 1) * 2);
         let last = at(*ago_min);
@@ -120,9 +152,19 @@ pub async fn seed_sample_support(db: &vuuut_db::Db, settings: &vuuut_db::Setting
             .bind(status).bind(labels).bind(rating).bind(&start).bind(&last).bind(&last).bind(first_reply).bind(resolved).bind(assignee).bind(&last).bind(&id)
             .execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         if *status == "resolved" {
-            sqlx::query("UPDATE support_conversations SET unread_agent = 0 WHERE id = ?").bind(&id).execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+            sqlx::query("UPDATE support_conversations SET unread_agent = 0 WHERE id = ?")
+                .bind(&id)
+                .execute(db)
+                .await
+                .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         }
-        sqlx::query("UPDATE support_visitors SET first_seen_at = ?, last_seen_at = ? WHERE id = ?").bind(&start).bind(&last).bind(&v.id).execute(db).await.map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+        sqlx::query("UPDATE support_visitors SET first_seen_at = ?, last_seen_at = ? WHERE id = ?")
+            .bind(&start)
+            .bind(&last)
+            .bind(&v.id)
+            .execute(db)
+            .await
+            .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         loaded.conversations += 1;
     }
     for (s, t, b) in CANNED {

@@ -232,11 +232,13 @@ pub struct Note {
 }
 
 pub async fn notes(pool: &Db, post_id: &str) -> Vec<Note> {
-    sqlx::query_as::<_, Note>("SELECT id, post_id, author_id, body, created_at FROM workflow_notes WHERE post_id = ? ORDER BY created_at, id")
-        .bind(post_id)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    sqlx::query_as::<_, Note>(
+        "SELECT id, post_id, author_id, body, created_at FROM workflow_notes WHERE post_id = ? ORDER BY created_at, id",
+    )
+    .bind(post_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
 }
 
 pub async fn note_counts(pool: &Db) -> Vec<(String, i64)> {
@@ -266,7 +268,11 @@ pub async fn delete_note(pool: &Db, note_id: &str, author_id: &str, any: bool) -
     let done = if any {
         sqlx::query("DELETE FROM workflow_notes WHERE id = ?").bind(note_id).execute(pool).await
     } else {
-        sqlx::query("DELETE FROM workflow_notes WHERE id = ? AND author_id = ?").bind(note_id).bind(author_id).execute(pool).await
+        sqlx::query("DELETE FROM workflow_notes WHERE id = ? AND author_id = ?")
+            .bind(note_id)
+            .bind(author_id)
+            .execute(pool)
+            .await
     };
     matches!(done, Ok(r) if r.rows_affected() == 1)
 }
@@ -304,7 +310,8 @@ pub async fn record(pool: &Db, post_id: &str, actor_id: &str, kind: &str, detail
     .await;
 }
 
-const EVENT_COLS: &str = "id, COALESCE(resource_id, '') AS post_id, actor_id, event, COALESCE(context, '') AS context, created_at";
+const EVENT_COLS: &str =
+    "id, COALESCE(resource_id, '') AS post_id, actor_id, event, COALESCE(context, '') AS context, created_at";
 
 type EventRow = (String, String, String, String, String, String);
 
@@ -358,12 +365,13 @@ struct FactRow {
 }
 
 pub async fn facts(pool: &Db, post_id: &str) -> vuuut_core::workflows::Facts {
-    let row = sqlx::query_as::<_, FactRow>("SELECT title, plaintext, custom_excerpt, feature_image FROM posts WHERE id = ?")
-        .bind(post_id)
-        .fetch_optional(pool)
-        .await
-        .ok()
-        .flatten();
+    let row =
+        sqlx::query_as::<_, FactRow>("SELECT title, plaintext, custom_excerpt, feature_image FROM posts WHERE id = ?")
+            .bind(post_id)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
     let meta: Option<Option<String>> = sqlx::query_scalar("SELECT meta_description FROM posts_meta WHERE post_id = ?")
         .bind(post_id)
         .fetch_optional(pool)

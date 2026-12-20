@@ -9,7 +9,10 @@ use vuuut_core::jobs as j;
 const SETTINGS: &str = "/vuuut/jobs/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -24,15 +27,43 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
 }
 
 fn small(name: &str, value: &str, label: &str, extra: &str) -> String {
-    format!(r#"<label class="field" style="margin:0;max-width:130px"><input name="{name}" value="{v}" placeholder=" "{extra} aria-label="{l}"><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field" style="margin:0;max-width:130px"><input name="{name}" value="{v}" placeholder=" "{extra} aria-label="{l}"><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
-fn choice<T: Copy + PartialEq>(name: &str, label: &str, all: &[T], current: T, key: fn(T) -> &'static str, text: fn(T) -> &'static str) -> String {
-    let opts: String = all.iter().map(|x| format!(r#"<option value="{}"{}>{}</option>"#, key(*x), if *x == current { " selected" } else { "" }, esc(text(*x)))).collect();
-    format!(r#"<label class="field fixed" style="margin:0;min-width:220px"><select name="{name}">{opts}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+fn choice<T: Copy + PartialEq>(
+    name: &str,
+    label: &str,
+    all: &[T],
+    current: T,
+    key: fn(T) -> &'static str,
+    text: fn(T) -> &'static str,
+) -> String {
+    let opts: String = all
+        .iter()
+        .map(|x| {
+            format!(
+                r#"<option value="{}"{}>{}</option>"#,
+                key(*x),
+                if *x == current { " selected" } else { "" },
+                esc(text(*x))
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed" style="margin:0;min-width:220px"><select name="{name}">{opts}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
-pub(crate) async fn job_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn job_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -111,13 +142,22 @@ pub(crate) async fn job_settings_page(State(state): State<AppState>, headers: He
     .into_response()
 }
 
-pub(crate) async fn job_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn job_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let current = job_settings(&state);
-    let Some(paths) = j::Paths::new(form.get(j::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base)) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) = j::Paths::new(form.get(j::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base))
+    else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths {
         let admin = state.admin_slug();
@@ -130,17 +170,42 @@ pub(crate) async fn job_settings_save(State(state): State<AppState>, headers: He
         return flash_to(SETTINGS, "error", "That notification address does not look right.");
     }
     let flag = |k: &str| form.get(k).is_some_and(|v| v == "1");
-    let int = |k: &str, d: i64, lo: i64, hi: i64| form.get(k).and_then(|v| v.trim().parse::<i64>().ok()).filter(|n| (lo..=hi).contains(n)).unwrap_or(d);
+    let int = |k: &str, d: i64, lo: i64, hi: i64| {
+        form.get(k).and_then(|v| v.trim().parse::<i64>().ok()).filter(|n| (lo..=hi).contains(n)).unwrap_or(d)
+    };
     let writes = [
         (j::SETTING_ENABLED, serde_json::json!(flag(j::SETTING_ENABLED))),
-        (j::SETTING_TITLE, serde_json::json!(vuuut_core::directory::clean(form.get(j::SETTING_TITLE).map(String::as_str).unwrap_or(""), 60))),
-        (j::SETTING_INTRO, serde_json::json!(vuuut_core::directory::clean(form.get(j::SETTING_INTRO).map(String::as_str).unwrap_or(""), 400))),
+        (
+            j::SETTING_TITLE,
+            serde_json::json!(vuuut_core::directory::clean(
+                form.get(j::SETTING_TITLE).map(String::as_str).unwrap_or(""),
+                60
+            )),
+        ),
+        (
+            j::SETTING_INTRO,
+            serde_json::json!(vuuut_core::directory::clean(
+                form.get(j::SETTING_INTRO).map(String::as_str).unwrap_or(""),
+                400
+            )),
+        ),
         (j::SETTING_PER_PAGE, serde_json::json!(int(j::SETTING_PER_PAGE, j::DEFAULT_PER_PAGE, 1, 100))),
         (j::SETTING_BASE_PATH, serde_json::json!(paths.base)),
-        (j::SETTING_SUBMISSIONS, serde_json::json!(j::Submissions::from_key(form.get(j::SETTING_SUBMISSIONS).map(String::as_str).unwrap_or("")).key())),
+        (
+            j::SETTING_SUBMISSIONS,
+            serde_json::json!(j::Submissions::from_key(
+                form.get(j::SETTING_SUBMISSIONS).map(String::as_str).unwrap_or("")
+            )
+            .key()),
+        ),
         (j::SETTING_DURATION, serde_json::json!(int(j::SETTING_DURATION, j::DEFAULT_DURATION, 0, 365))),
         (j::SETTING_APPLICATIONS, serde_json::json!(flag(j::SETTING_APPLICATIONS))),
-        (j::SETTING_RESUME, serde_json::json!(j::ResumeMode::from_key(form.get(j::SETTING_RESUME).map(String::as_str).unwrap_or("")).key())),
+        (
+            j::SETTING_RESUME,
+            serde_json::json!(
+                j::ResumeMode::from_key(form.get(j::SETTING_RESUME).map(String::as_str).unwrap_or("")).key()
+            ),
+        ),
         (j::SETTING_NOTIFY_EMAIL, serde_json::json!(notify)),
         (j::SETTING_CANDIDATE_EMAIL, serde_json::json!(flag(j::SETTING_CANDIDATE_EMAIL))),
         (j::SETTING_SHOW_SALARY, serde_json::json!(flag(j::SETTING_SHOW_SALARY))),

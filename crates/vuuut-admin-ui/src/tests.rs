@@ -2,7 +2,9 @@
 //! live in sibling modules. Declared from the crate root, so `super::`
 //! here means the root, as it did when these sat inside lib.rs.
 
-use super::{member_batch_bar, merge_night_shift, night_shift, page_for, recommendation_title, recommendation_url, rail};
+use super::{
+    member_batch_bar, merge_night_shift, night_shift, page_for, rail, recommendation_title, recommendation_url,
+};
 
 /// The same trap the posts bar had: the remove-label radios are
 /// `required` and share the form with every other action, so without
@@ -65,14 +67,38 @@ fn merging_night_shift_leaves_the_rest_of_the_blob_alone() {
 /// one marked.
 #[test]
 fn the_page_opens_on_the_user_s_scheme_and_offers_to_change_it() {
-    let dark = page_for("Posts", "posts", Some(&user_with(Some(r#"{"nightShift":"dark"}"#))), super::Role::Contributor, "", true).0;
+    let dark = page_for(
+        "Posts",
+        "posts",
+        Some(&user_with(Some(r#"{"nightShift":"dark"}"#))),
+        super::Role::Contributor,
+        "",
+        true,
+    )
+    .0;
     assert!(dark.contains(r#"<html class="no-js dark" data-theme="dark">"#), "{dark}");
     assert!(dark.contains(r#"class="menu-item on" data-choice="dark""#), "{dark}");
 
-    let light = page_for("Posts", "posts", Some(&user_with(Some(r#"{"nightShift":"light"}"#))), super::Role::Contributor, "", true).0;
+    let light = page_for(
+        "Posts",
+        "posts",
+        Some(&user_with(Some(r#"{"nightShift":"light"}"#))),
+        super::Role::Contributor,
+        "",
+        true,
+    )
+    .0;
     assert!(light.contains(r#"<html class="no-js" data-theme="light">"#), "{light}");
 
-    let system = page_for("Posts", "posts", Some(&user_with(Some(r#"{"nightShift":"system"}"#))), super::Role::Contributor, "", true).0;
+    let system = page_for(
+        "Posts",
+        "posts",
+        Some(&user_with(Some(r#"{"nightShift":"system"}"#))),
+        super::Role::Contributor,
+        "",
+        true,
+    )
+    .0;
     assert!(system.contains(r#"<html class="no-js" data-theme="system">"#), "{system}");
     // A signed-in user with no preference yet: Ghost's default is light,
     // never the OS. Signed out is the opposite and is asserted separately —
@@ -100,18 +126,39 @@ async fn tier_newsletters_require_a_current_matching_entitlement() {
     let pool = test_db.pool();
     vuuut_db::seed::seed_if_empty(&pool).await.unwrap();
     let owner = vuuut_db::repos::users::setup_owner(&pool, "Test owner", "owner@example.test", "unused-test-hash")
-        .await.unwrap();
-    sqlx::query(vuuut_db::dialect::sql("INSERT INTO newsletters (id, name, slug, created_at) VALUES ('newsletter', 'Test', 'test', datetime('now'))"))
-        .execute(&pool).await.unwrap();
+        .await
+        .unwrap();
+    sqlx::query(vuuut_db::dialect::sql(
+        "INSERT INTO newsletters (id, name, slug, created_at) VALUES ('newsletter', 'Test', 'test', datetime('now'))",
+    ))
+    .execute(&pool)
+    .await
+    .unwrap();
     for id in ["selected", "other"] {
-        sqlx::query(vuuut_db::dialect::sql("INSERT INTO products (id, name, slug, created_at) VALUES (?, ?, ?, datetime('now'))"))
-            .bind(id).bind(id).bind(id).execute(&pool).await.unwrap();
+        sqlx::query(vuuut_db::dialect::sql(
+            "INSERT INTO products (id, name, slug, created_at) VALUES (?, ?, ?, datetime('now'))",
+        ))
+        .bind(id)
+        .bind(id)
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
     }
-    let post = vuuut_db::repos::posts::insert(&pool, &vuuut_db::repos::posts::NewPost {
-        title: "Tier newsletter".into(), status: "published".into(),
-        visibility: "tiers".into(), post_type: "post".into(),
-        tier_ids: vec!["selected".into()], ..Default::default()
-    }, &owner.id).await.unwrap();
+    let post = vuuut_db::repos::posts::insert(
+        &pool,
+        &vuuut_db::repos::posts::NewPost {
+            title: "Tier newsletter".into(),
+            status: "published".into(),
+            visibility: "tiers".into(),
+            post_type: "post".into(),
+            tier_ids: vec!["selected".into()],
+            ..Default::default()
+        },
+        &owner.id,
+    )
+    .await
+    .unwrap();
     for (id, status, tier, expiry, disabled, subscribed) in [
         ("matching", "paid", "selected", None, false, true),
         ("comped", "comped", "selected", None, false, true),
@@ -125,14 +172,27 @@ async fn tier_newsletters_require_a_current_matching_entitlement() {
             .bind(id).bind(id).bind(format!("{id}@example.test")).bind(status).bind(disabled)
             .execute(&pool).await.unwrap();
         sqlx::query("INSERT INTO members_products (id, member_id, product_id, expiry_at) VALUES (?, ?, ?, ?)")
-            .bind(id).bind(id).bind(tier).bind(expiry).execute(&pool).await.unwrap();
+            .bind(id)
+            .bind(id)
+            .bind(tier)
+            .bind(expiry)
+            .execute(&pool)
+            .await
+            .unwrap();
         if subscribed {
             sqlx::query("INSERT INTO members_newsletters (id, member_id, newsletter_id) VALUES (?, ?, 'newsletter')")
-                .bind(id).bind(id).execute(&pool).await.unwrap();
+                .bind(id)
+                .bind(id)
+                .execute(&pool)
+                .await
+                .unwrap();
         }
     }
     let mut emails: Vec<_> = super::newsletter_recipients(&pool, "newsletter", "tiers", &post.id)
-        .await.into_iter().map(|member| member.email).collect();
+        .await
+        .into_iter()
+        .map(|member| member.email)
+        .collect();
     emails.sort();
     assert_eq!(emails, ["comped@example.test", "matching@example.test"]);
     assert!(super::newsletter_recipients(&pool, "newsletter", "tiers", "missing-post").await.is_empty());
@@ -156,9 +216,7 @@ async fn the_newsletters_tab_counts_what_sending_recorded() {
     // Two delivered, one of them opened. The message that never left is
     // not in the denominator.
     // The cutoff is an absolute instant rather than a SQLite modifier.
-    let days_ago = |n: i64| {
-        vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(n)))
-    };
+    let days_ago = |n: i64| vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(n)));
     assert_eq!(super::newsletter_open_stats(&pool, &days_ago(30)).await, (2, 1));
 
     // An opened send from before the window does not raise the rate in it.
@@ -172,14 +230,23 @@ async fn the_newsletters_tab_counts_what_sending_recorded() {
 fn every_former_module_and_tool_lights_the_one_tools_entry() {
     // Modules was folded into Tools on 2026-11-21. Every page that used to
     // light Modules lights Tools, and there is no Modules rail item at all.
-    for active in ["tools", "modules", "forms", "media", "popups",
-                   "comments", "automations"] {
+    for active in ["tools", "modules", "forms", "media", "popups", "comments", "automations"] {
         let nav = super::rail(active, None, super::Role::Administrator);
         assert!(nav.contains(r#"class="nav-item active" href="/vuuut/tools/""#), "{active} does not light Tools");
         assert!(!nav.contains("/vuuut/modules/"), "the rail still links Modules");
         // Members had a rail item until 2026-11-16; it is the Memberships
         // tool's Members tab now.
-        for href in ["analytics", "forms", "media", "memberships", "members", "comments", "automations", "permissions", "social"] {
+        for href in [
+            "analytics",
+            "forms",
+            "media",
+            "memberships",
+            "members",
+            "comments",
+            "automations",
+            "permissions",
+            "social",
+        ] {
             assert!(!nav.contains(&format!(r#"href="/vuuut/{href}/""#)), "{href} has a rail item of its own");
         }
     }
@@ -207,10 +274,9 @@ fn every_former_module_and_tool_lights_the_one_tools_entry() {
 async fn the_stylesheet_is_linked_at_a_hashed_url_and_served_there() {
     use axum::http::header;
 
-    let settings = std::sync::Arc::new(vuuut_db::SettingsCache::from_values([("name".into(), serde_json::json!("A site"))]));
-    let html = super::ADMIN_SETTINGS
-        .scope(settings, async { super::page_u("Posts", "posts", None, "", true).0 })
-        .await;
+    let settings =
+        std::sync::Arc::new(vuuut_db::SettingsCache::from_values([("name".into(), serde_json::json!("A site"))]));
+    let html = super::ADMIN_SETTINGS.scope(settings, async { super::page_u("Posts", "posts", None, "", true).0 }).await;
 
     let href = format!("{}/admin.css?v={}", super::ASSETS, super::admin_css_hash());
     assert!(html.contains(&format!(r#"<link rel="stylesheet" href="{href}">"#)), "{href} not linked");
@@ -222,7 +288,8 @@ async fn the_stylesheet_is_linked_at_a_hashed_url_and_served_there() {
     assert_eq!(hash.len(), 12);
     assert!(hash.chars().all(|c| c.is_ascii_hexdigit()), "{hash}");
 
-    let response = super::admin_asset(axum::extract::Path((super::KOENIG_VERSION.to_string(), "admin.css".to_string()))).await;
+    let response =
+        super::admin_asset(axum::extract::Path((super::KOENIG_VERSION.to_string(), "admin.css".to_string()))).await;
     assert_eq!(response.status(), super::StatusCode::OK);
     assert_eq!(response.headers()[header::CONTENT_TYPE], "text/css; charset=utf-8");
     assert_eq!(response.headers()[header::CACHE_CONTROL], "public, max-age=31536000, immutable");
@@ -246,8 +313,12 @@ async fn the_markdown_cards_icons_and_dictionaries_are_served_with_the_editor() 
         ("spellcheck-en_US.aff", "text/plain; charset=utf-8"),
         ("spellcheck-en_US.dic", "text/plain; charset=utf-8"),
     ] {
-        assert!(bundle.contains(&format!("{{window.__vuuutKoenigAssets}}/{file}")) || file.ends_with(".woff2"), "{file} not referenced");
-        let response = super::admin_asset(axum::extract::Path((super::KOENIG_VERSION.to_string(), file.to_string()))).await;
+        assert!(
+            bundle.contains(&format!("{{window.__vuuutKoenigAssets}}/{file}")) || file.ends_with(".woff2"),
+            "{file} not referenced"
+        );
+        let response =
+            super::admin_asset(axum::extract::Path((super::KOENIG_VERSION.to_string(), file.to_string()))).await;
         assert_eq!(response.status(), super::StatusCode::OK, "{file}");
         assert_eq!(response.headers()[header::CONTENT_TYPE], kind, "{file}");
     }
@@ -284,13 +355,18 @@ async fn admin_branding_uses_the_current_site_name_and_escapes_html() {
         ("title".into(), serde_json::json!("A different title")),
         ("name".into(), serde_json::json!("News <&>")),
     ]));
-    super::ADMIN_SETTINGS.scope(settings, async {
-        let html = super::page_u("Posts", "posts", None, "", true).0;
-        assert!(html.contains(r#"<span class="tag">News &lt;&amp;&gt;</span>"#), "the site name is the brand caption, escaped");
-        assert!(html.contains("<title>Posts — News &lt;&amp;&gt;</title>"));
-        assert!(!html.contains("<b>Admin</b>"));
-        assert!(!html.contains("<span>Ghost</span>"));
-    }).await;
+    super::ADMIN_SETTINGS
+        .scope(settings, async {
+            let html = super::page_u("Posts", "posts", None, "", true).0;
+            assert!(
+                html.contains(r#"<span class="tag">News &lt;&amp;&gt;</span>"#),
+                "the site name is the brand caption, escaped"
+            );
+            assert!(html.contains("<title>Posts — News &lt;&amp;&gt;</title>"));
+            assert!(!html.contains("<b>Admin</b>"));
+            assert!(!html.contains("<span>Ghost</span>"));
+        })
+        .await;
 }
 
 /// The members view's NQL has to survive whatever is typed into the
@@ -340,10 +416,7 @@ fn a_typed_filter_narrows_the_tab_rather_than_replacing_it() {
 #[test]
 fn a_recommended_url_gets_a_scheme_but_must_be_a_real_host() {
     assert_eq!(recommendation_url("example.com").as_deref(), Some("https://example.com"));
-    assert_eq!(
-        recommendation_url(" http://example.com/blog ").as_deref(),
-        Some("http://example.com/blog")
-    );
+    assert_eq!(recommendation_url(" http://example.com/blog ").as_deref(), Some("http://example.com/blog"));
     // a host with no dot is a typo here, not a publication
     assert!(recommendation_url("localhost").is_none());
     assert!(recommendation_url("").is_none());
@@ -450,7 +523,10 @@ fn a_save_carrying_no_body_leaves_the_content_alone() {
     let form = EditorForm::parse("title=T&status=draft&slug=t&meta_title=M");
     assert!(!form.has_content());
     for field in ["html", "plaintext", "lexical", "markdown"] {
-        assert!(!editor_owned_fields(form.is_koenig(), form.has_content()).contains(&field), "{field} would be cleared");
+        assert!(
+            !editor_owned_fields(form.is_koenig(), form.has_content()).contains(&field),
+            "{field} would be cleared"
+        );
     }
     // the settings on the same request are still applied
     assert!(editor_owned_fields(false, false).contains(&"meta_title"));
@@ -482,7 +558,10 @@ fn nav_form_pairs_labels_with_urls_in_row_order() {
     );
     assert_eq!(
         form.primary,
-        vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }, NavItem { label: "About".into(), url: "/about/".into(), ..Default::default() }]
+        vec![
+            NavItem { label: "Home".into(), url: "/".into(), ..Default::default() },
+            NavItem { label: "About".into(), url: "/about/".into(), ..Default::default() }
+        ]
     );
     assert_eq!(
         form.secondary,
@@ -497,7 +576,10 @@ fn nav_form_pads_uneven_label_url_counts() {
     let form = NavForm::parse("primary_label=Home&primary_url=%2F&primary_label=Blog");
     assert_eq!(
         form.primary,
-        vec![NavItem { label: "Home".into(), url: "/".into(), ..Default::default() }, NavItem { label: "Blog".into(), url: String::new(), ..Default::default() }]
+        vec![
+            NavItem { label: "Home".into(), url: "/".into(), ..Default::default() },
+            NavItem { label: "Blog".into(), url: String::new(), ..Default::default() }
+        ]
     );
 }
 
@@ -691,8 +773,17 @@ fn member_csv_columns_match_ghosts() {
     assert_eq!(
         MEMBER_CSV_COLUMNS,
         [
-            "id", "email", "name", "note", "subscribed_to_emails", "complimentary_plan",
-            "stripe_customer_id", "created_at", "deleted_at", "labels", "tiers",
+            "id",
+            "email",
+            "name",
+            "note",
+            "subscribed_to_emails",
+            "complimentary_plan",
+            "stripe_customer_id",
+            "created_at",
+            "deleted_at",
+            "labels",
+            "tiers",
         ]
     );
     // email is what rows are matched on, so it must always be present
@@ -772,10 +863,7 @@ fn nav_clean_drops_blank_rows_and_defaults_url() {
     ];
     assert_eq!(
         nav_clean(&items),
-        vec![
-            serde_json::json!({"label": "Home", "url": "/"}),
-            serde_json::json!({"label": "About", "url": "/about/"})
-        ]
+        vec![serde_json::json!({"label": "Home", "url": "/"}), serde_json::json!({"label": "About", "url": "/about/"})]
     );
 }
 
@@ -827,8 +915,7 @@ fn analytics_range_falls_back_to_thirty_days() {
     };
     // The cutoff is an absolute instant now, not a SQLite modifier, so
     // what matters is which instant it names.
-    let seven = vuuut_core::dates::from_db_string(&any("7").cutoff)
-        .expect("the cutoff is a database timestamp");
+    let seven = vuuut_core::dates::from_db_string(&any("7").cutoff).expect("the cutoff is a database timestamp");
     let back = (chrono::Utc::now() - seven).num_days();
     assert_eq!(back, 7, "a 7-day range should start 7 days ago, not {back}");
 
@@ -847,10 +934,7 @@ fn analytics_range_falls_back_to_thirty_days() {
 
 #[test]
 fn settings_groups_match_ghosts_navigation() {
-    let titles: Vec<&str> = SETTINGS_GROUPS.iter()
-        .filter(|g| g.tool.is_none())
-        .map(|g| g.title)
-        .collect();
+    let titles: Vec<&str> = SETTINGS_GROUPS.iter().filter(|g| g.tool.is_none()).map(|g| g.title).collect();
     // Languages and Security joined the hub on 2026-12-10, when they stopped
     // being tools and their settings pages became these two groups.
     // Integrations & Code injection, Search and Filtering, and Staffs, Roles &
@@ -858,7 +942,30 @@ fn settings_groups_match_ghosts_navigation() {
     // Analytics, Caching, Cookies, Sharing,
     // History, Membership, Newsletters and SEO followed later that day; General
     // settings became "General" and Search and Filtering became "Search".
-    assert_eq!(titles, ["Analytics", "Caching", "Code injection", "Cookies", "Emails", "Features", "General", "History", "Integrations", "Languages", "Membership", "Newsletters", "Payments", "Search", "Security", "SEO", "Sharing", "Staffs", "Danger zone"]);
+    assert_eq!(
+        titles,
+        [
+            "Analytics",
+            "Caching",
+            "Code injection",
+            "Cookies",
+            "Emails",
+            "Features",
+            "General",
+            "History",
+            "Integrations",
+            "Languages",
+            "Membership",
+            "Newsletters",
+            "Payments",
+            "Search",
+            "Security",
+            "SEO",
+            "Sharing",
+            "Staffs",
+            "Danger zone"
+        ]
+    );
     // and each hub is sorted A–Z in its own right
     let tool_titles: Vec<String> = crate::tools::TOOLS.iter().map(|t| t.title.to_lowercase()).collect();
     let mut sorted_tools = tool_titles.clone();
@@ -875,7 +982,9 @@ fn settings_groups_match_ghosts_navigation() {
             Some(key) => assert_eq!(g.path(), format!("{}settings/", crate::tools::tool(key).href)),
             // Languages and Security keep the settings addresses they had as
             // tools — their report screens hold `/vuuut/{slug}/`.
-            None if matches!(g.slug, "languages" | "security") || crate::settings::FORMER_TOOL_GROUPS.contains(&g.slug) => {
+            None if matches!(g.slug, "languages" | "security")
+                || crate::settings::FORMER_TOOL_GROUPS.contains(&g.slug) =>
+            {
                 assert_eq!(g.path(), format!("/vuuut/{}/settings/", g.slug))
             }
             None if g.slug == "staff" => assert_eq!(g.path(), "/vuuut/staffs/"),
@@ -929,12 +1038,7 @@ fn the_settings_index_is_shared_and_free_of_duplicates() {
     let entries = crate::settings::settings_entries(true, None);
     let mut seen = std::collections::HashSet::new();
     for e in &entries {
-        assert!(
-            seen.insert((e.url.clone(), e.title.to_lowercase())),
-            "duplicate search row: {} → {}",
-            e.title,
-            e.url
-        );
+        assert!(seen.insert((e.url.clone(), e.title.to_lowercase())), "duplicate search row: {} → {}", e.title, e.url);
         assert!(!e.haystack.is_empty(), "{} has nothing to match on", e.title);
         assert!(e.url.starts_with("/vuuut/"), "{} points outside the admin", e.title);
     }
@@ -942,12 +1046,8 @@ fn the_settings_index_is_shared_and_free_of_duplicates() {
     // indexed there.
     let prod = crate::settings::settings_entries(false, None);
     assert!(entries.len() > prod.len(), "private flags leaked into the production index");
-    assert!(
-        prod.iter().any(|e| e.title == "Delete site"),
-        "danger zone missing from the index"
-    );
+    assert!(prod.iter().any(|e| e.title == "Delete site"), "danger zone missing from the index");
 }
-
 
 #[test]
 fn ghost_export_has_ghosts_shape() {
@@ -960,11 +1060,7 @@ fn ghost_export_has_ghosts_shape() {
         status: "published".into(),
         ..Default::default()
     };
-    let tag = vuuut_core::models::Tag {
-        id: "t1".into(),
-        name: Some("News".into()),
-        ..Default::default()
-    };
+    let tag = vuuut_core::models::Tag { id: "t1".into(), name: Some("News".into()), ..Default::default() };
     let export = build_ghost_export(std::slice::from_ref(&post), std::slice::from_ref(&tag), "http://x/");
     let entry = &export["db"][0];
     assert!(entry["meta"]["exported_on"].is_u64());
@@ -1102,13 +1198,7 @@ fn portal_links_hide_what_the_site_cannot_do() {
     // No Stripe: no paid signup, no gifts, no tips, no plan switching —
     // Portal refuses to open those, so offering the links would mislead.
     let html = portal_links_card("https://site.test", &[], false, false);
-    for absent in [
-        "signup/monthly",
-        "gift",
-        "support",
-        "account/plans",
-        "recommendations",
-    ] {
+    for absent in ["signup/monthly", "gift", "support", "account/plans", "recommendations"] {
         let row = format!(r#"data-link="https://site.test/#/portal/{absent}""#);
         assert!(!html.contains(&row), "{absent} should be hidden");
     }
@@ -1153,16 +1243,12 @@ fn the_file_tree_mirrors_the_paths_it_was_built_from() {
         vec![("assets/screenshot.jpg".to_string(), "screenshot.jpg".to_string())],
         "a leaf keeps its full path for the link and its bare name for the label"
     );
-    assert_eq!(
-        assets.dirs[0].1.files,
-        vec![("assets/css/screen.css".to_string(), "screen.css".to_string())]
-    );
+    assert_eq!(assets.dirs[0].1.files, vec![("assets/css/screen.css".to_string(), "screen.css".to_string())]);
 }
 
 #[test]
 fn only_the_open_files_folders_start_expanded() {
-    let files: Vec<String> =
-        ["assets/css/screen.css", "partials/card.hbs"].iter().map(|s| s.to_string()).collect();
+    let files: Vec<String> = ["assets/css/screen.css", "partials/card.hbs"].iter().map(|s| s.to_string()).collect();
     let html = render_file_tree(&FileTree::build(&files), "casper", "assets/css/screen.css", "", 0);
 
     // Both directories on the path to the open file are open; the
@@ -1193,53 +1279,68 @@ fn the_export_bundle_offers_ghosts_components() {
     // a content move rarely wants to wait for it. `state` defaults off
     // because it carries members, keys and sessions: the default export is
     // the one a publisher may hand to somebody else.
-    let off: Vec<&str> = EXPORT_COMPONENTS
-        .iter()
-        .filter(|(_, _, _, on)| !on)
-        .map(|(k, _, _, _)| *k)
-        .collect();
+    let off: Vec<&str> = EXPORT_COMPONENTS.iter().filter(|(_, _, _, on)| !on).map(|(k, _, _, _)| *k).collect();
     assert_eq!(off, ["media", "state"]);
 }
 
 #[test]
 fn post_analytics_columns_only_promise_what_is_measured() {
-    for present in ["id", "title", "url", "sends", "opens", "views", "feedback_more_like_this", "clicks", "signups", "paid_conversions"] {
+    for present in [
+        "id",
+        "title",
+        "url",
+        "sends",
+        "opens",
+        "views",
+        "feedback_more_like_this",
+        "clicks",
+        "signups",
+        "paid_conversions",
+    ] {
         assert!(POST_ANALYTICS_COLUMNS.contains(&present), "{present} is missing");
     }
-    let unique:std::collections::HashSet<_>=POST_ANALYTICS_COLUMNS.iter().collect();
-    assert_eq!(unique.len(),POST_ANALYTICS_COLUMNS.len());
+    let unique: std::collections::HashSet<_> = POST_ANALYTICS_COLUMNS.iter().collect();
+    assert_eq!(unique.len(), POST_ANALYTICS_COLUMNS.len());
 }
 
 #[test]
 fn media_archives_include_audio_video_images_and_files() {
-    let root=std::env::temp_dir().join(format!("vuuut-media-export-{}",vuuut_core::ids::new_id()));
-    let config: vuuut_core::config::Config=serde_json::from_value(serde_json::json!({
+    let root = std::env::temp_dir().join(format!("vuuut-media-export-{}", vuuut_core::ids::new_id()));
+    let config: vuuut_core::config::Config = serde_json::from_value(serde_json::json!({
         "url":"https://example.test","server":{},"database":{"connection":{"filename":":memory:"}},
         "paths":{"contentPath":root}
-    })).unwrap();
-    let entries=[("images/2026/photo.png",b"image".as_slice()),("files/2026/document.pdf",b"file".as_slice()),
-        ("media/2026/clip.mp4",b"video".as_slice()),("media/2026/recording.mp3",b"audio".as_slice())];
-    for (name,bytes) in entries {
-        let path=config.content_path().join(name);
+    }))
+    .unwrap();
+    let entries = [
+        ("images/2026/photo.png", b"image".as_slice()),
+        ("files/2026/document.pdf", b"file".as_slice()),
+        ("media/2026/clip.mp4", b"video".as_slice()),
+        ("media/2026/recording.mp3", b"audio".as_slice()),
+    ];
+    for (name, bytes) in entries {
+        let path = config.content_path().join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path,bytes).unwrap();
+        std::fs::write(path, bytes).unwrap();
     }
-    let mut zip=zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    for (dir,prefix) in archive_media_paths(&config) {
-        zip_add_dir(&mut zip,&dir,prefix,zip::write::SimpleFileOptions::default()).unwrap();
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (dir, prefix) in archive_media_paths(&config) {
+        zip_add_dir(&mut zip, &dir, prefix, zip::write::SimpleFileOptions::default()).unwrap();
     }
-    let mut archive=zip::ZipArchive::new(zip.finish().unwrap()).unwrap();
-    assert_eq!(archive.len(),4);
-    for (name,bytes) in entries {
-        let archived=format!("content/{name}");
-        let mut entry=archive.by_name(&archived).unwrap();
-        let mut restored=Vec::new();
-        std::io::Read::read_to_end(&mut entry,&mut restored).unwrap();
-        assert_eq!(restored,bytes);
-        assert_eq!(archive_media_target(&config,&format!("backup/{archived}")),Some(config.content_path().join(name)));
+    let mut archive = zip::ZipArchive::new(zip.finish().unwrap()).unwrap();
+    assert_eq!(archive.len(), 4);
+    for (name, bytes) in entries {
+        let archived = format!("content/{name}");
+        let mut entry = archive.by_name(&archived).unwrap();
+        let mut restored = Vec::new();
+        std::io::Read::read_to_end(&mut entry, &mut restored).unwrap();
+        assert_eq!(restored, bytes);
+        assert_eq!(
+            archive_media_target(&config, &format!("backup/{archived}")),
+            Some(config.content_path().join(name))
+        );
     }
-    for bad in ["content/media/../../private","content/media/","mycontent/media/clip.mp4"] {
-        assert!(archive_media_target(&config,bad).is_none());
+    for bad in ["content/media/../../private", "content/media/", "mycontent/media/clip.mp4"] {
+        assert!(archive_media_target(&config, bad).is_none());
     }
     std::fs::remove_dir_all(root).unwrap();
 }
@@ -1248,17 +1349,12 @@ fn media_archives_include_audio_video_images_and_files() {
 fn archive_paths_cannot_escape_the_content_directory() {
     // An uploaded zip names its own entries, so this is the check that
     // keeps a crafted archive from writing outside content/.
-    assert_eq!(after_segment("content/images/2026/01/a.png", "content/images/"),
-               Some("2026/01/a.png".to_string()));
+    assert_eq!(after_segment("content/images/2026/01/a.png", "content/images/"), Some("2026/01/a.png".to_string()));
     // Nested one level down, as Ghost's own export is.
-    assert_eq!(after_segment("backup/content/images/a.png", "content/images/"),
-               Some("a.png".to_string()));
-    for bad in [
-        "content/images/../../../etc/passwd",
-        "content/images/..",
-        "content/images/a/../../b",
-        "content/images/",
-    ] {
+    assert_eq!(after_segment("backup/content/images/a.png", "content/images/"), Some("a.png".to_string()));
+    for bad in
+        ["content/images/../../../etc/passwd", "content/images/..", "content/images/a/../../b", "content/images/"]
+    {
         assert_eq!(after_segment(bad, "content/images/"), None, "{bad} must be refused");
     }
     // A directory that merely ends in the same letters is not a match.
@@ -1282,11 +1378,7 @@ fn no_ga_flag_is_offered_as_a_switch() {
     // Ghost forces its GA flags true and drops them from the writable
     // allowlist, so a toggle for one would be a control that does
     // nothing — and that reads as a broken setting, not a no-op.
-    let offered: Vec<&str> = BETA_FLAGS
-        .iter()
-        .chain(PRIVATE_FLAGS.iter())
-        .map(|(k, _, _)| *k)
-        .collect();
+    let offered: Vec<&str> = BETA_FLAGS.iter().chain(PRIVATE_FLAGS.iter()).map(|(k, _, _)| *k).collect();
     for ga in vuuut_core::LABS_GA_FLAGS {
         assert!(!offered.contains(ga), "{ga} went GA and must not be a switch");
     }
@@ -1296,16 +1388,12 @@ fn no_ga_flag_is_offered_as_a_switch() {
 fn labs_flags_match_ghost_6_73() {
     // Ghost 6.73's PUBLIC_BETA_FEATURES, in its order.
     let beta: Vec<&str> = BETA_FLAGS.iter().map(|(k, _, _)| *k).collect();
-    assert_eq!(
-        beta,
-        ["superEditors", "editorExcerpt", "additionalPaymentMethods", "navigationIcons"]
-    );
+    assert_eq!(beta, ["superEditors", "editorExcerpt", "additionalPaymentMethods", "navigationIcons"]);
     // `automations` moved out of the beta tab and into the private one.
     assert!(PRIVATE_FLAGS.iter().any(|(k, _, _)| *k == "automations"));
     assert!(!beta.contains(&"automations"));
     // No flag is offered twice across the two tabs.
-    let mut all: Vec<&str> =
-        BETA_FLAGS.iter().chain(PRIVATE_FLAGS.iter()).map(|(k, _, _)| *k).collect();
+    let mut all: Vec<&str> = BETA_FLAGS.iter().chain(PRIVATE_FLAGS.iter()).map(|(k, _, _)| *k).collect();
     let total = all.len();
     all.sort_unstable();
     all.dedup();
@@ -1369,9 +1457,16 @@ fn embed_attributes_follow_ghosts_order() {
     // one from Ghost diff cleanly rather than line-by-line.
     let html = embed("all-in-one", &["x"]);
     let order = [
-        "data-background-color", "data-text-color", "data-button-color",
-        "data-button-text-color", "data-title", "data-description", "data-icon",
-        "data-site", "data-locale", "data-label-1",
+        "data-background-color",
+        "data-text-color",
+        "data-button-color",
+        "data-button-text-color",
+        "data-title",
+        "data-description",
+        "data-icon",
+        "data-site",
+        "data-locale",
+        "data-label-1",
     ];
     let mut last = 0;
     for key in order {
@@ -1402,9 +1497,16 @@ fn the_preview_embed_fills_its_frame() {
     // sized to the frame rather than to a page.
     let page = embed("all-in-one", &[]);
     let preview = signup_form_snippet(SignupFormEmbed {
-        site_url: "https://site.test", layout: "all-in-one", background: "#ffffff",
-        button: "#15171A", title: "My Site", description: "A description",
-        icon: "/content/images/2026/01/icon.png", locale: "en", labels: &[], preview: true,
+        site_url: "https://site.test",
+        layout: "all-in-one",
+        background: "#ffffff",
+        button: "#15171A",
+        title: "My Site",
+        description: "A description",
+        icon: "/content/images/2026/01/icon.png",
+        locale: "en",
+        labels: &[],
+        preview: true,
     });
     assert!(preview.contains(r#"style="height: 100vh""#));
     assert_ne!(page, preview);

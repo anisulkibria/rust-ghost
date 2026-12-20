@@ -105,7 +105,8 @@ pub fn event_promotes_to(kind: &str) -> Option<&'static str> {
 }
 
 /// The kinds a person scores for — the ones from outside the CRM.
-pub fn scorable_kinds() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, i64, &'static str)> {
+pub fn scorable_kinds() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, i64, &'static str)>
+{
     EVENT_KINDS.iter().take_while(|e| e.0 != "contact_created")
 }
 
@@ -164,10 +165,16 @@ impl Default for Config {
 }
 
 pub fn default_pipeline() -> Vec<PipelineStage> {
-    [("new", "New", 10), ("qualified", "Qualified", 25), ("proposal", "Proposal", 50), ("negotiation", "Negotiation", 75), ("commit", "Commit", 90)]
-        .iter()
-        .map(|(k, l, p)| PipelineStage { key: (*k).into(), label: (*l).into(), probability: *p })
-        .collect()
+    [
+        ("new", "New", 10),
+        ("qualified", "Qualified", 25),
+        ("proposal", "Proposal", 50),
+        ("negotiation", "Negotiation", 75),
+        ("commit", "Commit", 90),
+    ]
+    .iter()
+    .map(|(k, l, p)| PipelineStage { key: (*k).into(), label: (*l).into(), probability: *p })
+    .collect()
 }
 
 impl Config {
@@ -183,8 +190,11 @@ impl Config {
             .filter_map(|s| {
                 let label = clean(&s.label, 40);
                 let key = slug_key(if s.key.trim().is_empty() { &label } else { &s.key });
-                (!label.is_empty() && !key.is_empty() && seen.insert(key.clone()))
-                    .then(|| PipelineStage { key, label, probability: s.probability.clamp(0, 100) })
+                (!label.is_empty() && !key.is_empty() && seen.insert(key.clone())).then(|| PipelineStage {
+                    key,
+                    label,
+                    probability: s.probability.clamp(0, 100),
+                })
             })
             .take(12)
             .collect();
@@ -197,7 +207,11 @@ impl Config {
         });
         self.currency = {
             let c = self.currency.trim().to_ascii_uppercase();
-            if c.len() == 3 && c.chars().all(|ch| ch.is_ascii_alphabetic()) { c } else { default_currency() }
+            if c.len() == 3 && c.chars().all(|ch| ch.is_ascii_alphabetic()) {
+                c
+            } else {
+                default_currency()
+            }
         };
         self.mql_score = self.mql_score.clamp(0, 100_000);
         self.from_name = clean(&self.from_name, 80);
@@ -205,7 +219,10 @@ impl Config {
     }
 
     pub fn points(&self, kind: &str) -> i64 {
-        self.scoring.get(kind).copied().unwrap_or_else(|| EVENT_KINDS.iter().find(|e| e.0 == kind).map(|e| e.3).unwrap_or(0))
+        self.scoring
+            .get(kind)
+            .copied()
+            .unwrap_or_else(|| EVENT_KINDS.iter().find(|e| e.0 == kind).map(|e| e.3).unwrap_or(0))
     }
 
     pub fn stage(&self, key: &str) -> Option<&PipelineStage> {
@@ -275,7 +292,10 @@ pub fn has_tag(tags: &str, tag: &str) -> bool {
 }
 
 pub fn first_name(name: &str, email: &str) -> String {
-    name.split_whitespace().next().map(str::to_string).unwrap_or_else(|| email.split('@').next().unwrap_or("").to_string())
+    name.split_whitespace()
+        .next()
+        .map(str::to_string)
+        .unwrap_or_else(|| email.split('@').next().unwrap_or("").to_string())
 }
 
 pub fn initials(name: &str, email: &str) -> String {
@@ -295,7 +315,23 @@ pub fn tint_for(seed: &str) -> &'static str {
 }
 
 pub fn email_domain(email: &str) -> Option<&str> {
-    const FREE: &[&str] = &["gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "yandex.com", "mail.com", "example.com"];
+    const FREE: &[&str] = &[
+        "gmail.com",
+        "googlemail.com",
+        "yahoo.com",
+        "hotmail.com",
+        "outlook.com",
+        "live.com",
+        "icloud.com",
+        "me.com",
+        "aol.com",
+        "proton.me",
+        "protonmail.com",
+        "gmx.com",
+        "yandex.com",
+        "mail.com",
+        "example.com",
+    ];
     let d = email.rsplit_once('@')?.1;
     (!FREE.contains(&d)).then_some(d)
 }
@@ -312,7 +348,11 @@ pub fn money(cents: i64, currency: &str) -> String {
     }
     grouped = format!("{digits}{grouped}");
     let sign = if cents < 0 { "-" } else { "" };
-    if frac == 0 { format!("{sign}{symbol}{grouped}") } else { format!("{sign}{symbol}{grouped}.{frac:02}") }
+    if frac == 0 {
+        format!("{sign}{symbol}{grouped}")
+    } else {
+        format!("{sign}{symbol}{grouped}.{frac:02}")
+    }
 }
 
 /// `"1,250.50"` / `"$1250"` → 125050.
@@ -320,7 +360,8 @@ pub fn parse_money(raw: &str) -> i64 {
     let cleaned: String = raw.chars().filter(|c| c.is_ascii_digit() || *c == '.').collect();
     let mut parts = cleaned.splitn(2, '.');
     let whole: i64 = parts.next().and_then(|w| w.parse().ok()).unwrap_or(0);
-    let frac: i64 = parts.next().map(|f| format!("{:0<2}", &f[..f.len().min(2)])).and_then(|f| f.parse().ok()).unwrap_or(0);
+    let frac: i64 =
+        parts.next().map(|f| format!("{:0<2}", &f[..f.len().min(2)])).and_then(|f| f.parse().ok()).unwrap_or(0);
     (whole.min(1_000_000_000_000) * 100 + frac).max(0)
 }
 
@@ -373,13 +414,8 @@ pub const SEGMENT_FIELDS: &[(&str, &str, &str)] = &[
 ];
 
 /// op key, label, for which field kinds.
-pub const SEGMENT_OPS: &[(&str, &str)] = &[
-    ("is", "is"),
-    ("is_not", "is not"),
-    ("contains", "contains"),
-    ("gte", "at least"),
-    ("lte", "at most"),
-];
+pub const SEGMENT_OPS: &[(&str, &str)] =
+    &[("is", "is"), ("is_not", "is not"), ("contains", "contains"), ("gte", "at least"), ("lte", "at most")];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct Rule {
@@ -446,7 +482,13 @@ impl Segment {
                 let value = match kind {
                     "number" => r.value.trim().parse::<i64>().ok()?.clamp(-1_000_000, 1_000_000).to_string(),
                     "days" => r.value.trim().parse::<i64>().ok()?.clamp(1, 3650).to_string(),
-                    "bool" => if matches!(r.value.as_str(), "no" | "false" | "0") { "no".into() } else { "yes".into() },
+                    "bool" => {
+                        if matches!(r.value.as_str(), "no" | "false" | "0") {
+                            "no".into()
+                        } else {
+                            "yes".into()
+                        }
+                    }
                     "stage" => stage_key(&r.value)?.to_string(),
                     "event" => EVENT_KINDS.iter().find(|e| e.0 == r.value)?.0.to_string(),
                     "tag" => clean(&r.value.to_lowercase(), 40),
@@ -475,7 +517,15 @@ impl Segment {
                 let value = match kind {
                     "stage" => stage_label(&r.value).to_string(),
                     "event" => event_label(&r.value).to_lowercase(),
-                    "bool" => return format!("{} {}", if r.value == "no" { "not" } else { "" }, field_label(&r.field).to_lowercase()).trim().to_string(),
+                    "bool" => {
+                        return format!(
+                            "{} {}",
+                            if r.value == "no" { "not" } else { "" },
+                            field_label(&r.field).to_lowercase()
+                        )
+                        .trim()
+                        .to_string()
+                    }
                     "days" => return field_label(&r.field).replace('…', &r.value).to_lowercase(),
                     "owner" if r.value.is_empty() => "nobody".into(),
                     _ => r.value.clone(),
@@ -537,18 +587,45 @@ impl Trigger {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Step {
-    Wait { amount: i64, unit: String },
-    Email { subject: String, body: String },
-    AddTag { tag: String },
-    RemoveTag { tag: String },
-    SetStage { stage: String },
-    AddScore { points: i64 },
-    AssignOwner { owner_id: String },
-    CreateTask { title: String, due_days: i64 },
-    CreateDeal { title: String, value_cents: i64 },
-    NotifyOwner { subject: String, body: String },
+    Wait {
+        amount: i64,
+        unit: String,
+    },
+    Email {
+        subject: String,
+        body: String,
+    },
+    AddTag {
+        tag: String,
+    },
+    RemoveTag {
+        tag: String,
+    },
+    SetStage {
+        stage: String,
+    },
+    AddScore {
+        points: i64,
+    },
+    AssignOwner {
+        owner_id: String,
+    },
+    CreateTask {
+        title: String,
+        due_days: i64,
+    },
+    CreateDeal {
+        title: String,
+        value_cents: i64,
+    },
+    NotifyOwner {
+        subject: String,
+        body: String,
+    },
     /// Continue only if the contact matches; otherwise leave the journey.
-    Condition { rule: Rule },
+    Condition {
+        rule: Rule,
+    },
 }
 
 pub const STEP_TYPES: &[(&str, &str, &str)] = &[
@@ -594,8 +671,13 @@ impl Step {
             "assign_owner" => Step::AssignOwner { owner_id: String::new() },
             "create_task" => Step::CreateTask { title: "Follow up with {{name}}".into(), due_days: 1 },
             "create_deal" => Step::CreateDeal { title: "{{name}}".into(), value_cents: 0 },
-            "notify_owner" => Step::NotifyOwner { subject: "{{name}} needs attention".into(), body: "{{name}} ({{email}}) reached this step.".into() },
-            "condition" => Step::Condition { rule: Rule { field: "score".into(), op: "gte".into(), value: "20".into() } },
+            "notify_owner" => Step::NotifyOwner {
+                subject: "{{name}} needs attention".into(),
+                body: "{{name}} ({{email}}) reached this step.".into(),
+            },
+            "condition" => {
+                Step::Condition { rule: Rule { field: "score".into(), op: "gte".into(), value: "20".into() } }
+            }
             _ => return None,
         })
     }
@@ -603,18 +685,27 @@ impl Step {
     pub fn normalize(self) -> Option<Step> {
         Some(match self {
             Step::Wait { amount, unit } => {
-                let unit = if matches!(unit.as_str(), "minutes" | "hours" | "days" | "weeks") { unit } else { "days".into() };
+                let unit =
+                    if matches!(unit.as_str(), "minutes" | "hours" | "days" | "weeks") { unit } else { "days".into() };
                 Step::Wait { amount: amount.clamp(1, 365), unit }
             }
-            Step::Email { subject, body } => Step::Email { subject: clean(&subject, 200), body: clean_text(&body, MAX_BODY) },
+            Step::Email { subject, body } => {
+                Step::Email { subject: clean(&subject, 200), body: clean_text(&body, MAX_BODY) }
+            }
             Step::AddTag { tag } => Step::AddTag { tag: clean(&tag.to_lowercase(), 40) },
             Step::RemoveTag { tag } => Step::RemoveTag { tag: clean(&tag.to_lowercase(), 40) },
             Step::SetStage { stage } => Step::SetStage { stage: stage_key(&stage).unwrap_or("lead").into() },
             Step::AddScore { points } => Step::AddScore { points: points.clamp(-1000, 1000) },
             Step::AssignOwner { owner_id } => Step::AssignOwner { owner_id: clean(&owner_id, 24) },
-            Step::CreateTask { title, due_days } => Step::CreateTask { title: clean(&title, 200), due_days: due_days.clamp(0, 365) },
-            Step::CreateDeal { title, value_cents } => Step::CreateDeal { title: clean(&title, 191), value_cents: value_cents.clamp(0, 100_000_000_000) },
-            Step::NotifyOwner { subject, body } => Step::NotifyOwner { subject: clean(&subject, 200), body: clean_text(&body, 4000) },
+            Step::CreateTask { title, due_days } => {
+                Step::CreateTask { title: clean(&title, 200), due_days: due_days.clamp(0, 365) }
+            }
+            Step::CreateDeal { title, value_cents } => {
+                Step::CreateDeal { title: clean(&title, 191), value_cents: value_cents.clamp(0, 100_000_000_000) }
+            }
+            Step::NotifyOwner { subject, body } => {
+                Step::NotifyOwner { subject: clean(&subject, 200), body: clean_text(&body, 4000) }
+            }
             Step::Condition { rule } => {
                 let seg = Segment { all: true, rules: vec![rule] }.normalize();
                 Step::Condition { rule: seg.rules.into_iter().next()? }
@@ -625,12 +716,15 @@ impl Step {
     /// The step's delay before the *next* step, in seconds.
     pub fn delay_secs(&self) -> i64 {
         match self {
-            Step::Wait { amount, unit } => amount * match unit.as_str() {
-                "minutes" => 60,
-                "hours" => 3600,
-                "weeks" => 7 * 86_400,
-                _ => 86_400,
-            },
+            Step::Wait { amount, unit } => {
+                amount
+                    * match unit.as_str() {
+                        "minutes" => 60,
+                        "hours" => 3600,
+                        "weeks" => 7 * 86_400,
+                        _ => 86_400,
+                    }
+            }
             _ => 0,
         }
     }
@@ -646,11 +740,23 @@ impl Step {
             Step::RemoveTag { tag } => format!("Remove tag “{tag}”"),
             Step::SetStage { stage } => format!("Set stage to {}", stage_label(stage)),
             Step::AddScore { points } => format!("{}{points} lead score", if *points >= 0 { "+" } else { "" }),
-            Step::AssignOwner { owner_id } => if owner_id.is_empty() { "Assign owner (round robin)".into() } else { "Assign owner".into() },
-            Step::CreateTask { title, due_days } => format!("Task “{title}”, due in {due_days} day{}", if *due_days == 1 { "" } else { "s" }),
-            Step::CreateDeal { title, value_cents } => format!("Deal “{title}” · {}", money(*value_cents, &cfg.currency)),
+            Step::AssignOwner { owner_id } => {
+                if owner_id.is_empty() {
+                    "Assign owner (round robin)".into()
+                } else {
+                    "Assign owner".into()
+                }
+            }
+            Step::CreateTask { title, due_days } => {
+                format!("Task “{title}”, due in {due_days} day{}", if *due_days == 1 { "" } else { "s" })
+            }
+            Step::CreateDeal { title, value_cents } => {
+                format!("Deal “{title}” · {}", money(*value_cents, &cfg.currency))
+            }
             Step::NotifyOwner { subject, .. } => format!("Notify owner: “{subject}”"),
-            Step::Condition { rule } => format!("Only if {}", Segment { all: true, rules: vec![rule.clone()] }.describe()),
+            Step::Condition { rule } => {
+                format!("Only if {}", Segment { all: true, rules: vec![rule.clone()] }.describe())
+            }
         }
     }
 }
@@ -698,7 +804,13 @@ pub fn merge(template: &str, d: &MergeData) -> String {
         let inner = after[..end].trim();
         let (key, fallback) = inner.split_once('|').map(|(k, f)| (k.trim(), f.trim())).unwrap_or((inner, ""));
         let value = match key {
-            "first_name" => if d.name.trim().is_empty() { String::new() } else { first_name(d.name, d.email) },
+            "first_name" => {
+                if d.name.trim().is_empty() {
+                    String::new()
+                } else {
+                    first_name(d.name, d.email)
+                }
+            }
             "name" => d.name.trim().to_string(),
             "email" => d.email.to_string(),
             "company" => d.company.to_string(),
@@ -731,7 +843,10 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
     while let Some(ch) = chars.next() {
         if quoted {
             match ch {
-                '"' if chars.peek() == Some(&'"') => { field.push('"'); chars.next(); }
+                '"' if chars.peek() == Some(&'"') => {
+                    field.push('"');
+                    chars.next();
+                }
                 '"' => quoted = false,
                 _ => field.push(ch),
             }
@@ -778,12 +893,18 @@ mod tests {
         assert_eq!(add_tag("a,b", "B"), "a,b");
         assert_eq!(remove_tag("a,b,c", " B "), "a,c");
         assert!(has_tag("a,webinar", "Webinar"));
-        assert!(normalize_tags(&"x".repeat(30).repeat(1).chars().chain(",".chars()).cycle().take(5000).collect::<String>()).len() <= MAX_TAGS);
+        assert!(
+            normalize_tags(&"x".repeat(30).repeat(1).chars().chain(",".chars()).cycle().take(5000).collect::<String>())
+                .len()
+                <= MAX_TAGS
+        );
     }
 
     #[test]
     fn config_normalizes_pipeline_and_scoring() {
-        let c = Config::from_json(r#"{"pipeline":[{"key":"","label":"Needs Analysis!","probability":300},{"key":"x","label":""},{"key":"needs_analysis","label":"Dup"}],"scoring":{"order_placed":5000,"bogus":3},"currency":"eur"}"#);
+        let c = Config::from_json(
+            r#"{"pipeline":[{"key":"","label":"Needs Analysis!","probability":300},{"key":"x","label":""},{"key":"needs_analysis","label":"Dup"}],"scoring":{"order_placed":5000,"bogus":3},"currency":"eur"}"#,
+        );
         assert_eq!(c.pipeline.len(), 1);
         assert_eq!(c.pipeline[0].key, "needs_analysis");
         assert_eq!(c.pipeline[0].probability, 100);
@@ -796,7 +917,9 @@ mod tests {
 
     #[test]
     fn segments_drop_unknown_fields_and_fix_ops() {
-        let s = Segment::from_json(r#"{"all":false,"rules":[{"field":"score","op":"contains","value":"30"},{"field":"password","op":"is","value":"x"},{"field":"stage","op":"is","value":"nope"},{"field":"member","op":"is","value":"no"},{"field":"created_days","op":"is","value":"99999"}]}"#);
+        let s = Segment::from_json(
+            r#"{"all":false,"rules":[{"field":"score","op":"contains","value":"30"},{"field":"password","op":"is","value":"x"},{"field":"stage","op":"is","value":"nope"},{"field":"member","op":"is","value":"no"},{"field":"created_days","op":"is","value":"99999"}]}"#,
+        );
         assert!(!s.all);
         assert_eq!(s.rules.len(), 3);
         assert_eq!(s.rules[0], Rule { field: "score".into(), op: "gte".into(), value: "30".into() });
@@ -807,8 +930,13 @@ mod tests {
 
     #[test]
     fn steps_are_bounded_and_unknown_types_dropped() {
-        let steps = steps_from_json(r#"[{"type":"wait","amount":9999,"unit":"years"},{"type":"explode"},{"type":"set_stage","stage":"bogus"},{"type":"condition","rule":{"field":"nope"}}]"#);
-        assert_eq!(steps, vec![Step::Wait { amount: 365, unit: "days".into() }, Step::SetStage { stage: "lead".into() }]);
+        let steps = steps_from_json(
+            r#"[{"type":"wait","amount":9999,"unit":"years"},{"type":"explode"},{"type":"set_stage","stage":"bogus"},{"type":"condition","rule":{"field":"nope"}}]"#,
+        );
+        assert_eq!(
+            steps,
+            vec![Step::Wait { amount: 365, unit: "days".into() }, Step::SetStage { stage: "lead".into() }]
+        );
         assert_eq!(steps[0].delay_secs(), 365 * 86_400);
         for (k, _, _) in STEP_TYPES {
             let s = Step::blank(k).unwrap();
@@ -828,7 +956,13 @@ mod tests {
 
     #[test]
     fn merge_tags_fill_fall_back_and_drop_unknowns() {
-        let d = MergeData { name: "Ada Lovelace", email: "ada@x.io", company: "Engines", site_title: "Site", owner_name: "Sam" };
+        let d = MergeData {
+            name: "Ada Lovelace",
+            email: "ada@x.io",
+            company: "Engines",
+            site_title: "Site",
+            owner_name: "Sam",
+        };
         assert_eq!(merge("Hi {{first_name}} at {{ company }}{{secret}}!", &d), "Hi Ada at Engines!");
         let anon = MergeData { name: "", ..d };
         assert_eq!(merge("Hi {{first_name|there}}, {{unclosed", &anon), "Hi there, {{unclosed");
@@ -845,7 +979,14 @@ mod tests {
     #[test]
     fn csv_parses_quotes_separators_and_blank_lines() {
         let rows = parse_csv("\u{feff}email,name\r\n\"a@x.io\",\"Lovelace, Ada \"\"Countess\"\"\"\n\n b@y.io ,Bob");
-        assert_eq!(rows, vec![vec!["email".to_string(), "name".into()], vec!["a@x.io".into(), "Lovelace, Ada \"Countess\"".into()], vec![" b@y.io ".into(), "Bob".into()]]);
+        assert_eq!(
+            rows,
+            vec![
+                vec!["email".to_string(), "name".into()],
+                vec!["a@x.io".into(), "Lovelace, Ada \"Countess\"".into()],
+                vec![" b@y.io ".into(), "Bob".into()]
+            ]
+        );
         assert_eq!(parse_csv("email;name\na@x.io;A")[1], vec!["a@x.io".to_string(), "A".into()]);
     }
 

@@ -226,9 +226,7 @@ fn rewrite_excluded_refs(sql: &str) -> String {
         if quoted {
             after = &after[1..];
         }
-        let end = after
-            .find(|c: char| !c.is_alphanumeric() && c != '_')
-            .unwrap_or(after.len());
+        let end = after.find(|c: char| !c.is_alphanumeric() && c != '_').unwrap_or(after.len());
         let (column, remainder) = after.split_at(end);
         if quoted {
             after = remainder.strip_prefix('`').unwrap_or(remainder);
@@ -238,11 +236,7 @@ fn rewrite_excluded_refs(sql: &str) -> String {
         // The backticks, where there were any, must come back: the column may
         // be a reserved word (`interval` is, on tiers and offers), which
         // `VALUES(interval)` without them would reject.
-        let reference = if quoted {
-            format!("VALUES(`{column}`)")
-        } else {
-            format!("VALUES({column})")
-        };
+        let reference = if quoted { format!("VALUES(`{column}`)") } else { format!("VALUES({column})") };
         out.push_str(&reference);
         rest = after;
     }
@@ -534,10 +528,7 @@ mod tests {
     fn now_becomes_utc_timestamp() {
         // The cast is what makes a *fetched* `datetime('now')` decodable: the
         // `Any` driver refuses a MySQL `DATETIME` result outright.
-        assert_eq!(
-            m("SELECT 1 WHERE a < datetime('now')"),
-            "SELECT 1 WHERE a < CAST(UTC_TIMESTAMP() AS CHAR)"
-        );
+        assert_eq!(m("SELECT 1 WHERE a < datetime('now')"), "SELECT 1 WHERE a < CAST(UTC_TIMESTAMP() AS CHAR)");
     }
 
     #[test]
@@ -612,15 +603,9 @@ mod tests {
             "INSERT INTO `posts` (`id`,`html`) VALUES (?,?)"
         );
         // A double quote inside a string literal is content, not an identifier.
-        assert_eq!(
-            m("SELECT 'say \"hi\"' FROM \"posts\""),
-            "SELECT 'say \"hi\"' FROM `posts`"
-        );
+        assert_eq!(m("SELECT 'say \"hi\"' FROM \"posts\""), "SELECT 'say \"hi\"' FROM `posts`");
         // `''` is an escaped quote inside the literal, not the end of it.
-        assert_eq!(
-            m("SELECT 'it''s \"quoted\"' FROM t"),
-            "SELECT 'it''s \"quoted\"' FROM t"
-        );
+        assert_eq!(m("SELECT 'it''s \"quoted\"' FROM t"), "SELECT 'it''s \"quoted\"' FROM t");
     }
 
     /// A quoted column in an upsert's `excluded.` reference has to survive the
@@ -643,10 +628,7 @@ mod tests {
 
     #[test]
     fn insert_or_ignore_moves_to_the_verb() {
-        assert_eq!(
-            m("INSERT OR IGNORE INTO tags (id) VALUES (?)"),
-            "INSERT IGNORE INTO tags (id) VALUES (?)"
-        );
+        assert_eq!(m("INSERT OR IGNORE INTO tags (id) VALUES (?)"), "INSERT IGNORE INTO tags (id) VALUES (?)");
     }
 
     #[test]
@@ -694,20 +676,14 @@ mod tests {
     #[test]
     fn several_json_extracts_are_each_wrapped() {
         let got = m("SELECT json_extract(d,'$.a'), json_extract(d,'$.b') FROM t");
-        assert_eq!(
-            got,
-            "SELECT JSON_UNQUOTE(JSON_EXTRACT(d,'$.a')), JSON_UNQUOTE(JSON_EXTRACT(d,'$.b')) FROM t"
-        );
+        assert_eq!(got, "SELECT JSON_UNQUOTE(JSON_EXTRACT(d,'$.a')), JSON_UNQUOTE(JSON_EXTRACT(d,'$.b')) FROM t");
     }
 
     /// `interval` is a reserved word in MySQL and is a real column name in
     /// this schema — on `tiers` and on `offers`.
     #[test]
     fn a_reserved_column_is_quoted() {
-        assert_eq!(
-            m("SELECT interval FROM tiers"),
-            "SELECT `interval` FROM tiers"
-        );
+        assert_eq!(m("SELECT interval FROM tiers"), "SELECT `interval` FROM tiers");
         assert_eq!(m("SELECT t.interval FROM tiers t"), "SELECT t.`interval` FROM tiers t");
     }
 
@@ -733,14 +709,8 @@ mod tests {
     /// tables are already case-insensitive. Dropping it keeps the meaning.
     #[test]
     fn collate_nocase_is_dropped() {
-        assert_eq!(
-            m("SELECT slug FROM tags ORDER BY name COLLATE NOCASE"),
-            "SELECT slug FROM tags ORDER BY name"
-        );
-        assert_eq!(
-            m("WHERE `key`=? COLLATE NOCASE LIMIT 1"),
-            "WHERE `key`=? LIMIT 1"
-        );
+        assert_eq!(m("SELECT slug FROM tags ORDER BY name COLLATE NOCASE"), "SELECT slug FROM tags ORDER BY name");
+        assert_eq!(m("WHERE `key`=? COLLATE NOCASE LIMIT 1"), "WHERE `key`=? LIMIT 1");
     }
 
     #[test]

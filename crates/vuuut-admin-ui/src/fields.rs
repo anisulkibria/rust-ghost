@@ -31,7 +31,8 @@ use vuuut_db::repos::custom_fields as repo;
 
 const BASE: &str = "/vuuut/fields/";
 
-static SCRIPT_HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/custom-fields.js")));
+static SCRIPT_HASH: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| crate::asset_hash(include_str!("../assets/custom-fields.js")));
 
 pub(crate) fn script_tag() -> String {
     format!(r#"<script src="{ASSETS}/custom-fields.js?v={}" defer></script>"#, *SCRIPT_HASH)
@@ -111,7 +112,11 @@ pub(crate) fn theme_groups(themes_dir: &std::path::Path, theme: &str) -> Vec<Gro
 /// Add every group of `theme`'s that the site does not have yet (by name),
 /// skipping any whose keys another group already uses. Returns the names
 /// added. Also used by Dummy content when a theme's demo is installed.
-pub(crate) async fn add_theme_groups(db: &vuuut_db::Db, themes_dir: &std::path::Path, theme: &str) -> vuuut_core::Result<Vec<String>> {
+pub(crate) async fn add_theme_groups(
+    db: &vuuut_db::Db,
+    themes_dir: &std::path::Path,
+    theme: &str,
+) -> vuuut_core::Result<Vec<String>> {
     let existing: Vec<String> = repo::groups(db).await.into_iter().map(|g| g.def.name.to_lowercase()).collect();
     let mut added = Vec::new();
     for mut def in theme_groups(themes_dir, theme) {
@@ -139,7 +144,11 @@ pub(crate) async fn add_theme_groups(db: &vuuut_db::Db, themes_dir: &std::path::
 // The list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn fields_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn fields_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -151,7 +160,10 @@ pub(crate) async fn fields_page(State(state): State<AppState>, headers: HeaderMa
     // Field groups the installed themes ship, active theme first.
     let mut shipped: Vec<(String, Vec<GroupDef>)> = installed_themes(&state.config.themes_dir())
         .into_iter()
-        .map(|t| { let g = theme_groups(&state.config.themes_dir(), &t); (t, g) })
+        .map(|t| {
+            let g = theme_groups(&state.config.themes_dir(), &t);
+            (t, g)
+        })
         .filter(|(_, g)| !g.is_empty())
         .collect();
     shipped.sort_by_key(|(t, _)| *t != theme);
@@ -250,7 +262,11 @@ pub(crate) async fn fields_page(State(state): State<AppState>, headers: HeaderMa
             r#"<span class="chip">All themes</span>"#.to_string()
         } else {
             let names: Vec<String> = g.def.themes.iter().map(|t| title_case(t)).collect();
-            format!(r#"<span class="chip" title="Used with these themes">{} {}</span>"#, svg("themes"), esc(&names.join(", ")))
+            format!(
+                r#"<span class="chip" title="Used with these themes">{} {}</span>"#,
+                svg("themes"),
+                esc(&names.join(", "))
+            )
         });
         if g.active && !g.def.used_by(&theme) {
             chips.push_str(&format!(r#"<span class="chip warn">Hidden with {}</span>"#, esc(&title_case(&theme))));
@@ -285,7 +301,11 @@ pub(crate) async fn fields_page(State(state): State<AppState>, headers: HeaderMa
             ic = svg("tune"),
             id = esc(&g.id),
             name = esc(&g.def.name),
-            desc = if g.def.description.is_empty() { String::new() } else { format!(r#"<p class="dm-detail">{}</p>"#, esc(&g.def.description)) },
+            desc = if g.def.description.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<p class="dm-detail">{}</p>"#, esc(&g.def.description))
+            },
             up = mover("up", "up", i == 0),
             down = mover("down", "down", i + 1 == groups.len()),
             edit = svg("edit"),
@@ -314,8 +334,18 @@ pub(crate) async fn fields_page(State(state): State<AppState>, headers: HeaderMa
         .or_else(|| groups.iter().flat_map(|g| g.def.fields.iter()).next())
         .map(|f| f.key.clone())
         .unwrap_or_else(|| "cook_time".into());
-    let list_key = groups.iter().flat_map(|g| g.def.fields.iter()).find(|f| f.field_type == FieldType::List).map(|f| f.key.clone()).unwrap_or_else(|| "ingredients".into());
-    let toggle_key = groups.iter().flat_map(|g| g.def.fields.iter()).find(|f| f.field_type == FieldType::Toggle).map(|f| f.key.clone()).unwrap_or_else(|| "vegetarian".into());
+    let list_key = groups
+        .iter()
+        .flat_map(|g| g.def.fields.iter())
+        .find(|f| f.field_type == FieldType::List)
+        .map(|f| f.key.clone())
+        .unwrap_or_else(|| "ingredients".into());
+    let toggle_key = groups
+        .iter()
+        .flat_map(|g| g.def.fields.iter())
+        .find(|f| f.field_type == FieldType::Toggle)
+        .map(|f| f.key.clone())
+        .unwrap_or_else(|| "vegetarian".into());
     let howto = format!(
         r#"<section class="card padded cf-howto rise" style="--i:3"><h2>{ic} In your theme</h2>
 <p class="dm-detail">Every post and page carries its values as <code>fields</code> — on its own page, in <code>{{{{#foreach posts}}}}</code> and in <code>{{{{#get}}}}</code>.</p>
@@ -370,7 +400,11 @@ fn plural(n: i64, one: &str, many: &str) -> String {
 // A group's editor
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn group_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn group_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -379,7 +413,12 @@ pub(crate) async fn group_new(State(state): State<AppState>, headers: HeaderMap,
     editor(&state, &actor, None, &def, true, &q, None).await
 }
 
-pub(crate) async fn group_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn group_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -397,10 +436,19 @@ async fn load(state: &AppState, id: &str) -> Option<repo::Group> {
     repo::find(&state.db, id).await
 }
 
-async fn editor(state: &AppState, actor: &Actor, id: Option<&str>, def: &GroupDef, active: bool, q: &HashMap<String, String>, error: Option<&str>) -> Response {
+async fn editor(
+    state: &AppState,
+    actor: &Actor,
+    id: Option<&str>,
+    def: &GroupDef,
+    active: bool,
+    q: &HashMap<String, String>,
+    error: Option<&str>,
+) -> Response {
     let tags = repo::tag_choices(&state.db).await;
     let action = format!("{BASE}{}/", id.unwrap_or("new"));
-    let location: String = Location::ALL.into_iter().map(|l| option_row(l.key(), l.label(), def.location == l)).collect();
+    let location: String =
+        Location::ALL.into_iter().map(|l| option_row(l.key(), l.label(), def.location == l)).collect();
     let mut tag_options = option_row("", "Every post", def.tag.is_empty());
     for (slug, name) in &tags {
         tag_options.push_str(&option_row(slug, &format!("Tagged {name}"), *slug == def.tag));
@@ -444,14 +492,23 @@ async fn editor(state: &AppState, actor: &Actor, id: Option<&str>, def: &GroupDe
     );
     let mut rows: String = def.fields.iter().enumerate().map(|(i, f)| field_row(&i.to_string(), f)).collect();
     // Without the script, one blank row is always there to add a field with.
-    rows.push_str(&format!(r#"<noscript>{}</noscript>"#, field_row(&def.fields.len().to_string(), &FieldDef::default())));
+    rows.push_str(&format!(
+        r#"<noscript>{}</noscript>"#,
+        field_row(&def.fields.len().to_string(), &FieldDef::default())
+    ));
     let template = field_row("__i__", &FieldDef::default());
 
     let snippet: String = def
         .fields
         .iter()
         .filter(|f| !f.key.is_empty())
-        .map(|f| format!(r#"<li><code>{{{{fields.{}}}}}</code><span>{}</span></li>"#, esc(&f.key), esc(&f.field_type.theme_hint().replace("KEY", &f.key))))
+        .map(|f| {
+            format!(
+                r#"<li><code>{{{{fields.{}}}}}</code><span>{}</span></li>"#,
+                esc(&f.key),
+                esc(&f.field_type.theme_hint().replace("KEY", &f.key))
+            )
+        })
         .collect();
     let delete = match id {
         Some(id) => format!(
@@ -503,18 +560,36 @@ async fn editor(state: &AppState, actor: &Actor, id: Option<&str>, def: &GroupDe
         active = toggle_row("active", "Show in the editor", "Off hides the panel; values stay on the posts.", active),
         add = svg("add"),
         code = svg("code"),
-        snippet = if snippet.is_empty() { r#"<li class="muted">Add a field to see how a theme reads it.</li>"#.to_string() } else { snippet },
+        snippet = if snippet.is_empty() {
+            r#"<li class="muted">Add a field to see how a theme reads it.</li>"#.to_string()
+        } else {
+            snippet
+        },
         script = script_tag(),
     );
     let status = if error.is_some() { StatusCode::UNPROCESSABLE_ENTITY } else { StatusCode::OK };
-    (status, page_for_role(actor.role, if id.is_some() { "Edit field group" } else { "New field group" }, "tools", Some(&actor.user), &body, true)).into_response()
+    (
+        status,
+        page_for_role(
+            actor.role,
+            if id.is_some() { "Edit field group" } else { "New field group" },
+            "tools",
+            Some(&actor.user),
+            &body,
+            true,
+        ),
+    )
+        .into_response()
 }
 
 /// One field's row in the group editor. `i` names its inputs; the script
 /// renumbers them in screen order before the form is sent.
 fn field_row(i: &str, f: &FieldDef) -> String {
     let n = |part: &str| format!("f.{i}.{part}");
-    let types: String = FieldType::ALL.into_iter().map(|t| option_row(t.key(), &format!("{}  {}", glyph(t), t.label()), f.field_type == t)).collect();
+    let types: String = FieldType::ALL
+        .into_iter()
+        .map(|t| option_row(t.key(), &format!("{}  {}", glyph(t), t.label()), f.field_type == t))
+        .collect();
     let more_open = !f.help.is_empty() || !f.placeholder.is_empty();
     let mut badges = String::new();
     if f.required {
@@ -551,7 +626,12 @@ fn field_row(i: &str, f: &FieldDef) -> String {
         help = text_field(&n("help"), "Help text", &f.help),
         placeholder = text_field(&n("placeholder"), "Placeholder", &f.placeholder),
         unit = text_field(&n("unit"), "Unit (e.g. min)", &f.unit),
-        required = toggle_row(&n("required"), "Required to publish", "A draft saves without it; publishing asks for it.", f.required),
+        required = toggle_row(
+            &n("required"),
+            "Required to publish",
+            "A draft saves without it; publishing asks for it.",
+            f.required
+        ),
         close = svg("close"),
     )
 }
@@ -596,7 +676,11 @@ fn read_form(fields: &[(String, String)]) -> (GroupDef, bool) {
     (def, matches!(get("active").as_str(), "1" | "on" | "true"))
 }
 
-pub(crate) async fn group_create(State(state): State<AppState>, headers: HeaderMap, Form(fields): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn group_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(fields): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -605,14 +689,23 @@ pub(crate) async fn group_create(State(state): State<AppState>, headers: HeaderM
     let taken = repo::keys_taken(&state.db, None).await;
     match rules::clean_group(def.clone(), &taken) {
         Ok(clean) => match repo::insert(&state.db, &clean, "").await {
-            Ok(id) => crate::tools::tool_saved(&state, &format!("{BASE}{id}/"), &format!("“{}” is ready. Its fields now show in the editor.", clean.name)),
+            Ok(id) => crate::tools::tool_saved(
+                &state,
+                &format!("{BASE}{id}/"),
+                &format!("“{}” is ready. Its fields now show in the editor.", clean.name),
+            ),
             Err(e) => flash_to(BASE, "error", &e.message()),
         },
         Err(message) => editor(&state, &actor, None, &with_blank(def), true, &HashMap::new(), Some(&message)).await,
     }
 }
 
-pub(crate) async fn group_update(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(fields): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn group_update(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(fields): Form<Vec<(String, String)>>,
+) -> Response {
     let actor = match guard(&state, &headers, true).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -627,7 +720,9 @@ pub(crate) async fn group_update(State(state): State<AppState>, headers: HeaderM
             Ok(()) => crate::tools::tool_saved(&state, &format!("{BASE}{}/", g.id), "Field group saved."),
             Err(e) => flash_to(BASE, "error", &e.message()),
         },
-        Err(message) => editor(&state, &actor, Some(&g.id), &with_blank(def), active, &HashMap::new(), Some(&message)).await,
+        Err(message) => {
+            editor(&state, &actor, Some(&g.id), &with_blank(def), active, &HashMap::new(), Some(&message)).await
+        }
     }
 }
 
@@ -647,7 +742,12 @@ pub(crate) struct DeleteForm {
     data: String,
 }
 
-pub(crate) async fn group_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<DeleteForm>) -> Response {
+pub(crate) async fn group_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<DeleteForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -658,13 +758,21 @@ pub(crate) async fn group_delete(State(state): State<AppState>, headers: HeaderM
         return flash_to(BASE, "error", &e.message());
     }
     if form.data != "delete" {
-        return crate::tools::tool_saved(&state, BASE, &format!("Deleted “{}”. Its data is kept under Data without a field.", g.def.name));
+        return crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!("Deleted “{}”. Its data is kept under Data without a field.", g.def.name),
+        );
     }
     // A key another group now uses is that group's data, not this one's.
     let taken = repo::keys_taken(&state.db, None).await;
     let keys: Vec<String> = g.def.fields.iter().map(|f| f.key.clone()).filter(|k| !taken.contains(k)).collect();
     match repo::delete_values(&state.db, &keys).await {
-        Ok(n) => crate::tools::tool_saved(&state, BASE, &format!("Deleted “{}” and its data from {}.", g.def.name, plural(n, "entry", "entries"))),
+        Ok(n) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!("Deleted “{}” and its data from {}.", g.def.name, plural(n, "entry", "entries")),
+        ),
         Err(e) => flash_to(BASE, "error", &format!("The group is deleted, but its data could not be: {}", e.message())),
     }
 }
@@ -677,17 +785,26 @@ pub(crate) struct OrphanForm {
 }
 
 /// Delete values no group defines — one key, or every such key.
-pub(crate) async fn orphans_delete(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<OrphanForm>) -> Response {
+pub(crate) async fn orphans_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<OrphanForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
     let orphans: Vec<String> = repo::orphans(&state.db).await.into_iter().map(|(k, _)| k).collect();
-    let keys: Vec<String> = if form.key == "all" { orphans } else { orphans.into_iter().filter(|k| *k == form.key).collect() };
+    let keys: Vec<String> =
+        if form.key == "all" { orphans } else { orphans.into_iter().filter(|k| *k == form.key).collect() };
     if keys.is_empty() {
         return flash_to(BASE, "error", "There is no data like that to delete: a field may use that key again.");
     }
     match repo::delete_values(&state.db, &keys).await {
-        Ok(n) => crate::tools::tool_saved(&state, BASE, &format!("Deleted {} from {}.", plural(keys.len() as i64, "key", "keys"), plural(n, "entry", "entries"))),
+        Ok(n) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!("Deleted {} from {}.", plural(keys.len() as i64, "key", "keys"), plural(n, "entry", "entries")),
+        ),
         Err(e) => flash_to(BASE, "error", &e.message()),
     }
 }
@@ -698,7 +815,12 @@ pub(crate) struct MoveForm {
     dir: String,
 }
 
-pub(crate) async fn group_move(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<MoveForm>) -> Response {
+pub(crate) async fn group_move(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<MoveForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -718,7 +840,11 @@ pub(crate) struct ThemeForm {
     theme: String,
 }
 
-pub(crate) async fn theme_add(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ThemeForm>) -> Response {
+pub(crate) async fn theme_add(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ThemeForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, true).await {
         return r;
     }
@@ -728,8 +854,17 @@ pub(crate) async fn theme_add(State(state): State<AppState>, headers: HeaderMap,
         return flash_to(BASE, "error", "That theme is not installed.");
     }
     match add_theme_groups(&state.db, &state.config.themes_dir(), &theme).await {
-        Ok(added) if added.is_empty() => flash_to(BASE, "error", "Nothing to add: the theme's groups are already here, or their keys are taken."),
-        Ok(added) => crate::tools::tool_saved(&state, BASE, &format!("Added {}.", vuuut_core::demos::join_and(&added.iter().map(|n| format!("“{n}”")).collect::<Vec<_>>()))),
+        Ok(added) if added.is_empty() => {
+            flash_to(BASE, "error", "Nothing to add: the theme's groups are already here, or their keys are taken.")
+        }
+        Ok(added) => crate::tools::tool_saved(
+            &state,
+            BASE,
+            &format!(
+                "Added {}.",
+                vuuut_core::demos::join_and(&added.iter().map(|n| format!("“{n}”")).collect::<Vec<_>>())
+            ),
+        ),
         Err(e) => flash_to(BASE, "error", &e.message()),
     }
 }
@@ -742,13 +877,23 @@ pub(crate) async fn theme_add(State(state): State<AppState>, headers: HeaderMap,
 /// could apply — a tag-only group is drawn hidden and shown by the script
 /// when its tag is ticked, so ticking a tag needs no reload.
 pub(crate) async fn editor_groups(db: &vuuut_db::Db, post_type: &str, theme: &str) -> Vec<repo::Group> {
-    repo::groups(db).await.into_iter().filter(|g| g.active && g.def.used_by(theme) && g.def.location.covers(post_type)).collect()
+    repo::groups(db)
+        .await
+        .into_iter()
+        .filter(|g| g.active && g.def.used_by(theme) && g.def.location.covers(post_type))
+        .collect()
 }
 
 /// One settings panel per group, for the editor's right-hand column.
 /// `tag_ids` maps a tag slug to its id (the tag chips post ids);
 /// `post_tags` are the entry's tag slugs now.
-pub(crate) fn editor_panels(groups: &[repo::Group], values: &serde_json::Value, post_type: &str, tag_ids: &[(String, String)], post_tags: &[String]) -> String {
+pub(crate) fn editor_panels(
+    groups: &[repo::Group],
+    values: &serde_json::Value,
+    post_type: &str,
+    tag_ids: &[(String, String)],
+    post_tags: &[String],
+) -> String {
     let mut out = String::new();
     for (i, g) in groups.iter().enumerate() {
         let conditional = post_type == "post" && !g.def.tag.is_empty();
@@ -758,11 +903,20 @@ pub(crate) fn editor_panels(groups: &[repo::Group], values: &serde_json::Value, 
         let body = format!(
             r#"<input type="hidden" name="_cfg" value="{id}">{desc}<div class="cf-inputs">{inputs}</div>"#,
             id = esc(&g.id),
-            desc = if g.def.description.is_empty() { String::new() } else { format!(r#"<p class="hint">{}</p>"#, esc(&g.def.description)) },
+            desc = if g.def.description.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<p class="hint">{}</p>"#, esc(&g.def.description))
+            },
         );
         let panel = crate::editor::panel("tune", tint(i), &g.def.name, &body, true);
         let attrs = if conditional {
-            format!(r#" data-cf-tag="{}" data-cf-tag-id="{}"{}"#, esc(&g.def.tag), esc(&tag_id), if shown { "" } else { " hidden" })
+            format!(
+                r#" data-cf-tag="{}" data-cf-tag-id="{}"{}"#,
+                esc(&g.def.tag),
+                esc(&tag_id),
+                if shown { "" } else { " hidden" }
+            )
         } else {
             String::new()
         };
@@ -814,7 +968,9 @@ fn editor_input(f: &FieldDef, value: Option<&serde_json::Value>) -> String {
             }
             select_field(&name, &label, &options)
         }
-        FieldType::Toggle => return toggle_row(&name, &f.label, &f.help, value.and_then(|v| v.as_bool()).unwrap_or(false)),
+        FieldType::Toggle => {
+            return toggle_row(&name, &f.label, &f.help, value.and_then(|v| v.as_bool()).unwrap_or(false))
+        }
         FieldType::Color => format!(
             r#"<div class="cf-color" data-cf-color><input type="color" value="{c}" aria-label="{label}" data-cf-swatch>{text}</div>"#,
             c = esc(if v.is_empty() { "#000000" } else { &v }),
@@ -848,7 +1004,11 @@ pub(crate) async fn saved_values(
     }
     // Every group the form carried, whichever theme is active now: the
     // panels were drawn for the theme active when the editor opened.
-    let groups: Vec<repo::Group> = repo::groups(db).await.into_iter().filter(|g| g.active && g.def.location.covers(post_type) && form_groups.contains(&g.id)).collect();
+    let groups: Vec<repo::Group> = repo::groups(db)
+        .await
+        .into_iter()
+        .filter(|g| g.active && g.def.location.covers(post_type) && form_groups.contains(&g.id))
+        .collect();
     let defs: Vec<&FieldDef> = groups.iter().flat_map(|g| g.def.fields.iter()).collect();
     let value_of = |key: &str| form_values.iter().rev().find(|(k, _)| k == key).map(|(_, v)| v.clone());
     let merged = rules::apply(existing, &defs, value_of).map_err(|errors| errors.join(" "))?;
@@ -890,9 +1050,15 @@ mod tests {
         assert!(def.fields[0].required);
         assert_eq!(def.fields[1].options, vec!["A", "B"]);
         assert!(def.themes.is_empty(), "no themes_mode is every theme");
-        let some: Vec<(String, String)> = [("themes_mode", "some"), ("themes", "sorrel"), ("themes", "atrium")].into_iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let some: Vec<(String, String)> = [("themes_mode", "some"), ("themes", "sorrel"), ("themes", "atrium")]
+            .into_iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
         assert_eq!(read_form(&some).0.themes, vec!["sorrel", "atrium"]);
-        let all: Vec<(String, String)> = [("themes_mode", "all"), ("themes", "sorrel")].into_iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let all: Vec<(String, String)> = [("themes_mode", "all"), ("themes", "sorrel")]
+            .into_iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
         assert!(read_form(&all).0.themes.is_empty());
     }
 

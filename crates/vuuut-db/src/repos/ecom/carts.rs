@@ -33,7 +33,15 @@ pub async fn shipping_rates(pool: &Db) -> Vec<ShippingRate> {
         .unwrap_or_default()
 }
 
-pub async fn save_shipping_rate(pool: &Db, id: Option<&str>, name: &str, price: i64, min: i64, max: i64, countries: &str) -> Result<String> {
+pub async fn save_shipping_rate(
+    pool: &Db,
+    id: Option<&str>,
+    name: &str,
+    price: i64,
+    min: i64,
+    max: i64,
+    countries: &str,
+) -> Result<String> {
     let now = dates::now_db();
     match id {
         Some(id) => {
@@ -44,7 +52,8 @@ pub async fn save_shipping_rate(pool: &Db, id: Option<&str>, name: &str, price: 
         }
         None => {
             let id = ids::new_id();
-            let pos: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ecom_shipping_rates").fetch_one(pool).await.unwrap_or(0);
+            let pos: i64 =
+                sqlx::query_scalar("SELECT COUNT(*) FROM ecom_shipping_rates").fetch_one(pool).await.unwrap_or(0);
             sqlx::query("INSERT INTO ecom_shipping_rates (id, name, price_cents, min_subtotal_cents, max_subtotal_cents, countries, position, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
                 .bind(&id).bind(name).bind(price).bind(min).bind(max).bind(countries).bind(pos).bind(&now).bind(&now)
                 .execute(pool).await.map_err(dberr)?;
@@ -83,13 +92,15 @@ pub async fn find_cart(pool: &Db, token: &str) -> Option<Cart> {
     if !rules::is_cart_token(token) {
         return None;
     }
-    sqlx::query_as::<_, Cart>("SELECT id, email, items, discount_code, order_id, created_at, updated_at FROM ecom_carts WHERE id = ?")
-        .bind(token)
-        .fetch_optional(pool)
-        .await
-        .ok()
-        .flatten()
-        .filter(|c| c.order_id.is_none())
+    sqlx::query_as::<_, Cart>(
+        "SELECT id, email, items, discount_code, order_id, created_at, updated_at FROM ecom_carts WHERE id = ?",
+    )
+    .bind(token)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
+    .filter(|c| c.order_id.is_none())
 }
 
 pub async fn create_cart(pool: &Db) -> Result<String> {
@@ -103,17 +114,35 @@ pub async fn create_cart(pool: &Db) -> Result<String> {
 
 pub async fn save_cart_lines(pool: &Db, token: &str, lines: &[CartLine]) -> Result<()> {
     let json = serde_json::to_string(lines).unwrap_or_else(|_| "[]".into());
-    sqlx::query("UPDATE ecom_carts SET items = ?, updated_at = ? WHERE id = ? AND order_id IS NULL").bind(json).bind(dates::now_db()).bind(token).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_carts SET items = ?, updated_at = ? WHERE id = ? AND order_id IS NULL")
+        .bind(json)
+        .bind(dates::now_db())
+        .bind(token)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_cart_discount(pool: &Db, token: &str, code: &str) -> Result<()> {
-    sqlx::query("UPDATE ecom_carts SET discount_code = ?, updated_at = ? WHERE id = ? AND order_id IS NULL").bind(code).bind(dates::now_db()).bind(token).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_carts SET discount_code = ?, updated_at = ? WHERE id = ? AND order_id IS NULL")
+        .bind(code)
+        .bind(dates::now_db())
+        .bind(token)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
 pub async fn set_cart_email(pool: &Db, token: &str, email: &str) -> Result<()> {
-    sqlx::query("UPDATE ecom_carts SET email = ?, updated_at = ? WHERE id = ? AND order_id IS NULL").bind(email.to_lowercase()).bind(dates::now_db()).bind(token).execute(pool).await.map_err(dberr)?;
+    sqlx::query("UPDATE ecom_carts SET email = ?, updated_at = ? WHERE id = ? AND order_id IS NULL")
+        .bind(email.to_lowercase())
+        .bind(dates::now_db())
+        .bind(token)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }
 
@@ -133,10 +162,19 @@ pub async fn abandoned(pool: &Db, cutoff: &str, limit: i64) -> Vec<Cart> {
 /// Forget carts nobody has touched since `before` (and that never became
 /// an order — those are kept with the order).
 pub async fn purge_carts(pool: &Db, before: &str) -> u64 {
-    sqlx::query("DELETE FROM ecom_carts WHERE updated_at < ? AND order_id IS NULL").bind(before).execute(pool).await.map(|r| r.rows_affected()).unwrap_or(0)
+    sqlx::query("DELETE FROM ecom_carts WHERE updated_at < ? AND order_id IS NULL")
+        .bind(before)
+        .execute(pool)
+        .await
+        .map(|r| r.rows_affected())
+        .unwrap_or(0)
 }
 
 pub async fn delete_cart(pool: &Db, token: &str) -> Result<()> {
-    sqlx::query("DELETE FROM ecom_carts WHERE id = ? AND order_id IS NULL").bind(token).execute(pool).await.map_err(dberr)?;
+    sqlx::query("DELETE FROM ecom_carts WHERE id = ? AND order_id IS NULL")
+        .bind(token)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
     Ok(())
 }

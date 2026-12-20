@@ -8,7 +8,10 @@ use vuuut_core::lms as l;
 const SETTINGS: &str = "/vuuut/lms/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -22,7 +25,11 @@ fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> Stri
     )
 }
 
-pub(crate) async fn lms_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn lms_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -90,13 +97,22 @@ pub(crate) async fn lms_settings_page(State(state): State<AppState>, headers: He
     .into_response()
 }
 
-pub(crate) async fn lms_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn lms_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let current = lms_settings(&state);
-    let Some(paths) = l::Paths::new(form.get(l::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base)) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) = l::Paths::new(form.get(l::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base))
+    else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths {
         let admin = state.admin_slug();
@@ -105,17 +121,39 @@ pub(crate) async fn lms_settings_save(State(state): State<AppState>, headers: He
         }
     }
     let flag = |k: &str| form.get(k).is_some_and(|v| v == "1");
-    let per_page = form.get(l::SETTING_PER_PAGE).and_then(|v| v.trim().parse::<i64>().ok()).filter(|n| (1..=96).contains(n)).unwrap_or(l::DEFAULT_PER_PAGE);
+    let per_page = form
+        .get(l::SETTING_PER_PAGE)
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .filter(|n| (1..=96).contains(n))
+        .unwrap_or(l::DEFAULT_PER_PAGE);
     let writes = [
         (l::SETTING_ENABLED, serde_json::json!(flag(l::SETTING_ENABLED))),
-        (l::SETTING_TITLE, serde_json::json!(vuuut_core::directory::clean(form.get(l::SETTING_TITLE).map(String::as_str).unwrap_or(""), 60))),
-        (l::SETTING_INTRO, serde_json::json!(vuuut_core::directory::clean(form.get(l::SETTING_INTRO).map(String::as_str).unwrap_or(""), 400))),
+        (
+            l::SETTING_TITLE,
+            serde_json::json!(vuuut_core::directory::clean(
+                form.get(l::SETTING_TITLE).map(String::as_str).unwrap_or(""),
+                60
+            )),
+        ),
+        (
+            l::SETTING_INTRO,
+            serde_json::json!(vuuut_core::directory::clean(
+                form.get(l::SETTING_INTRO).map(String::as_str).unwrap_or(""),
+                400
+            )),
+        ),
         (l::SETTING_PER_PAGE, serde_json::json!(per_page)),
         (l::SETTING_SHOW_STUDENTS, serde_json::json!(flag(l::SETTING_SHOW_STUDENTS))),
         (l::SETTING_BASE_PATH, serde_json::json!(paths.base)),
         (l::SETTING_REVIEWS, serde_json::json!(flag(l::SETTING_REVIEWS))),
         (l::SETTING_CERTIFICATES, serde_json::json!(flag(l::SETTING_CERTIFICATES))),
-        (l::SETTING_SIGNER, serde_json::json!(vuuut_core::directory::clean(form.get(l::SETTING_SIGNER).map(String::as_str).unwrap_or(""), 80))),
+        (
+            l::SETTING_SIGNER,
+            serde_json::json!(vuuut_core::directory::clean(
+                form.get(l::SETTING_SIGNER).map(String::as_str).unwrap_or(""),
+                80
+            )),
+        ),
     ];
     if let Err(e) = state.settings.set_many(&state.db, &writes).await {
         tracing::error!("lms: saving settings failed: {}", e.message());

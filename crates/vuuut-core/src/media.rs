@@ -173,10 +173,7 @@ impl Kind {
             Kind::Image => IMAGE_TYPES,
             Kind::Media => MEDIA_TYPES,
             Kind::File => {
-                return Ok(filename
-                    .map(extension_of)
-                    .filter(|e| !e.is_empty())
-                    .unwrap_or_else(|| "bin".into()))
+                return Ok(filename.map(extension_of).filter(|e| !e.is_empty()).unwrap_or_else(|| "bin".into()))
             }
         };
         let content_type = content_type.trim().to_ascii_lowercase();

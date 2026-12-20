@@ -9,10 +9,8 @@ use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
+use sha2::{Digest, Sha256};
 use vuuut_api::AppState;
-use sha2::{Digest,Sha256};
-
-
 
 pub async fn track_views(State(state): State<AppState>, req: Request, next: Next) -> Response {
     // not tracking? don't even issue a cookie
@@ -28,21 +26,46 @@ pub async fn track_views(State(state): State<AppState>, req: Request, next: Next
         return next.run(req).await;
     }
     match vuuut_api::click::connection(&state).await {
-        Ok(None) => {},
+        Ok(None) => {}
         Ok(Some(_)) | Err(_) => return next.run(req).await,
     }
     let path = req.uri().path().to_string();
     let method_get = req.method() == axum::http::Method::GET;
     let headers = req.headers().clone();
-    if headers.get("dnt").is_some_and(|v|v=="1") || headers.get("sec-gpc").is_some_and(|v|v=="1") { return next.run(req).await; }
-    let agent=headers.get(header::USER_AGENT).and_then(|v|v.to_str().ok()).unwrap_or("").to_string();
-    if ["bot","crawler","spider","preview"].iter().any(|bot|agent.to_lowercase().contains(bot)) { return next.run(req).await; }
-    let socket_ip=req.extensions().get::<axum::extract::ConnectInfo<std::net::SocketAddr>>().map(|p|p.0.ip());
-    let peer=visitor_ip(&headers, socket_ip).map(|ip|ip.to_string()).unwrap_or_default();
-    let viewer = viewer_id(&peer,&agent,&state.settings.get_str("theme_session_secret").unwrap_or_default(),&chrono::Utc::now().format("%Y-%m-%d").to_string());
-    let lower=agent.to_lowercase();
-    let device=if lower.contains("ipad")||lower.contains("tablet"){ "tablet" }else if lower.contains("mobile") {"mobile"}else{"desktop"};
-    let browser=if lower.contains("firefox"){ "Firefox" }else if lower.contains("edg/"){ "Edge" }else if lower.contains("chrome"){ "Chrome" }else if lower.contains("safari"){ "Safari" }else{"Other"};
+    if headers.get("dnt").is_some_and(|v| v == "1") || headers.get("sec-gpc").is_some_and(|v| v == "1") {
+        return next.run(req).await;
+    }
+    let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    if ["bot", "crawler", "spider", "preview"].iter().any(|bot| agent.to_lowercase().contains(bot)) {
+        return next.run(req).await;
+    }
+    let socket_ip = req.extensions().get::<axum::extract::ConnectInfo<std::net::SocketAddr>>().map(|p| p.0.ip());
+    let peer = visitor_ip(&headers, socket_ip).map(|ip| ip.to_string()).unwrap_or_default();
+    let viewer = viewer_id(
+        &peer,
+        &agent,
+        &state.settings.get_str("theme_session_secret").unwrap_or_default(),
+        &chrono::Utc::now().format("%Y-%m-%d").to_string(),
+    );
+    let lower = agent.to_lowercase();
+    let device = if lower.contains("ipad") || lower.contains("tablet") {
+        "tablet"
+    } else if lower.contains("mobile") {
+        "mobile"
+    } else {
+        "desktop"
+    };
+    let browser = if lower.contains("firefox") {
+        "Firefox"
+    } else if lower.contains("edg/") {
+        "Edge"
+    } else if lower.contains("chrome") {
+        "Chrome"
+    } else if lower.contains("safari") {
+        "Safari"
+    } else {
+        "Other"
+    };
     let referrer = referrer_source(&headers, &state.site_url());
     // The source and medium the referring host resolves to, so the analytics
     // page can group "Google" and "Bing" as search rather than listing hosts.
@@ -54,7 +77,7 @@ pub async fn track_views(State(state): State<AppState>, req: Request, next: Next
     let [utm_source, utm_medium, utm_campaign, utm_term, utm_content] = utm_tags(&query);
     // Prefer the CDN's country; otherwise look up the visitor, rather than
     // the reverse proxy, in the local country database.
-    let country = country_of(&headers).or_else(||country_from_database(&state,&peer));
+    let country = country_of(&headers).or_else(|| country_from_database(&state, &peer));
 
     let res = next.run(req).await;
     if !method_get || res.status() != StatusCode::OK {
@@ -100,7 +123,6 @@ pub async fn track_views(State(state): State<AppState>, req: Request, next: Next
             .execute(&db)
             .await;
         });
-
     }
     res
 }
@@ -141,18 +163,39 @@ fn host_of(url: &str) -> Option<String> {
 /// referral, which is honest and still groups.
 fn classify_referrer(host: Option<&str>) -> (Option<String>, Option<&'static str>) {
     const SEARCH: &[(&str, &str)] = &[
-        ("google.", "Google"), ("bing.", "Bing"), ("duckduckgo.", "DuckDuckGo"), ("yahoo.", "Yahoo"),
-        ("yandex.", "Yandex"), ("baidu.", "Baidu"), ("ecosia.", "Ecosia"), ("brave.com", "Brave"),
-        ("startpage.com", "Startpage"), ("search.marginalia", "Marginalia"),
+        ("google.", "Google"),
+        ("bing.", "Bing"),
+        ("duckduckgo.", "DuckDuckGo"),
+        ("yahoo.", "Yahoo"),
+        ("yandex.", "Yandex"),
+        ("baidu.", "Baidu"),
+        ("ecosia.", "Ecosia"),
+        ("brave.com", "Brave"),
+        ("startpage.com", "Startpage"),
+        ("search.marginalia", "Marginalia"),
     ];
     const SOCIAL: &[(&str, &str)] = &[
-        ("t.co", "Twitter"), ("twitter.com", "Twitter"), ("x.com", "Twitter"),
-        ("facebook.com", "Facebook"), ("fb.me", "Facebook"), ("instagram.com", "Instagram"),
-        ("linkedin.com", "LinkedIn"), ("lnkd.in", "LinkedIn"), ("reddit.com", "Reddit"),
-        ("news.ycombinator.com", "Hacker News"), ("bsky.app", "Bluesky"), ("mastodon.", "Mastodon"),
-        ("threads.net", "Threads"), ("youtube.com", "YouTube"), ("youtu.be", "YouTube"),
-        ("pinterest.", "Pinterest"), ("tiktok.com", "TikTok"), ("substack.com", "Substack"),
-        ("medium.com", "Medium"), ("telegram.", "Telegram"), ("whatsapp.com", "WhatsApp"),
+        ("t.co", "Twitter"),
+        ("twitter.com", "Twitter"),
+        ("x.com", "Twitter"),
+        ("facebook.com", "Facebook"),
+        ("fb.me", "Facebook"),
+        ("instagram.com", "Instagram"),
+        ("linkedin.com", "LinkedIn"),
+        ("lnkd.in", "LinkedIn"),
+        ("reddit.com", "Reddit"),
+        ("news.ycombinator.com", "Hacker News"),
+        ("bsky.app", "Bluesky"),
+        ("mastodon.", "Mastodon"),
+        ("threads.net", "Threads"),
+        ("youtube.com", "YouTube"),
+        ("youtu.be", "YouTube"),
+        ("pinterest.", "Pinterest"),
+        ("tiktok.com", "TikTok"),
+        ("substack.com", "Substack"),
+        ("medium.com", "Medium"),
+        ("telegram.", "Telegram"),
+        ("whatsapp.com", "WhatsApp"),
     ];
     let Some(host) = host else { return (None, None) };
     for (needle, name) in SEARCH {
@@ -207,9 +250,9 @@ fn utm_tags(query: &str) -> [Option<String>; 5] {
 /// up in the column.
 fn country_of(headers: &HeaderMap) -> Option<String> {
     const HEADERS: &[&str] = &[
-        "cf-ipcountry",            // Cloudflare
-        "x-vercel-ip-country",     // Vercel
-        "fastly-client-country",   // Fastly
+        "cf-ipcountry",          // Cloudflare
+        "x-vercel-ip-country",   // Vercel
+        "fastly-client-country", // Fastly
         "x-geo-country",
         "x-country-code",
     ];
@@ -225,7 +268,7 @@ fn country_of(headers: &HeaderMap) -> Option<String> {
 }
 
 /// Daily salted fingerprint. Neither the IP nor a persistent browser id is stored.
-fn viewer_id(peer:&str,agent:&str,secret:&str,day:&str)->String {
+fn viewer_id(peer: &str, agent: &str, secret: &str, day: &str) -> String {
     hex::encode(Sha256::digest(format!("{secret}\0{day}\0{peer}\0{agent}").as_bytes()))
 }
 
@@ -241,7 +284,9 @@ fn visitor_ip(headers: &HeaderMap, peer: Option<std::net::IpAddr>) -> Option<std
     if let Some(chain) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
         for hop in chain.rsplit(',') {
             let Ok(ip) = hop.trim().parse() else { return Some(peer) };
-            if !local_ip(ip) { return Some(ip); }
+            if !local_ip(ip) {
+                return Some(ip);
+            }
         }
     }
     for name in ["cf-connecting-ip", "x-real-ip"] {
@@ -255,8 +300,9 @@ fn visitor_ip(headers: &HeaderMap, peer: Option<std::net::IpAddr>) -> Option<std
 fn local_ip(ip: std::net::IpAddr) -> bool {
     match ip {
         std::net::IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified(),
-        std::net::IpAddr::V6(ip) => ip.to_ipv4_mapped().map(|ip| local_ip(ip.into()))
-            .unwrap_or_else(|| ip.is_loopback() || ip.is_unspecified() || ip.is_unique_local() || ip.is_unicast_link_local()),
+        std::net::IpAddr::V6(ip) => ip.to_ipv4_mapped().map(|ip| local_ip(ip.into())).unwrap_or_else(|| {
+            ip.is_loopback() || ip.is_unspecified() || ip.is_unique_local() || ip.is_unicast_link_local()
+        }),
     }
 }
 
@@ -266,10 +312,10 @@ mod tests {
 
     #[test]
     fn daily_fingerprints_are_stable_and_rotate_without_cookies() {
-        let same=viewer_id("192.0.2.1","Browser","secret","2026-10-28");
-        assert_eq!(same,viewer_id("192.0.2.1","Browser","secret","2026-10-28"));
-        assert_ne!(same,viewer_id("192.0.2.1","Browser","secret","2026-10-29"));
-        assert_ne!(same,viewer_id("192.0.2.2","Browser","secret","2026-10-28"));
+        let same = viewer_id("192.0.2.1", "Browser", "secret", "2026-10-28");
+        assert_eq!(same, viewer_id("192.0.2.1", "Browser", "secret", "2026-10-28"));
+        assert_ne!(same, viewer_id("192.0.2.1", "Browser", "secret", "2026-10-29"));
+        assert_ne!(same, viewer_id("192.0.2.2", "Browser", "secret", "2026-10-28"));
     }
 
     #[test]
@@ -289,7 +335,10 @@ mod tests {
         let mut headers = HeaderMap::new();
         assert_eq!(visitor_ip(&headers, Some("127.0.0.1".parse().unwrap())), Some("127.0.0.1".parse().unwrap()));
         headers.insert("x-real-ip", "2606:4700:4700::1111".parse().unwrap());
-        assert_eq!(visitor_ip(&headers, Some("::ffff:127.0.0.1".parse().unwrap())), Some("2606:4700:4700::1111".parse().unwrap()));
+        assert_eq!(
+            visitor_ip(&headers, Some("::ffff:127.0.0.1".parse().unwrap())),
+            Some("2606:4700:4700::1111".parse().unwrap())
+        );
     }
 
     #[test]
@@ -336,10 +385,7 @@ mod tests {
     #[test]
     fn campaign_tags_are_read_from_the_arrival_url() {
         let tags = utm_tags("utm_source=newsletter&utm_medium=email&utm_campaign=launch&other=x");
-        assert_eq!(
-            tags,
-            [Some("newsletter".into()), Some("email".into()), Some("launch".into()), None, None]
-        );
+        assert_eq!(tags, [Some("newsletter".into()), Some("email".into()), Some("launch".into()), None, None]);
         // Empty values are not tags, and a URL without any leaves nulls.
         let none: [Option<String>; 5] = Default::default();
         assert_eq!(utm_tags("utm_source=&q=hello"), none);
@@ -370,7 +416,6 @@ mod tests {
         assert_eq!(host_of("https://user:pw@Example.COM/x").as_deref(), Some("example.com"));
         assert_eq!(host_of("not a url").as_deref(), Some("not a url"));
     }
-
 }
 
 /// The visitor's two-letter country, from a proxy header or the optional
@@ -380,21 +425,33 @@ pub(crate) fn visitor_country(state: &AppState, headers: &HeaderMap, peer: &str)
 }
 
 /// Optional host-provided MMDB, loaded once. IP addresses never leave the server.
-fn country_from_database(state:&AppState,peer:&str)->Option<String>{
-    type Readers=std::collections::HashMap<std::path::PathBuf,std::sync::Arc<maxminddb::Reader<Vec<u8>>>>;
-    static READERS:std::sync::OnceLock<std::sync::Mutex<Readers>>=std::sync::OnceLock::new();
-    let path = match state.config.host_settings.pointer("/analytics/geoipDatabase").and_then(serde_json::Value::as_str).filter(|s| !s.trim().is_empty()) {
+fn country_from_database(state: &AppState, peer: &str) -> Option<String> {
+    type Readers = std::collections::HashMap<std::path::PathBuf, std::sync::Arc<maxminddb::Reader<Vec<u8>>>>;
+    static READERS: std::sync::OnceLock<std::sync::Mutex<Readers>> = std::sync::OnceLock::new();
+    let path = match state
+        .config
+        .host_settings
+        .pointer("/analytics/geoipDatabase")
+        .and_then(serde_json::Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+    {
         Some(path) => state.config.base_dir.join(path),
-        None => ["dbip-country-lite.mmdb", "GeoLite2-Country.mmdb"].into_iter()
-            .map(|name| state.config.data_dir().join(name)).find(|path| path.is_file())?,
+        None => ["dbip-country-lite.mmdb", "GeoLite2-Country.mmdb"]
+            .into_iter()
+            .map(|name| state.config.data_dir().join(name))
+            .find(|path| path.is_file())?,
     };
-    let ip: std::net::IpAddr=peer.parse().ok()?;
-    if local_ip(ip) { return None; }
-    let cache=READERS.get_or_init(Default::default);
-    let mut readers=cache.lock().ok()?;
-    if !readers.contains_key(&path){
-        let reader=maxminddb::Reader::open_readfile(&path).map_err(|e|tracing::warn!("Could not open geolocation database {}: {e}",path.display())).ok()?;
-        readers.insert(path.clone(),std::sync::Arc::new(reader));
+    let ip: std::net::IpAddr = peer.parse().ok()?;
+    if local_ip(ip) {
+        return None;
     }
-    readers.get(&path)?.lookup(ip).ok()?.decode_path::<String>(&maxminddb::path!["country","iso_code"]).ok().flatten()
+    let cache = READERS.get_or_init(Default::default);
+    let mut readers = cache.lock().ok()?;
+    if !readers.contains_key(&path) {
+        let reader = maxminddb::Reader::open_readfile(&path)
+            .map_err(|e| tracing::warn!("Could not open geolocation database {}: {e}", path.display()))
+            .ok()?;
+        readers.insert(path.clone(), std::sync::Arc::new(reader));
+    }
+    readers.get(&path)?.lookup(ip).ok()?.decode_path::<String>(&maxminddb::path!["country", "iso_code"]).ok().flatten()
 }

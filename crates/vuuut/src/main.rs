@@ -7,12 +7,12 @@ mod bundled_theme;
 mod cli;
 mod serve;
 
-use vuuut_api::AppState;
-use vuuut_db::repos;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing_subscriber::EnvFilter;
+use vuuut_api::AppState;
+use vuuut_db::repos;
 
 #[tokio::main]
 async fn main() {
@@ -37,7 +37,25 @@ async fn main() {
             }
             return;
         }
-        cli::Command::Doctor | cli::Command::SeedDemo | cli::Command::SeedDirectory | cli::Command::SeedLms | cli::Command::SeedLanguages | cli::Command::SeedBooking | cli::Command::SeedEvents | cli::Command::SeedCommunity | cli::Command::SeedForums | cli::Command::SeedJobs | cli::Command::SeedIms(_) | cli::Command::SeedAffiliates | cli::Command::SeedSupport | cli::Command::SeedProperties | cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedThemeDemo(_) | cli::Command::ImportContent(_) | cli::Command::Start => {}
+        cli::Command::Doctor
+        | cli::Command::SeedDemo
+        | cli::Command::SeedDirectory
+        | cli::Command::SeedLms
+        | cli::Command::SeedLanguages
+        | cli::Command::SeedBooking
+        | cli::Command::SeedEvents
+        | cli::Command::SeedCommunity
+        | cli::Command::SeedForums
+        | cli::Command::SeedJobs
+        | cli::Command::SeedIms(_)
+        | cli::Command::SeedAffiliates
+        | cli::Command::SeedSupport
+        | cli::Command::SeedProperties
+        | cli::Command::SeedPodcast
+        | cli::Command::SeedPortfolio(_)
+        | cli::Command::SeedThemeDemo(_)
+        | cli::Command::ImportContent(_)
+        | cli::Command::Start => {}
     }
 
     tracing_subscriber::fmt()
@@ -91,7 +109,11 @@ async fn main() {
         let _ = tokio::fs::create_dir_all(&dir).await;
     }
     match bundled_theme::install_if_none(&config.themes_dir()) {
-        Ok(true) => tracing::info!("no theme installed: wrote the bundled {} theme to {}", bundled_theme::NAME, config.themes_dir().display()),
+        Ok(true) => tracing::info!(
+            "no theme installed: wrote the bundled {} theme to {}",
+            bundled_theme::NAME,
+            config.themes_dir().display()
+        ),
         Ok(false) => {}
         Err(e) => tracing::warn!("could not write the bundled {} theme: {e}", bundled_theme::NAME),
     }
@@ -214,9 +236,18 @@ async fn main() {
     // takes it away again like a sample installed from the screen.
     let tool_seed = matches!(
         command,
-        cli::Command::SeedPodcast | cli::Command::SeedPortfolio(_) | cli::Command::SeedSupport | cli::Command::SeedAffiliates
-            | cli::Command::SeedJobs | cli::Command::SeedIms(_) | cli::Command::SeedProperties | cli::Command::SeedForums
-            | cli::Command::SeedCommunity | cli::Command::SeedEvents | cli::Command::SeedBooking | cli::Command::SeedLms
+        cli::Command::SeedPodcast
+            | cli::Command::SeedPortfolio(_)
+            | cli::Command::SeedSupport
+            | cli::Command::SeedAffiliates
+            | cli::Command::SeedJobs
+            | cli::Command::SeedIms(_)
+            | cli::Command::SeedProperties
+            | cli::Command::SeedForums
+            | cli::Command::SeedCommunity
+            | cli::Command::SeedEvents
+            | cli::Command::SeedBooking
+            | cli::Command::SeedLms
             | cli::Command::SeedLanguages
     );
     let seed_before = if tool_seed { vuuut_db::repos::demos::tool_rows_before(&db).await.ok() } else { None };
@@ -251,7 +282,12 @@ async fn main() {
         if matches!(command, cli::Command::SeedSupport) {
             let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
             match vuuut_admin_ui::support::seed_sample_support(&db, &settings).await {
-                Ok(l) => tracing::info!("sample support seeded: {} conversations, {} canned replies, {} articles", l.conversations, l.canned, l.articles),
+                Ok(l) => tracing::info!(
+                    "sample support seeded: {} conversations, {} canned replies, {} articles",
+                    l.conversations,
+                    l.canned,
+                    l.articles
+                ),
                 Err(e) => {
                     tracing::error!("support seeding failed: {}", e.message());
                     std::process::exit(1);
@@ -292,7 +328,13 @@ async fn main() {
             let kind = vuuut_core::ims::Kind::from_key(kind);
             match vuuut_admin_ui::ims::seed_sample_institute(&db, &settings, kind).await {
                 Ok(l) if l.students == 0 => tracing::info!("the institute already has programs; nothing was seeded"),
-                Ok(l) => tracing::info!("sample {} seeded: {} programs, {} staff, {} students", kind.label().to_lowercase(), l.programs, l.staff, l.students),
+                Ok(l) => tracing::info!(
+                    "sample {} seeded: {} programs, {} staff, {} students",
+                    kind.label().to_lowercase(),
+                    l.programs,
+                    l.staff,
+                    l.students
+                ),
                 Err(e) => {
                     tracing::error!("institute seeding failed: {}", e.message());
                     std::process::exit(1);
@@ -406,9 +448,18 @@ async fn main() {
             .ok()
             .flatten();
             let label = format!("cli:{}", std::env::args().nth(1).unwrap_or_default());
-            match vuuut_db::repos::demos::create_batch(&db, &label, "Sample loaded from the command line", owner.as_deref().unwrap_or("")).await {
+            match vuuut_db::repos::demos::create_batch(
+                &db,
+                &label,
+                "Sample loaded from the command line",
+                owner.as_deref().unwrap_or(""),
+            )
+            .await
+            {
                 Ok(batch) => match vuuut_db::repos::demos::record_tool_rows(&db, &batch, &before).await {
-                    Ok(n) => tracing::info!("recorded {n} sample records as a demo batch (Demos → Remove takes them away)"),
+                    Ok(n) => {
+                        tracing::info!("recorded {n} sample records as a demo batch (Demos → Remove takes them away)")
+                    }
                     Err(e) => tracing::warn!("sample not recorded as a demo batch: {e}"),
                 },
                 Err(e) => tracing::warn!("sample not recorded as a demo batch: {e}"),
@@ -418,7 +469,13 @@ async fn main() {
     }
 
     // 4. settings cache
-    let settings = Arc::new(vuuut_db::SettingsCache::load(&db).await.expect("settings").with_mail_config(&config.mail).with_managed_mail(&config.host_settings));
+    let settings = Arc::new(
+        vuuut_db::SettingsCache::load(&db)
+            .await
+            .expect("settings")
+            .with_mail_config(&config.mail)
+            .with_managed_mail(&config.host_settings),
+    );
 
     // Apply the Security module's session policy to what is already in the
     // table: expire anything past its maximum age or idle limit, and drop
@@ -461,17 +518,15 @@ async fn main() {
             vuuut_routing::DEFAULT_ROUTES_YAML.to_string()
         }
     };
-    let route_settings = vuuut_routing::routes_yaml::parse_routes_yaml(&routes_yaml)
-        .unwrap_or_else(|e| {
-            tracing::error!("routes.yaml invalid ({e}); using defaults");
-            vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::DEFAULT_ROUTES_YAML).unwrap()
-        });
+    let route_settings = vuuut_routing::routes_yaml::parse_routes_yaml(&routes_yaml).unwrap_or_else(|e| {
+        tracing::error!("routes.yaml invalid ({e}); using defaults");
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::DEFAULT_ROUTES_YAML).unwrap()
+    });
     let router_tree = Arc::new(vuuut_routing::RouterTree::build(&route_settings).expect("routes"));
 
     // 6. redirects.yaml
-    let redirects = vuuut_routing::redirects::load_from(&config.content_path().join("redirects.yaml"))
-        .await
-        .unwrap_or_default();
+    let redirects =
+        vuuut_routing::redirects::load_from(&config.content_path().join("redirects.yaml")).await.unwrap_or_default();
 
     // 7. theme activation — the configured theme first, then any other
     // installed one, so a theme that fails to compile cannot leave the site
@@ -485,15 +540,14 @@ async fn main() {
         tracing::error!("no themes found in {}", config.themes_dir().display());
         std::process::exit(1);
     }
-    let site_origin = settings
-        .get_str("site_url")
-        .unwrap_or_else(|| config.url.clone())
-        .trim_end_matches('/')
-        .to_string();
+    let site_origin =
+        settings.get_str("site_url").unwrap_or_else(|| config.url.clone()).trim_end_matches('/').to_string();
 
     let mut activated = None;
     for (name, dir) in candidates {
-        match vuuut_api::themes::build_theme_state(db.clone(), router_tree.clone(), site_origin.clone(), dir, &settings).await {
+        match vuuut_api::themes::build_theme_state(db.clone(), router_tree.clone(), site_origin.clone(), dir, &settings)
+            .await
+        {
             Ok(theme) => {
                 activated = Some((name.clone(), theme));
                 break;
@@ -533,7 +587,6 @@ async fn main() {
         // the same reason: a database hiccup must not take the site off the
         // internet.
         firewall: firewall_cache,
-
     };
     state.refresh_setup_flag().await;
     vuuut_admin_ui::builder::refresh_vbuilder_layouts(&state).await;
@@ -635,70 +688,75 @@ fn mount(
     Error = std::convert::Infallible,
     Future = impl Send,
 > + Clone
-+ Send
-+ 'static {
+       + Send
+       + 'static {
     use axum::extract::Request;
     use axum::http::uri::{PathAndQuery, Uri};
     use axum::response::IntoResponse;
     use tower::Layer;
 
-    axum::middleware::from_fn_with_state(state, move |axum::extract::State(state): axum::extract::State<AppState>, mut req: Request, next: axum::middleware::Next| async move {
-        if !subdir.is_empty() {
-            let path = req.uri().path();
+    axum::middleware::from_fn_with_state(
+        state,
+        move |axum::extract::State(state): axum::extract::State<AppState>,
+              mut req: Request,
+              next: axum::middleware::Next| async move {
+            if !subdir.is_empty() {
+                let path = req.uri().path();
 
-            // `/blog` → `/blog/`: without the trailing slash a browser
-            // resolves the page's relative links against the parent directory
-            if path == subdir {
-                return axum::response::Redirect::permanent(&format!("{subdir}/")).into_response();
-            }
+                // `/blog` → `/blog/`: without the trailing slash a browser
+                // resolves the page's relative links against the parent directory
+                if path == subdir {
+                    return axum::response::Redirect::permanent(&format!("{subdir}/")).into_response();
+                }
 
-            if let Some(rest) = path.strip_prefix(subdir).filter(|r| r.starts_with('/')) {
-                let mut parts = req.uri().clone().into_parts();
-                let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
-                if let Ok(pq) = format!("{rest}{query}").parse::<PathAndQuery>() {
-                    parts.path_and_query = Some(pq);
-                    if let Ok(uri) = Uri::from_parts(parts) {
-                        *req.uri_mut() = uri;
+                if let Some(rest) = path.strip_prefix(subdir).filter(|r| r.starts_with('/')) {
+                    let mut parts = req.uri().clone().into_parts();
+                    let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
+                    if let Ok(pq) = format!("{rest}{query}").parse::<PathAndQuery>() {
+                        parts.path_and_query = Some(pq);
+                        if let Ok(uri) = Uri::from_parts(parts) {
+                            *req.uri_mut() = uri;
+                        }
                     }
                 }
             }
-        }
-        admin_address::route(&state, req, next).await
-    })
+            admin_address::route(&state, req, next).await
+        },
+    )
     .layer(app)
 }
 
 fn build_app(state: AppState) -> axum::Router {
-    
-
     let site = vuuut_front::site_router(state.clone());
 
     // /vuuut/api/content/* (+ legacy /vN/ prefixes tolerated like Ghost)
     let api = axum::Router::new()
         .nest("/content", vuuut_api::content::content_router(state.clone()))
-        .nest("/admin", vuuut_api::admin::admin_router()
-            .merge(vuuut_api::admin::comments::admin_comments_router())
-            .merge(vuuut_api::automations::automations_router())
-            // Retrying an email means rendering and sending it again, which
-            // lives in the admin crate; the rest of the emails family is in
-            // `vuuut-api`. Merged here so the whole family shares a prefix.
-            .merge(vuuut_admin_ui::email_retry_router())
-            // Import, export, themes and the settings files: the operations
-            // the admin already performs, as the REST a client can reach.
-            .merge(vuuut_admin_ui::rest::router())
-            .merge(axum::Router::new()
-                .nest("/images", vuuut_api::images::images_router())
-                .nest("/media", vuuut_api::images::media_router())
-                .nest("/files", vuuut_api::images::files_router())
-                // the editor's bookmark and embed cards resolve URLs here
-                .merge(vuuut_api::oembed::oembed_router())))
+        .nest(
+            "/admin",
+            vuuut_api::admin::admin_router()
+                .merge(vuuut_api::admin::comments::admin_comments_router())
+                .merge(vuuut_api::automations::automations_router())
+                // Retrying an email means rendering and sending it again, which
+                // lives in the admin crate; the rest of the emails family is in
+                // `vuuut-api`. Merged here so the whole family shares a prefix.
+                .merge(vuuut_admin_ui::email_retry_router())
+                // Import, export, themes and the settings files: the operations
+                // the admin already performs, as the REST a client can reach.
+                .merge(vuuut_admin_ui::rest::router())
+                .merge(
+                    axum::Router::new()
+                        .nest("/images", vuuut_api::images::images_router())
+                        .nest("/media", vuuut_api::images::media_router())
+                        .nest("/files", vuuut_api::images::files_router())
+                        // the editor's bookmark and embed cards resolve URLs here
+                        .merge(vuuut_api::oembed::oembed_router()),
+                ),
+        )
         // An integration key that names no staff user resolves to the owner,
         // so the role hierarchy cannot distinguish it from one. Ghost gives
         // integrations a permission matrix of their own; this applies it.
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            vuuut_api::integration_permissions::enforce,
-        ))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::integration_permissions::enforce))
         .with_state(state.clone());
 
     // The invisible iframe the comments widget talks to when a moderator is
@@ -708,10 +766,7 @@ fn build_app(state: AppState) -> axum::Router {
     let auth_frame = axum::Router::new()
         .route("/auth-frame/", axum::routing::get(vuuut_api::admin::comments::auth_frame))
         .route("/auth-frame", axum::routing::get(vuuut_api::admin::comments::auth_frame))
-        .route(
-            "/auth-frame/admin-auth.min.js",
-            axum::routing::get(vuuut_api::admin::comments::auth_frame_script),
-        )
+        .route("/auth-frame/admin-auth.min.js", axum::routing::get(vuuut_api::admin::comments::auth_frame_script))
         .with_state(state.clone());
 
     // Older Ghost SDKs use versioned URLs instead of Accept-Version.
@@ -756,9 +811,5 @@ fn build_app(state: AppState) -> axum::Router {
     let admin_backend = backend
         .merge(admin_ui)
         .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::admin::same_origin_guard));
-    site.nest("/vuuut", admin_backend)
-        .merge(admin_root)
-        .merge(members)
-        .merge(open_endpoints)
+    site.nest("/vuuut", admin_backend).merge(admin_root).merge(members).merge(open_endpoints)
 }
-

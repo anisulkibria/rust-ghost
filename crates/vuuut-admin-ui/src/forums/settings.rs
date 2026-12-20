@@ -9,34 +9,57 @@ use vuuut_core::forums as c;
 const SETTINGS: &str = "/vuuut/forums/settings/";
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
     format!(
         r#"<div class="row" style="align-items:center"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div><div class="trailing dr-control">{control}</div></div>"#,
-        ic = svg(icon), title = esc(title), detail = esc(detail),
+        ic = svg(icon),
+        title = esc(title),
+        detail = esc(detail),
     )
 }
 
 fn select(name: &str, opts: &[(String, String)], current: &str) -> String {
-    let o: String = opts.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l))).collect();
-    format!(r#"<label class="field fixed" style="margin:0;min-width:260px"><select name="{name}">{o}</select>{SELECT_CARET}</label>"#)
+    let o: String = opts
+        .iter()
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<label class="field fixed" style="margin:0;min-width:260px"><select name="{name}">{o}</select>{SELECT_CARET}</label>"#
+    )
 }
 
 fn pairs(v: &[(&str, &str)]) -> Vec<(String, String)> {
     v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
 }
 
-pub(crate) async fn forums_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn forums_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = forum_settings(&state);
-    let moderation: Vec<(String, String)> = c::Moderation::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect();
+    let moderation: Vec<(String, String)> =
+        c::Moderation::ALL.iter().map(|m| (m.key().to_string(), m.label().to_string())).collect();
     let windows: Vec<(String, String)> = c::EDIT_WINDOWS.iter().map(|(m, l)| (m.to_string(), l.to_string())).collect();
-    let per_page: Vec<(String, String)> = [10, 15, 20, 30, 50].iter().map(|n| (n.to_string(), format!("{n} a page"))).collect();
+    let per_page: Vec<(String, String)> =
+        [10, 15, 20, 30, 50].iter().map(|n| (n.to_string(), format!("{n} a page"))).collect();
     page_for_role(
         actor.role,
         "Forum settings",
@@ -103,13 +126,22 @@ pub(crate) async fn forums_settings_page(State(state): State<AppState>, headers:
     .into_response()
 }
 
-pub(crate) async fn forums_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn forums_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let current = forum_settings(&state);
-    let Some(paths) = c::Paths::new(form.get(c::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base)) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) = c::Paths::new(form.get(c::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base))
+    else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
@@ -120,21 +152,34 @@ pub(crate) async fn forums_settings_save(State(state): State<AppState>, headers:
     if !notify.is_empty() && !vuuut_core::directory::is_email(&notify) {
         return flash_to(SETTINGS, "error", "The report email does not look right.");
     }
-    let window = get(c::SETTING_EDIT_WINDOW).parse::<i64>().ok().filter(|w| c::EDIT_WINDOWS.iter().any(|(m, _)| m == w)).unwrap_or(0);
+    let window = get(c::SETTING_EDIT_WINDOW)
+        .parse::<i64>()
+        .ok()
+        .filter(|w| c::EDIT_WINDOWS.iter().any(|(m, _)| m == w))
+        .unwrap_or(0);
     let per = get(c::SETTING_PER_PAGE).parse::<i64>().ok().unwrap_or(20).clamp(10, 50);
     let writes = [
         (c::SETTING_ENABLED, serde_json::json!(flag(c::SETTING_ENABLED))),
         (c::SETTING_TITLE, serde_json::json!(vuuut_core::directory::clean(get(c::SETTING_TITLE), 80))),
         (c::SETTING_INTRO, serde_json::json!(vuuut_core::directory::clean(get(c::SETTING_INTRO), 400))),
         (c::SETTING_BASE_PATH, serde_json::json!(paths.base)),
-        (c::SETTING_VISIBILITY, serde_json::json!(if get(c::SETTING_VISIBILITY) == "members" { "members" } else { "public" })),
-        (c::SETTING_WHO_CAN_POST, serde_json::json!(if get(c::SETTING_WHO_CAN_POST) == "paid" { "paid" } else { "members" })),
+        (
+            c::SETTING_VISIBILITY,
+            serde_json::json!(if get(c::SETTING_VISIBILITY) == "members" { "members" } else { "public" }),
+        ),
+        (
+            c::SETTING_WHO_CAN_POST,
+            serde_json::json!(if get(c::SETTING_WHO_CAN_POST) == "paid" { "paid" } else { "members" }),
+        ),
         (c::SETTING_MODERATION, serde_json::json!(c::Moderation::from_key(get(c::SETTING_MODERATION)).key())),
         (c::SETTING_EDIT_WINDOW, serde_json::json!(window.to_string())),
         (c::SETTING_PER_PAGE, serde_json::json!(per.to_string())),
         (c::SETTING_SIGNATURES, serde_json::json!(flag(c::SETTING_SIGNATURES))),
         (c::SETTING_EMAIL_REPLIES, serde_json::json!(flag(c::SETTING_EMAIL_REPLIES))),
-        (c::SETTING_BLOCKED_WORDS, serde_json::json!(vuuut_core::community::blocked_words(get(c::SETTING_BLOCKED_WORDS)).join(", "))),
+        (
+            c::SETTING_BLOCKED_WORDS,
+            serde_json::json!(vuuut_core::community::blocked_words(get(c::SETTING_BLOCKED_WORDS)).join(", ")),
+        ),
         (c::SETTING_GUIDELINES, serde_json::json!(vuuut_core::directory::clean_text(get(c::SETTING_GUIDELINES), 4000))),
         (c::SETTING_NOTIFY_EMAIL, serde_json::json!(notify)),
     ];

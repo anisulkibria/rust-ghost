@@ -108,11 +108,8 @@ struct Filter {
 impl Filter {
     fn from_query(q: &HashMap<String, String>, show_system: bool) -> Self {
         let filtered = q.contains_key("f");
-        let excluded_events = HISTORY_EVENTS
-            .iter()
-            .map(|(v, _)| *v)
-            .filter(|v| filtered && !q.contains_key(&format!("e_{v}")))
-            .collect();
+        let excluded_events =
+            HISTORY_EVENTS.iter().map(|(v, _)| *v).filter(|v| filtered && !q.contains_key(&format!("e_{v}"))).collect();
         // Expand the excluded groups to the resource names they actually cover.
         let excluded_names = HISTORY_RESOURCES
             .iter()
@@ -127,7 +124,10 @@ impl Filter {
     }
 
     fn shows_resource(&self, k: &str) -> bool {
-        !self.filtered || HISTORY_RESOURCES.iter().any(|(key, _, names)| *key == k && !names.iter().any(|n| self.excluded_names.contains(n)))
+        !self.filtered
+            || HISTORY_RESOURCES
+                .iter()
+                .any(|(key, _, names)| *key == k && !names.iter().any(|n| self.excluded_names.contains(n)))
     }
 
     /// The chips as a query string, for the pager and the export link.
@@ -274,8 +274,12 @@ pub(crate) async fn history_page(
 <div class="chips">{resources}</div>
 <noscript><div style="margin-top:12px"><button class="btn tonal small" type="submit">Apply</button></div></noscript>
 </form>"#,
-        events = HISTORY_EVENTS.iter().map(|(v, l)| chip(format!("e_{v}"), l, filter.shows_event(v))).collect::<String>(),
-        resources = HISTORY_RESOURCES.iter().map(|(k, l, _)| chip(format!("r_{k}"), l, filter.shows_resource(k))).collect::<String>(),
+        events =
+            HISTORY_EVENTS.iter().map(|(v, l)| chip(format!("e_{v}"), l, filter.shows_event(v))).collect::<String>(),
+        resources = HISTORY_RESOURCES
+            .iter()
+            .map(|(k, l, _)| chip(format!("r_{k}"), l, filter.shows_resource(k)))
+            .collect::<String>(),
     );
 
     let tz = timezone(&state);
@@ -316,24 +320,33 @@ pub(crate) async fn history_page(
             }
             s.push_str(&format!("page={n}"));
         }
-        if s.is_empty() { BASE.to_string() } else { format!("{BASE}?{s}") }
+        if s.is_empty() {
+            BASE.to_string()
+        } else {
+            format!("{BASE}?{s}")
+        }
     };
     let pager = if page > 1 || has_older {
         format!(
             r#"<div class="rise" style="--i:4;display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px">{newer}<span class="muted">Page {page}</span>{older}</div>"#,
-            newer = if page > 1 { format!(r#"<a class="btn tonal small" href="{}">Newer</a>"#, esc(&page_link(page - 1))) } else { String::new() },
-            older = if has_older { format!(r#"<a class="btn tonal small" href="{}">Older</a>"#, esc(&page_link(page + 1))) } else { String::new() },
+            newer = if page > 1 {
+                format!(r#"<a class="btn tonal small" href="{}">Newer</a>"#, esc(&page_link(page - 1)))
+            } else {
+                String::new()
+            },
+            older = if has_older {
+                format!(r#"<a class="btn tonal small" href="{}">Older</a>"#, esc(&page_link(page + 1)))
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
     };
 
     let export_href = if qs.is_empty() { format!("{BASE}export.csv") } else { format!("{BASE}export.csv?{qs}") };
-    let export = format!(
-        r#"<a class="btn text" href="{}" data-no-boost>{} Export CSV</a>"#,
-        esc(&export_href),
-        svg("import"),
-    );
+    let export =
+        format!(r#"<a class="btn text" href="{}" data-no-boost>{} Export CSV</a>"#, esc(&export_href), svg("import"),);
     let kept = match p.retention_days {
         0 => "Entries are kept forever.".to_string(),
         d => format!("Entries older than {} are removed.", retention_label(d).to_lowercase()),
@@ -406,10 +419,8 @@ pub(crate) async fn history_settings_page(
     };
     let p = prefs(&state);
 
-    let (count, oldest): (i64, Option<String>) = sqlx::query_as("SELECT COUNT(*), MIN(created_at) FROM actions")
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or((0, None));
+    let (count, oldest): (i64, Option<String>) =
+        sqlx::query_as("SELECT COUNT(*), MIN(created_at) FROM actions").fetch_one(&state.db).await.unwrap_or((0, None));
     let stored = match (count, oldest) {
         (0, _) | (_, None) => "Nothing is stored yet.".to_string(),
         (n, Some(o)) => format!(
@@ -561,8 +572,10 @@ mod tests {
 
     #[test]
     fn a_submitted_filter_round_trips_through_its_query_string() {
-        let q: HashMap<String, String> =
-            [("f", "1"), ("e_edited", "1"), ("r_post", "1")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let q: HashMap<String, String> = [("f", "1"), ("e_edited", "1"), ("r_post", "1")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         let f = Filter::from_query(&q, true);
         assert!(f.shows_event("edited") && !f.shows_event("deleted"));
         assert!(f.shows_resource("post") && !f.shows_resource("tag"));

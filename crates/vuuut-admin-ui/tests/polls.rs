@@ -105,8 +105,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Builder test")),
@@ -118,8 +117,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -139,9 +137,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -176,8 +172,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -198,8 +193,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -208,18 +202,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
-
-
-
 
 struct Site {
     status: StatusCode,
@@ -269,7 +254,9 @@ async fn a_poll_is_made_placed_voted_on_counted_and_closed() {
     }
 
     // a write from elsewhere is refused
-    let foreign = send(&f.state, "POST", "/polls/new/", Some(&owner), Some("https://evil.test"), Some(&[("kind", "single")])).await;
+    let foreign =
+        send(&f.state, "POST", "/polls/new/", Some(&owner), Some("https://evil.test"), Some(&[("kind", "single")]))
+            .await;
     assert_ne!(foreign.status, StatusCode::SEE_OTHER);
 
     let made = post(&f.state, "/polls/new/", &owner, &[("kind", "single")]).await;
@@ -281,12 +268,39 @@ async fn a_poll_is_made_placed_voted_on_counted_and_closed() {
 
     // save through the editor's form, and publish
     let form: Vec<(&str, &str)> = vec![
-        ("kind", "single"), ("name", "Lunch"), ("slug", "lunch"), ("question", "Lunch <b>today</b>?"), ("description", ""),
-        ("opt_id", "pz"), ("opt_label", "Pizza"), ("opt_image", ""), ("opt_emoji", ""),
-        ("opt_id", "su"), ("opt_label", "Sushi"), ("opt_image", ""), ("opt_emoji", ""),
-        ("status", "draft"), ("starts_at", ""), ("ends_at", ""), ("before", "hide"), ("after", "results"), ("max_votes", "0"),
-        ("who", "anyone"), ("repeat", "once"), ("r_show", "after_vote"), ("r_percent", "1"), ("r_counts", "1"), ("r_total", "1"), ("r_sort", "order"),
-        ("s_theme", "auto"), ("s_layout", "card"), ("s_width", "content"), ("s_align", "left"), ("s_radius", "14"), ("s_bars", "solid"), ("s_accent_site", "1"),
+        ("kind", "single"),
+        ("name", "Lunch"),
+        ("slug", "lunch"),
+        ("question", "Lunch <b>today</b>?"),
+        ("description", ""),
+        ("opt_id", "pz"),
+        ("opt_label", "Pizza"),
+        ("opt_image", ""),
+        ("opt_emoji", ""),
+        ("opt_id", "su"),
+        ("opt_label", "Sushi"),
+        ("opt_image", ""),
+        ("opt_emoji", ""),
+        ("status", "draft"),
+        ("starts_at", ""),
+        ("ends_at", ""),
+        ("before", "hide"),
+        ("after", "results"),
+        ("max_votes", "0"),
+        ("who", "anyone"),
+        ("repeat", "once"),
+        ("r_show", "after_vote"),
+        ("r_percent", "1"),
+        ("r_counts", "1"),
+        ("r_total", "1"),
+        ("r_sort", "order"),
+        ("s_theme", "auto"),
+        ("s_layout", "card"),
+        ("s_width", "content"),
+        ("s_align", "left"),
+        ("s_radius", "14"),
+        ("s_bars", "solid"),
+        ("s_accent_site", "1"),
         ("action", "publish"),
     ];
     let saved = post(&f.state, &format!("/polls/{id}/"), &owner, &form).await;
@@ -299,17 +313,28 @@ async fn a_poll_is_made_placed_voted_on_counted_and_closed() {
 
     // one answer is not a poll
     let mut one = form.clone();
-    one.retain(|(k, v)| !(matches!(*k, "opt_id" | "opt_label" | "opt_image" | "opt_emoji") && (*v == "su" || *v == "Sushi")));
+    one.retain(|(k, v)| {
+        !(matches!(*k, "opt_id" | "opt_label" | "opt_image" | "opt_emoji") && (*v == "su" || *v == "Sushi"))
+    });
     let refused = post(&f.state, &format!("/polls/{id}/"), &owner, &one).await;
     assert!(refused.flash().contains("two answers"), "{}", refused.flash());
 
     // the preview is the site's markup
-    let preview = post(&f.state, &format!("/polls/{id}/preview/"), &owner, &[&form[..], &[("_view", "results")]].concat()).await;
+    let preview =
+        post(&f.state, &format!("/polls/{id}/preview/"), &owner, &[&form[..], &[("_view", "results")]].concat()).await;
     assert_eq!(preview.status, StatusCode::OK);
     assert!(preview.body.contains("kg-card vpl vpl-") && preview.body.contains("Sample results"));
 
     // a page holding the placeholder shows the poll; the question is escaped
-    f.post("lunch-page", "Lunch", &format!(r#"</p><div class="kg-card kg-poll-card" data-poll="{id}"></div><p>"#), "page", "public", &[]).await;
+    f.post(
+        "lunch-page",
+        "Lunch",
+        &format!(r#"</p><div class="kg-card kg-poll-card" data-poll="{id}"></div><p>"#),
+        "page",
+        "public",
+        &[],
+    )
+    .await;
     let page = site(&f.state, "GET", "/lunch-page/", None).await;
     assert_eq!(page.status, StatusCode::OK);
     assert!(page.body.contains("kg-card vpl vpl-"), "the poll is drawn");

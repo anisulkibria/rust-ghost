@@ -14,8 +14,7 @@ fn error(error: sqlx::Error) -> StoreError {
 fn canonical(value: Value) -> Value {
     match value {
         Value::Object(map) => {
-            let sorted: std::collections::BTreeMap<_, _> =
-                map.into_iter().map(|(k, v)| (k, canonical(v))).collect();
+            let sorted: std::collections::BTreeMap<_, _> = map.into_iter().map(|(k, v)| (k, canonical(v))).collect();
             Value::Object(sorted.into_iter().collect())
         }
         Value::Array(values) => Value::Array(values.into_iter().map(canonical).collect()),
@@ -36,10 +35,7 @@ impl Store for DbStore {
                     .await
                     .map_err(error)?;
             value
-                .map(|value| {
-                    serde_json::from_str(&value)
-                        .map_err(|e| StoreError::Serialization(e.to_string()))
-                })
+                .map(|value| serde_json::from_str(&value).map_err(|e| StoreError::Serialization(e.to_string())))
                 .transpose()
         })
     }
@@ -64,9 +60,9 @@ impl Store for DbStore {
     fn put_if_absent(&self, key: &str, value: Value) -> Response<'_, bool> {
         let key = key.to_owned();
         Box::pin(async move {
-            Ok(sqlx::query(
-                vuuut_db::dialect::sql("INSERT OR IGNORE INTO machine_payment_replay_store (`key`,value) VALUES (?,?)"),
-            )
+            Ok(sqlx::query(vuuut_db::dialect::sql(
+                "INSERT OR IGNORE INTO machine_payment_replay_store (`key`,value) VALUES (?,?)",
+            ))
             .bind(key)
             .bind(encoded(value))
             .execute(&self.0)
@@ -76,46 +72,42 @@ impl Store for DbStore {
                 == 1)
         })
     }
-    fn compare_exchange(
-        &self,
-        key: &str,
-        expected: Option<Value>,
-        value: Option<Value>,
-    ) -> Response<'_, bool> {
+    fn compare_exchange(&self, key: &str, expected: Option<Value>, value: Option<Value>) -> Response<'_, bool> {
         let key = key.to_owned();
         Box::pin(async move {
-            let changed =
-                match (expected, value) {
-                    (None, Some(value)) => return self.put_if_absent(&key, value).await,
-                    // // `EXISTS` yields 0/1; `Any` does not decode an integer as a `bool`.
-                    (None, None) => return sqlx::query_scalar::<_, i64>(
+            let changed = match (expected, value) {
+                (None, Some(value)) => return self.put_if_absent(&key, value).await,
+                // // `EXISTS` yields 0/1; `Any` does not decode an integer as a `bool`.
+                (None, None) => {
+                    return sqlx::query_scalar::<_, i64>(
                         "SELECT NOT EXISTS(SELECT 1 FROM machine_payment_replay_store WHERE `key`=?)",
                     )
                     .bind(key)
                     .fetch_one(&self.0)
                     .await
                     .map(|n| n != 0)
-                    .map_err(error),
-                    (Some(expected), Some(value)) => sqlx::query(
-                        "UPDATE machine_payment_replay_store SET value=? WHERE `key`=? AND value=?",
-                    )
-                    .bind(encoded(value))
-                    .bind(key)
-                    .bind(encoded(expected))
-                    .execute(&self.0)
-                    .await
-                    .map_err(error)?
-                    .rows_affected(),
-                    (Some(expected), None) => sqlx::query(
-                        "DELETE FROM machine_payment_replay_store WHERE `key`=? AND value=?",
-                    )
-                    .bind(key)
-                    .bind(encoded(expected))
-                    .execute(&self.0)
-                    .await
-                    .map_err(error)?
-                    .rows_affected(),
-                };
+                    .map_err(error)
+                }
+                (Some(expected), Some(value)) => {
+                    sqlx::query("UPDATE machine_payment_replay_store SET value=? WHERE `key`=? AND value=?")
+                        .bind(encoded(value))
+                        .bind(key)
+                        .bind(encoded(expected))
+                        .execute(&self.0)
+                        .await
+                        .map_err(error)?
+                        .rows_affected()
+                }
+                (Some(expected), None) => {
+                    sqlx::query("DELETE FROM machine_payment_replay_store WHERE `key`=? AND value=?")
+                        .bind(key)
+                        .bind(encoded(expected))
+                        .execute(&self.0)
+                        .await
+                        .map_err(error)?
+                        .rows_affected()
+                }
+            };
             Ok(changed == 1)
         })
     }
@@ -135,29 +127,13 @@ mod tests {
         let test_db = vuuut_db::pool::connect_test().await.unwrap();
         let db = test_db.pool();
         let store = DbStore(db);
+        assert!(store.put_if_absent("nonce", json!({"used":true})).await.unwrap());
+        assert!(!store.put_if_absent("nonce", json!({"used":false})).await.unwrap());
+        assert!(!store.compare_exchange("nonce", Some(json!({"used":false})), None).await.unwrap());
         assert!(store
-            .put_if_absent("nonce", json!({"used":true}))
+            .compare_exchange("nonce", Some(json!({"used":true})), Some(json!({"used":true,"settled":true})))
             .await
             .unwrap());
-        assert!(!store
-            .put_if_absent("nonce", json!({"used":false}))
-            .await
-            .unwrap());
-        assert!(!store
-            .compare_exchange("nonce", Some(json!({"used":false})), None)
-            .await
-            .unwrap());
-        assert!(store
-            .compare_exchange(
-                "nonce",
-                Some(json!({"used":true})),
-                Some(json!({"used":true,"settled":true}))
-            )
-            .await
-            .unwrap());
-        assert_eq!(
-            store.get("nonce").await.unwrap(),
-            Some(json!({"settled":true,"used":true}))
-        );
+        assert_eq!(store.get("nonce").await.unwrap(), Some(json!({"settled":true,"used":true})));
     }
 }

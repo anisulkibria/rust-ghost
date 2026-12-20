@@ -97,9 +97,22 @@ pub const TINTS: [&str; 8] = ["slate", "blue", "teal", "green", "amber", "purple
 
 /// Profiles a portfolio links to: `(key, label)`.
 pub const SOCIALS: &[(&str, &str)] = &[
-    ("linkedin", "LinkedIn"), ("github", "GitHub"), ("dribbble", "Dribbble"), ("behance", "Behance"), ("instagram", "Instagram"),
-    ("x", "X"), ("bluesky", "Bluesky"), ("mastodon", "Mastodon"), ("youtube", "YouTube"), ("vimeo", "Vimeo"), ("medium", "Medium"),
-    ("codepen", "CodePen"), ("artstation", "ArtStation"), ("figma", "Figma"), ("unsplash", "Unsplash"), ("website", "Website"),
+    ("linkedin", "LinkedIn"),
+    ("github", "GitHub"),
+    ("dribbble", "Dribbble"),
+    ("behance", "Behance"),
+    ("instagram", "Instagram"),
+    ("x", "X"),
+    ("bluesky", "Bluesky"),
+    ("mastodon", "Mastodon"),
+    ("youtube", "YouTube"),
+    ("vimeo", "Vimeo"),
+    ("medium", "Medium"),
+    ("codepen", "CodePen"),
+    ("artstation", "ArtStation"),
+    ("figma", "Figma"),
+    ("unsplash", "Unsplash"),
+    ("website", "Website"),
 ];
 
 // ---------------------------------------------------------------------------
@@ -132,7 +145,8 @@ pub const SETTING_PER_PAGE: &str = "portfolio_per_page";
 pub const DEFAULT_BASE: &str = "portfolio";
 pub const DEFAULT_BUDGETS: &str = "Under $5k\n$5k – $15k\n$15k – $50k\n$50k+\nNot sure yet";
 /// The portfolio's own pages; never a project's slug.
-pub const RESERVED_SLUGS: &[&str] = &["assets", "category", "services", "about", "resume", "contact", "team", "clients", "unlock"];
+pub const RESERVED_SLUGS: &[&str] =
+    &["assets", "category", "services", "about", "resume", "contact", "team", "clients", "unlock"];
 pub const MIN_FILL_MS: i64 = 2500;
 /// The cookie a correct project password sets, and how long it lasts.
 pub const UNLOCK_COOKIE: &str = "vuuut-portfolio-unlock";
@@ -159,7 +173,10 @@ impl Paths {
             return Some(Self::default());
         }
         let clean = crate::ecom::clean_address(b)?;
-        if matches!(clean.split('/').next().unwrap_or_default(), "shop" | "directory" | "courses" | "book" | "podcast" | "properties") {
+        if matches!(
+            clean.split('/').next().unwrap_or_default(),
+            "shop" | "directory" | "courses" | "book" | "podcast" | "properties"
+        ) {
             return None;
         }
         Some(Paths { base: clean })
@@ -235,12 +252,24 @@ impl Settings {
         // Stored JSON strings arrive with their quotes escaped once more.
         let unjson = |k: &str| get(k).map(|v| serde_json::from_str::<String>(&v).unwrap_or(v)).unwrap_or_default();
         let budgets_raw = unjson(SETTING_BUDGETS);
-        let budgets: Vec<String> = (if budgets_raw.trim().is_empty() { DEFAULT_BUDGETS.to_string() } else { budgets_raw })
-            .lines().map(|l| clean(l, 60)).filter(|l| !l.is_empty()).take(12).collect();
+        let budgets: Vec<String> =
+            (if budgets_raw.trim().is_empty() { DEFAULT_BUDGETS.to_string() } else { budgets_raw })
+                .lines()
+                .map(|l| clean(l, 60))
+                .filter(|l| !l.is_empty())
+                .take(12)
+                .collect();
         let currency = raw(SETTING_CURRENCY).to_uppercase();
         Settings {
             enabled: flag(SETTING_ENABLED, false),
-            title: if title.is_empty() { match mode { Mode::Personal => "Work".into(), Mode::Studio => "Our work".into() } } else { title },
+            title: if title.is_empty() {
+                match mode {
+                    Mode::Personal => "Work".into(),
+                    Mode::Studio => "Our work".into(),
+                }
+            } else {
+                title
+            },
             intro: clean_text(&unjson(SETTING_INTRO), 600),
             name: clean(&raw(SETTING_NAME), 120),
             headline: clean(&raw(SETTING_HEADLINE), 200),
@@ -251,7 +280,9 @@ impl Settings {
             availability_note: clean(&raw(SETTING_AVAILABILITY_NOTE), 160),
             email: if is_email(&email) { email } else { String::new() },
             phone: clean(&raw(SETTING_PHONE), 40),
-            resume_url: safe_url(&raw(SETTING_RESUME_URL)).or_else(|| safe_image(&raw(SETTING_RESUME_URL))).unwrap_or_default(),
+            resume_url: safe_url(&raw(SETTING_RESUME_URL))
+                .or_else(|| safe_image(&raw(SETTING_RESUME_URL)))
+                .unwrap_or_default(),
             socials: socials_from_json(&unjson(SETTING_SOCIALS)),
             founded: raw(SETTING_FOUNDED).parse::<i64>().ok().filter(|y| (1800..=2200).contains(y)).unwrap_or(0),
             enquiries: flag(SETTING_ENQUIRIES, true),
@@ -281,7 +312,8 @@ pub fn socials_from_form(form: &[(String, String)]) -> Result<Vec<(String, Strin
 }
 
 pub fn socials_json(v: &[(String, String)]) -> String {
-    let map: serde_json::Map<String, serde_json::Value> = v.iter().map(|(k, u)| (k.clone(), serde_json::json!(u))).collect();
+    let map: serde_json::Map<String, serde_json::Value> =
+        v.iter().map(|(k, u)| (k.clone(), serde_json::json!(u))).collect();
     serde_json::Value::Object(map).to_string()
 }
 
@@ -289,7 +321,13 @@ pub fn socials_from_json(raw: &str) -> Vec<(String, String)> {
     let map: serde_json::Map<String, serde_json::Value> = serde_json::from_str(raw).unwrap_or_default();
     SOCIALS
         .iter()
-        .filter_map(|(k, _)| map.get(*k).and_then(|v| v.as_str()).and_then(|u| safe_url(u)).filter(|u| !u.is_empty()).map(|u| (k.to_string(), u)))
+        .filter_map(|(k, _)| {
+            map.get(*k)
+                .and_then(|v| v.as_str())
+                .and_then(|u| safe_url(u))
+                .filter(|u| !u.is_empty())
+                .map(|u| (k.to_string(), u))
+        })
         .collect()
 }
 
@@ -318,7 +356,10 @@ fn num(form: &[(String, String)], k: &str, lo: i64, hi: i64) -> Result<i64, Stri
     if v.is_empty() {
         return Ok(0);
     }
-    v.parse::<i64>().ok().filter(|n| (lo..=hi).contains(n)).ok_or_else(|| format!("“{}” is not a number between {lo} and {hi}.", clean(v, 20)))
+    v.parse::<i64>()
+        .ok()
+        .filter(|n| (lo..=hi).contains(n))
+        .ok_or_else(|| format!("“{}” is not a number between {lo} and {hi}.", clean(v, 20)))
 }
 
 fn url_field(form: &[(String, String)], k: &str, what: &str) -> Result<String, String> {
@@ -333,7 +374,11 @@ fn image_field(form: &[(String, String)], k: &str, what: &str) -> Result<String,
 pub fn clean_colour(raw: &str) -> String {
     let v = raw.trim().to_ascii_lowercase();
     let ok = v.starts_with('#') && matches!(v.len(), 4 | 7) && v[1..].chars().all(|c| c.is_ascii_hexdigit());
-    if ok { v } else { String::new() }
+    if ok {
+        v
+    } else {
+        String::new()
+    }
 }
 
 /// A comma- or line-separated list, each item cleaned, empties and repeats
@@ -373,7 +418,12 @@ pub fn clean_month(raw: &str) -> Option<String> {
 pub fn month_label(v: &str) -> String {
     const M: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     match v.split_once('-') {
-        Some((y, m)) => m.parse::<usize>().ok().filter(|m| (1..=12).contains(m)).map(|m| format!("{} {y}", M[m - 1])).unwrap_or_else(|| y.to_string()),
+        Some((y, m)) => m
+            .parse::<usize>()
+            .ok()
+            .filter(|m| (1..=12).contains(m))
+            .map(|m| format!("{} {y}", M[m - 1]))
+            .unwrap_or_else(|| y.to_string()),
         None => v.to_string(),
     }
 }
@@ -508,7 +558,9 @@ impl ProjectInput {
         // Pictures: the first `image` is the cover, the rest the gallery.
         let mut images: Vec<String> = Vec::new();
         for raw in all(form, "image") {
-            let v = safe_image(&raw).filter(|v| !v.is_empty()).ok_or("A picture must be an upload or an https:// address.")?;
+            let v = safe_image(&raw)
+                .filter(|v| !v.is_empty())
+                .ok_or("A picture must be an upload or an https:// address.")?;
             if !images.contains(&v) {
                 images.push(v);
             }
@@ -540,12 +592,14 @@ impl ProjectInput {
             if name.is_empty() {
                 continue;
             }
-            let url = safe_url(cu.get(i).map(String::as_str).unwrap_or("")).ok_or("A credit's link must start with https://")?;
+            let url = safe_url(cu.get(i).map(String::as_str).unwrap_or(""))
+                .ok_or("A credit's link must start with https://")?;
             credits.push(Credit { name, role: clean(cr.get(i).map(String::as_str).unwrap_or(""), 120), url });
         }
         credits.truncate(40);
         let client_id = Some(get(form, "client_id").trim().to_string()).filter(|c| !c.is_empty() && ok("client", c));
-        let testimonial_id = Some(get(form, "testimonial_id").trim().to_string()).filter(|c| !c.is_empty() && ok("testimonial", c));
+        let testimonial_id =
+            Some(get(form, "testimonial_id").trim().to_string()).filter(|c| !c.is_empty() && ok("testimonial", c));
         let mut category_ids: Vec<String> = all(form, "category").into_iter().filter(|c| ok("category", c)).collect();
         category_ids.dedup();
         let mut service_ids: Vec<String> = all(form, "service").into_iter().filter(|c| ok("service", c)).collect();
@@ -612,9 +666,18 @@ pub struct ServiceInput {
 
 /// Glyphs a service can carry, named for what they show.
 pub const SERVICE_ICONS: &[(&str, &str)] = &[
-    ("brush", "Design"), ("code", "Development"), ("camera", "Photography"), ("video", "Film & motion"), ("pen", "Writing"),
-    ("chart", "Strategy"), ("layers", "Branding"), ("phone", "Mobile"), ("megaphone", "Marketing"), ("cube", "3D & product"),
-    ("home", "Architecture & interiors"), ("spark", "Consulting"),
+    ("brush", "Design"),
+    ("code", "Development"),
+    ("camera", "Photography"),
+    ("video", "Film & motion"),
+    ("pen", "Writing"),
+    ("chart", "Strategy"),
+    ("layers", "Branding"),
+    ("phone", "Mobile"),
+    ("megaphone", "Marketing"),
+    ("cube", "3D & product"),
+    ("home", "Architecture & interiors"),
+    ("spark", "Consulting"),
 ];
 
 impl ServiceInput {
@@ -623,7 +686,8 @@ impl ServiceInput {
         if name.is_empty() {
             return Err("Give the service a name.".into());
         }
-        let price_from = crate::directory::parse_price(get(form, "price_from")).ok_or("The starting price should be a number like 2500.")?;
+        let price_from = crate::directory::parse_price(get(form, "price_from"))
+            .ok_or("The starting price should be a number like 2500.")?;
         let icon = clean(get(form, "icon"), 20);
         let slug = slugify(get(form, "slug"));
         Ok(ServiceInput {
@@ -729,7 +793,11 @@ impl MemberInput {
         }
         let mut links = Vec::new();
         for line in get(form, "links").lines().map(str::trim).filter(|l| !l.is_empty()).take(10) {
-            links.push(safe_url(line).filter(|u| !u.is_empty()).ok_or_else(|| format!("“{}” is not an https:// link.", clean(line, 40)))?);
+            links.push(
+                safe_url(line)
+                    .filter(|u| !u.is_empty())
+                    .ok_or_else(|| format!("“{}” is not an https:// link.", clean(line, 40)))?,
+            );
         }
         Ok(MemberInput {
             slug: slugify(get(form, "slug")),
@@ -765,9 +833,14 @@ impl EntryInput {
         if title.is_empty() {
             return Err("Give the entry a title — a role, a degree, an award.".into());
         }
-        let start = clean_month(get(form, "start")).ok_or("Write the start as a year or year and month, like 2021 or 2021-03.")?;
+        let start = clean_month(get(form, "start"))
+            .ok_or("Write the start as a year or year and month, like 2021 or 2021-03.")?;
         let current = flag(form, "current");
-        let end = if current { String::new() } else { clean_month(get(form, "end")).ok_or("Write the end as a year or year and month, like 2023 or 2023-09.")? };
+        let end = if current {
+            String::new()
+        } else {
+            clean_month(get(form, "end")).ok_or("Write the end as a year or year and month, like 2023 or 2023-09.")?
+        };
         if !start.is_empty() && !end.is_empty() && end < start {
             return Err("The end comes before the start.".into());
         }
@@ -800,7 +873,12 @@ impl SkillInput {
         if name.is_empty() {
             return Err("Name the skill.".into());
         }
-        Ok(SkillInput { group: clean(get(form, "group"), 60), level: num(form, "level", 0, 100)?, sort_order: num(form, "sort_order", 0, 9999)?, name })
+        Ok(SkillInput {
+            group: clean(get(form, "group"), 60),
+            level: num(form, "level", 0, 100)?,
+            sort_order: num(form, "sort_order", 0, 9999)?,
+            name,
+        })
     }
 }
 
@@ -819,7 +897,11 @@ pub struct EnquiryInput {
 }
 
 impl EnquiryInput {
-    pub fn from_form(form: &std::collections::HashMap<String, String>, budgets: &[String], services: &[String]) -> Result<EnquiryInput, String> {
+    pub fn from_form(
+        form: &std::collections::HashMap<String, String>,
+        budgets: &[String],
+        services: &[String],
+    ) -> Result<EnquiryInput, String> {
         let g = |k: &str| form.get(k).map(String::as_str).unwrap_or("");
         let name = clean(g("name"), 120);
         let email = clean(g("email"), 191).to_ascii_lowercase();
@@ -834,7 +916,8 @@ impl EnquiryInput {
             return Err("Please say a little about the project.".into());
         }
         let budget = clean(g("budget"), 60);
-        let wanted: Vec<String> = g("services").split(',').map(|s| clean(s, 120)).filter(|s| services.contains(s)).collect();
+        let wanted: Vec<String> =
+            g("services").split(',').map(|s| clean(s, 120)).filter(|s| services.contains(s)).collect();
         Ok(EnquiryInput {
             company: clean(g("company"), 120),
             phone: crate::directory::clean_phone(g("phone")).ok_or("That phone number does not look right.")?,
@@ -905,10 +988,27 @@ mod tests {
     fn a_project_form_is_rebuilt_not_trusted() {
         let ok = |kind: &str, id: &str| matches!((kind, id), ("category", "c1") | ("service", "s1") | ("client", "k1"));
         let f = form(&[
-            ("title", " Rebrand "), ("slug", "about"), ("image", "/content/images/a.jpg"), ("image", "https://x.com/b.jpg"), ("image", "/content/images/a.jpg"),
-            ("category", "c1"), ("category", "evil"), ("service", "s1"), ("client_id", "k9"), ("accent", "#FFAA00"), ("layout", "weird"),
-            ("m_value", "+42%"), ("m_label", "conversion"), ("m_value", ""), ("m_label", ""), ("c_name", "Ana"), ("c_role", "Lead"), ("c_url", ""),
-            ("tools", "Wireframes, wireframes, React"), ("status", "protected"), ("password", "open sesame"),
+            ("title", " Rebrand "),
+            ("slug", "about"),
+            ("image", "/content/images/a.jpg"),
+            ("image", "https://x.com/b.jpg"),
+            ("image", "/content/images/a.jpg"),
+            ("category", "c1"),
+            ("category", "evil"),
+            ("service", "s1"),
+            ("client_id", "k9"),
+            ("accent", "#FFAA00"),
+            ("layout", "weird"),
+            ("m_value", "+42%"),
+            ("m_label", "conversion"),
+            ("m_value", ""),
+            ("m_label", ""),
+            ("c_name", "Ana"),
+            ("c_role", "Lead"),
+            ("c_url", ""),
+            ("tools", "Wireframes, wireframes, React"),
+            ("status", "protected"),
+            ("password", "open sesame"),
         ]);
         let p = ProjectInput::from_form(&f, ok).unwrap();
         assert_eq!(p.title, "Rebrand");
@@ -958,7 +1058,13 @@ mod tests {
     #[test]
     fn enquiries_keep_only_offered_budgets_and_services() {
         let mut f = std::collections::HashMap::new();
-        for (k, v) in [("name", "Sam"), ("email", "Sam@Example.com"), ("message", "We need a new website soon."), ("budget", "$1M"), ("services", "Branding,Hacking")] {
+        for (k, v) in [
+            ("name", "Sam"),
+            ("email", "Sam@Example.com"),
+            ("message", "We need a new website soon."),
+            ("budget", "$1M"),
+            ("services", "Branding,Hacking"),
+        ] {
             f.insert(k.to_string(), v.to_string());
         }
         let e = EnquiryInput::from_form(&f, &["Under $5k".into()], &["Branding".into()]).unwrap();
@@ -976,7 +1082,13 @@ mod tests {
         assert_eq!(s.mode, Mode::Personal);
         assert_eq!(s.title, "Work");
         assert_eq!(s.budgets.len(), 5);
-        let s = Settings::read(|k| match k { SETTING_MODE => Some("studio".into()), SETTING_SOCIALS => Some(r#"{"github":"https://github.com/x","evil":"javascript:1","x":"javascript:1"}"#.into()), _ => None });
+        let s = Settings::read(|k| match k {
+            SETTING_MODE => Some("studio".into()),
+            SETTING_SOCIALS => {
+                Some(r#"{"github":"https://github.com/x","evil":"javascript:1","x":"javascript:1"}"#.into())
+            }
+            _ => None,
+        });
         assert!(s.studio());
         assert_eq!(s.title, "Our work");
         assert_eq!(s.socials, vec![("github".to_string(), "https://github.com/x".to_string())]);

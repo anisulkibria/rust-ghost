@@ -33,8 +33,7 @@ async fn fixture() -> Fixture {
     let test_db = vuuut_db::pool::connect_test().await.unwrap();
     let db = test_db.pool();
     vuuut_db::seed::seed_if_empty(&db).await.unwrap();
-    let owner =
-        vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
+    let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values(vec![
         ("site_url".into(), serde_json::json!(ORIGIN)),
         ("title".into(), serde_json::json!("Builder test")),
@@ -46,8 +45,7 @@ async fn fixture() -> Fixture {
     }))
     .unwrap();
     let routes =
-        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML)
-            .unwrap();
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -67,9 +65,7 @@ async fn fixture() -> Fixture {
         settings,
         theme: Arc::new(tokio::sync::RwLock::new(Arc::new(theme))),
         router: Arc::new(tokio::sync::RwLock::new(router)),
-        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(
-            vuuut_routing::redirects::Redirects::default(),
-        ))),
+        redirects: Arc::new(tokio::sync::RwLock::new(Arc::new(vuuut_routing::redirects::Redirects::default()))),
         setup_done: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         frontend_key: Arc::new(tokio::sync::RwLock::new(None)),
         limits: Arc::new(vuuut_db::limits::Limits::default()),
@@ -104,8 +100,7 @@ async fn send(
     origin: Option<&str>,
     form: Option<&[(&str, &str)]>,
 ) -> Reply {
-    let mut request =
-        Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
+    let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(cookie) = cookie {
         request = request.header("cookie", cookie);
     }
@@ -126,8 +121,7 @@ async fn send(
     let app = vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone());
     let response = app.oneshot(request.body(body).unwrap()).await.unwrap();
     let status = response.status();
-    let location =
-        response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
@@ -136,15 +130,9 @@ async fn get(state: &vuuut_api::AppState, uri: &str, cookie: &str) -> Reply {
     send(state, "GET", uri, Some(cookie), None, None).await
 }
 
-async fn post(
-    state: &vuuut_api::AppState,
-    uri: &str,
-    cookie: &str,
-    pairs: &[(&str, &str)],
-) -> Reply {
+async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> Reply {
     send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(pairs)).await
 }
-
 
 async fn count(f: &Fixture, sql: &str) -> i64 {
     sqlx::query_scalar::<_, i64>(sql).fetch_one(&f.state.db).await.unwrap()
@@ -155,8 +143,15 @@ async fn editor_session(f: &Fixture) -> String {
     let id = vuuut_core::ids::new_id();
     sqlx::query("INSERT INTO users (id, name, slug, password, email, status, created_at) VALUES (?, 'An editor', ?, 'unused', ?, 'active', '2026-11-01 00:00:00')")
         .bind(&id).bind(format!("an-editor-{id}")).bind(format!("editor-{id}@example.test")).execute(&f.state.db).await.unwrap();
-    let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Editor' LIMIT 1").fetch_one(&f.state.db).await.unwrap();
-    sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)").bind(vuuut_core::ids::new_id()).bind(&role).bind(&id).execute(&f.state.db).await.unwrap();
+    let role: String =
+        sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Editor' LIMIT 1").fetch_one(&f.state.db).await.unwrap();
+    sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
+        .bind(vuuut_core::ids::new_id())
+        .bind(&role)
+        .bind(&id)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
     let session = vuuut_db::repos::sessions::create(&f.state.db, &id).await.unwrap();
     format!("vuuut-admin-session={session}")
 }
@@ -180,7 +175,8 @@ async fn one_queue_for_every_report() {
     assert!(empty.body.contains("Nothing reported"));
 
     // A reader, a post, a comment on it, and two reports of the comment.
-    let (ada, ben, blog_post, comment) = (vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id());
+    let (ada, ben, blog_post, comment) =
+        (vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id(), vuuut_core::ids::new_id());
     for (id, email, name) in [(&ada, "ada@example.test", "Ada"), (&ben, "ben@example.test", "Ben")] {
         exec(&f, "INSERT INTO members (id, uuid, transient_id, email, name, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'free', '2026-11-01 00:00:00', '2026-11-01 00:00:00')", &[id, &vuuut_core::ids::uuid_v4(), &vuuut_core::ids::uuid_v4(), email, name]).await;
     }
@@ -195,13 +191,20 @@ async fn one_queue_for_every_report() {
 
     // The administrator sees all three, with the comment's text.
     let q = get(&f.state, "/moderation/", &cookie).await;
-    assert!(q.body.contains("Spam in the lounge") && q.body.contains("Harassing people") && q.body.contains("Buy cheap watches"), "{}", q.body);
+    assert!(
+        q.body.contains("Spam in the lounge")
+            && q.body.contains("Harassing people")
+            && q.body.contains("Buy cheap watches"),
+        "{}",
+        q.body
+    );
     assert!(q.body.contains("Rivers in spring") && q.body.contains("Reported by <b>Ada</b>"));
     assert!(q.body.contains("The post has since been deleted") && q.body.contains("That person has left the network"));
     // An Editor reaches it only when the Owner grants the tool (Settings →
     // Permissions), like every tool; ungranted, it is refused.
     assert_eq!(get(&f.state, "/moderation/", &editor).await.status, StatusCode::FORBIDDEN);
-    let refused = post(&f.state, &format!("/moderation/comments/{comment}/"), &editor, &[("status", "dismissed")]).await;
+    let refused =
+        post(&f.state, &format!("/moderation/comments/{comment}/"), &editor, &[("status", "dismissed")]).await;
     assert_ne!(refused.status, StatusCode::SEE_OTHER, "an ungranted editor cannot settle a report");
     // Filtered to one source.
     let forums = get(&f.state, "/moderation/?source=forums", &cookie).await;
@@ -209,35 +212,78 @@ async fn one_queue_for_every_report() {
 
     // Dismiss the forum report, handle the network one; both leave Open.
     let fr = vuuut_db::repos::forums::reports(&f.state.db, "open", 10).await.remove(0);
-    let r = post(&f.state, &format!("/moderation/forums/{}/", fr.id), &cookie, &[("status", "dismissed"), ("back", "/vuuut/moderation/?source=forums")]).await;
-    assert!(r.flash().contains("Dismissed") && r.location.starts_with("/vuuut/moderation/?source=forums"), "{}", r.location);
+    let r = post(
+        &f.state,
+        &format!("/moderation/forums/{}/", fr.id),
+        &cookie,
+        &[("status", "dismissed"), ("back", "/vuuut/moderation/?source=forums")],
+    )
+    .await;
+    assert!(
+        r.flash().contains("Dismissed") && r.location.starts_with("/vuuut/moderation/?source=forums"),
+        "{}",
+        r.location
+    );
     let nr = vuuut_db::repos::community::reports(&f.state.db, "open", 10).await.remove(0);
     post(&f.state, &format!("/moderation/networks/{}/", nr.id), &cookie, &[("status", "resolved")]).await;
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'dismissed'").await, 1);
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'resolved'").await, 1);
+    assert_eq!(
+        count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'dismissed'").await,
+        1
+    );
+    assert_eq!(
+        count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'community' AND status = 'resolved'").await,
+        1
+    );
     assert!(get(&f.state, "/moderation/?status=dismissed", &cookie).await.body.contains("Spam in the lounge"));
     // Reopen.
     post(&f.state, &format!("/moderation/forums/{}/", fr.id), &cookie, &[("status", "open")]).await;
     assert_eq!(count(&f, "SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'").await, 1);
     // A `back` off the queue is not followed.
-    let away = post(&f.state, &format!("/moderation/forums/{}/", fr.id), &cookie, &[("status", "resolved"), ("back", "https://evil.test/")]).await;
+    let away = post(
+        &f.state,
+        &format!("/moderation/forums/{}/", fr.id),
+        &cookie,
+        &[("status", "resolved"), ("back", "https://evil.test/")],
+    )
+    .await;
     assert!(away.location.starts_with("/vuuut/moderation/?"), "{}", away.location);
 
     // The comment: dismissed, it leaves Open; a fresh report opens it again.
     post(&f.state, &format!("/moderation/comments/{comment}/"), &cookie, &[("status", "dismissed")]).await;
     assert!(!get(&f.state, "/moderation/", &cookie).await.body.contains("Buy cheap watches"));
-    assert!(get(&f.state, "/moderation/?status=dismissed&source=comments", &cookie).await.body.contains("Buy cheap watches"));
+    assert!(get(&f.state, "/moderation/?status=dismissed&source=comments", &cookie)
+        .await
+        .body
+        .contains("Buy cheap watches"));
     assert_eq!(count(&f, "SELECT COUNT(*) FROM comment_reports").await, 1, "Ghost's table is untouched");
-    exec(&f, "INSERT INTO comment_reports (id, comment_id, member_id, created_at) VALUES (?, ?, ?, '2999-01-01 00:00:00')", &[&vuuut_core::ids::new_id(), &comment, &ben]).await;
+    exec(
+        &f,
+        "INSERT INTO comment_reports (id, comment_id, member_id, created_at) VALUES (?, ?, ?, '2999-01-01 00:00:00')",
+        &[&vuuut_core::ids::new_id(), &comment, &ben],
+    )
+    .await;
     let again = get(&f.state, "/moderation/", &cookie).await;
     assert!(again.body.contains("Buy cheap watches") && again.body.contains("2 reports"), "a new report reopens it");
 
     // Hidden from the queue: it is handled, and readers no longer see it.
-    let hid = post(&f.state, &format!("/moderation/comments/{comment}/hide/"), &cookie, &[("back", "/vuuut/moderation/?source=comments")]).await;
+    let hid = post(
+        &f.state,
+        &format!("/moderation/comments/{comment}/hide/"),
+        &cookie,
+        &[("back", "/vuuut/moderation/?source=comments")],
+    )
+    .await;
     assert!(hid.flash().contains("hidden"), "{}", hid.flash());
-    let status: String = sqlx::query_scalar("SELECT status FROM comments WHERE id = ?").bind(&comment).fetch_one(&f.state.db).await.unwrap();
+    let status: String = sqlx::query_scalar("SELECT status FROM comments WHERE id = ?")
+        .bind(&comment)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
     assert_eq!(status, "hidden");
-    assert!(get(&f.state, "/moderation/?status=resolved&source=comments", &cookie).await.body.contains("Buy cheap watches"));
+    assert!(get(&f.state, "/moderation/?status=resolved&source=comments", &cookie)
+        .await
+        .body
+        .contains("Buy cheap watches"));
     assert!(!get(&f.state, "/moderation/?source=comments", &cookie).await.body.contains("Buy cheap watches"));
 
     // The old screens point here.

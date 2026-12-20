@@ -6,10 +6,10 @@
 //! [`get_user`] refuses to resolve it until the emailed code is accepted, so
 //! every guard in the admin — UI and API alike — keeps the login out until
 //! then.
-use vuuut_core::{dates, ids, Result};
+use crate::Db;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use crate::Db;
+use vuuut_core::{dates, ids, Result};
 
 /// How long an emailed sign-in code stays usable. Matches Ghost's
 /// `AUTH_CODE_VALIDITY_MS` in core/server/auth/session/session-service.js.
@@ -81,12 +81,7 @@ pub async fn get_user(pool: &Db, session_id: &str) -> Result<Option<String>> {
 /// "last used at the dawn of time" would expire every ordinary session the
 /// moment an idle timeout was switched on. The fallback makes the idle clock
 /// start at sign-in, which is the only reading that is both safe and true.
-pub async fn get_user_within(
-    pool: &Db,
-    session_id: &str,
-    max_age_secs: i64,
-    idle_secs: i64,
-) -> Result<Option<String>> {
+pub async fn get_user_within(pool: &Db, session_id: &str, max_age_secs: i64, idle_secs: i64) -> Result<Option<String>> {
     let Some(session) = load(pool, session_id).await? else { return Ok(None) };
     if !session.verified {
         return Ok(None);
@@ -98,13 +93,8 @@ pub async fn get_user_within(
     // A timestamp that will not parse is treated as expired rather than as
     // fresh. It should not happen; if it does, the safe reading of "I cannot
     // tell how old this session is" is not "it is new".
-    let too_old = max_age_secs > 0
-        && age_of(&session.created_at).map(|age| age > max_age_secs).unwrap_or(true);
-    let last_used = session
-        .updated_at
-        .as_deref()
-        .filter(|s| !s.is_empty())
-        .unwrap_or(&session.created_at);
+    let too_old = max_age_secs > 0 && age_of(&session.created_at).map(|age| age > max_age_secs).unwrap_or(true);
+    let last_used = session.updated_at.as_deref().filter(|s| !s.is_empty()).unwrap_or(&session.created_at);
     let too_idle = idle_secs > 0 && age_of(last_used).map(|age| age > idle_secs).unwrap_or(true);
 
     if too_old || too_idle {
@@ -139,13 +129,12 @@ struct SessionRow {
 }
 
 async fn load(pool: &Db, session_id: &str) -> Result<Option<SessionRow>> {
-    let row: Option<(String, String, String, Option<String>)> = sqlx::query_as(
-        "SELECT user_id, session_data, created_at, updated_at FROM sessions WHERE session_id = ?",
-    )
-    .bind(session_id)
-    .fetch_optional(pool)
-    .await
-    .map_err(super::dberr)?;
+    let row: Option<(String, String, String, Option<String>)> =
+        sqlx::query_as("SELECT user_id, session_data, created_at, updated_at FROM sessions WHERE session_id = ?")
+            .bind(session_id)
+            .fetch_optional(pool)
+            .await
+            .map_err(super::dberr)?;
     Ok(row.map(|(user_id, raw, created_at, updated_at)| {
         let data: Value = serde_json::from_str(&raw).unwrap_or_else(|_| json!({}));
         // Sessions minted before 2FA existed carry no `verified` key at all.

@@ -2,13 +2,12 @@
 //! Ghost's dominance order, with permalink building/parsing and template
 //! resolution.
 use crate::routes_yaml::{CollectionEntry, RouteEntry, RouteSettings};
-use vuuut_core::Result;
-use vuuut_nql::{self, Expr};
 use once_cell::sync::Lazy;
 use regex::Regex;
+use vuuut_core::Result;
+use vuuut_nql::{self, Expr};
 
-static PERMALINK_PARAM: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"\{(\w+)\}").unwrap());
+static PERMALINK_PARAM: Lazy<Regex> = Lazy::new(|| Regex::new(r"\{(\w+)\}").unwrap());
 
 /// Convert `/{slug}/` permalink notation into a `:slug` path pattern and a
 /// matching regex.
@@ -43,10 +42,7 @@ pub fn build_permalink(permalink: &str, resource: &serde_json::Value) -> String 
     PERMALINK_PARAM
         .replace_all(permalink, |caps: &regex::Captures| {
             let param = caps.get(1).map(|c| c.as_str()).unwrap_or("slug");
-            let v = resource
-                .get(param)
-                .and_then(|v| v.as_str())
-                .unwrap_or_default();
+            let v = resource.get(param).and_then(|v| v.as_str()).unwrap_or_default();
             v.to_string()
         })
         .to_string()
@@ -68,12 +64,7 @@ pub enum RouteMatch {
         page: i64,
     },
     /// A static (routes:) template-only page
-    Custom {
-        name: String,
-        templates: Vec<String>,
-        data: Option<serde_yaml::Value>,
-        content_type: Option<String>,
-    },
+    Custom { name: String, templates: Vec<String>, data: Option<serde_yaml::Value>, content_type: Option<String> },
     /// Collection index `/blog/` (+ `/page/2/`)
     CollectionIndex {
         name: String,
@@ -87,26 +78,13 @@ pub enum RouteMatch {
         page: i64,
     },
     /// A post/page permalink owned by a collection
-    CollectionEntry {
-        collection: String,
-        permalink: String,
-        slug: String,
-    },
+    CollectionEntry { collection: String, permalink: String, slug: String },
     /// `/rss/` for a collection or taxonomy
-    Rss {
-        base: String,
-        name: String,
-        kind: RssKind,
-    },
+    Rss { base: String, name: String, kind: RssKind },
     /// Static page (fixed `/:slug/` router)
     StaticPage { slug: String },
     /// Taxonomy channel (`/tag/news/`, `/author/x/`)
-    Taxonomy {
-        kind: TaxonomyKind,
-        slug: String,
-        permalink: String,
-        page: i64,
-    },
+    Taxonomy { kind: TaxonomyKind, slug: String, permalink: String, page: i64 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -192,11 +170,7 @@ impl RouterTree {
                 index_re,
                 page_re: Some(page_re),
                 permalink_re: permalink_regex(&entry.permalink),
-                filter: entry
-                    .filter
-                    .as_deref()
-                    .map(vuuut_nql::parse)
-                    .transpose()?,
+                filter: entry.filter.as_deref().map(vuuut_nql::parse).transpose()?,
                 rss: entry.rss.unwrap_or(true),
             });
         }
@@ -207,7 +181,9 @@ impl RouterTree {
             // Ghost's rule in practice: routes with a filter (or no template
             // at all) are channels; template-bearing routes are custom pages.
             if entry.filter.is_some() {
-                let re = Regex::new(&format!("^{}(?:/page/(\\d+))?/?$", regex::escape(entry.path.trim_end_matches('/')))).unwrap();
+                let re =
+                    Regex::new(&format!("^{}(?:/page/(\\d+))?/?$", regex::escape(entry.path.trim_end_matches('/'))))
+                        .unwrap();
                 let filter = vuuut_nql::parse(entry.filter.as_deref().unwrap())?;
                 channels.push((entry.clone(), Some(filter), Some(re)));
             } else {
@@ -222,11 +198,7 @@ impl RouterTree {
             taxonomies.push(CompiledTaxonomy {
                 kind: TaxonomyKind::Tag,
                 permalink: permalink.clone(),
-                page_re: Regex::new(&format!(
-                    "^{}/([a-zA-Z0-9-]+)(?:/page/(\\d+))?/?$",
-                    regex::escape(&base)
-                ))
-                .unwrap(),
+                page_re: Regex::new(&format!("^{}/([a-zA-Z0-9-]+)(?:/page/(\\d+))?/?$", regex::escape(&base))).unwrap(),
             });
         }
         if settings.taxonomies.author.is_some() {
@@ -235,11 +207,7 @@ impl RouterTree {
             taxonomies.push(CompiledTaxonomy {
                 kind: TaxonomyKind::Author,
                 permalink,
-                page_re: Regex::new(&format!(
-                    "^{}/([a-zA-Z0-9-]+)(?:/page/(\\d+))?/?$",
-                    regex::escape(&base)
-                ))
-                .unwrap(),
+                page_re: Regex::new(&format!("^{}/([a-zA-Z0-9-]+)(?:/page/(\\d+))?/?$", regex::escape(&base))).unwrap(),
             });
         }
 
@@ -268,11 +236,7 @@ impl RouterTree {
         // 2. RSS: /rss/, /blog/rss/, /tag/news/rss/ (before other routes)
         if path == "/rss" || path == "/rss/" {
             if let Some(name) = self.primary_collection() {
-                return Some(RouteMatch::Rss {
-                    base: "/".into(),
-                    name,
-                    kind: RssKind::Collection,
-                });
+                return Some(RouteMatch::Rss { base: "/".into(), name, kind: RssKind::Collection });
             }
         }
         if path.ends_with("/rss") || path.ends_with("/rss/") {
@@ -399,7 +363,21 @@ impl RouterTree {
         if let Some(c) = self.static_page_re.captures(path) {
             let slug = c.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
             // avoid swallowing reserved paths
-            if !matches!(slug.as_str(), "vuuut" | "ghost" | "rss" | "amp" | "p" | "sitemap.xml" | "tag" | "author" | "assets" | "content" | "public" | "members") {
+            if !matches!(
+                slug.as_str(),
+                "vuuut"
+                    | "ghost"
+                    | "rss"
+                    | "amp"
+                    | "p"
+                    | "sitemap.xml"
+                    | "tag"
+                    | "author"
+                    | "assets"
+                    | "content"
+                    | "public"
+                    | "members"
+            ) {
                 return Some(RouteMatch::StaticPage { slug });
             }
         }
@@ -409,12 +387,7 @@ impl RouterTree {
             if let Some(c) = t.page_re.captures(path) {
                 let slug = c.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
                 let page = c.get(2).and_then(|m| m.as_str().parse().ok()).unwrap_or(1);
-                return Some(RouteMatch::Taxonomy {
-                    kind: t.kind,
-                    slug,
-                    permalink: t.permalink.clone(),
-                    page,
-                });
+                return Some(RouteMatch::Taxonomy { kind: t.kind, slug, permalink: t.permalink.clone(), page });
             }
         }
 
@@ -424,10 +397,7 @@ impl RouterTree {
     /// The permalink template for a taxonomy archive, e.g. `/tag/{slug}/`.
     /// Themes reach these through `{{url}}` on a tag or author.
     pub fn taxonomy_permalink(&self, kind: TaxonomyKind) -> Option<&str> {
-        self.taxonomies
-            .iter()
-            .find(|t| t.kind == kind)
-            .map(|t| t.permalink.as_str())
+        self.taxonomies.iter().find(|t| t.kind == kind).map(|t| t.permalink.as_str())
     }
 
     pub fn primary_collection(&self) -> Option<String> {
@@ -569,10 +539,7 @@ mod tests {
     #[test]
     fn matches_preview() {
         let t = tree_default();
-        assert!(matches!(
-            t.match_path("/p/6b4f1c2a9d3e4f5a80112233/"),
-            Some(RouteMatch::Preview { .. })
-        ));
+        assert!(matches!(t.match_path("/p/6b4f1c2a9d3e4f5a80112233/"), Some(RouteMatch::Preview { .. })));
     }
 
     #[test]
@@ -596,7 +563,10 @@ mod tests {
     #[test]
     fn reserved_slugs_not_pages() {
         let t = tree_default();
-        assert!(t.match_path("/vuuut/").is_none() || !matches!(t.match_path("/vuuut/"), Some(RouteMatch::StaticPage { .. })));
+        assert!(
+            t.match_path("/vuuut/").is_none()
+                || !matches!(t.match_path("/vuuut/"), Some(RouteMatch::StaticPage { .. }))
+        );
     }
 }
 

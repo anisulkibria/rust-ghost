@@ -5,25 +5,15 @@ use regex::Regex;
 use serde_json::Value;
 use std::sync::LazyLock;
 
-const DEVICES: &[(&str, &str, &str)] = &[
-    ("", "", ""),
-    ("_t", "_tablet", "1024"),
-    ("_m", "_mobile", "767"),
-];
+const DEVICES: &[(&str, &str, &str)] = &[("", "", ""), ("_t", "_tablet", "1024"), ("_m", "_mobile", "767")];
 const LENGTHS: &[&str] = &["px", "%", "rem", "em", "vh", "vw", "svh", "dvh"];
-static REM: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))rem\b").unwrap());
-static FUNCTION: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"([a-zA-Z_-][a-zA-Z0-9_-]*)\s*\(").unwrap());
-static MEDIA: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^@media\s*\(\s*(min|max)-width\s*:\s*([0-9]{1,4})px\s*\)$").unwrap()
-});
+static REM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))rem\b").unwrap());
+static FUNCTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([a-zA-Z_-][a-zA-Z0-9_-]*)\s*\(").unwrap());
+static MEDIA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^@media\s*\(\s*(min|max)-width\s*:\s*([0-9]{1,4})px\s*\)$").unwrap());
 static COMMENTS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)/\*.*?\*/").unwrap());
 static COLOR: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"(?i)^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\([0-9.,% /+-]+\)|transparent|currentcolor)$",
-    )
-    .unwrap()
+    Regex::new(r"(?i)^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\([0-9.,% /+-]+\)|transparent|currentcolor)$").unwrap()
 });
 
 fn rem_to_px(value: &str) -> String {
@@ -36,18 +26,8 @@ fn rem_to_px(value: &str) -> String {
 
 fn length(value: &Value, key: &str, units: &[&str]) -> Option<String> {
     let n = number(&value[key]).filter(|n| n.abs() <= 10_000.0)?;
-    let unit = value
-        .get("unit")
-        .and_then(Value::as_str)
-        .filter(|u| !u.is_empty())
-        .unwrap_or("px");
-    units.contains(&unit).then(|| {
-        if unit == "rem" {
-            format!("{}px", n * 16.0)
-        } else {
-            format!("{n}{unit}")
-        }
-    })
+    let unit = value.get("unit").and_then(Value::as_str).filter(|u| !u.is_empty()).unwrap_or("px");
+    units.contains(&unit).then(|| if unit == "rem" { format!("{}px", n * 16.0) } else { format!("{n}{unit}") })
 }
 
 fn grid_tracks(value: &Value, max_tracks: f64) -> Option<String> {
@@ -56,9 +36,9 @@ fn grid_tracks(value: &Value, max_tracks: f64) -> Option<String> {
         if tracks.is_empty()
             || tracks.len() > 512
             || !tracks.chars().all(|c| c.is_ascii_alphanumeric() || " \t\n\r-.%+(),".contains(c))
-            || FUNCTION.captures_iter(tracks).any(|m| {
-                !matches!(&m[1], "repeat" | "minmax" | "fit-content" | "calc" | "min" | "max" | "clamp")
-            })
+            || FUNCTION
+                .captures_iter(tracks)
+                .any(|m| !matches!(&m[1], "repeat" | "minmax" | "fit-content" | "calc" | "min" | "max" | "clamp"))
         {
             return None;
         }
@@ -99,9 +79,7 @@ fn rule(r: &mut R, media: &str, selector: &str, css: &str) {
         if media.is_empty() {
             r.imported(&format!("{selector}{{{css}}}"));
         } else {
-            r.imported(&format!(
-                "@media(max-width:{media}px){{{selector}{{{css}}}}}"
-            ));
+            r.imported(&format!("@media(max-width:{media}px){{{selector}{{{css}}}}}"));
         }
     }
 }
@@ -116,21 +94,14 @@ fn unchanged(node: &Value, key: &str) -> bool {
 }
 
 fn layout_unchanged(node: &Value) -> bool {
-    ["row_reverse", "reverse", "stack", "valign"]
-        .iter()
-        .all(|key| unchanged(node, key))
+    ["row_reverse", "reverse", "stack", "valign"].iter().all(|key| unchanged(node, key))
 }
 
 pub(in crate::builder) fn container_row(r: &mut R, node: &Value, selector: &str) -> bool {
-    let cols = node["cols"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+    let cols = node["cols"].as_array().map(Vec::as_slice).unwrap_or_default();
     if node["vbuilder"]["source"]["elType"] != "container"
         || !layout_unchanged(node)
-        || cols
-            .iter()
-            .any(|c| c["vbuilder"]["synthetic"] != true || c["s"] != c["vbuilder"]["snapshot"])
+        || cols.iter().any(|c| c["vbuilder"]["synthetic"] != true || c["s"] != c["vbuilder"]["snapshot"])
     {
         return false;
     }
@@ -145,8 +116,7 @@ pub(in crate::builder) fn container_row(r: &mut R, node: &Value, selector: &str)
                 "display:flex;flex-direction:column;align-items:stretch;gap:20px;"
             });
         }
-        let choice_at =
-            |name: &str, allowed: &[&str]| choice(&source[format!("{name}{remote}")], allowed);
+        let choice_at = |name: &str, allowed: &[&str]| choice(&source[format!("{name}{remote}")], allowed);
         if grid {
             let columns = &source[format!("grid_columns_grid{remote}")];
             append(
@@ -157,23 +127,15 @@ pub(in crate::builder) fn container_row(r: &mut R, node: &Value, selector: &str)
                     .or_else(|| remote.is_empty().then(|| "repeat(3,minmax(0,1fr))".into())),
             );
             append(&mut css, "grid-template-rows", grid_tracks(&source[format!("grid_rows_grid{remote}")], 40.0));
-            append(
-                &mut css,
-                "justify-items",
-                choice_at("grid_justify_items", &["start", "end", "center", "stretch"]),
-            );
+            append(&mut css, "justify-items", choice_at("grid_justify_items", &["start", "end", "center", "stretch"]));
         } else {
-            let direction = choice_at(
-                "flex_direction",
-                &["row", "row-reverse", "column", "column-reverse"],
-            );
+            let direction = choice_at("flex_direction", &["row", "row-reverse", "column", "column-reverse"]);
             append(
                 &mut css,
                 "flex-direction",
                 direction.or_else(|| {
-                    (remote == "_mobile"
-                        && matches!(str_at(source, "flex_direction"), "row" | "row-reverse"))
-                    .then(|| "column".into())
+                    (remote == "_mobile" && matches!(str_at(source, "flex_direction"), "row" | "row-reverse"))
+                        .then(|| "column".into())
                 }),
             );
             append(
@@ -187,15 +149,7 @@ pub(in crate::builder) fn container_row(r: &mut R, node: &Value, selector: &str)
                 "align-content",
                 choice_at(
                     "flex_align_content",
-                    &[
-                        "normal",
-                        "center",
-                        "start",
-                        "end",
-                        "space-between",
-                        "space-around",
-                        "stretch",
-                    ],
+                    &["normal", "center", "start", "end", "space-between", "space-around", "stretch"],
                 ),
             );
         }
@@ -204,15 +158,7 @@ pub(in crate::builder) fn container_row(r: &mut R, node: &Value, selector: &str)
             "align-items",
             choice_at(
                 if grid { "grid_align_items" } else { "flex_align_items" },
-                &[
-                    "flex-start",
-                    "flex-end",
-                    "start",
-                    "end",
-                    "center",
-                    "stretch",
-                    "baseline",
-                ],
+                &["flex-start", "flex-end", "start", "end", "center", "stretch", "baseline"],
             ),
         );
         append(
@@ -220,38 +166,21 @@ pub(in crate::builder) fn container_row(r: &mut R, node: &Value, selector: &str)
             "justify-content",
             choice_at(
                 "flex_justify_content",
-                &[
-                    "flex-start",
-                    "flex-end",
-                    "start",
-                    "end",
-                    "center",
-                    "space-around",
-                    "space-evenly",
-                    "space-between",
-                ],
+                &["flex-start", "flex-end", "start", "end", "center", "space-around", "space-evenly", "space-between"],
             ),
         );
         let key = format!("gap{local}");
         if unchanged(node, &key) {
             let gap = &source[format!("{}{remote}", if grid { "grid_gaps" } else { "flex_gap" })];
             for (name, axis) in [("row-gap", "row"), ("column-gap", "column")] {
-                append(
-                    &mut css,
-                    name,
-                    length(gap, axis, LENGTHS).or_else(|| length(gap, "size", LENGTHS)),
-                );
+                append(&mut css, name, length(gap, axis, LENGTHS).or_else(|| length(gap, "size", LENGTHS)));
             }
         } else if let Some(gap) = node["s"][key].as_i64() {
             append(&mut css, "gap", Some(format!("{gap}px")));
         }
         rule(r, media, selector, &css);
     }
-    r.rule(
-        "",
-        &format!("{selector} > .vb-col:has(.vb-w)"),
-        "display:contents;",
-    );
+    r.rule("", &format!("{selector} > .vb-col:has(.vb-w)"), "display:contents;");
     true
 }
 
@@ -259,14 +188,7 @@ fn shadow(source: &Value) -> Option<String> {
     let c = color(&source["color"])?;
     let lengths: Vec<_> = ["horizontal", "vertical", "blur", "spread"]
         .into_iter()
-        .map(|key| {
-            format!(
-                "{}px",
-                number(&source[key])
-                    .unwrap_or_default()
-                    .clamp(-500.0, 500.0)
-            )
-        })
+        .map(|key| format!("{}px", number(&source[key]).unwrap_or_default().clamp(-500.0, 500.0)))
         .collect();
     Some(format!("{} {c}", lengths.join(" ")))
 }
@@ -282,9 +204,7 @@ fn background(source: &Value, prefix: &str) -> Option<String> {
         let gradient = if get("gradient_type") == "radial" {
             "radial-gradient(circle at center".into()
         } else {
-            let angle = number(&get("gradient_angle")["size"])
-                .unwrap_or(180.0)
-                .clamp(-360.0, 360.0);
+            let angle = number(&get("gradient_angle")["size"]).unwrap_or(180.0).clamp(-360.0, 360.0);
             format!("linear-gradient({angle}deg")
         };
         return Some(format!("{gradient},{first} {a},{second} {b})"));
@@ -292,23 +212,16 @@ fn background(source: &Value, prefix: &str) -> Option<String> {
     let image = get("image")["url"].as_str().and_then(safe_url);
     if let Some(image) = image {
         let url = crate::url::base_asset(&image);
-        let url = super::super::render::css_url(&url)
-            .replace('<', "%3C")
-            .replace('>', "%3E");
-        return Some(format!(
-            "{} url('{url}') center/cover no-repeat",
-            first.unwrap_or("transparent")
-        ));
+        let url = super::super::render::css_url(&url).replace('<', "%3C").replace('>', "%3E");
+        return Some(format!("{} url('{url}') center/cover no-repeat", first.unwrap_or("transparent")));
     }
     first.map(str::to_owned)
 }
 
 pub(in crate::builder) fn overlay(r: &mut R, node: &Value, selector: &str) -> &'static str {
     let source = raw(node);
-    if !matches!(
-        str_at(source, "background_overlay_background"),
-        "classic" | "gradient"
-    ) || !unchanged(node, "overlay")
+    if !matches!(str_at(source, "background_overlay_background"), "classic" | "gradient")
+        || !unchanged(node, "overlay")
         || !unchanged(node, "overlay2")
         || !unchanged(node, "overlay_opacity")
     {
@@ -317,30 +230,14 @@ pub(in crate::builder) fn overlay(r: &mut R, node: &Value, selector: &str) -> &'
     let Some(paint) = background(source, "background_overlay_") else {
         return "";
     };
-    let opacity = number(&source["background_overlay_opacity"]["size"])
-        .unwrap_or(0.5)
-        .clamp(0.0, 1.0);
+    let opacity = number(&source["background_overlay_opacity"]["size"]).unwrap_or(0.5).clamp(0.0, 1.0);
     r.rule("", selector, "position:relative;");
-    r.rule(
-        "",
-        &format!("{selector} > .vb-el-overlay"),
-        &format!("background:{paint};opacity:{opacity};"),
-    );
-    r.rule(
-        "",
-        &format!("{selector} > .vb-el-row"),
-        "position:relative;",
-    );
+    r.rule("", &format!("{selector} > .vb-el-overlay"), &format!("background:{paint};opacity:{opacity};"));
+    r.rule("", &format!("{selector} > .vb-el-row"), "position:relative;");
     r#"<span class="vb-el-overlay" aria-hidden="true"></span>"#
 }
 
-pub(in crate::builder) fn node(
-    r: &mut R,
-    node: &Value,
-    selector: &str,
-    section: bool,
-    typo: Option<&str>,
-) {
+pub(in crate::builder) fn node(r: &mut R, node: &Value, selector: &str, section: bool, typo: Option<&str>) {
     let source = raw(node);
     if !source.is_object() {
         return;
@@ -348,39 +245,19 @@ pub(in crate::builder) fn node(
     r.has_vbuilder = true;
     let container = node["vbuilder"]["source"]["elType"] == "container";
     let widget = str_at(node, "t");
-    let prefix = if section || container || widget.is_empty() {
-        ""
-    } else {
-        "_"
-    };
+    let prefix = if section || container || widget.is_empty() { "" } else { "_" };
     let mut base = String::new();
     if container {
         base.push_str("min-width:0;");
-        if section
-            && unchanged(node, "pt")
-            && unchanged(node, "pb")
-            && unchanged(node, "edge_padding")
-        {
+        if section && unchanged(node, "pt") && unchanged(node, "pb") && unchanged(node, "edge_padding") {
             base.push_str("padding:0;");
         }
         if !section {
             base.push_str("display:flex;flex-direction:column;width:100%;max-width:100%;");
-            r.rule(
-                "",
-                &format!("{selector} > .vb-row.vb-el-row"),
-                "flex:1;min-width:0;",
-            );
+            r.rule("", &format!("{selector} > .vb-row.vb-el-row"), "flex:1;min-width:0;");
         } else {
-            r.rule(
-                "",
-                &format!("{selector} > .vb-in"),
-                "display:flex;flex:1;flex-direction:column;",
-            );
-            r.rule(
-                "",
-                &format!("{selector} > .vb-in > .vb-el-row"),
-                "flex:1;min-width:0;",
-            );
+            r.rule("", &format!("{selector} > .vb-in"), "display:flex;flex:1;flex-direction:column;");
+            r.rule("", &format!("{selector} > .vb-in > .vb-el-row"), "flex:1;min-width:0;");
         }
     }
     let bg_key = if section { "bg" } else { "box_bg" };
@@ -396,38 +273,17 @@ pub(in crate::builder) fn node(
     .into_iter()
     .all(|key| unchanged(node, key))
     {
-        append(
-            &mut base,
-            "background",
-            background(source, &format!("{prefix}background_")),
-        );
+        append(&mut base, "background", background(source, &format!("{prefix}background_")));
     }
     if unchanged(node, "shadow") {
-        append(
-            &mut base,
-            "box-shadow",
-            shadow(&source[format!("{prefix}box_shadow_box_shadow")]),
-        );
+        append(&mut base, "box-shadow", shadow(&source[format!("{prefix}box_shadow_box_shadow")]));
         if let Some(value) = shadow(&source[format!("{prefix}box_shadow_hover_box_shadow")]) {
-            rule(
-                r,
-                "",
-                &format!("{selector}:hover"),
-                &format!("box-shadow:{value};"),
-            );
+            rule(r, "", &format!("{selector}:hover"), &format!("box-shadow:{value};"));
         }
     }
-    append(
-        &mut base,
-        "overflow",
-        choice(&source["overflow"], &["hidden", "clip", "auto", "visible"]),
-    );
+    append(&mut base, "overflow", choice(&source["overflow"], &["hidden", "clip", "auto", "visible"]));
     if unchanged(node, "colour") && matches!(widget, "heading" | "text" | "list") {
-        let key = if widget == "heading" {
-            "title_color"
-        } else {
-            "text_color"
-        };
+        let key = if widget == "heading" { "title_color" } else { "text_color" };
         append(&mut base, "color", color(&source[key]).map(str::to_owned));
     }
     if widget == "icon" {
@@ -437,32 +293,18 @@ pub(in crate::builder) fn node(
             append(
                 &mut css,
                 "color",
-                color(
-                    &source[if stacked {
-                        "secondary_color"
-                    } else {
-                        "primary_color"
-                    }],
-                )
-                .map(str::to_owned),
+                color(&source[if stacked { "secondary_color" } else { "primary_color" }]).map(str::to_owned),
             );
         }
         if stacked && unchanged(node, "bg") {
-            append(
-                &mut css,
-                "background",
-                color(&source["primary_color"]).map(str::to_owned),
-            );
+            append(&mut css, "background", color(&source["primary_color"]).map(str::to_owned));
         }
         rule(r, "", &format!("{selector} .vb-icon"), &css);
     }
     let target = typo.map(|t| format!("{selector} {t}"));
     if let Some(target) = &target {
-        let family = if widget == "list" {
-            &source["icon_typography_font_family"]
-        } else {
-            &source["typography_font_family"]
-        };
+        let family =
+            if widget == "list" { &source["icon_typography_font_family"] } else { &source["typography_font_family"] };
         if unchanged(node, "font") {
             let css = match family.as_str() {
                 Some("Courier New") => "font-family:'Courier New',monospace;",
@@ -475,8 +317,7 @@ pub(in crate::builder) fn node(
             if css.is_empty() {
                 if let Some((key, ..)) = crate::builder::FONTS.iter().find(|f| {
                     family.as_str().is_some_and(|name| {
-                        name.eq_ignore_ascii_case(f.1)
-                            || (name == "Source Sans Pro" && f.0 == "source-sans-3")
+                        name.eq_ignore_ascii_case(f.1) || (name == "Source Sans Pro" && f.0 == "source-sans-3")
                     })
                 }) {
                     let font = r.font(key);
@@ -506,20 +347,12 @@ pub(in crate::builder) fn node(
                         || !unchanged(node, &format!("pb{local}"))))
                 && !(widget == "button" && native == "border-radius")
             {
-                append(
-                    &mut css,
-                    name,
-                    sides(&source[format!("{prefix}{external}{remote}")]),
-                );
+                append(&mut css, name, sides(&source[format!("{prefix}{external}{remote}")]));
             }
         }
         if container {
             if unchanged(node, &format!("min_h{local}")) {
-                append(
-                    &mut css,
-                    "min-height",
-                    length(&source[format!("min_height{remote}")], "size", LENGTHS),
-                );
+                append(&mut css, "min-height", length(&source[format!("min_height{remote}")], "size", LENGTHS));
             }
             if !section {
                 let width = length(&source[format!("width{remote}")], "size", LENGTHS);
@@ -533,18 +366,9 @@ pub(in crate::builder) fn node(
             }
             if unchanged(node, &format!("width{local}")) && unchanged(node, "layout") {
                 let boxed = length(&source[format!("boxed_width{remote}")], "size", LENGTHS);
-                let inner = if section {
-                    format!("{selector} > .vb-in")
-                } else {
-                    format!("{selector} > .vb-row")
-                };
+                let inner = if section { format!("{selector} > .vb-in") } else { format!("{selector} > .vb-row") };
                 if let Some(width) = boxed {
-                    rule(
-                        r,
-                        media,
-                        &inner,
-                        &format!("width:100%;max-width:{width};margin-inline:auto;"),
-                    );
+                    rule(r, media, &inner, &format!("width:100%;max-width:{width};margin-inline:auto;"));
                 }
             }
         }
@@ -554,17 +378,11 @@ pub(in crate::builder) fn node(
                 "align-self",
                 choice(
                     &source[format!("_flex_align_self{remote}")],
-                    &[
-                        "auto", "start", "end", "flex-start", "flex-end", "center", "stretch",
-                        "baseline",
-                    ],
+                    &["auto", "start", "end", "flex-start", "flex-end", "center", "stretch", "baseline"],
                 ),
             );
         }
-        if !container
-            && unchanged(node, "width_mode")
-            && unchanged(node, &format!("width_px{local}"))
-        {
+        if !container && unchanged(node, "width_mode") && unchanged(node, &format!("width_px{local}")) {
             let mode = source[format!("_element_width{remote}")]
                 .as_str()
                 .filter(|mode| !mode.is_empty())
@@ -577,11 +395,7 @@ pub(in crate::builder) fn node(
             }
         }
         if let Some(target) = &target {
-            let typ = if widget == "list" {
-                "icon_typography"
-            } else {
-                "typography"
-            };
+            let typ = if widget == "list" { "icon_typography" } else { "typography" };
             let mut text = String::new();
             for (property, suffix, key) in [
                 ("font-size", "font_size", "fs"),
@@ -589,11 +403,7 @@ pub(in crate::builder) fn node(
                 ("letter-spacing", "letter_spacing", "ls"),
             ] {
                 if unchanged(node, &format!("{key}{local}")) {
-                    append(
-                        &mut text,
-                        property,
-                        length(&source[format!("{typ}_{suffix}{remote}")], "size", LENGTHS),
-                    );
+                    append(&mut text, property, length(&source[format!("{typ}_{suffix}{remote}")], "size", LENGTHS));
                 }
             }
             rule(r, media, target, &text);
@@ -601,93 +411,45 @@ pub(in crate::builder) fn node(
         if widget == "button" {
             let mut button = String::new();
             if unchanged(node, "btn_radius") && unchanged(node, &format!("radius_box{local}")) {
-                append(
-                    &mut button,
-                    "border-radius",
-                    sides(&source[format!("border_radius{remote}")]),
-                );
+                append(&mut button, "border-radius", sides(&source[format!("border_radius{remote}")]));
             }
-            append(
-                &mut button,
-                "padding",
-                sides(&source[format!("text_padding{remote}")]),
-            );
-            append(
-                &mut button,
-                "border-width",
-                sides(&source[format!("border_width{remote}")]),
-            );
+            append(&mut button, "padding", sides(&source[format!("text_padding{remote}")]));
+            append(&mut button, "border-width", sides(&source[format!("border_width{remote}")]));
             if remote.is_empty() {
                 append(
                     &mut button,
                     "border-style",
-                    choice(
-                        &source["border_border"],
-                        &["solid", "dashed", "dotted", "double", "none"],
-                    ),
+                    choice(&source["border_border"], &["solid", "dashed", "dotted", "double", "none"]),
                 );
-                append(
-                    &mut button,
-                    "border-color",
-                    color(&source["border_color"]).map(str::to_owned),
-                );
+                append(&mut button, "border-color", color(&source["border_color"]).map(str::to_owned));
             }
             rule(r, media, &format!("{selector} .vb-btn"), &button);
         }
         if widget == "image" {
             let mut image = String::new();
             if unchanged(node, "radius") {
-                append(
-                    &mut image,
-                    "border-radius",
-                    sides(&source[format!("image_border_radius{remote}")]),
-                );
+                append(&mut image, "border-radius", sides(&source[format!("image_border_radius{remote}")]));
             }
-            append(
-                &mut image,
-                "border-width",
-                sides(&source[format!("image_border_width{remote}")]),
-            );
+            append(&mut image, "border-width", sides(&source[format!("image_border_width{remote}")]));
             let position = source[format!("object-position{remote}")]
                 .as_str()
-                .filter(|v| {
-                    v.split_whitespace()
-                        .all(|p| matches!(p, "left" | "right" | "top" | "bottom" | "center"))
-                });
+                .filter(|v| v.split_whitespace().all(|p| matches!(p, "left" | "right" | "top" | "bottom" | "center")));
             append(&mut image, "object-position", position.map(str::to_owned));
             if remote.is_empty() {
                 append(
                     &mut image,
                     "border-style",
-                    choice(
-                        &source["image_border_border"],
-                        &["solid", "dashed", "dotted", "double", "none"],
-                    ),
+                    choice(&source["image_border_border"], &["solid", "dashed", "dotted", "double", "none"]),
                 );
-                append(
-                    &mut image,
-                    "border-color",
-                    color(&source["image_border_color"]).map(str::to_owned),
-                );
+                append(&mut image, "border-color", color(&source["image_border_color"]).map(str::to_owned));
             }
             rule(r, media, &format!("{selector} img"), &image);
         }
         rule(r, media, selector, &css);
     }
     if unchanged(node, "css") {
-        let row = format!(
-            "{selector} > {}",
-            if section {
-                ".vb-in > .vb-el-row"
-            } else {
-                ".vb-el-row"
-            }
-        );
-        r.imported(&custom_css(
-            str_at(source, "custom_css"),
-            selector,
-            container.then_some(row.as_str()),
-        ));
+        let row = format!("{selector} > {}", if section { ".vb-in > .vb-el-row" } else { ".vb-el-row" });
+        r.imported(&custom_css(str_at(source, "custom_css"), selector, container.then_some(row.as_str())));
     }
 }
 
@@ -702,10 +464,7 @@ fn selectors(input: &str, scope: &str, stylesheet: bool) -> Option<String> {
             {
                 return None;
             }
-            if !tail
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || " .:_->".contains(c) || (stylesheet && c == '#'))
-            {
+            if !tail.chars().all(|c| c.is_ascii_alphanumeric() || " .:_->".contains(c) || (stylesheet && c == '#')) {
                 return None;
             }
             let tail = tail
@@ -826,9 +585,7 @@ fn declarations(input: &str) -> (String, String) {
             || (property == "position" && !matches!(value, "relative" | "absolute" | "static"))
             || (property == "content" && !matches!(value, "''" | "\"\""))
             || (property != "content"
-                && !value
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || " -_#.%+(),/!\t\n\r".contains(c)))
+                && !value.chars().all(|c| c.is_ascii_alphanumeric() || " -_#.%+(),/!\t\n\r".contains(c)))
             || FUNCTION.captures_iter(value).any(|m| {
                 !matches!(
                     &m[1],
@@ -877,13 +634,7 @@ fn declarations(input: &str) -> (String, String) {
     (normal, layout)
 }
 
-fn scoped_rules(
-    mut input: &str,
-    scope: &str,
-    row: Option<&str>,
-    media_allowed: bool,
-    stylesheet: bool,
-) -> String {
+fn scoped_rules(mut input: &str, scope: &str, row: Option<&str>, media_allowed: bool, stylesheet: bool) -> String {
     let mut out = String::new();
     while let Some((prelude, rest)) = input.trim().split_once('{') {
         let mut depth = 1;
@@ -961,88 +712,44 @@ pub(in crate::builder) fn form(r: &mut R, node: &Value, selector: &str) -> Strin
 
     let source = raw(node);
     let mut grid = String::new();
-    append(
-        &mut grid,
-        "row-gap",
-        length(&source["row_gap"], "size", LENGTHS),
-    );
-    append(
-        &mut grid,
-        "column-gap",
-        length(&source["column_gap"], "size", LENGTHS),
-    );
+    append(&mut grid, "row-gap", length(&source["row_gap"], "size", LENGTHS));
+    append(&mut grid, "column-gap", length(&source["column_gap"], "size", LENGTHS));
     rule(r, "", &format!("{selector} .vb-el-form"), &grid);
-    for (class, prefix) in [
-        ("vb-el-input", "field"),
-        ("vb-el-submit", "button"),
-        ("vb-el-label", "label"),
-    ] {
+    for (class, prefix) in [("vb-el-input", "field"), ("vb-el-submit", "button"), ("vb-el-label", "label")] {
         let mut css = String::new();
         let get = |key: &str| &source[format!("{prefix}_{key}")];
-        append(
-            &mut css,
-            "background-color",
-            color(get("background_color")).map(str::to_owned),
-        );
-        let color_key = if prefix == "label" {
-            "label_color"
-        } else {
-            "text_color"
-        };
+        append(&mut css, "background-color", color(get("background_color")).map(str::to_owned));
+        let color_key = if prefix == "label" { "label_color" } else { "text_color" };
         append(&mut css, "color", color(get(color_key)).map(str::to_owned));
-        append(
-            &mut css,
-            "border-color",
-            color(get("border_color")).map(str::to_owned),
-        );
+        append(&mut css, "border-color", color(get("border_color")).map(str::to_owned));
         append(&mut css, "border-radius", sides(get("border_radius")));
         append(&mut css, "border-width", sides(get("border_width")));
         append(
             &mut css,
             "border-style",
-            choice(
-                get("border_border"),
-                &["solid", "dashed", "dotted", "double", "none"],
-            ),
+            choice(get("border_border"), &["solid", "dashed", "dotted", "double", "none"]),
         );
         append(&mut css, "padding", sides(get("text_padding")));
-        append(
-            &mut css,
-            "font-size",
-            length(get("typography_font_size"), "size", LENGTHS),
-        );
-        append(
-            &mut css,
-            "letter-spacing",
-            length(get("typography_letter_spacing"), "size", LENGTHS),
-        );
+        append(&mut css, "font-size", length(get("typography_font_size"), "size", LENGTHS));
+        append(&mut css, "letter-spacing", length(get("typography_letter_spacing"), "size", LENGTHS));
         append(
             &mut css,
             "font-weight",
             number(get("typography_font_weight")).map(|n| n.clamp(100.0, 900.0).to_string()),
         );
-        if let Some((key, ..)) = crate::builder::FONTS.iter().find(|f| {
-            get("typography_font_family")
-                .as_str()
-                .is_some_and(|n| n.eq_ignore_ascii_case(f.1))
-        }) {
+        if let Some((key, ..)) = crate::builder::FONTS
+            .iter()
+            .find(|f| get("typography_font_family").as_str().is_some_and(|n| n.eq_ignore_ascii_case(f.1)))
+        {
             let stack = r.font(key);
             append(&mut css, "font-family", Some(stack.to_string()));
         }
         rule(r, "", &format!("{selector} .{class}"), &css);
     }
     let mut fields = String::new();
-    for field in source["form_fields"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .take(40)
-    {
+    for field in source["form_fields"].as_array().into_iter().flatten().take(40) {
         let kind = str_at(field, "field_type");
-        if matches!(
-            kind,
-            "hidden" | "honeypot" | "recaptcha" | "recaptcha_v3" | "html" | "step"
-        ) {
+        if matches!(kind, "hidden" | "honeypot" | "recaptcha" | "recaptcha_v3" | "html" | "step") {
             continue;
         }
         let width = number(&field["width"]).unwrap_or(100.0).clamp(5.0, 100.0);
@@ -1060,27 +767,16 @@ pub(in crate::builder) fn form(r: &mut R, node: &Value, selector: &str) -> Strin
                 esc(title)
             )
         } else {
-            let kind = if matches!(
-                kind,
-                "text" | "email" | "tel" | "number" | "date" | "checkbox"
-            ) {
-                kind
-            } else {
-                "text"
-            };
+            let kind =
+                if matches!(kind, "text" | "email" | "tel" | "number" | "date" | "checkbox") { kind } else { "text" };
             format!(
                 r#"<input class="vb-el-input" type="{kind}" placeholder="{placeholder}" aria-label="{}" disabled>"#,
                 esc(title)
             )
         };
-        fields.push_str(&format!(
-            r#"<label style="--vb-field-span:{span}">{label}{control}</label>"#
-        ));
+        fields.push_str(&format!(r#"<label style="--vb-field-span:{span}">{label}{control}</label>"#));
     }
-    let button = esc(source["button_text"]
-        .as_str()
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Submit"));
+    let button = esc(source["button_text"].as_str().filter(|s| !s.is_empty()).unwrap_or("Submit"));
     let notice = if r.ctx.editing {
         r#"<div class="vb-el-form-note">Choose a Vuuut form to accept submissions.</div>"#
     } else {
@@ -1094,7 +790,7 @@ pub(in crate::builder) fn form(r: &mut R, node: &Value, selector: &str) -> Strin
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::builder::{vbuilder, normalise, render, Settings};
+    use crate::builder::{normalise, render, vbuilder, Settings};
     use serde_json::json;
 
     #[test]
@@ -1107,11 +803,11 @@ mod tests {
             Some(".scope [data-vb-id=\"x\"] > .vb-row"),
         );
         assert!(!css.contains("body") && !css.contains("url(") && !css.contains("fixed"));
-        assert!(
-            css.contains(r#".scope [data-vb-id="x"]::before{content:'';border:1px solid #def;}"#)
-        );
+        assert!(css.contains(r#".scope [data-vb-id="x"]::before{content:'';border:1px solid #def;}"#));
         assert!(css.contains("width:32px"));
-        assert!(css.contains(r#"@media(max-width:480px){.scope [data-vb-id="x"] > .vb-row{grid-template-columns:1fr!important;}}"#));
+        assert!(css.contains(
+            r#"@media(max-width:480px){.scope [data-vb-id="x"] > .vb-row{grid-template-columns:1fr!important;}}"#
+        ));
     }
 
     #[test]

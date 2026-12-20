@@ -197,8 +197,10 @@ pub(crate) async fn board_page(
         .filter(|e| match f.view {
             "mine" => owns(&actor, e, authors.get(&e.post_id).unwrap_or(&none)),
             "unassigned" => e.assignee_id.is_none() && !matches!(e.status.as_str(), "published" | "sent"),
-            "overdue" => e.due_on.as_deref().and_then(|d| rules::due(d, today)) == Some(Due::Overdue)
-                && !matches!(e.status.as_str(), "published" | "sent"),
+            "overdue" => {
+                e.due_on.as_deref().and_then(|d| rules::due(d, today)) == Some(Due::Overdue)
+                    && !matches!(e.status.as_str(), "published" | "sent")
+            }
             _ => true,
         })
         .collect();
@@ -214,11 +216,8 @@ pub(crate) async fn board_page(
         .filter(|e| owns(&actor, e, authors.get(&e.post_id).unwrap_or(&none)))
         .count();
 
-    let mut columns: Vec<(String, String, String, i64, bool)> = s
-        .stages
-        .iter()
-        .map(|st| (st.key.clone(), st.label.clone(), st.color.clone(), st.limit, true))
-        .collect();
+    let mut columns: Vec<(String, String, String, i64, bool)> =
+        s.stages.iter().map(|st| (st.key.clone(), st.label.clone(), st.color.clone(), st.limit, true)).collect();
     columns.push(("scheduled".into(), "Scheduled".into(), "purple".into(), 0, false));
     columns.push(("published".into(), format!("Published · {PUBLISHED_DAYS} days"), "green".into(), 0, false));
 
@@ -412,7 +411,11 @@ fn card(
         };
         format!(
             r#"<div class="wf-move">{back}{fwd}</div>"#,
-            back = mv(i.checked_sub(1).and_then(|j| s.stages.get(j)), "Move back to", r#" style="transform:rotate(180deg)""#),
+            back = mv(
+                i.checked_sub(1).and_then(|j| s.stages.get(j)),
+                "Move back to",
+                r#" style="transform:rotate(180deg)""#
+            ),
             fwd = mv(s.stages.get(i + 1), "Move to", ""),
         )
     } else {
@@ -430,12 +433,21 @@ fn card(
         title = esc(title),
         kind = if e.kind == "page" { r#"<span class="chip tonal">Page</span>"# } else { "" },
         prio_chip = match priority {
-            Priority::Urgent | Priority::High => format!(r#"<span class="wf-prio tint-{}">{}</span>"#, priority.tint(), priority.label()),
+            Priority::Urgent | Priority::High =>
+                format!(r#"<span class="wf-prio tint-{}">{}</span>"#, priority.tint(), priority.label()),
             _ => String::new(),
         },
         avatar = avatar(e.assignee_id.as_ref().and_then(|id| people.by_id.get(id)).map(String::as_str)),
-        notes = if n_notes > 0 { format!(r#"<span title="Notes">{} {n_notes}</span>"#, svg("comment")) } else { String::new() },
-        ticks = if n_ticks > 0 { format!(r#"<span title="Checklist ticks">{} {n_ticks}</span>"#, svg("check")) } else { String::new() },
+        notes = if n_notes > 0 {
+            format!(r#"<span title="Notes">{} {n_notes}</span>"#, svg("comment"))
+        } else {
+            String::new()
+        },
+        ticks = if n_ticks > 0 {
+            format!(r#"<span title="Checklist ticks">{} {n_ticks}</span>"#, svg("check"))
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -475,7 +487,11 @@ pub(crate) async fn move_item(
         Ok(a) => a,
         Err(r) => return r,
     };
-    let back = if form.back == "item" && vuuut_core::ids::is_objectid(&id) { format!("{PATH}items/{id}/") } else { PATH.to_string() };
+    let back = if form.back == "item" && vuuut_core::ids::is_objectid(&id) {
+        format!("{PATH}items/{id}/")
+    } else {
+        PATH.to_string()
+    };
     let reply = |ok: bool, message: &str| -> Response {
         if wants_json(&headers) {
             let status = if ok { StatusCode::OK } else { StatusCode::UNPROCESSABLE_ENTITY };
@@ -491,7 +507,10 @@ pub(crate) async fn move_item(
         return reply(false, "That entry could not be found.");
     };
     if !matches!(e.status.as_str(), "draft") {
-        return reply(false, "Scheduled and published entries follow their own status. Unschedule or unpublish it in the editor first.");
+        return reply(
+            false,
+            "Scheduled and published entries follow their own status. Unschedule or unpublish it in the editor first.",
+        );
     }
     let s = settings_of(&state);
     let authors = repo::authors_of(&state.db, &id).await;
@@ -543,7 +562,13 @@ pub(crate) async fn create_idea(
     // A writer's idea is assigned to them; an editor's is left open for
     // whoever picks it up.
     let assignee = (actor.role < Role::Editor).then(|| actor.user.id.clone());
-    let item = repo::ItemInput { stage: first, assignee_id: assignee, reviewer_id: None, due_on: None, priority: "normal".into() };
+    let item = repo::ItemInput {
+        stage: first,
+        assignee_id: assignee,
+        reviewer_id: None,
+        due_on: None,
+        priority: "normal".into(),
+    };
     match repo::create_idea(&state.db, &title, &actor.user.id, &item).await {
         Ok(id) => {
             repo::record(&state.db, &id, &actor.user.id, "created", &format!("Idea “{title}”")).await;
@@ -582,10 +607,8 @@ pub(crate) async fn calendar_page(
         authors.entry(post).or_default().push(author);
     }
     let none: Vec<String> = Vec::new();
-    let visible: Vec<&repo::Entry> = entries
-        .iter()
-        .filter(|e| editor || owns(&actor, e, authors.get(&e.post_id).unwrap_or(&none)))
-        .collect();
+    let visible: Vec<&repo::Entry> =
+        entries.iter().filter(|e| editor || owns(&actor, e, authors.get(&e.post_id).unwrap_or(&none))).collect();
 
     let pill = |e: &repo::Entry, kind: &str| {
         let title = e.title.as_deref().filter(|t| !t.trim().is_empty()).unwrap_or("(Untitled)");
@@ -616,7 +639,9 @@ pub(crate) async fn calendar_page(
                     for e in &visible {
                         let pub_day = e.published_at.as_deref().and_then(|p| p.get(..10));
                         match e.status.as_str() {
-                            "published" | "sent" if pub_day == Some(key.as_str()) => pills.push_str(&pill(e, "published")),
+                            "published" | "sent" if pub_day == Some(key.as_str()) => {
+                                pills.push_str(&pill(e, "published"))
+                            }
                             "scheduled" if pub_day == Some(key.as_str()) => pills.push_str(&pill(e, "scheduled")),
                             "draft" if e.due_on.as_deref() == Some(key.as_str()) => pills.push_str(&pill(e, "due")),
                             _ => {}

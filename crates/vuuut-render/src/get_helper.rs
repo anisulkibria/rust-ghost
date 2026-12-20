@@ -2,9 +2,7 @@
 //!
 //! Renders already run inside `spawn_blocking`, so blocking on the runtime
 //! handle here is legal (mirrors Ghost's async helpers).
-use handlebars::{
-    Context, Handlebars, Helper, HelperDef, HelperResult, Output, RenderContext, Renderable,
-};
+use handlebars::{Context, Handlebars, Helper, HelperDef, HelperResult, Output, RenderContext, Renderable};
 use serde_json::{json, Map, Value};
 
 use crate::helpers::HelperDeps;
@@ -37,7 +35,69 @@ impl GetHelper {
 ///
 /// And the directory's `listings`, `listing_categories` and `listing_places`
 /// (see [`browse_directory`]).
-const RESOURCES: &[&str] = &["posts", "pages", "tags", "authors", "tiers", "newsletters", "products", "collections", "listings", "listing_categories", "listing_places", "courses", "course_categories", "services", "service_categories", "booking_staff", "podcasts", "episodes", "podcast_people", "projects", "project_categories", "portfolio_services", "clients", "testimonials", "team_members", "resume", "skills", "events", "event_calendars", "jobs", "job_categories", "companies", "properties", "property_types", "agents", "property_cities", "community_posts", "community_members", "community_groups", "community_tags", "forum_topics", "forum_boards", "forum_categories", "forum_members", "forum_tags", "forms", "ims_programs", "ims_departments", "ims_staff", "ims_calendar", "ims_institute", "notices", "notice_categories", "notice_boards", "reviews", "review_summary", "calendars", "calendar_entries", "maps", "map_places", "people"];
+const RESOURCES: &[&str] = &[
+    "posts",
+    "pages",
+    "tags",
+    "authors",
+    "tiers",
+    "newsletters",
+    "products",
+    "collections",
+    "listings",
+    "listing_categories",
+    "listing_places",
+    "courses",
+    "course_categories",
+    "services",
+    "service_categories",
+    "booking_staff",
+    "podcasts",
+    "episodes",
+    "podcast_people",
+    "projects",
+    "project_categories",
+    "portfolio_services",
+    "clients",
+    "testimonials",
+    "team_members",
+    "resume",
+    "skills",
+    "events",
+    "event_calendars",
+    "jobs",
+    "job_categories",
+    "companies",
+    "properties",
+    "property_types",
+    "agents",
+    "property_cities",
+    "community_posts",
+    "community_members",
+    "community_groups",
+    "community_tags",
+    "forum_topics",
+    "forum_boards",
+    "forum_categories",
+    "forum_members",
+    "forum_tags",
+    "forms",
+    "ims_programs",
+    "ims_departments",
+    "ims_staff",
+    "ims_calendar",
+    "ims_institute",
+    "notices",
+    "notice_categories",
+    "notice_boards",
+    "reviews",
+    "review_summary",
+    "calendars",
+    "calendar_entries",
+    "maps",
+    "map_places",
+    "people",
+];
 
 /// Ghost's `optimization:maxLimit`. Since 6.x `limit="all"` is capped here too
 /// rather than fetching the whole table.
@@ -65,7 +125,11 @@ fn apply_limit_cap(raw: &str) -> i64 {
 fn apply_context_access(post: &mut Value, ctx: &Context) {
     let member = ctx.data().get("member").unwrap_or(&Value::Null);
     let status = member.get("status").and_then(Value::as_str);
-    let tiers = member.get("tiers").and_then(Value::as_array).map(|tiers| tiers.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>()).unwrap_or_default();
+    let tiers = member
+        .get("tiers")
+        .and_then(Value::as_array)
+        .map(|tiers| tiers.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>())
+        .unwrap_or_default();
     vuuut_core::models::apply_post_access(post, status, &tiers);
 }
 
@@ -78,11 +142,7 @@ impl HelperDef for GetHelper {
         rc: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        let resource = h
-            .param(0)
-            .and_then(|p| p.value().as_str())
-            .unwrap_or("posts")
-            .to_string();
+        let resource = h.param(0).and_then(|p| p.value().as_str()).unwrap_or("posts").to_string();
 
         // Ghost warns and renders {{else}} for a resource it has no public
         // controller for, rather than returning an empty collection that looks
@@ -95,7 +155,8 @@ impl HelperDef for GetHelper {
         }
 
         // options from hash
-        let limit_raw = h.hash_get("limit").map(|v| crate::get_helper::util2::value_string(v.value())).unwrap_or_default();
+        let limit_raw =
+            h.hash_get("limit").map(|v| crate::get_helper::util2::value_string(v.value())).unwrap_or_default();
         let page: i64 = h.hash_get("page").and_then(|v| v.value().as_i64()).unwrap_or(1);
         let order = h.hash_get("order").and_then(|v| v.value().as_str()).map(str::to_string);
         let include = h.hash_get("include").and_then(|v| v.value().as_str()).map(str::to_string);
@@ -107,9 +168,7 @@ impl HelperDef for GetHelper {
         let read_by = h
             .hash_get("id")
             .map(|v| ("id", crate::get_helper::util2::value_string(v.value())))
-            .or_else(|| {
-                h.hash_get("slug").map(|v| ("slug", crate::get_helper::util2::value_string(v.value())))
-            })
+            .or_else(|| h.hash_get("slug").map(|v| ("slug", crate::get_helper::util2::value_string(v.value()))))
             .filter(|(_, v)| !v.is_empty());
 
         let deps = self.deps.clone();
@@ -148,29 +207,44 @@ impl HelperDef for GetHelper {
         // The page's language, unless the entry is addressed by id or slug
         // (a read names exactly what it wants) or the theme's own filter
         // already chooses a language.
-        let lang = page_language(rc, ctx).filter(|_| {
-            !is_read && !filter.as_deref().is_some_and(|f| f.contains("locale"))
-        });
-        let member_status: Option<String> = ctx.data().get("member").and_then(|m| m.get("status")).and_then(Value::as_str).map(str::to_string);
+        let lang =
+            page_language(rc, ctx).filter(|_| !is_read && !filter.as_deref().is_some_and(|f| f.contains("locale")));
+        let member_status: Option<String> =
+            ctx.data().get("member").and_then(|m| m.get("status")).and_then(Value::as_str).map(str::to_string);
         let runtime = deps.runtime.clone();
         let result: Result<(Value, Value), String> = runtime.block_on(async move {
-            run_get(&deps, &resource_for_query, &filter, &limit_for_query, page, order.as_deref(), include.as_deref(), lang.as_ref(), member_status.as_deref())
-                .await
-                .map_err(|e| e.message())
+            run_get(
+                &deps,
+                &resource_for_query,
+                &filter,
+                &limit_for_query,
+                page,
+                order.as_deref(),
+                include.as_deref(),
+                lang.as_ref(),
+                member_status.as_deref(),
+            )
+            .await
+            .map_err(|e| e.message())
         });
 
         match result {
             Ok((mut items, pagination)) => {
                 if !pick.is_empty() {
                     if let Some(list) = items.as_array_mut() {
-                        let mut chosen: Vec<Value> = pick.iter().filter_map(|id| list.iter().find(|i| i["id"].as_str() == Some(id.as_str())).cloned()).collect();
+                        let mut chosen: Vec<Value> = pick
+                            .iter()
+                            .filter_map(|id| list.iter().find(|i| i["id"].as_str() == Some(id.as_str())).cloned())
+                            .collect();
                         list.clear();
                         list.append(&mut chosen);
                     }
                 }
                 if matches!(resource.as_str(), "posts" | "pages") {
                     if let Some(items) = items.as_array_mut() {
-                        for item in items { apply_context_access(item, ctx); }
+                        for item in items {
+                            apply_context_access(item, ctx);
+                        }
                     }
                 }
                 if let Some(items) = items.as_array_mut() {
@@ -358,8 +432,7 @@ fn query_simple_path(root: &Value, path: &str) -> Vec<Value> {
         if !valid_key || !valid_bracket {
             return Vec::new();
         }
-        let next: Vec<Value> =
-            current.iter().filter_map(|item| item.get(key).cloned()).collect();
+        let next: Vec<Value> = current.iter().filter_map(|item| item.get(key).cloned()).collect();
         current = match bracket {
             Some("*") => next
                 .into_iter()
@@ -455,16 +528,8 @@ async fn run_get(
             Ok((Value::Array(items), pagination))
         }
         "tags" => {
-            let (tags, total) = repos::tags::browse(
-                &deps.pool,
-                filter_expr.as_ref(),
-                order,
-                limit,
-                page,
-                true,
-                includes_count,
-            )
-            .await?;
+            let (tags, total) =
+                repos::tags::browse(&deps.pool, filter_expr.as_ref(), order, limit, page, true, includes_count).await?;
             // A tag with a language of its own is listed only in that
             // language; one with none belongs to every language.
             let items: Vec<Value> = tags
@@ -503,41 +568,62 @@ async fn run_get(
             }
             let total = items.len() as i64;
             let start = ((page.max(1) - 1) * if limit > 0 { limit } else { 15 }) as usize;
-            let items: Vec<Value> = if limit < 0 { items } else { items.into_iter().skip(start).take(limit as usize).collect() };
+            let items: Vec<Value> =
+                if limit < 0 { items } else { items.into_iter().skip(start).take(limit as usize).collect() };
             let pagination = vuuut_core::models::pagination_json(page, if limit > 0 { limit } else { 15 }, total);
             Ok((Value::Array(items), pagination))
         }
         "tiers" => {
             let (items, total) =
                 repos::tiers::browse_public(&deps.pool, filter_expr.as_ref(), order, limit, page).await?;
-            let pagination =
-                vuuut_core::models::pagination_json(page, if limit > 0 { limit } else { 15 }, total);
+            let pagination = vuuut_core::models::pagination_json(page, if limit > 0 { limit } else { 15 }, total);
             Ok((Value::Array(items), pagination))
         }
         "newsletters" => {
             let (items, total) =
-                repos::tiers::browse_newsletters_public(&deps.pool, filter_expr.as_ref(), order, limit, page)
-                    .await?;
-            let pagination =
-                vuuut_core::models::pagination_json(page, if limit > 0 { limit } else { 15 }, total);
+                repos::tiers::browse_newsletters_public(&deps.pool, filter_expr.as_ref(), order, limit, page).await?;
+            let pagination = vuuut_core::models::pagination_json(page, if limit > 0 { limit } else { 15 }, total);
             Ok((Value::Array(items), pagination))
         }
         "products" => browse_products(deps, filter_expr.as_ref(), order, limit, page).await,
         "collections" => browse_collections(deps, filter_expr.as_ref(), limit, page).await,
-        "listings" | "listing_categories" | "listing_places" => browse_directory(deps, resource, filter_expr.as_ref(), order, limit, page).await,
-        "courses" | "course_categories" => browse_courses(deps, resource, filter_expr.as_ref(), order, limit, page).await,
-        "services" | "service_categories" | "booking_staff" => browse_booking(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "listings" | "listing_categories" | "listing_places" => {
+            browse_directory(deps, resource, filter_expr.as_ref(), order, limit, page).await
+        }
+        "courses" | "course_categories" => {
+            browse_courses(deps, resource, filter_expr.as_ref(), order, limit, page).await
+        }
+        "services" | "service_categories" | "booking_staff" => {
+            browse_booking(deps, resource, filter_expr.as_ref(), limit, page).await
+        }
         "events" | "event_calendars" => browse_events(deps, resource, filter_expr.as_ref(), limit, page).await,
-        "jobs" | "job_categories" | "companies" => browse_jobs(deps, resource, filter_expr.as_ref(), order, limit, page).await,
-        "properties" | "property_types" | "agents" | "property_cities" => browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await,
-        "community_posts" | "community_members" | "community_groups" | "community_tags" => browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await,
+        "jobs" | "job_categories" | "companies" => {
+            browse_jobs(deps, resource, filter_expr.as_ref(), order, limit, page).await
+        }
+        "properties" | "property_types" | "agents" | "property_cities" => {
+            browse_properties(deps, resource, filter_expr.as_ref(), order, limit, page).await
+        }
+        "community_posts" | "community_members" | "community_groups" | "community_tags" => {
+            browse_community(deps, resource, filter_expr.as_ref(), order, limit, page).await
+        }
         "forms" => browse_forms(deps, filter_expr.as_ref(), limit, page).await,
-        "ims_programs" | "ims_departments" | "ims_staff" | "ims_institute" => browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await,
-        "notices" | "notice_categories" | "notice_boards" => browse_notices(deps, resource, filter_expr.as_ref(), limit, page).await,
-        "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
-        "podcasts" | "episodes" | "podcast_people" => browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await,
-        "reviews" | "review_summary" | "testimonials" | "calendars" | "calendar_entries" | "ims_calendar" | "maps" | "map_places" | "people" => browse_tools(deps, resource, filter_expr.as_ref(), limit, page).await,
-        "projects" | "project_categories" | "portfolio_services" | "clients" | "team_members" | "resume" | "skills" => browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await,
+        "ims_programs" | "ims_departments" | "ims_staff" | "ims_institute" => {
+            browse_institute(deps, resource, filter_expr.as_ref(), limit, page).await
+        }
+        "notices" | "notice_categories" | "notice_boards" => {
+            browse_notices(deps, resource, filter_expr.as_ref(), limit, page).await
+        }
+        "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => {
+            browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await
+        }
+        "podcasts" | "episodes" | "podcast_people" => {
+            browse_podcast(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await
+        }
+        "reviews" | "review_summary" | "testimonials" | "calendars" | "calendar_entries" | "ims_calendar" | "maps"
+        | "map_places" | "people" => browse_tools(deps, resource, filter_expr.as_ref(), limit, page).await,
+        "projects" | "project_categories" | "portfolio_services" | "clients" | "team_members" | "resume" | "skills" => {
+            browse_portfolio(deps, resource, filter_expr.as_ref(), order, limit, page).await
+        }
         _ => Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0))),
     }
 }
@@ -592,11 +678,7 @@ mod tests {
     fn tag_alias_expands_to_every_slug_in_a_filter() {
         // `{{post.tags}}` on its own is an array of objects; Ghost's alias is
         // what turns it into something a filter can use.
-        let filter = interpolate_filter(
-            "tags:[{{post.tags}}]+id:-{{post.id}}",
-            &post_with_tags(),
-            &Value::Null,
-        );
+        let filter = interpolate_filter("tags:[{{post.tags}}]+id:-{{post.id}}", &post_with_tags(), &Value::Null);
         assert_eq!(filter, "tags:[news,sport]+id:-");
     }
 

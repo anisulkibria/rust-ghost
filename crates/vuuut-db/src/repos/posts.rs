@@ -1,11 +1,11 @@
 //! Posts repository — browse with NQL filters, read, add, edit, destroy.
-use vuuut_core::{dates, ids, models::Post, slug, VuuutError, Result};
-use vuuut_nql::{self, Expr};
 use crate::Db;
 use sqlx::{Any, QueryBuilder};
 use std::collections::BTreeSet;
+use vuuut_core::{dates, ids, models::Post, slug, Result, VuuutError};
+use vuuut_nql::{self, Expr};
 
-use super::{attach_meta, dberr, PostRow, PostRelations, POST_COLS};
+use super::{attach_meta, dberr, PostRelations, PostRow, POST_COLS};
 
 #[derive(Debug, Default, Clone)]
 pub struct BrowsePosts {
@@ -65,8 +65,10 @@ fn admin_query(sql: String, join: &str, q: &AdminBrowsePosts) -> Result<QueryBui
     let mut query = QueryBuilder::new(sql);
     query.push(" FROM posts").push(join).push(" WHERE posts.type = ").push_bind(q.post_type.clone());
     if let Some(author) = &q.author_id {
-        query.push(" AND EXISTS (SELECT 1 FROM posts_authors own WHERE own.post_id = posts.id AND own.author_id = ")
-            .push_bind(author.clone()).push(")");
+        query
+            .push(" AND EXISTS (SELECT 1 FROM posts_authors own WHERE own.post_id = posts.id AND own.author_id = ")
+            .push_bind(author.clone())
+            .push(")");
     }
     if let Some(expr) = &q.filter {
         let compiled = vuuut_nql::compile(expr, "posts")?;
@@ -96,9 +98,12 @@ fn admin_query(sql: String, join: &str, q: &AdminBrowsePosts) -> Result<QueryBui
 pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsPage> {
     let mut grouped = admin_query("SELECT posts.status, COUNT(*)".into(), "", q)?;
     grouped.push(" GROUP BY posts.status");
-    let counts: std::collections::HashMap<String, i64> = grouped.build_query_as::<(String, i64)>()
-        .fetch_all(pool).await.map_err(dberr)?.into_iter().collect();
-    let total = q.status.as_ref().map(|status| counts.get(status).copied().unwrap_or(0))
+    let counts: std::collections::HashMap<String, i64> =
+        grouped.build_query_as::<(String, i64)>().fetch_all(pool).await.map_err(dberr)?.into_iter().collect();
+    let total = q
+        .status
+        .as_ref()
+        .map(|status| counts.get(status).copied().unwrap_or(0))
         .unwrap_or_else(|| counts.values().sum());
     let limit = q.limit.clamp(1, 100);
     let pages = ((total + limit - 1) / limit).max(1);
@@ -132,12 +137,18 @@ pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsP
     const DATE: &str = "COALESCE(CASE WHEN posts.status IN ('draft','scheduled') THEN posts.updated_at ELSE posts.published_at END, posts.updated_at, posts.created_at)";
     query.push(" ORDER BY ");
     match q.sort.as_str() {
-        "oldest" => { query.push(format!("{DATE} ASC, posts.id ASC")); }
-        "title" => { query.push("LOWER(COALESCE(posts.title, 'Untitled')) ASC, posts.id ASC"); }
+        "oldest" => {
+            query.push(format!("{DATE} ASC, posts.id ASC"));
+        }
+        "title" => {
+            query.push("LOWER(COALESCE(posts.title, 'Untitled')) ASC, posts.id ASC");
+        }
         "views" => {
             query.push(format!("COALESCE(pv.views, 0) DESC, {DATE} DESC, posts.id DESC"));
         }
-        _ => { query.push(format!("{DATE} DESC, posts.id DESC")); }
+        _ => {
+            query.push(format!("{DATE} DESC, posts.id DESC"));
+        }
     }
     query.push(" LIMIT ").push_bind(limit).push(" OFFSET ").push_bind((page - 1) * limit);
     let rows = query.build_query_as::<PostRow>().fetch_all(pool).await.map_err(dberr)?;
@@ -171,10 +182,7 @@ fn locale_clause(q: &BrowsePosts) -> Option<(&'static str, String)> {
     if wanted.is_empty() {
         return None;
     }
-    let is_default = q
-        .default_locale
-        .as_deref()
-        .is_some_and(|d| d.eq_ignore_ascii_case(wanted));
+    let is_default = q.default_locale.as_deref().is_some_and(|d| d.eq_ignore_ascii_case(wanted));
     if is_default {
         // NULL is the default language, so both spellings match.
         Some(("(posts.locale IS NULL OR posts.locale = ", wanted.to_string()))
@@ -192,9 +200,8 @@ fn cond(key: &str, value: &str) -> Expr {
 }
 
 fn order_clause(order: Option<&str>) -> String {
-    let allowed = [
-        "published_at", "updated_at", "created_at", "title", "slug", "featured", "reading_time", "id", "status",
-    ];
+    let allowed =
+        ["published_at", "updated_at", "created_at", "title", "slug", "featured", "reading_time", "id", "status"];
     let default = "posts.published_at DESC, posts.id DESC".to_string();
     let Some(order) = order else { return default };
     let mut parts = Vec::new();
@@ -328,46 +335,38 @@ pub async fn load_relations(pool: &Db, posts: &[Post]) -> Result<PostRelations> 
     let post_ids: BTreeSet<&str> = posts.iter().map(|p| p.id.as_str()).collect();
     let mut rel = PostRelations::default();
 
-    let author_rows = sqlx::query_as::<_, (String, String)>(
-        "SELECT post_id, author_id FROM posts_authors ORDER BY sort_order, id",
-    )
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
-    let author_ids: BTreeSet<String> = author_rows
-        .iter()
-        .filter(|(p, _)| post_ids.contains(p.as_str()))
-        .map(|(_, a)| a.clone())
-        .collect();
-    rel.post_authors = author_rows
-        .into_iter()
-        .filter(|(p, _)| post_ids.contains(p.as_str()))
-        .collect();
+    let author_rows =
+        sqlx::query_as::<_, (String, String)>("SELECT post_id, author_id FROM posts_authors ORDER BY sort_order, id")
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
+    let author_ids: BTreeSet<String> =
+        author_rows.iter().filter(|(p, _)| post_ids.contains(p.as_str())).map(|(_, a)| a.clone()).collect();
+    rel.post_authors = author_rows.into_iter().filter(|(p, _)| post_ids.contains(p.as_str())).collect();
     if !author_ids.is_empty() {
         rel.authors = super::users::find_by_ids(pool, &author_ids).await?;
     }
 
-    let tag_rows = sqlx::query_as::<_, (String, String)>(
-        "SELECT post_id, tag_id FROM posts_tags ORDER BY sort_order, id",
-    )
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
-    let tag_ids: BTreeSet<String> = tag_rows
-        .iter()
-        .filter(|(p, _)| post_ids.contains(p.as_str()))
-        .map(|(_, t)| t.clone())
-        .collect();
-    rel.post_tags = tag_rows
-        .into_iter()
-        .filter(|(p, _)| post_ids.contains(p.as_str()))
-        .collect();
+    let tag_rows =
+        sqlx::query_as::<_, (String, String)>("SELECT post_id, tag_id FROM posts_tags ORDER BY sort_order, id")
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?;
+    let tag_ids: BTreeSet<String> =
+        tag_rows.iter().filter(|(p, _)| post_ids.contains(p.as_str())).map(|(_, t)| t.clone()).collect();
+    rel.post_tags = tag_rows.into_iter().filter(|(p, _)| post_ids.contains(p.as_str())).collect();
     if !tag_ids.is_empty() {
         rel.tags = super::tags::find_by_ids(pool, &tag_ids).await?;
     }
 
-    rel.post_tiers = sqlx::query_as::<_, (String, String)>("SELECT post_id, product_id FROM posts_products ORDER BY sort_order")
-        .fetch_all(pool).await.map_err(dberr)?.into_iter().filter(|(id, _)| post_ids.contains(id.as_str())).collect();
+    rel.post_tiers =
+        sqlx::query_as::<_, (String, String)>("SELECT post_id, product_id FROM posts_products ORDER BY sort_order")
+            .fetch_all(pool)
+            .await
+            .map_err(dberr)?
+            .into_iter()
+            .filter(|(id, _)| post_ids.contains(id.as_str()))
+            .collect();
 
     let meta_rows = sqlx::query_as::<_, super::MetaRow>(
         "SELECT post_id, og_image, og_title, og_description, twitter_image, twitter_title, twitter_description, meta_title, meta_description, email_subject, email_preview, frontmatter, feature_image_alt, feature_image_caption FROM posts_meta",
@@ -375,11 +374,7 @@ pub async fn load_relations(pool: &Db, posts: &[Post]) -> Result<PostRelations> 
     .fetch_all(pool)
     .await
     .map_err(dberr)?;
-    rel.meta = meta_rows
-        .into_iter()
-        .filter(|m| post_ids.contains(m.post_id.as_str()))
-        .map(Into::into)
-        .collect();
+    rel.meta = meta_rows.into_iter().filter(|m| post_ids.contains(m.post_id.as_str())).map(Into::into).collect();
 
     Ok(rel)
 }
@@ -539,9 +534,7 @@ fn stored(v: &Option<String>) -> Option<String> {
 /// this it would be stored with the base path already on it and come back out
 /// of the renderer as `/blog/blog/about/`.
 fn stored_html(v: &Option<String>) -> Option<String> {
-    v.as_deref()
-        .map(vuuut_core::url::unrewrite_html)
-        .map(|h| vuuut_core::url::unbase_assets(&h))
+    v.as_deref().map(vuuut_core::url::unrewrite_html).map(|h| vuuut_core::url::unbase_assets(&h))
 }
 
 pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
@@ -571,9 +564,17 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
 
     let reading_time = if new.reading_time > 0 { new.reading_time } else { 1 };
 
-    super::tiers::validate_post_tiers(pool, if new.visibility.is_empty() { "public" } else { &new.visibility }, &new.tier_ids).await?;
+    super::tiers::validate_post_tiers(
+        pool,
+        if new.visibility.is_empty() { "public" } else { &new.visibility },
+        &new.tier_ids,
+    )
+    .await?;
     if new.visibility == "tiers" && new.tier_ids.is_empty() && status != "draft" {
-        return Err(VuuutError::ValidationError { message: "Choose at least one paid tier before publishing.".into(), context: Some("tiers".into()) });
+        return Err(VuuutError::ValidationError {
+            message: "Choose at least one paid tier before publishing.".into(),
+            context: Some("tiers".into()),
+        });
     }
     let mut tx = pool.begin().await.map_err(dberr)?;
     sqlx::query("INSERT INTO posts (id, uuid, title, slug, lexical, markdown, html, plaintext, type, status, visibility, featured, feature_image, custom_excerpt, reading_time, codeinjection_head, codeinjection_foot, custom_template, canonical_url, created_at, updated_at, published_at, published_by, show_title_and_feature_image, custom_fields) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -667,7 +668,13 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
 
     for (order, tier) in new.tier_ids.iter().collect::<BTreeSet<_>>().into_iter().enumerate() {
         sqlx::query("INSERT INTO posts_products (id, post_id, product_id, sort_order) VALUES (?, ?, ?, ?)")
-            .bind(ids::new_id()).bind(&id).bind(tier).bind(order as i64).execute(&mut *tx).await.map_err(dberr)?;
+            .bind(ids::new_id())
+            .bind(&id)
+            .bind(tier)
+            .bind(order as i64)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?;
     }
     tx.commit().await.map_err(dberr)?;
     find_by_id(pool, &id).await?.ok_or_else(|| VuuutError::Internal("post vanished after insert".into()))
@@ -743,13 +750,11 @@ pub struct PostChanges {
 /// Both in one round trip, because [`update`] needs both on every save and
 /// this sits on the editor's autosave path.
 async fn revision_state(pool: &Db, post_id: &str) -> (i64, Option<i64>) {
-    sqlx::query_as::<_, (i64, Option<i64>)>(
-        "SELECT COUNT(*), MAX(created_at_ts) FROM post_revisions WHERE post_id = ?",
-    )
-    .bind(post_id)
-    .fetch_one(pool)
-    .await
-    .unwrap_or((0, None))
+    sqlx::query_as::<_, (i64, Option<i64>)>("SELECT COUNT(*), MAX(created_at_ts) FROM post_revisions WHERE post_id = ?")
+        .bind(post_id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or((0, None))
 }
 
 /// Drop everything past Ghost's [`vuuut_core::revisions::MAX_REVISIONS`],
@@ -760,10 +765,7 @@ async fn revision_state(pool: &Db, post_id: &str) -> (i64, Option<i64>) {
 /// SQLite and MySQL. The subquery is materialised by the `LIMIT`, which is
 /// also what makes MySQL accept a `DELETE` whose subquery names the table it
 /// is deleting from.
-async fn prune_revisions(
-    tx: &mut sqlx::Transaction<'_, sqlx::Any>,
-    post_id: &str,
-) -> Result<()> {
+async fn prune_revisions(tx: &mut sqlx::Transaction<'_, sqlx::Any>, post_id: &str) -> Result<()> {
     sqlx::query(
         "DELETE FROM post_revisions WHERE post_id = ? AND id NOT IN \
          (SELECT id FROM (SELECT id FROM post_revisions WHERE post_id = ? \
@@ -780,7 +782,9 @@ async fn prune_revisions(
 
 pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> {
     crate::content::touch();
-    let existing = find_by_id(pool, id).await?.ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
+    let existing = find_by_id(pool, id)
+        .await?
+        .ok_or(vuuut_core::VuuutError::NotFoundError { message: "not found".into(), context: None })?;
 
     let now = dates::now_db();
     let title = changes.title.clone().unwrap_or_else(|| existing.title.clone().unwrap_or_default());
@@ -818,7 +822,10 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
     let tiers = changes.tier_ids.as_ref().unwrap_or(&existing.tier_ids);
     super::tiers::validate_post_tiers(pool, visibility, tiers).await?;
     if visibility == "tiers" && tiers.is_empty() && status != "draft" {
-        return Err(VuuutError::ValidationError { message: "Choose at least one paid tier before publishing.".into(), context: Some("tiers".into()) });
+        return Err(VuuutError::ValidationError {
+            message: "Choose at least one paid tier before publishing.".into(),
+            context: Some("tiers".into()),
+        });
     }
     // Whether this save earns a place in the post's history, and why. Ghost's
     // rule, in `vuuut_core::revisions` — the editor autosaves three seconds
@@ -981,7 +988,13 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
         sqlx::query("DELETE FROM posts_products WHERE post_id = ?").bind(id).execute(&mut *tx).await.map_err(dberr)?;
         for (order, tier) in tiers.iter().collect::<BTreeSet<_>>().into_iter().enumerate() {
             sqlx::query("INSERT INTO posts_products (id, post_id, product_id, sort_order) VALUES (?, ?, ?, ?)")
-                .bind(ids::new_id()).bind(id).bind(tier).bind(order as i64).execute(&mut *tx).await.map_err(dberr)?;
+                .bind(ids::new_id())
+                .bind(id)
+                .bind(tier)
+                .bind(order as i64)
+                .execute(&mut *tx)
+                .await
+                .map_err(dberr)?;
         }
     }
     tx.commit().await.map_err(dberr)?;
@@ -1036,10 +1049,10 @@ pub async fn set_delivery(pool: &Db, post_id: &str, delivery: Delivery) -> Resul
         .map_err(dberr)?;
     // `post_id` is unique, so this is an upsert: a post whose meta row does
     // not exist yet is the common case for one scheduled straight away.
-    sqlx::query(
-        crate::dialect::sql("INSERT INTO posts_meta (id, post_id, email_only) VALUES (?, ?, ?) \
-         ON CONFLICT(post_id) DO UPDATE SET email_only = excluded.email_only"),
-    )
+    sqlx::query(crate::dialect::sql(
+        "INSERT INTO posts_meta (id, post_id, email_only) VALUES (?, ?, ?) \
+         ON CONFLICT(post_id) DO UPDATE SET email_only = excluded.email_only",
+    ))
     .bind(ids::new_id())
     .bind(post_id)
     .bind(delivery.email_only)
@@ -1143,12 +1156,24 @@ mod admin_list_tests {
         let test_db = crate::pool::connect_test().await.unwrap();
         let pool = test_db.pool();
         for (id, name) in [("alex", "Writer Alpha"), ("other", "Other Writer")] {
-            sqlx::query(crate::dialect::sql("INSERT INTO users(id,name,slug,email,password,created_at) VALUES(?,?,?,?,?,datetime('now'))"))
-                .bind(id).bind(name).bind(id).bind(format!("{id}@example.test")).bind("unused")
-                .execute(&pool).await.unwrap();
+            sqlx::query(crate::dialect::sql(
+                "INSERT INTO users(id,name,slug,email,password,created_at) VALUES(?,?,?,?,?,datetime('now'))",
+            ))
+            .bind(id)
+            .bind(name)
+            .bind(id)
+            .bind(format!("{id}@example.test"))
+            .bind("unused")
+            .execute(&pool)
+            .await
+            .unwrap();
         }
-        sqlx::query(crate::dialect::sql("INSERT INTO tags(id,name,slug,created_at) VALUES('news','News','news',datetime('now'))"))
-            .execute(&pool).await.unwrap();
+        sqlx::query(crate::dialect::sql(
+            "INSERT INTO tags(id,name,slug,created_at) VALUES('news','News','news',datetime('now'))",
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
         for index in 0..170 {
             let id = format!("p{index:03}");
             let date = format!("2026-01-01 00:{:02}:{:02}", index / 60, index % 60);
@@ -1160,16 +1185,30 @@ mod admin_list_tests {
                 .bind(if index == 5 { "100% ready_under_score" } else { "An excerpt" })
                 .execute(&pool).await.unwrap();
             sqlx::query("INSERT INTO posts_authors(id,post_id,author_id) VALUES(?,?,?)")
-                .bind(format!("a{index}")).bind(&id).bind(if index % 50 == 0 { "alex" } else { "other" })
-                .execute(&pool).await.unwrap();
+                .bind(format!("a{index}"))
+                .bind(&id)
+                .bind(if index % 50 == 0 { "alex" } else { "other" })
+                .execute(&pool)
+                .await
+                .unwrap();
             if index == 0 || index == 134 {
                 sqlx::query("INSERT INTO posts_tags(id,post_id,tag_id) VALUES(?,?,'news')")
-                    .bind(format!("t{index}")).bind(&id).execute(&pool).await.unwrap();
+                    .bind(format!("t{index}"))
+                    .bind(&id)
+                    .execute(&pool)
+                    .await
+                    .unwrap();
             }
         }
         for i in 0..5 {
-            sqlx::query(crate::dialect::sql("INSERT INTO page_views(id,path,viewer,created_at) VALUES(?,'/p001/',?,datetime('now'))"))
-                .bind(format!("v{i}")).bind(format!("viewer{i}")).execute(&pool).await.unwrap();
+            sqlx::query(crate::dialect::sql(
+                "INSERT INTO page_views(id,path,viewer,created_at) VALUES(?,'/p001/',?,datetime('now'))",
+            ))
+            .bind(format!("v{i}"))
+            .bind(format!("viewer{i}"))
+            .execute(&pool)
+            .await
+            .unwrap();
         }
         (test_db, pool)
     }
@@ -1187,7 +1226,9 @@ mod admin_list_tests {
             assert_eq!(result.listing.total, 135);
             assert_eq!(result.counts.get("draft"), Some(&45));
             assert_eq!(result.counts.get("published"), Some(&90));
-            for post in result.listing.posts { assert!(ids.insert(post.id)); }
+            for post in result.listing.posts {
+                assert!(ids.insert(post.id));
+            }
         }
         assert_eq!(ids.len(), 135);
         let last = browse_admin(&pool, &AdminBrowsePosts { page: i64::MAX, ..query() }).await.unwrap();
@@ -1203,7 +1244,9 @@ mod admin_list_tests {
     #[tokio::test]
     async fn search_covers_old_titles_authors_excerpts_and_literal_wildcards() {
         let (_test_db, pool) = fixture().await;
-        for (search, expected) in [("needle", 1), ("Writer Alpha", 3), ("100% ready", 1), ("%", 1), ("_", 1), ("' OR 1=1 --", 0)] {
+        for (search, expected) in
+            [("needle", 1), ("Writer Alpha", 3), ("100% ready", 1), ("%", 1), ("_", 1), ("' OR 1=1 --", 0)]
+        {
             let result = browse_admin(&pool, &AdminBrowsePosts { search: search.into(), ..query() }).await.unwrap();
             assert_eq!(result.listing.total, expected, "search {search}");
         }
@@ -1214,14 +1257,31 @@ mod admin_list_tests {
     #[tokio::test]
     async fn status_tags_and_author_access_are_applied_before_pagination() {
         let (_test_db, pool) = fixture().await;
-        let tagged = browse_admin(&pool, &AdminBrowsePosts { filter: Some(vuuut_nql::parse("tag:news").unwrap()), status: Some("draft".into()), ..query() }).await.unwrap();
+        let tagged = browse_admin(
+            &pool,
+            &AdminBrowsePosts {
+                filter: Some(vuuut_nql::parse("tag:news").unwrap()),
+                status: Some("draft".into()),
+                ..query()
+            },
+        )
+        .await
+        .unwrap();
         assert_eq!(tagged.listing.total, 1);
         assert_eq!(tagged.listing.posts[0].id, "p000");
         assert_eq!(tagged.counts.get("published"), Some(&1));
-        let own = browse_admin(&pool, &AdminBrowsePosts { author_id: Some("alex".into()), limit: 1, page: 3, ..query() }).await.unwrap();
+        let own =
+            browse_admin(&pool, &AdminBrowsePosts { author_id: Some("alex".into()), limit: 1, page: 3, ..query() })
+                .await
+                .unwrap();
         assert_eq!(own.listing.total, 3);
         assert_eq!(own.listing.posts[0].id, "p000");
-        let empty = browse_admin(&pool, &AdminBrowsePosts { filter: Some(vuuut_nql::parse("tag:missing").unwrap()), page: 8, ..query() }).await.unwrap();
+        let empty = browse_admin(
+            &pool,
+            &AdminBrowsePosts { filter: Some(vuuut_nql::parse("tag:missing").unwrap()), page: 8, ..query() },
+        )
+        .await
+        .unwrap();
         assert_eq!(empty.listing.total, 0);
         assert_eq!(empty.listing.page, 1);
     }
@@ -1230,9 +1290,9 @@ mod admin_list_tests {
     async fn each_sort_ranks_the_entire_collection_before_limiting() {
         let (_test_db, pool) = fixture().await;
         for (sort, expected) in [("newest", "p134"), ("oldest", "p000"), ("title", "p000"), ("views", "p001")] {
-            let result = browse_admin(&pool, &AdminBrowsePosts { sort: sort.into(), limit: 1, ..query() }).await.unwrap();
+            let result =
+                browse_admin(&pool, &AdminBrowsePosts { sort: sort.into(), limit: 1, ..query() }).await.unwrap();
             assert_eq!(result.listing.posts[0].id, expected, "sort {sort}");
         }
     }
 }
-

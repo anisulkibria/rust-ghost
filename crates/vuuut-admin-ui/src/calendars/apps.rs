@@ -15,8 +15,8 @@
 //! Tickets, venue and description stay in the Events editor; payment and
 //! the booking's history in Booking. The side form links there.
 
-use crate::*;
 use crate::reviews::{flash_to, guard, input, select, textarea};
+use crate::*;
 use chrono::{Duration, TimeZone, Utc};
 use vuuut_db::repos::booking as bk;
 use vuuut_db::repos::calendars::Calendar;
@@ -37,7 +37,11 @@ fn enc(v: &str) -> String {
 pub(crate) async fn events_of(state: &AppState, cal: &Calendar) -> Vec<ev::Event> {
     let site = crate::events::zone(state);
     let now = Utc::now();
-    let mut list: Vec<ev::Event> = ev::events(&state.db, false).await.into_iter().filter(|e| cal.shows_events() || e.calendar_id.as_deref() == Some(cal.id.as_str())).collect();
+    let mut list: Vec<ev::Event> = ev::events(&state.db, false)
+        .await
+        .into_iter()
+        .filter(|e| cal.shows_events() || e.calendar_id.as_deref() == Some(cal.id.as_str()))
+        .collect();
     // Coming up first (by next session), then the past, newest first.
     list.sort_by_key(|e| match e.next_session(site, now) {
         Some(o) => (0, o.start.timestamp()),
@@ -75,8 +79,18 @@ pub(crate) async fn lists(state: &AppState, cal: &Calendar, on: &str) -> String 
         .collect();
     let bz = crate::booking::zone(state);
     let t0 = vuuut_front::calendars::today(state);
-    let from = crate::events::zone(state).from_local_datetime(&t0.and_hms_opt(0, 0, 0).unwrap_or_default()).earliest().map(|d| d.with_timezone(&Utc)).unwrap_or_else(Utc::now);
-    let slots = vuuut_db::repos::calendars::booked_slots(&state.db, &cal.id, &bk::db_time(from), &bk::db_time(from + Duration::days(92))).await;
+    let from = crate::events::zone(state)
+        .from_local_datetime(&t0.and_hms_opt(0, 0, 0).unwrap_or_default())
+        .earliest()
+        .map(|d| d.with_timezone(&Utc))
+        .unwrap_or_else(Utc::now);
+    let slots = vuuut_db::repos::calendars::booked_slots(
+        &state.db,
+        &cal.id,
+        &bk::db_time(from),
+        &bk::db_time(from + Duration::days(92)),
+    )
+    .await;
     let bk_rows: String = slots
         .iter()
         .take(60)
@@ -99,15 +113,29 @@ pub(crate) async fn lists(state: &AppState, cal: &Calendar, on: &str) -> String 
     format!(
         r#"<div class="section">Events <span class="muted">{ne}</span></div>{evs}<div class="section">Bookings · next three months <span class="muted">{nb}</span></div>{bks}"#,
         ne = events.len(),
-        evs = if ev_rows.is_empty() { none(if cal.shows_events() { "No events yet. Add one with “Event” in the form." } else { "No events in this calendar. Add one with “Event” in the form, or choose this calendar in an event." }) } else { format!(r#"<ul class="cl-items card">{ev_rows}</ul>"#) },
+        evs = if ev_rows.is_empty() {
+            none(if cal.shows_events() {
+                "No events yet. Add one with “Event” in the form."
+            } else {
+                "No events in this calendar. Add one with “Event” in the form, or choose this calendar in an event."
+            })
+        } else {
+            format!(r#"<ul class="cl-items card">{ev_rows}</ul>"#)
+        },
         nb = slots.len(),
-        bks = if bk_rows.is_empty() { none("No bookings coming up. Add one with “Booking” in the form, or set a booking service to file its bookings here.") } else { format!(r#"<ul class="cl-items card">{bk_rows}</ul>"#) },
+        bks = if bk_rows.is_empty() {
+            none("No bookings coming up. Add one with “Booking” in the form, or set a booking service to file its bookings here.")
+        } else {
+            format!(r#"<ul class="cl-items card">{bk_rows}</ul>"#)
+        },
     )
 }
 
 /// "Add a date · an event · a booking": which new thing the side form makes.
 pub(crate) fn kind_tabs(cal: &Calendar, now: &str) -> String {
-    let t = |k: &str, label: &str, href: String| format!(r#"<a class="seg{}" href="{}">{label}</a>"#, if k == now { " on" } else { "" }, esc(&href));
+    let t = |k: &str, label: &str, href: String| {
+        format!(r#"<a class="seg{}" href="{}">{label}</a>"#, if k == now { " on" } else { "" }, esc(&href))
+    };
     format!(
         r#"<nav class="seg-bar cl-kinds" aria-label="Add">{}{}{}</nav>"#,
         t("date", "Date", format!("{}#cl-entry", page(cal))),
@@ -120,7 +148,9 @@ pub(crate) fn kind_tabs(cal: &Calendar, now: &str) -> String {
 /// leaves the page's own date form.
 pub(crate) async fn panel(state: &AppState, cal: &Calendar, q: &HashMap<String, String>) -> Option<String> {
     if let Some(id) = q.get("event").filter(|v| vuuut_core::ids::is_objectid(v)) {
-        let e = ev::find_event(&state.db, id).await.filter(|e| cal.shows_events() || e.calendar_id.as_deref() == Some(cal.id.as_str()))?;
+        let e = ev::find_event(&state.db, id)
+            .await
+            .filter(|e| cal.shows_events() || e.calendar_id.as_deref() == Some(cal.id.as_str()))?;
         return Some(event_form(state, cal, Some(&e)));
     }
     if let Some(id) = q.get("booking").filter(|v| vuuut_core::ids::is_objectid(v)) {
@@ -141,14 +171,32 @@ fn event_form(state: &AppState, cal: &Calendar, e: Option<&ev::Event>) -> String
         None => {
             let site = crate::events::zone(state);
             let day = Utc::now().with_timezone(&site).date_naive() + Duration::days(1);
-            crate::when::fields(&crate::when::When { start_date: day, start_time: "18:00".into(), end_date: day, end_time: "20:00".into(), all_day: false, timezone: "", default_zone: site.name(), rule: None, exdates: &[], preview: String::new(), hint })
+            crate::when::fields(&crate::when::When {
+                start_date: day,
+                start_time: "18:00".into(),
+                end_date: day,
+                end_time: "20:00".into(),
+                all_day: false,
+                timezone: "",
+                default_zone: site.name(),
+                rule: None,
+                exdates: &[],
+                preview: String::new(),
+                hint,
+            })
         }
     };
     match e {
         Some(e) => {
             let filed_here = e.calendar_id.as_deref() == Some(cal.id.as_str());
             let unfile = if filed_here {
-                format!(r#"<form method="post" action="{BASE}{cal}/events/{id}/unfile/" data-confirm="Take it out of this calendar?|“{title}” stays in Events, in no calendar."><button class="btn text small" type="submit">{ic} Take out of this calendar</button></form>"#, cal = esc(&cal.id), id = esc(&e.id), title = esc(&e.title), ic = svg("close"))
+                format!(
+                    r#"<form method="post" action="{BASE}{cal}/events/{id}/unfile/" data-confirm="Take it out of this calendar?|“{title}” stays in Events, in no calendar."><button class="btn text small" type="submit">{ic} Take out of this calendar</button></form>"#,
+                    cal = esc(&cal.id),
+                    id = esc(&e.id),
+                    title = esc(&e.title),
+                    ic = svg("close")
+                )
             } else {
                 String::new()
             };
@@ -169,7 +217,11 @@ fn event_form(state: &AppState, cal: &Calendar, e: Option<&ev::Event>) -> String
                 status = esc(vuuut_core::events::Status::from_key(&e.status).label()),
                 title = input("title", "Title", &e.title, r#" required maxlength="200""#),
                 summary = textarea("summary", "Summary (optional)", &e.summary, 2, 300),
-                notify = if e.status == "published" { r#"<label class="ec-check"><input type="checkbox" name="notify_change" value="1"> Email people signed up if the time changes</label>"# } else { "" },
+                notify = if e.status == "published" {
+                    r#"<label class="ec-check"><input type="checkbox" name="notify_change" value="1"> Email people signed up if the time changes</label>"#
+                } else {
+                    ""
+                },
             )
         }
         None => format!(
@@ -180,8 +232,18 @@ fn event_form(state: &AppState, cal: &Calendar, e: Option<&ev::Event>) -> String
             cal = esc(&cal.id),
             title = input("title", "Title", "", r#" required maxlength="200""#),
             summary = textarea("summary", "Summary (optional)", "", 2, 300),
-            reg = select("registration", "Sign-up", &[("none".into(), "No sign-up — just list it".into()), ("rsvp".into(), "Free RSVP".into())], "none"),
-            status = select("status", "Status", &[("published".into(), "Published".into()), ("draft".into(), "Draft".into())], "published"),
+            reg = select(
+                "registration",
+                "Sign-up",
+                &[("none".into(), "No sign-up — just list it".into()), ("rsvp".into(), "Free RSVP".into())],
+                "none"
+            ),
+            status = select(
+                "status",
+                "Status",
+                &[("published".into(), "Published".into()), ("draft".into(), "Draft".into())],
+                "published"
+            ),
         ),
     }
 }
@@ -189,7 +251,9 @@ fn event_form(state: &AppState, cal: &Calendar, e: Option<&ev::Event>) -> String
 async fn booking_form(state: &AppState, cal: &Calendar, b: Option<&bk::Booking>) -> String {
     let tz = crate::booking::zone(state);
     let staff = bk::staff(&state.db, true).await;
-    let staff_opts: Vec<(String, String)> = std::iter::once((String::new(), "Anyone free".to_string())).chain(staff.iter().map(|p| (p.id.clone(), p.name.clone()))).collect();
+    let staff_opts: Vec<(String, String)> = std::iter::once((String::new(), "Anyone free".to_string()))
+        .chain(staff.iter().map(|p| (p.id.clone(), p.name.clone())))
+        .collect();
     let ret = enc(&format!("{}{}", page(cal), b.map(|b| format!("?booking={}#cl-entry", b.id)).unwrap_or_default()));
     let hidden_cal = |current: &str| format!(r#"<input type="hidden" name="calendar_id" value="{}">"#, esc(current));
     match b {
@@ -197,8 +261,13 @@ async fn booking_form(state: &AppState, cal: &Calendar, b: Option<&bk::Booking>)
             let local = b.start().with_timezone(&tz);
             let svc = bk::find_service(&state.db, &b.service_id).await.map(|s| s.name).unwrap_or_default();
             let filed = vuuut_db::repos::calendars::booking_calendar(&state.db, &b.id).await;
-            let statuses: Vec<(String, String)> = vuuut_core::booking::Status::ALL.iter().map(|s| (s.key().to_string(), s.label().to_string())).collect();
-            let pay: Vec<(String, String)> = [("none", "Nothing to pay"), ("unpaid", "Not paid yet"), ("paid", "Paid"), ("refunded", "Refunded")].iter().map(|(k, l)| (k.to_string(), l.to_string())).collect();
+            let statuses: Vec<(String, String)> =
+                vuuut_core::booking::Status::ALL.iter().map(|s| (s.key().to_string(), s.label().to_string())).collect();
+            let pay: Vec<(String, String)> =
+                [("none", "Nothing to pay"), ("unpaid", "Not paid yet"), ("paid", "Paid"), ("refunded", "Refunded")]
+                    .iter()
+                    .map(|(k, l)| (k.to_string(), l.to_string()))
+                    .collect();
             format!(
                 r#"<form id="cl-entry" method="post" action="/vuuut/booking/bookings/{id}/?return_to={ret}" class="card padded cl-entry">{cal_field}<div class="cl-entry-head"><b>{svc}</b><a class="btn text small" href="{BASE}{cal}/">New date instead</a></div>
 <p class="muted ec-hint cl-from">From Booking · ref {r}. Payment, answers and history: <a href="/vuuut/booking/bookings/{id}/">the full booking</a>.</p>
@@ -241,7 +310,11 @@ async fn booking_form(state: &AppState, cal: &Calendar, b: Option<&bk::Booking>)
 <div class="cl-entry-actions"><button class="btn" type="submit">Add booking</button></div></form>"#,
                 ret = enc(&page(cal)),
                 cal_field = hidden_cal(&cal.id),
-                svc = if svc_opts.is_empty() { r#"<p class="muted">Add a service in Booking first.</p>"#.to_string() } else { select("service_id", "Service", &svc_opts, "") },
+                svc = if svc_opts.is_empty() {
+                    r#"<p class="muted">Add a service in Booking first.</p>"#.to_string()
+                } else {
+                    select("service_id", "Service", &svc_opts, "")
+                },
                 tzn = esc(tz.name()),
                 with = select("staff_id", "With", &staff_opts, ""),
                 name = input("name", "Name", "", r#" required maxlength="120""#),
@@ -261,11 +334,18 @@ async fn load(state: &AppState, id: &str) -> Option<Calendar> {
 }
 
 /// POST `/vuuut/calendars/{id}/events/{event}/`.
-pub(crate) async fn event_save(State(state): State<AppState>, headers: HeaderMap, Path((id, eid)): Path<(String, String)>, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn event_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, eid)): Path<(String, String)>,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(cal) = load(&state, &id).await else { return flash_to(BASE, "error", "That calendar could not be found.") };
+    let Some(cal) = load(&state, &id).await else {
+        return flash_to(BASE, "error", "That calendar could not be found.");
+    };
     let back = format!("{}?event={eid}#cl-entry", page(&cal));
     if !vuuut_core::ids::is_objectid(&eid) || !events_of(&state, &cal).await.iter().any(|e| e.id == eid) {
         return flash_to(&page(&cal), "error", "That event is not in this calendar.");
@@ -277,23 +357,52 @@ pub(crate) async fn event_save(State(state): State<AppState>, headers: HeaderMap
 }
 
 /// POST `/vuuut/calendars/{id}/events/new/` — an event made here, filed here.
-pub(crate) async fn event_create(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn event_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(cal) = load(&state, &id).await else { return flash_to(BASE, "error", "That calendar could not be found.") };
+    let Some(cal) = load(&state, &id).await else {
+        return flash_to(BASE, "error", "That calendar could not be found.");
+    };
     let again = format!("{}?new=event#cl-entry", page(&cal));
-    let keep = ["title", "summary", "status", "registration", "start_date", "start_time", "end_date", "end_time", "all_day", "timezone", "repeat", "repeat_interval", "repeat_days", "repeat_end", "repeat_until", "repeat_count", "exdates"];
+    let keep = [
+        "title",
+        "summary",
+        "status",
+        "registration",
+        "start_date",
+        "start_time",
+        "end_date",
+        "end_time",
+        "all_day",
+        "timezone",
+        "repeat",
+        "repeat_interval",
+        "repeat_days",
+        "repeat_end",
+        "repeat_until",
+        "repeat_count",
+        "exdates",
+    ];
     let mut read: Vec<(String, String)> = pairs.into_iter().filter(|(k, _)| keep.contains(&k.as_str())).collect();
     read.retain(|(k, v)| k != "registration" || matches!(v.as_str(), "none" | "rsvp"));
     read.push(("calendar_id".into(), cal.id.clone()));
     let cal_id = cal.id.clone();
-    let input = match vuuut_core::events::EventInput::from_form(&read, crate::events::zone(&state), |kind, v| kind == "calendar" && v == cal_id) {
+    let input = match vuuut_core::events::EventInput::from_form(&read, crate::events::zone(&state), |kind, v| {
+        kind == "calendar" && v == cal_id
+    }) {
         Ok(i) => i,
         Err(m) => return flash_to(&again, "error", &m),
     };
     match ev::save_event(&state.db, None, &input).await {
-        Ok(new_id) => flash_to(&format!("{}?event={new_id}#cl-entry", page(&cal)), "ok", "Event added to this calendar."),
+        Ok(new_id) => {
+            flash_to(&format!("{}?event={new_id}#cl-entry", page(&cal)), "ok", "Event added to this calendar.")
+        }
         Err(e) => {
             tracing::error!("calendars: adding an event failed: {}", e.message());
             flash_to(&again, "error", "The event could not be added.")
@@ -302,12 +411,19 @@ pub(crate) async fn event_create(State(state): State<AppState>, headers: HeaderM
 }
 
 /// POST `/vuuut/calendars/{id}/events/{event}/unfile/`.
-pub(crate) async fn event_unfile(State(state): State<AppState>, headers: HeaderMap, Path((id, eid)): Path<(String, String)>) -> Response {
+pub(crate) async fn event_unfile(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, eid)): Path<(String, String)>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let Some(cal) = load(&state, &id).await else { return flash_to(BASE, "error", "That calendar could not be found.") };
-    let filed = vuuut_core::ids::is_objectid(&eid) && ev::find_event(&state.db, &eid).await.is_some_and(|e| e.calendar_id.as_deref() == Some(cal.id.as_str()));
+    let Some(cal) = load(&state, &id).await else {
+        return flash_to(BASE, "error", "That calendar could not be found.");
+    };
+    let filed = vuuut_core::ids::is_objectid(&eid)
+        && ev::find_event(&state.db, &eid).await.is_some_and(|e| e.calendar_id.as_deref() == Some(cal.id.as_str()));
     if !filed {
         return flash_to(&page(&cal), "error", "That event is not in this calendar.");
     }

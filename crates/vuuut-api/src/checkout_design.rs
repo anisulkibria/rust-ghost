@@ -43,20 +43,14 @@ pub fn router() -> Router<AppState> {
     let mut router = Router::new();
     for suffix in ["", "/"] {
         router = router
-            .route(
-                &format!("/stripe/checkout/config{suffix}"),
-                get(read).put(edit),
-            )
+            .route(&format!("/stripe/checkout/config{suffix}"), get(read).put(edit))
             .route(&format!("/stripe/checkout/branding{suffix}"), get(branding))
             .route(&format!("/stripe/checkout/preview{suffix}"), post(preview));
     }
     router
 }
 fn failure(message: &str) -> Response {
-    (
-        StatusCode::UNPROCESSABLE_ENTITY,
-        Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]})),
-    )
+    (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({"errors":[{"message":message,"errorType":"ValidationError"}]})))
         .into_response()
 }
 fn validated(input: &Value) -> std::result::Result<Value, &'static str> {
@@ -69,19 +63,12 @@ fn validated(input: &Value) -> std::result::Result<Value, &'static str> {
     }
     for key in ["button_color", "background_color"] {
         let value = design[key].as_str().ok_or("Enter a checkout color")?;
-        if value.len() != 7
-            || !value.starts_with('#')
-            || !value[1..].bytes().all(|c| c.is_ascii_hexdigit())
-        {
+        if value.len() != 7 || !value.starts_with('#') || !value[1..].bytes().all(|c| c.is_ascii_hexdigit()) {
             return Err("Use six-digit hex colors");
         }
     }
-    if !matches!(
-        design["border_style"].as_str(),
-        Some("rounded" | "rectangular" | "pill")
-    ) || !design["font_family"]
-        .as_str()
-        .is_some_and(|font| FONTS.contains(&font))
+    if !matches!(design["border_style"].as_str(), Some("rounded" | "rectangular" | "pill"))
+        || !design["font_family"].as_str().is_some_and(|font| FONTS.contains(&font))
     {
         return Err("Choose a supported checkout font and corner style");
     }
@@ -90,9 +77,7 @@ fn validated(input: &Value) -> std::result::Result<Value, &'static str> {
     )
 }
 async fn authorize(state: &AppState, headers: &HeaderMap) -> std::result::Result<(), Response> {
-    permissions::require(state, headers, Role::Administrator)
-        .await
-        .map(|_| ())
+    permissions::require(state, headers, Role::Administrator).await.map(|_| ())
 }
 async fn read(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = authorize(&state, &headers).await {
@@ -100,11 +85,7 @@ async fn read(State(state): State<AppState>, headers: HeaderMap) -> Response {
     }
     Json(json!({"checkout_config":[state.settings.get("stripe_checkout_config").unwrap_or_else(||json!({"design":{"customize":false}}))],"fonts":FONTS})).into_response()
 }
-async fn edit(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn edit(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     let user = match permissions::require(&state, &headers, Role::Administrator).await {
         Ok(user) => user,
         Err(r) => return r,
@@ -114,21 +95,10 @@ async fn edit(
         Ok(value) => value,
         Err(e) => return failure(e),
     };
-    if let Err(e) = state
-        .settings
-        .set(&state.db, "stripe_checkout_config", &config)
-        .await
-    {
+    if let Err(e) = state.settings.set(&state.db, "stripe_checkout_config", &config).await {
         return failure(&e.message());
     }
-    let _ = vuuut_db::repos::actions::record(
-        &state.db,
-        "stripe_checkout_config",
-        "site",
-        &user.id,
-        "edited",
-    )
-    .await;
+    let _ = vuuut_db::repos::actions::record(&state.db, "stripe_checkout_config", "site", &user.id, "edited").await;
     read(State(state), headers).await
 }
 async fn branding(State(state): State<AppState>, headers: HeaderMap) -> Response {
@@ -138,13 +108,15 @@ async fn branding(State(state): State<AppState>, headers: HeaderMap) -> Response
     let Some(config) = vuuut_payments::StripeConfig::from_settings(&state.settings) else {
         return failure("Connect Stripe first");
     };
-    match vuuut_payments::checkout_branding(&config,&state.site_url()).await{Ok(branding)=>Json(json!({"checkout_branding":[{"display_name":branding["display_name"],"design":branding}]})).into_response(),Err(e)=>failure(&e.message())}
+    match vuuut_payments::checkout_branding(&config, &state.site_url()).await {
+        Ok(branding) => {
+            Json(json!({"checkout_branding":[{"display_name":branding["display_name"],"design":branding}]}))
+                .into_response()
+        }
+        Err(e) => failure(&e.message()),
+    }
 }
-async fn preview(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Response {
+async fn preview(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(r) = authorize(&state, &headers).await {
         return r;
     }
@@ -162,10 +134,16 @@ async fn preview(
             Ok(value) => value,
             Err(e) => return failure(e),
         };
-        config.checkout_design =
-            (value["design"]["customize"] == true).then(|| value["design"].clone());
+        config.checkout_design = (value["design"]["customize"] == true).then(|| value["design"].clone());
     }
-    let tier=sqlx::query_as::<_,(String,Option<String>,Option<i64>,Option<i64>)>("SELECT name,currency,monthly_price,yearly_price FROM products WHERE id=? AND active=1 AND type='paid'").bind(tier_id).fetch_optional(&state.db).await.ok().flatten();
+    let tier = sqlx::query_as::<_, (String, Option<String>, Option<i64>, Option<i64>)>(
+        "SELECT name,currency,monthly_price,yearly_price FROM products WHERE id=? AND active=1 AND type='paid'",
+    )
+    .bind(tier_id)
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten();
     let Some((name, currency, monthly, yearly)) = tier else {
         return failure("Choose an active paid tier");
     };
@@ -182,19 +160,13 @@ async fn preview(
     {
         return failure(&e.message());
     }
-    let column = if cadence == "month" {
-        "monthly_price_id"
-    } else {
-        "yearly_price_id"
-    };
-    let price = sqlx::query_scalar::<_, Option<String>>(&format!(
-        "SELECT {column} FROM products WHERE id=?"
-    ))
-    .bind(tier_id)
-    .fetch_one(&state.db)
-    .await
-    .ok()
-    .flatten();
+    let column = if cadence == "month" { "monthly_price_id" } else { "yearly_price_id" };
+    let price = sqlx::query_scalar::<_, Option<String>>(&format!("SELECT {column} FROM products WHERE id=?"))
+        .bind(tier_id)
+        .fetch_one(&state.db)
+        .await
+        .ok()
+        .flatten();
     let Some(price) = price else {
         return failure("The selected plan has no price");
     };

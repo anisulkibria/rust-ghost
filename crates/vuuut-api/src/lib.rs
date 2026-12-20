@@ -1,53 +1,53 @@
 //! vuuut-api: AppState, auth and the Content + Admin HTTP APIs.
 pub mod admin;
-pub mod pings;
+pub mod affiliates;
+pub mod announcements;
 pub mod apikey_auth;
 pub mod automations;
 pub mod backups;
-pub mod site_migration;
+pub mod booking;
 pub mod brute;
+pub mod checkout_design;
+pub mod click;
 pub mod collision;
 pub mod comments;
-pub mod checkout_design;
 pub mod comments_mail;
+pub mod community;
 pub mod content;
-pub mod identity;
-pub mod click;
-pub mod integration_permissions;
-pub mod images;
-/// Upload-time image optimisation for Settings → Images. Blocking; see the
-/// module docs.
-pub mod image_optimize;
-pub mod jwt;
-pub mod locales;
-pub mod announcements;
+pub mod crm;
+pub mod ecom;
+pub mod ecom_pdf;
+pub mod events;
 pub mod explore;
 pub mod federation;
 pub mod firewall;
-pub mod ecom;
-pub mod ecom_pdf;
-pub mod lms;
-pub mod booking;
-pub mod events;
-pub mod community;
-pub mod forums;
-pub mod ims;
-pub mod jobs;
-pub mod affiliates;
-pub mod support;
-pub mod crm;
-pub mod podcast;
-pub mod portfolio;
-pub mod properties;
-pub mod property_feeds;
 pub mod forms;
+pub mod forums;
+pub mod identity;
+/// Upload-time image optimisation for Settings → Images. Blocking; see the
+/// module docs.
+pub mod image_optimize;
+pub mod images;
+pub mod ims;
+pub mod integration_permissions;
+pub mod jobs;
+pub mod jwt;
+pub mod lms;
+pub mod locales;
+pub mod management;
 pub mod members;
 pub mod mentions;
-pub mod management;
 pub mod notifications;
 pub mod oembed;
 pub mod permissions;
+pub mod pings;
+pub mod podcast;
 pub mod popups;
+pub mod portfolio;
+pub mod properties;
+pub mod property_feeds;
+pub mod site_migration;
+pub mod support;
 // Search and Filtering: the built-in search engine and what both engines may
 // index. Rules in `vuuut_core::site_search`.
 pub mod site_search;
@@ -62,20 +62,20 @@ pub mod caching;
 // Cookie consent & privacy compliance: the banner, tracker blocking and the
 // consent log. Rules in `vuuut_core::cookies`.
 pub mod cookies;
+/// Newsletter audiences, email events and email analytics.
+pub mod newsletters;
+/// Hosted checkout for e-commerce orders (Gumroad, Polar).
+pub mod payments;
 pub mod publishing;
 pub mod reset_auth;
 pub mod security_settings;
 pub mod slack;
 pub mod snippets;
-/// Stripe: Connect, tier prices and machine payments.
-pub mod stripe;
-/// Hosted checkout for e-commerce orders (Gumroad, Polar).
-pub mod payments;
-/// Newsletter audiences, email events and email analytics.
-pub mod newsletters;
 pub mod state;
 pub mod stats;
 pub mod storage;
+/// Stripe: Connect, tier prices and machine payments.
+pub mod stripe;
 pub mod themes;
 pub mod tinybird_sync;
 pub mod webhooks;
@@ -92,8 +92,7 @@ pub use state::AppState;
 pub fn error_json(e: &vuuut_core::VuuutError) -> axum::response::Response {
     use axum::response::IntoResponse;
     (
-        axum::http::StatusCode::from_u16(e.status_code())
-            .unwrap_or(axum::http::StatusCode::INTERNAL_SERVER_ERROR),
+        axum::http::StatusCode::from_u16(e.status_code()).unwrap_or(axum::http::StatusCode::INTERNAL_SERVER_ERROR),
         axum::Json(serde_json::json!({ "errors": [e.to_api_json()] })),
     )
         .into_response()
@@ -101,10 +100,14 @@ pub fn error_json(e: &vuuut_core::VuuutError) -> axum::response::Response {
 
 /// Version and invalidation headers used by SDKs and reverse proxies.
 pub async fn api_headers(request: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
-    let invalidates = matches!(*request.method(), axum::http::Method::POST | axum::http::Method::PUT | axum::http::Method::DELETE)
-        && request.uri().path().split('/').any(|part| matches!(part, "posts" | "pages" | "tags" | "settings"));
+    let invalidates =
+        matches!(*request.method(), axum::http::Method::POST | axum::http::Method::PUT | axum::http::Method::DELETE)
+            && request.uri().path().split('/').any(|part| matches!(part, "posts" | "pages" | "tags" | "settings"));
     let mut response = next.run(request).await;
-    response.headers_mut().insert("content-version", axum::http::HeaderValue::from_str(&format!("v{}", vuuut_core::GHOST_VERSION_SAFE)).expect("valid API version"));
+    response.headers_mut().insert(
+        "content-version",
+        axum::http::HeaderValue::from_str(&format!("v{}", vuuut_core::GHOST_VERSION_SAFE)).expect("valid API version"),
+    );
     if invalidates && response.status().is_success() {
         response.headers_mut().insert("x-cache-invalidate", axum::http::HeaderValue::from_static("/*"));
     }

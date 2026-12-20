@@ -129,12 +129,8 @@ impl Pattern {
             v4 => v4,
         };
         match (self.base, ip) {
-            (IpAddr::V4(base), IpAddr::V4(ip)) => {
-                mask_u32(ip.into(), self.bits) == mask_u32(base.into(), self.bits)
-            }
-            (IpAddr::V6(base), IpAddr::V6(ip)) => {
-                mask_u128(ip.into(), self.bits) == mask_u128(base.into(), self.bits)
-            }
+            (IpAddr::V4(base), IpAddr::V4(ip)) => mask_u32(ip.into(), self.bits) == mask_u32(base.into(), self.bits),
+            (IpAddr::V6(base), IpAddr::V6(ip)) => mask_u128(ip.into(), self.bits) == mask_u128(base.into(), self.bits),
             // Different families never match. A v4 rule does not bar a v6
             // caller, which is worth knowing: a site that blocks an address
             // may still hear from the same person over v6.
@@ -278,7 +274,9 @@ pub enum Decision {
     /// Refused. Carries the id of the rule responsible, so the middleware can
     /// count the hit against it — `None` for the admin-allowlist default,
     /// which is refused by the *absence* of a rule rather than by one.
-    Block { rule: Option<String> },
+    Block {
+        rule: Option<String>,
+    },
 }
 
 impl Decision {
@@ -309,9 +307,7 @@ pub fn decide(rules: &[Rule], ip: IpAddr, surface: Surface) -> Decision {
     }
 
     // 2. Any block that matches.
-    if let Some(rule) =
-        rules.iter().find(|r| r.action == Action::Block && applies(r) && r.pattern.matches(ip))
-    {
+    if let Some(rule) = rules.iter().find(|r| r.action == Action::Block && applies(r) && r.pattern.matches(ip)) {
         return Decision::Block { rule: Some(rule.id.clone()) };
     }
 
@@ -320,9 +316,7 @@ pub fn decide(rules: &[Rule], ip: IpAddr, surface: Surface) -> Decision {
     //    do this — a public site that answered only a list of addresses is
     //    not a publication, and somebody reaching for "allow my office" on
     //    the public side has misunderstood rather than chosen.
-    if surface == Surface::Admin
-        && rules.iter().any(|r| r.action == Action::Allow && r.scope == Scope::Admin)
-    {
+    if surface == Surface::Admin && rules.iter().any(|r| r.action == Action::Allow && r.scope == Scope::Admin) {
         return Decision::Block { rule: None };
     }
 
@@ -426,9 +420,7 @@ pub fn flag_spam(container: &serde_json::Value, key: &str) -> bool {
             "false" | "0" => false,
             _ => spam_default(key),
         },
-        Some(serde_json::Value::Number(n)) => {
-            n.as_i64().map(|i| i != 0).unwrap_or_else(|| spam_default(key))
-        }
+        Some(serde_json::Value::Number(n)) => n.as_i64().map(|i| i != 0).unwrap_or_else(|| spam_default(key)),
         _ => spam_default(key),
     }
 }
@@ -497,9 +489,7 @@ pub fn is_disposable_email(email: &str) -> bool {
     if domain.is_empty() {
         return false;
     }
-    DISPOSABLE_DOMAINS
-        .iter()
-        .any(|bad| domain == *bad || domain.ends_with(&format!(".{bad}")))
+    DISPOSABLE_DOMAINS.iter().any(|bad| domain == *bad || domain.ends_with(&format!(".{bad}")))
 }
 
 /// Parse a user-agent blocklist from the textarea's text.
@@ -542,13 +532,7 @@ mod tests {
     }
 
     fn rule(id: &str, action: Action, scope: Scope, pattern: &str) -> Rule {
-        Rule {
-            id: id.into(),
-            action,
-            scope,
-            pattern: Pattern::parse(pattern).unwrap(),
-            note: String::new(),
-        }
+        Rule { id: id.into(), action, scope, pattern: Pattern::parse(pattern).unwrap(), note: String::new() }
     }
 
     // --- patterns --------------------------------------------------------
@@ -570,10 +554,7 @@ mod tests {
         // `10.1.2.3/8` and `10.0.0.0/8` match identically; stored differently
         // they would be two rules in the list that cannot both be right.
         assert_eq!(Pattern::parse("10.1.2.3/8").unwrap().to_string(), "10.0.0.0/8");
-        assert_eq!(
-            Pattern::parse("2001:db8:1234::1/32").unwrap().to_string(),
-            "2001:db8::/32"
-        );
+        assert_eq!(Pattern::parse("2001:db8:1234::1/32").unwrap().to_string(), "2001:db8::/32");
     }
 
     #[test]
@@ -582,13 +563,13 @@ mod tests {
             "",
             "   ",
             "not-an-address",
-            "203.0.113.4/33",   // past the family's maximum
+            "203.0.113.4/33", // past the family's maximum
             "2001:db8::/129",
             "203.0.113.4/-1",
             "203.0.113.4/abc",
             "203.0.113.999",
             "203.0.113.4/",
-            "example.com",      // a name is not an address
+            "example.com", // a name is not an address
         ] {
             assert!(Pattern::parse(bad).is_none(), "{bad:?} was accepted");
         }
@@ -648,10 +629,7 @@ mod tests {
     #[test]
     fn a_block_refuses_and_names_the_rule_that_did_it() {
         let rules = vec![rule("r1", Action::Block, Scope::Site, "203.0.113.0/24")];
-        assert_eq!(
-            decide(&rules, ip("203.0.113.4"), Surface::Public),
-            Decision::Block { rule: Some("r1".into()) },
-        );
+        assert_eq!(decide(&rules, ip("203.0.113.4"), Surface::Public), Decision::Block { rule: Some("r1".into()) },);
         assert_eq!(decide(&rules, ip("198.51.100.1"), Surface::Public), Decision::Allow);
     }
 

@@ -31,8 +31,17 @@ impl Fixture {
         let id = vuuut_core::ids::new_id();
         sqlx::query("INSERT INTO users (id, name, slug, password, email, status, created_at) VALUES (?, 'An author', ?, 'unused', ?, 'active', '2026-11-01 00:00:00')")
             .bind(&id).bind(format!("an-author-{id}")).bind(format!("author-{id}@example.test")).execute(&self.state.db).await.unwrap();
-        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1").fetch_one(&self.state.db).await.unwrap();
-        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)").bind(vuuut_core::ids::new_id()).bind(&role).bind(&id).execute(&self.state.db).await.unwrap();
+        let role: String = sqlx::query_scalar("SELECT id FROM roles WHERE name = 'Author' LIMIT 1")
+            .fetch_one(&self.state.db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&role)
+            .bind(&id)
+            .execute(&self.state.db)
+            .await
+            .unwrap();
         let session = vuuut_db::repos::sessions::create(&self.state.db, &id).await.unwrap();
         format!("vuuut-admin-session={session}")
     }
@@ -52,7 +61,8 @@ async fn fixture() -> Fixture {
         "url": ORIGIN, "server": {}, "database": {"connection": {"filename": ":memory:"}}, "paths": {}
     }))
     .unwrap();
-    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
+    let routes =
+        vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
     let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
@@ -91,11 +101,22 @@ struct Reply {
 impl Reply {
     fn flash(&self) -> String {
         let Some(query) = self.location.split_once('?').map(|(_, q)| q) else { return String::new() };
-        form_urlencoded::parse(query.as_bytes()).filter(|(k, _)| k == "ok" || k == "error").map(|(_, v)| v.into_owned()).collect::<Vec<_>>().join(" ")
+        form_urlencoded::parse(query.as_bytes())
+            .filter(|(k, _)| k == "ok" || k == "error")
+            .map(|(_, v)| v.into_owned())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
-async fn admin(state: &vuuut_api::AppState, method: &str, uri: &str, cookie: Option<&str>, origin: Option<&str>, form: Option<&[(&str, &str)]>) -> Reply {
+async fn admin(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut request = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     if let Some(c) = cookie {
         request = request.header("cookie", c);
@@ -132,7 +153,13 @@ async fn post(state: &vuuut_api::AppState, uri: &str, cookie: &str, pairs: &[(&s
 }
 
 #[allow(dead_code)]
-async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(&str, &str)], form: Option<&[(&str, &str)]>) -> Reply {
+async fn site(
+    state: &vuuut_api::AppState,
+    method: &str,
+    uri: &str,
+    headers: &[(&str, &str)],
+    form: Option<&[(&str, &str)]>,
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST).header("accept", "text/html");
     for (k, v) in headers {
         req = req.header(*k, *v);
@@ -155,7 +182,6 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, headers: &[(
     let bytes = to_bytes(response.into_body(), 20_000_000).await.unwrap();
     Reply { status, location, headers, body: String::from_utf8_lossy(&bytes).into_owned() }
 }
-
 
 const SITE: &[(&str, &str)] = &[("origin", ORIGIN)];
 
@@ -183,7 +209,14 @@ fn multipart(fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> (Str
     (format!("multipart/form-data; boundary={boundary}"), out)
 }
 
-async fn send(f: &Fixture, method: &str, uri: &str, cookie: Option<&str>, body: Option<(String, Vec<u8>)>, extra: &[(&str, &str)]) -> Reply {
+async fn send(
+    f: &Fixture,
+    method: &str,
+    uri: &str,
+    cookie: Option<&str>,
+    body: Option<(String, Vec<u8>)>,
+    extra: &[(&str, &str)],
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri).header("host", HOST);
     if !extra.iter().any(|(k, _)| *k == "accept") {
         req = req.header("accept", "text/html");
@@ -218,13 +251,26 @@ async fn form(f: &Fixture, uri: &str, cookie: &str, pairs: &[(&str, &str)]) -> R
     for (k, v) in pairs {
         s.append_pair(k, v);
     }
-    send(f, "POST", uri, Some(cookie), Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())), SITE).await
+    send(
+        f,
+        "POST",
+        uri,
+        Some(cookie),
+        Some(("application/x-www-form-urlencoded".into(), s.finish().into_bytes())),
+        SITE,
+    )
+    .await
 }
 
-async fn multi(f: &Fixture, uri: &str, cookie: &str, fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> Reply {
+async fn multi(
+    f: &Fixture,
+    uri: &str,
+    cookie: &str,
+    fields: &[(&str, &str)],
+    file: Option<(&str, &str, &[u8])>,
+) -> Reply {
     send(f, "POST", uri, Some(cookie), Some(multipart(fields, file)), SITE).await
 }
-
 
 use vuuut_db::repos::properties as repo;
 use vuuut_db::repos::property_feeds as idx;
@@ -240,7 +286,17 @@ async fn open_catalogue(f: &Fixture) -> String {
 async fn staff_screens_are_closed_and_idx_is_for_administrators() {
     let f = fixture().await;
     let author = f.author_session().await;
-    let screens = ["/properties/", "/properties/listings/", "/properties/listings/new/", "/enquiries/?source=properties", "/properties/agents/", "/properties/types/", "/properties/settings/", "/properties/idx/", "/properties/idx/new/"];
+    let screens = [
+        "/properties/",
+        "/properties/listings/",
+        "/properties/listings/new/",
+        "/enquiries/?source=properties",
+        "/properties/agents/",
+        "/properties/types/",
+        "/properties/settings/",
+        "/properties/idx/",
+        "/properties/idx/new/",
+    ];
     for uri in screens {
         let anon = admin(&f.state, "GET", uri, None, None, None).await;
         assert!(anon.status.is_redirection() || anon.status == StatusCode::FORBIDDEN, "{uri}: {}", anon.status);
@@ -255,13 +311,41 @@ async fn staff_screens_are_closed_and_idx_is_for_administrators() {
     let one = repo::by_slug(&f.state.db, "shingle-style-family-home-near-the-eastern-promenade").await.unwrap();
     assert_eq!(get(&f.state, &format!("/properties/listings/{}/", one.id), &cookie).await.status, StatusCode::OK);
     // Feeds must be https on the public internet.
-    for bad in ["http://api.mls.test/odata", "https://127.0.0.1/odata", "https://169.254.169.254/latest/meta-data", "https://localhost:2368/ghost/api"] {
-        let r = post(&f.state, "/properties/idx/new/", &cookie, &[("name", "Sneaky"), ("kind", "reso"), ("url", bad)]).await;
+    for bad in [
+        "http://api.mls.test/odata",
+        "https://127.0.0.1/odata",
+        "https://169.254.169.254/latest/meta-data",
+        "https://localhost:2368/ghost/api",
+    ] {
+        let r = post(&f.state, "/properties/idx/new/", &cookie, &[("name", "Sneaky"), ("kind", "reso"), ("url", bad)])
+            .await;
         assert!(r.flash().contains("https://"), "{bad}: {}", r.location);
     }
-    let forged = admin(&f.state, "POST", "/properties/idx/new/", Some(&cookie), Some("https://elsewhere.example"), Some(&[("name", "X"), ("url", "https://api.mls.test/")])).await;
+    let forged = admin(
+        &f.state,
+        "POST",
+        "/properties/idx/new/",
+        Some(&cookie),
+        Some("https://elsewhere.example"),
+        Some(&[("name", "X"), ("url", "https://api.mls.test/")]),
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
-    let r = post(&f.state, "/properties/idx/new/", &cookie, &[("name", "Maine Listings"), ("kind", "reso"), ("url", "https://api.mls.test/odata"), ("token", "s3cret-token"), ("mls_name", "Maine Listings"), ("sync_minutes", "0"), ("auto_publish", "1")]).await;
+    let r = post(
+        &f.state,
+        "/properties/idx/new/",
+        &cookie,
+        &[
+            ("name", "Maine Listings"),
+            ("kind", "reso"),
+            ("url", "https://api.mls.test/odata"),
+            ("token", "s3cret-token"),
+            ("mls_name", "Maine Listings"),
+            ("sync_minutes", "0"),
+            ("auto_publish", "1"),
+        ],
+    )
+    .await;
     assert!(r.flash().contains("Feed added"), "{}", r.location);
     let feed = idx::feeds(&f.state.db).await.into_iter().next().unwrap();
     let screen = get(&f.state, &format!("/properties/idx/{}/", feed.id), &cookie).await;
@@ -279,25 +363,47 @@ async fn the_catalogue_searches_shows_and_takes_enquiries() {
     assert!(all.body.contains("Shingle-style family home") && all.body.contains("vh-card"), "listings show");
     assert!(all.headers.get("cache-control").and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains("no-store")));
     let rent = page(&f, "/properties/?purpose=rent", None).await;
-    assert!(rent.body.contains("Furnished two-bedroom loft") && !rent.body.contains("Shingle-style family home"), "the purpose filter");
-    assert!(!rent.body.contains("Family house for rent with garden") || rent.body.contains("Let"), "a let home shows marked, if at all");
+    assert!(
+        rent.body.contains("Furnished two-bedroom loft") && !rent.body.contains("Shingle-style family home"),
+        "the purpose filter"
+    );
+    assert!(
+        !rent.body.contains("Family house for rent with garden") || rent.body.contains("Let"),
+        "a let home shows marked, if at all"
+    );
     let rich = page(&f, "/properties/?beds=4&feature=pool&max_price=2000000", None).await;
-    assert!(rich.body.contains("Contemporary home with pool") && !rich.body.contains("Modern waterfront condo"), "beds, features and price filter");
+    assert!(
+        rich.body.contains("Contemporary home with pool") && !rich.body.contains("Modern waterfront condo"),
+        "beds, features and price filter"
+    );
     let hostile = page(&f, "/properties/?q=%3Cscript%3Ealert(1)%3C/script%3E&sort=x;drop", None).await;
-    assert!(!hostile.body.contains("<script>alert(1)") && hostile.body.contains("&lt;script&gt;"), "the query is escaped");
+    assert!(
+        !hostile.body.contains("<script>alert(1)") && hostile.body.contains("&lt;script&gt;"),
+        "the query is escaped"
+    );
     let city = page(&f, "/properties/?city=Cape+Elizabeth", None).await;
     assert!(city.body.contains("Contemporary home with pool") && !city.body.contains("Bright one-bedroom apartment"));
     let pins = page(&f, "/properties/map.json?purpose=sale", None).await;
     let v: serde_json::Value = serde_json::from_str(&pins.body).unwrap();
     assert!(v["pins"].as_array().unwrap().len() >= 5 && v["pins"][0]["lat"].is_number(), "{}", pins.body);
-    for uri in ["/properties/type/apartment/", "/properties/agents/", "/properties/agent/claire-donovan/", "/properties/saved/", "/properties/searches/"] {
+    for uri in [
+        "/properties/type/apartment/",
+        "/properties/agents/",
+        "/properties/agent/claire-donovan/",
+        "/properties/saved/",
+        "/properties/searches/",
+    ] {
         assert_eq!(page(&f, uri, None).await.status, StatusCode::OK, "{uri}");
     }
     assert_eq!(page(&f, "/properties/type/castle/", None).await.status, StatusCode::NOT_FOUND);
     // One property.
     let home = page(&f, "/properties/shingle-style-family-home-near-the-eastern-promenade/", None).await;
     assert_eq!(home.status, StatusCode::OK);
-    assert!(home.body.contains(r#""@type":"RealEstateListing""#) && home.body.contains("data-mortgage") && home.body.contains(r#"id="enquire""#));
+    assert!(
+        home.body.contains(r#""@type":"RealEstateListing""#)
+            && home.body.contains("data-mortgage")
+            && home.body.contains(r#"id="enquire""#)
+    );
     assert!(home.body.contains("my.matterport.com") && home.body.contains("Features"));
     let p = repo::by_slug(&f.state.db, "shingle-style-family-home-near-the-eastern-promenade").await.unwrap();
     let q = repo::by_slug(&f.state.db, "modern-waterfront-condo-with-private-terrace").await.unwrap();
@@ -306,11 +412,30 @@ async fn the_catalogue_searches_shows_and_takes_enquiries() {
     // Enquiries: from the site, a human, not the trap.
     let uri = "/properties/shingle-style-family-home-near-the-eastern-promenade/enquire/";
     let long_ago = (chrono::Utc::now().timestamp_millis() - 60_000).to_string();
-    let forged = send(&f, "POST", uri, None, Some(("application/x-www-form-urlencoded".into(), b"name=Ann&email=ann%40x.test&message=Hello+there".to_vec())), &[("origin", "https://elsewhere.example")]).await;
+    let forged = send(
+        &f,
+        "POST",
+        uri,
+        None,
+        Some(("application/x-www-form-urlencoded".into(), b"name=Ann&email=ann%40x.test&message=Hello+there".to_vec())),
+        &[("origin", "https://elsewhere.example")],
+    )
+    .await;
     assert_eq!(forged.status, StatusCode::FORBIDDEN);
     let before = repo::find(&f.state.db, &p.id).await.unwrap().enquiries;
     for (trap, started) in [("http://spam.example", long_ago.as_str()), ("", "9999999999999")] {
-        let r = send(&f, "POST", uri, None, Some(("application/x-www-form-urlencoded".into(), format!("name=Bot&email=bot%40x.test&message=Buy+now&website={trap}&started={started}").into_bytes())), SITE).await;
+        let r = send(
+            &f,
+            "POST",
+            uri,
+            None,
+            Some((
+                "application/x-www-form-urlencoded".into(),
+                format!("name=Bot&email=bot%40x.test&message=Buy+now&website={trap}&started={started}").into_bytes(),
+            )),
+            SITE,
+        )
+        .await;
         assert!(r.flash().contains("Thanks"), "bots are thanked: {}", r.location);
     }
     assert_eq!(repo::find(&f.state.db, &p.id).await.unwrap().enquiries, before, "…and dropped");
@@ -332,32 +457,77 @@ async fn members_save_homes_and_searches_and_idx_listings_carry_their_rules() {
     assert!(saved.body.contains(r#""saved":true"#), "{}", saved.body);
     assert!(page(&f, "/properties/saved/", Some(&ann)).await.body.contains("Modern waterfront condo"));
     // A saved search, stored rebuilt from its own filters.
-    let r = form(&f, "/properties/searches/", &ann, &[("query", "purpose=sale&beds=3&evil=<x>"), ("name", ""), ("frequency", "weekly")]).await;
+    let r = form(
+        &f,
+        "/properties/searches/",
+        &ann,
+        &[("query", "purpose=sale&beds=3&evil=<x>"), ("name", ""), ("frequency", "weekly")],
+    )
+    .await;
     assert!(r.flash().contains("Search saved"), "{}", r.location);
     let searches = page(&f, "/properties/searches/", Some(&ann)).await;
-    assert!(searches.body.contains("3+ bed homes for sale") && !searches.body.contains("evil"), "named from the search, nothing else kept");
+    assert!(
+        searches.body.contains("3+ bed homes for sale") && !searches.body.contains("evil"),
+        "named from the search, nothing else kept"
+    );
     // An MLS listing: courtesy, disclaimer, MLS number.
-    post(&f.state, "/properties/idx/new/", &staff, &[("name", "Maine Listings"), ("kind", "reso"), ("url", "https://api.mls.test/odata"), ("mls_name", "Maine Listings"), ("sync_minutes", "0"), ("auto_publish", "1")]).await;
+    post(
+        &f.state,
+        "/properties/idx/new/",
+        &staff,
+        &[
+            ("name", "Maine Listings"),
+            ("kind", "reso"),
+            ("url", "https://api.mls.test/odata"),
+            ("mls_name", "Maine Listings"),
+            ("sync_minutes", "0"),
+            ("auto_publish", "1"),
+        ],
+    )
+    .await;
     let feed = idx::feeds(&f.state.db).await.into_iter().next().unwrap();
     let rec = serde_json::json!({"ListingKey": "K1", "ListingId": "ME-777", "StandardStatus": "Active", "PropertyType": "Residential", "ListPrice": 525000, "BedroomsTotal": 3,
         "UnparsedAddress": "9 Harbor View Rd", "City": "Portland", "Latitude": 43.65, "Longitude": -70.24, "ListOfficeName": "Seaside Brokers", "ListAgentFullName": "Pat Kim",
         "PublicRemarks": "<script>alert(1)</script> Sunny cape.", "Media": [{"MediaURL": "https://cdn.test/k1.jpg"}], "ModificationTimestamp": "2026-11-20T00:00:00Z"});
     let l = vuuut_core::property_feeds::map_record(&rec).unwrap();
-    idx::upsert_listing(&f.state.db, &idx::props_feed::FeedRef { id: &feed.id, auto_publish: true, include_closed: false }, &l).await.unwrap();
+    idx::upsert_listing(
+        &f.state.db,
+        &idx::props_feed::FeedRef { id: &feed.id, auto_publish: true, include_closed: false },
+        &l,
+    )
+    .await
+    .unwrap();
     let mls = idx::find_by_key(&f.state.db, &feed.id, "K1").await.unwrap();
     let shown = page(&f, &format!("/properties/{}/", mls.slug), None).await;
     assert_eq!(shown.status, StatusCode::OK);
-    assert!(shown.body.contains("Listing courtesy of Pat Kim, Seaside Brokers") && shown.body.contains("Internet Data Exchange") && shown.body.contains("MLS # ME-777"), "IDX rules");
+    assert!(
+        shown.body.contains("Listing courtesy of Pat Kim, Seaside Brokers")
+            && shown.body.contains("Internet Data Exchange")
+            && shown.body.contains("MLS # ME-777"),
+        "IDX rules"
+    );
     assert!(!shown.body.contains("<script>alert(1)"), "MLS text is escaped");
     assert!(page(&f, "/properties/?q=ME-777", None).await.body.contains("9 Harbor View Rd"), "find by MLS number");
     // Sign in after 2 listings: the third shows the gate; members never see it.
-    let r = post(&f.state, "/properties/idx/settings/", &staff, &[("properties_idx_registration", "2"), ("properties_idx_alerts", "1"), ("properties_map", "1")]).await;
+    let r = post(
+        &f.state,
+        "/properties/idx/settings/",
+        &staff,
+        &[("properties_idx_registration", "2"), ("properties_idx_alerts", "1"), ("properties_map", "1")],
+    )
+    .await;
     assert!(r.flash().contains("Saved"), "{}", r.location);
     let url = format!("/properties/{}/", mls.slug);
     let first = send(&f, "GET", &url, None, None, &[("cookie", "vh-seen=0")]).await;
-    assert!(first.headers.get_all("set-cookie").iter().any(|c| c.to_str().unwrap_or("").starts_with("vh-seen=1")) && !first.body.contains("vh-gate"));
+    assert!(
+        first.headers.get_all("set-cookie").iter().any(|c| c.to_str().unwrap_or("").starts_with("vh-seen=1"))
+            && !first.body.contains("vh-gate")
+    );
     let third = send(&f, "GET", &url, None, None, &[("cookie", "vh-seen=2")]).await;
-    assert!(third.body.contains("vh-gate") && !third.body.contains("About this home"), "gated: photos and price, not the details");
+    assert!(
+        third.body.contains("vh-gate") && !third.body.contains("About this home"),
+        "gated: photos and price, not the details"
+    );
     assert!(!third.body.contains(r#"<dl class="vh-details">"#), "no details table behind the gate");
     assert!(third.body.contains("525,000"));
     let member_view = send(&f, "GET", &url, Some(&format!("{ann}; vh-seen=50")), None, &[]).await;

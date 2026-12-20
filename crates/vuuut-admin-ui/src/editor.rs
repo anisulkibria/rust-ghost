@@ -119,10 +119,14 @@ pub(crate) fn unsplash_headers(state: &AppState) -> serde_json::Value {
 }
 
 pub(crate) fn pintura_config(settings: &vuuut_db::SettingsCache) -> serde_json::Value {
-    if !settings.get_bool("pintura") { return serde_json::Value::Null; }
+    if !settings.get_bool("pintura") {
+        return serde_json::Value::Null;
+    }
     let js = settings.get_str("pintura_js_url").unwrap_or_default();
     let css = settings.get_str("pintura_css_url").unwrap_or_default();
-    if js.trim().is_empty() || css.trim().is_empty() { return serde_json::Value::Null; }
+    if js.trim().is_empty() || css.trim().is_empty() {
+        return serde_json::Value::Null;
+    }
     serde_json::json!({"jsUrl": js.trim(), "cssUrl": css.trim()})
 }
 
@@ -138,11 +142,7 @@ impl Editor<'_> {
     /// The site URL plus this entry's language prefix — empty for the
     /// default language — which is what comes before its slug.
     fn slug_base(&self) -> String {
-        format!(
-            "{}{}",
-            self.site_url.trim_end_matches('/'),
-            self.locales.prefix(self.field(|p| p.locale.as_deref()))
-        )
+        format!("{}{}", self.site_url.trim_end_matches('/'), self.locales.prefix(self.field(|p| p.locale.as_deref())))
     }
 
     fn base(&self) -> &'static str {
@@ -372,11 +372,7 @@ pub(crate) fn filter_menu(base: &str, resource: &str, nql: &str, carry: &str, ex
         folder = svg("folder"),
         caret = SELECT_CARET,
         dot = if on { r#"<span class="fm-dot" aria-label="a filter is active"></span>"# } else { "" },
-        clear = if on {
-            format!(r#"<a class="btn tonal small" href="{base}">Clear</a>"#)
-        } else {
-            String::new()
-        },
+        clear = if on { format!(r#"<a class="btn tonal small" href="{base}">Clear</a>"#) } else { String::new() },
     )
 }
 
@@ -472,10 +468,8 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     // it live — an image card has to be able to load its `src`. The write path
     // normalizes it back, so reopening and saving a post does not persist the
     // base path. A no-op at a domain root.
-    let initial = initial
-        .as_deref()
-        .map(vuuut_core::url::unbase_assets)
-        .map(|lexical| vuuut_core::url::base_assets(&lexical));
+    let initial =
+        initial.as_deref().map(vuuut_core::url::unbase_assets).map(|lexical| vuuut_core::url::base_assets(&lexical));
     let config = serde_json::json!({
         "lexical": initial,
         "placeholder": format!("Begin writing your {singular}..."),
@@ -558,8 +552,10 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     let feature_image = ed.field(|p| p.feature_image.as_deref());
     // The Unsplash picker is always offered; without an access key it opens
     // and says what is missing rather than hiding the option entirely.
-    let unsplash_btn =
-        format!(r#"<button type="button" class="btn small ghosted" id="fimg-unsplash">{search} Unsplash</button>"#, search = svg("search"));
+    let unsplash_btn = format!(
+        r#"<button type="button" class="btn small ghosted" id="fimg-unsplash">{search} Unsplash</button>"#,
+        search = svg("search")
+    );
     side.push_str(&panel(
         "image",
         "green",
@@ -640,38 +636,36 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     // an edit to anything already out must never be able to mail subscribers
     // a second time.
     let scheduled = status == "scheduled";
-    let publish_action = if ed.post_type == "page"
-        || ed.already_sent
-        || !ed.can_publish
-        || (ed.id().is_some() && !scheduled)
-    {
-        String::new()
-    } else {
-        let current = ed.delivery;
-        format!(
-            r#"{select}<p class="hint">{hint}</p>"#,
-            select = select_field(
-                "publish_action",
-                "When publishing",
-                &format!(
-                    "{}{}{}",
-                    option_row("publish_only", "Publish only", !current.email),
-                    option_row("publish_email", "Publish and email", current.email && !current.email_only),
-                    option_row("email_only", "Email only", current.email_only),
+    let publish_action =
+        if ed.post_type == "page" || ed.already_sent || !ed.can_publish || (ed.id().is_some() && !scheduled) {
+            String::new()
+        } else {
+            let current = ed.delivery;
+            format!(
+                r#"{select}<p class="hint">{hint}</p>"#,
+                select = select_field(
+                    "publish_action",
+                    "When publishing",
+                    &format!(
+                        "{}{}{}",
+                        option_row("publish_only", "Publish only", !current.email),
+                        option_row("publish_email", "Publish and email", current.email && !current.email_only),
+                        option_row("email_only", "Email only", current.email_only),
+                    ),
                 ),
-            ),
-            hint = if scheduled {
-                "Decided when the date arrives. Change it any time before then."
-            } else {
-                "Emailing happens once, when the post is first created."
-            },
-        )
-    };
+                hint = if scheduled {
+                    "Decided when the date arrives. Change it any time before then."
+                } else {
+                    "Emailing happens once, when the post is first created."
+                },
+            )
+        };
     // The date is what a scheduled post is waiting for, so say so where it is
     // set rather than leaving an empty box to guess at.
     let schedule_hint = if scheduled {
         match ed.field(|p| p.published_at.as_deref()) {
-            "" => r#"<p class="hint">Set a publish date above — a scheduled post needs one in the future.</p>"#.to_string(),
+            "" => r#"<p class="hint">Set a publish date above — a scheduled post needs one in the future.</p>"#
+                .to_string(),
             at => format!(
                 r#"<p class="hint">Goes out {} UTC, on its own.</p>"#,
                 esc(&to_datetime_local(at).replace('T', " at ")),
@@ -703,11 +697,8 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         false,
     ));
 
-    let tag_options: Vec<(String, String)> = ed
-        .all_tags
-        .iter()
-        .map(|t| (t.id.clone(), t.name.clone().unwrap_or_default()))
-        .collect();
+    let tag_options: Vec<(String, String)> =
+        ed.all_tags.iter().map(|t| (t.id.clone(), t.name.clone().unwrap_or_default())).collect();
     let tag_selected: Vec<String> = ed.tags.iter().map(|t| t.id.clone()).collect();
     side.push_str(&panel(
         "tags",
@@ -756,11 +747,14 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     let access_body = if ed.members_enabled {
         format!("{}<input type=\"hidden\" name=\"_tiers\" value=\"1\"><p class=\"hint\">Allowed tiers · used when access is set to Specific paid tiers.</p>{}", access_body,
             chip_set("tiers", &ed.all_tiers, ed.post.map(|p| p.tier_ids.as_slice()).unwrap_or(&[]), "Create a paid tier under Membership to restrict access by tier."))
-    } else { access_body };
+    } else {
+        access_body
+    };
     // Tools → Custom fields: one panel per group, right under Tags because
     // a tag can be what decides whether a group shows.
     if !ed.field_groups.is_empty() {
-        let tag_ids: Vec<(String, String)> = ed.all_tags.iter().filter_map(|t| t.slug.clone().map(|s| (s, t.id.clone()))).collect();
+        let tag_ids: Vec<(String, String)> =
+            ed.all_tags.iter().filter_map(|t| t.slug.clone().map(|s| (s, t.id.clone()))).collect();
         let post_tags: Vec<String> = ed.tags.iter().filter_map(|t| t.slug.clone()).collect();
         let values = ed.post.map(|p| p.custom_fields.clone()).unwrap_or_default();
         side.push_str(&crate::fields::editor_panels(&ed.field_groups, &values, ed.post_type, &tag_ids, &post_tags));
@@ -782,7 +776,7 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
                 "{subject}{sent_note}",
                 subject = text_field("email_subject", "Email subject", ed.meta(|m| m.email_subject.as_deref())),
             ),
-        false,
+            false,
         ));
         side.push_str(&audience_panel(ed));
     }
@@ -826,7 +820,8 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         &format!(
             "{head}{foot}",
             head = textarea_field("codeinjection_head", "Head", ed.field(|p| p.codeinjection_head.as_deref()), 4, true),
-            foot = textarea_field("codeinjection_foot", "Footer", ed.field(|p| p.codeinjection_foot.as_deref()), 4, true),
+            foot =
+                textarea_field("codeinjection_foot", "Footer", ed.field(|p| p.codeinjection_foot.as_deref()), 4, true),
         ),
         false,
     ));
@@ -854,10 +849,22 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
             r#"<p class="hint">Facebook, LinkedIn and anything else reading Open Graph.</p>{og_title}{og_desc}{og_image}
 <p class="hint">X (Twitter).</p>{tw_title}{tw_desc}{tw_image}"#,
             og_title = text_field("og_title", "Open Graph title", ed.meta(|m| m.og_title.as_deref())),
-            og_desc = textarea_field("og_description", "Open Graph description", ed.meta(|m| m.og_description.as_deref()), 2, false),
+            og_desc = textarea_field(
+                "og_description",
+                "Open Graph description",
+                ed.meta(|m| m.og_description.as_deref()),
+                2,
+                false
+            ),
             og_image = text_field("og_image", "Open Graph image URL", ed.meta(|m| m.og_image.as_deref())),
             tw_title = text_field("twitter_title", "X title", ed.meta(|m| m.twitter_title.as_deref())),
-            tw_desc = textarea_field("twitter_description", "X description", ed.meta(|m| m.twitter_description.as_deref()), 2, false),
+            tw_desc = textarea_field(
+                "twitter_description",
+                "X description",
+                ed.meta(|m| m.twitter_description.as_deref()),
+                2,
+                false
+            ),
             tw_image = text_field("twitter_image", "X image URL", ed.meta(|m| m.twitter_image.as_deref())),
         ),
         false,
@@ -884,22 +891,12 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     // about the entry's past rather than about what it will be — and it is
     // only there once there is an entry with a past.
     if let Some(id) = ed.id() {
-        side.push_str(&crate::history::editor_panel(
-            ed.post_type,
-            id,
-            &ed.revisions,
-            ed.revision_count,
-            &ed.timezone,
-        ));
+        side.push_str(&crate::history::editor_panel(ed.post_type, id, &ed.revisions, ed.revision_count, &ed.timezone));
     }
 
     // --- head, and the page around both columns -----------------------------
 
-    let heading = if ed.id().is_some() {
-        format!("Edit {singular}")
-    } else {
-        format!("New {singular}")
-    };
+    let heading = if ed.id().is_some() { format!("Edit {singular}") } else { format!("New {singular}") };
     // The everyday actions sit in the top bar: Preview (added there by
     // `publishing-workflows.js`, which owns its dialog), View and the page
     // builder. The occasional ones — duplicate, history, gift link,
@@ -921,12 +918,16 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     );
     // A post that has never been saved has no status yet, whatever the
     // status field's default says.
-    let status_chip = if ed.id().is_none() { r#"<span class="chip tonal">New</span>"# } else { match status {
-        "published" => r#"<span class="chip published">Published</span>"#,
-        "scheduled" => r#"<span class="chip scheduled">Scheduled</span>"#,
-        "sent" => r#"<span class="chip sent">Sent</span>"#,
-        _ => r#"<span class="chip draft">Draft</span>"#,
-    } };
+    let status_chip = if ed.id().is_none() {
+        r#"<span class="chip tonal">New</span>"#
+    } else {
+        match status {
+            "published" => r#"<span class="chip published">Published</span>"#,
+            "scheduled" => r#"<span class="chip scheduled">Scheduled</span>"#,
+            "sent" => r#"<span class="chip sent">Sent</span>"#,
+            _ => r#"<span class="chip draft">Draft</span>"#,
+        }
+    };
     // The delete form cannot be nested inside the editor form, so it sits in
     // the head and the settings column links to it by id.
     let delete = match ed.id() {
@@ -941,7 +942,13 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     };
     // "More actions" just above Delete, which is always the last thing.
     if ed.id().is_some() {
-        side.push_str(&panel("tune", "slate", "More actions", r#"<div class="ed-actions" id="editor-actions"></div>"#, false));
+        side.push_str(&panel(
+            "tune",
+            "slate",
+            "More actions",
+            r#"<div class="ed-actions" id="editor-actions"></div>"#,
+            false,
+        ));
     }
     if ed.id().is_some() {
         side.push_str(&format!(
@@ -1035,7 +1042,8 @@ html {{ font-size: 62.5%; }}
         status_chip = status_chip,
         head_actions = head_actions,
         save = svg("check"),
-        save_label = if ed.id().is_none() && ed.can_publish { "Publish".to_string() } else { format!("Save {singular}") },
+        save_label =
+            if ed.id().is_none() && ed.can_publish { "Publish".to_string() } else { format!("Save {singular}") },
         delete = delete,
         language_forms = language_forms,
         language_script = crate::languages::editor_script(&ed.locales),
@@ -1120,7 +1128,10 @@ pub(crate) async fn editor_context<'a>(
             .collect(),
         audience,
         can_publish,
-        all_tiers: sqlx::query_as("SELECT id, name FROM products WHERE type = 'paid' ORDER BY name").fetch_all(&state.db).await.unwrap_or_default(),
+        all_tiers: sqlx::query_as("SELECT id, name FROM products WHERE type = 'paid' ORDER BY name")
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default(),
         members_enabled: state.settings.get_str("members_signup_access").as_deref() != Some("none"),
         stripe_enabled: state.settings.get_bool("paid_members_enabled"),
         unsplash_headers: unsplash_headers(state),
@@ -1183,7 +1194,11 @@ pub(crate) async fn editor_new_impl(state: &AppState, headers: &HeaderMap, post_
     .into_response()
 }
 
-pub(crate) async fn editor_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn editor_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     // ?type=page kept for links that predate the dedicated /pages/new/ route
     let post_type = if q.get("type").map(String::as_str) == Some("page") { "page" } else { "post" };
     editor_new_impl(&state, &headers, post_type).await
@@ -1210,9 +1225,7 @@ pub(crate) async fn editor_page(
     let Some(post) = repos::posts::find_by_id(&state.db, &id).await.unwrap_or(None) else {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     };
-    let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post))
-        .await
-        .unwrap_or_default();
+    let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
     let tags = rel.tags_for(&post.id);
     let authors = rel.authors_for(&post.id);
     let mut ed = editor_context(&state, &post.post_type, Some(&post), tags, authors, actor.role.can_publish()).await;

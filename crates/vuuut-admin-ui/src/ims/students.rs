@@ -8,7 +8,11 @@ use super::*;
 const STUDENTS: &str = "/vuuut/ims/students/";
 const PER_PAGE: i64 = 50;
 
-pub(crate) async fn students_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn students_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -20,17 +24,24 @@ pub(crate) async fn students_page(State(state): State<AppState>, headers: Header
     let sessions = repo::sessions(&state.db).await;
     let program = id_of(q.get("program"));
     let section = id_of(q.get("section"));
-    let status = q.get("status").map(String::as_str).filter(|v| rules::STUDENT_STATUSES.iter().any(|(k, _)| k == v)).or(if q.contains_key("status") { None } else { Some("active") });
+    let status = q
+        .get("status")
+        .map(String::as_str)
+        .filter(|v| rules::STUDENT_STATUSES.iter().any(|(k, _)| k == v))
+        .or(if q.contains_key("status") { None } else { Some("active") });
     let term = q.get("q").cloned().unwrap_or_default();
     let page: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).max(1);
-    let (list, total) = repo::browse_students(&state.db, &repo::StudentQuery {
-        q: &term,
-        program_id: program.as_deref(),
-        section_id: section.as_deref(),
-        status,
-        limit: PER_PAGE,
-        offset: (page - 1) * PER_PAGE,
-    })
+    let (list, total) = repo::browse_students(
+        &state.db,
+        &repo::StudentQuery {
+            q: &term,
+            program_id: program.as_deref(),
+            section_id: section.as_deref(),
+            status,
+            limit: PER_PAGE,
+            offset: (page - 1) * PER_PAGE,
+        },
+    )
     .await;
     let counts = repo::student_counts(&state.db).await;
     let rows: String = list
@@ -52,18 +63,30 @@ pub(crate) async fn students_page(State(state): State<AppState>, headers: Header
             )
         })
         .collect();
-    let status_opts: Vec<(String, String)> = rules::STUDENT_STATUSES.iter().map(|(k, l)| (k.to_string(), format!("{l} ({})", counts.get(*k).copied().unwrap_or(0)))).collect();
+    let status_opts: Vec<(String, String)> = rules::STUDENT_STATUSES
+        .iter()
+        .map(|(k, l)| (k.to_string(), format!("{l} ({})", counts.get(*k).copied().unwrap_or(0))))
+        .collect();
     let pages = (total + PER_PAGE - 1) / PER_PAGE;
     let link = |p: i64| {
-        let mut qs: Vec<(String, String)> = q.iter().filter(|(k, _)| k.as_str() != "page").map(|(k, v)| (k.clone(), v.clone())).collect();
+        let mut qs: Vec<(String, String)> =
+            q.iter().filter(|(k, _)| k.as_str() != "page").map(|(k, v)| (k.clone(), v.clone())).collect();
         qs.push(("page".into(), p.to_string()));
         format!("{STUDENTS}?{}", form_urlencoded::Serializer::new(String::new()).extend_pairs(qs).finish())
     };
     let pager = if pages > 1 {
         format!(
             r#"<div class="ims-pager">{}<span class="muted">Page {page} of {pages}</span>{}</div>"#,
-            if page > 1 { format!(r#"<a class="btn text" href="{}">Previous</a>"#, esc(&link(page - 1))) } else { String::new() },
-            if page < pages { format!(r#"<a class="btn text" href="{}">Next</a>"#, esc(&link(page + 1))) } else { String::new() },
+            if page > 1 {
+                format!(r#"<a class="btn text" href="{}">Previous</a>"#, esc(&link(page - 1)))
+            } else {
+                String::new()
+            },
+            if page < pages {
+                format!(r#"<a class="btn text" href="{}">Next</a>"#, esc(&link(page + 1)))
+            } else {
+                String::new()
+            },
         )
     } else {
         String::new()
@@ -104,7 +127,11 @@ pub(crate) async fn students_page(State(state): State<AppState>, headers: Header
 
 /// Move the selected students to a section (its program and session come
 /// with it) and/or set their status — promotion, graduation, leaving.
-pub(crate) async fn students_bulk(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn students_bulk(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -113,12 +140,22 @@ pub(crate) async fn students_bulk(State(state): State<AppState>, headers: Header
         return flash_to(STUDENTS, "error", "Select at least one student.");
     }
     let get = |k: &str| f.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone()).unwrap_or_default();
-    let section = if is_id(&get("to_section")) { repo::find_section(&state.db, &get("to_section")).await } else { None };
+    let section =
+        if is_id(&get("to_section")) { repo::find_section(&state.db, &get("to_section")).await } else { None };
     let status = rules::STUDENT_STATUSES.iter().find(|(k, _)| *k == get("to_status")).map(|(k, _)| *k);
     if section.is_none() && status.is_none() {
         return flash_to(STUDENTS, "error", "Choose a section to move them to, or a status.");
     }
-    match repo::move_students(&state.db, &ids, section.as_ref().map(|x| x.program_id.as_str()), section.as_ref().map(|x| x.id.as_str()), section.as_ref().and_then(|x| x.session_id.as_deref()), status).await {
+    match repo::move_students(
+        &state.db,
+        &ids,
+        section.as_ref().map(|x| x.program_id.as_str()),
+        section.as_ref().map(|x| x.id.as_str()),
+        section.as_ref().and_then(|x| x.session_id.as_deref()),
+        status,
+    )
+    .await
+    {
         Ok(n) => flash_to(STUDENTS, "ok", &format!("Updated {n} {}.", if n == 1 { "student" } else { "students" })),
         Err(e) => {
             tracing::error!("ims: bulk update failed: {}", e.message());
@@ -127,7 +164,14 @@ pub(crate) async fn students_bulk(State(state): State<AppState>, headers: Header
     }
 }
 
-fn student_form(s: &Settings, st: &repo::Student, programs: &[repo::Program], sections: &[repo::Section], sessions: &[repo::Session], action: &str) -> String {
+fn student_form(
+    s: &Settings,
+    st: &repo::Student,
+    programs: &[repo::Program],
+    sections: &[repo::Section],
+    sessions: &[repo::Session],
+    action: &str,
+) -> String {
     let t = s.terms();
     format!(
         r#"<form id="ims-student" method="post" action="{action}" class="dr-split">
@@ -153,31 +197,80 @@ fn student_form(s: &Settings, st: &repo::Student, programs: &[repo::Program], se
         notes = textarea("notes", "Private notes (medical, allergies, support…)", &st.notes, 4, 4000),
         adm = input("admission_no", "Admission number (blank: next free)", &st.admission_no, r#" maxlength="40""#),
         roll = input("roll_no", "Roll number", &st.roll_no, r#" maxlength="40""#),
-        prog = select("program", t.program, &program_options(programs), st.program_id.as_deref().unwrap_or(""), Some("—"), false),
-        sec = select("section", t.section, &section_options(programs, sections), st.section_id.as_deref().unwrap_or(""), Some("—"), false),
-        sess = select("session", t.session, &session_options(sessions), st.session_id.as_deref().unwrap_or(""), Some("—"), false),
+        prog = select(
+            "program",
+            t.program,
+            &program_options(programs),
+            st.program_id.as_deref().unwrap_or(""),
+            Some("—"),
+            false
+        ),
+        sec = select(
+            "section",
+            t.section,
+            &section_options(programs, sections),
+            st.section_id.as_deref().unwrap_or(""),
+            Some("—"),
+            false
+        ),
+        sess = select(
+            "session",
+            t.session,
+            &session_options(sessions),
+            st.session_id.as_deref().unwrap_or(""),
+            Some("—"),
+            false
+        ),
         admitted = input("admitted_on", "Admitted on", &st.admitted_on, r#" type="date""#),
-        status = select("status", "Status", &list_options(rules::STUDENT_STATUSES), if st.status.is_empty() { "active" } else { &st.status }, None, true),
+        status = select(
+            "status",
+            "Status",
+            &list_options(rules::STUDENT_STATUSES),
+            if st.status.is_empty() { "active" } else { &st.status },
+            None,
+            true
+        ),
     )
 }
 
-pub(crate) async fn student_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn student_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = ims_settings(&state);
-    let st = repo::Student { admitted_on: today(), status: "active".into(), session_id: repo::current_session(&state.db).await.map(|x| x.id), ..Default::default() };
+    let st = repo::Student {
+        admitted_on: today(),
+        status: "active".into(),
+        session_id: repo::current_session(&state.db).await.map(|x| x.id),
+        ..Default::default()
+    };
     let body = format!(
         "{}{}{}",
         crate::tools::tool_head_back("ims", STUDENTS, Some("ims-student"), ""),
         flash_banner(&q),
-        student_form(&s, &st, &repo::programs(&state.db).await, &repo::sections(&state.db).await, &repo::sessions(&state.db).await, &format!("{STUDENTS}new/")),
+        student_form(
+            &s,
+            &st,
+            &repo::programs(&state.db).await,
+            &repo::sections(&state.db).await,
+            &repo::sessions(&state.db).await,
+            &format!("{STUDENTS}new/")
+        ),
     );
     screen(&actor, &format!("New {}", s.terms().student.to_lowercase()), body)
 }
 
-pub(crate) async fn student_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn student_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -190,12 +283,23 @@ pub(crate) async fn student_edit(State(state): State<AppState>, headers: HeaderM
         "{}{}{}",
         crate::tools::tool_head_back("ims", &format!("{STUDENTS}{id}/"), Some("ims-student"), ""),
         flash_banner(&q),
-        student_form(&s, &st, &repo::programs(&state.db).await, &repo::sections(&state.db).await, &repo::sessions(&state.db).await, &format!("{STUDENTS}{id}/edit/")),
+        student_form(
+            &s,
+            &st,
+            &repo::programs(&state.db).await,
+            &repo::sections(&state.db).await,
+            &repo::sessions(&state.db).await,
+            &format!("{STUDENTS}{id}/edit/")
+        ),
     );
     screen(&actor, &format!("Edit {}", st.name), body)
 }
 
-async fn read_student(state: &AppState, f: &HashMap<String, String>, existing: Option<&repo::Student>) -> Result<repo::Student, &'static str> {
+async fn read_student(
+    state: &AppState,
+    f: &HashMap<String, String>,
+    existing: Option<&repo::Student>,
+) -> Result<repo::Student, &'static str> {
     let get = |k: &str| f.get(k).cloned().unwrap_or_default();
     let name = vuuut_core::directory::clean(&get("name"), 120);
     if name.chars().count() < 2 {
@@ -233,7 +337,11 @@ async fn read_student(state: &AppState, f: &HashMap<String, String>, existing: O
         email: email_ok,
         phone: rules::clean_phone(&get("phone")),
         dob: rules::date_or_empty(&get("dob")),
-        gender: rules::GENDERS.iter().find(|(k, _)| *k == get("gender")).map(|(k, _)| k.to_string()).unwrap_or_default(),
+        gender: rules::GENDERS
+            .iter()
+            .find(|(k, _)| *k == get("gender"))
+            .map(|(k, _)| k.to_string())
+            .unwrap_or_default(),
         blood_group: vuuut_core::directory::clean(&get("blood_group"), 8),
         photo: rules::safe_url(&photo),
         address: vuuut_core::directory::clean(&get("address"), 300),
@@ -252,7 +360,11 @@ async fn read_student(state: &AppState, f: &HashMap<String, String>, existing: O
     })
 }
 
-pub(crate) async fn student_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn student_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -267,7 +379,11 @@ pub(crate) async fn student_create(State(state): State<AppState>, headers: Heade
         return flash_to(&back, "error", "Another student already has that admission number.");
     }
     match repo::save_student(&state.db, None, &st).await {
-        Ok(id) => flash_to(&format!("{STUDENTS}{id}/"), "ok", &format!("{} is admitted with number {}.", st.name, st.admission_no)),
+        Ok(id) => flash_to(
+            &format!("{STUDENTS}{id}/"),
+            "ok",
+            &format!("{} is admitted with number {}.", st.name, st.admission_no),
+        ),
         Err(e) => {
             tracing::error!("ims: adding a student failed: {}", e.message());
             flash_to(&back, "error", "That could not be saved.")
@@ -275,7 +391,12 @@ pub(crate) async fn student_create(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn student_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn student_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -301,7 +422,11 @@ pub(crate) async fn student_save(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn student_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn student_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -314,7 +439,11 @@ pub(crate) async fn student_delete(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn student_portal(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn student_portal(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -329,7 +458,12 @@ pub(crate) async fn student_portal(State(state): State<AppState>, headers: Heade
     }
 }
 
-pub(crate) async fn student_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn student_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -341,14 +475,32 @@ pub(crate) async fn student_page(State(state): State<AppState>, headers: HeaderM
     let t = s.terms();
     let programs = repo::programs(&state.db).await;
     let sections = repo::sections(&state.db).await;
-    let fact = |k: &str, v: &str| if v.is_empty() { String::new() } else { format!(r#"<div><dt>{}</dt><dd>{}</dd></div>"#, esc(k), esc(v)) };
-    let since = repo::current_session(&state.db).await.map(|x| x.starts_on).filter(|d| !d.is_empty()).unwrap_or_else(|| days_ago(365));
+    let fact = |k: &str, v: &str| {
+        if v.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div><dt>{}</dt><dd>{}</dd></div>"#, esc(k), esc(v))
+        }
+    };
+    let since = repo::current_session(&state.db)
+        .await
+        .map(|x| x.starts_on)
+        .filter(|d| !d.is_empty())
+        .unwrap_or_else(|| days_ago(365));
     let att = rules::attendance(&repo::attendance_counts(&state.db, &st.id, &since).await);
     let recent = repo::attendance_recent(&state.db, &st.id, 30).await;
     let strip: String = recent
         .iter()
         .rev()
-        .map(|m| format!(r#"<span class="ims-day ims-{s}" title="{d}: {l}{n}"></span>"#, s = esc(&m.status), d = esc(&m.day), l = rules::label(rules::ATTENDANCE, &m.status), n = if m.note.is_empty() { String::new() } else { format!(" — {}", esc(&m.note)) }))
+        .map(|m| {
+            format!(
+                r#"<span class="ims-day ims-{s}" title="{d}: {l}{n}"></span>"#,
+                s = esc(&m.status),
+                d = esc(&m.day),
+                l = rules::label(rules::ATTENDANCE, &m.status),
+                n = if m.note.is_empty() { String::new() } else { format!(" — {}", esc(&m.note)) }
+            )
+        })
         .collect();
     let reports = vuuut_api::ims::report(&state, &s, &st, true).await;
     let report_cards: String = reports
@@ -410,7 +562,12 @@ pub(crate) async fn student_page(State(state): State<AppState>, headers: HeaderM
 </div>
 <form method="post" action="{STUDENTS}{id}/delete/" style="margin-top:14px" data-confirm="Delete {name}|Their attendance, marks, invoices and payments are deleted too. To keep the history, set their status to Left instead."><button class="btn tonal danger small" type="submit">{del} Delete student</button></form>
 </div></div>"#,
-        head = crate::tools::tool_head_back("ims", STUDENTS, None, &format!(r#"<a class="btn" href="{STUDENTS}{id}/edit/">{} Edit</a>"#, svg("edit"), id = esc(&st.id))),
+        head = crate::tools::tool_head_back(
+            "ims",
+            STUDENTS,
+            None,
+            &format!(r#"<a class="btn" href="{STUDENTS}{id}/edit/">{} Edit</a>"#, svg("edit"), id = esc(&st.id))
+        ),
         banner = flash_banner(&q),
         av = avatar(&st.name, &st.photo),
         name = esc(&st.name),
@@ -419,29 +576,61 @@ pub(crate) async fn student_page(State(state): State<AppState>, headers: HeaderM
         status = status_chip(&st.status),
         facts = [
             fact("Roll number", &st.roll_no),
-            fact("Date of birth", &format!("{}{}", rules::human_date(&st.dob), rules::age(&st.dob, &today()).map(|y| format!(" (age {y})")).unwrap_or_default())),
+            fact(
+                "Date of birth",
+                &format!(
+                    "{}{}",
+                    rules::human_date(&st.dob),
+                    rules::age(&st.dob, &today()).map(|y| format!(" (age {y})")).unwrap_or_default()
+                )
+            ),
             fact("Gender", rules::label(rules::GENDERS, &st.gender)),
             fact("Blood group", &st.blood_group),
             fact("Email", &st.email),
             fact("Phone", &st.phone),
             fact("Address", &st.address),
             fact("Admitted", &rules::human_date(&st.admitted_on)),
-        ].concat(),
+        ]
+        .concat(),
         session = esc(&t.session.to_lowercase()),
         rate = att.rate,
         present = att.present,
         late = att.late,
         absent = att.absent,
         excused = att.excused,
-        strip = if strip.is_empty() { r#"<span class="muted">No register marks yet.</span>"#.to_string() } else { strip },
-        reports = if report_cards.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No marks recorded yet.</p></div>"#.to_string() } else { report_cards },
+        strip =
+            if strip.is_empty() { r#"<span class="muted">No register marks yet.</span>"#.to_string() } else { strip },
+        reports = if report_cards.is_empty() {
+            r#"<div class="card padded"><p class="muted" style="margin:0">No marks recorded yet.</p></div>"#.to_string()
+        } else {
+            report_cards
+        },
         owed = esc(&money(&s, owed)),
-        inv = if inv_rows.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No invoices.</p>"#.to_string() } else { format!(r#"<table class="ec-table"><thead><tr><th>Invoice</th><th>Due</th><th class="ec-num">Amount</th><th class="ec-num">Balance</th><th>Status</th></tr></thead><tbody>{inv_rows}</tbody></table>"#) },
-        guardian = [fact("Name", &st.guardian_name), fact("Relation", &st.guardian_relation), fact("Phone", &st.guardian_phone), fact("Email", &st.guardian_email)].concat(),
+        inv = if inv_rows.is_empty() {
+            r#"<p class="muted" style="padding:16px;margin:0">No invoices.</p>"#.to_string()
+        } else {
+            format!(
+                r#"<table class="ec-table"><thead><tr><th>Invoice</th><th>Due</th><th class="ec-num">Amount</th><th class="ec-num">Balance</th><th>Status</th></tr></thead><tbody>{inv_rows}</tbody></table>"#
+            )
+        },
+        guardian = [
+            fact("Name", &st.guardian_name),
+            fact("Relation", &st.guardian_relation),
+            fact("Phone", &st.guardian_phone),
+            fact("Email", &st.guardian_email)
+        ]
+        .concat(),
         portal = portal,
         id = esc(&st.id),
         mail = svg("mail"),
-        notes = if st.notes.is_empty() { String::new() } else { format!(r#"<div class="section">Notes</div><div class="card padded"><p class="ims-quote" style="margin:0">{}</p></div>"#, esc(&st.notes)) },
+        notes = if st.notes.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="section">Notes</div><div class="card padded"><p class="ims-quote" style="margin:0">{}</p></div>"#,
+                esc(&st.notes)
+            )
+        },
         badge = svg("badge"),
         receipt = svg("receipt"),
         del = svg("delete"),
@@ -449,7 +638,11 @@ pub(crate) async fn student_page(State(state): State<AppState>, headers: HeaderM
     screen(&actor, &st.name, body)
 }
 
-pub(crate) async fn report_card(State(state): State<AppState>, headers: HeaderMap, Path((id, exam)): Path<(String, String)>) -> Response {
+pub(crate) async fn report_card(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, exam)): Path<(String, String)>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -463,7 +656,16 @@ pub(crate) async fn report_card(State(state): State<AppState>, headers: HeaderMa
     };
     let programs = repo::programs(&state.db).await;
     let sections = repo::sections(&state.db).await;
-    printable(&s, &format!("{} — {}", st.name, r.exam), &report_card_html(&s, &st, &section_label(&programs, &sections, st.section_id.as_deref(), st.program_id.as_deref()), &r))
+    printable(
+        &s,
+        &format!("{} — {}", st.name, r.exam),
+        &report_card_html(
+            &s,
+            &st,
+            &section_label(&programs, &sections, st.section_id.as_deref(), st.program_id.as_deref()),
+            &r,
+        ),
+    )
 }
 
 /// The report card body: the student, every subject, the summary and
@@ -506,12 +708,23 @@ pub(crate) fn report_card_html(s: &Settings, st: &repo::Student, class: &str, r:
 
 /// Printable ID cards for the selected students (`?ids=a&ids=b` or a POST
 /// from the list's bulk bar).
-pub(crate) async fn id_cards(State(state): State<AppState>, headers: HeaderMap, axum::extract::RawQuery(raw): axum::extract::RawQuery) -> Response {
-    let ids: Vec<String> = form_urlencoded::parse(raw.unwrap_or_default().as_bytes()).filter(|(k, _)| k == "ids").map(|(_, v)| v.to_string()).collect();
+pub(crate) async fn id_cards(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::RawQuery(raw): axum::extract::RawQuery,
+) -> Response {
+    let ids: Vec<String> = form_urlencoded::parse(raw.unwrap_or_default().as_bytes())
+        .filter(|(k, _)| k == "ids")
+        .map(|(_, v)| v.to_string())
+        .collect();
     print_id_cards(state, headers, ids).await
 }
 
-pub(crate) async fn id_cards_post(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn id_cards_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<Vec<(String, String)>>,
+) -> Response {
     let ids: Vec<String> = f.into_iter().filter(|(k, _)| k == "ids").map(|(_, v)| v).collect();
     print_id_cards(state, headers, ids).await
 }
@@ -530,7 +743,11 @@ async fn print_id_cards(state: AppState, headers: HeaderMap, mut ids: Vec<String
     let mut cards = String::new();
     for id in &ids {
         let Some(st) = repo::find_student(&state.db, id).await else { continue };
-        let photo = if st.photo.is_empty() { format!(r#"<span class="ph">{}</span>"#, esc(&rules::initials(&st.name))) } else { format!(r#"<img src="{}" alt="">"#, esc(&st.photo)) };
+        let photo = if st.photo.is_empty() {
+            format!(r#"<span class="ph">{}</span>"#, esc(&rules::initials(&st.name)))
+        } else {
+            format!(r#"<img src="{}" alt="">"#, esc(&st.photo))
+        };
         cards.push_str(&format!(
             r#"<div class="idc"><header>{inst} · {student} ID</header><div class="b">{photo}<dl><dt>Name</dt><dd>{name}</dd><dt>Adm. no.</dt><dd>{no}</dd><dt>{class_l}</dt><dd>{class}</dd><dt>Born</dt><dd>{dob}</dd><dt>Blood</dt><dd>{blood}</dd><dt>Guardian</dt><dd>{gphone}</dd></dl></div></div>"#,
             inst = esc(&s.name),
@@ -560,7 +777,24 @@ pub(crate) async fn students_csv(State(state): State<AppState>, headers: HeaderM
     let mut out = String::from("Admission no,Roll no,Name,Status,Class,Date of birth,Gender,Blood group,Email,Phone,Address,Guardian,Relation,Guardian phone,Guardian email,Admitted\n");
     for st in &list {
         let class = section_label(&programs, &sections, st.section_id.as_deref(), st.program_id.as_deref());
-        let cells = [&st.admission_no, &st.roll_no, &st.name, &st.status, &class, &st.dob, &st.gender, &st.blood_group, &st.email, &st.phone, &st.address, &st.guardian_name, &st.guardian_relation, &st.guardian_phone, &st.guardian_email, &st.admitted_on];
+        let cells = [
+            &st.admission_no,
+            &st.roll_no,
+            &st.name,
+            &st.status,
+            &class,
+            &st.dob,
+            &st.gender,
+            &st.blood_group,
+            &st.email,
+            &st.phone,
+            &st.address,
+            &st.guardian_name,
+            &st.guardian_relation,
+            &st.guardian_phone,
+            &st.guardian_email,
+            &st.admitted_on,
+        ];
         out.push_str(&cells.iter().map(|c| csv(c)).collect::<Vec<_>>().join(","));
         out.push('\n');
     }

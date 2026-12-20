@@ -113,9 +113,11 @@ pub(crate) mod catalogue {
         let generation = vuuut_db::content::generation();
         let pool = Arc::as_ptr(&deps.pool) as usize;
         let mut guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-        let fresh = guard.as_ref().is_some_and(|b| b.generation == generation && b.pool == pool && b.at.elapsed() < MAX_AGE);
+        let fresh =
+            guard.as_ref().is_some_and(|b| b.generation == generation && b.pool == pool && b.at.elapsed() < MAX_AGE);
         if !fresh {
-            *guard = Some(Built { generation, pool, at: Instant::now(), products: Default::default(), collections: None });
+            *guard =
+                Some(Built { generation, pool, at: Instant::now(), products: Default::default(), collections: None });
         }
         f(guard.as_mut().expect("just set"))
     }
@@ -146,7 +148,8 @@ pub(crate) mod catalogue {
             // product id → handles of the published collections it is in, so a
             // theme can ask for `filter="collections:themes"`
             let mut member_of: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
-            let published: Vec<repo::Collection> = repo::collections(&deps.pool).await.into_iter().filter(|c| c.published != 0).collect();
+            let published: Vec<repo::Collection> =
+                repo::collections(&deps.pool).await.into_iter().filter(|c| c.published != 0).collect();
             let in_each = repo::collections_product_ids(&deps.pool, &published, true).await;
             for c in &published {
                 for id in in_each.get(&c.id).into_iter().flatten() {
@@ -189,12 +192,20 @@ pub(crate) mod catalogue {
             None
         } else {
             let paths = rules::Paths::from_settings(&settings);
-            let all: Vec<repo::Collection> = repo::collections(&deps.pool).await.into_iter().filter(|c| c.published != 0).collect();
+            let all: Vec<repo::Collection> =
+                repo::collections(&deps.pool).await.into_iter().filter(|c| c.published != 0).collect();
             let in_each = repo::collections_product_ids(&deps.pool, &all, true).await;
             // the first product of each collection without its own image, read in one go
-            let firsts: Vec<String> = all.iter().filter(|c| c.image.is_empty()).filter_map(|c| in_each.get(&c.id).and_then(|ids| ids.first()).cloned()).collect();
-            let first_images: std::collections::HashMap<String, String> =
-                repo::products_by_ids(&deps.pool, &firsts).await.into_iter().map(|p| (p.id.clone(), p.first_image().unwrap_or_default())).collect();
+            let firsts: Vec<String> = all
+                .iter()
+                .filter(|c| c.image.is_empty())
+                .filter_map(|c| in_each.get(&c.id).and_then(|ids| ids.first()).cloned())
+                .collect();
+            let first_images: std::collections::HashMap<String, String> = repo::products_by_ids(&deps.pool, &firsts)
+                .await
+                .into_iter()
+                .map(|p| (p.id.clone(), p.first_image().unwrap_or_default()))
+                .collect();
             let none: Vec<String> = Vec::new();
             let items: Vec<Value> = all
                 .iter()

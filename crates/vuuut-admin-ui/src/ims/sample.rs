@@ -17,10 +17,28 @@ pub struct Loaded {
 }
 
 const FIRST: &[&str] = &[
-    "Aisha", "Rafi", "Nadia", "Tanvir", "Maya", "Arif", "Leila", "Samir", "Zara", "Imran", "Priya", "Daniel", "Sofia", "Omar", "Hana", "Lucas",
-    "Ruhi", "Farhan", "Emma", "Kabir", "Noor", "Yusuf", "Ira", "Adnan", "Mina", "Theo", "Sara", "Ayaan", "Lina", "Rohan", "Tara", "Ishaan",
+    "Aisha", "Rafi", "Nadia", "Tanvir", "Maya", "Arif", "Leila", "Samir", "Zara", "Imran", "Priya", "Daniel", "Sofia",
+    "Omar", "Hana", "Lucas", "Ruhi", "Farhan", "Emma", "Kabir", "Noor", "Yusuf", "Ira", "Adnan", "Mina", "Theo",
+    "Sara", "Ayaan", "Lina", "Rohan", "Tara", "Ishaan",
 ];
-const LAST: &[&str] = &["Rahman", "Chowdhury", "Ahmed", "Hossain", "Karim", "Sen", "Das", "Islam", "Khan", "Roy", "Patel", "Martin", "Silva", "Haque", "Bose", "Mirza"];
+const LAST: &[&str] = &[
+    "Rahman",
+    "Chowdhury",
+    "Ahmed",
+    "Hossain",
+    "Karim",
+    "Sen",
+    "Das",
+    "Islam",
+    "Khan",
+    "Roy",
+    "Patel",
+    "Martin",
+    "Silva",
+    "Haque",
+    "Bose",
+    "Mirza",
+];
 
 /// A small, repeatable random sequence, so the sample is the same each time.
 struct Rng(u64);
@@ -42,7 +60,16 @@ struct Plan {
     /// name, kind, summary
     departments: &'static [(&'static str, &'static str, &'static str)],
     /// name, code, department index, level, duration, summary, fee label, sections
-    programs: &'static [(&'static str, &'static str, usize, &'static str, &'static str, &'static str, &'static str, &'static [&'static str])],
+    programs: &'static [(
+        &'static str,
+        &'static str,
+        usize,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static [&'static str],
+    )],
     /// name, code, department index, credits
     subjects: &'static [(&'static str, &'static str, usize, i64)],
     /// name, designation, department index
@@ -234,14 +261,30 @@ const UNIVERSITY: Plan = Plan {
     calendar: &[],
 };
 
-pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn sample_load(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let kind = rules::Kind::from_key(f.get("kind").map(String::as_str).unwrap_or("school"));
     match seed_sample_institute(&state.db, &state.settings, kind).await {
-        Ok(Loaded { students: 0, .. }) => flash_to(BASE, "ok", "The institute already has programs; the sample was not loaded."),
-        Ok(l) => flash_to(BASE, "ok", &format!("Loaded a sample {}: {} programs, {} staff and {} students, and opened its website.", kind.label().to_lowercase(), l.programs, l.staff, l.students)),
+        Ok(Loaded { students: 0, .. }) => {
+            flash_to(BASE, "ok", "The institute already has programs; the sample was not loaded.")
+        }
+        Ok(l) => flash_to(
+            BASE,
+            "ok",
+            &format!(
+                "Loaded a sample {}: {} programs, {} staff and {} students, and opened its website.",
+                kind.label().to_lowercase(),
+                l.programs,
+                l.staff,
+                l.students
+            ),
+        ),
         Err(e) => {
             tracing::error!("ims: loading the sample failed: {}", e.message());
             flash_to(BASE, "error", "The sample could not be loaded.")
@@ -255,7 +298,11 @@ fn day_offset(days: i64) -> String {
 
 /// `vuuut seed-ims` and the Overview buttons: a sample institute, once —
 /// nothing is loaded when the institute already has programs.
-pub async fn seed_sample_institute(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: rules::Kind) -> vuuut_core::Result<Loaded> {
+pub async fn seed_sample_institute(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    kind: rules::Kind,
+) -> vuuut_core::Result<Loaded> {
     let plan = match kind {
         rules::Kind::School => &SCHOOL,
         rules::Kind::College => &COLLEGE,
@@ -270,7 +317,12 @@ pub async fn seed_english_school(db: &vuuut_db::Db, settings: &vuuut_db::Setting
     seed_plan(db, settings, rules::Kind::School, &SCHOOL_EN).await
 }
 
-async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: rules::Kind, plan: &Plan) -> vuuut_core::Result<Loaded> {
+async fn seed_plan(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    kind: rules::Kind,
+    plan: &Plan,
+) -> vuuut_core::Result<Loaded> {
     if !repo::programs(db).await.is_empty() {
         return Ok(Loaded::default());
     }
@@ -282,27 +334,51 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
     let week = rules::Settings::read(|k| settings.get_str(k));
     let school_days = week.school_days();
     let year: i32 = chrono::Utc::now().format("%Y").to_string().parse().unwrap_or(2026);
-    let session = repo::save_session(db, None, &format!("{year}–{}", (year + 1) % 100), &format!("{year}-01-01"), &format!("{year}-12-31"), true).await?;
+    let session = repo::save_session(
+        db,
+        None,
+        &format!("{year}–{}", (year + 1) % 100),
+        &format!("{year}-01-01"),
+        &format!("{year}-12-31"),
+        true,
+    )
+    .await?;
 
     // staff
     let mut staff_ids = Vec::new();
     for (i, (name, desig, dept)) in plan.staff.iter().enumerate() {
         let slug = repo::unique_slug(db, "ims_staff", name, None).await;
-        let id = repo::save_staff(db, None, &repo::Staff {
-            name: name.to_string(),
-            slug,
-            designation: desig.to_string(),
-            kind: if desig.contains("Officer") || desig.contains("Registrar") || desig.contains("Bursar") { "admin".into() } else { "teaching".into() },
-            email: format!("{}@example.com", vuuut_core::directory::slugify(name).replace('-', ".")),
-            phone: format!("+880 1711-{:06}", 100_000 + i * 7_919),
-            bio: format!("{name} joined in {} and teaches with a focus on clear explanations and practical work.", year - 2 - i as i32 % 9),
-            qualifications: if desig.contains("Prof") || name.starts_with("Dr") || name.starts_with("Prof") { "PhD".into() } else { "MSc, BEd".into() },
-            joined_on: format!("{}-07-01", year - 2 - i as i32 % 9),
-            status: "active".into(),
-            public: 1,
-            sort_order: i as i64,
-            ..Default::default()
-        }).await?;
+        let id = repo::save_staff(
+            db,
+            None,
+            &repo::Staff {
+                name: name.to_string(),
+                slug,
+                designation: desig.to_string(),
+                kind: if desig.contains("Officer") || desig.contains("Registrar") || desig.contains("Bursar") {
+                    "admin".into()
+                } else {
+                    "teaching".into()
+                },
+                email: format!("{}@example.com", vuuut_core::directory::slugify(name).replace('-', ".")),
+                phone: format!("+880 1711-{:06}", 100_000 + i * 7_919),
+                bio: format!(
+                    "{name} joined in {} and teaches with a focus on clear explanations and practical work.",
+                    year - 2 - i as i32 % 9
+                ),
+                qualifications: if desig.contains("Prof") || name.starts_with("Dr") || name.starts_with("Prof") {
+                    "PhD".into()
+                } else {
+                    "MSc, BEd".into()
+                },
+                joined_on: format!("{}-07-01", year - 2 - i as i32 % 9),
+                status: "active".into(),
+                public: 1,
+                sort_order: i as i64,
+                ..Default::default()
+            },
+        )
+        .await?;
         staff_ids.push((id, *dept));
     }
     // departments, headed by the first teacher in each
@@ -323,7 +399,8 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
         }).await?;
         dept_ids.push(id);
     }
-    let staff_by_dept: Vec<(String, String)> = staff_ids.iter().map(|(id, d)| (id.clone(), dept_ids[*d].clone())).collect();
+    let staff_by_dept: Vec<(String, String)> =
+        staff_ids.iter().map(|(id, d)| (id.clone(), dept_ids[*d].clone())).collect();
     for (id, dept) in &staff_by_dept {
         if let Some(mut p) = repo::find_staff(db, id).await {
             p.department_id = Some(dept.clone());
@@ -334,16 +411,26 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
     // subjects shared by every program
     let mut subject_ids = Vec::new();
     for (i, (name, code, dept, credits)) in plan.subjects.iter().enumerate() {
-        let teacher = staff_ids.iter().filter(|(_, d)| *d == *dept).nth(i % 2).or_else(|| staff_ids.iter().find(|(_, d)| *d == *dept)).map(|(id, _)| id.clone());
-        let id = repo::save_subject(db, None, &repo::Subject {
-            code: code.to_string(),
-            name: name.to_string(),
-            credits: *credits,
-            kind: "core".into(),
-            teacher_id: teacher,
-            sort_order: i as i64,
-            ..Default::default()
-        }).await?;
+        let teacher = staff_ids
+            .iter()
+            .filter(|(_, d)| *d == *dept)
+            .nth(i % 2)
+            .or_else(|| staff_ids.iter().find(|(_, d)| *d == *dept))
+            .map(|(id, _)| id.clone());
+        let id = repo::save_subject(
+            db,
+            None,
+            &repo::Subject {
+                code: code.to_string(),
+                name: name.to_string(),
+                credits: *credits,
+                kind: "core".into(),
+                teacher_id: teacher,
+                sort_order: i as i64,
+                ..Default::default()
+            },
+        )
+        .await?;
         subject_ids.push(id);
     }
 
@@ -374,15 +461,20 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
         }).await?;
         for (si, sname) in sections.iter().enumerate() {
             let teacher = staff_ids.get((pi * 2 + si) % staff_ids.len()).map(|(id, _)| id.clone());
-            let sid = repo::save_section(db, None, &repo::Section {
-                program_id: pid.clone(),
-                session_id: Some(session.clone()),
-                name: sname.to_string(),
-                room: format!("{}{:02}", (b'A' + pi as u8) as char, si + 1),
-                teacher_id: teacher,
-                capacity: 40,
-                ..Default::default()
-            }).await?;
+            let sid = repo::save_section(
+                db,
+                None,
+                &repo::Section {
+                    program_id: pid.clone(),
+                    session_id: Some(session.clone()),
+                    name: sname.to_string(),
+                    room: format!("{}{:02}", (b'A' + pi as u8) as char, si + 1),
+                    teacher_id: teacher,
+                    capacity: 40,
+                    ..Default::default()
+                },
+            )
+            .await?;
             for k in 0..plan.per_section {
                 n_student += 1;
                 let first = FIRST[rng.below(FIRST.len() as u64) as usize];
@@ -393,12 +485,17 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
                     rules::Kind::College => 16 + si as i32,
                     rules::Kind::University => 19 + si as i32,
                 };
-                let guardian_first = ["Rashida", "Kamrul", "Salma", "Habib", "Anita", "Robert", "Fatima", "Joseph"][rng.below(8) as usize];
+                let guardian_first = ["Rashida", "Kamrul", "Salma", "Habib", "Anita", "Robert", "Fatima", "Joseph"]
+                    [rng.below(8) as usize];
                 let st = repo::Student {
                     admission_no: rules::admission_number(year, n_student as i64),
                     roll_no: (k + 1).to_string(),
                     name: name.clone(),
-                    email: if kind == rules::Kind::School { String::new() } else { format!("{}.{}{}@example.com", first.to_lowercase(), last.to_lowercase(), n_student) },
+                    email: if kind == rules::Kind::School {
+                        String::new()
+                    } else {
+                        format!("{}.{}{}@example.com", first.to_lowercase(), last.to_lowercase(), n_student)
+                    },
                     phone: format!("+880 1812-{:06}", 200_000 + n_student * 3_301),
                     dob: format!("{}-{:02}-{:02}", year - age, 1 + rng.below(12), 1 + rng.below(28)),
                     gender: if rng.below(2) == 0 { "female".into() } else { "male".into() },
@@ -407,7 +504,12 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
                     guardian_name: format!("{guardian_first} {last}"),
                     guardian_relation: if rng.below(2) == 0 { "Mother".into() } else { "Father".into() },
                     guardian_phone: format!("+880 1912-{:06}", 300_000 + n_student * 4_111),
-                    guardian_email: format!("{}.{}{}@example.com", guardian_first.to_lowercase(), last.to_lowercase(), n_student),
+                    guardian_email: format!(
+                        "{}.{}{}@example.com",
+                        guardian_first.to_lowercase(),
+                        last.to_lowercase(),
+                        n_student
+                    ),
                     program_id: Some(pid.clone()),
                     section_id: Some(sid.clone()),
                     session_id: Some(session.clone()),
@@ -424,12 +526,27 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
     }
 
     // a week of timetable for every section: six periods a weekday
-    let slots = [("09:00", "09:45"), ("09:50", "10:35"), ("10:55", "11:40"), ("11:45", "12:30"), ("13:15", "14:00"), ("14:05", "14:50")];
+    let slots = [
+        ("09:00", "09:45"),
+        ("09:50", "10:35"),
+        ("10:55", "11:40"),
+        ("11:45", "12:30"),
+        ("13:15", "14:00"),
+        ("14:05", "14:50"),
+    ];
     for (si, (sid, _)) in all_sections.iter().enumerate() {
         for &day in school_days.iter().take(6) {
             for (k, (a, b)) in slots.iter().enumerate() {
                 let sub = &subject_ids[(k + day as usize + si) % subject_ids.len()];
-                let p = repo::Period { section_id: sid.clone(), day, starts: a.to_string(), ends: b.to_string(), subject_id: Some(sub.clone()), room: String::new(), ..Default::default() };
+                let p = repo::Period {
+                    section_id: sid.clone(),
+                    day,
+                    starts: a.to_string(),
+                    ends: b.to_string(),
+                    subject_id: Some(sub.clone()),
+                    room: String::new(),
+                    ..Default::default()
+                };
                 // the subject's teacher, unless they are busy in another section then
                 let subject = repo::find_subject(db, sub).await;
                 let mut with_teacher = repo::Period { teacher_id: subject.and_then(|x| x.teacher_id), ..p.clone() };
@@ -459,8 +576,20 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
                 .filter(|(_, s)| s == sid)
                 .map(|(id, _)| {
                     let r = rng.below(100);
-                    let status = if r < 85 { "present" } else if r < 92 { "late" } else if r < 97 { "absent" } else { "excused" };
-                    (id.clone(), status.to_string(), if status == "excused" { "Doctor's appointment".to_string() } else { String::new() })
+                    let status = if r < 85 {
+                        "present"
+                    } else if r < 92 {
+                        "late"
+                    } else if r < 97 {
+                        "absent"
+                    } else {
+                        "excused"
+                    };
+                    (
+                        id.clone(),
+                        status.to_string(),
+                        if status == "excused" { "Doctor's appointment".to_string() } else { String::new() },
+                    )
                 })
                 .collect();
             repo::save_register(db, Some(sid), &day, &marks).await?;
@@ -468,17 +597,22 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
     }
 
     // one published exam with marks
-    let exam = repo::save_exam(db, None, &repo::Exam {
-        name: plan.exam.0.into(),
-        session_id: Some(session.clone()),
-        term: plan.exam.1.into(),
-        starts_on: day_offset(-40),
-        ends_on: day_offset(-30),
-        max_marks: plan.exam.2,
-        weight: 100,
-        published: 1,
-        ..Default::default()
-    }).await?;
+    let exam = repo::save_exam(
+        db,
+        None,
+        &repo::Exam {
+            name: plan.exam.0.into(),
+            session_id: Some(session.clone()),
+            term: plan.exam.1.into(),
+            starts_on: day_offset(-40),
+            ends_on: day_offset(-30),
+            max_marks: plan.exam.2,
+            weight: 100,
+            published: 1,
+            ..Default::default()
+        },
+    )
+    .await?;
     for sub in &subject_ids {
         let rows: Vec<(String, Option<f64>, bool, String)> = students
             .iter()
@@ -490,11 +624,49 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
             .collect();
         repo::save_scores(db, &exam, sub, &rows).await?;
     }
-    repo::save_exam(db, None, &repo::Exam { name: "Final Examination".into(), session_id: Some(session.clone()), term: plan.exam.1.into(), starts_on: day_offset(60), ends_on: day_offset(70), max_marks: plan.exam.2, weight: 100, ..Default::default() }).await?;
+    repo::save_exam(
+        db,
+        None,
+        &repo::Exam {
+            name: "Final Examination".into(),
+            session_id: Some(session.clone()),
+            term: plan.exam.1.into(),
+            starts_on: day_offset(60),
+            ends_on: day_offset(70),
+            max_marks: plan.exam.2,
+            weight: 100,
+            ..Default::default()
+        },
+    )
+    .await?;
 
     // fees: a plan, this period's invoices, most paid
-    let fee_plan = repo::save_fee_plan(db, None, &repo::FeePlan { name: plan.fee.0.into(), amount_cents: plan.fee.1, frequency: plan.fee.2.into(), summary: "Billed at the start of each period.".into(), active: 1, ..Default::default() }).await?;
-    repo::save_fee_plan(db, None, &repo::FeePlan { name: "Admission".into(), amount_cents: plan.fee.1 * 2, frequency: "once".into(), summary: "Once, on admission.".into(), active: 1, ..Default::default() }).await?;
+    let fee_plan = repo::save_fee_plan(
+        db,
+        None,
+        &repo::FeePlan {
+            name: plan.fee.0.into(),
+            amount_cents: plan.fee.1,
+            frequency: plan.fee.2.into(),
+            summary: "Billed at the start of each period.".into(),
+            active: 1,
+            ..Default::default()
+        },
+    )
+    .await?;
+    repo::save_fee_plan(
+        db,
+        None,
+        &repo::FeePlan {
+            name: "Admission".into(),
+            amount_cents: plan.fee.1 * 2,
+            frequency: "once".into(),
+            summary: "Once, on admission.".into(),
+            active: 1,
+            ..Default::default()
+        },
+    )
+    .await?;
     let issued = day_offset(-20);
     let due = day_offset(-6);
     for (i, (id, _)) in students.iter().enumerate() {
@@ -503,11 +675,31 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
         if r < 7 {
             if let Some(inv) = repo::find_invoice(db, &inv_id).await {
                 let method = ["cash", "bank", "mobile", "card"][i % 4];
-                repo::record_payment(db, &inv, plan.fee.1, method, &format!("R-{:05}", 1000 + i), &day_offset(-(15 - (i % 10) as i64)), "", None).await?;
+                repo::record_payment(
+                    db,
+                    &inv,
+                    plan.fee.1,
+                    method,
+                    &format!("R-{:05}", 1000 + i),
+                    &day_offset(-(15 - (i % 10) as i64)),
+                    "",
+                    None,
+                )
+                .await?;
             }
         } else if r == 7 {
             if let Some(inv) = repo::find_invoice(db, &inv_id).await {
-                repo::record_payment(db, &inv, plan.fee.1 / 2, "cash", &format!("R-{:05}", 1000 + i), &day_offset(-10), "", None).await?;
+                repo::record_payment(
+                    db,
+                    &inv,
+                    plan.fee.1 / 2,
+                    "cash",
+                    &format!("R-{:05}", 1000 + i),
+                    &day_offset(-10),
+                    "",
+                    None,
+                )
+                .await?;
             }
         }
     }
@@ -523,11 +715,32 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
     ];
     let calendar: &[(&str, &str, i64, i64)] = if plan.calendar.is_empty() { &generic_calendar } else { plan.calendar };
     for &(title, k, a, b) in calendar {
-        repo::save_entry(db, None, &repo::Entry { title: title.into(), kind: k.into(), starts_on: day_offset(a), ends_on: if b == 0 { String::new() } else { day_offset(b) }, summary: String::new(), ..Default::default() }).await?;
+        repo::save_entry(
+            db,
+            None,
+            &repo::Entry {
+                title: title.into(),
+                kind: k.into(),
+                starts_on: day_offset(a),
+                ends_on: if b == 0 { String::new() } else { day_offset(b) },
+                summary: String::new(),
+                ..Default::default()
+            },
+        )
+        .await?;
     }
 
     // a few applications
-    for (i, (name, status)) in [("Arnav Mehta", "new"), ("Jasmine Noor", "new"), ("Eli Thompson", "reviewing"), ("Sumaiya Akter", "accepted"), ("Ryan Gomez", "rejected")].iter().enumerate() {
+    for (i, (name, status)) in [
+        ("Arnav Mehta", "new"),
+        ("Jasmine Noor", "new"),
+        ("Eli Thompson", "reviewing"),
+        ("Sumaiya Akter", "accepted"),
+        ("Ryan Gomez", "rejected"),
+    ]
+    .iter()
+    .enumerate()
+    {
         let input = rules::ApplicationInput {
             program_id: program_ids[i % program_ids.len()].clone(),
             name: name.to_string(),
@@ -551,20 +764,40 @@ async fn seed_plan(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, kind: 
 
     let terms = kind.terms();
     settings
-        .set_many(db, &[
-            (rules::SETTING_ENABLED, serde_json::json!(true)),
-            (rules::SETTING_TYPE, serde_json::json!(kind.key())),
-            (rules::SETTING_NAME, serde_json::json!(plan.name)),
-            (rules::SETTING_TAGLINE, serde_json::json!(plan.tagline)),
-            (rules::SETTING_ABOUT, serde_json::json!(plan.about)),
-            (rules::SETTING_ESTABLISHED, serde_json::json!(if !plan.established.is_empty() { plan.established } else { match kind { rules::Kind::School => "1998", rules::Kind::College => "1972", rules::Kind::University => "2001" } })),
-            (rules::SETTING_ADDRESS, serde_json::json!("12 College Road, Dhaka 1205")),
-            (rules::SETTING_PHONE, serde_json::json!("+880 2-5566-7788")),
-            (rules::SETTING_EMAIL, serde_json::json!(format!("office@{}.example.com", vuuut_core::directory::slugify(plan.name)))),
-            (rules::SETTING_HEAD_NAME, serde_json::json!(plan.head.0)),
-            (rules::SETTING_HEAD_TITLE, serde_json::json!(if plan.head.1 == terms.head { "" } else { plan.head.1 })),
-            (rules::SETTING_HEAD_MESSAGE, serde_json::json!(plan.head.2)),
-        ])
+        .set_many(
+            db,
+            &[
+                (rules::SETTING_ENABLED, serde_json::json!(true)),
+                (rules::SETTING_TYPE, serde_json::json!(kind.key())),
+                (rules::SETTING_NAME, serde_json::json!(plan.name)),
+                (rules::SETTING_TAGLINE, serde_json::json!(plan.tagline)),
+                (rules::SETTING_ABOUT, serde_json::json!(plan.about)),
+                (
+                    rules::SETTING_ESTABLISHED,
+                    serde_json::json!(if !plan.established.is_empty() {
+                        plan.established
+                    } else {
+                        match kind {
+                            rules::Kind::School => "1998",
+                            rules::Kind::College => "1972",
+                            rules::Kind::University => "2001",
+                        }
+                    }),
+                ),
+                (rules::SETTING_ADDRESS, serde_json::json!("12 College Road, Dhaka 1205")),
+                (rules::SETTING_PHONE, serde_json::json!("+880 2-5566-7788")),
+                (
+                    rules::SETTING_EMAIL,
+                    serde_json::json!(format!("office@{}.example.com", vuuut_core::directory::slugify(plan.name))),
+                ),
+                (rules::SETTING_HEAD_NAME, serde_json::json!(plan.head.0)),
+                (
+                    rules::SETTING_HEAD_TITLE,
+                    serde_json::json!(if plan.head.1 == terms.head { "" } else { plan.head.1 }),
+                ),
+                (rules::SETTING_HEAD_MESSAGE, serde_json::json!(plan.head.2)),
+            ],
+        )
         .await?;
     Ok(Loaded { students: students.len(), staff: staff_ids.len(), programs: program_ids.len() })
 }

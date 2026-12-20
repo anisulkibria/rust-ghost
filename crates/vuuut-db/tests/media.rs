@@ -70,7 +70,10 @@ async fn a_rename_takes_the_description_with_it_and_leaves_nothing_behind() {
     repo::rename(&db, &from, &to).await.unwrap();
     assert_eq!(repo::find(&db, &from).await.unwrap(), None);
     let moved = repo::find(&db, &to).await.unwrap().expect("the row moved");
-    assert_eq!((moved.title.as_str(), moved.alt.as_str(), moved.caption.as_str()), ("Harbour", "Boats at dawn", "East pier"));
+    assert_eq!(
+        (moved.title.as_str(), moved.alt.as_str(), moved.caption.as_str()),
+        ("Harbour", "Boats at dawn", "East pier")
+    );
 
     // A row left over at the destination by a file that was deleted does not
     // survive to be adopted by the file arriving there.
@@ -131,7 +134,8 @@ async fn a_file_knows_which_posts_point_at_it_however_the_url_was_stored() {
     // as the feature image, which is stored as a plain column
     a_post(&db, "000000000000000000000003", "As the cover", "", "", Some(url)).await;
     // and a post that merely mentions a similar name
-    a_post(&db, "000000000000000000000004", "Unrelated", r#"<img src="/content/images/2026/11/other.jpg">"#, "", None).await;
+    a_post(&db, "000000000000000000000004", "Unrelated", r#"<img src="/content/images/2026/11/other.jpg">"#, "", None)
+        .await;
 
     let (used, total) = repo::usage(&db, url, 10).await.unwrap();
     assert_eq!(total, 3, "three posts use it: {used:?}");
@@ -156,28 +160,12 @@ async fn a_wildcard_in_a_file_name_is_matched_literally() {
     let db = test.pool();
     // `_` matches any single character in LIKE. Without escaping, a post
     // using `plan-a.pdf` would be reported as using `plan_a.pdf`.
-    a_post(
-        &db,
-        "000000000000000000000011",
-        "Decoy",
-        r#"<a href="/content/files/plan-a.pdf">plan</a>"#,
-        "",
-        None,
-    )
-    .await;
+    a_post(&db, "000000000000000000000011", "Decoy", r#"<a href="/content/files/plan-a.pdf">plan</a>"#, "", None).await;
     let (used, total) = repo::usage(&db, "/content/files/plan_a.pdf", 10).await.unwrap();
     assert!(used.is_empty() && total == 0, "`_` was treated as a wildcard: {used:?}");
 
     // …and the real file is still found.
-    a_post(
-        &db,
-        "000000000000000000000012",
-        "Real",
-        r#"<a href="/content/files/plan_a.pdf">plan</a>"#,
-        "",
-        None,
-    )
-    .await;
+    a_post(&db, "000000000000000000000012", "Real", r#"<a href="/content/files/plan_a.pdf">plan</a>"#, "", None).await;
     let (used, total) = repo::usage(&db, "/content/files/plan_a.pdf", 10).await.unwrap();
     assert_eq!((used.len(), total), (1, 1));
     assert_eq!(used[0].title, "Real");

@@ -1,13 +1,13 @@
 //! Shared application state.
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+use tokio::sync::RwLock;
 use vuuut_core::Config;
+use vuuut_db::Db;
 use vuuut_db::SettingsCache;
 use vuuut_render::ThemeState;
 use vuuut_routing::redirects::Redirects;
 use vuuut_routing::RouterTree;
-use vuuut_db::Db;
-use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
-use tokio::sync::RwLock;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -50,17 +50,17 @@ pub struct AppState {
 
 impl AppState {
     pub fn site_url(&self) -> String {
-        self.settings
-            .get_str("site_url")
-            .unwrap_or_else(|| self.config.url.clone())
-            .trim_end_matches('/')
-            .to_string()
+        self.settings.get_str("site_url").unwrap_or_else(|| self.config.url.clone()).trim_end_matches('/').to_string()
     }
 
     pub fn admin_slug(&self) -> String {
         use vuuut_core::admin_address as address;
-        self.settings.get_str(address::PATH_KEY)
-            .as_deref().and_then(address::clean).unwrap_or(address::DEFAULT).to_owned()
+        self.settings
+            .get_str(address::PATH_KEY)
+            .as_deref()
+            .and_then(address::clean)
+            .unwrap_or(address::DEFAULT)
+            .to_owned()
     }
 
     pub fn admin_path(&self) -> String {
@@ -76,10 +76,7 @@ impl AppState {
         if let Some(k) = self.frontend_key.read().await.clone() {
             return Some(k);
         }
-        let key = vuuut_db::repos::integrations::internal_content_key(&self.db)
-            .await
-            .ok()
-            .flatten()?;
+        let key = vuuut_db::repos::integrations::internal_content_key(&self.db).await.ok().flatten()?;
         *self.frontend_key.write().await = Some(key.clone());
         Some(key)
     }

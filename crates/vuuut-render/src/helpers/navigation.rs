@@ -48,10 +48,7 @@ impl HelperDef for TagsList {
         // `from` is 1-indexed; `to` defaults to from+limit, then to the end
         let len = rendered.len();
         let from = hash_count(h, "from").unwrap_or(1).saturating_sub(1);
-        let to = hash_count(h, "to")
-            .or_else(|| hash_count(h, "limit").map(|l| l + from))
-            .unwrap_or(len)
-            .min(len);
+        let to = hash_count(h, "to").or_else(|| hash_count(h, "limit").map(|l| l + from)).unwrap_or(len).min(len);
         let window = if from >= to { &[][..] } else { &rendered[from..to] };
 
         if window.is_empty() {
@@ -88,9 +85,13 @@ impl HelperDef for Navigation {
         // a mega menu can show posts and that takes the database.
         // `{{navigation mega=false}}` keeps the ordinary menu — for a footer
         // that repeats the primary links, say.
-        let mega_off = h.hash_get("mega").is_some_and(|v| matches!(v.value(), Value::Bool(false)) || v.value().as_str() == Some("false"));
+        let mega_off = h
+            .hash_get("mega")
+            .is_some_and(|v| matches!(v.value(), Value::Bool(false)) || v.value().as_str() == Some("false"));
         if !secondary && extra.is_none() && !mega_off {
-            if let Some(html) = root_get(rc, ctx, "site.mega_menu").as_str().and_then(vuuut_core::menus::mega::placeholder) {
+            if let Some(html) =
+                root_get(rc, ctx, "site.mega_menu").as_str().and_then(vuuut_core::menus::mega::placeholder)
+            {
                 return write_out(rc, out, &html, false);
             }
         }
@@ -126,11 +127,8 @@ impl HelperDef for Navigation {
         let mut block = handlebars::BlockContext::new();
         block.set_base_value(Value::Object(data));
         rc.push_block(block);
-        let template = if secondary && r.has_template("secondary_navigation") {
-            "secondary_navigation"
-        } else {
-            "navigation"
-        };
+        let template =
+            if secondary && r.has_template("secondary_navigation") { "secondary_navigation" } else { "navigation" };
         let rendered = r.get_template(template).map(|tpl| tpl.render(r, ctx, rc, out));
         rc.pop_block();
         rendered.transpose()?;
@@ -150,13 +148,21 @@ pub(crate) fn mark_nav(items: &[Value], relative: &str, depth: usize) -> Vec<Val
         .map(|item| {
             let url = item.get("url").and_then(|u| u.as_str()).unwrap_or_default();
             let label = item.get("label").and_then(|l| l.as_str()).unwrap_or_default();
-            let class = item.get("class").and_then(|c| c.as_str()).map(vuuut_core::menus::mega::css_classes).unwrap_or_default();
+            let class = item
+                .get("class")
+                .and_then(|c| c.as_str())
+                .map(vuuut_core::menus::mega::css_classes)
+                .unwrap_or_default();
             let slug = vuuut_core::slug::safe_string(label);
             // `build_site` has already put the base path on these, so the
             // current-page test takes it back off: `relative` is the request
             // path, which arrives stripped
             let current = is_current_nav(relative, vuuut_core::url::strip(url));
-            let children = item.get("children").and_then(Value::as_array).map(|k| mark_nav(k, relative, depth + 1)).unwrap_or_default();
+            let children = item
+                .get("children")
+                .and_then(Value::as_array)
+                .map(|k| mark_nav(k, relative, depth + 1))
+                .unwrap_or_default();
             let ancestor = children.iter().any(|c| c["current"] == json!(true) || c["current_ancestor"] == json!(true));
             // The built-in partial passes these through `link_class`, which
             // adds Ghost's own `nav-current` / `nav-current-parent`.
@@ -242,9 +248,8 @@ impl HelperDef for Pagination {
         let page = p.get("page").and_then(|v| v.as_i64()).unwrap_or(1);
         let pages = p.get("pages").and_then(|v| v.as_i64()).unwrap_or(1);
         let base = paginated_base(root_get(rc, ctx, "relativeUrl").as_str().unwrap_or("/"));
-        let list: Vec<Value> = (1..=pages)
-            .map(|i| json!({ "page": i, "url": paginated_url(&base, i), "current": i == page }))
-            .collect();
+        let list: Vec<Value> =
+            (1..=pages).map(|i| json!({ "page": i, "url": paginated_url(&base, i), "current": i == page })).collect();
         data.insert("pages_list".into(), Value::Array(list));
 
         let mut block = handlebars::BlockContext::new();

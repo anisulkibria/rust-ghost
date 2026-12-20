@@ -81,14 +81,23 @@ fn to_local(stored: &str, tz: chrono_tz::Tz) -> String {
 fn from_local(raw: &str, tz: chrono_tz::Tz) -> String {
     use chrono::TimeZone;
     let Ok(n) = chrono::NaiveDateTime::parse_from_str(raw.trim(), "%Y-%m-%dT%H:%M") else { return String::new() };
-    tz.from_local_datetime(&n).earliest().map(|d| vuuut_core::dates::to_db_string(&d.with_timezone(&chrono::Utc))).unwrap_or_default()
+    tz.from_local_datetime(&n)
+        .earliest()
+        .map(|d| vuuut_core::dates::to_db_string(&d.with_timezone(&chrono::Utc)))
+        .unwrap_or_default()
 }
 
 /// "12 Dec 2026" (or with the time) in the site's zone.
 fn when(stored: &str, tz: chrono_tz::Tz, time: bool) -> String {
     use chrono::TimeZone;
     chrono::NaiveDateTime::parse_from_str(stored, "%Y-%m-%d %H:%M:%S")
-        .map(|n| chrono::Utc.from_utc_datetime(&n).with_timezone(&tz).format(if time { "%-d %b %Y, %H:%M" } else { "%-d %b %Y" }).to_string())
+        .map(|n| {
+            chrono::Utc
+                .from_utc_datetime(&n)
+                .with_timezone(&tz)
+                .format(if time { "%-d %b %Y, %H:%M" } else { "%-d %b %Y" })
+                .to_string()
+        })
         .unwrap_or_default()
 }
 
@@ -99,7 +108,11 @@ fn screen(actor: &Actor, title: &str, body: String) -> Response {
 fn tabs(active: &str, admin: bool) -> String {
     let tab = |k: &str, label: &str, href: &str| {
         let on = k == active;
-        format!(r#"<a class="seg{}" href="{href}"{}>{label}<span style="width:8px"></span></a>"#, if on { " on" } else { "" }, if on { r#" aria-current="page""# } else { "" })
+        format!(
+            r#"<a class="seg{}" href="{href}"{}>{label}<span style="width:8px"></span></a>"#,
+            if on { " on" } else { "" },
+            if on { r#" aria-current="page""# } else { "" }
+        )
     };
     format!(
         r#"<nav class="seg-bar rise" style="--i:1" aria-label="Notice board">{}{}{}</nav>"#,
@@ -116,9 +129,19 @@ fn head(actor: &Actor, active: &str, form_id: Option<&str>, actions: &str) -> St
 fn select(name: &str, label: &str, options: &[(String, String)], current: &str) -> String {
     let opts: String = options
         .iter()
-        .map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, v = esc(v), s = if v == current { " selected" } else { "" }, l = esc(l)))
+        .map(|(v, l)| {
+            format!(
+                r#"<option value="{v}"{s}>{l}</option>"#,
+                v = esc(v),
+                s = if v == current { " selected" } else { "" },
+                l = esc(l)
+            )
+        })
         .collect();
-    format!(r#"<label class="field fixed"><select name="{name}">{opts}</select><span>{l}</span>{SELECT_CARET}</label>"#, l = esc(label))
+    format!(
+        r#"<label class="field fixed"><select name="{name}">{opts}</select><span>{l}</span>{SELECT_CARET}</label>"#,
+        l = esc(label)
+    )
 }
 
 fn list_options(list: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -126,11 +149,18 @@ fn list_options(list: &[(&str, &str)]) -> Vec<(String, String)> {
 }
 
 fn input(name: &str, label: &str, value: &str, extra: &str) -> String {
-    format!(r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+    format!(
+        r#"<label class="field"><input name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+        v = esc(value),
+        l = esc(label)
+    )
 }
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
@@ -176,7 +206,11 @@ fn is_id(v: &str) -> bool {
 // the list
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn notices_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn notices_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -184,7 +218,8 @@ pub(crate) async fn notices_page(State(state): State<AppState>, headers: HeaderM
     let boards = all_boards(&state).await;
     let tz = tz(&state);
     let board = q.get("board").and_then(|id| boards.iter().find(|b| &b.id == id));
-    let all: Vec<Notice> = repo::all(&state.db).await.into_iter().filter(|n| board.is_none_or(|b| n.board_id == b.id)).collect();
+    let all: Vec<Notice> =
+        repo::all(&state.db).await.into_iter().filter(|n| board.is_none_or(|b| n.board_id == b.id)).collect();
     let counts = repo::phase_counts(&all);
     let cats = repo::categories(&state.db, board.map(|b| b.id.as_str())).await;
     let ids: Vec<&str> = all.iter().map(|n| n.id.as_str()).collect();
@@ -197,15 +232,24 @@ pub(crate) async fn notices_page(State(state): State<AppState>, headers: HeaderM
         .iter()
         .filter(|n| phase.is_none_or(|p| n.phase() == p))
         .filter(|n| cat.as_ref().is_none_or(|c| &n.category_id == c))
-        .filter(|n| needle.is_empty() || [&n.title, &n.reference, &n.summary, &n.issued_by].iter().any(|v| v.to_lowercase().contains(&needle)))
+        .filter(|n| {
+            needle.is_empty()
+                || [&n.title, &n.reference, &n.summary, &n.issued_by].iter().any(|v| v.to_lowercase().contains(&needle))
+        })
         .collect();
 
     let board_q = board.map(|b| format!("board={}", b.id)).unwrap_or_default();
     let seg = |key: &str, label: &str, n: i64| {
         let on = phase.map(|p| p.key()).unwrap_or("") == key;
-        let parts: Vec<String> = [board_q.clone(), if key.is_empty() { String::new() } else { format!("phase={key}") }].into_iter().filter(|v| !v.is_empty()).collect();
+        let parts: Vec<String> = [board_q.clone(), if key.is_empty() { String::new() } else { format!("phase={key}") }]
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .collect();
         let href = if parts.is_empty() { BASE.to_string() } else { format!("{BASE}?{}", parts.join("&")) };
-        format!(r#"<a class="seg{}" href="{href}">{label} <span class="muted">{n}</span><span style="width:8px"></span></a>"#, if on { " on" } else { "" })
+        format!(
+            r#"<a class="seg{}" href="{href}">{label} <span class="muted">{n}</span><span style="width:8px"></span></a>"#,
+            if on { " on" } else { "" }
+        )
     };
     let total = all.len() as i64;
     let c = |k: &str| counts.get(k).copied().unwrap_or(0);
@@ -217,10 +261,29 @@ pub(crate) async fn notices_page(State(state): State<AppState>, headers: HeaderM
         seg("scheduled", "Scheduled", c("scheduled")),
         seg("draft", "Drafts", c("draft")),
         seg("archived", "Archived", c("archived")),
-        phase_in = phase.map(|p| format!(r#"<input type="hidden" name="phase" value="{}">"#, p.key())).unwrap_or_default(),
+        phase_in =
+            phase.map(|p| format!(r#"<input type="hidden" name="phase" value="{}">"#, p.key())).unwrap_or_default(),
         qv = esc(q.get("q").map(String::as_str).unwrap_or("")),
-        boardsel = if boards.len() > 1 { select("board", "Board", &std::iter::once((String::new(), "Every board".to_string())).chain(boards.iter().map(|b| (b.id.clone(), b.name.clone()))).collect::<Vec<_>>(), board.map(|b| b.id.as_str()).unwrap_or("")) } else { String::new() },
-        catsel = select("category", "Category", &std::iter::once((String::new(), "All categories".to_string())).chain(cats.iter().map(|c| (c.id.clone(), c.name.clone()))).collect::<Vec<_>>(), cat.as_deref().unwrap_or("")),
+        boardsel = if boards.len() > 1 {
+            select(
+                "board",
+                "Board",
+                &std::iter::once((String::new(), "Every board".to_string()))
+                    .chain(boards.iter().map(|b| (b.id.clone(), b.name.clone())))
+                    .collect::<Vec<_>>(),
+                board.map(|b| b.id.as_str()).unwrap_or(""),
+            )
+        } else {
+            String::new()
+        },
+        catsel = select(
+            "category",
+            "Category",
+            &std::iter::once((String::new(), "All categories".to_string()))
+                .chain(cats.iter().map(|c| (c.id.clone(), c.name.clone())))
+                .collect::<Vec<_>>(),
+            cat.as_deref().unwrap_or("")
+        ),
     );
     let rows: String = shown
         .iter()
@@ -259,20 +322,32 @@ pub(crate) async fn notices_page(State(state): State<AppState>, headers: HeaderM
         format!(
             r#"<div class="banner info rise" style="--i:2">{}<span class="msg">{} hidden, so {} show nowhere yet. {}</span></div>"#,
             svg("lock"),
-            esc(&hidden.iter().map(|b| format!("“{}”", b.name)).collect::<Vec<_>>().join(", ")) + if hidden.len() == 1 { " is" } else { " are" },
+            esc(&hidden.iter().map(|b| format!("“{}”", b.name)).collect::<Vec<_>>().join(", "))
+                + if hidden.len() == 1 { " is" } else { " are" },
             if hidden.len() == 1 { "its notices" } else { "their notices" },
-            if actor.role.is_admin() { format!(r#"Show it in <a href="{BASE}boards/">Boards</a>."#) } else { "An administrator can show it.".into() }
+            if actor.role.is_admin() {
+                format!(r#"Show it in <a href="{BASE}boards/">Boards</a>."#)
+            } else {
+                "An administrator can show it.".into()
+            }
         )
     };
     let view = match board.or(if boards.len() == 1 { boards.first() } else { None }) {
-        Some(b) if b.visible => format!(r#"<a class="btn text" target="_blank" href="{}">{} View board</a>"#, esc(&b.link("")), svg("open")),
+        Some(b) if b.visible => {
+            format!(r#"<a class="btn text" target="_blank" href="{}">{} View board</a>"#, esc(&b.link("")), svg("open"))
+        }
         _ => String::new(),
     };
     let new_href = board.map(|b| format!("{BASE}new/?board={}", b.id)).unwrap_or_else(|| format!("{BASE}new/"));
     let body = format!(
         r#"{head}{banner}{off}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{filters}
 <div class="card ec-table-card rise" style="--i:4">{table}</div>"#,
-        head = head(&actor, "notices", None, &format!(r#"{view}<a class="btn" href="{}">{} New notice</a>"#, esc(&new_href), svg("add"))),
+        head = head(
+            &actor,
+            "notices",
+            None,
+            &format!(r#"{view}<a class="btn" href="{}">{} New notice</a>"#, esc(&new_href), svg("add"))
+        ),
         banner = flash_banner(&q),
         a = tile("Live", &c("live").to_string(), "on the board now", "campaign", "green"),
         b = tile("Scheduled", &c("scheduled").to_string(), "waiting for their time", "calendar", "blue"),
@@ -282,11 +357,17 @@ pub(crate) async fn notices_page(State(state): State<AppState>, headers: HeaderM
             format!(
                 r#"<div class="nb-empty"><p class="muted">{}</p><a class="btn tonal" href="{}">{} Write a notice</a></div>"#,
                 esc(&new_href),
-                if total == 0 { "No notices yet. A notice can carry PDFs, Word files and spreadsheets — visitors download them straight from the board." } else { "Nothing matches." },
+                if total == 0 {
+                    "No notices yet. A notice can carry PDFs, Word files and spreadsheets — visitors download them straight from the board."
+                } else {
+                    "Nothing matches."
+                },
                 svg("add")
             )
         } else {
-            format!(r#"<table class="ec-table nb-table"><thead><tr><th>Notice</th><th>Category</th><th>Files</th><th>Date</th><th class="num">Views</th><th class="num">Downloads</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#)
+            format!(
+                r#"<table class="ec-table nb-table"><thead><tr><th>Notice</th><th>Category</th><th>Files</th><th>Date</th><th class="num">Views</th><th class="num">Downloads</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
         },
     );
     screen(&actor, board.map(|b| b.name.as_str()).unwrap_or("Notice board"), body)
@@ -296,7 +377,14 @@ pub(crate) async fn notices_page(State(state): State<AppState>, headers: HeaderM
 // the editor
 // ---------------------------------------------------------------------------
 
-fn editor(state: &AppState, n: &Notice, files: &[repo::File], cats: &[repo::Category], boards: &[Board], action: &str) -> String {
+fn editor(
+    state: &AppState,
+    n: &Notice,
+    files: &[repo::File],
+    cats: &[repo::Category],
+    boards: &[Board],
+    action: &str,
+) -> String {
     let tz = tz(state);
     let file_rows: String = files
         .iter()
@@ -321,13 +409,27 @@ fn editor(state: &AppState, n: &Notice, files: &[repo::File], cats: &[repo::Cate
     // only the chosen board's.
     let cat_opts: String = std::iter::once(format!(r#"<option value="">No category</option>"#))
         .chain(cats.iter().map(|c| {
-            format!(r#"<option value="{v}" data-board="{b}"{s}>{l}</option>"#, v = esc(&c.id), b = esc(&c.board_id), s = if c.id == n.category_id { " selected" } else { "" }, l = esc(&c.name))
+            format!(
+                r#"<option value="{v}" data-board="{b}"{s}>{l}</option>"#,
+                v = esc(&c.id),
+                b = esc(&c.board_id),
+                s = if c.id == n.category_id { " selected" } else { "" },
+                l = esc(&c.name)
+            )
         }))
         .collect();
     let board_field = if boards.len() > 1 {
-        select("board_id", "Board", &boards.iter().map(|b| (b.id.clone(), b.name.clone())).collect::<Vec<_>>(), &n.board_id)
+        select(
+            "board_id",
+            "Board",
+            &boards.iter().map(|b| (b.id.clone(), b.name.clone())).collect::<Vec<_>>(),
+            &n.board_id,
+        )
     } else {
-        boards.first().map(|b| format!(r#"<input type="hidden" name="board_id" value="{}">"#, esc(&b.id))).unwrap_or_default()
+        boards
+            .first()
+            .map(|b| format!(r#"<input type="hidden" name="board_id" value="{}">"#, esc(&b.id)))
+            .unwrap_or_default()
     };
     let published = if n.published_at.is_empty() { String::new() } else { to_local(&n.published_at, tz) };
     format!(
@@ -378,7 +480,11 @@ drop.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.leng
 const bs=f.querySelector('[name=board_id]'),cs=f.querySelector('[data-cats]');const only=()=>{const b=bs.value;[...cs.options].forEach(o=>{if(!o.dataset.board)return;const ok=o.dataset.board===b;o.hidden=!ok;o.disabled=!ok;if(!ok&&o.selected)cs.value='';});};if(bs&&cs){bs.addEventListener('change',only);only();}})();</script>"#
 }
 
-pub(crate) async fn notice_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn notice_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -397,7 +503,12 @@ pub(crate) async fn notice_new(State(state): State<AppState>, headers: HeaderMap
     screen(&actor, "New notice", body)
 }
 
-pub(crate) async fn notice_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn notice_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -410,7 +521,11 @@ pub(crate) async fn notice_edit(State(state): State<AppState>, headers: HeaderMa
     let files = repo::files(&state.db, &n.id).await;
     let home = boards.iter().find(|b| b.id == n.board_id);
     let view = if let Some(b) = home.filter(|b| n.is_public(b)) {
-        format!(r#"<a class="btn text" target="_blank" href="{}">{} View</a>"#, esc(&b.link(&format!("{}/", n.slug))), svg("open"))
+        format!(
+            r#"<a class="btn text" target="_blank" href="{}">{} View</a>"#,
+            esc(&b.link(&format!("{}/", n.slug))),
+            svg("open")
+        )
     } else {
         format!(r#"<span class="chip">{}</span>"#, n.phase().label())
     };
@@ -478,14 +593,20 @@ async fn notice_from(state: &AppState, p: &Posted, id: Option<&str>) -> Result<N
     let status = if p.get("status") == "draft" { "draft" } else { "published" };
     let mut published_at = from_local(&p.get("published_at"), tz(state));
     if published_at.is_empty() && status == "published" {
-        published_at = existing.as_ref().map(|n| n.published_at.clone()).filter(|v| !v.is_empty()).unwrap_or_else(vuuut_core::dates::now_db);
+        published_at = existing
+            .as_ref()
+            .map(|n| n.published_at.clone())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(vuuut_core::dates::now_db);
     }
     let expires_on = rules::date_or_empty(&p.get("expires_on"));
     if !expires_on.is_empty() && !published_at.is_empty() && expires_on.as_str() < &published_at[..10] {
         return Err("The notice expires before it is published.");
     }
     let boards = all_boards(state).await;
-    let Some(board) = boards.iter().find(|b| b.id == p.get("board_id")).or(if boards.len() == 1 { boards.first() } else { None }) else {
+    let Some(board) =
+        boards.iter().find(|b| b.id == p.get("board_id")).or(if boards.len() == 1 { boards.first() } else { None })
+    else {
         return Err("Choose a board for the notice.");
     };
     let cats = repo::categories(&state.db, Some(&board.id)).await;
@@ -568,7 +689,11 @@ async fn apply_files(state: &AppState, notice_id: &str, p: &Posted) -> Option<St
             Err(e) => refused.push(format!("{filename} ({})", e.message)),
         }
     }
-    if refused.is_empty() { None } else { Some(format!("Not added: {}.", refused.join("; "))) }
+    if refused.is_empty() {
+        None
+    } else {
+        Some(format!("Not added: {}.", refused.join("; ")))
+    }
 }
 
 pub(crate) async fn notice_create(State(state): State<AppState>, headers: HeaderMap, mp: Multipart) -> Response {
@@ -595,7 +720,12 @@ pub(crate) async fn notice_create(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn notice_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, mp: Multipart) -> Response {
+pub(crate) async fn notice_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    mp: Multipart,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -620,7 +750,11 @@ pub(crate) async fn notice_save(State(state): State<AppState>, headers: HeaderMa
     }
 }
 
-pub(crate) async fn notice_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn notice_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -640,7 +774,11 @@ pub(crate) async fn notice_delete(State(state): State<AppState>, headers: Header
 
 /// A copy as a draft, sharing the original's files (a file is removed from
 /// disk only when no notice uses it).
-pub(crate) async fn notice_duplicate(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn notice_duplicate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -648,7 +786,14 @@ pub(crate) async fn notice_duplicate(State(state): State<AppState>, headers: Hea
         return flash_to(BASE, "error", "That notice could not be found.");
     };
     let title = format!("{} (copy)", n.title).chars().take(rules::MAX_TITLE).collect::<String>();
-    let copy = Notice { slug: repo::unique_slug(&state.db, "", &title, None).await, title, status: "draft".into(), published_at: String::new(), pinned: 0, ..n.clone() };
+    let copy = Notice {
+        slug: repo::unique_slug(&state.db, "", &title, None).await,
+        title,
+        status: "draft".into(),
+        published_at: String::new(),
+        pinned: 0,
+        ..n.clone()
+    };
     let Ok(new_id) = repo::save(&state.db, None, &copy).await else {
         return flash_to(&format!("{BASE}{id}/"), "error", "That could not be duplicated.");
     };
@@ -662,7 +807,11 @@ pub(crate) async fn notice_duplicate(State(state): State<AppState>, headers: Hea
 // categories
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn categories_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn categories_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -673,7 +822,11 @@ pub(crate) async fn categories_page(State(state): State<AppState>, headers: Head
     };
     let cats = repo::categories(&state.db, Some(&b.id)).await;
     let counts = repo::category_counts(&state.db).await;
-    let edit = q.get("edit").and_then(|id| cats.iter().find(|c| &c.id == id)).cloned().unwrap_or(repo::Category { tint: "blue".into(), sort_order: cats.len() as i64, ..Default::default() });
+    let edit = q.get("edit").and_then(|id| cats.iter().find(|c| &c.id == id)).cloned().unwrap_or(repo::Category {
+        tint: "blue".into(),
+        sort_order: cats.len() as i64,
+        ..Default::default()
+    });
     let here = format!("{BASE}categories/?board={}", b.id);
     let rows: String = cats
         .iter()
@@ -693,7 +846,15 @@ pub(crate) async fn categories_page(State(state): State<AppState>, headers: Head
     let picker = if boards.len() > 1 {
         format!(
             r#"<nav class="seg-bar rise" style="--i:2" aria-label="Board">{}</nav>"#,
-            boards.iter().map(|x| format!(r#"<a class="seg{}" href="{BASE}categories/?board={}">{}<span style="width:8px"></span></a>"#, if x.id == b.id { " on" } else { "" }, esc(&x.id), esc(&x.name))).collect::<String>()
+            boards
+                .iter()
+                .map(|x| format!(
+                    r#"<a class="seg{}" href="{BASE}categories/?board={}">{}<span style="width:8px"></span></a>"#,
+                    if x.id == b.id { " on" } else { "" },
+                    esc(&x.id),
+                    esc(&x.name)
+                ))
+                .collect::<String>()
         )
     } else {
         String::new()
@@ -701,13 +862,26 @@ pub(crate) async fn categories_page(State(state): State<AppState>, headers: Head
     let form = format!(
         r#"<form method="post" action="{BASE}categories/" class="nb-cat-form"><input type="hidden" name="board_id" value="{board}">{id}{name}{desc}{tint}{order}<button class="btn" type="submit">{label}</button>{cancel}</form>"#,
         board = esc(&b.id),
-        id = if edit.id.is_empty() { String::new() } else { format!(r#"<input type="hidden" name="id" value="{}">"#, esc(&edit.id)) },
+        id = if edit.id.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<input type="hidden" name="id" value="{}">"#, esc(&edit.id))
+        },
         name = input("name", "Name", &edit.name, r#" required maxlength="120""#),
-        desc = input("description", "Description (shown at the top of its list)", &edit.description, r#" maxlength="500""#),
+        desc = input(
+            "description",
+            "Description (shown at the top of its list)",
+            &edit.description,
+            r#" maxlength="500""#
+        ),
         tint = select("tint", "Colour", &list_options(rules::TINTS), &edit.tint),
         order = input("sort_order", "Order", &edit.sort_order.to_string(), r#" type="number" min="0" max="999""#),
         label = if edit.id.is_empty() { "Add category" } else { "Save category" },
-        cancel = if edit.id.is_empty() { String::new() } else { format!(r#"<a class="btn text" href="{}">Cancel</a>"#, esc(&here)) },
+        cancel = if edit.id.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<a class="btn text" href="{}">Cancel</a>"#, esc(&here))
+        },
     );
     let body = format!(
         r#"{head}{banner}{picker}<div class="section">{title} · {board}</div><div class="card padded rise" style="--i:2">{form}</div>
@@ -716,12 +890,22 @@ pub(crate) async fn categories_page(State(state): State<AppState>, headers: Head
         banner = flash_banner(&q),
         title = if edit.id.is_empty() { "New category" } else { "Edit category" },
         board = esc(&b.name),
-        table = if rows.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No categories yet — admissions, exams, tenders, circulars, recruitment…</p>"#.to_string() } else { format!(r#"<table class="ec-table"><thead><tr><th>Category</th><th>Address</th><th class="num">Notices</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#) },
+        table = if rows.is_empty() {
+            r#"<p class="muted" style="padding:16px;margin:0">No categories yet — admissions, exams, tenders, circulars, recruitment…</p>"#.to_string()
+        } else {
+            format!(
+                r#"<table class="ec-table"><thead><tr><th>Category</th><th>Address</th><th class="num">Notices</th><th></th></tr></thead><tbody>{rows}</tbody></table>"#
+            )
+        },
     );
     screen(&actor, "Notice categories", body)
 }
 
-pub(crate) async fn category_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn category_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -758,11 +942,20 @@ pub(crate) async fn category_save(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn category_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn category_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
-    let board = repo::categories(&state.db, None).await.into_iter().find(|c| c.id == id).map(|c| c.board_id).unwrap_or_default();
+    let board = repo::categories(&state.db, None)
+        .await
+        .into_iter()
+        .find(|c| c.id == id)
+        .map(|c| c.board_id)
+        .unwrap_or_default();
     let back = format!("{BASE}categories/?board={board}");
     if is_id(&id) && repo::delete_category(&state.db, &id).await.is_ok() {
         return flash_to(&back, "ok", "Deleted. Its notices are now uncategorised.");
@@ -774,7 +967,11 @@ pub(crate) async fn category_delete(State(state): State<AppState>, headers: Head
 // boards
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn boards_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -848,13 +1045,22 @@ pub(crate) async fn boards_page(State(state): State<AppState>, headers: HeaderMa
 <p class="muted" style="margin-top:8px">A site can run as many boards as it needs — general notices, tenders, recruitment, exam results — each at its own address, with its own categories. A board with notices cannot be deleted; move or delete its notices first.</p>
 <div class="section">Sample boards</div><div class="card padded nb-samples">{samples}</div>
 <p class="muted" style="margin-top:12px">Themes list notices with <code>{{{{#get "notices" limit="5"}}}}</code> — each with its <code>files</code>, so the downloads can sit right on a homepage; narrow to one board with <code>filter="board.slug:tenders"</code>. <code>notice_boards</code> and <code>notice_categories</code> list the rest. A theme takes over a board with <code>notices/index.hbs</code> and <code>notices/notice.hbs</code>, or one board with <code>notices/tenders.hbs</code> and <code>notices/tenders-notice.hbs</code>.</p>"#,
-        head = head(&actor, "boards", if form.is_empty() { None } else { Some("nb-board") }, &format!(r#"<a class="btn" href="{BASE}boards/?edit=new">{} New board</a>"#, svg("add"))),
+        head = head(
+            &actor,
+            "boards",
+            if form.is_empty() { None } else { Some("nb-board") },
+            &format!(r#"<a class="btn" href="{BASE}boards/?edit=new">{} New board</a>"#, svg("add"))
+        ),
         banner = flash_banner(&q),
     );
     screen(&actor, "Notice boards", body)
 }
 
-pub(crate) async fn board_save(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn board_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -870,7 +1076,11 @@ pub(crate) async fn board_save(State(state): State<AppState>, headers: HeaderMap
         return flash_to(&back, "error", "Give the board a title.");
     }
     let Some(path) = rules::clean_path(&get("path")) else {
-        return flash_to(&back, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+        return flash_to(
+            &back,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if vuuut_core::admin_address::suffix(&path, &state.admin_slug()).is_some() {
         return flash_to(&back, "error", "Choose an address outside the admin.");
@@ -900,7 +1110,11 @@ pub(crate) async fn board_save(State(state): State<AppState>, headers: HeaderMap
     }
 }
 
-pub(crate) async fn board_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn board_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -912,7 +1126,11 @@ pub(crate) async fn board_delete(State(state): State<AppState>, headers: HeaderM
     }
 }
 
-pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn sample_load(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
@@ -934,7 +1152,11 @@ pub(crate) async fn sample_load(State(state): State<AppState>, headers: HeaderMa
 pub(crate) async fn hub_state(state: &AppState) -> (bool, String) {
     let boards = repo::boards(&state.db).await;
     let shown: Vec<&Board> = boards.iter().filter(|b| b.visible).collect();
-    let live = repo::all(&state.db).await.iter().filter(|n| n.phase() == Phase::Live && shown.iter().any(|b| b.id == n.board_id)).count();
+    let live = repo::all(&state.db)
+        .await
+        .iter()
+        .filter(|n| n.phase() == Phase::Live && shown.iter().any(|b| b.id == n.board_id))
+        .count();
     match (shown.len(), live) {
         (0, _) => (false, "Off".into()),
         (_, 0) => (true, "No notices yet".into()),

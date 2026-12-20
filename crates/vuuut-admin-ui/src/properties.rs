@@ -159,21 +159,37 @@ fn property_row(s: &Settings, p: &repo::Property, types: &[repo::PropertyType], 
     let (chip, label) = status_chip(&p.status);
     let t = p.type_id.as_deref().and_then(|id| types.iter().find(|t| t.id == id)).map(|t| t.name.clone());
     let a = p.agent_id.as_deref().and_then(|id| agents.iter().find(|a| a.id == id)).map(|a| a.name.clone());
-    let detail = [Some(p.price_label(&s.currency)), t, Some(p.short_location()).filter(|l| !l.is_empty()), Some(specs(s, p)).filter(|x| !x.is_empty()), a]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(" · ");
+    let detail = [
+        Some(p.price_label(&s.currency)),
+        t,
+        Some(p.short_location()).filter(|l| !l.is_empty()),
+        Some(specs(s, p)).filter(|x| !x.is_empty()),
+        a,
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" · ");
     format!(
         r#"<div class="row dr-listing pr-row">{thumb}
 <div class="body"><span class="title"><a href="{LISTINGS}{id}/">{title}</a> <span class="chip {chip}">{label}</span> {market}{feat}</span>
 <span class="detail">{detail}</span></div>
 <div class="trailing pr-row-nums"><span title="Views">{eye} {views}</span><span title="Enquiries">{mail} {enq}</span><a class="icon-btn" href="{LISTINGS}{id}/" title="Edit">{edit}</a></div></div>"#,
-        thumb = if p.image.is_empty() { format!(r#"<span class="ic tint-blue">{}</span>"#, svg("house")) } else { format!(r#"<img class="dr-thumb pr-thumb" src="{}" alt="" loading="lazy">"#, esc(&p.image)) },
+        thumb = if p.image.is_empty() {
+            format!(r#"<span class="ic tint-blue">{}</span>"#, svg("house"))
+        } else {
+            format!(r#"<img class="dr-thumb pr-thumb" src="{}" alt="" loading="lazy">"#, esc(&p.image))
+        },
         id = esc(&p.id),
         title = esc(&p.title),
         market = market_chip(p),
-        feat = if p.is_idx() { format!(r#" <span class="chip tonal" title="From an MLS feed">IDX · {}</span>"#, esc(&p.mls_number)) } else if p.is_featured() { r#" <span class="chip tonal">Featured</span>"#.to_string() } else { String::new() },
+        feat = if p.is_idx() {
+            format!(r#" <span class="chip tonal" title="From an MLS feed">IDX · {}</span>"#, esc(&p.mls_number))
+        } else if p.is_featured() {
+            r#" <span class="chip tonal">Featured</span>"#.to_string()
+        } else {
+            String::new()
+        },
         detail = esc(&detail),
         eye = svg("eye"),
         views = p.views,
@@ -195,7 +211,11 @@ fn median(prices: &[i64]) -> i64 {
 // Overview
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn properties_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn properties_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -228,7 +248,11 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
 <p class="muted">Switch it on in Settings to publish your properties at {home}.</p></div>{btn}</div>"#,
             ic = svg("hide"),
             home = esc(&s.paths.public_path("/properties/")),
-            btn = if actor.role.is_admin() { format!(r#"<a class="btn" href="/vuuut/properties/settings/">{} Settings</a>"#, svg("settings")) } else { String::new() },
+            btn = if actor.role.is_admin() {
+                format!(r#"<a class="btn" href="/vuuut/properties/settings/">{} Settings</a>"#, svg("settings"))
+            } else {
+                String::new()
+            },
         )
     };
 
@@ -247,7 +271,13 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
     let chart = format!(
         r#"<div class="card padded lm-chart-card"><div class="lm-chart-head"><b>{month}</b><span class="muted">enquiries in the last 30 days</span></div>
 <div class="lm-chart pr-chart" role="img" aria-label="Enquiries per day">{bars}</div></div>"#,
-        bars = days.iter().map(|(d, v)| format!(r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#, h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 }))).collect::<String>(),
+        bars = days
+            .iter()
+            .map(|(d, v)| format!(
+                r#"<span title="{d}: {v}" style="--h:{h}%"></span>"#,
+                h = (v * 100 / peak).max(if *v > 0 { 6 } else { 2 })
+            ))
+            .collect::<String>(),
     );
 
     let (recent, _) = repo::browse_enquiries(&state.db, &repo::EnquiryQuery { limit: 6, ..Default::default() }).await;
@@ -256,7 +286,9 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
     } else {
         format!(r#"<div class="card rows">{}</div>"#, recent.iter().map(enquiry_row).collect::<String>())
     };
-    let (top, _) = repo::browse(&state.db, &repo::Browse { sort: "views", limit: 6, ..Default::default() }).await.unwrap_or_default();
+    let (top, _) = repo::browse(&state.db, &repo::Browse { sort: "views", limit: 6, ..Default::default() })
+        .await
+        .unwrap_or_default();
     let top_list = if top.is_empty() {
         format!(
             r#"<div class="card padded lm-empty"><span class="ic tint-blue">{ic}</span><h3>List your first property</h3>
@@ -264,10 +296,20 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
 <div class="lm-empty-actions"><a class="btn" href="{LISTINGS}new/">{add} New property</a>{sample}</div></div>"#,
             ic = svg("house"),
             add = svg("add"),
-            sample = if actor.role.is_admin() { format!(r#"<form method="post" action="/vuuut/properties/sample/"><button class="btn tonal" type="submit">{} Load sample properties</button></form>"#, svg("box")) } else { String::new() },
+            sample = if actor.role.is_admin() {
+                format!(
+                    r#"<form method="post" action="/vuuut/properties/sample/"><button class="btn tonal" type="submit">{} Load sample properties</button></form>"#,
+                    svg("box")
+                )
+            } else {
+                String::new()
+            },
         )
     } else {
-        format!(r#"<div class="card rows">{}</div>"#, top.iter().map(|p| property_row(&s, p, &types, &agents)).collect::<String>())
+        format!(
+            r#"<div class="card rows">{}</div>"#,
+            top.iter().map(|p| property_row(&s, p, &types, &agents)).collect::<String>()
+        )
     };
 
     page_for_role(
@@ -350,7 +392,11 @@ fn list_filters(q: &HashMap<String, String>, types: &[repo::PropertyType], agent
     }
 }
 
-pub(crate) async fn listings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn listings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -377,13 +423,34 @@ pub(crate) async fn listings_page(State(state): State<AppState>, headers: Header
     .await
     .unwrap_or_default();
     let opts = |list: &[(&str, &str)], current: Option<&str>| -> String {
-        list.iter().map(|(v, l)| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if current.unwrap_or("") == *v { " selected" } else { "" })).collect()
+        list.iter()
+            .map(|(v, l)| {
+                format!(
+                    r#"<option value="{v}"{s}>{l}</option>"#,
+                    s = if current.unwrap_or("") == *v { " selected" } else { "" }
+                )
+            })
+            .collect()
     };
     let type_opts: String = std::iter::once(r#"<option value="">All types</option>"#.to_string())
-        .chain(types.iter().map(|t| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&t.id), s = if f.type_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" }, n = esc(&t.name))))
+        .chain(types.iter().map(|t| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&t.id),
+                s = if f.type_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" },
+                n = esc(&t.name)
+            )
+        }))
         .collect();
     let agent_opts: String = std::iter::once(r#"<option value="">All agents</option>"#.to_string())
-        .chain(agents.iter().map(|t| format!(r#"<option value="{id}"{s}>{n}</option>"#, id = esc(&t.id), s = if f.agent_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" }, n = esc(&t.name))))
+        .chain(agents.iter().map(|t| {
+            format!(
+                r#"<option value="{id}"{s}>{n}</option>"#,
+                id = esc(&t.id),
+                s = if f.agent_id.as_deref() == Some(t.id.as_str()) { " selected" } else { "" },
+                n = esc(&t.name)
+            )
+        }))
         .collect();
     page_for_role(
         actor.role,
@@ -431,20 +498,58 @@ pub(crate) async fn export_csv(State(state): State<AppState>, headers: HeaderMap
     let s = property_settings(&state);
     let types = repo::types(&state.db).await;
     let agents = repo::agents(&state.db, false).await;
-    let (rows, _) = repo::browse(&state.db, &repo::Browse { sort: "title", limit: 1000, ..Default::default() }).await.unwrap_or_default();
+    let (rows, _) = repo::browse(&state.db, &repo::Browse { sort: "title", limit: 1000, ..Default::default() })
+        .await
+        .unwrap_or_default();
     let cell = |v: &str| format!("\"{}\"", vuuut_core::forms::csv_safe(v).replace('"', "\"\""));
     let mut out = String::from("reference,title,status,purpose,market,type,agent,price,currency,rent_period,bedrooms,bathrooms,area,area_unit,address,city,postal_code,country,latitude,longitude,features,views,enquiries,url\n");
     for p in &rows {
-        let t = p.type_id.as_deref().and_then(|id| types.iter().find(|t| t.id == id)).map(|t| t.name.clone()).unwrap_or_default();
-        let a = p.agent_id.as_deref().and_then(|id| agents.iter().find(|a| a.id == id)).map(|a| a.name.clone()).unwrap_or_default();
-        let price = if p.price_poa != 0 { "POA".to_string() } else { format!("{}.{:02}", p.price_cents / 100, p.price_cents % 100) };
+        let t = p
+            .type_id
+            .as_deref()
+            .and_then(|id| types.iter().find(|t| t.id == id))
+            .map(|t| t.name.clone())
+            .unwrap_or_default();
+        let a = p
+            .agent_id
+            .as_deref()
+            .and_then(|id| agents.iter().find(|a| a.id == id))
+            .map(|a| a.name.clone())
+            .unwrap_or_default();
+        let price = if p.price_poa != 0 {
+            "POA".to_string()
+        } else {
+            format!("{}.{:02}", p.price_cents / 100, p.price_cents % 100)
+        };
         out.push_str(
             &[
-                cell(&p.reference), cell(&p.title), cell(&p.status), cell(&p.purpose), cell(&p.market), cell(&t), cell(&a), cell(&price), cell(&s.currency),
-                cell(&p.rent_period), cell(&p.bedrooms.to_string()), cell(&p.baths_label()), cell(&p.area.to_string()), cell(s.area_unit.label()),
-                cell(&p.address), cell(&p.city), cell(&p.postal_code), cell(&p.country), cell(&p.latitude), cell(&p.longitude), cell(&p.features),
-                cell(&p.views.to_string()), cell(&p.enquiries.to_string()),
-                cell(&vuuut_core::url::absolute(&state.site_url(), &public_href(&s, &format!("/properties/{}/", p.slug)))),
+                cell(&p.reference),
+                cell(&p.title),
+                cell(&p.status),
+                cell(&p.purpose),
+                cell(&p.market),
+                cell(&t),
+                cell(&a),
+                cell(&price),
+                cell(&s.currency),
+                cell(&p.rent_period),
+                cell(&p.bedrooms.to_string()),
+                cell(&p.baths_label()),
+                cell(&p.area.to_string()),
+                cell(s.area_unit.label()),
+                cell(&p.address),
+                cell(&p.city),
+                cell(&p.postal_code),
+                cell(&p.country),
+                cell(&p.latitude),
+                cell(&p.longitude),
+                cell(&p.features),
+                cell(&p.views.to_string()),
+                cell(&p.enquiries.to_string()),
+                cell(&vuuut_core::url::absolute(
+                    &state.site_url(),
+                    &public_href(&s, &format!("/properties/{}/", p.slug)),
+                )),
             ]
             .join(","),
         );
@@ -453,7 +558,10 @@ pub(crate) async fn export_csv(State(state): State<AppState>, headers: HeaderMap
     (
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"properties-{}.csv\"", crate::export_date_stamp())),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"properties-{}.csv\"", crate::export_date_stamp()),
+            ),
         ],
         out,
     )
@@ -466,7 +574,11 @@ mod tests {
 
     #[test]
     fn a_forged_list_filter_collapses_to_the_default() {
-        let q: HashMap<String, String> = [("status", "<script>"), ("purpose", "rent"), ("market", "x"), ("type", "nope")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let q: HashMap<String, String> =
+            [("status", "<script>"), ("purpose", "rent"), ("market", "x"), ("type", "nope")]
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect();
         let f = list_filters(&q, &[], &[]);
         assert_eq!((f.status, f.purpose, f.market, f.type_id), (None, Some("rent"), None, None));
     }
@@ -480,7 +592,14 @@ mod tests {
 
     #[test]
     fn a_hostile_title_is_escaped_in_the_list() {
-        let p = repo::Property { id: "x".into(), title: "<img src=x onerror=alert(1)>".into(), status: "published".into(), purpose: "sale".into(), market: "available".into(), ..Default::default() };
+        let p = repo::Property {
+            id: "x".into(),
+            title: "<img src=x onerror=alert(1)>".into(),
+            status: "published".into(),
+            purpose: "sale".into(),
+            market: "available".into(),
+            ..Default::default()
+        };
         let html = property_row(&Settings::default(), &p, &[], &[]);
         assert!(!html.contains("<img src=x"));
         assert!(html.contains("&lt;img src=x"));

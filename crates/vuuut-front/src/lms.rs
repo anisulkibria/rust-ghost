@@ -68,12 +68,32 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/courses/", get(catalog))
         .route("/courses", get(|| async { Redirect::permanent(&link(BASE)) }))
-        .route("/courses/assets/{v}/lms.css", get(|| async {
-            ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(CSS, "../assets/lms.css")).into_response()
-        }))
-        .route("/courses/assets/{v}/lms.js", get(|| async {
-            ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control())], vuuut_core::dev_asset!(JS, "../assets/lms.js")).into_response()
-        }))
+        .route(
+            "/courses/assets/{v}/lms.css",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(CSS, "../assets/lms.css"),
+                )
+                    .into_response()
+            }),
+        )
+        .route(
+            "/courses/assets/{v}/lms.js",
+            get(|| async {
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                        (header::CACHE_CONTROL, vuuut_core::dev_assets::cache_control()),
+                    ],
+                    vuuut_core::dev_asset!(JS, "../assets/lms.js"),
+                )
+                    .into_response()
+            }),
+        )
         .route("/courses/category/{slug}/", get(category))
         .route("/courses/dashboard/", get(dashboard))
         .route("/courses/certificate/{code}/", get(certificate))
@@ -109,7 +129,11 @@ fn link(path: &str) -> String {
 
 /// Moves the catalogue to the address chosen in Settings: the public address
 /// is served by the `/courses/` routes, and `/courses/…` redirects there.
-pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn addresses(
+    State(state): State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
     if paths != rules::Paths::default() {
         let path = req.uri().path().to_string();
@@ -119,7 +143,8 @@ pub(crate) async fn addresses(State(state): State<AppState>, mut req: axum::extr
                 *req.uri_mut() = uri;
             }
         } else if (path == "/courses" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path)))).into_response();
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
+                .into_response();
         }
     }
     PATHS.scope(paths, next.run(req)).await
@@ -161,7 +186,10 @@ impl Viewer {
         self.member.as_ref().is_some_and(|m| m.status != "free")
     }
     fn name(&self) -> String {
-        self.member.as_ref().map(|m| m.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| m.email.clone())).unwrap_or_default()
+        self.member
+            .as_ref()
+            .map(|m| m.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| m.email.clone()))
+            .unwrap_or_default()
     }
 }
 
@@ -194,7 +222,11 @@ fn lms_json(s: &Settings, v: &Viewer) -> Value {
 // the catalogue
 // ---------------------------------------------------------------------------
 
-async fn catalog(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn catalog(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let wanted = q.get("category").map(|c| vuuut_core::directory::slugify(c)).filter(|c| !c.is_empty());
     let cat = match wanted {
         Some(slug) => repo::category_by_slug(&state.db, &slug).await,
@@ -203,7 +235,12 @@ async fn catalog(State(state): State<AppState>, headers: HeaderMap, Query(q): Qu
     browse(state, headers, q, cat).await
 }
 
-async fn category(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn category(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}category/{slug}/");
     if !settings(&state).enabled {
         return not_found(&state, &path, headers).await;
@@ -216,16 +253,24 @@ async fn category(State(state): State<AppState>, headers: HeaderMap, Path(slug):
 
 fn stars(rating10: i64) -> String {
     let pct = (rating10 * 2).clamp(0, 100);
-    format!(r#"<span class="vl-stars" style="--r:{pct}%" aria-label="Rated {}.{} out of 5"></span>"#, rating10 / 10, rating10 % 10)
+    format!(
+        r#"<span class="vl-stars" style="--r:{pct}%" aria-label="Rated {}.{} out of 5"></span>"#,
+        rating10 / 10,
+        rating10 % 10
+    )
 }
 
 /// A course card for the built-in catalogue.
 fn card(c: &Value) -> String {
     let s = |k: &str| c.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    let rating = c.get("rating").and_then(Value::as_str).map(|r| {
-        let r10 = (r.parse::<f64>().unwrap_or(0.0) * 10.0).round() as i64;
-        format!(r#"<span class="vl-rating">{} <b>{r}</b> <span>({})</span></span>"#, stars(r10), c["reviews"])
-    }).unwrap_or_default();
+    let rating = c
+        .get("rating")
+        .and_then(Value::as_str)
+        .map(|r| {
+            let r10 = (r.parse::<f64>().unwrap_or(0.0) * 10.0).round() as i64;
+            format!(r#"<span class="vl-rating">{} <b>{r}</b> <span>({})</span></span>"#, stars(r10), c["reviews"])
+        })
+        .unwrap_or_default();
     format!(
         r#"<a class="vl-card{feat}" href="{href}"><span class="vl-card-art">{img}{badge}</span><span class="vl-card-body">
 <span class="vl-card-meta">{cat}<span>{level}</span></span>
@@ -234,21 +279,41 @@ fn card(c: &Value) -> String {
 <span class="vl-card-foot">{rating}<span class="vl-price">{compare}{price}</span></span></span></a>"#,
         feat = if c["featured"].as_bool() == Some(true) { " vl-featured" } else { "" },
         href = esc(&s("url")),
-        img = c.get("feature_image").and_then(Value::as_str).map(|u| format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(u))).unwrap_or_else(|| r#"<span class="vl-card-ph"></span>"#.into()),
+        img = c
+            .get("feature_image")
+            .and_then(Value::as_str)
+            .map(|u| format!(r#"<img src="{}" alt="" loading="lazy">"#, esc(u)))
+            .unwrap_or_else(|| r#"<span class="vl-card-ph"></span>"#.into()),
         badge = if c["featured"].as_bool() == Some(true) { r#"<span class="vl-badge">Bestseller</span>"# } else { "" },
-        cat = c.get("category").and_then(|k| k.get("name")).and_then(Value::as_str).map(|n| format!("<span>{}</span>", esc(n))).unwrap_or_default(),
+        cat = c
+            .get("category")
+            .and_then(|k| k.get("name"))
+            .and_then(Value::as_str)
+            .map(|n| format!("<span>{}</span>", esc(n)))
+            .unwrap_or_default(),
         level = esc(&s("level_label")),
         title = esc(&s("title")),
         sub = esc(&s("excerpt")),
         lessons = format!("<span>{} lessons</span>", c["lessons"]),
         dur = if s("duration").is_empty() { String::new() } else { format!("<span>{}</span>", esc(&s("duration"))) },
-        students = c.get("students").and_then(Value::as_i64).filter(|n| *n > 0).map(|n| format!("<span>{n} students</span>")).unwrap_or_default(),
-        compare = c.get("compare_price").and_then(Value::as_str).map(|p| format!("<s>{}</s>", esc(p))).unwrap_or_default(),
+        students = c
+            .get("students")
+            .and_then(Value::as_i64)
+            .filter(|n| *n > 0)
+            .map(|n| format!("<span>{n} students</span>"))
+            .unwrap_or_default(),
+        compare =
+            c.get("compare_price").and_then(Value::as_str).map(|p| format!("<s>{}</s>", esc(p))).unwrap_or_default(),
         price = esc(&s("price")),
     )
 }
 
-async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>, cat: Option<repo::Category>) -> Response {
+async fn browse(
+    state: AppState,
+    headers: HeaderMap,
+    q: HashMap<String, String>,
+    cat: Option<repo::Category>,
+) -> Response {
     let s = settings(&state);
     let path = cat.as_ref().map(|c| format!("{BASE}category/{}/", c.slug)).unwrap_or_else(|| BASE.to_string());
     if !s.enabled {
@@ -257,21 +322,29 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
     let v = viewer(&state, &headers).await;
     let query = q.get("q").map(|x| x.chars().take(100).collect::<String>()).unwrap_or_default();
     let terms = vuuut_core::directory::search_terms(&query);
-    let level = q.get("level").map(String::as_str).filter(|l| matches!(*l, "beginner" | "intermediate" | "advanced" | "all"));
+    let level =
+        q.get("level").map(String::as_str).filter(|l| matches!(*l, "beginner" | "intermediate" | "advanced" | "all"));
     let price = q.get("price").map(String::as_str).filter(|p| matches!(*p, "free" | "paid"));
-    let sort = q.get("sort").map(String::as_str).filter(|p| matches!(*p, "newest" | "popular" | "title" | "price")).unwrap_or("");
+    let sort = q
+        .get("sort")
+        .map(String::as_str)
+        .filter(|p| matches!(*p, "newest" | "popular" | "title" | "price"))
+        .unwrap_or("");
     let page: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).max(1);
-    let (items, total) = repo::browse(&state.db, &repo::Browse {
-        terms: &terms,
-        category_id: cat.as_ref().map(|c| c.id.as_str()),
-        status: Some("published"),
-        level,
-        price,
-        order: sort,
-        limit: s.per_page,
-        offset: (page - 1).saturating_mul(s.per_page),
-        ..Default::default()
-    })
+    let (items, total) = repo::browse(
+        &state.db,
+        &repo::Browse {
+            terms: &terms,
+            category_id: cat.as_ref().map(|c| c.id.as_str()),
+            status: Some("published"),
+            level,
+            price,
+            order: sort,
+            limit: s.per_page,
+            offset: (page - 1).saturating_mul(s.per_page),
+            ..Default::default()
+        },
+    )
     .await
     .unwrap_or_default();
     let x = repo::extras(&state.db).await;
@@ -280,51 +353,112 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
     let pages = (total + s.per_page - 1) / s.per_page.max(1);
     let page_link = |n: i64| {
         let mut p = vec![format!("page={n}")];
-        if !query.is_empty() { p.push(format!("q={}", vuuut_core::social_media::encode(&query))); }
-        if let Some(l) = level { p.push(format!("level={l}")); }
-        if let Some(pr) = price { p.push(format!("price={pr}")); }
-        if !sort.is_empty() { p.push(format!("sort={sort}")); }
+        if !query.is_empty() {
+            p.push(format!("q={}", vuuut_core::social_media::encode(&query)));
+        }
+        if let Some(l) = level {
+            p.push(format!("level={l}"));
+        }
+        if let Some(pr) = price {
+            p.push(format!("price={pr}"));
+        }
+        if !sort.is_empty() {
+            p.push(format!("sort={sort}"));
+        }
         format!("{}?{}", link(&path), p.join("&"))
     };
     let title = cat.as_ref().map(|c| format!("{} courses", c.name)).unwrap_or_else(|| s.title.clone());
-    let intro = cat.as_ref().map(|c| c.description.clone()).filter(|d| !d.is_empty()).unwrap_or_else(|| s.intro.clone());
-    let cats_json: Vec<Value> = x.categories.iter().map(|c| {
-        let mut j = repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0));
-        j["current"] = json!(cat.as_ref().is_some_and(|k| k.id == c.id));
-        j
-    }).collect();
+    let intro =
+        cat.as_ref().map(|c| c.description.clone()).filter(|d| !d.is_empty()).unwrap_or_else(|| s.intro.clone());
+    let cats_json: Vec<Value> = x
+        .categories
+        .iter()
+        .map(|c| {
+            let mut j = repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0));
+            j["current"] = json!(cat.as_ref().is_some_and(|k| k.id == c.id));
+            j
+        })
+        .collect();
 
     let templates = theme_templates(&state, &["lms/courses"]).await;
     if !templates.is_empty() {
-        let (featured, _) = repo::browse(&state.db, &repo::Browse { status: Some("published"), featured: true, limit: 6, ..Default::default() }).await.unwrap_or_default();
+        let (featured, _) = repo::browse(
+            &state.db,
+            &repo::Browse { status: Some("published"), featured: true, limit: 6, ..Default::default() },
+        )
+        .await
+        .unwrap_or_default();
         let (students, active, done, _) = repo::enrollment_stats(&state.db, "9999").await;
         let _ = (active, done);
         let mut data = serde_json::Map::new();
         data.insert("lms".into(), lms_json(&s, &v));
         data.insert("courses".into(), json!(courses));
-        data.insert("featured".into(), json!(featured.iter().map(|c| repo::course_json(&s, c, &x)).collect::<Vec<_>>()));
+        data.insert(
+            "featured".into(),
+            json!(featured.iter().map(|c| repo::course_json(&s, c, &x)).collect::<Vec<_>>()),
+        );
         data.insert("categories".into(), json!(cats_json));
-        data.insert("category".into(), cat.as_ref().map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0))).unwrap_or(Value::Null));
-        data.insert("instructors".into(), json!(x.instructors.iter().filter(|i| items.iter().chain(featured.iter()).any(|c| c.instructor_id.as_deref() == Some(i.id.as_str()))).map(repo::instructor_json).collect::<Vec<_>>()));
-        data.insert("stats".into(), json!({ "courses": total, "students": students, "categories": x.categories.len() }));
+        data.insert(
+            "category".into(),
+            cat.as_ref()
+                .map(|c| repo::category_json(&s, c, counts.get(&c.id).copied().unwrap_or(0)))
+                .unwrap_or(Value::Null),
+        );
+        data.insert(
+            "instructors".into(),
+            json!(x
+                .instructors
+                .iter()
+                .filter(|i| items
+                    .iter()
+                    .chain(featured.iter())
+                    .any(|c| c.instructor_id.as_deref() == Some(i.id.as_str())))
+                .map(repo::instructor_json)
+                .collect::<Vec<_>>()),
+        );
+        data.insert(
+            "stats".into(),
+            json!({ "courses": total, "students": students, "categories": x.categories.len() }),
+        );
         data.insert("filters".into(), json!({ "query": query, "level": level.unwrap_or(""), "price": price.unwrap_or(""), "sort": sort, "searching": !query.is_empty() || level.is_some() || price.is_some() || cat.is_some() }));
         data.insert("heading".into(), json!(title));
         data.insert("intro".into(), json!(intro));
         data.insert("total".into(), json!(total));
         data.insert("pagination".into(), json!({ "page": page, "pages": pages.max(1), "prev_url": (page > 1).then(|| page_link(page - 1)), "next_url": (page < pages).then(|| page_link(page + 1)) }));
-        return render_virtual_page_as(&state, &headers, &public(&path), &title, &intro, String::new(), None, false, &templates, data, &["lms"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &title,
+            &intro,
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["lms"],
+        )
+        .await;
     }
 
-    let opt = |v: &str, l: &str, cur: &str| format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if v == cur { " selected" } else { "" });
-    let chips: String = std::iter::once(format!(r#"<a class="vl-chip{}" href="{}">All</a>"#, if cat.is_none() { " on" } else { "" }, link(BASE)))
-        .chain(x.categories.iter().filter(|c| counts.get(&c.id).copied().unwrap_or(0) > 0).map(|c| format!(
+    let opt = |v: &str, l: &str, cur: &str| {
+        format!(r#"<option value="{v}"{s}>{l}</option>"#, s = if v == cur { " selected" } else { "" })
+    };
+    let chips: String = std::iter::once(format!(
+        r#"<a class="vl-chip{}" href="{}">All</a>"#,
+        if cat.is_none() { " on" } else { "" },
+        link(BASE)
+    ))
+    .chain(x.categories.iter().filter(|c| counts.get(&c.id).copied().unwrap_or(0) > 0).map(|c| {
+        format!(
             r#"<a class="vl-chip{on}" href="{href}">{n} <span>{count}</span></a>"#,
             on = if cat.as_ref().is_some_and(|k| k.id == c.id) { " on" } else { "" },
             href = link(&format!("{BASE}category/{}/", c.slug)),
             n = esc(&c.name),
             count = counts.get(&c.id).copied().unwrap_or(0),
-        )))
-        .collect();
+        )
+    }))
+    .collect();
     let body = format!(
         r#"{assets}<div class="vl vl-catalog">
 <header class="vl-hero"><p class="vl-eyebrow">{eyebrow}</p><h1>{title}</h1>{intro}
@@ -339,16 +473,69 @@ async fn browse(state: AppState, headers: HeaderMap, q: HashMap<String, String>,
         intro = if intro.is_empty() { String::new() } else { format!(r#"<p class="vl-lede">{}</p>"#, esc(&intro)) },
         action = link(&path),
         q = esc(&query),
-        levels = [("", "Any level"), ("beginner", "Beginner"), ("intermediate", "Intermediate"), ("advanced", "Advanced")].iter().map(|(a, b)| opt(a, b, level.unwrap_or(""))).collect::<String>(),
-        prices = [("", "Any price"), ("free", "Free"), ("paid", "Paid")].iter().map(|(a, b)| opt(a, b, price.unwrap_or(""))).collect::<String>(),
-        sorts = [("", "Recommended"), ("newest", "Newest"), ("popular", "Most viewed"), ("price", "Price"), ("title", "A–Z")].iter().map(|(a, b)| opt(a, b, sort)).collect::<String>(),
+        levels =
+            [("", "Any level"), ("beginner", "Beginner"), ("intermediate", "Intermediate"), ("advanced", "Advanced")]
+                .iter()
+                .map(|(a, b)| opt(a, b, level.unwrap_or("")))
+                .collect::<String>(),
+        prices = [("", "Any price"), ("free", "Free"), ("paid", "Paid")]
+            .iter()
+            .map(|(a, b)| opt(a, b, price.unwrap_or("")))
+            .collect::<String>(),
+        sorts = [
+            ("", "Recommended"),
+            ("newest", "Newest"),
+            ("popular", "Most viewed"),
+            ("price", "Price"),
+            ("title", "A–Z")
+        ]
+        .iter()
+        .map(|(a, b)| opt(a, b, sort))
+        .collect::<String>(),
         count = if total == 1 { "1 course".to_string() } else { format!("{total} courses") },
-        dash = if v.member.is_some() { format!(r#" · <a href="{}">My learning</a>"#, link("/courses/dashboard/")) } else { String::new() },
+        dash = if v.member.is_some() {
+            format!(r#" · <a href="{}">My learning</a>"#, link("/courses/dashboard/"))
+        } else {
+            String::new()
+        },
         cards = courses.iter().map(card).collect::<String>(),
-        empty = if courses.is_empty() { r#"<p class="vl-empty">No courses match. Try fewer words or another category.</p>"# } else { "" },
-        pager = if pages > 1 { format!(r#"<nav class="vl-pager">{}<span>Page {page} of {pages}</span>{}</nav>"#, if page > 1 { format!(r#"<a href="{}">← Previous</a>"#, esc(&page_link(page - 1))) } else { String::new() }, if page < pages { format!(r#"<a href="{}">Next →</a>"#, esc(&page_link(page + 1))) } else { String::new() }) } else { String::new() },
+        empty = if courses.is_empty() {
+            r#"<p class="vl-empty">No courses match. Try fewer words or another category.</p>"#
+        } else {
+            ""
+        },
+        pager = if pages > 1 {
+            format!(
+                r#"<nav class="vl-pager">{}<span>Page {page} of {pages}</span>{}</nav>"#,
+                if page > 1 {
+                    format!(r#"<a href="{}">← Previous</a>"#, esc(&page_link(page - 1)))
+                } else {
+                    String::new()
+                },
+                if page < pages {
+                    format!(r#"<a href="{}">Next →</a>"#, esc(&page_link(page + 1)))
+                } else {
+                    String::new()
+                }
+            )
+        } else {
+            String::new()
+        },
     );
-    render_virtual_page_as(&state, &headers, &public(&path), &title, &intro, body, None, false, &[], serde_json::Map::new(), &["lms"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        &title,
+        &intro,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["lms"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -427,7 +614,13 @@ async fn cta_for(state: &AppState, s: &Settings, c: &repo::Course, v: &Viewer, e
 }
 
 /// The course's call to action as HTML — a form, a link or a note.
-fn cta_html(cta: &Cta, c: &repo::Course, s: &Settings, e: Option<&repo::Enrollment>, first_lesson: Option<&str>) -> String {
+fn cta_html(
+    cta: &Cta,
+    c: &repo::Course,
+    s: &Settings,
+    e: Option<&repo::Enrollment>,
+    first_lesson: Option<&str>,
+) -> String {
     let price = rules::format_price(c.price(), &s.currency);
     match cta {
         Cta::Continue => {
@@ -464,7 +657,14 @@ enum Gate {
     Locked(String),
 }
 
-fn gate(c: &repo::Course, l: &repo::Lesson, all: &[repo::Lesson], e: Option<&repo::Enrollment>, done: &[String], staff: bool) -> Gate {
+fn gate(
+    c: &repo::Course,
+    l: &repo::Lesson,
+    all: &[repo::Lesson],
+    e: Option<&repo::Enrollment>,
+    done: &[String],
+    staff: bool,
+) -> Gate {
     let now = vuuut_core::dates::now_db();
     if staff && e.is_none() {
         return Gate::Open { tracked: false };
@@ -476,7 +676,11 @@ fn gate(c: &repo::Course, l: &repo::Lesson, all: &[repo::Lesson], e: Option<&rep
         if l.is_preview() {
             return Gate::Open { tracked: false };
         }
-        return Gate::Locked(if e.is_some() { "Your access to this course has ended.".into() } else { "Enrol to open this lesson.".into() });
+        return Gate::Locked(if e.is_some() {
+            "Your access to this course has ended.".into()
+        } else {
+            "Enrol to open this lesson.".into()
+        });
     };
     if let Some(at) = rules::unlocks_at(&e.enrolled_at, l.drip_days) {
         if at > now {
@@ -500,7 +704,15 @@ async fn published_course(state: &AppState, slug: &str) -> Option<repo::Course> 
     (c.status == "published" || c.status == "archived").then_some(c)
 }
 
-fn curriculum_json(c: &repo::Course, sections: &[repo::Section], lessons: &[repo::Lesson], e: Option<&repo::Enrollment>, done: &[String], current: Option<&str>, staff: bool) -> Vec<Value> {
+fn curriculum_json(
+    c: &repo::Course,
+    sections: &[repo::Section],
+    lessons: &[repo::Lesson],
+    e: Option<&repo::Enrollment>,
+    done: &[String],
+    current: Option<&str>,
+    staff: bool,
+) -> Vec<Value> {
     let item = |l: &repo::Lesson| {
         let g = gate(c, l, lessons, e, done, staff);
         json!({
@@ -521,7 +733,8 @@ fn curriculum_json(c: &repo::Course, sections: &[repo::Section], lessons: &[repo
     let mut out: Vec<Value> = sections
         .iter()
         .map(|s| {
-            let ls: Vec<&repo::Lesson> = lessons.iter().filter(|l| l.section_id.as_deref() == Some(s.id.as_str())).collect();
+            let ls: Vec<&repo::Lesson> =
+                lessons.iter().filter(|l| l.section_id.as_deref() == Some(s.id.as_str())).collect();
             let minutes: i64 = ls.iter().map(|l| l.duration_minutes).sum();
             json!({
                 "title": s.title,
@@ -534,7 +747,10 @@ fn curriculum_json(c: &repo::Course, sections: &[repo::Section], lessons: &[repo
         })
         .filter(|s| s["count"].as_u64().unwrap_or(0) > 0)
         .collect();
-    let loose: Vec<&repo::Lesson> = lessons.iter().filter(|l| l.section_id.as_ref().is_none_or(|sid| !sections.iter().any(|s| &s.id == sid))).collect();
+    let loose: Vec<&repo::Lesson> = lessons
+        .iter()
+        .filter(|l| l.section_id.as_ref().is_none_or(|sid| !sections.iter().any(|s| &s.id == sid)))
+        .collect();
     if !loose.is_empty() {
         out.push(json!({ "title": if sections.is_empty() { "Lessons" } else { "More" }, "count": loose.len(), "duration": "", "done": loose.iter().filter(|l| done.contains(&l.id)).count(), "lessons": loose.iter().map(|l| item(l)).collect::<Vec<_>>(), "open": true }));
     }
@@ -554,8 +770,12 @@ fn icon(kind: &str, done: bool, locked: bool) -> &'static str {
         return r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9V6z"/></svg>"#;
     }
     match kind {
-        "quiz" => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></svg>"#,
-        "assignment" => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>"#,
+        "quiz" => {
+            r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></svg>"#
+        }
+        "assignment" => {
+            r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>"#
+        }
         _ => r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>"#,
     }
 }
@@ -606,7 +826,12 @@ fn review_form(c: &repo::Course, mine: Option<&repo::Review>) -> String {
     )
 }
 
-async fn course_page(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn course_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}{slug}/");
     if !s.enabled {
@@ -624,7 +849,8 @@ async fn course_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
     }
     let x = repo::extras(&state.db).await;
     let sections = repo::sections(&state.db, &c.id).await;
-    let lessons: Vec<repo::Lesson> = repo::lessons(&state.db, &c.id).await.into_iter().filter(|l| l.status == "published").collect();
+    let lessons: Vec<repo::Lesson> =
+        repo::lessons(&state.db, &c.id).await.into_iter().filter(|l| l.status == "published").collect();
     let done = match &e {
         Some(e) => repo::completed_lessons(&state.db, &e.id).await,
         None => Vec::new(),
@@ -688,7 +914,10 @@ async fn course_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
     });
     let page_title = if c.seo_title.is_empty() { c.title.clone() } else { c.seo_title.clone() };
     let excerpt = if !c.seo_description.is_empty() { c.seo_description.clone() } else { c.subtitle.clone() };
-    let flash = q.get("ok").or_else(|| q.get("error")).map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
+    let flash = q
+        .get("ok")
+        .or_else(|| q.get("error"))
+        .map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
 
     let templates = theme_templates(&state, &["lms/course"]).await;
     if !templates.is_empty() {
@@ -697,25 +926,96 @@ async fn course_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
         data.insert("course".into(), cj);
         data.insert("forms".into(), forms);
         data.insert("flash".into(), flash.map(|(err, m)| json!({ "error": err, "message": m })).unwrap_or(Value::Null));
-        let related = if let Some(cat) = &c.category_id { repo::browse(&state.db, &repo::Browse { status: Some("published"), category_id: Some(cat), limit: 4, ..Default::default() }).await.map(|r| r.0).unwrap_or_default() } else { Vec::new() };
-        data.insert("related".into(), json!(related.iter().filter(|r| r.id != c.id).take(3).map(|r| repo::course_json(&s, r, &x)).collect::<Vec<_>>()));
-        return render_virtual_page_as(&state, &headers, &public(&path), &page_title, &excerpt, String::new(), (!c.image.is_empty()).then(|| c.image.clone()), false, &templates, data, &["lms"]).await;
+        let related = if let Some(cat) = &c.category_id {
+            repo::browse(
+                &state.db,
+                &repo::Browse { status: Some("published"), category_id: Some(cat), limit: 4, ..Default::default() },
+            )
+            .await
+            .map(|r| r.0)
+            .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        data.insert(
+            "related".into(),
+            json!(related
+                .iter()
+                .filter(|r| r.id != c.id)
+                .take(3)
+                .map(|r| repo::course_json(&s, r, &x))
+                .collect::<Vec<_>>()),
+        );
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &page_title,
+            &excerpt,
+            String::new(),
+            (!c.image.is_empty()).then(|| c.image.clone()),
+            false,
+            &templates,
+            data,
+            &["lms"],
+        )
+        .await;
     }
 
     let list = |k: &str, title: &str, cls: &str| -> String {
-        let items: Vec<String> = cj[k].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).map(|x| format!("<li>{}</li>", esc(x))).collect()).unwrap_or_default();
-        if items.is_empty() { String::new() } else { format!(r#"<section class="vl-box {cls}"><h2>{title}</h2><ul>{}</ul></section>"#, items.join("")) }
+        let items: Vec<String> = cj[k]
+            .as_array()
+            .map(|a| a.iter().filter_map(|x| x.as_str()).map(|x| format!("<li>{}</li>", esc(x))).collect())
+            .unwrap_or_default();
+        if items.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<section class="vl-box {cls}"><h2>{title}</h2><ul>{}</ul></section>"#, items.join(""))
+        }
     };
     let instructor = cj["instructor"].clone();
-    let rating_html = cj["rating"].as_str().map(|r| format!(r#"<span class="vl-rating">{} <b>{r}</b> <span>({} reviews)</span></span>"#, stars(cj["rating_percent"].as_i64().unwrap_or(0) / 2), cj["reviews"])).unwrap_or_default();
+    let rating_html = cj["rating"]
+        .as_str()
+        .map(|r| {
+            format!(
+                r#"<span class="vl-rating">{} <b>{r}</b> <span>({} reviews)</span></span>"#,
+                stars(cj["rating_percent"].as_i64().unwrap_or(0) / 2),
+                cj["reviews"]
+            )
+        })
+        .unwrap_or_default();
     let video = cj["intro_video"].clone();
     let media = if video.is_object() {
-        if video["iframe"].as_bool() == Some(true) { format!(r#"<div class="vl-video"><iframe src="{}" title="Introduction" loading="lazy" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>"#, esc(video["url"].as_str().unwrap_or(""))) } else { format!(r#"<div class="vl-video"><video src="{}" controls preload="metadata"></video></div>"#, esc(video["url"].as_str().unwrap_or(""))) }
+        if video["iframe"].as_bool() == Some(true) {
+            format!(
+                r#"<div class="vl-video"><iframe src="{}" title="Introduction" loading="lazy" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>"#,
+                esc(video["url"].as_str().unwrap_or(""))
+            )
+        } else {
+            format!(
+                r#"<div class="vl-video"><video src="{}" controls preload="metadata"></video></div>"#,
+                esc(video["url"].as_str().unwrap_or(""))
+            )
+        }
     } else {
-        cj["feature_image"].as_str().map(|u| format!(r#"<img class="vl-cover" src="{}" alt="">"#, esc(u))).unwrap_or_default()
+        cj["feature_image"]
+            .as_str()
+            .map(|u| format!(r#"<img class="vl-cover" src="{}" alt="">"#, esc(u)))
+            .unwrap_or_default()
     };
-    let progress = if enrolled { format!(r#"<div class="vl-progress"><span style="width:{p}%"></span></div><p class="vl-note">{p}% complete · {d} of {t} lessons</p>"#, p = e.as_ref().map(|e| e.progress).unwrap_or(0), d = done.len(), t = lessons.len()) } else { String::new() };
-    let reviews_html = if !s.reviews { String::new() } else {
+    let progress = if enrolled {
+        format!(
+            r#"<div class="vl-progress"><span style="width:{p}%"></span></div><p class="vl-note">{p}% complete · {d} of {t} lessons</p>"#,
+            p = e.as_ref().map(|e| e.progress).unwrap_or(0),
+            d = done.len(),
+            t = lessons.len()
+        )
+    } else {
+        String::new()
+    };
+    let reviews_html = if !s.reviews {
+        String::new()
+    } else {
         format!(
             r#"<section class="vl-reviews" id="reviews"><h2>Student reviews</h2>{summary}{form}<div class="vl-review-list">{list}</div></section>"#,
             summary = cj["rating"].as_str().map(|r| format!(
@@ -744,35 +1044,100 @@ async fn course_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
 {reviews_html}</div></div>
 <script type="application/ld+json">{schema}</script></div>"#,
         assets = assets(),
-        flash = flash.as_ref().map(|(err, m)| format!(r#"<p class="vl-flash{}" role="status">{}</p>"#, if *err { " vl-flash-err" } else { "" }, esc(m))).unwrap_or_default(),
+        flash = flash
+            .as_ref()
+            .map(|(err, m)| format!(
+                r#"<p class="vl-flash{}" role="status">{}</p>"#,
+                if *err { " vl-flash-err" } else { "" },
+                esc(m)
+            ))
+            .unwrap_or_default(),
         home = link(BASE),
         home_t = esc(&s.title),
-        cat_crumb = cj["category"].as_object().map(|k| format!(r#" › <a href="{}">{}</a>"#, esc(k["url"].as_str().unwrap_or("")), esc(k["name"].as_str().unwrap_or("")))).unwrap_or_default(),
+        cat_crumb = cj["category"]
+            .as_object()
+            .map(|k| format!(
+                r#" › <a href="{}">{}</a>"#,
+                esc(k["url"].as_str().unwrap_or("")),
+                esc(k["name"].as_str().unwrap_or(""))
+            ))
+            .unwrap_or_default(),
         level = esc(cj["level_label"].as_str().unwrap_or("")),
         cat = cj["category"]["name"].as_str().map(|n| format!(" · {}", esc(n))).unwrap_or_default(),
         title = esc(&c.title),
         sub = esc(&c.subtitle),
-        students = cj["students"].as_i64().filter(|n| *n > 0).map(|n| format!("<span>{n} students</span>")).unwrap_or_default(),
+        students = cj["students"]
+            .as_i64()
+            .filter(|n| *n > 0)
+            .map(|n| format!("<span>{n} students</span>"))
+            .unwrap_or_default(),
         lessons = lessons.len(),
-        dur = cj["duration"].as_str().filter(|d| !d.is_empty()).map(|d| format!("<span>{}</span>", esc(d))).unwrap_or_default(),
+        dur = cj["duration"]
+            .as_str()
+            .filter(|d| !d.is_empty())
+            .map(|d| format!("<span>{}</span>", esc(d)))
+            .unwrap_or_default(),
         lang = if c.language.is_empty() { String::new() } else { format!("<span>{}</span>", esc(&c.language)) },
-        ins = if instructor.is_object() { format!(r#"<p class="vl-by">{img}<span>Created by <b>{n}</b></span></p>"#, img = instructor["profile_image"].as_str().map(|u| format!(r#"<img src="{}" alt="">"#, esc(u))).unwrap_or_else(|| format!(r#"<span class="vl-ava">{}</span>"#, esc(instructor["initials"].as_str().unwrap_or("")))), n = esc(instructor["name"].as_str().unwrap_or(""))) } else { String::new() },
+        ins = if instructor.is_object() {
+            format!(
+                r#"<p class="vl-by">{img}<span>Created by <b>{n}</b></span></p>"#,
+                img = instructor["profile_image"]
+                    .as_str()
+                    .map(|u| format!(r#"<img src="{}" alt="">"#, esc(u)))
+                    .unwrap_or_else(|| format!(
+                        r#"<span class="vl-ava">{}</span>"#,
+                        esc(instructor["initials"].as_str().unwrap_or(""))
+                    )),
+                n = esc(instructor["name"].as_str().unwrap_or(""))
+            )
+        } else {
+            String::new()
+        },
         compare = cj["compare_price"].as_str().map(|p| format!("<s>{}</s> ", esc(p))).unwrap_or_default(),
         price = esc(cj["price"].as_str().unwrap_or("")),
         cta = forms["cta"].as_str().unwrap_or(""),
-        dur_inc = cj["duration"].as_str().filter(|d| !d.is_empty()).map(|d| format!(" · {}", esc(d))).unwrap_or_default(),
-        quizzes = { let n = lessons.iter().filter(|l| l.kind() != LessonKind::Lesson).count(); if n > 0 { format!("<li>{n} quizzes and assignments</li>") } else { String::new() } },
-        access = if c.access_days > 0 { format!(" · {} days of access", c.access_days) } else { " · lifetime access".into() },
+        dur_inc =
+            cj["duration"].as_str().filter(|d| !d.is_empty()).map(|d| format!(" · {}", esc(d))).unwrap_or_default(),
+        quizzes = {
+            let n = lessons.iter().filter(|l| l.kind() != LessonKind::Lesson).count();
+            if n > 0 {
+                format!("<li>{n} quizzes and assignments</li>")
+            } else {
+                String::new()
+            }
+        },
+        access = if c.access_days > 0 {
+            format!(" · {} days of access", c.access_days)
+        } else {
+            " · lifetime access".into()
+        },
         cert = if cj["certificate"].as_bool() == Some(true) { "<li>Certificate of completion</li>" } else { "" },
         learn = list("outcomes", "What you'll learn", "vl-learn"),
         desc = c.description_markup(),
         nsec = cur.len(),
-        dur_dot = cj["duration"].as_str().filter(|d| !d.is_empty()).map(|d| format!(" · {} total", esc(d))).unwrap_or_default(),
+        dur_dot = cj["duration"]
+            .as_str()
+            .filter(|d| !d.is_empty())
+            .map(|d| format!(" · {} total", esc(d)))
+            .unwrap_or_default(),
         cur = curriculum_html(&cur, false),
         req = list("requirements", "Requirements", ""),
         aud = list("audience", "Who this course is for", ""),
     );
-    render_virtual_page_as(&state, &headers, &public(&path), &page_title, &excerpt, body, (!c.image.is_empty()).then(|| c.image.clone()), false, &[], serde_json::Map::new(), &["lms"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        &page_title,
+        &excerpt,
+        body,
+        (!c.image.is_empty()).then(|| c.image.clone()),
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["lms"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -802,7 +1167,10 @@ async fn enroll(State(state): State<AppState>, headers: HeaderMap, Path(slug): P
     match cta_for(&state, &s, &c, &v, e.as_ref()).await {
         Cta::Enroll => {
             let Some(mid) = v.id() else { return back_to(&path, "error", "Sign in to enrol.") };
-            let source = match c.access() { Access::Tiers | Access::Members => "tier", _ => "free" };
+            let source = match c.access() {
+                Access::Tiers | Access::Members => "tier",
+                _ => "free",
+            };
             match repo::enroll(&state.db, &c, mid, source, None).await {
                 Ok(_) => Redirect::to(&link(&format!("{BASE}{}/learn/", c.slug))).into_response(),
                 Err(e) => {
@@ -812,7 +1180,10 @@ async fn enroll(State(state): State<AppState>, headers: HeaderMap, Path(slug): P
             }
         }
         Cta::Continue => Redirect::to(&link(&format!("{BASE}{}/learn/", c.slug))).into_response(),
-        Cta::Buy(..) => Redirect::to(&vuuut_core::url::base(&vuuut_api::ecom::paths(&state).public_path("/shop/cart/"))).into_response(),
+        Cta::Buy(..) => {
+            Redirect::to(&vuuut_core::url::base(&vuuut_api::ecom::paths(&state).public_path("/shop/cart/")))
+                .into_response()
+        }
         Cta::SignUp => back_to(&path, "error", "Sign up or sign in first — it is free."),
         Cta::Upgrade => back_to(&path, "error", "This course is part of a paid membership."),
         Cta::Start => Redirect::to(&link(&path)).into_response(),
@@ -820,7 +1191,12 @@ async fn enroll(State(state): State<AppState>, headers: HeaderMap, Path(slug): P
     }
 }
 
-async fn review(State(state): State<AppState>, headers: HeaderMap, Path(slug): Path<String>, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn review(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     let path = format!("{BASE}{slug}/");
     if !s.enabled || !s.reviews {
@@ -841,7 +1217,15 @@ async fn review(State(state): State<AppState>, headers: HeaderMap, Path(slug): P
     };
     let status = if s.moderate_reviews { "pending" } else { "published" };
     match repo::save_review(&state.db, &c.id, &e.member_id, rating, &title, &body, status).await {
-        Ok(()) => back_to(&path, "ok", if status == "pending" { "Thank you! Your review will appear once it has been approved." } else { "Thank you for your review!" }),
+        Ok(()) => back_to(
+            &path,
+            "ok",
+            if status == "pending" {
+                "Thank you! Your review will appear once it has been approved."
+            } else {
+                "Thank you for your review!"
+            },
+        ),
         Err(_) => back_to(&path, "error", "Your review could not be saved."),
     }
 }
@@ -859,9 +1243,19 @@ async fn resume(State(state): State<AppState>, headers: HeaderMap, Path(slug): P
     let Some(c) = published_course(&state, &slug).await else { return not_found(&state, &path, headers).await };
     let v = viewer(&state, &headers).await;
     let e = enrollment_for(&state, &c, &v).await;
-    let lessons: Vec<repo::Lesson> = repo::lessons(&state.db, &c.id).await.into_iter().filter(|l| l.status == "published").collect();
-    let done = match &e { Some(e) => repo::completed_lessons(&state.db, &e.id).await, None => Vec::new() };
-    let next = lessons.iter().find(|l| !done.contains(&l.id)).or_else(|| e.as_ref().and_then(|e| e.last_lesson_id.as_ref()).and_then(|id| lessons.iter().find(|l| &l.id == id))).or(lessons.first());
+    let lessons: Vec<repo::Lesson> =
+        repo::lessons(&state.db, &c.id).await.into_iter().filter(|l| l.status == "published").collect();
+    let done = match &e {
+        Some(e) => repo::completed_lessons(&state.db, &e.id).await,
+        None => Vec::new(),
+    };
+    let next = lessons
+        .iter()
+        .find(|l| !done.contains(&l.id))
+        .or_else(|| {
+            e.as_ref().and_then(|e| e.last_lesson_id.as_ref()).and_then(|id| lessons.iter().find(|l| &l.id == id))
+        })
+        .or(lessons.first());
     match next {
         Some(l) => Redirect::to(&link(&format!("{BASE}{}/learn/{}/", c.slug, l.slug))).into_response(),
         None => Redirect::to(&link(&format!("{BASE}{}/", c.slug))).into_response(),
@@ -884,12 +1278,16 @@ async fn lesson_ctx(state: &AppState, headers: &HeaderMap, slug: &str, lesson: &
         return None;
     }
     let c = published_course(state, slug).await?;
-    let lessons: Vec<repo::Lesson> = repo::lessons(&state.db, &c.id).await.into_iter().filter(|l| l.status == "published").collect();
+    let lessons: Vec<repo::Lesson> =
+        repo::lessons(&state.db, &c.id).await.into_iter().filter(|l| l.status == "published").collect();
     let wanted = vuuut_core::directory::slugify(lesson);
     let l = lessons.iter().find(|l| l.slug == wanted)?.clone();
     let v = viewer(state, headers).await;
     let e = enrollment_for(state, &c, &v).await;
-    let done = match &e { Some(e) => repo::completed_lessons(&state.db, &e.id).await, None => Vec::new() };
+    let done = match &e {
+        Some(e) => repo::completed_lessons(&state.db, &e.id).await,
+        None => Vec::new(),
+    };
     Some(LessonCtx { s, c, l, lessons, v, e, done })
 }
 
@@ -920,10 +1318,16 @@ async fn quiz_html(state: &AppState, x: &LessonCtx, tracked: bool, q: &HashMap<S
     if questions.is_empty() {
         return r#"<p class="vl-note">This quiz has no questions yet.</p>"#.into();
     }
-    let attempts = match &x.e { Some(e) => repo::attempts(&state.db, &e.id, &x.l.id).await, None => Vec::new() };
+    let attempts = match &x.e {
+        Some(e) => repo::attempts(&state.db, &e.id, &x.l.id).await,
+        None => Vec::new(),
+    };
     let passed = attempts.iter().any(|a| a.passed != 0);
     let left = if x.l.attempts > 0 { (x.l.attempts - attempts.len() as i64).max(0) } else { i64::MAX };
-    let shown = q.get("attempt").and_then(|id| attempts.iter().find(|a| &a.id == id)).or(if q.contains_key("attempt") { attempts.first() } else { None });
+    let shown = q
+        .get("attempt")
+        .and_then(|id| attempts.iter().find(|a| &a.id == id))
+        .or(if q.contains_key("attempt") { attempts.first() } else { None });
     let result = shown.map(|a| {
         let marks: Vec<Value> = serde_json::from_str(&a.answers).unwrap_or_default();
         let review = if x.l.reveal != 0 {
@@ -957,17 +1361,43 @@ async fn quiz_html(state: &AppState, x: &LessonCtx, tracked: bool, q: &HashMap<S
         )
     }).unwrap_or_default();
     if !tracked {
-        let list: String = questions.iter().enumerate().map(|(i, qq)| format!("<li>{}. {}</li>", i + 1, esc(&qq.prompt))).collect();
-        return format!(r#"<div class="vl-quiz-preview"><p class="vl-note">{} questions · pass mark {}%. Enrol to take the quiz.</p><ol>{list}</ol></div>"#, questions.len(), x.l.pass_mark);
+        let list: String =
+            questions.iter().enumerate().map(|(i, qq)| format!("<li>{}. {}</li>", i + 1, esc(&qq.prompt))).collect();
+        return format!(
+            r#"<div class="vl-quiz-preview"><p class="vl-note">{} questions · pass mark {}%. Enrol to take the quiz.</p><ol>{list}</ol></div>"#,
+            questions.len(),
+            x.l.pass_mark
+        );
     }
-    let history = if attempts.is_empty() { String::new() } else {
-        format!(r#"<p class="vl-note">Your tries: {}</p>"#, attempts.iter().rev().map(|a| format!(r#"<a href="?attempt={}">{}%</a>"#, esc(&a.id), a.score)).collect::<Vec<_>>().join(" · "))
+    let history = if attempts.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<p class="vl-note">Your tries: {}</p>"#,
+            attempts
+                .iter()
+                .rev()
+                .map(|a| format!(r#"<a href="?attempt={}">{}%</a>"#, esc(&a.id), a.score))
+                .collect::<Vec<_>>()
+                .join(" · ")
+        )
     };
     if left == 0 && !passed {
-        return format!(r#"{result}<p class="vl-closed">You have used all {} tries for this quiz.</p>{history}"#, x.l.attempts);
+        return format!(
+            r#"{result}<p class="vl-closed">You have used all {} tries for this quiz.</p>{history}"#,
+            x.l.attempts
+        );
     }
     if shown.is_some() {
-        let again = if left > 0 { format!(r#"<a class="vl-btn vl-btn-ghost" href="{}">Try again{}</a>"#, lesson_url(&x.c, &x.l), if x.l.attempts > 0 { format!(" ({left} left)") } else { String::new() }) } else { String::new() };
+        let again = if left > 0 {
+            format!(
+                r#"<a class="vl-btn vl-btn-ghost" href="{}">Try again{}</a>"#,
+                lesson_url(&x.c, &x.l),
+                if x.l.attempts > 0 { format!(" ({left} left)") } else { String::new() }
+            )
+        } else {
+            String::new()
+        };
         return format!(r#"{result}<div class="vl-actions">{again}</div>{history}"#);
     }
     let seed = format!("{}{}", x.e.as_ref().map(|e| e.id.as_str()).unwrap_or(""), attempts.len());
@@ -999,7 +1429,11 @@ async fn quiz_html(state: &AppState, x: &LessonCtx, tracked: bool, q: &HashMap<S
         n = questions.len(),
         pass = x.l.pass_mark,
         tries = if x.l.attempts > 0 { format!(" · {left} of {} tries left", x.l.attempts) } else { String::new() },
-        timer = if x.l.time_limit > 0 { format!(r#"<span class="vl-timer" aria-live="polite">{}:00</span>"#, x.l.time_limit) } else { String::new() },
+        timer = if x.l.time_limit > 0 {
+            format!(r#"<span class="vl-timer" aria-live="polite">{}:00</span>"#, x.l.time_limit)
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -1028,9 +1462,16 @@ async fn assignment_html(state: &AppState, x: &LessonCtx, tracked: bool) -> Stri
     )
 }
 
-async fn lesson_page(State(state): State<AppState>, headers: HeaderMap, Path((slug, lesson)): Path<(String, String)>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn lesson_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((slug, lesson)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let path = format!("{BASE}{slug}/learn/{lesson}/");
-    let Some(x) = lesson_ctx(&state, &headers, &slug, &lesson).await else { return not_found(&state, &path, headers).await };
+    let Some(x) = lesson_ctx(&state, &headers, &slug, &lesson).await else {
+        return not_found(&state, &path, headers).await;
+    };
     let g = gate(&x.c, &x.l, &x.lessons, x.e.as_ref(), &x.done, x.v.staff);
     let tracked = matches!(g, Gate::Open { tracked: true });
     if let (true, Some(e)) = (tracked, &x.e) {
@@ -1043,16 +1484,47 @@ async fn lesson_page(State(state): State<AppState>, headers: HeaderMap, Path((sl
     let cur = curriculum_json(&x.c, &sections, &x.lessons, x.e.as_ref(), &x.done, Some(&x.l.id), x.v.staff);
     let is_done = x.done.contains(&x.l.id);
     let kind = x.l.kind();
-    let section_title = x.l.section_id.as_ref().and_then(|sid| sections.iter().find(|s| &s.id == sid)).map(|s| s.title.clone()).unwrap_or_default();
-    let locked = match &g { Gate::Locked(why) => Some(why.clone()), _ => None };
-    let cta = if locked.is_some() { Some(cta_html(&cta_for(&state, &x.s, &x.c, &x.v, x.e.as_ref()).await, &x.c, &x.s, x.e.as_ref(), x.lessons.first().map(|l| l.slug.as_str()))) } else { None };
+    let section_title =
+        x.l.section_id
+            .as_ref()
+            .and_then(|sid| sections.iter().find(|s| &s.id == sid))
+            .map(|s| s.title.clone())
+            .unwrap_or_default();
+    let locked = match &g {
+        Gate::Locked(why) => Some(why.clone()),
+        _ => None,
+    };
+    let cta = if locked.is_some() {
+        Some(cta_html(
+            &cta_for(&state, &x.s, &x.c, &x.v, x.e.as_ref()).await,
+            &x.c,
+            &x.s,
+            x.e.as_ref(),
+            x.lessons.first().map(|l| l.slug.as_str()),
+        ))
+    } else {
+        None
+    };
     let video = rules::video_embed(&x.l.video_url);
     let video_html = video.as_ref().map(|(u, frame)| if *frame { format!(r#"<div class="vl-video"><iframe src="{}" title="{}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>"#, esc(u), esc(&x.l.title)) } else { format!(r#"<div class="vl-video"><video src="{}" controls playsinline preload="metadata"></video></div>"#, esc(u)) }).unwrap_or_default();
     let atts = rules::attachments(&x.l.attachments);
-    let atts_html = if atts.is_empty() || locked.is_some() { String::new() } else {
-        format!(r#"<section class="vl-files"><h2>Downloads</h2><ul>{}</ul></section>"#, atts.iter().map(|(l, u)| format!(r#"<li><a href="{}" target="_blank" rel="noopener" download>{}</a></li>"#, esc(u), esc(l))).collect::<String>())
+    let atts_html = if atts.is_empty() || locked.is_some() {
+        String::new()
+    } else {
+        format!(
+            r#"<section class="vl-files"><h2>Downloads</h2><ul>{}</ul></section>"#,
+            atts.iter()
+                .map(|(l, u)| format!(
+                    r#"<li><a href="{}" target="_blank" rel="noopener" download>{}</a></li>"#,
+                    esc(u),
+                    esc(l)
+                ))
+                .collect::<String>()
+        )
     };
-    let interactive = if locked.is_some() { String::new() } else {
+    let interactive = if locked.is_some() {
+        String::new()
+    } else {
         match kind {
             LessonKind::Quiz => quiz_html(&state, &x, tracked, &q).await,
             LessonKind::Assignment => assignment_html(&state, &x, tracked).await,
@@ -1065,15 +1537,28 @@ async fn lesson_page(State(state): State<AppState>, headers: HeaderMap, Path((sl
             action = link(&format!("{BASE}{}/learn/{}/complete/", x.c.slug, x.l.slug)),
             act = if is_done { "undo" } else { "done" },
             cls = if is_done { " vl-btn-done" } else { "" },
-            label = if is_done { "✓ Completed" } else if next.is_some() { "Complete & continue →" } else { "Complete the course" },
+            label = if is_done {
+                "✓ Completed"
+            } else if next.is_some() {
+                "Complete & continue →"
+            } else {
+                "Complete the course"
+            },
         )
     } else {
         String::new()
     };
     let progress = x.e.as_ref().map(|e| e.progress).unwrap_or(0);
     let celebrate = q.contains_key("finished") && x.e.as_ref().is_some_and(|e| e.status == "completed");
-    let cert_url = x.e.as_ref().and_then(|e| e.certificate_code.as_deref()).filter(|_| x.s.certificates).map(|code| link(&format!("{BASE}certificate/{code}/")));
-    let flash = q.get("ok").or_else(|| q.get("error")).map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
+    let cert_url =
+        x.e.as_ref()
+            .and_then(|e| e.certificate_code.as_deref())
+            .filter(|_| x.s.certificates)
+            .map(|code| link(&format!("{BASE}certificate/{code}/")));
+    let flash = q
+        .get("ok")
+        .or_else(|| q.get("error"))
+        .map(|m| (q.contains_key("error"), m.chars().take(200).collect::<String>()));
     let content = if locked.is_some() { String::new() } else { x.l.content_html.clone() };
 
     let templates = theme_templates(&state, &["lms/lesson"]).await;
@@ -1084,23 +1569,42 @@ async fn lesson_page(State(state): State<AppState>, headers: HeaderMap, Path((sl
         let mut data = serde_json::Map::new();
         data.insert("lms".into(), lms_json(&x.s, &x.v));
         data.insert("course".into(), cj);
-        data.insert("lesson".into(), json!({
-            "id": x.l.id, "title": x.l.title, "summary": x.l.summary, "kind": x.l.kind, "kind_label": kind.label(),
-            "section": section_title, "number": pos + 1, "total": x.lessons.len(),
-            "duration": rules::duration_label(x.l.duration_minutes),
-            "html": content,
-            "video": video.as_ref().map(|(u, f)| json!({ "url": u, "iframe": f })),
-            "video_html": video_html,
-            "attachments": atts.iter().map(|(l, u)| json!({ "label": l, "url": u })).collect::<Vec<_>>(),
-            "done": is_done, "locked": locked, "preview": !tracked && locked.is_none(),
-            "staff_preview": x.v.staff && x.e.is_none(),
-            "prev_url": prev.map(|p| lesson_url(&x.c, p)), "prev_title": prev.map(|p| p.title.clone()),
-            "next_url": next.map(|n| lesson_url(&x.c, n)), "next_title": next.map(|n| n.title.clone()),
-        }));
+        data.insert(
+            "lesson".into(),
+            json!({
+                "id": x.l.id, "title": x.l.title, "summary": x.l.summary, "kind": x.l.kind, "kind_label": kind.label(),
+                "section": section_title, "number": pos + 1, "total": x.lessons.len(),
+                "duration": rules::duration_label(x.l.duration_minutes),
+                "html": content,
+                "video": video.as_ref().map(|(u, f)| json!({ "url": u, "iframe": f })),
+                "video_html": video_html,
+                "attachments": atts.iter().map(|(l, u)| json!({ "label": l, "url": u })).collect::<Vec<_>>(),
+                "done": is_done, "locked": locked, "preview": !tracked && locked.is_none(),
+                "staff_preview": x.v.staff && x.e.is_none(),
+                "prev_url": prev.map(|p| lesson_url(&x.c, p)), "prev_title": prev.map(|p| p.title.clone()),
+                "next_url": next.map(|n| lesson_url(&x.c, n)), "next_title": next.map(|n| n.title.clone()),
+            }),
+        );
         data.insert("enrolment".into(), json!({ "enrolled": x.e.is_some(), "progress": progress, "done": x.done.len(), "total": x.lessons.len(), "completed": x.e.as_ref().is_some_and(|e| e.status == "completed"), "certificate_url": cert_url, "celebrate": celebrate }));
-        data.insert("forms".into(), json!({ "complete": complete_form, "interactive": interactive, "cta": cta, "assets": assets() }));
+        data.insert(
+            "forms".into(),
+            json!({ "complete": complete_form, "interactive": interactive, "cta": cta, "assets": assets() }),
+        );
         data.insert("flash".into(), flash.map(|(err, m)| json!({ "error": err, "message": m })).unwrap_or(Value::Null));
-        return render_virtual_page_as(&state, &headers, &public(&path), &format!("{} · {}", x.l.title, x.c.title), &x.l.summary, String::new(), None, false, &templates, data, &["lms"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            &format!("{} · {}", x.l.title, x.c.title),
+            &x.l.summary,
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["lms"],
+        )
+        .await;
     }
 
     let body = format!(
@@ -1135,10 +1639,28 @@ async fn lesson_page(State(state): State<AppState>, headers: HeaderMap, Path((sl
         prev = prev.map(|p| format!(r#"<a class="vl-nav-prev" href="{}"><small>Previous</small>{}</a>"#, lesson_url(&x.c, p), esc(&p.title))).unwrap_or_else(|| "<span></span>".into()),
         next = next.map(|n| format!(r#"<a class="vl-nav-next" href="{}"><small>Next</small>{}</a>"#, lesson_url(&x.c, n), esc(&n.title))).unwrap_or_else(|| "<span></span>".into()),
     );
-    render_virtual_page_as(&state, &headers, &public(&path), &format!("{} · {}", x.l.title, x.c.title), &x.l.summary, body, None, false, &[], serde_json::Map::new(), &["lms"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        &format!("{} · {}", x.l.title, x.c.title),
+        &x.l.summary,
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["lms"],
+    )
+    .await
 }
 
-async fn tracked_ctx(state: &AppState, headers: &HeaderMap, slug: &str, lesson: &str) -> Result<(LessonCtx, repo::Enrollment), Response> {
+async fn tracked_ctx(
+    state: &AppState,
+    headers: &HeaderMap,
+    slug: &str,
+    lesson: &str,
+) -> Result<(LessonCtx, repo::Enrollment), Response> {
     if !same_origin(state, headers) {
         return Err((StatusCode::FORBIDDEN, "This did not come from the site.").into_response());
     }
@@ -1157,7 +1679,12 @@ fn ids(x: &LessonCtx) -> Vec<String> {
     x.lessons.iter().map(|l| l.id.clone()).collect()
 }
 
-async fn finished_redirect(x: &LessonCtx, after: &repo::Enrollment, next: Option<&repo::Lesson>, fallback: &str) -> Response {
+async fn finished_redirect(
+    x: &LessonCtx,
+    after: &repo::Enrollment,
+    next: Option<&repo::Lesson>,
+    fallback: &str,
+) -> Response {
     if after.status == "completed" && x.e.as_ref().is_some_and(|e| e.status != "completed") {
         return Redirect::to(&format!("{}?finished=1", lesson_url(&x.c, &x.l))).into_response();
     }
@@ -1167,7 +1694,12 @@ async fn finished_redirect(x: &LessonCtx, after: &repo::Enrollment, next: Option
     }
 }
 
-async fn complete(State(state): State<AppState>, headers: HeaderMap, Path((slug, lesson)): Path<(String, String)>, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn complete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((slug, lesson)): Path<(String, String)>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (x, e) = match tracked_ctx(&state, &headers, &slug, &lesson).await {
         Ok(v) => v,
         Err(r) => return r,
@@ -1178,7 +1710,11 @@ async fn complete(State(state): State<AppState>, headers: HeaderMap, Path((slug,
         return Redirect::to(&lesson_url(&x.c, &x.l)).into_response();
     }
     if x.l.kind() != LessonKind::Lesson {
-        return back_to(&format!("{BASE}{}/learn/{}/", x.c.slug, x.l.slug), "error", "Quizzes and assignments complete when you pass them.");
+        return back_to(
+            &format!("{BASE}{}/learn/{}/", x.c.slug, x.l.slug),
+            "error",
+            "Quizzes and assignments complete when you pass them.",
+        );
     }
     match repo::complete_lesson(&state.db, &e, &x.l.id, &all, x.c.certificate != 0 && x.s.certificates).await {
         Ok(after) => {
@@ -1189,7 +1725,12 @@ async fn complete(State(state): State<AppState>, headers: HeaderMap, Path((slug,
     }
 }
 
-async fn quiz(State(state): State<AppState>, headers: HeaderMap, Path((slug, lesson)): Path<(String, String)>, Form(pairs): Form<Vec<(String, String)>>) -> Response {
+async fn quiz(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((slug, lesson)): Path<(String, String)>,
+    Form(pairs): Form<Vec<(String, String)>>,
+) -> Response {
     let (x, e) = match tracked_ctx(&state, &headers, &slug, &lesson).await {
         Ok(v) => v,
         Err(r) => return r,
@@ -1206,20 +1747,29 @@ async fn quiz(State(state): State<AppState>, headers: HeaderMap, Path((slug, les
     if x.l.attempts > 0 && tries.len() as i64 >= x.l.attempts && !tries.iter().any(|a| a.passed != 0) {
         return back_to(&path, "error", "You have used all your tries.");
     }
-    let (points, max, marks) = rules::grade(&questions, |qid| pairs.iter().filter(|(k, _)| k == &format!("q_{qid}")).map(|(_, v)| v.clone()).take(20).collect());
+    let (points, max, marks) = rules::grade(&questions, |qid| {
+        pairs.iter().filter(|(k, _)| k == &format!("q_{qid}")).map(|(_, v)| v.clone()).take(20).collect()
+    });
     let score = if max > 0 { points * 100 / max } else { 0 };
     let started = pairs.iter().find(|(k, _)| k == "started").and_then(|(_, v)| v.parse::<i64>().ok()).unwrap_or(0);
     let late = x.l.time_limit > 0 && started > 0 && now_ms() - started > (x.l.time_limit * 60 + 60) * 1000;
     let passed = score >= x.l.pass_mark && !late;
-    let started_at = (started > 0).then(|| chrono::DateTime::from_timestamp_millis(started).map(|d| vuuut_core::dates::to_db_string(&d))).flatten();
+    let started_at = (started > 0)
+        .then(|| chrono::DateTime::from_timestamp_millis(started).map(|d| vuuut_core::dates::to_db_string(&d)))
+        .flatten();
     let answers = serde_json::to_string(&marks).unwrap_or_default();
-    let Ok(attempt) = repo::add_attempt(&state.db, &e.id, &x.l.id, score, points, max, passed, &answers, started_at.as_deref()).await else {
+    let Ok(attempt) =
+        repo::add_attempt(&state.db, &e.id, &x.l.id, score, points, max, passed, &answers, started_at.as_deref()).await
+    else {
         return back_to(&path, "error", "Your answers could not be saved.");
     };
     if passed {
-        if let Ok(after) = repo::complete_lesson(&state.db, &e, &x.l.id, &ids(&x), x.c.certificate != 0 && x.s.certificates).await {
+        if let Ok(after) =
+            repo::complete_lesson(&state.db, &e, &x.l.id, &ids(&x), x.c.certificate != 0 && x.s.certificates).await
+        {
             if after.status == "completed" && e.status != "completed" {
-                return Redirect::to(&format!("{}?attempt={attempt}&finished=1", lesson_url(&x.c, &x.l))).into_response();
+                return Redirect::to(&format!("{}?attempt={attempt}&finished=1", lesson_url(&x.c, &x.l)))
+                    .into_response();
             }
         }
     }
@@ -1227,7 +1777,12 @@ async fn quiz(State(state): State<AppState>, headers: HeaderMap, Path((slug, les
     Redirect::to(&format!("{}?attempt={attempt}{note}", lesson_url(&x.c, &x.l))).into_response()
 }
 
-async fn submit(State(state): State<AppState>, headers: HeaderMap, Path((slug, lesson)): Path<(String, String)>, Form(form): Form<HashMap<String, String>>) -> Response {
+async fn submit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((slug, lesson)): Path<(String, String)>,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     let (x, e) = match tracked_ctx(&state, &headers, &slug, &lesson).await {
         Ok(v) => v,
         Err(r) => return r,
@@ -1280,8 +1835,15 @@ async fn dashboard(State(state): State<AppState>, headers: HeaderMap) -> Respons
             items.push(j);
         }
     }
-    let (rec, _) = repo::browse(&state.db, &repo::Browse { status: Some("published"), limit: 8, ..Default::default() }).await.unwrap_or_default();
-    let recommended: Vec<Value> = rec.iter().filter(|c| !items.iter().any(|i| i["id"].as_str() == Some(c.id.as_str()))).take(3).map(|c| repo::course_json(&s, c, &x)).collect();
+    let (rec, _) = repo::browse(&state.db, &repo::Browse { status: Some("published"), limit: 8, ..Default::default() })
+        .await
+        .unwrap_or_default();
+    let recommended: Vec<Value> = rec
+        .iter()
+        .filter(|c| !items.iter().any(|i| i["id"].as_str() == Some(c.id.as_str())))
+        .take(3)
+        .map(|c| repo::course_json(&s, c, &x))
+        .collect();
     let in_progress = items.iter().filter(|i| i["enrolment"]["completed"].as_bool() != Some(true)).count();
     let completed = items.len() - in_progress;
 
@@ -1292,10 +1854,27 @@ async fn dashboard(State(state): State<AppState>, headers: HeaderMap) -> Respons
         data.insert("enrolments".into(), json!(items));
         data.insert("recommended".into(), json!(recommended));
         data.insert("stats".into(), json!({ "in_progress": in_progress, "completed": completed, "certificates": items.iter().filter(|i| !i["enrolment"]["certificate_url"].is_null()).count() }));
-        return render_virtual_page_as(&state, &headers, &public(&path), "My learning", "", String::new(), None, false, &templates, data, &["lms"]).await;
+        return render_virtual_page_as(
+            &state,
+            &headers,
+            &public(&path),
+            "My learning",
+            "",
+            String::new(),
+            None,
+            false,
+            &templates,
+            data,
+            &["lms"],
+        )
+        .await;
     }
     let body = if v.member.is_none() {
-        format!(r##"{}<div class="vl vl-dash"><section class="vl-locked"><h2>Sign in to see your courses</h2><p><a class="vl-btn" href="#/portal/signin" data-portal="signin">Sign in</a> <a class="vl-btn vl-btn-ghost" href="{}">Browse courses</a></p></section></div>"##, assets(), link(BASE))
+        format!(
+            r##"{}<div class="vl vl-dash"><section class="vl-locked"><h2>Sign in to see your courses</h2><p><a class="vl-btn" href="#/portal/signin" data-portal="signin">Sign in</a> <a class="vl-btn vl-btn-ghost" href="{}">Browse courses</a></p></section></div>"##,
+            assets(),
+            link(BASE)
+        )
     } else {
         let rows: String = items.iter().map(|i| {
             let e = &i["enrolment"];
@@ -1322,11 +1901,38 @@ async fn dashboard(State(state): State<AppState>, headers: HeaderMap) -> Respons
             name = esc(&v.name()),
             ip = in_progress,
             cp = completed,
-            empty = if items.is_empty() { format!(r#"<p class="vl-empty">You are not enrolled in any courses yet. <a href="{}">Find one to start →</a></p>"#, link(BASE)) } else { String::new() },
-            rec = if recommended.is_empty() { String::new() } else { format!(r#"<h2 class="vl-h2">You might like</h2><div class="vl-grid">{}</div>"#, recommended.iter().map(card).collect::<String>()) },
+            empty = if items.is_empty() {
+                format!(
+                    r#"<p class="vl-empty">You are not enrolled in any courses yet. <a href="{}">Find one to start →</a></p>"#,
+                    link(BASE)
+                )
+            } else {
+                String::new()
+            },
+            rec = if recommended.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    r#"<h2 class="vl-h2">You might like</h2><div class="vl-grid">{}</div>"#,
+                    recommended.iter().map(card).collect::<String>()
+                )
+            },
         )
     };
-    render_virtual_page_as(&state, &headers, &public(&path), "My learning", "", body, None, false, &[], serde_json::Map::new(), &["lms"]).await
+    render_virtual_page_as(
+        &state,
+        &headers,
+        &public(&path),
+        "My learning",
+        "",
+        body,
+        None,
+        false,
+        &[],
+        serde_json::Map::new(),
+        &["lms"],
+    )
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -1342,18 +1948,43 @@ async fn certificate(State(state): State<AppState>, headers: HeaderMap, Path(cod
     if !s.enabled || !s.certificates || !rules::is_certificate_code(&code) {
         return not_found(&state, &path, headers).await;
     }
-    let Some(e) = repo::enrollment_by_certificate(&state.db, &code).await else { return not_found(&state, &path, headers).await };
-    let (Some(c), Some(m)) = (repo::find_course(&state.db, &e.course_id).await, repo::member(&state.db, &e.member_id).await) else {
+    let Some(e) = repo::enrollment_by_certificate(&state.db, &code).await else {
+        return not_found(&state, &path, headers).await;
+    };
+    let (Some(c), Some(m)) =
+        (repo::find_course(&state.db, &e.course_id).await, repo::member(&state.db, &e.member_id).await)
+    else {
         return not_found(&state, &path, headers).await;
     };
     let site = state.settings.get_str("title").unwrap_or_default();
     let x = repo::extras(&state.db).await;
-    let instructor = c.instructor_id.as_deref().and_then(|id| x.instructors.iter().find(|i| i.id == id)).map(|i| i.name.clone()).unwrap_or_default();
+    let instructor = c
+        .instructor_id
+        .as_deref()
+        .and_then(|id| x.instructors.iter().find(|i| i.id == id))
+        .map(|i| i.name.clone())
+        .unwrap_or_default();
     let signer = if s.signer.is_empty() { site.clone() } else { s.signer.clone() };
-    let when = e.completed_at.as_deref().and_then(vuuut_core::dates::from_db_string).map(|d| d.format("%-d %B %Y").to_string()).unwrap_or_default();
-    let name = if m.name.trim().is_empty() { m.email.split('@').next().unwrap_or("Student").to_string() } else { m.name.clone() };
+    let when = e
+        .completed_at
+        .as_deref()
+        .and_then(vuuut_core::dates::from_db_string)
+        .map(|d| d.format("%-d %B %Y").to_string())
+        .unwrap_or_default();
+    let name = if m.name.trim().is_empty() {
+        m.email.split('@').next().unwrap_or("Student").to_string()
+    } else {
+        m.name.clone()
+    };
     let url = vuuut_core::url::absolute(&state.site_url(), &link(&path));
-    let minutes = { let (_, mins) = x.lessons.get(&c.id).copied().unwrap_or((0, 0)); if c.duration_minutes > 0 { c.duration_minutes } else { mins } };
+    let minutes = {
+        let (_, mins) = x.lessons.get(&c.id).copied().unwrap_or((0, 0));
+        if c.duration_minutes > 0 {
+            c.duration_minutes
+        } else {
+            mins
+        }
+    };
     let html = format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificate · {course} · {name}</title><meta name="robots" content="noindex">
 <link href="{fonts}" rel="stylesheet">
@@ -1423,7 +2054,10 @@ pub(crate) async fn product_course(state: &AppState, headers: &HeaderMap, produc
     if !s.enabled {
         return None;
     }
-    let c = repo::courses_for_products(&state.db, &[product_id.to_string()]).await.into_iter().find(|c| c.status == "published")?;
+    let c = repo::courses_for_products(&state.db, &[product_id.to_string()])
+        .await
+        .into_iter()
+        .find(|c| c.status == "published")?;
     let paths = s.paths.clone();
     PATHS.scope(paths, async {
         let x = repo::extras(&state.db).await;

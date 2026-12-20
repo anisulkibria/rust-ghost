@@ -29,7 +29,11 @@ pub(crate) async fn calendars_page() -> Response {
 // venues
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn venues_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn venues_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -167,7 +171,11 @@ fn venue_input(f: &VenueForm) -> Result<repo::VenueInput, String> {
     })
 }
 
-pub(crate) async fn venue_create(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<VenueForm>) -> Response {
+pub(crate) async fn venue_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(f): Form<VenueForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -181,14 +189,21 @@ pub(crate) async fn venue_create(State(state): State<AppState>, headers: HeaderM
     };
     match repo::save_venue(&state.db, None, &input).await {
         Ok(id) => {
-            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "venues", &id, &map, &input.name).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "venues", &id, &map, &input.name).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(VENUES, "ok", &format!("{} added.", input.name))
         }
         Err(_) => flash_to(VENUES, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn venue_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<VenueForm>) -> Response {
+pub(crate) async fn venue_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<VenueForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -206,14 +221,20 @@ pub(crate) async fn venue_save(State(state): State<AppState>, headers: HeaderMap
     };
     match repo::save_venue(&state.db, Some(&id), &input).await {
         Ok(_) => {
-            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "venues", &id, &map, &input.name).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::maps::set_item_map(&state.db, "venues", &id, &map, &input.name).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(VENUES, "ok", "Venue saved.")
         }
         Err(_) => flash_to(&back, "error", "That could not be saved."),
     }
 }
 
-pub(crate) async fn venue_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn venue_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -222,7 +243,9 @@ pub(crate) async fn venue_delete(State(state): State<AppState>, headers: HeaderM
     }
     match repo::delete_venue(&state.db, &id).await {
         Ok(()) => {
-            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "venues", &id).await { tracing::warn!("filing in a tool failed: {}", e.message()); }
+            if let Err(e) = vuuut_db::repos::maps::forget_item(&state.db, "venues", &id).await {
+                tracing::warn!("filing in a tool failed: {}", e.message());
+            }
             flash_to(VENUES, "ok", "Venue deleted.")
         }
         Err(_) => flash_to(VENUES, "error", "That could not be deleted."),
@@ -234,31 +257,44 @@ pub(crate) async fn venue_delete(State(state): State<AppState>, headers: HeaderM
 // ---------------------------------------------------------------------------
 
 fn switch(name: &str, on: bool) -> String {
-    format!(r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#, c = if on { " checked" } else { "" })
+    format!(
+        r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{c}><span class="track"><span class="thumb"></span></span></label>"#,
+        c = if on { " checked" } else { "" }
+    )
 }
 
 fn row(icon: &str, tint: &str, title: &str, detail: &str, control: &str) -> String {
     format!(
         r#"<div class="row" style="align-items:center"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div><div class="trailing dr-control">{control}</div></div>"#,
-        ic = svg(icon), title = esc(title), detail = esc(detail),
+        ic = svg(icon),
+        title = esc(title),
+        detail = esc(detail),
     )
 }
 
 fn hours(name: &str, value: i64, max: i64) -> String {
-    format!(r#"<label class="field" style="margin:0;width:120px"><input name="{name}" type="number" min="0" max="{max}" value="{value}"><span>Hours</span></label>"#)
+    format!(
+        r#"<label class="field" style="margin:0;width:120px"><input name="{name}" type="number" min="0" max="{max}" value="{value}"><span>Hours</span></label>"#
+    )
 }
 
-pub(crate) async fn events_settings_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn events_settings_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Administrator, false).await {
         Ok(a) => a,
         Err(r) => return r,
     };
     let s = events_settings(&state);
     let site_tz = state.settings.get_str("timezone").unwrap_or_default();
-    let zones: Vec<(String, String)> = std::iter::once((String::new(), format!("The site's time zone ({})", site_tz.trim_matches('"'))))
-        .chain(chrono_tz::TZ_VARIANTS.iter().map(|z| (z.name().to_string(), z.name().replace('_', " "))))
-        .collect();
-    let cur: Vec<(String, String)> = vuuut_core::directory::CURRENCIES.iter().map(|c| (c.to_string(), c.to_string())).collect();
+    let zones: Vec<(String, String)> =
+        std::iter::once((String::new(), format!("The site's time zone ({})", site_tz.trim_matches('"'))))
+            .chain(chrono_tz::TZ_VARIANTS.iter().map(|z| (z.name().to_string(), z.name().replace('_', " "))))
+            .collect();
+    let cur: Vec<(String, String)> =
+        vuuut_core::directory::CURRENCIES.iter().map(|c| (c.to_string(), c.to_string())).collect();
     page_for_role(
         actor.role,
         "Events settings",
@@ -322,13 +358,23 @@ pub(crate) async fn events_settings_page(State(state): State<AppState>, headers:
     .into_response()
 }
 
-pub(crate) async fn events_settings_save(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<HashMap<String, String>>) -> Response {
+pub(crate) async fn events_settings_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
     let current = events_settings(&state);
-    let Some(paths) = ev::Paths::new(form.get(ev::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base)) else {
-        return flash_to(SETTINGS, "error", "Enter an available address of up to three parts, using letters, numbers and dashes.");
+    let Some(paths) =
+        ev::Paths::new(form.get(ev::SETTING_BASE_PATH).map(String::as_str).unwrap_or(&current.paths.base))
+    else {
+        return flash_to(
+            SETTINGS,
+            "error",
+            "Enter an available address of up to three parts, using letters, numbers and dashes.",
+        );
     };
     if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
@@ -349,8 +395,18 @@ pub(crate) async fn events_settings_save(State(state): State<AppState>, headers:
         (ev::SETTING_INTRO, serde_json::json!(vuuut_core::directory::clean(get(ev::SETTING_INTRO), 400))),
         (ev::SETTING_BASE_PATH, serde_json::json!(paths.base)),
         (ev::SETTING_TIMEZONE, serde_json::json!(tz)),
-        (ev::SETTING_CURRENCY, serde_json::json!(if vuuut_core::directory::CURRENCIES.contains(&currency.as_str()) { currency } else { "USD".into() })),
-        (ev::SETTING_DEFAULT_VIEW, serde_json::json!(if get(ev::SETTING_DEFAULT_VIEW) == "month" { "month" } else { "list" })),
+        (
+            ev::SETTING_CURRENCY,
+            serde_json::json!(if vuuut_core::directory::CURRENCIES.contains(&currency.as_str()) {
+                currency
+            } else {
+                "USD".into()
+            }),
+        ),
+        (
+            ev::SETTING_DEFAULT_VIEW,
+            serde_json::json!(if get(ev::SETTING_DEFAULT_VIEW) == "month" { "month" } else { "list" }),
+        ),
         (ev::SETTING_WEEK_START, serde_json::json!(if get(ev::SETTING_WEEK_START) == "0" { 0 } else { 1 })),
         (ev::SETTING_SHOW_PAST, serde_json::json!(flag(ev::SETTING_SHOW_PAST))),
         (ev::SETTING_SHOW_ATTENDEES, serde_json::json!(flag(ev::SETTING_SHOW_ATTENDEES))),

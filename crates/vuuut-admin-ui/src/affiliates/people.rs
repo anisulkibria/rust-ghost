@@ -8,7 +8,11 @@
 
 use super::*;
 
-pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn people_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -23,9 +27,23 @@ pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMa
             Some(k) => counts.get(k).copied().unwrap_or(0),
             None => counts.values().sum(),
         };
-        format!(r#"<a class="chip{on}" href="{PEOPLE}{qs}">{label} <b>{n}</b></a>"#, on = if status == key { " on" } else { "" }, qs = key.map(|k| format!("?status={k}")).unwrap_or_default(), label = esc(label))
+        format!(
+            r#"<a class="chip{on}" href="{PEOPLE}{qs}">{label} <b>{n}</b></a>"#,
+            on = if status == key { " on" } else { "" },
+            qs = key.map(|k| format!("?status={k}")).unwrap_or_default(),
+            label = esc(label)
+        )
     };
-    let rows: String = list.iter().map(|a| if a.status == "pending" { application_row(a) } else { affiliate_row(&s, a, &stats.get(&a.id).copied().unwrap_or_default()) }).collect();
+    let rows: String = list
+        .iter()
+        .map(|a| {
+            if a.status == "pending" {
+                application_row(a)
+            } else {
+                affiliate_row(&s, a, &stats.get(&a.id).copied().unwrap_or_default())
+            }
+        })
+        .collect();
     page_for_role(
         actor.role,
         "Affiliates",
@@ -51,7 +69,11 @@ pub(crate) async fn people_page(State(state): State<AppState>, headers: HeaderMa
     .into_response()
 }
 
-pub(crate) async fn person_new(State(state): State<AppState>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn person_new(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -59,7 +81,12 @@ pub(crate) async fn person_new(State(state): State<AppState>, headers: HeaderMap
     editor(&state, &actor, None, &q).await
 }
 
-pub(crate) async fn person_edit(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub(crate) async fn person_edit(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let actor = match guard(&state, &headers, Role::Editor, false).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -77,7 +104,11 @@ async fn editor(state: &AppState, actor: &Actor, a: Option<repo::Affiliate>, q: 
     let s = aff_settings(state);
     let get = |f: fn(&repo::Affiliate) -> &str| a.as_ref().map(f).unwrap_or("").to_string();
     let field = |name: &str, label: &str, value: &str, kind: &str, extra: &str| {
-        format!(r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#, v = esc(value), l = esc(label))
+        format!(
+            r#"<label class="field"><input type="{kind}" name="{name}" value="{v}" placeholder=" "{extra}><span>{l}</span></label>"#,
+            v = esc(value),
+            l = esc(label)
+        )
     };
     let action = match &a {
         Some(a) => format!("{PEOPLE}{}/", esc(&a.id)),
@@ -85,12 +116,27 @@ async fn editor(state: &AppState, actor: &Actor, a: Option<repo::Affiliate>, q: 
     };
     let own = a.as_ref().and_then(|a| a.own_rate());
     let rate_type = own.map(|r| r.kind.key()).unwrap_or("default");
-    let rate_opts: String = [("default", format!("The programme's rate ({})", s.rate.label(&s.currency))), ("percentage", "A percentage of each sale".into()), ("flat", "A flat amount per sale".into())]
-        .iter()
-        .map(|(k, l)| format!(r#"<option value="{k}"{sel}>{l}</option>"#, sel = if *k == rate_type { " selected" } else { "" }, l = esc(l)))
-        .collect();
+    let rate_opts: String = [
+        ("default", format!("The programme's rate ({})", s.rate.label(&s.currency))),
+        ("percentage", "A percentage of each sale".into()),
+        ("flat", "A flat amount per sale".into()),
+    ]
+    .iter()
+    .map(|(k, l)| {
+        format!(
+            r#"<option value="{k}"{sel}>{l}</option>"#,
+            sel = if *k == rate_type { " selected" } else { "" },
+            l = esc(l)
+        )
+    })
+    .collect();
     let status_now = a.as_ref().map(|a| a.status.as_str()).unwrap_or("active");
-    let status_opts: String = rules::STATUSES.iter().map(|(k, l)| format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == status_now { " selected" } else { "" })).collect();
+    let status_opts: String = rules::STATUSES
+        .iter()
+        .map(|(k, l)| {
+            format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == status_now { " selected" } else { "" })
+        })
+        .collect();
 
     let side = match &a {
         Some(af) => {
@@ -158,7 +204,11 @@ async fn editor(state: &AppState, actor: &Actor, a: Option<repo::Affiliate>, q: 
     page_for_role(actor.role, &heading, "tools", Some(&actor.user), &body, true).into_response()
 }
 
-pub(crate) async fn person_create(State(state): State<AppState>, headers: HeaderMap, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn person_create(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
@@ -167,7 +217,9 @@ pub(crate) async fn person_create(State(state): State<AppState>, headers: Header
         Ok(i) => i,
         Err(m) => return flash_to(&back, "error", &m),
     };
-    let Some((member_id, _)) = vuuut_api::members::ensure_member_for_purchase(&state, &input.email, Some(&input.name)).await else {
+    let Some((member_id, _)) =
+        vuuut_api::members::ensure_member_for_purchase(&state, &input.email, Some(&input.name)).await
+    else {
         return flash_to(&back, "error", "A member account could not be made for that address.");
     };
     if repo::by_member(&state.db, &member_id).await.is_some() {
@@ -187,14 +239,21 @@ pub(crate) async fn person_create(State(state): State<AppState>, headers: Header
     }
 }
 
-pub(crate) async fn person_save(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(form): Form<Vec<(String, String)>>) -> Response {
+pub(crate) async fn person_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(PEOPLE, "error", "That affiliate could not be found.");
     }
-    let Some(old) = repo::find(&state.db, &id).await else { return flash_to(PEOPLE, "error", "That affiliate could not be found.") };
+    let Some(old) = repo::find(&state.db, &id).await else {
+        return flash_to(PEOPLE, "error", "That affiliate could not be found.");
+    };
     let back = format!("{PEOPLE}{id}/");
     let input = match rules::AffiliateInput::from_form(&form) {
         Ok(i) => i,
@@ -218,14 +277,21 @@ pub(crate) struct StatusForm {
 }
 
 /// Approve or reject from a list.
-pub(crate) async fn person_status(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Form(f): Form<StatusForm>) -> Response {
+pub(crate) async fn person_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(f): Form<StatusForm>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
     if !vuuut_core::ids::is_objectid(&id) {
         return flash_to(PEOPLE, "error", "That affiliate could not be found.");
     }
-    let Some(old) = repo::find(&state.db, &id).await else { return flash_to(PEOPLE, "error", "That affiliate could not be found.") };
+    let Some(old) = repo::find(&state.db, &id).await else {
+        return flash_to(PEOPLE, "error", "That affiliate could not be found.");
+    };
     let status = rules::status(&f.status);
     if repo::set_status(&state.db, &id, status).await.is_err() {
         return flash_to(PEOPLE, "error", "That could not be changed.");
@@ -233,10 +299,22 @@ pub(crate) async fn person_status(State(state): State<AppState>, headers: Header
     if old.status != "active" && status == "active" {
         vuuut_api::affiliates::welcome(&state, &aff_settings(&state), &id).await;
     }
-    flash_to(PEOPLE, "ok", &format!("{} is now {}.", old.name, rules::STATUSES.iter().find(|x| x.0 == status).map(|x| x.1.to_lowercase()).unwrap_or_default()))
+    flash_to(
+        PEOPLE,
+        "ok",
+        &format!(
+            "{} is now {}.",
+            old.name,
+            rules::STATUSES.iter().find(|x| x.0 == status).map(|x| x.1.to_lowercase()).unwrap_or_default()
+        ),
+    )
 }
 
-pub(crate) async fn person_delete(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+pub(crate) async fn person_delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
     if let Err(r) = guard(&state, &headers, Role::Editor, true).await {
         return r;
     }
