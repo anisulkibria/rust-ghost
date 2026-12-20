@@ -1,0 +1,6 @@
+# Mechanical commits that `git blame` should skip:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub reads this file automatically.
+
+# 9b.10: cargo fmt --all
+dc2cdd2ebedceb51d88f7d15befb86b075b2159c

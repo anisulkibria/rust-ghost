@@ -607,7 +607,7 @@ security docs).
 **Code health, enforced by CI:**
 - [x] 9b.9 `rust-toolchain.toml` pinning the toolchain, and `rust-version`
   (MSRV) in `Cargo.toml`. Consider edition 2024.
-- [ ] 9b.10 **Formatting.** `rustfmt.toml`, then one `cargo fmt --all`
+- [x] 9b.10 (done 2026-12-20: `dc2cdd2`, in `.git-blame-ignore-revs`; CI fmt check now fatal) **Formatting.** `rustfmt.toml`, then one `cargo fmt --all`
   commit (about 16,000 places change today) done when no one has local
   edits, so nothing conflicts. Add that commit to
   `.git-blame-ignore-revs`. Also `.editorconfig`.

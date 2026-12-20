@@ -82,7 +82,7 @@ and are not in every checkout.
 - **Ghost compatibility** matters: the Content and Admin APIs and the theme
   helpers behave like Ghost's. If you change one, say so in the pull request.
 - **Formatting:** `rustfmt.toml` and `.editorconfig` hold the settings.
-  Format the code you touch with `cargo fmt`.
+  Run `cargo fmt --all` before committing; CI fails on unformatted code.
 - **Comments** explain *why*, not *what*. Keep them short.
 - **No new dependencies** without saying why in the pull request. Every
   dependency's licence must be on the list in `deny.toml`.
