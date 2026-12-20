@@ -121,7 +121,7 @@ Ghost's copyright notice.
   CMS; every other theme is sold at vuuut.com/themes under an EULA. All
   themes stay in this repo until launch because they are used for testing.
   At release: the published repo (fresh history, 2.7) holds only Wayletter
-  plus the test fixtures; the rest go to a private `vuuut-themes` repo with
+  (tests use Wayletter; the fixture themes were removed 2026-12-20); the rest go to a private `vuuut-themes` repo with
   an EULA each. Before that, switch the generic tests that borrow Margin
   (`builder`, `dashboard`, `languages_nav`, `memberships`,
   `newsletter_send`, `social_media`, `headless`) to Wayletter or a fixture,
@@ -435,7 +435,8 @@ No URL, table or settings-key changes. One commit per row.
   column mapping and labels, delete.
 - [x] 7.3 Theme tests in admin-ui (`civic_theme.rs`, `dovetail_theme.rs`,
   `groundswell_theme.rs`, `kantha_theme.rs`, `porchlight_theme.rs`,
-  `shortlist_theme.rs`, `stride_theme.rs`, `sundial_theme.rs`,
+  `shortlist_theme.rs`, `stride_theme.rs`, `sundial_theme.rs` (removed
+  2026-12-20 with the theme),
   `threshold_theme.rs`): one `themes/` test target with a module each.
   Done: `tests/themes/main.rs` + `tests/themes/<name>.rs` (run with
   `--test themes`).
@@ -473,9 +474,15 @@ No URL, table or settings-key changes. One commit per row.
 ## Phase 9: quality before release
 
 - [ ] 9.1 Known failures to fix (`koenig-saving.cjs` fixed in 1.5):
-  - admin-ui `bundled_theme_demos_are_discovered_with_their_manifests`:
-    `bundled()` in `dummies/theme_files.rs` should also look in
-    `tests/fixtures/themes` (user's file).
+  - ~~admin-ui `bundled_theme_demos_are_discovered_with_their_manifests`~~
+    Fixed 2026-12-20 together with the fixture themes' removal: user,
+    2026-12-20, "remove them… test with wayletter". `tests/fixtures/themes`
+    (atrium, plinth, sundial) is gone; the ~33 tests that borrowed Atrium
+    load Wayletter; the demo-content tests build a test-only
+    `wayletter-studio` theme in their scratch content folder (Wayletter's
+    templates plus a demo with the booking sample, a theme setting and a
+    product CSV); the cart-badge test uses a Wayletter copy with a badge in
+    its header; `sundial` theme test removed.
   - ~~vuuut-render vscan tests share a temp dir and flake on full runs.~~
     Fixed 2026-12-20: the temp-dir name used the clock (microseconds on
     macOS); it uses a counter now. 5/5 clean runs.

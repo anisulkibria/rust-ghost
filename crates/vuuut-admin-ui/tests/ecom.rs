@@ -1060,7 +1060,7 @@ async fn a_product_carries_its_demo_and_direct_purchase_links() {
 /// everyone get a script that asks `/shop/cart/count/` and fills it.
 #[tokio::test]
 async fn the_cart_badge_counts_the_visitors_cart_on_every_page() {
-    let f = fixture_with_theme("plinth").await;
+    let f = fixture_with_theme(CART_THEME).await;
     let owner = f.session().await;
     let made = post(&f.state, "/ecom/products/new/", &owner, &[
         ("title", "Lamp"), ("status", "active"), ("price", "40"), ("compare_at", ""), ("track", "1"), ("qty", "9"),
@@ -1086,7 +1086,7 @@ async fn the_cart_badge_counts_the_visitors_cart_on_every_page() {
     // by the script {{ghost_foot}} adds
     let home = site_with(&f.state, "GET", "/", &cart, None).await;
     assert!(home.body.contains("cart-count.js\" data-count-url=\"/shop/cart/count/\""), "the count script is on every page");
-    assert!(home.body.contains("data-vs-cart-count hidden"), "plinth marks its badge for the script");
+    assert!(home.body.contains("data-vs-cart-count hidden"), "the badge is marked for the script");
 
     // the store's own pages carry the visitor's count in the page itself
     for page in ["/shop/cart/", "/shop/checkout/", "/shop/"] {
@@ -1101,10 +1101,37 @@ async fn the_cart_badge_counts_the_visitors_cart_on_every_page() {
     assert_eq!(site_with(&f.state, "GET", "/shop/cart/count/", &cart, None).await.body, r#"{"count":0}"#);
 }
 
-/// A theme for a test: the fixture copy (`tests/fixtures/themes`, for themes
-/// no longer bundled) if there is one, else the bundled theme.
+/// A bundled theme's folder, or [`CART_THEME`].
 fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let fixture = root.join("tests/fixtures/themes").join(theme);
-    if fixture.is_dir() { fixture } else { root.join("content/themes").join(theme) }
+    if theme == CART_THEME {
+        return wayletter_with_a_cart_badge();
+    }
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme)
+}
+
+/// Wayletter with a store theme's cart badge in its header — the markup the
+/// cart-count script and the store pages fill in.
+const CART_THEME: &str = "wayletter-with-cart";
+
+fn wayletter_with_a_cart_badge() -> std::path::PathBuf {
+    static DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        fn copy(from: &std::path::Path, to: &std::path::Path) {
+            std::fs::create_dir_all(to).unwrap();
+            for entry in std::fs::read_dir(from).unwrap().flatten() {
+                let target = to.join(entry.file_name());
+                if entry.path().is_dir() { copy(&entry.path(), &target) } else { std::fs::copy(entry.path(), &target).unwrap(); }
+            }
+        }
+        let dir = std::env::temp_dir().join(format!("vuuut-ecom-themes-{}", std::process::id())).join(CART_THEME);
+        let _ = std::fs::remove_dir_all(&dir);
+        copy(&vuuut_test_theme_dir("wayletter"), &dir);
+        let header = dir.join("partials/header.hbs");
+        let badge = r#"<a class="pl-cart" href="{{shop.cart_url}}"><span class="pl-cart-count" data-vs-cart-count{{#unless shop.cart_count}} hidden{{/unless}}>{{shop.cart_count}}</span></a>
+</header>"#;
+        let html = std::fs::read_to_string(&header).unwrap().replacen("</header>", badge, 1);
+        std::fs::write(&header, html).unwrap();
+        dir
+    })
+    .clone()
 }

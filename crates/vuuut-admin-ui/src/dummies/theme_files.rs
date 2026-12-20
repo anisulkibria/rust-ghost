@@ -783,21 +783,40 @@ mod tests {
     #[test]
     fn bundled_theme_demos_are_discovered_with_their_manifests() {
         let all = discover(&bundled());
-        let atrium = all.iter().find(|d| d.theme == "atrium").expect("atrium ships a demo");
-        assert_eq!(atrium.title, "Wellness studio");
-        assert_eq!(atrium.tools, vec!["booking"]);
-        assert_eq!(atrium.theme_settings["visit_phone"], "+44 117 496 0123");
-        let plinth = all.iter().find(|d| d.theme == "plinth").expect("plinth ships a demo");
-        assert!(plinth.products > 0, "the product CSV is counted");
-        assert!(plinth.files.iter().any(|f| f.extension().is_some_and(|x| x == "csv")));
-        assert!(find(&bundled(), "../atrium").is_none());
+        let wayletter = all.iter().find(|d| d.theme == "wayletter").expect("wayletter ships a demo");
+        assert_eq!(wayletter.title, "Newsletter");
+        assert!(wayletter.tools.is_empty());
+        assert!(wayletter.posts > 0);
+        assert!(find(&bundled(), "../wayletter").is_none());
         assert!(find(&bundled(), "no-such-theme").is_none());
-        let porchlight = all.iter().find(|d| d.theme == "porchlight").expect("porchlight ships a demo");
-        assert_eq!(porchlight.tools, vec!["community"]);
         // Every bundled demo names only tools this build can load.
         for demo in &all {
             assert!(demo.unknown_tools.is_empty(), "{} asks for unknown tools {:?}", demo.theme, demo.unknown_tools);
         }
+    }
+
+    #[test]
+    fn a_demo_manifest_brings_tools_theme_settings_and_a_product_csv() {
+        let dir = std::env::temp_dir().join(format!("vuuut-demo-manifest-{}", std::process::id()));
+        let demo_dir = dir.join("studio").join("demo");
+        std::fs::create_dir_all(&demo_dir).unwrap();
+        std::fs::write(
+            demo_dir.join("studio-demo.json"),
+            r#"{"vuuut":{"title":"Wellness studio","tools":["booking"],"theme_settings":{"visit_phone":"+44 117 496 0123"}},"db":[{"data":{"posts":[],"tags":[]}}]}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            demo_dir.join("studio-products.csv"),
+            "Handle,Title,Variant Price,Status\noil,Massage oil,18.00,active\n",
+        )
+        .unwrap();
+        let demo = find(&dir, "studio").expect("found");
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(demo.title, "Wellness studio");
+        assert_eq!(demo.tools, vec!["booking"]);
+        assert_eq!(demo.theme_settings["visit_phone"], "+44 117 496 0123");
+        assert!(demo.products > 0, "the product CSV is counted");
+        assert!(demo.files.iter().any(|f| f.extension().is_some_and(|x| x == "csv")));
     }
 
     #[test]

@@ -10,5 +10,4 @@ mod kantha;
 mod porchlight;
 mod shortlist;
 mod stride;
-mod sundial;
 mod threshold;

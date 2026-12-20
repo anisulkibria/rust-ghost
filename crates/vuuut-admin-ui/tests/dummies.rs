@@ -54,7 +54,7 @@ impl Fixture {
 }
 
 async fn fixture() -> Fixture {
-    fixture_with_theme("atrium").await
+    fixture_with_theme(STUDIO).await
 }
 
 async fn fixture_with_theme(theme: &str) -> Fixture {
@@ -282,44 +282,45 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     use vuuut_core::dummies::Kind;
     use vuuut_db::repos::{dummies, posts};
 
-    let f = fixture().await; // Atrium is active.
+    let f = fixture().await; // The studio theme is active.
     let db = &f.state.db;
     let cookie = f.session().await;
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
-    for theme in ["atrium", "handbook", "plinth"] {
+    for theme in [STUDIO, "handbook", "wayletter"] {
         assert!(page.body.contains(&format!(r#"name="theme" value="{theme}""#)), "{theme} card");
     }
-    let atrium_card = page.body.find(r#"value="atrium""#).unwrap();
-    assert!(atrium_card < page.body.find(r#"value="broadsheet""#).unwrap(), "the active theme comes first");
+    let studio_card = page.body.find(&format!(r#"value="{STUDIO}""#)).unwrap();
+    assert!(studio_card < page.body.find(r#"value="broadsheet""#).unwrap(), "the active theme comes first");
     assert!(page.body.contains("Booking sample"));
 
-    let unknown = submit(&f, &cookie, "theme", &[("theme", "../atrium")]).await;
+    let unknown = submit(&f, &cookie, "theme", &[("theme", "../wayletter")]).await;
     assert!(unknown.flash().contains("no demo content"));
 
     let nav = json!([{"label":"Home","url":"/"}]);
     f.state.settings.set(db, "navigation", &nav).await.unwrap();
-    // The fixture already has an About page: it is kept and linked.
-    let installed = submit(&f, &cookie, "theme", &[("theme", "atrium"), ("images", "1")]).await;
+    // The site already has an About page: it is kept and linked.
+    let installed = submit(&f, &cookie, "theme", &[("theme", STUDIO), ("images", "1")]).await;
     let flash = installed.flash();
     assert!(flash.starts_with("Installed "), "{flash}");
-    assert!(flash.contains("8 bookable services") && flash.contains("6 posts") && flash.contains("2 pages"), "{flash}");
+    assert!(flash.contains("8 bookable services") && flash.contains("14 posts") && flash.contains("1 page,") && flash.contains("2 products"), "{flash}");
 
     let batches = dummies::batches(db).await;
     assert_eq!(batches.len(), 1);
-    assert_eq!(batches[0].label, "theme:atrium");
+    assert_eq!(batches[0].label, format!("theme:{STUDIO}"));
     assert!(batches[0].remaining.contains(&(Kind::Services, 8)));
     let custom = f.state.settings.get("custom_theme_settings").unwrap();
-    assert_eq!(custom["atrium"]["visit_phone"], "+44 117 496 0123");
+    assert_eq!(custom[STUDIO]["visit_phone"], "+44 117 496 0123");
     let menu = f.state.settings.get("navigation").unwrap();
     let urls: Vec<&str> = menu.as_array().unwrap().iter().filter_map(|l| l["url"].as_str()).collect();
-    assert_eq!(urls, vec!["/", "/tag/journal/", "/about/", "/visit/"], "the theme's own menu, no tool link");
-    assert!(posts::find_by_slug(db, "visit", "page", true).await.unwrap().is_some());
+    assert!(urls.starts_with(&["/", "/about/", "/style-guide/"]), "the theme's own menu: {urls:?}");
+    assert!(!urls.iter().any(|u| u.contains("book")), "no tool link: {urls:?}");
+    assert!(posts::find_by_slug(db, "style-guide", "page", true).await.unwrap().is_some());
 
-    assert!(submit(&f, &cookie, "theme", &[("theme", "atrium")]).await.flash().contains("Nothing new"));
+    assert!(submit(&f, &cookie, "theme", &[("theme", STUDIO)]).await.flash().contains("Nothing new"));
     assert_eq!(dummies::batches(db).await.len(), 1);
     let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert!(removed.flash().starts_with("Removed "), "{}", removed.flash());
-    assert!(posts::find_by_slug(db, "visit", "page", true).await.unwrap().is_none());
+    assert!(posts::find_by_slug(db, "style-guide", "page", true).await.unwrap().is_none());
     assert_eq!(f.state.settings.get("navigation"), Some(nav));
 }
 
@@ -375,9 +376,9 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
 #[tokio::test]
 async fn a_themes_product_csv_installs_as_store_products() {
     use vuuut_core::dummies::Kind;
-    let f = fixture_with_theme("plinth").await;
+    let f = fixture().await;
     let cookie = f.session().await;
-    let installed = submit(&f, &cookie, "theme", &[("theme", "plinth")]).await;
+    let installed = submit(&f, &cookie, "theme", &[("theme", STUDIO)]).await;
     assert!(installed.flash().contains(" products"), "{}", installed.flash());
     let batches = vuuut_db::repos::dummies::batches(&f.state.db).await;
     let products = batches[0].remaining.iter().find(|(k, _)| *k == Kind::Products).map(|(_, n)| *n).unwrap_or(0);
@@ -670,18 +671,29 @@ async fn removing_a_theme_demo_removes_menus_settings_tiers_and_tool_rows_it_mad
     assert_eq!(setting("custom_theme_settings").unwrap()["halyard"]["hero_image"], "https://example.com/mine.jpg");
 }
 
-/// A theme for a test: the fixture copy (`tests/fixtures/themes`, for themes
-/// no longer bundled) if there is one, else the bundled theme.
+/// A theme for a test: [`STUDIO`] from the scratch content folder (a real
+/// copy; the loader refuses symlinks), any other from `content/themes`.
 fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let fixture = root.join("tests/fixtures/themes").join(theme);
-    if fixture.is_dir() { fixture } else { root.join("content/themes").join(theme) }
+    if theme == STUDIO {
+        return vuuut_test_content_dir().join("themes").join(theme);
+    }
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme)
 }
 
+/// A test-only theme: Wayletter's templates with a demo folder that asks for
+/// a tool sample, fills a theme setting and ships a product CSV — the parts
+/// of a theme demo that Wayletter's own demo does not use.
+const STUDIO: &str = "wayletter-studio";
+
+const STUDIO_PRODUCTS: &str = "Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Variant Price,Variant Compare At Price,Variant Inventory Qty,Variant Requires Shipping,Image Src,Status
+gift-card,Gift card,<p>A gift card for any treatment.</p>,Studio,Gifts,gifts,TRUE,Value,Fifty,50.00,,100,FALSE,https://example.com/gift.jpg,active
+oil,Massage oil,<p>The oil we use in the studio.</p>,Studio,Shop,shop,TRUE,Size,100 ml,18.00,,20,TRUE,,active
+";
+
 /// A content folder for these tests: everything in `content/` linked in,
-/// and a `themes/` holding the bundled themes plus the fixture themes
-/// (`tests/fixtures/themes`). Theme folders are real directories with linked
-/// children, because demo discovery skips symlinked theme folders.
+/// and a `themes/` holding the bundled themes plus [`STUDIO`]. Theme folders
+/// are real directories with linked children, because demo discovery skips
+/// symlinked theme folders.
 fn vuuut_test_content_dir() -> std::path::PathBuf {
     static DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
@@ -695,16 +707,35 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
                 std::os::unix::fs::symlink(entry.path(), dir.join(entry.file_name())).unwrap();
             }
         }
-        for source in [root.join("content/themes"), root.join("tests/fixtures/themes")] {
-            for theme in std::fs::read_dir(source).unwrap().flatten() {
-                let into = themes.join(theme.file_name());
-                if !theme.path().is_dir() || into.exists() { continue; }
-                std::fs::create_dir_all(&into).unwrap();
-                for child in std::fs::read_dir(theme.path()).unwrap().flatten() {
-                    std::os::unix::fs::symlink(child.path(), into.join(child.file_name())).unwrap();
-                }
+        for theme in std::fs::read_dir(root.join("content/themes")).unwrap().flatten() {
+            let into = themes.join(theme.file_name());
+            if !theme.path().is_dir() { continue; }
+            std::fs::create_dir_all(&into).unwrap();
+            for child in std::fs::read_dir(theme.path()).unwrap().flatten() {
+                std::os::unix::fs::symlink(child.path(), into.join(child.file_name())).unwrap();
             }
         }
+        fn copy(from: &std::path::Path, to: &std::path::Path) {
+            std::fs::create_dir_all(to).unwrap();
+            for entry in std::fs::read_dir(from).unwrap().flatten() {
+                let target = to.join(entry.file_name());
+                if entry.path().is_dir() { copy(&entry.path(), &target) } else { std::fs::copy(entry.path(), &target).unwrap(); }
+            }
+        }
+        let wayletter = root.join("content/themes/wayletter");
+        let studio = themes.join(STUDIO);
+        copy(&wayletter, &studio);
+        std::fs::remove_file(studio.join("demo/wayletter-demo.json")).unwrap();
+        let mut demo: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(wayletter.join("demo/wayletter-demo.json")).unwrap()).unwrap();
+        demo["vuuut"] = serde_json::json!({
+            "theme": STUDIO, "title": "Wellness studio",
+            "description": "A booking business with a journal and a small shop.",
+            "tools": ["booking"],
+            "theme_settings": {"visit_phone": "+44 117 496 0123"}
+        });
+        std::fs::write(studio.join(format!("demo/{STUDIO}-demo.json")), demo.to_string()).unwrap();
+        std::fs::write(studio.join(format!("demo/{STUDIO}-products.csv")), STUDIO_PRODUCTS).unwrap();
         dir
     })
     .clone()

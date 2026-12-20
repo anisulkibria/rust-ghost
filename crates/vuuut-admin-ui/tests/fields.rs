@@ -55,7 +55,7 @@ impl Fixture {
 }
 
 async fn fixture() -> Fixture {
-    fixture_with_theme("atrium").await
+    fixture_with_theme("wayletter").await
 }
 
 async fn fixture_with_theme(theme: &str) -> Fixture {
@@ -386,15 +386,15 @@ async fn sorrel_offers_its_field_groups_and_its_demo_renders_from_the_fields() {
 
 #[tokio::test]
 async fn a_group_for_other_themes_stays_out_of_the_editor() {
-    let f = fixture().await; // Atrium is active.
+    let f = fixture().await; // Wayletter is active.
     let cookie = f.session().await;
     let only_sorrel = [RECIPE, &[("active", "1"), ("themes_mode", "some"), ("themes", "sorrel")]].concat();
     assert_eq!(post_form(&f, &cookie, "/fields/new/", &only_sorrel).await.status, StatusCode::SEE_OTHER);
     let id = make_post(&f).await;
     let editor = send(&f.state, "GET", &format!("/posts/{id}/"), Some(&cookie), None, None).await;
-    assert!(!editor.body.contains("cf__cook_time"), "hidden while Atrium is active");
+    assert!(!editor.body.contains("cf__cook_time"), "hidden while Wayletter is active");
     let list = send(&f.state, "GET", "/fields/", Some(&cookie), None, None).await;
-    assert!(list.body.contains("Hidden with Atrium"));
+    assert!(list.body.contains("Hidden with Wayletter"));
 
     let group = vuuut_db::repos::custom_fields::groups(&f.state.db).await.remove(0);
     let every = [RECIPE, &[("active", "1"), ("themes_mode", "all"), ("themes", "sorrel")]].concat();
@@ -436,10 +436,7 @@ async fn deleting_a_group_keeps_or_deletes_its_data_and_leftovers_are_listed() {
     assert!(!list.body.contains("Data without a field"));
 }
 
-/// A theme for a test: the fixture copy (`tests/fixtures/themes`, for themes
-/// no longer bundled) if there is one, else the bundled theme.
+/// A bundled theme's folder.
 fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let fixture = root.join("tests/fixtures/themes").join(theme);
-    if fixture.is_dir() { fixture } else { root.join("content/themes").join(theme) }
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme)
 }

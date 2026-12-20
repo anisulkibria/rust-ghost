@@ -1071,10 +1071,7 @@ async fn every_app_settings_page_can_pin_its_main_list_to_the_sidebar() {
     assert!(!home.body.contains(r#"action="/vuuut/ecom/sidebar/""#), "the switch is on the homepage too");
 }
 
-/// A theme for a test: the fixture copy (`tests/fixtures/themes`, for themes
-/// no longer bundled) if there is one, else the bundled theme.
+/// A bundled theme's folder.
 fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let fixture = root.join("tests/fixtures/themes").join(theme);
-    if fixture.is_dir() { fixture } else { root.join("content/themes").join(theme) }
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme)
 }

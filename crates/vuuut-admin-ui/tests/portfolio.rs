@@ -5,7 +5,7 @@
 //! (bots, forged budgets and cross-site posts refused); the résumé; and the
 //! admin's inbox and CSV. Refusals first.
 //!
-//! The fixture loads the bundled Atrium theme, which has no
+//! The fixture loads the bundled Wayletter theme, which has no
 //! `portfolio/*.hbs`, so the tool's own markup is what renders.
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
@@ -55,7 +55,7 @@ async fn fixture() -> Fixture {
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/themes/atrium");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),

@@ -6,7 +6,7 @@
 //! member's private feed — send a guest request, and see it all in the
 //! admin. Refusals first.
 //!
-//! The fixture loads the bundled Atrium theme, which has no `podcast/*.hbs`,
+//! The fixture loads the bundled Wayletter theme, which has no `podcast/*.hbs`,
 //! so the tool's own markup is what renders.
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
@@ -56,7 +56,7 @@ async fn fixture() -> Fixture {
     .unwrap();
     let routes = vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/themes/atrium");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
