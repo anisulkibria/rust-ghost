@@ -479,14 +479,20 @@ No URL, table or settings-key changes. One commit per row.
   - vuuut-render vscan tests share a temp dir and flake on full runs.
   - core `ecom::tests::addresses_are_cleaned_and_checked` (listed as
     pre-existing in the dev-traps memory; check it still fails).
-- [ ] 9.2 **MySQL end to end.** vuuut-db is 284/0 on MySQL, but the whole
+- [x] 9.2 **MySQL end to end.** vuuut-db is 284/0 on MySQL, but the whole
   workspace has not run on MySQL since the fix pass. Run every crate with
   `VUUUT_TEST_MYSQL_URL`, fix what fails, then boot the real server on MySQL
   and click through admin, every tool and app, and the public site.
   Update the stale memory note `ghost-rust-mysql-port-state.md`.
   **Tests done 2026-12-20:** the stage 3 run's 41 MySQL failures are fixed
-  (whole workspace on MySQL: only the known `theme_files` test fails). Still
-  to do: boot the real server on MySQL and click through. What the run
+  (whole workspace on MySQL: only the known `theme_files` test fails). The
+  release server then booted on MySQL, loaded the full demo and every tool
+  sample, and a crawl of every linked admin and public page (716 pages, 435
+  distinct screens) returned no errors and the server logged no warnings.
+  The crawl found two more MySQL bugs (tier edit page and automation runs
+  list read an integer as `bool`) and five dead admin links on both engines
+  (`/vuuut/editor/…` ×3, `/vuuut/settings/design/` ×2 places, properties
+  CSV export). What the run
   found, all invisible on SQLite: ~25 reads of `MEDIUMTEXT` columns as
   `String` (custom roles, automation emails, scheduled-post email filter,
   demo removal, danger-zone settings links, history retention, CRM
@@ -635,6 +641,11 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-20: **9.2 done.** Release build on MySQL: demo + all tool samples
+  loaded, 716-page crawl clean. Fixed what it found (two `bool` decodes on
+  MySQL, five dead links). admin-ui + db: 972 passed, 1 failed (known) on
+  both engines. Not exercised by the crawl: form submissions beyond the
+  demo loaders (the test suites cover those on both engines now).
 - 2026-12-20: 9.2 tests part. MySQL workspace run from 41 failures to the
   known one; SQLite unchanged (known one). Fixes listed under 9.2; migration
   1050 widens `dummy_batches.label` on MySQL. Also: top posts never ranked

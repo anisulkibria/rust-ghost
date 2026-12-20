@@ -140,7 +140,7 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
         let kind = if p.kind == "page" { "Page" } else { "Post" };
         add(&p.markup, Place {
             label: format!("{kind}: {}", p.title),
-            href: vuuut_core::ids::is_objectid(&p.id).then(|| format!("/vuuut/editor/{}/{}/", p.kind, p.id)),
+            href: vuuut_core::ids::is_objectid(&p.id).then(|| format!("/vuuut/{}s/{}/", if p.kind == "page" { "page" } else { "post" }, p.id)),
         });
     }
 
@@ -163,7 +163,7 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
                     templates += 1;
                     if let Ok(source) = std::fs::read_to_string(&path) {
                         let rel = path.strip_prefix(&root).map(|p| p.display().to_string()).unwrap_or(name);
-                        add(&source, Place { label: format!("Theme “{theme}”: {rel}"), href: Some("/vuuut/settings/design/".into()) });
+                        add(&source, Place { label: format!("Theme “{theme}”: {rel}"), href: Some("/vuuut/themes/".into()) });
                     }
                 }
             }

@@ -215,7 +215,7 @@ pub(crate) fn edition_row(e: &repo::Edition, actions: bool) -> String {
     // post, and losing it from the screen would hide a failure.
     match (valid_id, vuuut_core::ids::is_objectid(&e.post_id), e.post_title.is_some()) {
         (_, true, true) => format!(
-            r#"<a class="row" href="/vuuut/editor/post/{post}/">{title}</a>"#,
+            r#"<a class="row" href="/vuuut/posts/{post}/">{title}</a>"#,
             post = esc(&e.post_id),
         ),
         _ => format!(r#"<div class="row">{title}</div>"#),

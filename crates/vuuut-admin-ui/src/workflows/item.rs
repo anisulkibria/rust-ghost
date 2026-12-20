@@ -230,7 +230,7 @@ pub(crate) async fn wf_item_page(
         })
         .collect();
 
-    let editor_href = format!("/vuuut/editor/{}/{}/", if e.kind == "page" { "page" } else { "post" }, esc(&e.post_id));
+    let editor_href = format!("/vuuut/{}s/{}/", if e.kind == "page" { "page" } else { "post" }, esc(&e.post_id));
     let gate = if draft {
         rules::publish_gate(&s, e.stage.as_deref(), actor.role.is_admin())
             .map(|m| format!(r#"<div class="card padded wf-gate">{}<p>{}</p></div>"#, svg("lock"), esc(&m)))

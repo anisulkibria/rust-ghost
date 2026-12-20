@@ -152,7 +152,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "Published as this site's icon in a browser tab and in search results.".into()
         },
-        Some(("Brand settings", "/vuuut/settings/design/")),
+        Some(("Brand settings", "/vuuut/general/")),
     );
     add(
         !s.social_image.is_empty(),
@@ -172,7 +172,7 @@ pub(crate) fn site_checks(s: &SiteSnapshot) -> Vec<SiteCheck> {
         } else {
             "Carried in the schema.org publisher block.".into()
         },
-        Some(("Brand settings", "/vuuut/settings/design/")),
+        Some(("Brand settings", "/vuuut/general/")),
     );
     add(
         s.socials > 0,

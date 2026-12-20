@@ -129,7 +129,8 @@ pub struct ClaimedSteps {
 }
 
 /// A run joined to its member, with the step-status tallies that classify it.
-type RunRow = (String, String, Option<String>, String, Option<String>, bool, i64, i64, i64);
+// `member exists` is an integer on MySQL, which `Any` will not read as bool.
+type RunRow = (String, String, Option<String>, String, Option<String>, i64, i64, i64, i64);
 
 /// One member's journey, as the runs list shows it.
 #[derive(Debug, Clone)]
@@ -1315,7 +1316,7 @@ pub async fn browse_runs(
                 member_id,
                 member_email,
                 member_name,
-                member_exists,
+                member_exists: member_exists != 0,
                 status: status.to_string(),
                 // Ghost only flags a failure on a run that actually exited
                 // because of one; a failed attempt that later succeeded is

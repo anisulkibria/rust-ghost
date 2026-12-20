@@ -123,7 +123,10 @@ pub(crate) async fn tier_create(State(state): State<AppState>, headers: HeaderMa
 pub(crate) type TierRowData = (String, String, Option<String>, String, bool, Option<String>, Option<i64>, Option<i64>, Option<String>, i64, Option<String>);
 
 pub(crate) async fn load_tier(state: &AppState, id: &str) -> Option<TierRowData> {
-    sqlx::query_as::<_, TierRowData>(
+    // `active` is SMALLINT; the Any driver will not decode an integer as a
+    // `bool` on MySQL, so it is read as i64 and converted here.
+    type Raw = (String, String, Option<String>, String, i64, Option<String>, Option<i64>, Option<i64>, Option<String>, i64, Option<String>);
+    sqlx::query_as::<_, Raw>(
         "SELECT id, name, description, type, active, currency, monthly_price, yearly_price, \
          welcome_page_url, trial_days, visibility FROM products WHERE id = ? LIMIT 1",
     )
@@ -132,6 +135,7 @@ pub(crate) async fn load_tier(state: &AppState, id: &str) -> Option<TierRowData>
     .await
     .ok()
     .flatten()
+    .map(|r| (r.0, r.1, r.2, r.3, r.4 != 0, r.5, r.6, r.7, r.8, r.9, r.10))
 }
 
 pub(crate) async fn tier_edit_page(

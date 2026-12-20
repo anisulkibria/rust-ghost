@@ -282,7 +282,7 @@ pub(crate) async fn properties_page(State(state): State<AppState>, headers: Head
 <div class="section">Latest enquiries</div>{recent_list}</div>
 <div><div class="section">Most viewed</div>{top_list}</div></div>"#,
             head = crate::tools::tool_head("properties", None, &format!(
-                r#"<a class="btn text" href="{BASE}export.csv">{dl} Export CSV</a><a class="btn" href="{LISTINGS}new/">{add} New property</a>"#,
+                r#"<a class="btn text" href="{LISTINGS}export.csv">{dl} Export CSV</a><a class="btn" href="{LISTINGS}new/">{add} New property</a>"#,
                 dl = svg("import"),
                 add = svg("add"),
             )),
