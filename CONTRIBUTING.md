@@ -83,6 +83,9 @@ and are not in every checkout.
   helpers behave like Ghost's. If you change one, say so in the pull request.
 - **Formatting:** `rustfmt.toml` and `.editorconfig` hold the settings.
   Run `cargo fmt --all` before committing; CI fails on unformatted code.
+- **Lints:** `cargo clippy --workspace --all-targets -- -D warnings` must pass.
+  Allowed lints, each with its reason, are in the root `Cargo.toml`
+  (`[workspace.lints.clippy]`); add to that list only with a reason.
 - **Comments** explain *why*, not *what*. Keep them short.
 - **No new dependencies** without saying why in the pull request. Every
   dependency's licence must be on the list in `deny.toml`.

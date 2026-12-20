@@ -497,7 +497,7 @@ pub async fn sessions_page(
                 },
                 icon = svg(if suspended { "warning" } else { "person" }),
                 name = esc(if s.user_name.is_empty() { &s.user_email } else { &s.user_name }),
-                chips = format!(
+                chips = format_args!(
                     "{me}{sus}{unver}",
                     me = if is_me { r#" <span class="chip tonal">this browser</span>"# } else { "" },
                     sus = if suspended { r#" <span class="chip error">suspended</span>"# } else { "" },

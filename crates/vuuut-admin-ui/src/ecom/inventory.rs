@@ -19,7 +19,7 @@ pub(crate) async fn inventory_page(
     let s = store_settings(&state);
     let query = q.get("q").map(|v| v.chars().take(100).collect::<String>()).unwrap_or_default();
     let terms = rules::search_terms(&query);
-    let low = q.get("low").is_some();
+    let low = q.contains_key("low");
     let rows = repo::stock_rows(&state.db, &terms, low.then_some(s.low_stock), 1000).await;
     let (tracked, out, lowc) = repo::stock_summary(&state.db, s.low_stock).await;
     let body_rows: String = rows

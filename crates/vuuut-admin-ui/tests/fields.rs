@@ -1,5 +1,10 @@
 //! Tools → Custom fields, end to end: who may define fields, what a group
 //! may say, and what the post editor's save makes of the values.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

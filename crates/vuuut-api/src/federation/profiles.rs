@@ -69,7 +69,13 @@ fn handle_from_url(actor: &str) -> String {
     let Some(host) = url.host_str() else {
         return actor.to_string();
     };
-    let last = url.path_segments().and_then(|segments| segments.filter(|s| !s.is_empty()).next_back()).unwrap_or("");
+    let last = url
+        .path_segments()
+        .and_then(|segments| {
+            let mut segments = segments;
+            segments.rfind(|s| !s.is_empty())
+        })
+        .unwrap_or("");
     let name = last.trim_start_matches('@');
     if name.is_empty() {
         return actor.to_string();

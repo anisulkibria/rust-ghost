@@ -73,7 +73,7 @@ pub(crate) async fn lms_settings_page(
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Show the catalogue on the site", &format!("Public address {}", s.paths.public_path("/courses/")), &switch(l::SETTING_ENABLED, s.enabled)),
             t_key = l::SETTING_TITLE,
-            title = esc(&state.settings.get_str(l::SETTING_TITLE).unwrap_or_default().trim_matches('"').to_string()),
+            title = esc(state.settings.get_str(l::SETTING_TITLE).unwrap_or_default().trim_matches('"')),
             t_default = l::DEFAULT_TITLE,
             i_key = l::SETTING_INTRO,
             intro = esc(&s.intro),

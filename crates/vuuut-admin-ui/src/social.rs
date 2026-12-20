@@ -185,13 +185,13 @@ pub fn note_card(
         // back into the page as markup.
         text = esc(&note.text),
         counts = counts,
-        reply = format!(
+        reply = format_args!(
             r#"<a class="sw-btn" href="/vuuut/sharing/thread/?id={q}">{icon} Reply</a>"#,
             q = esc(&url_value(&note.id)),
             icon = svg("comment"),
         ),
         actions = actions,
-        source = format!(
+        source = format_args!(
             r#"<a class="sw-btn" href="{url}" target="_blank" rel="noopener noreferrer">{icon} Open</a>"#,
             url = esc(&note.url),
             icon = svg("open"),
@@ -352,7 +352,7 @@ pub fn notification_row(item: &ops::Notification) -> String {
         icon = icon,
         name = esc(item.actor.display()),
         said = esc(said),
-        handle = format!(r#"<span class="detail">{}</span>"#, esc(&item.actor.handle)),
+        handle = format_args!(r#"<span class="detail">{}</span>"#, esc(&item.actor.handle)),
         body = body,
         when = esc(&when(&item.created_at)),
         link = link,
@@ -580,115 +580,6 @@ pub fn empty(title: &str, detail: &str) -> String {
     )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::HashMap;
-    use vuuut_api::federation::ops::Note;
-
-    fn profile(actor: &str, name: Option<&str>) -> Profile {
-        Profile {
-            actor: actor.into(),
-            handle: "@alice@remote.test".into(),
-            name: name.map(str::to_string),
-            ..Default::default()
-        }
-    }
-
-    fn note(local: bool) -> Note {
-        Note {
-            id: "https://remote.test/notes/1".into(),
-            url: "https://remote.test/@alice/1".into(),
-            text: "Hello".into(),
-            published_at: "2026-10-30 09:00:00".into(),
-            local,
-            in_reply_to: None,
-            author: profile("https://remote.test/users/alice", Some("Alice")),
-            likes: 2,
-            boosts: 1,
-            replies: 3,
-        }
-    }
-
-    /// A note already liked has to offer to undo that like, carrying the
-    /// activity id the undo needs. Offering "Like" again would post a second
-    /// Like that the receiving server simply ignores — a button that looks
-    /// like it worked and did nothing.
-    #[test]
-    fn an_already_liked_note_offers_to_undo_rather_than_like_again() {
-        let note = note(false);
-        let mut own = HashMap::new();
-        own.insert((note.id.clone(), "Like".to_string()), "https://local.test/activities/abc".to_string());
-        let html = note_card(&note, &own, "/vuuut/sharing/");
-        assert!(html.contains(r#"value="Undo""#), "{html}");
-        assert!(html.contains("https://local.test/activities/abc"), "{html}");
-        assert!(html.contains("Liked"), "{html}");
-        // The boost is untouched: it was not the thing that was done.
-        assert!(html.contains(r#"value="Announce""#), "{html}");
-
-        // With nothing standing, it offers the plain Like.
-        let fresh = note_card(&note, &HashMap::new(), "/vuuut/sharing/");
-        assert!(fresh.contains(r#"value="Like""#), "{fresh}");
-        assert!(!fresh.contains(r#"value="Undo""#), "{fresh}");
-    }
-
-    /// Our own notes are ours to withdraw, and are never offered a Like,
-    /// Boost or Block button aimed at ourselves.
-    #[test]
-    fn a_local_note_offers_deletion_and_no_self_interaction() {
-        let html = note_card(&note(true), &HashMap::new(), "/vuuut/sharing/");
-        assert!(html.contains("/vuuut/sharing/notes/delete/"), "{html}");
-        assert!(!html.contains("/vuuut/sharing/block/"), "{html}");
-        assert!(!html.contains(r#"value="Like""#), "{html}");
-    }
-
-    /// Note bodies come from servers we do not control, so they are text in
-    /// the page, never markup.
-    #[test]
-    fn remote_note_text_is_escaped() {
-        let mut evil = note(false);
-        evil.text = "<script>alert(1)</script>".into();
-        evil.author = profile("https://remote.test/users/alice", Some("<b>Bad</b>"));
-        let html = note_card(&evil, &HashMap::new(), "/vuuut/sharing/");
-        assert!(!html.contains("<script>"), "{html}");
-        assert!(html.contains("&lt;script&gt;"), "{html}");
-        assert!(!html.contains("<b>Bad</b>"), "{html}");
-    }
-
-    /// An account that has not accepted yet says so, rather than appearing
-    /// as a settled follow.
-    #[test]
-    fn a_pending_follow_is_marked_as_pending() {
-        let account = ops::Account {
-            profile: profile("https://remote.test/users/alice", None),
-            accepted: false,
-            delivery_error: None,
-            since: "2026-10-30 09:00:00".into(),
-        };
-        let html = account_row(&account, ops::Relation::Following);
-        assert!(html.contains("Awaiting acceptance"), "{html}");
-
-        let settled = ops::Account { accepted: true, ..account };
-        let html = account_row(&settled, ops::Relation::Following);
-        assert!(!html.contains("Awaiting acceptance"), "{html}");
-        assert!(html.contains("Unfollow"), "{html}");
-    }
-
-    /// Timestamps read as a feed near the top and as dates further down.
-    #[test]
-    fn times_are_relative_while_that_is_still_useful() {
-        let now = chrono::Utc::now();
-        let ago =
-            |minutes: i64| when(&(now - chrono::Duration::minutes(minutes)).format("%Y-%m-%d %H:%M:%S").to_string());
-        assert_eq!(ago(0), "just now");
-        assert_eq!(ago(5), "5m ago");
-        assert_eq!(ago(120), "2h ago");
-        assert_eq!(ago(60 * 24 * 3), "3d ago");
-        // Past a week a relative figure stops meaning anything.
-        assert!(ago(60 * 24 * 40).contains("20"), "{}", ago(60 * 24 * 40));
-    }
-}
-
 // -------------------------------------------------------------------------
 // The social web screens: the feed, threads, accounts and the notes composer.
 // -------------------------------------------------------------------------
@@ -895,9 +786,7 @@ pub(crate) async fn social_page(
 {mark}{list}"#,
                 filters = filters,
                 mark = if unread > 0 {
-                    format!(
-                        r#"<form method="post" action="/vuuut/sharing/read/" class="sw-markread"><button class="btn tonal small" type="submit">Mark all as read</button></form>"#
-                    )
+                    r#"<form method="post" action="/vuuut/sharing/read/" class="sw-markread"><button class="btn tonal small" type="submit">Mark all as read</button></form>"#.to_string()
                 } else {
                     String::new()
                 },
@@ -1213,7 +1102,7 @@ pub(crate) async fn social_follow(
         return r;
     }
     let target = form.get("actor").map(String::as_str).unwrap_or("");
-    if form.get("unfollow").is_some() {
+    if form.contains_key("unfollow") {
         return match ops::unfollow(&state, target).await {
             Ok(()) => social_return(&form, "ok", "Unfollowed."),
             Err(e) => social_return(&form, "error", &e.message()),
@@ -1263,7 +1152,7 @@ pub(crate) async fn social_block(
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    let unblock = form.get("unblock").is_some();
+    let unblock = form.contains_key("unblock");
     match ops::set_block(&state, form.get("actor").map(String::as_str).unwrap_or(""), !unblock).await {
         Ok(()) => social_return(&form, "ok", if unblock { "Account unblocked." } else { "Account blocked." }),
         Err(e) => social_return(&form, "error", &e.message()),
@@ -1294,4 +1183,113 @@ pub(crate) async fn social_mark_read(State(state): State<AppState>, headers: Hea
     }
     let _ = ops::mark_read(&state).await;
     social_flash("notifications", "ok", "Notifications marked as read.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+    use vuuut_api::federation::ops::Note;
+
+    fn profile(actor: &str, name: Option<&str>) -> Profile {
+        Profile {
+            actor: actor.into(),
+            handle: "@alice@remote.test".into(),
+            name: name.map(str::to_string),
+            ..Default::default()
+        }
+    }
+
+    fn note(local: bool) -> Note {
+        Note {
+            id: "https://remote.test/notes/1".into(),
+            url: "https://remote.test/@alice/1".into(),
+            text: "Hello".into(),
+            published_at: "2026-10-30 09:00:00".into(),
+            local,
+            in_reply_to: None,
+            author: profile("https://remote.test/users/alice", Some("Alice")),
+            likes: 2,
+            boosts: 1,
+            replies: 3,
+        }
+    }
+
+    /// A note already liked has to offer to undo that like, carrying the
+    /// activity id the undo needs. Offering "Like" again would post a second
+    /// Like that the receiving server simply ignores — a button that looks
+    /// like it worked and did nothing.
+    #[test]
+    fn an_already_liked_note_offers_to_undo_rather_than_like_again() {
+        let note = note(false);
+        let mut own = HashMap::new();
+        own.insert((note.id.clone(), "Like".to_string()), "https://local.test/activities/abc".to_string());
+        let html = note_card(&note, &own, "/vuuut/sharing/");
+        assert!(html.contains(r#"value="Undo""#), "{html}");
+        assert!(html.contains("https://local.test/activities/abc"), "{html}");
+        assert!(html.contains("Liked"), "{html}");
+        // The boost is untouched: it was not the thing that was done.
+        assert!(html.contains(r#"value="Announce""#), "{html}");
+
+        // With nothing standing, it offers the plain Like.
+        let fresh = note_card(&note, &HashMap::new(), "/vuuut/sharing/");
+        assert!(fresh.contains(r#"value="Like""#), "{fresh}");
+        assert!(!fresh.contains(r#"value="Undo""#), "{fresh}");
+    }
+
+    /// Our own notes are ours to withdraw, and are never offered a Like,
+    /// Boost or Block button aimed at ourselves.
+    #[test]
+    fn a_local_note_offers_deletion_and_no_self_interaction() {
+        let html = note_card(&note(true), &HashMap::new(), "/vuuut/sharing/");
+        assert!(html.contains("/vuuut/sharing/notes/delete/"), "{html}");
+        assert!(!html.contains("/vuuut/sharing/block/"), "{html}");
+        assert!(!html.contains(r#"value="Like""#), "{html}");
+    }
+
+    /// Note bodies come from servers we do not control, so they are text in
+    /// the page, never markup.
+    #[test]
+    fn remote_note_text_is_escaped() {
+        let mut evil = note(false);
+        evil.text = "<script>alert(1)</script>".into();
+        evil.author = profile("https://remote.test/users/alice", Some("<b>Bad</b>"));
+        let html = note_card(&evil, &HashMap::new(), "/vuuut/sharing/");
+        assert!(!html.contains("<script>"), "{html}");
+        assert!(html.contains("&lt;script&gt;"), "{html}");
+        assert!(!html.contains("<b>Bad</b>"), "{html}");
+    }
+
+    /// An account that has not accepted yet says so, rather than appearing
+    /// as a settled follow.
+    #[test]
+    fn a_pending_follow_is_marked_as_pending() {
+        let account = ops::Account {
+            profile: profile("https://remote.test/users/alice", None),
+            accepted: false,
+            delivery_error: None,
+            since: "2026-10-30 09:00:00".into(),
+        };
+        let html = account_row(&account, ops::Relation::Following);
+        assert!(html.contains("Awaiting acceptance"), "{html}");
+
+        let settled = ops::Account { accepted: true, ..account };
+        let html = account_row(&settled, ops::Relation::Following);
+        assert!(!html.contains("Awaiting acceptance"), "{html}");
+        assert!(html.contains("Unfollow"), "{html}");
+    }
+
+    /// Timestamps read as a feed near the top and as dates further down.
+    #[test]
+    fn times_are_relative_while_that_is_still_useful() {
+        let now = chrono::Utc::now();
+        let ago =
+            |minutes: i64| when(&(now - chrono::Duration::minutes(minutes)).format("%Y-%m-%d %H:%M:%S").to_string());
+        assert_eq!(ago(0), "just now");
+        assert_eq!(ago(5), "5m ago");
+        assert_eq!(ago(120), "2h ago");
+        assert_eq!(ago(60 * 24 * 3), "3d ago");
+        // Past a week a relative figure stops meaning anything.
+        assert!(ago(60 * 24 * 40).contains("20"), "{}", ago(60 * 24 * 40));
+    }
 }

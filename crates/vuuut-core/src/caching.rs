@@ -722,9 +722,7 @@ mod tests {
         assert_eq!(cache_control(&s), "public, max-age=60, s-maxage=3600, stale-while-revalidate=3600");
         let t = etag(b"hello");
         assert!(t.starts_with("W/\""));
-        assert!(
-            etag_matches(&t, &t) && etag_matches(&t.replace("W/", ""), &t) && etag_matches("\"x\", *", &t) == false
-        );
+        assert!(etag_matches(&t, &t) && etag_matches(&t.replace("W/", ""), &t) && !etag_matches("\"x\", *", &t));
         assert!(etag_matches("*", &t));
         assert_ne!(etag(b"hello"), etag(b"hello!"));
     }

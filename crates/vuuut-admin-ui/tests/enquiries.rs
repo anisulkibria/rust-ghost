@@ -229,7 +229,7 @@ async fn one_inbox_for_every_app() {
         "{}",
         old.location
     );
-    let filtered = get(&f.state, &old.location.trim_start_matches("/vuuut").to_string(), &cookie).await;
+    let filtered = get(&f.state, old.location.trim_start_matches("/vuuut"), &cookie).await;
     assert!(filtered.body.contains("Rosa Buyer") && !filtered.body.contains("Ellen Brooks"));
     assert!(get(&f.state, "/portfolio/enquiries/", &cookie)
         .await

@@ -959,7 +959,7 @@ async fn homepage_override_renders_selected_catalogue_items_and_falls_back() {
         &state.db,
         None,
         &product("Catalogue Alpha", "catalogue-alpha", "active"),
-        &[variant.clone()],
+        std::slice::from_ref(&variant),
         &[],
     )
     .await
@@ -968,7 +968,7 @@ async fn homepage_override_renders_selected_catalogue_items_and_falls_back() {
         &state.db,
         None,
         &product("Catalogue Beta", "catalogue-beta", "active"),
-        &[variant.clone()],
+        std::slice::from_ref(&variant),
         &[],
     )
     .await

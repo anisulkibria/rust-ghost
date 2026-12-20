@@ -5,6 +5,11 @@
 //!
 //! The members-only test is the one that matters most: no setting may make
 //! a paid post's body findable.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

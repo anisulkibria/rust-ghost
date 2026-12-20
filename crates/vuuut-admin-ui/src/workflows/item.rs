@@ -76,7 +76,7 @@ pub(crate) async fn wf_item_page(
 
     // ---- assignment ----
     let opt_people = |selected: Option<&str>| -> String {
-        std::iter::once(format!(r#"<option value="">Nobody</option>"#))
+        std::iter::once(r#"<option value="">Nobody</option>"#.to_string())
             .chain(people.list.iter().map(|(pid, name)| {
                 format!(
                     r#"<option value="{pid}"{sel}>{name}</option>"#,

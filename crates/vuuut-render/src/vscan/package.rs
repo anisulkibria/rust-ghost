@@ -230,10 +230,8 @@ pub(crate) fn check_custom_settings(custom: &serde_json::Map<String, serde_json:
             }
             // An image has nowhere to default to: the theme does not ship the
             // file, so any value here points at something that is not there.
-            Some("image") => {
-                if default.is_some_and(|d| !d.is_null()) {
-                    pj(report, "GS010-PJ-CUST-THEME-SETTINGS-IMAGE-DEFAULT");
-                }
+            Some("image") if default.is_some_and(|d| !d.is_null()) => {
+                pj(report, "GS010-PJ-CUST-THEME-SETTINGS-IMAGE-DEFAULT");
             }
             _ => {}
         }

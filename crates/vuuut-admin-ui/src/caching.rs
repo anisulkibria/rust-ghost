@@ -154,7 +154,7 @@ pub(crate) async fn caching_page(
         e.2 = e.2.max(smp.ms);
     }
     let mut slow: Vec<(&str, (u64, u64, u64))> = by_path.into_iter().collect();
-    slow.sort_by(|a, b| b.1 .2.cmp(&a.1 .2));
+    slow.sort_by_key(|a| std::cmp::Reverse(a.1 .2));
     let max_ms = slow.first().map(|s| s.1 .2).unwrap_or(1).max(1);
     let slow_rows: String = slow
         .iter()
@@ -488,7 +488,7 @@ pub(crate) async fn cp_settings_page(
             etag = row("check", "green", "Answer “not modified”", "Sends an ETag, so a browser checking an unchanged page gets a 304 and no body.", &switch(rules::SETTING_ETAG, s.etag)),
             gzip = row("import", "amber", "Compress responses (gzip)", "Text shrinks to about a quarter. Leave off if a proxy in front already compresses.", &switch(rules::SETTING_GZIP, s.gzip)),
             lazy = row("image", "pink", "Lazy-load images in posts", "Images below the first load as the reader scrolls. The first image is left alone.", &switch(rules::SETTING_LAZY, s.lazy_images)),
-            spec = row("trending", "purple", "Open the next page early", "Speculation rules: Chrome and Edge prerender a same-site link before it is clicked. Never the admin or members pages.", &select("perf_speculation_level", "Prerender", &spec.to_vec(), spec_current)),
+            spec = row("trending", "purple", "Open the next page early", "Speculation rules: Chrome and Edge prerender a same-site link before it is clicked. Never the admin or members pages.", &select("perf_speculation_level", "Prerender", spec.as_ref(), spec_current)),
             globe = svg("globe"),
             pre_key = rules::SETTING_PRECONNECT,
             pre = esc(&s.preconnect.join("\n")),

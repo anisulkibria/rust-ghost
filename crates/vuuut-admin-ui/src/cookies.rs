@@ -343,7 +343,7 @@ pub(crate) async fn cookies_page(
             (false, _, _) =>
                 "Nothing here needs consent yet. Switch it on if you add analytics, ads or embeds.".to_string(),
         }),
-        toggle = format!(
+        toggle = format_args!(
             r#"<form method="post" action="{PATH}switch/"><input type="hidden" name="on" value="{v}"><button class="btn{cls}" type="submit"{confirm}>{ic} {label}</button></form>"#,
             v = if site.enabled { "0" } else { "1" },
             cls = if site.enabled { " text" } else { "" },
@@ -1176,7 +1176,7 @@ pub(crate) async fn cookies_settings_page(
                 "Ask first is what the GDPR and the UK require. Opt-out suits sites whose readers are only in US states such as California.",
                 &picker(rules::SETTING_MODE, "Consent model", &modes, s.mode.key()),
             ),
-            layout = format!(r#"<div style="margin-bottom:14px">{}</div>"#, picker(rules::SETTING_LAYOUT, "Where it appears", &layouts, s.layout.key())),
+            layout = format_args!(r#"<div style="margin-bottom:14px">{}</div>"#, picker(rules::SETTING_LAYOUT, "Where it appears", &layouts, s.layout.key())),
             title_key = rules::SETTING_TITLE,
             title = esc(&stored(rules::SETTING_TITLE)),
             max_title = rules::MAX_TITLE,

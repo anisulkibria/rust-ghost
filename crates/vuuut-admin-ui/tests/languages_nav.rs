@@ -2,6 +2,11 @@
 //! generates its menus pointing at its translations, the Navigation page
 //! edits both menus for every language, and the language switcher a menu
 //! carries reaches the public site as one link per language.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

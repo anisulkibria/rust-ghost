@@ -45,7 +45,7 @@ async fn value(state: &AppState, member: repos::members::Member) -> Value {
     value["tiers"] = json!(tiers.into_iter().map(|(id, name)| json!({"id":id,"name":name})).collect::<Vec<_>>());
     value["newsletters"] =
         json!(newsletters.into_iter().map(|(id, name)| json!({"id":id,"name":name})).collect::<Vec<_>>());
-    value["subscriptions"] = json!(crate::members::subscriptions_for(&state, &id).await);
+    value["subscriptions"] = json!(crate::members::subscriptions_for(state, &id).await);
     value
 }
 async fn browse(

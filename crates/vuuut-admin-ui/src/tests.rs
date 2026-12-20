@@ -26,9 +26,7 @@ fn only_the_remove_label_button_waits_for_the_label_radios() {
 /// A user with the given accessibility blob, the way a signed-in page
 /// would see them.
 fn user_with(accessibility: Option<&str>) -> vuuut_core::models::User {
-    let mut user = vuuut_core::models::User::default();
-    user.accessibility = accessibility.map(str::to_string);
-    user
+    vuuut_core::models::User { accessibility: accessibility.map(str::to_string), ..Default::default() }
 }
 
 /// Ghost's own rules for the stored preference: absent and unreadable are
@@ -693,7 +691,7 @@ fn scheduling_reads_the_date_and_the_delivery() {
     // a date in the past, or none at all, is not a schedule — and must
     // not fall through to publishing immediately
     for when in [PAST, ""] {
-        let f = form("scheduled", &when, "publish_email");
+        let f = form("scheduled", when, "publish_email");
         assert!(
             matches!(scheduling(&f, "post", PublishAction::PublishAndEmail), Scheduling::Undated),
             "{when:?} was accepted as a schedule"
@@ -925,7 +923,7 @@ fn analytics_range_falls_back_to_thirty_days() {
     assert!(today.starts_with(&chrono::Utc::now().format("%Y-%m-%d").to_string()), "{today}");
 
     // All time has to reach back past any real content.
-    assert!(any("all").cutoff < "2000-01-01 00:00:00".to_string(), "{}", any("all").cutoff);
+    assert!(any("all").cutoff.as_str() < "2000-01-01 00:00:00", "{}", any("all").cutoff);
     assert_eq!(any("all").days, None);
     // an unknown range is the default rather than an error page
     assert_eq!(any("bogus").slug, "30");

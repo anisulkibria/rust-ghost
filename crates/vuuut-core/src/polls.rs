@@ -794,7 +794,7 @@ pub fn plural(n: u64, one: &str, many: &str) -> String {
     let grouped: String = {
         let mut out = String::new();
         for (i, c) in num.chars().enumerate() {
-            if i > 0 && (num.len() - i) % 3 == 0 {
+            if i > 0 && (num.len() - i).is_multiple_of(3) {
                 out.push(',');
             }
             out.push(c);

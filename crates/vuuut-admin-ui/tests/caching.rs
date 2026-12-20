@@ -7,6 +7,11 @@
 //! One test owns the whole sequence because the cache and the content
 //! generation are process-wide; separate tests running in parallel would
 //! invalidate each other's pages.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

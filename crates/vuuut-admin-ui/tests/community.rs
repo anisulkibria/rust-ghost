@@ -5,6 +5,11 @@
 //! request that its owner approves; moderation holds a post for staff;
 //! a report reaches the admin, which suspends the reporter's target; and
 //! uploads take pictures but never SVG. Refusals first.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

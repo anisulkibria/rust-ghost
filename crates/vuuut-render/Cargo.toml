@@ -27,3 +27,6 @@ tracing = { workspace = true }
 percent-encoding = { workspace = true }
 walkdir = { workspace = true }
 slug = { workspace = true }
+
+[lints]
+workspace = true

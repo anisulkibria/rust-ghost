@@ -202,7 +202,7 @@ async fn deleting_all_members_takes_their_own_rows_and_unlinks_the_rest() {
         1,
         "a lead stays, unlinked"
     );
-    assert_eq!(count(&f, "SELECT COUNT(*) FROM posts").await > 0, true, "content is untouched");
+    assert!(count(&f, "SELECT COUNT(*) FROM posts").await > 0, "content is untouched");
 }
 
 #[tokio::test]

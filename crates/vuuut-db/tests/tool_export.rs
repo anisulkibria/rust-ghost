@@ -119,9 +119,8 @@ async fn a_tool_export_carries_only_its_own_categories() {
     let (ii, ai) = (cols.iter().position(|c| *c == "id").unwrap(), cols.iter().position(|c| *c == "app").unwrap());
     let ids: Vec<&str> = t["rows"].as_array().unwrap().iter().map(|r| r[ii].as_str().unwrap()).collect();
     assert_eq!(ids, vec!["c-book"], "booking's category, not jobs'");
-    assert_eq!(
-        snapshot::tool_counts(&from).await.iter().find(|(k, _)| *k == "booking").map(|(_, n)| *n).unwrap_or(0) >= 1,
-        true
+    assert!(
+        snapshot::tool_counts(&from).await.iter().find(|(k, _)| *k == "booking").map(|(_, n)| *n).unwrap_or(0) >= 1
     );
 
     // A forged row for an app nobody owns is ignored on import.

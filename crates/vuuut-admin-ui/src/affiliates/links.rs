@@ -209,7 +209,7 @@ async fn link_editor(state: &AppState, actor: &Actor, l: Option<repo::Link>, q: 
         nofollow = check("nofollow", "nofollow — tell search engines not to follow it", flag(|x| x.nofollow, true)),
         sponsored = check("sponsored", "sponsored — mark it as a paid / affiliate link", flag(|x| x.sponsored, true)),
         fwd = check("forward_params", "Pass the visitor's query string on (e.g. ?utm_source=…)", flag(|x| x.forward_params, false)),
-        off = format!(r#"<label class="ec-check"><input type="checkbox" name="status" value="disabled"{}> Switched off — answers “not found”</label>"#, if l.as_ref().is_some_and(|x| !x.is_active()) { " checked" } else { "" }),
+        off = format_args!(r#"<label class="ec-check"><input type="checkbox" name="status" value="disabled"{}> Switched off — answers “not found”</label>"#, if l.as_ref().is_some_and(|x| !x.is_active()) { " checked" } else { "" }),
         notes = esc(&get(|x| &x.notes)),
         delete = if l.is_some() { format!(r#"<button class="btn text danger" type="submit" form="af-link-delete">{} Delete</button>"#, svg("delete")) } else { String::new() },
         check_ic = svg("check"),

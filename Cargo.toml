@@ -25,6 +25,28 @@ license = "MIT"
 # The crates are parts of one program, not libraries for other projects.
 publish = false
 
+# Clippy runs with `-D warnings` in CI. These lints are allowed on purpose:
+# - result_large_err: VuuutError carries messages and context by value;
+#   boxing it would touch every handler for no measurable gain.
+# - too_many_arguments, type_complexity: handlers and repo functions mirror
+#   the forms and queries they serve; wrapping them in structs adds noise.
+# - unnecessary_sort_by: `sort_by(|a, b| b.x.cmp(&a.x))` reads as clearly as
+#   `sort_by_key(|a| Reverse(..))` and never needs a cloned key.
+# - inconsistent_digit_grouping: amounts in cents are written as whole
+#   units plus `_00` (`100_000_000_00`).
+# - field_reassign_with_default, if_same_then_else, while_let_loop: the code
+#   is written that way for readability (one assignment per line, one branch
+#   per documented case, `let ... else { break }` loops).
+[workspace.lints.clippy]
+result_large_err = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
+unnecessary_sort_by = "allow"
+inconsistent_digit_grouping = "allow"
+field_reassign_with_default = "allow"
+if_same_then_else = "allow"
+while_let_loop = "allow"
+
 [workspace.dependencies]
 vuuut-core = { path = "crates/vuuut-core" }
 vuuut-nql = { path = "crates/vuuut-nql" }

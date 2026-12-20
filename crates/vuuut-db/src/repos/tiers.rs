@@ -210,7 +210,7 @@ fn sort_clause(order: Option<&str>, allowed: &[&str], default: &str) -> String {
     };
     let mut parts = Vec::new();
     for term in order.split(',') {
-        let mut it = term.trim().split_whitespace();
+        let mut it = term.split_whitespace();
         let Some(field) = it.next() else { continue };
         if !allowed.contains(&field) {
             continue;

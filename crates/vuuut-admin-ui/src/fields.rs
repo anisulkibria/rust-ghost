@@ -614,7 +614,7 @@ fn field_row(i: &str, f: &FieldDef) -> String {
         up = svg("up"),
         down = svg("down"),
         label = text_field(&n("label"), "Label", &f.label),
-        key = format!(
+        key = format_args!(
             r#"<label class="field cf-key"><input name="{name}" value="{value}" placeholder=" " pattern="[a-z][a-z0-9_]{{0,39}}" spellcheck="false" autocomplete="off" data-cf-key><span>Key</span></label>"#,
             name = esc(&n("key")),
             value = esc(&f.key),
@@ -644,7 +644,7 @@ fn read_form(fields: &[(String, String)]) -> (GroupDef, bool) {
         let Some(rest) = name.strip_prefix("f.") else { continue };
         let Some((idx, part)) = rest.split_once('.') else { continue };
         let Ok(idx) = idx.parse::<u32>() else { continue };
-        if rows.len() >= rules::MAX_FIELDS + 1 && !rows.contains_key(&idx) {
+        if rows.len() > rules::MAX_FIELDS && !rows.contains_key(&idx) {
             continue;
         }
         let f = rows.entry(idx).or_default();

@@ -182,7 +182,7 @@ fn course_row(s: &Settings, c: &repo::Course, x: &repo::Extras) -> String {
                 d
             }
         }),
-        students = format!(" · {}", countable(students, "student")),
+        students = format_args!(" · {}", countable(students, "student")),
         edit = svg("edit"),
     )
 }

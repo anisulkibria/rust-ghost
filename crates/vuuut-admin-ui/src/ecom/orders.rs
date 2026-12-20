@@ -374,7 +374,7 @@ pub(crate) async fn order_page(
         tune = svg("tune"),
         status_url = esc(&vuuut_api::ecom::order_url(&state, &o)),
         open = svg("open"),
-        resend = format!(
+        resend = format_args!(
             r#"<form method="post" action="{act}resend/"><button class="btn text" type="submit">{} Resend receipt</button></form>"#,
             svg("send")
         ),
@@ -494,7 +494,7 @@ pub(crate) async fn order_page(
         ful = chip_for_fulfillment(&o.fulfillment_status),
         when = date(&o.created_at),
         src = if o.source == "admin" { "the admin" } else { "the online store" },
-        prev = format!(
+        prev = format_args!(
             r#"<a class="btn text" href="{act}invoice.pdf" target="_blank" rel="noopener" title="{inv_title}">{f} Invoice</a><a class="btn text" href="{act}packing-slip.pdf" target="_blank" rel="noopener">{f} Packing slip</a>"#,
             f = svg("file"),
             inv_title = match &invoice {

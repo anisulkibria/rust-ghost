@@ -189,10 +189,11 @@ fn text(s: &str, max: usize) -> String {
 /// A photo: an address on this site (`/content/images/…`) or http(s).
 pub fn clean_photo(v: &str) -> String {
     let v = v.trim();
-    if v.starts_with('/') && !v.starts_with("//") || v.starts_with("https://") || v.starts_with("http://") {
-        if v.len() <= 500 && !v.contains(['"', '<', '>', ' ']) {
-            return v.to_string();
-        }
+    if (v.starts_with('/') && !v.starts_with("//") || v.starts_with("https://") || v.starts_with("http://"))
+        && v.len() <= 500
+        && !v.contains(['"', '<', '>', ' '])
+    {
+        return v.to_string();
     }
     String::new()
 }

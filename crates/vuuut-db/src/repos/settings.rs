@@ -50,7 +50,7 @@ pub async fn upsert(pool: &Db, key: &str, value: &str, typ: &str) -> Result<()> 
             .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     } else {
         sqlx::query(&format!("INSERT INTO {table} (id, `group`, `key`, value, type, created_at, updated_at) VALUES (?, 'site', ?, ?, ?, ?, ?)"))
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(key)
             .bind(value)
             .bind(typ)

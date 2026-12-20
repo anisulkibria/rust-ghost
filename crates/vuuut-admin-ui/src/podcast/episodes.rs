@@ -347,9 +347,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Episode>, q: &H
     };
     let role_opts: Vec<(String, String)> = rules::Role::options();
     let people_card = if people.is_empty() {
-        format!(
-            r#"<p class="muted" style="margin:0">No hosts or guests yet. <a href="/vuuut/podcast/people/new/">Add someone</a> — they get a page listing every episode they're on.</p>"#
-        )
+        r#"<p class="muted" style="margin:0">No hosts or guests yet. <a href="/vuuut/podcast/people/new/">Add someone</a> — they get a page listing every episode they're on.</p>"#.to_string()
     } else {
         format!(
             r#"<div class="pc-people">{}</div><p class="muted ec-hint">Ticked people appear on the episode and in the feed (podcast:person). <a href="/vuuut/podcast/people/new/">Add someone new</a></p>"#,

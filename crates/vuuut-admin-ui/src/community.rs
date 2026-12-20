@@ -197,9 +197,9 @@ pub(crate) async fn names_for(
     let people = repo::profiles_by_ids(&state.db, &ids).await;
     let mut groups = std::collections::HashMap::new();
     for g in posts.iter().filter_map(|p| p.group_id.clone()) {
-        if !groups.contains_key(&g) {
-            if let Some(found) = repo::find_group(&state.db, &g).await {
-                groups.insert(g, found);
+        if let std::collections::hash_map::Entry::Vacant(e) = groups.entry(g) {
+            if let Some(found) = repo::find_group(&state.db, e.key()).await {
+                e.insert(found);
             }
         }
     }

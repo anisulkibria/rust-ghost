@@ -239,7 +239,7 @@ pub(crate) async fn all_page(
             });
         }
     }
-    slots.sort_by(|a, b| (a.first, a.from_min.is_some(), a.from_min).cmp(&(b.first, b.from_min.is_some(), b.from_min)));
+    slots.sort_by_key(|a| (a.first, a.from_min.is_some(), a.from_min));
 
     // Links that keep the filters.
     let link = |over: &[(&str, &str)]| {
@@ -359,7 +359,7 @@ pub(crate) async fn all_page(
         let cols: String = days
             .iter()
             .map(|d| {
-                let dated: String = slots.iter().filter(|s| s.from_min.is_none() && s.first <= *d && *d <= s.last).map(|s| chip(s)).collect();
+                let dated: String = slots.iter().filter(|s| s.from_min.is_none() && s.first <= *d && *d <= s.last).map(&chip).collect();
                 let day_slots: Vec<&Slot> = slots.iter().filter(|s| s.from_min.is_some() && s.first == *d).collect();
                 let lanes = lanes(&day_slots);
                 let items: String = day_slots

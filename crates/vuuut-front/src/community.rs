@@ -1910,7 +1910,7 @@ async fn groups_page(
         Err(r) => return r,
     };
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
-    let mine_only = q.get("mine").is_some() && c.me.is_some();
+    let mine_only = q.contains_key("mine") && c.me.is_some();
     let list = repo::groups(&state.db, Some(&search), !mine_only, if mine_only { c.me_id() } else { None }).await;
     let main = format!(
         r#"<header class="vc-hero vc-hero-row"><div><h1>Groups</h1><p class="vc-lede">Smaller spaces around shared interests.</p></div>{new}</header>
@@ -2668,9 +2668,9 @@ async fn notifications_page(
     let ps = repo::profiles_by_ids(&state.db, &actors).await;
     let mut groups: HashMap<String, repo::Group> = HashMap::new();
     for g in list.iter().filter_map(|n| n.group_id.clone()) {
-        if !groups.contains_key(&g) {
-            if let Some(found) = repo::find_group(&state.db, &g).await {
-                groups.insert(g, found);
+        if let std::collections::hash_map::Entry::Vacant(e) = groups.entry(g) {
+            if let Some(found) = repo::find_group(&state.db, e.key()).await {
+                e.insert(found);
             }
         }
     }

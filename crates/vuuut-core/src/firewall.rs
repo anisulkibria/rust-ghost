@@ -336,12 +336,7 @@ pub fn decide(rules: &[Rule], ip: IpAddr, surface: Surface) -> Decision {
 pub fn would_lock_out(existing: &[Rule], candidate: &Rule, self_ip: IpAddr) -> Option<Surface> {
     let mut rules = existing.to_vec();
     rules.push(candidate.clone());
-    for surface in [Surface::Admin, Surface::Public] {
-        if decide(&rules, self_ip, surface).is_block() {
-            return Some(surface);
-        }
-    }
-    None
+    [Surface::Admin, Surface::Public].into_iter().find(|&surface| decide(&rules, self_ip, surface).is_block())
 }
 
 /// Whether removing the rule with `id` would refuse `self_ip`.
@@ -351,12 +346,7 @@ pub fn would_lock_out(existing: &[Rule], candidate: &Rule, self_ip: IpAddr) -> O
 /// others remain, and allowlist mode refuses you on the next request.
 pub fn removal_would_lock_out(existing: &[Rule], id: &str, self_ip: IpAddr) -> Option<Surface> {
     let rules: Vec<Rule> = existing.iter().filter(|r| r.id != id).cloned().collect();
-    for surface in [Surface::Admin, Surface::Public] {
-        if decide(&rules, self_ip, surface).is_block() {
-            return Some(surface);
-        }
-    }
-    None
+    [Surface::Admin, Surface::Public].into_iter().find(|&surface| decide(&rules, self_ip, surface).is_block())
 }
 
 /// Tidy a rule's note: no control characters, bounded, trimmed.

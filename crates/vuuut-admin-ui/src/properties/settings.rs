@@ -109,7 +109,7 @@ pub(crate) async fn property_settings_page(
             notify = esc(&s.notify_email),
             contact = row("person", "blue", "Show agents' email and phone", "On property and agent pages. Off: visitors use the form only.", &switch(p::SETTING_SHOW_AGENT_CONTACT, s.show_agent_contact)),
             mortgage = row("percent", "purple", "Mortgage calculator", "On properties for sale: monthly repayment from price, deposit, rate and term.", &switch(p::SETTING_MORTGAGE, s.mortgage)),
-            rates = format!(
+            rates = format_args!(
                 r#"<div class="row"><div class="body"><span class="title">Starting values</span><span class="detail">Visitors can change them; these are what the calculator opens with.</span>
 <div class="pr-grid3" style="margin-top:10px">{}{}{}</div></div></div>"#,
                 small(p::SETTING_RATE, &p::rate_label(s.rate_bp), "Interest %", r#" inputmode="decimal""#),

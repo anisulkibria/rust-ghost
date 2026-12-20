@@ -1457,7 +1457,7 @@ async fn post_page(
         today = c.today,
         yn = esc(m.and_then(|m| m.name.clone()).as_deref().unwrap_or("")),
         ye = esc(m.map(|m| m.email.as_str()).unwrap_or("")),
-        fine = format!(
+        fine = format_args!(
             "The listing runs for {} days. We'll email you about it — nothing else.",
             if c.s.duration_days > 0 { c.s.duration_days.to_string() } else { "30".into() }
         ),

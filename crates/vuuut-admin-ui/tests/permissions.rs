@@ -5,6 +5,11 @@
 //! exceptions sit on top and separate viewing from changing; the Owner can
 //! be neither assigned nor overridden; deleting a role takes its access
 //! away; and a backup restores roles and who holds them onto another site.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

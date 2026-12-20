@@ -277,63 +277,6 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
     });
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_catalog_matches_ghosts() {
-        let all: Vec<&str> = EVENT_GROUPS.iter().flat_map(|(_, e)| e.iter().map(|(v, _)| *v)).collect();
-        // Ghost 6.73's WEBHOOKS list, all 29 of them.
-        assert_eq!(all.len(), 29);
-        for event in ["post.rescheduled", "page.scheduled", "page.unscheduled", "page.rescheduled"] {
-            assert!(is_known_event(event), "{event} is in Ghost's list");
-        }
-        assert!(is_known_event("post.published"));
-        assert!(is_known_event("member.deleted"));
-        assert!(!is_known_event("post.exploded"));
-        assert_eq!(event_label("post.published"), "Post published");
-        // an event this build does not know still prints as itself
-        assert_eq!(event_label("future.event"), "future.event");
-    }
-
-    /// Signing must be real HMAC-SHA256, so a receiver verifying with a
-    /// standard library agrees with us.
-    #[test]
-    fn signatures_match_known_hmac_vectors() {
-        // RFC 4231 test case 1
-        let key = "\x0b".repeat(20);
-        assert_eq!(hmac_hex(&key, "Hi There"), "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
-        // same body, different secret → different signature
-        assert_ne!(hmac_hex("a", "body"), hmac_hex("b", "body"));
-    }
-
-    /// The header a receiver actually parses, in Ghost's shape.
-    #[test]
-    fn the_signature_header_is_ghosts_scheme_digest_and_timestamp() {
-        let header = signature_header("s3cret", r#"{"a":1}"#, 1_700_000_000_000);
-
-        // `sha256=<hex>, t=<ms>` — the scheme and the timestamp are part of
-        // the contract, not decoration.
-        let (sig, t) = header.split_once(", ").expect("two comma-separated parts");
-        assert_eq!(t, "t=1700000000000");
-        let digest = sig.strip_prefix("sha256=").expect("the scheme prefix");
-        assert_eq!(digest.len(), 64, "hex SHA-256");
-
-        // The signed message is body + timestamp, which is what Ghost's
-        // documented verification recomputes. Signing the body alone — what
-        // Vuuut used to do — produces a different digest, and every
-        // receiver following the docs rejected it.
-        assert_eq!(digest, hmac_hex("s3cret", r#"{"a":1}1700000000000"#));
-        assert_ne!(digest, hmac_hex("s3cret", r#"{"a":1}"#));
-
-        // The timestamp is inside the MAC, so a replayed delivery cannot have
-        // its `t` rewritten without invalidating the signature.
-        let later = signature_header("s3cret", r#"{"a":1}"#, 1_700_000_000_001);
-        assert_ne!(header, later);
-    }
-}
-
 /// API-originated changes must notify the same integrations as editor changes.
 pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value>, change: &str) {
     if let Some(id) = current["id"].as_str() {
@@ -463,4 +406,61 @@ pub fn fire_tag_change(state: &AppState, current: &Value, before: Option<&Value>
     };
     fire(state, event, serde_json::json!({"tag": resource}));
     fire(state, "site.changed", serde_json::json!({}));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_catalog_matches_ghosts() {
+        let all: Vec<&str> = EVENT_GROUPS.iter().flat_map(|(_, e)| e.iter().map(|(v, _)| *v)).collect();
+        // Ghost 6.73's WEBHOOKS list, all 29 of them.
+        assert_eq!(all.len(), 29);
+        for event in ["post.rescheduled", "page.scheduled", "page.unscheduled", "page.rescheduled"] {
+            assert!(is_known_event(event), "{event} is in Ghost's list");
+        }
+        assert!(is_known_event("post.published"));
+        assert!(is_known_event("member.deleted"));
+        assert!(!is_known_event("post.exploded"));
+        assert_eq!(event_label("post.published"), "Post published");
+        // an event this build does not know still prints as itself
+        assert_eq!(event_label("future.event"), "future.event");
+    }
+
+    /// Signing must be real HMAC-SHA256, so a receiver verifying with a
+    /// standard library agrees with us.
+    #[test]
+    fn signatures_match_known_hmac_vectors() {
+        // RFC 4231 test case 1
+        let key = "\x0b".repeat(20);
+        assert_eq!(hmac_hex(&key, "Hi There"), "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
+        // same body, different secret → different signature
+        assert_ne!(hmac_hex("a", "body"), hmac_hex("b", "body"));
+    }
+
+    /// The header a receiver actually parses, in Ghost's shape.
+    #[test]
+    fn the_signature_header_is_ghosts_scheme_digest_and_timestamp() {
+        let header = signature_header("s3cret", r#"{"a":1}"#, 1_700_000_000_000);
+
+        // `sha256=<hex>, t=<ms>` — the scheme and the timestamp are part of
+        // the contract, not decoration.
+        let (sig, t) = header.split_once(", ").expect("two comma-separated parts");
+        assert_eq!(t, "t=1700000000000");
+        let digest = sig.strip_prefix("sha256=").expect("the scheme prefix");
+        assert_eq!(digest.len(), 64, "hex SHA-256");
+
+        // The signed message is body + timestamp, which is what Ghost's
+        // documented verification recomputes. Signing the body alone — what
+        // Vuuut used to do — produces a different digest, and every
+        // receiver following the docs rejected it.
+        assert_eq!(digest, hmac_hex("s3cret", r#"{"a":1}1700000000000"#));
+        assert_ne!(digest, hmac_hex("s3cret", r#"{"a":1}"#));
+
+        // The timestamp is inside the MAC, so a replayed delivery cannot have
+        // its `t` rewritten without invalidating the signature.
+        let later = signature_header("s3cret", r#"{"a":1}"#, 1_700_000_000_001);
+        assert_ne!(header, later);
+    }
 }

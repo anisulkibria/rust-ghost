@@ -475,7 +475,7 @@ pub(crate) async fn map_page(
         format!(
             r#"<div class="banner info">{info}<span class="msg">The pins are every {what} with a location, from <a href="{href}">{app}</a>. Open one to move it — it moves there too. Choose which in <a href="{BASE}{id}/settings/">Settings</a>.</span></div><div class="section">Pins <span class="muted">{n}</span></div>{list}{waiting}{form}{script}"#,
             info = svg("info"),
-            what = source_label(&m.source).to_lowercase().trim_end_matches('s').to_string(),
+            what = source_label(&m.source).to_lowercase().trim_end_matches('s'),
             id = esc(&m.id),
             n = rows.len(),
             list = if rows.is_empty() {
@@ -630,7 +630,7 @@ pub(crate) async fn map_settings(
         }
     }
     let filter_opts: String =
-        std::iter::once(format!(r#"<option value="" data-source="">Everything with a location</option>"#))
+        std::iter::once(r#"<option value="" data-source="">Everything with a location</option>"#.to_string())
             .chain(filters.iter().map(|(v, name)| {
                 let (src, slug) = v.split_once('|').unwrap_or(("", ""));
                 format!(

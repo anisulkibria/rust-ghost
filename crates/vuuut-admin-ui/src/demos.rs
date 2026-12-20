@@ -1011,7 +1011,7 @@ pub(crate) async fn generate(
     }
     note(Kind::Products, n);
 
-    let (cats_made, listings_made, places_link) = directory(db, &settings, &batch, &mut g, plan).await?;
+    let (cats_made, listings_made, places_link) = directory(db, settings, &batch, &mut g, plan).await?;
     note(Kind::ListingCategories, cats_made);
     note(Kind::Listings, listings_made);
     if let Some(url) = places_link.filter(|_| theme.is_none()) {
@@ -1121,7 +1121,7 @@ pub(crate) async fn generate(
     let changed = repo::record_settings(db, &batch, &settings_before).await?;
     if made.is_empty() && changed == 0 {
         // Nothing to track: leave no empty batch behind.
-        let _ = repo::remove(db, &settings, Some(&batch)).await;
+        let _ = repo::remove(db, settings, Some(&batch)).await;
     }
     Ok(made.into_iter().map(|(k, n)| rules::counted(n, k)).collect())
 }
@@ -1214,33 +1214,6 @@ fn removal_message(r: &repo::Removal) -> String {
         ));
     }
     msg
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn removal_message_says_what_was_kept_and_why() {
-        let r = repo::Removal { deleted: 12, kept: 2, gone: 1 };
-        assert_eq!(removal_message(&r), "Removed 12 demo items. Kept 2 that have been edited or are used by your own content; they are now ordinary content.");
-        let r = repo::Removal { deleted: 1, kept: 0, gone: 0 };
-        assert_eq!(removal_message(&r), "Removed 1 demo item.");
-        let r = repo::Removal { deleted: 0, kept: 1, gone: 0 };
-        assert_eq!(removal_message(&r), "Nothing was removed. Kept 1 that has been edited or is used by your own content; it is now ordinary content.");
-    }
-
-    #[test]
-    fn the_unmatchable_password_is_not_a_bcrypt_hash() {
-        assert!(bcrypt::verify("", NO_PASSWORD).unwrap_or(false) == false);
-        assert!(bcrypt::verify(NO_PASSWORD, NO_PASSWORD).unwrap_or(false) == false);
-    }
-
-    #[test]
-    fn friendly_dates_fall_back_to_the_stored_text() {
-        assert_eq!(friendly_date("2026-11-24 09:05:00"), "24 Nov 2026, 09:05");
-        assert_eq!(friendly_date("soon"), "soon");
-    }
 }
 
 /// The directory's share of a batch: categories (one that already exists is
@@ -1377,4 +1350,31 @@ pub async fn seed_directory_demo(db: &vuuut_db::Db, settings: &vuuut_db::Setting
         }
     }
     Ok(format!("{cats} directory categories and {listings} directory listings"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removal_message_says_what_was_kept_and_why() {
+        let r = repo::Removal { deleted: 12, kept: 2, gone: 1 };
+        assert_eq!(removal_message(&r), "Removed 12 demo items. Kept 2 that have been edited or are used by your own content; they are now ordinary content.");
+        let r = repo::Removal { deleted: 1, kept: 0, gone: 0 };
+        assert_eq!(removal_message(&r), "Removed 1 demo item.");
+        let r = repo::Removal { deleted: 0, kept: 1, gone: 0 };
+        assert_eq!(removal_message(&r), "Nothing was removed. Kept 1 that has been edited or is used by your own content; it is now ordinary content.");
+    }
+
+    #[test]
+    fn the_unmatchable_password_is_not_a_bcrypt_hash() {
+        assert!(!bcrypt::verify("", NO_PASSWORD).unwrap_or(false));
+        assert!(!bcrypt::verify(NO_PASSWORD, NO_PASSWORD).unwrap_or(false));
+    }
+
+    #[test]
+    fn friendly_dates_fall_back_to_the_stored_text() {
+        assert_eq!(friendly_date("2026-11-24 09:05:00"), "24 Nov 2026, 09:05");
+        assert_eq!(friendly_date("soon"), "soon");
+    }
 }

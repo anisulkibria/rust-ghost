@@ -7,6 +7,11 @@
 //! staff, as an attachment; the pipeline moves a candidate; a job posted
 //! from the site waits for review; alerts need confirming; and the board
 //! can move to another address.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

@@ -109,7 +109,7 @@ pub(crate) async fn booking_settings_page(
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Take bookings on the site", &format!("Public address {}", s.paths.public_path("/book/")), &switch(b::SETTING_ENABLED, s.enabled)),
             t_key = b::SETTING_TITLE,
-            title = esc(&state.settings.get_str(b::SETTING_TITLE).unwrap_or_default().trim_matches('"').to_string()),
+            title = esc(state.settings.get_str(b::SETTING_TITLE).unwrap_or_default().trim_matches('"')),
             t_def = b::DEFAULT_TITLE,
             i_key = b::SETTING_INTRO,
             intro = esc(&s.intro),

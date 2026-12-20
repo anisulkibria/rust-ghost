@@ -53,7 +53,7 @@ pub(crate) async fn browse_directory(
             let mut rows = rows;
             match order.unwrap_or("").trim().to_ascii_lowercase().as_str() {
                 "newest" | "published_at desc" => rows.sort_by(|a, b| b.published_at.cmp(&a.published_at)),
-                "title" | "title asc" => rows.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase())),
+                "title" | "title asc" => rows.sort_by_key(|a| a.title.to_lowercase()),
                 "views desc" | "popular" => rows.sort_by(|a, b| b.views.cmp(&a.views)),
                 _ => {}
             }

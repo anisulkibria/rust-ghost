@@ -152,7 +152,7 @@ pub(crate) async fn events_sample_load(State(state): State<AppState>, headers: H
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
-    match load_sample(&state.db, &state.settings, &zone(&state).name().to_string()).await {
+    match load_sample(&state.db, &state.settings, zone(&state).name()).await {
         Ok(0) => flash_to(BASE, "ok", "The sample events are already here."),
         Ok(n) => flash_to(BASE, "ok", &format!("Loaded {n} sample events and switched the events page on.")),
         Err(e) => {
@@ -625,7 +625,7 @@ async fn load_programme(
                 )
                 .await?;
                 // The past event: most people came.
-                if session < Utc::now() && seq % 5 != 0 {
+                if session < Utc::now() && !seq.is_multiple_of(5) {
                     repo::check_in(db, &r.id, r.quantity).await?;
                 }
             }

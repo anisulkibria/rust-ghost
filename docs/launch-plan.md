@@ -611,7 +611,7 @@ security docs).
   commit (about 16,000 places change today) done when no one has local
   edits, so nothing conflicts. Add that commit to
   `.git-blame-ignore-revs`. Also `.editorconfig`.
-- [ ] 9b.11 **Lints.** `cargo clippy --workspace --all-targets` clean (or a
+- [x] 9b.11 (done 2026-12-20: 472 → 0; allow-list with reasons in `Cargo.toml` `[workspace.lints.clippy]`; CI runs `-D warnings`) **Lints.** `cargo clippy --workspace --all-targets` clean (or a
   documented allow-list in `Cargo.toml` `[workspace.lints]`).
 - [x] 9b.12 **Dependency checks.** `cargo-deny` (`deny.toml`: licences
   allowed, banned crates, duplicate versions, advisories) and `cargo-audit`.
@@ -885,3 +885,8 @@ surprising.
 - 2026-12-19: plan written. Phase 4 scope set by the user: remove other
   brand names, but not payment processors and other connected services;
   code names change only where the brand is a comparison (task 4.7).
+- 2026-12-20: **stage 4 done** (phases 6.1, 8, 9 and 9b, everything not
+  waiting on the user). Full workspace after fmt + clippy: SQLite 2398
+  passed, 0 failed; MySQL 2397 passed, 1 failed (`sitemap` migration hit
+  "error reading communication packets" from the local MySQL; reran 3/3
+  green). Remaining work: [future-work.md](future-work.md).

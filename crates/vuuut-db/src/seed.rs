@@ -65,7 +65,7 @@ async fn seed_settings(pool: &Db) -> Result<()> {
     for s in seeds {
         let value = value_to_string(&s.value);
         sqlx::query(&crate::dialect::sql_owned(&format!("INSERT OR IGNORE INTO {} (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", crate::settings_store::table_for(&s.key))))
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(&s.group)
             .bind(&s.key)
             .bind(&value)
@@ -91,7 +91,7 @@ async fn seed_settings(pool: &Db) -> Result<()> {
     ];
     for (group, key, value, typ) in dynamic {
         sqlx::query(crate::dialect::sql("INSERT INTO settings (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'RO', ?, ?) ON CONFLICT(`key`) DO UPDATE SET value = excluded.value, flags = 'RO', updated_at = excluded.updated_at"))
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(group)
             .bind(key)
             .bind(&value)
@@ -130,7 +130,7 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
     let now = dates::now_db();
     for name in ROLES {
         sqlx::query("INSERT INTO roles (id, name, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(name)
             .bind(format!("{name} role"))
             .bind(&now)
@@ -293,7 +293,7 @@ async fn seed_roles_and_permissions(pool: &Db) -> Result<()> {
         for (pid, o, a) in &perm_ids {
             if predicate(o, a) {
                 sqlx::query("INSERT INTO permissions_roles (id, role_id, permission_id) VALUES (?, ?, ?)")
-                    .bind(&ids::new_id())
+                    .bind(ids::new_id())
                     .bind(&role_id)
                     .bind(pid)
                     .execute(pool)
@@ -310,7 +310,7 @@ async fn seed_owner(pool: &Db) -> Result<()> {
     let now = dates::now_db();
     let owner_id = ids::new_id();
     let password =
-        bcrypt::hash(&ids::random_hex(12), 10).map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
+        bcrypt::hash(ids::random_hex(12), 10).map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
     sqlx::query("INSERT INTO users (id, name, slug, password, email, status, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&owner_id)
         // A placeholder until setup names the real owner — and it is credited
@@ -334,7 +334,7 @@ async fn seed_owner(pool: &Db) -> Result<()> {
         .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
     if let Some(role_id) = role_id {
         sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(&role_id)
             .bind(&owner_id)
             .execute(pool)
@@ -373,7 +373,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
         ("Default Product", "default-product", Some(500), Some(5000), "paid"),
     ] {
         sqlx::query("INSERT INTO products (id, name, slug, active, visibility, type, currency, monthly_price, yearly_price, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?, 'usd', ?, ?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(name)
             .bind(slug)
             .bind(if typ == "free" { "public" } else { "none" })
@@ -397,8 +397,8 @@ async fn seed_content(pool: &Db) -> Result<()> {
         .flatten()
         .unwrap_or_default();
     sqlx::query("INSERT INTO newsletters (id, uuid, name, slug, sender_reply_to, status, visibility, subscribe_on_signup, created_at, updated_at) VALUES (?, ?, ?, ?, 'newsletter', 'active', 'members', 1, ?, ?)")
-        .bind(&ids::new_id())
-        .bind(&uuid_v4())
+        .bind(ids::new_id())
+        .bind(uuid_v4())
         .bind(crate::repos::newsletters::default_name(&site_title))
         .bind("default-newsletter")
         .bind(&now)
@@ -422,7 +422,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
         let published = dates::to_db_string(&chrono::Utc::now());
         sqlx::query("INSERT INTO posts (id, uuid, title, slug, markdown, html, plaintext, type, status, visibility, reading_time, created_at, updated_at, published_at, published_by, featured, show_title_and_feature_image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published', 'public', ?, ?, ?, ?, ?, 0, 1)")
             .bind(&post_id)
-            .bind(&uuid_v4())
+            .bind(uuid_v4())
             .bind(title)
             .bind(slug)
             .bind(md)
@@ -438,7 +438,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
             .await
             .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         sqlx::query("INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, 0)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(&post_id)
             .bind(&owner_id)
             .execute(pool)
@@ -446,7 +446,7 @@ async fn seed_content(pool: &Db) -> Result<()> {
             .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
         if slug == "coming-soon" {
             sqlx::query("INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, 0)")
-                .bind(&ids::new_id())
+                .bind(ids::new_id())
                 .bind(&post_id)
                 .bind(&tag_id)
                 .execute(pool)
@@ -497,7 +497,7 @@ async fn seed_integrations(pool: &Db) -> Result<()> {
         };
         let secret = ids::random_hex(secret_len / 2 + if secret_len % 2 == 1 { 1 } else { 0 });
         sqlx::query("INSERT INTO api_keys (id, type, secret, role_id, integration_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(key_type)
             .bind(&secret)
             .bind(&role_id)
@@ -573,7 +573,7 @@ pub async fn populate_missing_settings(pool: &Db) -> Result<()> {
         if exists == 0 {
             let value = value_to_string(&s.value);
             sqlx::query(&format!("INSERT INTO {table} (id, `group`, `key`, value, type, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"))
-                .bind(&ids::new_id())
+                .bind(ids::new_id())
                 .bind(&s.group)
                 .bind(&s.key)
                 .bind(&value)

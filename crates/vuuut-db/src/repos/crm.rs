@@ -1317,7 +1317,7 @@ pub async fn save_company(pool: &Db, id: Option<&str>, c: &CompanyInput) -> Resu
         return Err(vuuut_core::VuuutError::BadRequest("Give the company a name.".into()));
     }
     let domain = clean(
-        &c.domain
+        c.domain
             .to_lowercase()
             .trim_start_matches("https://")
             .trim_start_matches("http://")

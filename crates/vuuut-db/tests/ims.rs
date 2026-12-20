@@ -183,7 +183,10 @@ async fn an_institute_runs_from_admission_to_report_card_and_fees() {
         .unwrap();
     let ben_days = rules::attendance(&repo::attendance_counts(&db, &ben, "2026-01-01").await);
     assert_eq!((ben_days.absent, ben_days.late), (2, 1));
-    assert_eq!(repo::register(&db, &[ben.clone()], "2026-09-03").await[&ben], ("late".to_string(), "bus".to_string()));
+    assert_eq!(
+        repo::register(&db, std::slice::from_ref(&ben), "2026-09-03").await[&ben],
+        ("late".to_string(), "bus".to_string())
+    );
     assert_eq!(repo::registers_taken(&db, "2026-09-01").await, vec![section.clone()]);
 
     // Marks and the report card.

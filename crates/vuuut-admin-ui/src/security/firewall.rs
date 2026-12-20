@@ -106,7 +106,7 @@ pub async fn firewall_page(
                 // page rather than in a log.
                 strike = if broken { r#" style="text-decoration:line-through""# } else { "" },
                 pattern = esc(&r.pattern),
-                chips = format!(
+                chips = format_args!(
                     "{a}{s}{e}{b}",
                     a = if allow {
                         r#" <span class="chip tonal">allow</span>"#
@@ -350,10 +350,10 @@ pub(crate) async fn firewall_add(
     // thing somebody forgot — a stored rule that is quietly not enforced is
     // worse than no rule, because the screen says it is there.
     let mut message = format!("Rule added for {pattern}.");
-    if !state.settings.get_bool("firewall_enabled") {
-        if state.settings.set(&state.db, "firewall_enabled", &serde_json::Value::Bool(true)).await.is_ok() {
-            message.push_str(" The firewall is now on.");
-        }
+    if !state.settings.get_bool("firewall_enabled")
+        && state.settings.set(&state.db, "firewall_enabled", &serde_json::Value::Bool(true)).await.is_ok()
+    {
+        message.push_str(" The firewall is now on.");
     }
     let _ = repos::actions::record(&state.db, "setting", "firewall", &actor.user.id, "edited").await;
     flash_to(FIREWALL_PATH, "ok", &message)

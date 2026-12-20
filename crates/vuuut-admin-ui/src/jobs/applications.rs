@@ -35,9 +35,8 @@ impl Filters {
         if !self.q.is_empty() {
             p.push(format!("q={}", vuuut_core::social_media::encode(&self.q)));
         }
-        match view.unwrap_or(if self.board { "board" } else { "" }) {
-            "board" => p.push("view=board".into()),
-            _ => {}
+        if view.unwrap_or(if self.board { "board" } else { "" }) == "board" {
+            p.push("view=board".into())
         }
         esc(&p.join("&"))
     }

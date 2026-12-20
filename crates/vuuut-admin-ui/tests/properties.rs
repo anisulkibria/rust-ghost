@@ -6,6 +6,11 @@
 //! dropped; members save homes and searches; and an MLS feed's listings
 //! carry their courtesy line and disclaimer, behind the sign-in gate when
 //! it is on. Feeds may only point at the public internet.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

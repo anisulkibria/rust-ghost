@@ -124,7 +124,7 @@ pub(crate) async fn calendars_page(
             tint = esc(&c.tint),
             id = esc(&c.id),
             name = esc(&c.name),
-            entries = format!("{n} entr{}", if n == 1 { "y" } else { "ies" }),
+            entries = format_args!("{n} entr{}", if n == 1 { "y" } else { "ies" }),
             events = {
                 let u = uses.get(&c.id).copied().unwrap_or_default();
                 let mut parts = Vec::new();
@@ -398,7 +398,7 @@ pub(crate) async fn calendar_page(
         ),
         tabs = tabs(&cal, "entries"),
         banner = flash_banner(&q),
-        form = format!(
+        form = format_args!(
             "{}{}",
             apps::kind_tabs(&cal, kind_now),
             side.unwrap_or_else(|| entry_form(

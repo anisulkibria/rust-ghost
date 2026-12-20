@@ -74,7 +74,7 @@ pub(crate) fn signup_form_snippet(e: SignupFormEmbed<'_>) -> String {
     format!(
         r#"<div style="{style}"><script src="{src}"{data} async></script></div>"#,
         style = esc(style),
-        src = format!(
+        src = format_args!(
             "{}/public/apps/signup-form-{}.min.js",
             e.site_url.trim_end_matches('/'),
             vuuut_render::apps::SIGNUP_FORM_VERSION
@@ -448,7 +448,7 @@ pub(crate) async fn signup_forms_page(
             },
         )
     };
-    let body = format!(r#"{builder}"#, builder = signup_builder_html,);
+    let body = signup_builder_html.to_string();
     growth_shell(actor_role, &user, "Signup forms", "signup", flash_banner(&q), body)
 }
 

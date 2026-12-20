@@ -482,10 +482,8 @@ pub(crate) async fn versions_section(
         &open(&at.url()),
     );
 
-    let mut shown = 1usize;
-    for v in versions.iter().filter(|v| v.kind != VersionKind::Cached) {
+    for (shown, v) in (1usize..).zip(versions.iter().filter(|v| v.kind != VersionKind::Cached)) {
         let d = dim(shown);
-        shown += 1;
         rows.push_str(&match &v.kind {
             VersionKind::Original => row(
                 "lock",

@@ -183,7 +183,7 @@ fn glimpse(p: &Poll, s: &rules::Summary) -> String {
         _ => {
             let mut lines = s.lines.clone();
             if p.kind != "ranking" {
-                lines.sort_by(|a, b| b.count.cmp(&a.count));
+                lines.sort_by_key(|a| std::cmp::Reverse(a.count));
             }
             let rows: String = lines
                 .iter()
@@ -318,7 +318,7 @@ pub(crate) async fn polls_page(
             ),
             t3 = crate::ecom::tile(
                 "Votes",
-                &rules::plural(all_votes, "", "").trim().to_string(),
+                rules::plural(all_votes, "", "").trim(),
                 "on every poll",
                 None,
                 "group",
@@ -326,7 +326,7 @@ pub(crate) async fn polls_page(
             ),
             t4 = crate::ecom::tile(
                 "This week",
-                &rules::plural(recent, "", "").trim().to_string(),
+                rules::plural(recent, "", "").trim(),
                 "votes in 7 days",
                 None,
                 "trending",
@@ -1105,7 +1105,7 @@ pub(crate) async fn poll_results(
         r#"<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>"#,
         a = crate::ecom::tile(
             if p.kind == "open" { "Answers" } else { "Votes" },
-            &rules::plural(aud.ballots, "", "").trim().to_string(),
+            rules::plural(aud.ballots, "", "").trim(),
             &format!("{} voters", aud.voters),
             None,
             "group",

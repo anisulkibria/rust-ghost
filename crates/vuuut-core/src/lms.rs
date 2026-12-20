@@ -520,6 +520,8 @@ pub struct CourseInput {
 }
 
 /// `2026-12-01` or `2026-12-01T09:30` → a stored date-time, or nothing.
+/// `Err(())` means "unreadable"; every caller shows its own message.
+#[allow(clippy::result_unit_err)]
 pub fn parse_when(raw: &str) -> Result<Option<String>, ()> {
     let v = raw.trim();
     if v.is_empty() {
@@ -657,10 +659,11 @@ impl LessonInput {
         }
         let video_url = safe_url(get("video_url")).ok_or("The video must be an http(s) link.")?;
         let video_url = if video_url.is_empty() {
-            clean(get("video_url"), 500)
-                .starts_with("/content/")
-                .then(|| clean(get("video_url"), 500))
-                .unwrap_or_default()
+            if clean(get("video_url"), 500).starts_with("/content/") {
+                clean(get("video_url"), 500)
+            } else {
+                Default::default()
+            }
         } else {
             video_url
         };

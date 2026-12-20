@@ -5,6 +5,11 @@
 //! post. Refusals first. The platform calls themselves are covered by the
 //! unit tests in `vuuut_api::social_media` (the OAuth 1.0a signature against
 //! X's published example).
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

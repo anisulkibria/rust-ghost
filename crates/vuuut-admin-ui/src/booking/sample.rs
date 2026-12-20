@@ -322,16 +322,16 @@ async fn load(
                 seats,
             };
             let status = if day < 0 {
-                if n % 9 == 0 {
+                if n.is_multiple_of(9) {
                     "no_show"
-                } else if n % 7 == 0 {
+                } else if n.is_multiple_of(7) {
                     "cancelled"
                 } else {
                     "completed"
                 }
             } else if v.payment == "online" {
                 "confirmed"
-            } else if n % 6 == 0 {
+            } else if n.is_multiple_of(6) {
                 "pending"
             } else {
                 "confirmed"

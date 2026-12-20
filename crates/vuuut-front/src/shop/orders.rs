@@ -123,7 +123,7 @@ pub(crate) async fn order_page(
         })
         .collect();
     let addr = o.address();
-    let downloads = order_downloads(&state, &headers, &o, q.get("sent").is_some()).await;
+    let downloads = order_downloads(&state, &headers, &o, q.contains_key("sent")).await;
     let invoice = if vuuut_api::ecom_pdf::doc_settings(&state).customer
         && vuuut_core::ecom_docs::buyer_may_download(&o.status, &o.financial_status)
     {
@@ -389,7 +389,7 @@ pub(crate) async fn dashboard(
 <input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" class="vs-hp" aria-hidden="true">
 <button class="vs-btn vs-btn-big vs-wide" type="submit">Email me a sign-in link</button></form>
 <p class="vs-note">Already a member? <a href="#/portal/signin" data-portal="signin">Sign in</a></p></div></div>"##,
-            sent = if q.get("sent").is_some() {
+            sent = if q.contains_key("sent") {
                 r#"<div class="vs-notice"><p><b>Check your inbox.</b> If that email has purchases or an account here, a sign-in link is on its way.</p></div>"#
             } else {
                 ""

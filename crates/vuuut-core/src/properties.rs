@@ -430,7 +430,7 @@ pub fn amount(cents: i64, currency: &str) -> String {
     let whole = (cents / 100).to_string();
     let mut digits = String::new();
     for (i, c) in whole.chars().enumerate() {
-        if i > 0 && (whole.len() - i) % 3 == 0 {
+        if i > 0 && (whole.len() - i).is_multiple_of(3) {
             digits.push(',');
         }
         digits.push(c);
@@ -469,7 +469,7 @@ pub fn area_label(n: i64, unit: AreaUnit) -> String {
     let s = n.to_string();
     let mut digits = String::new();
     for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             digits.push(',');
         }
         digits.push(c);

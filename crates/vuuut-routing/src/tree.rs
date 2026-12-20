@@ -22,7 +22,7 @@ pub fn permalink_regex(permalink: &str) -> Regex {
         for m in PERMALINK_PARAM.find_iter(seg) {
             // hyphen-aware bound like Ghost's path-match: stop at '-' too
             seg_pat.push_str(&regex::escape(&seg[last..m.start()]));
-            seg_pat.push_str(&format!(r"([a-zA-Z0-9-]+)"));
+            seg_pat.push_str(r"([a-zA-Z0-9-]+)");
             last = m.end();
         }
         seg_pat.push_str(&regex::escape(&seg[last..]));

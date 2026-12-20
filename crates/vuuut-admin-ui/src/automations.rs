@@ -48,7 +48,7 @@ pub(crate) const HUB: &str = "/vuuut/crm/automations/";
 /// Live member sequences and members partway through them, for tiles.
 pub(crate) async fn member_totals(state: &AppState) -> (usize, i64) {
     let list = repo::browse(&state.db, &["active"]).await.unwrap_or_default();
-    (list.len(), list.iter().map(|a| a.stats.in_progress_run_count as i64).sum())
+    (list.len(), list.iter().map(|a| a.stats.in_progress_run_count).sum())
 }
 
 /// Whether the Features switch has the whole member automation system off.
@@ -1075,7 +1075,7 @@ mod tests {
         assert!(rules::is_empty_lexical(&empty));
         // which is exactly what blocks activation
         let action = Action { id: "a".into(), kind: ActionKind::SendEmail { subject: "Hi".into(), lexical: empty } };
-        assert!(rules::validate(Status::Active, "n", "", &[action.clone()], &[]).is_err());
+        assert!(rules::validate(Status::Active, "n", "", std::slice::from_ref(&action), &[]).is_err());
         assert!(rules::validate(Status::Inactive, "n", "", &[action], &[]).is_ok());
     }
 

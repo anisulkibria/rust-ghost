@@ -325,7 +325,7 @@ async fn build_board(f: &Fixture, cookie: &str) -> (String, String, String) {
         &f.state,
         "/forums/boards/new/",
         cookie,
-        &[("kind", "forum"), ("name", "Deep"), ("parent", &format!("{help}"))],
+        &[("kind", "forum"), ("name", "Deep"), ("parent", &help.to_string())],
     )
     .await;
     assert!(bad.flash().contains("created"), "a subforum is fine: {}", bad.location);

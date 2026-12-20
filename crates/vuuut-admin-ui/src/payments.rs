@@ -558,7 +558,7 @@ fn machine_payments_section() -> String {
         r#"<div class="section" id="machine">Machine payments</div>
 <div id="machine-payments"><div class="card padded"><p class="muted" role="status" style="margin:0">Loading payment settings…</p></div></div>
 <script src="{ASSETS}/machine-payments.js?v={hash}" defer></script>"#,
-        hash = &*HASH,
+        hash = *HASH,
     )
 }
 

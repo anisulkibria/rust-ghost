@@ -550,6 +550,51 @@ pub async fn any_active(state: &AppState) -> bool {
         .unwrap_or(false)
 }
 
+pub async fn preview_email(
+    state: &AppState,
+    subject: &str,
+    lexical: &str,
+    design: Option<&str>,
+) -> Result<String, String> {
+    let newsletter = vuuut_db::repos::newsletters::default_newsletter(&state.db)
+        .await
+        .map_err(|e| e.message())?
+        .ok_or("Create a newsletter first")?;
+    let newsletter = crate::automations::designs::apply(state, newsletter, design).await.map_err(|e| e.message())?;
+    let newsletter = vuuut_db::repos::newsletters::Newsletter {
+        show_post_title_section: false,
+        show_feature_image: false,
+        show_latest_posts: false,
+        show_share_button: false,
+        feedback_enabled: false,
+        show_comment_cta: false,
+        ..newsletter
+    };
+    let site = vuuut_mail::newsletter::SiteContext {
+        title: state.settings.site_name(),
+        url: state.site_url(),
+        icon_url: state.settings.get_str("icon"),
+        locale: state.settings.get_str("locale").unwrap_or_else(|| "en".into()),
+        direction: "ltr".into(),
+        accent_color: state.settings.get_str("accent_color").unwrap_or_default(),
+    };
+    let post = vuuut_mail::newsletter::PostContext {
+        title: subject.into(),
+        html: vuuut_core::url::absolutize_html(&state.site_url(), &vuuut_render::lexical::to_html(lexical)),
+        email_only: true,
+        ..Default::default()
+    };
+    vuuut_mail::newsletter::NewsletterEmail {
+        site: &site,
+        newsletter: &newsletter,
+        post: &post,
+        latest_posts: &[],
+        comments_enabled: false,
+    }
+    .render()
+    .map_err(|e| e.message())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -613,49 +658,4 @@ mod tests {
         assert!(POLL_REQUESTED.swap(false, Ordering::Relaxed));
         assert!(!POLL_REQUESTED.swap(false, Ordering::Relaxed));
     }
-}
-
-pub async fn preview_email(
-    state: &AppState,
-    subject: &str,
-    lexical: &str,
-    design: Option<&str>,
-) -> Result<String, String> {
-    let newsletter = vuuut_db::repos::newsletters::default_newsletter(&state.db)
-        .await
-        .map_err(|e| e.message())?
-        .ok_or("Create a newsletter first")?;
-    let newsletter = crate::automations::designs::apply(state, newsletter, design).await.map_err(|e| e.message())?;
-    let newsletter = vuuut_db::repos::newsletters::Newsletter {
-        show_post_title_section: false,
-        show_feature_image: false,
-        show_latest_posts: false,
-        show_share_button: false,
-        feedback_enabled: false,
-        show_comment_cta: false,
-        ..newsletter
-    };
-    let site = vuuut_mail::newsletter::SiteContext {
-        title: state.settings.site_name(),
-        url: state.site_url(),
-        icon_url: state.settings.get_str("icon"),
-        locale: state.settings.get_str("locale").unwrap_or_else(|| "en".into()),
-        direction: "ltr".into(),
-        accent_color: state.settings.get_str("accent_color").unwrap_or_default(),
-    };
-    let post = vuuut_mail::newsletter::PostContext {
-        title: subject.into(),
-        html: vuuut_core::url::absolutize_html(&state.site_url(), &vuuut_render::lexical::to_html(lexical)),
-        email_only: true,
-        ..Default::default()
-    };
-    vuuut_mail::newsletter::NewsletterEmail {
-        site: &site,
-        newsletter: &newsletter,
-        post: &post,
-        latest_posts: &[],
-        comments_enabled: false,
-    }
-    .render()
-    .map_err(|e| e.message())
 }

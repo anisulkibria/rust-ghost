@@ -10,7 +10,7 @@ pub async fn find_by_ids(pool: &Db, user_ids: &BTreeSet<String>) -> Result<Vec<U
     for chunk in user_ids.iter().collect::<Vec<_>>().chunks(100) {
         let mut q = format!("SELECT {USER_COLS} FROM users WHERE id IN (");
         q.push_str(&vec!["?"; chunk.len()].join(","));
-        q.push_str(")");
+        q.push(')');
         let mut query = sqlx::query_as::<_, UserRow>(&q);
         for id in chunk {
             query = query.bind(*id);
@@ -275,7 +275,7 @@ pub async fn insert_staff(pool: &Db, name: &str, email: &str, password_hash: &st
         .map_err(dberr)?;
     if let Some(rid) = role_id {
         sqlx::query("INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(&rid)
             .bind(&id)
             .execute(pool)

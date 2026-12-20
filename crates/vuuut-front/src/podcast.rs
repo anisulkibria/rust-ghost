@@ -670,7 +670,7 @@ async fn render_show(
         sub = if show.subtitle.is_empty() { String::new() } else { format!(r#"<p class="vp-lede">{}</p>"#, esc(&show.subtitle)) },
         author = esc(&show.author),
         cat = if show.explicit != 0 { r#" · <span class="vp-chip">Explicit</span>"#.to_string() } else { String::new() },
-        count = format!("{}{} episode{}", if show.author.is_empty() { "" } else { " · " }, live_count, if live_count == 1 { "" } else { "s" }),
+        count = format_args!("{}{} episode{}", if show.author.is_empty() { "" } else { " · " }, live_count, if live_count == 1 { "" } else { "s" }),
         listen = listen_on(&s, &show),
         desc = if show.description.is_empty() { String::new() } else { format!(r#"<div class="vp-about">{}</div>"#, vuuut_core::directory::paragraphs(&show.description)) },
         hosts = if hosts.is_empty() { String::new() } else { format!(r#"<section class="vp-section"><h2>Hosted by</h2>{}</section>"#, people_strip(&s, &hosts)) },

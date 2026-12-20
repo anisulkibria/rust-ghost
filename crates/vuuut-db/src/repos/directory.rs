@@ -483,7 +483,7 @@ fn where_clause(b: &Browse) -> (String, Vec<String>) {
     for t in b.terms {
         sql.push_str(" AND (LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(description) LIKE ? OR LOWER(keywords) LIKE ? OR LOWER(location) LIKE ?)");
         for _ in 0..5 {
-            binds.push(format!("%{}%", t.replace('%', "").replace('_', "")));
+            binds.push(format!("%{}%", t.replace(['%', '_'], "")));
         }
     }
     if let Some(c) = b.category_id {

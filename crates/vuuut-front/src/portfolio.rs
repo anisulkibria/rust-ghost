@@ -1533,7 +1533,7 @@ async fn resume_page(State(state): State<AppState>, headers: HeaderMap) -> Respo
         } else {
             format!(
                 r#"<section class="vf-section vf-cv-block"><h2>Profile</h2><div class="vf-body">{}</div></section>"#,
-                vuuut_core::directory::paragraphs(&s.about.split("\n\n").next().unwrap_or(""))
+                vuuut_core::directory::paragraphs(s.about.split("\n\n").next().unwrap_or(""))
             )
         },
         cv = entries_by_kind(&entries),

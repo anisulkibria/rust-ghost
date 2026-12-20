@@ -450,7 +450,8 @@ fn wrap_calls(sql: &str, name: &str, open: &str, close: &str) -> String {
 /// compatibility, so a quoted name is valid on both.
 fn quote_reserved_words(sql: &str) -> String {
     let mut out = sql.to_string();
-    for word in ["interval"] {
+    {
+        let word = "interval";
         out = quote_word(&out, word);
     }
     out

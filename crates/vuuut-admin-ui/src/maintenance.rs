@@ -586,7 +586,7 @@ pub(crate) async fn premade_use(
         tracing::error!("maintenance: choosing the design failed: {}", e.message());
     }
     vuuut_db::content::touch();
-    if form.get("edit").is_some() {
+    if form.contains_key("edit") {
         return Redirect::to(&format!("{EDITOR}{id}/edit/")).into_response();
     }
     let msg = match s.mode {

@@ -291,7 +291,7 @@ async fn collection_editor(
 {delete}"#,
         eye = svg("eye"),
         pub_ = check_box("published", "Visible on the store", c.as_ref().map(|c| c.published != 0).unwrap_or(true)),
-        view = c.as_ref().map(|c| format!(r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} View</a>"#, vuuut_core::url::base(&vuuut_api::ecom::paths(&state).public_path(&format!("/shop/collections/{}/", c.handle))), svg("open"))).unwrap_or_default(),
+        view = c.as_ref().map(|c| format!(r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} View</a>"#, vuuut_core::url::base(&vuuut_api::ecom::paths(state).public_path(&format!("/shop/collections/{}/", c.handle))), svg("open"))).unwrap_or_default(),
         img = svg("image"),
         image = field("image", "Image URL", &get(|c| &c.image), r#" maxlength="500""#),
         preview = if get(|c| &c.image).is_empty() { String::new() } else { format!(r#"<img class="ec-coll-img" src="{}" alt="">"#, esc(&get(|c| &c.image))) },

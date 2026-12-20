@@ -294,7 +294,7 @@ fn card(c: &Value) -> String {
         level = esc(&s("level_label")),
         title = esc(&s("title")),
         sub = esc(&s("excerpt")),
-        lessons = format!("<span>{} lessons</span>", c["lessons"]),
+        lessons = format_args!("<span>{} lessons</span>", c["lessons"]),
         dur = if s("duration").is_empty() { String::new() } else { format!("<span>{}</span>", esc(&s("duration"))) },
         students = c
             .get("students")
@@ -791,7 +791,7 @@ fn curriculum_html(cur: &[Value], compact: bool) -> String {
                     r#"<span class="vl-li-ic">{ic}</span><span class="vl-li-t">{t}</span><span class="vl-li-m">{pv}{d}</span>"#,
                     ic = icon(l["kind"].as_str().unwrap_or(""), done, locked),
                     t = esc(l["title"].as_str().unwrap_or("")),
-                    pv = if l["preview"].as_bool() == Some(true) && locked == false && !compact { r#"<em>Preview</em>"# } else { "" },
+                    pv = if l["preview"].as_bool() == Some(true) && !locked && !compact { r#"<em>Preview</em>"# } else { "" },
                     d = esc(l["duration"].as_str().unwrap_or("")),
                 );
                 let cls = format!("vl-li{}{}{}", if done { " done" } else { "" }, if locked { " locked" } else { "" }, if l["current"].as_bool() == Some(true) { " current" } else { "" });

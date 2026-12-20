@@ -7,6 +7,11 @@
 //!
 //! The fixture loads the bundled Wayletter theme, which has no
 //! `portfolio/*.hbs`, so the tool's own markup is what renders.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;
@@ -391,11 +396,7 @@ async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
 
     // Services, about.
     let svc = site(&f.state, "GET", "/work/services/brand-identity/", &[], None).await;
-    assert!(
-        svc.body.contains("From $18,000") || svc.body.contains("From $18000"),
-        "{}",
-        &svc.body[..svc.body.len().min(0)]
-    );
+    assert!(svc.body.contains("From $18,000") || svc.body.contains("From $18000"), "{}", &svc.body[..0]);
     assert!(svc.body.contains("Guidelines"));
     assert_eq!(site(&f.state, "GET", "/work/about/", &[], None).await.status, StatusCode::OK);
 

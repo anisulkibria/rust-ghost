@@ -92,7 +92,7 @@ pub(crate) async fn automations_hub(
     let cfg = repo::config(db).await;
     let sent30 = repo::emails_sent_since(db, &repo::ago(30)).await;
     let live = list.iter().filter(|j| j.status == "active").count();
-    let waiting: i64 = counts.values().map(|c| c.0 as i64).sum();
+    let waiting: i64 = counts.values().map(|c| c.0).sum();
     let admin = actor.role.is_admin();
     let (members_live, members_waiting) = if admin { crate::automations::member_totals(&state).await } else { (0, 0) };
 

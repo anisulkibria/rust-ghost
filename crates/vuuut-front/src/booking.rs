@@ -539,7 +539,7 @@ async fn picker_html(
     let who = if svc.staff_mode == "choose" && people.len() > 1 {
         format!(
             r#"<div class="vk-step"><p class="vk-step-h"><span>1</span>Who would you like?</p><div class="vk-who">{any}{list}</div></div>"#,
-            any = format!(r#"<a class="vk-who-chip{on}" href="{h}" data-pick><i>✦</i><span><b>Anyone</b><small>First available</small></span></a>"#, on = if staff_id.is_none() { " on" } else { "" }, h = q(pick.date, pick.month, None)),
+            any = format_args!(r#"<a class="vk-who-chip{on}" href="{h}" data-pick><i>✦</i><span><b>Anyone</b><small>First available</small></span></a>"#, on = if staff_id.is_none() { " on" } else { "" }, h = q(pick.date, pick.month, None)),
             list = people.iter().map(|p| format!(
                 r#"<a class="vk-who-chip{on}" href="{h}" data-pick>{face}<span><b>{n}</b><small>{t}</small></span></a>"#,
                 on = if staff_id == Some(p.id.as_str()) { " on" } else { "" },

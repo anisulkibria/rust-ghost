@@ -469,10 +469,8 @@ fn draw_order(
         y2 += lead + 0.6;
     }
     let mut buyer_lines: Vec<String> = a.lines().into_iter().skip(usize::from(!a.name().is_empty())).collect();
-    if kind == Kind::Invoice || !a.name().is_empty() {
-        if !o.email.is_empty() && buyer_name != o.email {
-            buyer_lines.push(o.email.clone());
-        }
+    if (kind == Kind::Invoice || !a.name().is_empty()) && !o.email.is_empty() && buyer_name != o.email {
+        buyer_lines.push(o.email.clone());
     }
     if !o.phone.is_empty() && !buyer_lines.contains(&o.phone) {
         buyer_lines.push(o.phone.clone());

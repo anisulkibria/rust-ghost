@@ -245,10 +245,8 @@ pub async fn serve(State(state): State<AppState>, Path(path): Path<String>) -> R
             let _ = tokio::fs::create_dir_all(parent).await;
         }
         let temporary = cache.with_extension(format!("{}.tmp", vuuut_core::ids::new_id()));
-        if tokio::fs::write(&temporary, &bytes).await.is_ok() {
-            if tokio::fs::rename(&temporary, &cache).await.is_err() {
-                let _ = tokio::fs::remove_file(&temporary).await;
-            }
+        if tokio::fs::write(&temporary, &bytes).await.is_ok() && tokio::fs::rename(&temporary, &cache).await.is_err() {
+            let _ = tokio::fs::remove_file(&temporary).await;
         }
         bytes
     };

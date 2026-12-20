@@ -324,7 +324,7 @@ pub fn socials_from_json(raw: &str) -> Vec<(String, String)> {
         .filter_map(|(k, _)| {
             map.get(*k)
                 .and_then(|v| v.as_str())
-                .and_then(|u| safe_url(u))
+                .and_then(safe_url)
                 .filter(|u| !u.is_empty())
                 .map(|u| (k.to_string(), u))
         })

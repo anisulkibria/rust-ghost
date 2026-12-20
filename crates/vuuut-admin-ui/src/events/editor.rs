@@ -356,7 +356,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
             }
         }),
         t = field("seo_title", "Page title", &get(|e| &e.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = format!(
+        d = format_args!(
             r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#,
             esc(&get(|e| &e.seo_description))
         ),

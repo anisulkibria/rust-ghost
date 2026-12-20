@@ -206,7 +206,7 @@ fn order_clause(order: Option<&str>) -> String {
     let Some(order) = order else { return default };
     let mut parts = Vec::new();
     for part in order.split(',') {
-        let mut tokens = part.trim().split_whitespace();
+        let mut tokens = part.split_whitespace();
         let (Some(col), dir) = (tokens.next(), tokens.next().unwrap_or("DESC")) else {
             continue;
         };
@@ -579,7 +579,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
     let mut tx = pool.begin().await.map_err(dberr)?;
     sqlx::query("INSERT INTO posts (id, uuid, title, slug, lexical, markdown, html, plaintext, type, status, visibility, featured, feature_image, custom_excerpt, reading_time, codeinjection_head, codeinjection_foot, custom_template, canonical_url, created_at, updated_at, published_at, published_by, show_title_and_feature_image, custom_fields) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&id)
-        .bind(&ids::random_hex(16))
+        .bind(ids::random_hex(16))
         .bind(&new.title)
         .bind(&slug_)
         .bind(stored(&new.lexical))
@@ -622,7 +622,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
     ];
     if meta.iter().any(|v| v.is_some()) {
         sqlx::query("INSERT INTO posts_meta (id, post_id, meta_title, meta_description, og_title, og_description, og_image, twitter_title, twitter_description, twitter_image, email_subject, feature_image_alt, feature_image_caption) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(&id)
             .bind(&new.meta_title)
             .bind(&new.meta_description)
@@ -646,7 +646,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
     }
     for (i, aid) in author_ids.iter().enumerate() {
         sqlx::query("INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(&id)
             .bind(aid)
             .bind(i as i64)
@@ -657,7 +657,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
 
     for (i, tid) in new.tag_ids.iter().enumerate() {
         sqlx::query("INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, ?)")
-            .bind(&ids::new_id())
+            .bind(ids::new_id())
             .bind(&id)
             .bind(tid)
             .bind(i as i64)
@@ -939,7 +939,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) \
              ON CONFLICT(post_id) DO UPDATE SET meta_title = excluded.meta_title, meta_description = excluded.meta_description, og_title = excluded.og_title, og_description = excluded.og_description, og_image = excluded.og_image, twitter_title = excluded.twitter_title, twitter_description = excluded.twitter_description, twitter_image = excluded.twitter_image, email_subject = excluded.email_subject, feature_image_alt = excluded.feature_image_alt, feature_image_caption = excluded.feature_image_caption"),
         )
-        .bind(&ids::new_id())
+        .bind(ids::new_id())
         .bind(id)
         .bind(&resolved[0])
         .bind(&resolved[1])
@@ -961,7 +961,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
         sqlx::query("DELETE FROM posts_tags WHERE post_id = ?").bind(id).execute(&mut *tx).await.map_err(dberr)?;
         for (i, tid) in tag_ids.iter().enumerate() {
             sqlx::query("INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, ?)")
-                .bind(&ids::new_id())
+                .bind(ids::new_id())
                 .bind(id)
                 .bind(tid)
                 .bind(i as i64)
@@ -974,7 +974,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
         sqlx::query("DELETE FROM posts_authors WHERE post_id = ?").bind(id).execute(&mut *tx).await.map_err(dberr)?;
         for (i, aid) in author_ids.iter().enumerate() {
             sqlx::query("INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, ?)")
-                .bind(&ids::new_id())
+                .bind(ids::new_id())
                 .bind(id)
                 .bind(aid)
                 .bind(i as i64)

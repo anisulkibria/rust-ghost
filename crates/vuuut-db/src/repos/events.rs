@@ -609,14 +609,12 @@ pub async fn duplicate_event(pool: &Db, id: &str) -> Result<Option<String>> {
     let new_id = ids::new_id();
     let now = dates::now_db();
     let slug = unique_slug(pool, "events", &format!("{}-copy", e.slug), &e.title, &new_id).await;
-    sqlx::query(&format!(
-        "INSERT INTO events (id, slug, title, calendar_id, venue_id, summary, description, description_lexical, description_html, image, starts_at, ends_at, all_day, \
+    sqlx::query("INSERT INTO events (id, slug, title, calendar_id, venue_id, summary, description, description_lexical, description_html, image, starts_at, ends_at, all_day, \
          timezone, recurrence, exdates, mode, location, online_url, registration, external_url, capacity, waitlist, approval, max_per_order, reg_opens_at, reg_closes_at, \
          questions, organizer_name, organizer_email, status, visibility, featured, cancel_reason, seo_title, seo_description, created_at, updated_at) \
          SELECT ?, ?, title, calendar_id, venue_id, summary, description, description_lexical, description_html, image, starts_at, ends_at, all_day, timezone, recurrence, \
          exdates, mode, location, online_url, registration, external_url, capacity, waitlist, approval, max_per_order, reg_opens_at, reg_closes_at, questions, \
-         organizer_name, organizer_email, 'draft', visibility, 0, '', seo_title, seo_description, ?, ? FROM events WHERE id = ?"
-    ))
+         organizer_name, organizer_email, 'draft', visibility, 0, '', seo_title, seo_description, ?, ? FROM events WHERE id = ?")
     .bind(&new_id).bind(&slug).bind(&now).bind(&now).bind(id)
     .execute(pool).await.map_err(dberr)?;
     sqlx::query("UPDATE events SET title = ? WHERE id = ?")
@@ -1035,10 +1033,10 @@ pub async fn browse(pool: &Db, q: &Query<'_>) -> (Vec<Registration>, i64) {
     }
     if let Some(s) = q.search.map(str::trim).filter(|s| !s.is_empty()) {
         wh.push("(LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR ref LIKE ?)".into());
-        let like = format!("%{}%", s.to_lowercase().replace('%', "").replace('_', ""));
+        let like = format!("%{}%", s.to_lowercase().replace(['%', '_'], ""));
         binds.push(like.clone());
         binds.push(like);
-        binds.push(format!("%{}%", rules::normalize_ref(s).replace('%', "").replace('_', "")));
+        binds.push(format!("%{}%", rules::normalize_ref(s).replace(['%', '_'], "")));
     }
     let filter = if wh.is_empty() { String::new() } else { format!(" WHERE {}", wh.join(" AND ")) };
     let count_sql = format!("SELECT COUNT(*) FROM event_registrations{filter}");

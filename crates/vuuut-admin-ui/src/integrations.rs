@@ -8,9 +8,9 @@ use super::*;
 // integrations (shows the content API keys) — a Settings → Advanced sub-page
 // ---------------------------------------------------------------------------
 
-/// Integrations used to be a top-level rail item, then lived under Settings →
-/// Advanced before becoming a settings page of its own; this keeps links from
-/// both eras working.
+// Integrations used to be a top-level rail item, then lived under Settings →
+// Advanced before becoming a settings page of its own; this keeps links from
+// both eras working.
 
 /// The three apps Ghost ships with. Slug, label, blurb, icon, tint.
 ///

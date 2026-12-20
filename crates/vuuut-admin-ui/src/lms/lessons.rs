@@ -251,7 +251,7 @@ pub(crate) async fn lesson_edit(
             ),
             "lm-l-release"
         ),
-        nav = format!(
+        nav = format_args!(
             r#"<section class="card padded ec-card"><div class="ec-side-actions lm-l-nav">{prev}{next}<button class="btn text danger" type="submit" form="lm-l-delete">{del} Delete {what}</button></div></section>"#,
             prev = prev
                 .map(|p| format!(

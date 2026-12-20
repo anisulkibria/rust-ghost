@@ -177,7 +177,7 @@ pub(crate) async fn ads_page(
 
     let mut top: Vec<(&repo::Ad, i64, i64)> =
         per_ad.iter().filter_map(|(id, i, c)| ads.iter().find(|a| &a.id == id).map(|a| (a, *i, *c))).collect();
-    top.sort_by(|a, b| b.1.cmp(&a.1));
+    top.sort_by_key(|a| std::cmp::Reverse(a.1));
     let top_rows: String = top
         .iter()
         .take(8)
@@ -458,7 +458,7 @@ fn cents(c: i64) -> String {
 async fn editor(state: &AppState, actor: &Actor, ad: repo::Ad, new: bool, q: &HashMap<String, String>) -> Response {
     let site = vuuut_api::ads::settings(state);
     let advertisers = repo::advertisers(&state.db).await.unwrap_or_default();
-    let adv_opts: String = std::iter::once(format!(r#"<option value="">House ad — this site</option>"#))
+    let adv_opts: String = std::iter::once(r#"<option value="">House ad — this site</option>"#.to_string())
         .chain(advertisers.iter().map(|a| {
             format!(
                 r#"<option value="{id}"{sel}>{name}</option>"#,

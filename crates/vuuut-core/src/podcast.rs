@@ -866,7 +866,7 @@ fn get<'a>(form: &'a [(String, String)], k: &str) -> &'a str {
     form.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or("")
 }
 
-fn all<'a>(form: &'a [(String, String)], k: &str) -> Vec<String> {
+fn all(form: &[(String, String)], k: &str) -> Vec<String> {
     form.iter().filter(|(n, _)| n == k).map(|(_, v)| v.clone()).collect()
 }
 
@@ -923,7 +923,7 @@ pub fn links_from_json(raw: &str) -> Vec<(String, String)> {
         .filter_map(|(k, _)| {
             map.get(*k)
                 .and_then(|v| v.as_str())
-                .and_then(|u| safe_url(u))
+                .and_then(safe_url)
                 .filter(|u| !u.is_empty())
                 .map(|u| (k.to_string(), u))
         })

@@ -269,7 +269,7 @@ pub(crate) async fn board_page(
             label = esc(label),
         )
     };
-    let person_opts: String = std::iter::once(format!(r#"<option value="">Anyone</option>"#))
+    let person_opts: String = std::iter::once(r#"<option value="">Anyone</option>"#.to_string())
         .chain(people.list.iter().map(|(id, name)| {
             format!(
                 r#"<option value="{id}"{sel}>{name}</option>"#,

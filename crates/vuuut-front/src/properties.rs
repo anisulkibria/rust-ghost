@@ -496,7 +496,7 @@ fn nav(c: &Ctx, active: &str) -> String {
         rent = item("rent", "Rent", format!("{}?purpose=rent", link(BASE))),
         agents =
             if c.agents.is_empty() { String::new() } else { item("agents", "Agents", link("/properties/agents/")) },
-        saved = format!(
+        saved = format_args!(
             r#"<a class="vh-nav-item{on}" href="{}">♡ Saved <span class="vh-count" data-saved-count>{}</span></a>"#,
             link("/properties/saved/"),
             if c.favs.is_empty() { String::new() } else { c.favs.len().to_string() },
@@ -1225,9 +1225,7 @@ async fn property_page(
     };
     let description = p.description_markup();
     let body = if gated {
-        format!(
-            r##"<div class="vh-gate"><h2>See every detail, free</h2><p>Create a free account to keep browsing homes, save favourites and get alerts when new listings match what you're looking for.</p><div class="vh-row vh-center"><a class="vh-btn" href="#/portal/signup" data-portal="signup">Create a free account</a><a class="vh-btn vh-btn-ghost" href="#/portal/signin" data-portal="signin">Sign in</a></div></div>"##
-        )
+        r##"<div class="vh-gate"><h2>See every detail, free</h2><p>Create a free account to keep browsing homes, save favourites and get alerts when new listings match what you're looking for.</p><div class="vh-row vh-center"><a class="vh-btn" href="#/portal/signup" data-portal="signup">Create a free account</a><a class="vh-btn vh-btn-ghost" href="#/portal/signin" data-portal="signin">Sign in</a></div></div>"##.to_string()
     } else {
         format!(
             r#"<div class="vh-facts">{facts_html}</div>{summary}<section class="vh-section vh-desc"><h2>About this home</h2><div class="vh-prose">{description}</div></section>
@@ -1786,7 +1784,7 @@ async fn searches_page(
 <form method="post" action="{a}" data-confirm="Delete this saved search?"><input type="hidden" name="action" value="delete"><button class="vh-link" type="submit">Delete</button></form></div>"#,
             u = esc(&format!("{}?{}", link(BASE), sv.query)),
             n = esc(&sv.name),
-            when = esc(&sv.created_at.get(..10).unwrap_or("")),
+            when = esc(sv.created_at.get(..10).unwrap_or("")),
             a = link(&format!("/properties/searches/{}/", sv.id)),
         )
     }).collect();

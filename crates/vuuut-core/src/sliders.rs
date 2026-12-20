@@ -1384,10 +1384,7 @@ mod tests {
         ];
         let html = render(&s, &s.slides, &opts());
         assert_eq!(html.matches("class=\"vsl-slide").count(), 4);
-        assert_eq!(
-            html.matches("aria-hidden=\"true\" ").count() + html.matches("aria-hidden=\"true\">").count() >= 2,
-            true
-        );
+        assert!(html.matches("aria-hidden=\"true\" ").count() + html.matches("aria-hidden=\"true\">").count() >= 2);
         assert!(!html.contains("vsl-arrow"));
     }
 

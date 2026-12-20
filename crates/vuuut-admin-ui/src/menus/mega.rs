@@ -616,10 +616,9 @@ pub(crate) async fn set_primary(
             |r| if r.ends_with("/navigations/") || r.contains("/navigations/?") { "/vuuut/navigations/" } else { BASE },
         )
         .unwrap_or(BASE);
-    if !id.is_empty() {
-        if !vuuut_core::ids::is_objectid(id) || repo::find(&state.db, id).await.ok().flatten().is_none() {
-            return flash_to(back, "error", "That mega menu does not exist.");
-        }
+    if !id.is_empty() && (!vuuut_core::ids::is_objectid(id) || repo::find(&state.db, id).await.ok().flatten().is_none())
+    {
+        return flash_to(back, "error", "That mega menu does not exist.");
     }
     if let Err(e) = state.settings.set(&state.db, "mega_menu_primary", &serde_json::Value::String(id.to_string())).await
     {

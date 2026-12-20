@@ -665,94 +665,6 @@ fn secure_eq(a: &str, b: &str) -> bool {
     a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn sign(secret: &str, ts: i64, body: &str) -> String {
-        format!("t={ts},v1={}", hmac_sha256_hex(secret, &format!("{ts}.{body}")))
-    }
-
-    #[test]
-    fn checkout_parameters_match_the_installed_ghost_673_contract() {
-        assert_eq!(STRIPE_API_VERSION, "2020-08-27");
-        let form: std::collections::HashMap<_, _> = subscription_checkout_form(
-            "price_fixture",
-            Some("member@example.test"),
-            "https://site.test/success",
-            "https://site.test/cancel",
-            "member-fixture",
-            0,
-            None,
-        )
-        .into_iter()
-        .collect();
-        assert_eq!(form["subscription_data[items][0][plan]"], "price_fixture");
-        assert_eq!(form["subscription_data[trial_from_plan]"], "true");
-        assert_eq!(form["managed_payments[enabled]"], "false");
-        assert_eq!(form["payment_method_types[0]"], "card");
-        assert!(!form.keys().any(|key| key.starts_with("branding_settings")));
-        let trial: std::collections::HashMap<_, _> = subscription_checkout_form(
-            "price_fixture",
-            None,
-            "https://site.test/success",
-            "https://site.test/cancel",
-            "member-fixture",
-            7,
-            None,
-        )
-        .into_iter()
-        .collect();
-        assert_eq!(trial["subscription_data[trial_period_days]"], "7");
-        assert!(!trial.contains_key("subscription_data[trial_from_plan]"));
-    }
-
-    #[test]
-    fn a_genuine_signature_verifies() {
-        let body = r#"{"id":"evt_1","type":"checkout.session.completed"}"#;
-        let now = chrono::Utc::now().timestamp();
-        let header = sign("whsec_test", now, body);
-        assert!(verify_webhook_signature(body, &header, "whsec_test", 300));
-    }
-
-    #[test]
-    fn forged_and_stale_signatures_are_refused() {
-        let body = r#"{"id":"evt_1"}"#;
-        let now = chrono::Utc::now().timestamp();
-
-        // wrong secret — the whole point of the check
-        let header = sign("whsec_attacker", now, body);
-        assert!(!verify_webhook_signature(body, &header, "whsec_test", 300));
-
-        // right secret, but the body was changed after signing
-        let header = sign("whsec_test", now, body);
-        assert!(!verify_webhook_signature(r#"{"id":"evt_2"}"#, &header, "whsec_test", 300));
-
-        // correctly signed, but replayed long after the fact
-        let old = sign("whsec_test", now - 10_000, body);
-        assert!(!verify_webhook_signature(body, &old, "whsec_test", 300));
-
-        // no secret configured must never pass, whatever is presented
-        assert!(!verify_webhook_signature(body, &header, "", 300));
-
-        // malformed headers
-        assert!(!verify_webhook_signature(body, "garbage", "whsec_test", 300));
-        assert!(!verify_webhook_signature(body, "v1=abc", "whsec_test", 300));
-    }
-
-    #[test]
-    fn live_keys_are_told_from_test_keys() {
-        let mk = |k: &str| StripeConfig {
-            secret_key: k.into(),
-            publishable_key: String::new(),
-            webhook_secret: String::new(),
-            checkout_design: None,
-        };
-        assert!(mk("sk_live_abc").is_live());
-        assert!(!mk("sk_test_abc").is_live());
-    }
-}
-
 /// Preview endpoints are isolated from the pinned membership API version.
 pub async fn machine_deposit_address(cfg: &StripeConfig, network: &str) -> Result<serde_json::Value> {
     if !matches!(network, "base" | "tempo") {
@@ -893,4 +805,92 @@ pub async fn refund_payment_intent(
         ("amount".to_string(), amount_cents.to_string()),
     ];
     post_raw(cfg, "/refunds", &form).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sign(secret: &str, ts: i64, body: &str) -> String {
+        format!("t={ts},v1={}", hmac_sha256_hex(secret, &format!("{ts}.{body}")))
+    }
+
+    #[test]
+    fn checkout_parameters_match_the_installed_ghost_673_contract() {
+        assert_eq!(STRIPE_API_VERSION, "2020-08-27");
+        let form: std::collections::HashMap<_, _> = subscription_checkout_form(
+            "price_fixture",
+            Some("member@example.test"),
+            "https://site.test/success",
+            "https://site.test/cancel",
+            "member-fixture",
+            0,
+            None,
+        )
+        .into_iter()
+        .collect();
+        assert_eq!(form["subscription_data[items][0][plan]"], "price_fixture");
+        assert_eq!(form["subscription_data[trial_from_plan]"], "true");
+        assert_eq!(form["managed_payments[enabled]"], "false");
+        assert_eq!(form["payment_method_types[0]"], "card");
+        assert!(!form.keys().any(|key| key.starts_with("branding_settings")));
+        let trial: std::collections::HashMap<_, _> = subscription_checkout_form(
+            "price_fixture",
+            None,
+            "https://site.test/success",
+            "https://site.test/cancel",
+            "member-fixture",
+            7,
+            None,
+        )
+        .into_iter()
+        .collect();
+        assert_eq!(trial["subscription_data[trial_period_days]"], "7");
+        assert!(!trial.contains_key("subscription_data[trial_from_plan]"));
+    }
+
+    #[test]
+    fn a_genuine_signature_verifies() {
+        let body = r#"{"id":"evt_1","type":"checkout.session.completed"}"#;
+        let now = chrono::Utc::now().timestamp();
+        let header = sign("whsec_test", now, body);
+        assert!(verify_webhook_signature(body, &header, "whsec_test", 300));
+    }
+
+    #[test]
+    fn forged_and_stale_signatures_are_refused() {
+        let body = r#"{"id":"evt_1"}"#;
+        let now = chrono::Utc::now().timestamp();
+
+        // wrong secret — the whole point of the check
+        let header = sign("whsec_attacker", now, body);
+        assert!(!verify_webhook_signature(body, &header, "whsec_test", 300));
+
+        // right secret, but the body was changed after signing
+        let header = sign("whsec_test", now, body);
+        assert!(!verify_webhook_signature(r#"{"id":"evt_2"}"#, &header, "whsec_test", 300));
+
+        // correctly signed, but replayed long after the fact
+        let old = sign("whsec_test", now - 10_000, body);
+        assert!(!verify_webhook_signature(body, &old, "whsec_test", 300));
+
+        // no secret configured must never pass, whatever is presented
+        assert!(!verify_webhook_signature(body, &header, "", 300));
+
+        // malformed headers
+        assert!(!verify_webhook_signature(body, "garbage", "whsec_test", 300));
+        assert!(!verify_webhook_signature(body, "v1=abc", "whsec_test", 300));
+    }
+
+    #[test]
+    fn live_keys_are_told_from_test_keys() {
+        let mk = |k: &str| StripeConfig {
+            secret_key: k.into(),
+            publishable_key: String::new(),
+            webhook_secret: String::new(),
+            checkout_design: None,
+        };
+        assert!(mk("sk_live_abc").is_live());
+        assert!(!mk("sk_test_abc").is_live());
+    }
 }

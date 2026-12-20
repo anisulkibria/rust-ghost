@@ -322,13 +322,12 @@ pub(crate) async fn ingest_provider_event(state: &AppState, event: &Value) -> Re
         Ok(_) => {}
         Err(_) => return error(StatusCode::SERVICE_UNAVAILABLE, "Could not store delivery event."),
     }
-    if permanent {
-        if sqlx::query(vuuut_db::dialect::sql("INSERT INTO email_suppressions (email,reason,provider,created_at) VALUES (?,?,'mailgun',?) ON CONFLICT(email) DO UPDATE SET reason=excluded.reason, created_at=excluded.created_at"))
+    if permanent
+        && (sqlx::query(vuuut_db::dialect::sql("INSERT INTO email_suppressions (email,reason,provider,created_at) VALUES (?,?,'mailgun',?) ON CONFLICT(email) DO UPDATE SET reason=excluded.reason, created_at=excluded.created_at"))
             .bind(&email).bind(if kind=="complained"{"spam complaint"}else{"permanent bounce"}).bind(dates::now_db()).execute(&mut *tx).await.is_err()
-            || sqlx::query("UPDATE members SET email_disabled = 1 WHERE lower(email)=?").bind(&email).execute(&mut *tx).await.is_err() {
+            || sqlx::query("UPDATE members SET email_disabled = 1 WHERE lower(email)=?").bind(&email).execute(&mut *tx).await.is_err()) {
             return error(StatusCode::SERVICE_UNAVAILABLE,"Could not save suppression.");
         }
-    }
     if tx.commit().await.is_err() {
         return error(StatusCode::SERVICE_UNAVAILABLE, "Could not store delivery event.");
     }
@@ -348,12 +347,12 @@ pub(crate) async fn ingest_provider_event(state: &AppState, event: &Value) -> Re
     if !provider_id.is_empty() {
         match kind {
             "delivered" => {
-                record_delivery(&state, provider_id).await;
+                record_delivery(state, provider_id).await;
             }
             "opened" if state.settings.get_bool("email_track_opens") => {
-                if let Some(target) = recipient_of(&state, provider_id).await {
+                if let Some(target) = recipient_of(state, provider_id).await {
                     if let Some(uuid) = target.member_uuid {
-                        let _ = record_open(&state, &target.email_id, &uuid).await;
+                        let _ = record_open(state, &target.email_id, &uuid).await;
                     }
                 }
             }
@@ -362,7 +361,7 @@ pub(crate) async fn ingest_provider_event(state: &AppState, event: &Value) -> Re
             // separate record of what became of it, and what the admin reads
             // to say who was missed.
             "failed" => {
-                if let Some(target) = recipient_of(&state, provider_id).await {
+                if let Some(target) = recipient_of(state, provider_id).await {
                     let status = &event["delivery-status"];
                     let message = status["message"]
                         .as_str()
@@ -371,7 +370,7 @@ pub(crate) async fn ingest_provider_event(state: &AppState, event: &Value) -> Re
                         .unwrap_or("the provider could not deliver this message");
                     let severity = event["severity"].as_str().unwrap_or("temporary");
                     let _ = record_failure(
-                        &state,
+                        state,
                         Failure {
                             email_id: &target.email_id,
                             batch_id: target.batch_id.as_deref(),

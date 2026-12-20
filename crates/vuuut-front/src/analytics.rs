@@ -306,6 +306,44 @@ fn local_ip(ip: std::net::IpAddr) -> bool {
     }
 }
 
+/// The visitor's two-letter country, from a proxy header or the optional
+/// MMDB, for counters outside page analytics (podcast downloads).
+pub(crate) fn visitor_country(state: &AppState, headers: &HeaderMap, peer: &str) -> Option<String> {
+    country_of(headers).or_else(|| country_from_database(state, peer))
+}
+
+/// Optional host-provided MMDB, loaded once. IP addresses never leave the server.
+fn country_from_database(state: &AppState, peer: &str) -> Option<String> {
+    type Readers = std::collections::HashMap<std::path::PathBuf, std::sync::Arc<maxminddb::Reader<Vec<u8>>>>;
+    static READERS: std::sync::OnceLock<std::sync::Mutex<Readers>> = std::sync::OnceLock::new();
+    let path = match state
+        .config
+        .host_settings
+        .pointer("/analytics/geoipDatabase")
+        .and_then(serde_json::Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+    {
+        Some(path) => state.config.base_dir.join(path),
+        None => ["dbip-country-lite.mmdb", "GeoLite2-Country.mmdb"]
+            .into_iter()
+            .map(|name| state.config.data_dir().join(name))
+            .find(|path| path.is_file())?,
+    };
+    let ip: std::net::IpAddr = peer.parse().ok()?;
+    if local_ip(ip) {
+        return None;
+    }
+    let cache = READERS.get_or_init(Default::default);
+    let mut readers = cache.lock().ok()?;
+    if !readers.contains_key(&path) {
+        let reader = maxminddb::Reader::open_readfile(&path)
+            .map_err(|e| tracing::warn!("Could not open geolocation database {}: {e}", path.display()))
+            .ok()?;
+        readers.insert(path.clone(), std::sync::Arc::new(reader));
+    }
+    readers.get(&path)?.lookup(ip).ok()?.decode_path::<String>(&maxminddb::path!["country", "iso_code"]).ok().flatten()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -416,42 +454,4 @@ mod tests {
         assert_eq!(host_of("https://user:pw@Example.COM/x").as_deref(), Some("example.com"));
         assert_eq!(host_of("not a url").as_deref(), Some("not a url"));
     }
-}
-
-/// The visitor's two-letter country, from a proxy header or the optional
-/// MMDB, for counters outside page analytics (podcast downloads).
-pub(crate) fn visitor_country(state: &AppState, headers: &HeaderMap, peer: &str) -> Option<String> {
-    country_of(headers).or_else(|| country_from_database(state, peer))
-}
-
-/// Optional host-provided MMDB, loaded once. IP addresses never leave the server.
-fn country_from_database(state: &AppState, peer: &str) -> Option<String> {
-    type Readers = std::collections::HashMap<std::path::PathBuf, std::sync::Arc<maxminddb::Reader<Vec<u8>>>>;
-    static READERS: std::sync::OnceLock<std::sync::Mutex<Readers>> = std::sync::OnceLock::new();
-    let path = match state
-        .config
-        .host_settings
-        .pointer("/analytics/geoipDatabase")
-        .and_then(serde_json::Value::as_str)
-        .filter(|s| !s.trim().is_empty())
-    {
-        Some(path) => state.config.base_dir.join(path),
-        None => ["dbip-country-lite.mmdb", "GeoLite2-Country.mmdb"]
-            .into_iter()
-            .map(|name| state.config.data_dir().join(name))
-            .find(|path| path.is_file())?,
-    };
-    let ip: std::net::IpAddr = peer.parse().ok()?;
-    if local_ip(ip) {
-        return None;
-    }
-    let cache = READERS.get_or_init(Default::default);
-    let mut readers = cache.lock().ok()?;
-    if !readers.contains_key(&path) {
-        let reader = maxminddb::Reader::open_readfile(&path)
-            .map_err(|e| tracing::warn!("Could not open geolocation database {}: {e}", path.display()))
-            .ok()?;
-        readers.insert(path.clone(), std::sync::Arc::new(reader));
-    }
-    readers.get(&path)?.lookup(ip).ok()?.decode_path::<String>(&maxminddb::path!["country", "iso_code"]).ok().flatten()
 }

@@ -215,7 +215,7 @@ pub(crate) async fn ecom_settings_page(
         &q,
         "",
         Some(BASE),
-        &format!(r#"{body}<script src="{ASSETS}/ecom-editor.js?v={hash}" defer></script>"#, hash = &*EDITOR_HASH),
+        &format!(r#"{body}<script src="{ASSETS}/ecom-editor.js?v={hash}" defer></script>"#, hash = *EDITOR_HASH),
     )
 }
 

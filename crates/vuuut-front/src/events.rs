@@ -1002,9 +1002,7 @@ async fn register_form(
         return format!(r#"<div class="ve-register ve-closed" id="register"><p><b>{}</b></p></div>"#, esc(&why));
     }
     if e.visibility == "members" && vuuut_api::members::current_member(state, headers).await.is_none() {
-        return format!(
-            r##"<div class="ve-register ve-closed" id="register"><p><b>For members.</b> Sign in to register for this event.</p><a class="ve-btn" href="#/portal/signin" data-portal="signin">Sign in</a></div>"##
-        );
+        return r##"<div class="ve-register ve-closed" id="register"><p><b>For members.</b> Sign in to register for this event.</p><a class="ve-btn" href="#/portal/signin" data-portal="signin">Sign in</a></div>"##.to_string();
     }
     let left = rules::places_left(e.capacity, taken.total);
     let full = left == Some(0);
@@ -1126,7 +1124,7 @@ async fn register_form(
         } else {
             ""
         },
-        phone = format!(
+        phone = format_args!(
             r#"<label class="ve-field"><span>Phone{}</span><input name="phone" type="tel" value="{}" maxlength="40" autocomplete="tel"{}></label>"#,
             if s.require_phone { " *" } else { "" },
             val("phone"),
@@ -1318,7 +1316,7 @@ async fn render_event(
                 .map(|x| format!(
                     r#"<a class="ve-session{on}" href="{u}#register">{w}{left}</a>"#,
                     on = if x.start == o.start { " on" } else { "" },
-                    u = format!("{base_url}?at={}", x.start.timestamp()),
+                    u = format_args!("{base_url}?at={}", x.start.timestamp()),
                     w = esc(&rules::when_label(x.start, x.end, e.all_day != 0, tz)),
                     left = match rules::places_left(e.capacity, c.taken(e, x)) {
                         Some(0) => r#" <small>Full</small>"#.to_string(),

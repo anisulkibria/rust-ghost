@@ -38,7 +38,7 @@ pub(crate) async fn boards_page(
                 esc(&f.icon)
             },
             name = esc(&f.name),
-            badges = format!(
+            badges = format_args!(
                 "{}{}{}{}{}",
                 if f.is_category() {
                     r#" <span class="chip tonal">Category</span>"#
@@ -63,7 +63,7 @@ pub(crate) async fn boards_page(
                     "{} · {} · /{}",
                     countable(f.topic_count, "topic"),
                     countable(f.post_count, "post"),
-                    esc(&s.paths.public_path(&format!("/forums/f/{}/", f.slug)).trim_start_matches('/'))
+                    esc(s.paths.public_path(&format!("/forums/f/{}/", f.slug)).trim_start_matches('/'))
                 )
             },
             view = if f.is_category() || !s.enabled {

@@ -684,7 +684,7 @@ pub(crate) async fn product(
             ))
             .collect::<String>()
     );
-    let added = q.get("added").is_some();
+    let added = q.contains_key("added");
     // A product that sells a course (Tools → LMS) reads as the course.
     let course = crate::lms::product_course(&state, &headers, &p.id).await;
     let files = repo::files(&state.db, &p.id).await;

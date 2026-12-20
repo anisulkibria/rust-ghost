@@ -157,9 +157,9 @@ pub async fn note(pool: &vuuut_db::Db, id: &str) -> Option<Note> {
     .flatten()?;
     let (id, actor, content, url, in_reply_to, published_at, local) = row;
     Some(Note {
-        likes: *counts(pool, &[id.clone()], "Like").await.get(&id).unwrap_or(&0),
-        boosts: *counts(pool, &[id.clone()], "Announce").await.get(&id).unwrap_or(&0),
-        replies: *reply_counts(pool, &[id.clone()]).await.get(&id).unwrap_or(&0),
+        likes: *counts(pool, std::slice::from_ref(&id), "Like").await.get(&id).unwrap_or(&0),
+        boosts: *counts(pool, std::slice::from_ref(&id), "Announce").await.get(&id).unwrap_or(&0),
+        replies: *reply_counts(pool, std::slice::from_ref(&id)).await.get(&id).unwrap_or(&0),
         author: profiles::one(pool, &actor).await,
         text: vuuut_core::comments::to_plaintext(&content),
         id,
@@ -486,7 +486,7 @@ pub async fn follow(state: &AppState, handle: &str) -> Result<profiles::Profile>
     .execute(&mut *tx)
     .await
     .map_err(db_error)?;
-    enqueue_tx(&mut tx, &activity, &[actor.inbox.clone()]).await?;
+    enqueue_tx(&mut tx, &activity, std::slice::from_ref(&actor.inbox)).await?;
     tx.commit().await.map_err(db_error)?;
     Ok(profiles::one(&state.db, &actor.id).await)
 }

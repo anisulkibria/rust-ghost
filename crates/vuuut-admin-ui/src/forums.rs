@@ -348,7 +348,7 @@ pub(crate) async fn forums_page(
         }).collect::<String>())
     };
     let mut busiest: Vec<&repo::Forum> = tree.iter().filter(|f| !f.is_category()).collect();
-    busiest.sort_by(|a, b| b.post_count.cmp(&a.post_count));
+    busiest.sort_by_key(|a| std::cmp::Reverse(a.post_count));
     let top_html = if busiest.is_empty() {
         r#"<div class="card padded"><p class="muted" style="margin:0">No forums yet.</p></div>"#.to_string()
     } else {
@@ -422,10 +422,7 @@ pub(crate) async fn topics_page(
     };
     let s = forum_settings(&state);
     let tree = repo::all_forums(&state.db).await;
-    let status = match q.get("status").map(String::as_str) {
-        Some(v @ ("published" | "pending" | "hidden")) => v,
-        _ => "any",
-    };
+    let status = q.get("status").map(String::as_str).unwrap_or("any");
     let forum = q.get("forum").filter(|f| tree.iter().any(|x| &x.id == *f)).cloned();
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
     let page_n = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);
@@ -470,7 +467,7 @@ pub(crate) async fn topics_page(
             av = avatar(a),
             u = public_href(&s, &format!("/forums/t/{}/", t.slug)),
             title = esc(&t.title),
-            chips = format!(
+            chips = format_args!(
                 "{}{}{}{}{}",
                 match t.status.as_str() { "pending" => r#" <span class="chip scheduled">Awaiting approval</span>"#, "hidden" => r#" <span class="chip error">Hidden</span>"#, _ => "" },
                 if t.sticky == 2 { r#" <span class="chip published">Announcement</span>"# } else if t.sticky == 1 { r#" <span class="chip tonal">Pinned</span>"# } else { "" },
@@ -607,10 +604,7 @@ pub(crate) async fn queue_page(
         Err(r) => return r,
     };
     let s = forum_settings(&state);
-    let status = match q.get("status").map(String::as_str) {
-        Some(v @ ("hidden" | "published" | "all")) => v,
-        _ => "pending",
-    };
+    let status = q.get("status").map(String::as_str).unwrap_or("pending");
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
     let page_n = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);
     let (posts, total) =
@@ -707,8 +701,8 @@ pub(crate) async fn members_page(
     };
     let s = forum_settings(&state);
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
-    let filter = match q.get("filter").map(String::as_str) {
-        Some(v @ ("moderators" | "suspended")) => v,
+    let filter = match q.get("filter").map(String::as_str).unwrap_or_default() {
+        v @ ("moderators" | "suspended") => v,
         _ => "",
     };
     let page_n = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).clamp(1, 10_000);

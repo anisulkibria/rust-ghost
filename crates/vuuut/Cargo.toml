@@ -41,3 +41,6 @@ tokio-stream = { version = "0.1", features = ["net"] }
 [dev-dependencies]
 # Already in the tree through rustls-acme; makes test certificates.
 rcgen = "0.13"
+
+[lints]
+workspace = true

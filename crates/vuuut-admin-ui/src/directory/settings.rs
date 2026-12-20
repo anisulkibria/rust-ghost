@@ -108,7 +108,7 @@ pub(crate) async fn dir_settings_page(
                 &format!("Public address {home}"), &switch(d::SETTING_ENABLED, s.enabled)),
             address = address_field(d::SETTING_BASE_PATH, "Directory homepage", &site, &s.paths.base, d::DEFAULT_BASE, "/"),
             listings = address_field(d::SETTING_LISTING_PATH, "Listing path", &site, &s.paths.listing, &s.paths.base, "/listing-name/"),
-            listing_example = format!("<code>{}/listings</code>", esc(&s.paths.base)),
+            listing_example = format_args!("<code>{}/listings</code>", esc(&s.paths.base)),
             t_key = d::SETTING_TITLE,
             title = esc(&state.settings.get_str(d::SETTING_TITLE).unwrap_or_default()),
             t_default = esc(d::DEFAULT_TITLE),

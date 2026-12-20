@@ -846,7 +846,7 @@ fn list_rows(items: &[&Item], class: &str, empty: &str) -> String {
         .map(|i| {
             let title = if i.url.is_empty() { esc(&i.title) } else { format!(r#"<a href="{}">{}</a>"#, esc(&i.url), esc(&i.title)) };
             let meta: Vec<String> = [
-                if i.time.is_empty() { (i.end > i.start).then(|| range_label(i.start, i.end)).unwrap_or_default() } else { i.time.clone() },
+                if i.time.is_empty() { if i.end > i.start { range_label(i.start, i.end) } else { Default::default() } } else { i.time.clone() },
                 i.location.clone(),
             ]
             .into_iter()

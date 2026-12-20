@@ -444,7 +444,7 @@ fn shell(c: &Ctx, active: &str, main: &str, side: &str) -> String {
             name = esc(&p.display_name),
             h = esc(&p.username),
             w = link("/forums/latest/?view=watching"),
-            bm = format!("{}?tab=bookmarks", user_url(&p.username)),
+            bm = format_args!("{}?tab=bookmarks", user_url(&p.username)),
             pref = link("/forums/preferences/"),
             ra = link("/forums/read-all/"),
         ),
@@ -900,10 +900,7 @@ async fn latest_page(
         Some(v @ ("unread" | "watching" | "mine")) if me.is_some() => v,
         _ => "latest",
     };
-    let period = match q.get("period").map(String::as_str) {
-        Some(p @ ("week" | "month" | "year" | "all")) => p,
-        _ => "month",
-    };
+    let period = q.get("period").map(String::as_str).unwrap_or("month");
     let since = match (view, period) {
         ("top", "week") => Some(Utc::now() - Duration::days(7)),
         ("top", "month") => Some(Utc::now() - Duration::days(30)),
@@ -1192,10 +1189,7 @@ async fn forum_page(
     let Some(f) = c.tree.iter().find(|f| f.slug == slug && !f.is_category()).cloned().filter(|f| c.readable(f)) else {
         return crate::render::error_page(&state, StatusCode::NOT_FOUND, &public(&path), headers).await;
     };
-    let sort = match q.get("sort").map(String::as_str) {
-        Some(s @ ("new" | "top" | "views")) => s,
-        _ => "latest",
-    };
+    let sort = q.get("sort").map(String::as_str).unwrap_or("latest");
     let page_n = page_param(&q);
     let per = c.s.per_page;
     let subs: Vec<&repo::Forum> = c
@@ -1344,7 +1338,7 @@ async fn forum_watch(State(state): State<AppState>, headers: HeaderMap, Path(slu
 // ---------------------------------------------------------------------------
 
 /// Forums `c` may start a topic in, for the picker.
-fn postable<'a>(c: &'a Ctx) -> Vec<&'a repo::Forum> {
+fn postable(c: &Ctx) -> Vec<&repo::Forum> {
     c.tree
         .iter()
         .filter(|f| !f.is_category() && vuuut_api::forums::can_post(&c.s, &c.tree, f, &c.viewer).is_ok())
@@ -2082,10 +2076,8 @@ async fn edit_save(
         )
         .await;
     }
-    if body != p.body {
-        if repo::edit_post(&state.db, &p.id, &body).await.is_err() {
-            return back_to(&path, "error", "Your changes could not be saved.");
-        }
+    if body != p.body && repo::edit_post(&state.db, &p.id, &body).await.is_err() {
+        return back_to(&path, "error", "Your changes could not be saved.");
     }
     back_to(&format!("/forums/p/{id}/"), "ok", "Saved.")
 }
@@ -2340,10 +2332,7 @@ async fn members_page(
         Err(r) => return r,
     };
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
-    let sort = match q.get("sort").map(String::as_str) {
-        Some(s @ ("likes" | "new" | "name" | "seen")) => s,
-        _ => "posts",
-    };
+    let sort = q.get("sort").map(String::as_str).unwrap_or("posts");
     let page_n = page_param(&q);
     let (list, total) = repo::profiles(
         &state.db,

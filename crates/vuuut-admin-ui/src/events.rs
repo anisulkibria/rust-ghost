@@ -459,7 +459,7 @@ pub(crate) async fn all_events_page(
         })
         .collect();
     match show {
-        "past" => rows.sort_by(|a, b| b.0.end().cmp(&a.0.end())),
+        "past" => rows.sort_by_key(|a| std::cmp::Reverse(a.0.end())),
         _ => rows.sort_by_key(|(e, next)| next.map(|o| o.start).unwrap_or_else(|| e.start())),
     }
     let count = |f: &str| {

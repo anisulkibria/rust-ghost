@@ -318,7 +318,7 @@ pub async fn list(pool: &Db, f: &Filter<'_>, limit: i64) -> Vec<Conversation> {
         binds.extend([l.to_string(), format!("{l},%"), format!("%,{l}"), format!("%,{l},%")]);
     }
     if let Some(q) = f.q.map(str::trim).filter(|q| !q.is_empty()) {
-        let like = format!("%{}%", q.replace('%', "").replace('_', ""));
+        let like = format!("%{}%", q.replace(['%', '_'], ""));
         sql.push_str(" AND (v.name LIKE ? OR v.email LIKE ? OR c.last_preview LIKE ? OR EXISTS (SELECT 1 FROM support_messages m WHERE m.conversation_id = c.id AND m.body LIKE ?)");
         binds.extend([like.clone(), like.clone(), like.clone(), like]);
         if let Ok(n) = q.trim_start_matches('#').parse::<i64>() {

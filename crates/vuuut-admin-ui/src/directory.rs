@@ -675,7 +675,7 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
             }
         }),
         t = field("seo_title", "Page title", &get(|l| &l.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = format!(
+        d = format_args!(
             r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#,
             esc(&get(|l| &l.seo_description))
         ),
@@ -824,7 +824,7 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
         contact = card("Contact", "mail", "blue", &contact, "dr-contact"),
         hours = card("Opening hours", "history", "purple", &hours_card, "dr-hours"),
         details = card("Details", "tune", "amber", &details, "dr-details"),
-        classified = format!(
+        classified = format_args!(
             r#"<div class="dr-only-classified">{}</div>"#,
             card("Classified price", "sell", "green", &classified, "dr-price")
         ),

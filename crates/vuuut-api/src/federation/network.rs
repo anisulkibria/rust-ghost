@@ -228,7 +228,7 @@ fn profile_of(data: &Value, id: &str) -> Profile {
         avatar: https(data.pointer("/icon/url").or_else(|| data.get("icon")).and_then(Value::as_str)),
         summary: data["summary"]
             .as_str()
-            .map(|s| vuuut_core::comments::to_plaintext(s))
+            .map(vuuut_core::comments::to_plaintext)
             .map(|s| s.trim().chars().take(500).collect::<String>())
             .filter(|s| !s.is_empty()),
         url: https(data["url"].as_str()).or_else(|| Some(id.to_string())),

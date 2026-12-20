@@ -40,7 +40,7 @@ pub(crate) async fn customers_page(
     let s = store_settings(&state);
     let query = q.get("q").map(|v| v.chars().take(100).collect::<String>()).unwrap_or_default();
     let terms = rules::search_terms(&query);
-    let marketing = q.get("marketing").is_some();
+    let marketing = q.contains_key("marketing");
     let page_no: i64 = q.get("page").and_then(|p| p.parse().ok()).unwrap_or(1).clamp(1, 10_000);
     let per = 50;
     let (list, total) = repo::browse_customers(&state.db, &terms, marketing, per, (page_no - 1) * per).await;

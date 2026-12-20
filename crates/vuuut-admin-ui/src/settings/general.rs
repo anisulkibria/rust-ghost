@@ -405,7 +405,7 @@ pub(crate) fn metadata_sections(state: &AppState) -> String {
 </div>"#,
         // Ghost reads this as "on unless explicitly false", so a site that
         // has never touched it is opted in.
-        llms_row = format!(
+        llms_row = format_args!(
             r#"<div class="row toggle-row"><span class="ic tint-purple">{ic}</span>
 <div class="label"><b>Enable structured data for LLMs and AI search engines</b>
 <span>Publishes <code>/llms.txt</code>, and lets any post or page URL be fetched as Markdown by appending <code>.md</code>.</span></div>

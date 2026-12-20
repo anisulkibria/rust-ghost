@@ -1285,8 +1285,8 @@ fn group_head_with(g: &SettingsGroup, form_id: Option<&str>, extra: &str) -> Str
     )
 }
 
-/// A settings row that isn't built yet (kept visible so the hub shows
-/// Ghost's full structure while pages are completed one by one).
+// A settings row that isn't built yet (kept visible so the hub shows
+// Ghost's full structure while pages are completed one by one).
 
 pub(crate) async fn settings_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {

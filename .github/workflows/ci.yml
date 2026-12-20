@@ -30,9 +30,8 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
-        # Warnings are reported, not fatal, until the one-off clean-up (plan
-        # 9b.11); then this becomes `-- -D warnings`.
-        run: cargo clippy --workspace --all-targets
+        # Allowed lints are listed, with reasons, in Cargo.toml [workspace.lints].
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Dependencies (licences, advisories, sources)
         uses: EmbarkStudios/cargo-deny-action@v2
 

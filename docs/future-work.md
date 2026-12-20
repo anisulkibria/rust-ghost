@@ -51,7 +51,8 @@ this page is the short list to start the next session from.
   (PDF invoices). Each is an exception in `deny.toml`; remove it when done.
 - **A `dialect_coverage` rule for `||`** string concatenation (it means OR
   on MySQL; see the MySQL traps).
-- **Clippy** warnings left after the 9b.11 pass, if any were deferred.
+- **Clippy allow-list** in the root `Cargo.toml`: revisit `result_large_err`
+  (boxing `VuuutError`) if error handling is ever reworked.
 - **Docker image:** build and run it once locally (Docker was not running
   when it was written).
 - Delete `migrations/legacy/` once every known database is at 1001+.

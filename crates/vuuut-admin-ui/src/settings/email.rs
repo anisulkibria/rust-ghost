@@ -168,7 +168,7 @@ pub(crate) async fn email_page(
             person = svg("ghost"),
             send = svg("send"),
             car = SELECT_CARET,
-            transport_opts = select_options(&[("Direct", "Direct · no relay, straight to the recipient"), ("SMTP", "SMTP · send through a relay"), ("SES", "Amazon SES · regional SMTP")], &transport),
+            transport_opts = select_options(&[("Direct", "Direct · no relay, straight to the recipient"), ("SMTP", "SMTP · send through a relay"), ("SES", "Amazon SES · regional SMTP")], transport),
             security_opts = select_options(
                 &[("starttls", "STARTTLS · port 587"), ("tls", "TLS/SSL · port 465"), ("none", "None · local relay only")],
                 &security

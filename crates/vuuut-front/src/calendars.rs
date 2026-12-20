@@ -398,7 +398,7 @@ pub async fn ics(state: &AppState, cal: &Calendar) -> String {
         }
     }
     let site = state.settings.get_str("title").unwrap_or_default();
-    rules::ics_calendar(&format!("{site} — {}", cal.name).trim_start_matches(" — ").to_string(), &out)
+    rules::ics_calendar(format!("{site} — {}", cal.name).trim_start_matches(" — "), &out)
 }
 
 async fn feed(State(state): State<AppState>, headers: HeaderMap, Path(file): Path<String>) -> Response {

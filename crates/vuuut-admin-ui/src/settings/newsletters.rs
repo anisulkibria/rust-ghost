@@ -232,7 +232,7 @@ pub(crate) async fn newsletter_edit_page(
         image_ic = svg("upload"),
         notes_ic = svg("notes"),
         name_field = text_field("name", "Newsletter name", &n.name),
-        desc_field = format!(
+        desc_field = format_args!(
             r#"<label class="field" style="margin:12px 0 0"><textarea name="description" rows="2" placeholder=" ">{}</textarea><span>Description · shown in the signup portal</span></label>"#,
             esc(n.description.as_deref().unwrap_or(""))
         ),

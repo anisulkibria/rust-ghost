@@ -540,167 +540,6 @@ pub fn breakdown_card(caption: &str, rows: &[(String, String, i64, i64)], empty:
     )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use vuuut_core::countries::COUNTRY_NAMES;
-
-    /// A flag is computed from the code, so a code the name table has never
-    /// heard of still gets a flag — and a code that is not a code does not get
-    /// two stray letters.
-    #[test]
-    fn flags_are_derived_from_the_country_code() {
-        assert_eq!(country_flag("GB"), "\u{1f1ec}\u{1f1e7}");
-        assert_eq!(country_flag("us"), "\u{1f1fa}\u{1f1f8}");
-        // Not a country code: a globe, never half a flag.
-        assert_eq!(country_flag("XXX"), "\u{1f310}");
-        assert_eq!(country_flag("1"), "\u{1f310}");
-        assert_eq!(country_flag(""), "\u{1f310}");
-    }
-
-    /// The name table is binary-searched, which is only correct while it is
-    /// sorted — a hand-edited insertion in the wrong place would silently
-    /// start returning the wrong country.
-    #[test]
-    fn the_country_table_is_sorted_and_searchable() {
-        let mut sorted = COUNTRY_NAMES.to_vec();
-        sorted.sort_by_key(|(code, _)| *code);
-        assert_eq!(sorted, COUNTRY_NAMES.to_vec(), "COUNTRY_NAMES must stay sorted");
-        assert_eq!(country_name("GB"), Some("United Kingdom"));
-        assert_eq!(country_name("gb"), Some("United Kingdom"));
-        assert_eq!(country_name("ZW"), Some("Zimbabwe"));
-        assert_eq!(country_name("AD"), Some("Andorra"));
-        assert_eq!(country_name("ZZ"), None);
-    }
-
-    /// The previous window has to be the same length and must not overlap the
-    /// current one, or the comparison counts a boundary visit twice.
-    #[test]
-    fn the_previous_window_abuts_the_current_one() {
-        let now = chrono::DateTime::parse_from_rfc3339("2026-10-30T09:00:00Z").unwrap().with_timezone(&chrono::Utc);
-
-        let (current, previous) = Window::pair(now, Some(30));
-        let previous = previous.expect("30 days has a previous window");
-        assert_eq!(current.from, "2026-09-30 09:00:00");
-        assert_eq!(previous.to, current.from, "windows must abut, not overlap");
-        assert_eq!(previous.from, "2026-08-31 09:00:00");
-
-        // Today runs from midnight, and is compared against the same hours of
-        // yesterday rather than against a whole day.
-        let (today, yesterday) = Window::pair(now, Some(0));
-        let yesterday = yesterday.expect("today has a previous window");
-        assert_eq!(today.from, "2026-10-30 00:00:00");
-        assert_eq!(yesterday.from, "2026-10-29 00:00:00");
-        assert_eq!(yesterday.to, "2026-10-29 09:00:01");
-
-        // All time has nothing before it.
-        assert_eq!(Window::pair(now, None).1, None);
-    }
-
-    /// A percentage against nothing is not a percentage.
-    #[test]
-    fn a_change_from_zero_has_no_percentage() {
-        assert_eq!(Change { now: 120, before: Some(100) }.percent(), Some(20));
-        assert_eq!(Change { now: 80, before: Some(100) }.percent(), Some(-20));
-        assert_eq!(Change { now: 100, before: Some(100) }.percent(), Some(0));
-        // Growth from an empty window is not "infinite" or "100%".
-        assert_eq!(Change { now: 50, before: Some(0) }.percent(), None);
-        assert_eq!(Change { now: 50, before: None }.percent(), None);
-    }
-
-    /// Direction is stated as an arrow and words, never by colour alone.
-    #[test]
-    fn a_tile_names_its_direction_without_relying_on_colour() {
-        let up = tile("Visitors", "1.2K", Change { now: 120, before: Some(100) }, "previous 30 days");
-        assert!(up.contains("\u{2191}"), "{up}");
-        assert!(up.contains("+20%"), "{up}");
-        assert!(up.contains("vs previous 30 days"), "{up}");
-
-        let down = tile("Visitors", "80", Change { now: 80, before: Some(100) }, "previous 30 days");
-        assert!(down.contains("\u{2193}") && down.contains("-20%"), "{down}");
-
-        // Nothing to compare against says so rather than showing a 0%.
-        let flat = tile("Visitors", "50", Change { now: 50, before: None }, "previous 30 days");
-        assert!(flat.contains("No previous 30 days to compare"), "{flat}");
-
-        // A window that existed and was empty is a different statement from
-        // no window at all, and reads differently.
-        let from_zero = tile("Visitors", "50", Change { now: 50, before: Some(0) }, "previous 30 days");
-        assert!(from_zero.contains("None in the previous 30 days"), "{from_zero}");
-        assert!(!from_zero.contains("to compare"), "{from_zero}");
-    }
-
-    /// The busiest country anchors the ramp, and zero is never painted as the
-    /// darkest step.
-    #[test]
-    fn map_bins_are_cut_on_the_share_of_the_busiest_country() {
-        assert_eq!(bin_of(1000, 1000), MAP_BINS - 1);
-        assert_eq!(bin_of(0, 1000), 0);
-        assert_eq!(bin_of(10, 1000), 0, "1% of the leader is the lightest step");
-        assert_eq!(bin_of(900, 1000), MAP_BINS - 1);
-        // No traffic anywhere must not divide by zero.
-        assert_eq!(bin_of(0, 0), 0);
-        for value in [1, 50, 300, 700, 1000] {
-            assert!(bin_of(value, 1000) < MAP_BINS);
-        }
-    }
-
-    /// Only placeable countries reach the map; "unknown" stays a table row.
-    #[test]
-    fn the_map_is_given_countries_and_the_table_keeps_the_unknowns() {
-        let rows = vec![(Some("US".to_string()), 90i64, 140i64), (None, 20, 30)];
-        let html = locations_card(&rows, "/vuuut/assets/x", false);
-        assert!(html.contains(r#"data-values='{"US":90}'"#), "{html}");
-        // The unknown row is still readable in the table.
-        assert!(html.contains("Unknown"), "{html}");
-        assert!(html.contains("United States of America"), "{html}");
-
-        // Nothing placeable at all: a sentence explaining why, not an empty world.
-        let only_unknown = locations_card(&[(None, 5, 9)], "/vuuut/assets/x", true);
-        assert!(!only_unknown.contains("data-world-map"), "{only_unknown}");
-        assert!(only_unknown.contains("geoipDatabase"), "{only_unknown}");
-    }
-
-    /// The swatch beside a row and the shape it names have to be the same
-    /// step. They are drawn by different code — Rust here, the map script
-    /// there — and the script scales against the countries it was handed, so
-    /// the table has to scale against those too. Anchoring the swatches on
-    /// the table's own biggest row instead silently paints every country a
-    /// step too light whenever "unknown" leads the table, which on a site
-    /// behind no geolocating proxy is always.
-    #[test]
-    fn the_colour_scale_ignores_rows_the_map_cannot_show() {
-        // Unknown leads the table; the busiest placeable country is the US.
-        let rows =
-            vec![(None, 557i64, 1200i64), (Some("US".to_string()), 227, 260), (Some("GB".to_string()), 109, 120)];
-        let html = locations_card(&rows, "/vuuut/assets/x", false);
-        // The US is the top of the scale, so it wears the darkest step — the
-        // same one the map paints it.
-        let us_row = html.split("<tr>").find(|row| row.contains("United States")).expect("a US row");
-        assert!(
-            us_row.contains(&format!("sw b{}", MAP_BINS - 1)),
-            "the busiest placeable country should wear the darkest step: {us_row}"
-        );
-        // Unknown is not on the scale at all.
-        let unknown_row = html.split("<tr>").find(|row| row.contains("Unknown")).unwrap();
-        assert!(unknown_row.contains("sw none"), "{unknown_row}");
-        // …and the bar still measures against the whole table, so unknown's
-        // is the full-width one.
-        assert!(unknown_row.contains("--share:1.0000"), "{unknown_row}");
-    }
-
-    /// The column interpolated into the campaign SQL can only ever come from
-    /// the fixed table, never from the caller's string.
-    #[test]
-    fn campaign_dimensions_are_a_closed_set() {
-        for (slug, column, ..) in CAMPAIGN_DIMENSIONS {
-            assert!(column.starts_with("utm_"), "{column}");
-            assert!(slug.chars().all(|c| c.is_ascii_lowercase()), "{slug}");
-        }
-        assert_eq!(CAMPAIGN_DIMENSIONS.len(), 5);
-    }
-}
-
 // -------------------------------------------------------------------------
 // The Analytics screens: overview, web traffic, growth and newsletters.
 // -------------------------------------------------------------------------
@@ -1561,4 +1400,165 @@ pub(crate) async fn analytics_newsletters_tab(state: &AppState, range: &Analytic
         opened = opened,
         rows = analytics_rows(rows, "No newsletters sent in this range."),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vuuut_core::countries::COUNTRY_NAMES;
+
+    /// A flag is computed from the code, so a code the name table has never
+    /// heard of still gets a flag — and a code that is not a code does not get
+    /// two stray letters.
+    #[test]
+    fn flags_are_derived_from_the_country_code() {
+        assert_eq!(country_flag("GB"), "\u{1f1ec}\u{1f1e7}");
+        assert_eq!(country_flag("us"), "\u{1f1fa}\u{1f1f8}");
+        // Not a country code: a globe, never half a flag.
+        assert_eq!(country_flag("XXX"), "\u{1f310}");
+        assert_eq!(country_flag("1"), "\u{1f310}");
+        assert_eq!(country_flag(""), "\u{1f310}");
+    }
+
+    /// The name table is binary-searched, which is only correct while it is
+    /// sorted — a hand-edited insertion in the wrong place would silently
+    /// start returning the wrong country.
+    #[test]
+    fn the_country_table_is_sorted_and_searchable() {
+        let mut sorted = COUNTRY_NAMES.to_vec();
+        sorted.sort_by_key(|(code, _)| *code);
+        assert_eq!(sorted, COUNTRY_NAMES.to_vec(), "COUNTRY_NAMES must stay sorted");
+        assert_eq!(country_name("GB"), Some("United Kingdom"));
+        assert_eq!(country_name("gb"), Some("United Kingdom"));
+        assert_eq!(country_name("ZW"), Some("Zimbabwe"));
+        assert_eq!(country_name("AD"), Some("Andorra"));
+        assert_eq!(country_name("ZZ"), None);
+    }
+
+    /// The previous window has to be the same length and must not overlap the
+    /// current one, or the comparison counts a boundary visit twice.
+    #[test]
+    fn the_previous_window_abuts_the_current_one() {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-10-30T09:00:00Z").unwrap().with_timezone(&chrono::Utc);
+
+        let (current, previous) = Window::pair(now, Some(30));
+        let previous = previous.expect("30 days has a previous window");
+        assert_eq!(current.from, "2026-09-30 09:00:00");
+        assert_eq!(previous.to, current.from, "windows must abut, not overlap");
+        assert_eq!(previous.from, "2026-08-31 09:00:00");
+
+        // Today runs from midnight, and is compared against the same hours of
+        // yesterday rather than against a whole day.
+        let (today, yesterday) = Window::pair(now, Some(0));
+        let yesterday = yesterday.expect("today has a previous window");
+        assert_eq!(today.from, "2026-10-30 00:00:00");
+        assert_eq!(yesterday.from, "2026-10-29 00:00:00");
+        assert_eq!(yesterday.to, "2026-10-29 09:00:01");
+
+        // All time has nothing before it.
+        assert_eq!(Window::pair(now, None).1, None);
+    }
+
+    /// A percentage against nothing is not a percentage.
+    #[test]
+    fn a_change_from_zero_has_no_percentage() {
+        assert_eq!(Change { now: 120, before: Some(100) }.percent(), Some(20));
+        assert_eq!(Change { now: 80, before: Some(100) }.percent(), Some(-20));
+        assert_eq!(Change { now: 100, before: Some(100) }.percent(), Some(0));
+        // Growth from an empty window is not "infinite" or "100%".
+        assert_eq!(Change { now: 50, before: Some(0) }.percent(), None);
+        assert_eq!(Change { now: 50, before: None }.percent(), None);
+    }
+
+    /// Direction is stated as an arrow and words, never by colour alone.
+    #[test]
+    fn a_tile_names_its_direction_without_relying_on_colour() {
+        let up = tile("Visitors", "1.2K", Change { now: 120, before: Some(100) }, "previous 30 days");
+        assert!(up.contains("\u{2191}"), "{up}");
+        assert!(up.contains("+20%"), "{up}");
+        assert!(up.contains("vs previous 30 days"), "{up}");
+
+        let down = tile("Visitors", "80", Change { now: 80, before: Some(100) }, "previous 30 days");
+        assert!(down.contains("\u{2193}") && down.contains("-20%"), "{down}");
+
+        // Nothing to compare against says so rather than showing a 0%.
+        let flat = tile("Visitors", "50", Change { now: 50, before: None }, "previous 30 days");
+        assert!(flat.contains("No previous 30 days to compare"), "{flat}");
+
+        // A window that existed and was empty is a different statement from
+        // no window at all, and reads differently.
+        let from_zero = tile("Visitors", "50", Change { now: 50, before: Some(0) }, "previous 30 days");
+        assert!(from_zero.contains("None in the previous 30 days"), "{from_zero}");
+        assert!(!from_zero.contains("to compare"), "{from_zero}");
+    }
+
+    /// The busiest country anchors the ramp, and zero is never painted as the
+    /// darkest step.
+    #[test]
+    fn map_bins_are_cut_on_the_share_of_the_busiest_country() {
+        assert_eq!(bin_of(1000, 1000), MAP_BINS - 1);
+        assert_eq!(bin_of(0, 1000), 0);
+        assert_eq!(bin_of(10, 1000), 0, "1% of the leader is the lightest step");
+        assert_eq!(bin_of(900, 1000), MAP_BINS - 1);
+        // No traffic anywhere must not divide by zero.
+        assert_eq!(bin_of(0, 0), 0);
+        for value in [1, 50, 300, 700, 1000] {
+            assert!(bin_of(value, 1000) < MAP_BINS);
+        }
+    }
+
+    /// Only placeable countries reach the map; "unknown" stays a table row.
+    #[test]
+    fn the_map_is_given_countries_and_the_table_keeps_the_unknowns() {
+        let rows = vec![(Some("US".to_string()), 90i64, 140i64), (None, 20, 30)];
+        let html = locations_card(&rows, "/vuuut/assets/x", false);
+        assert!(html.contains(r#"data-values='{"US":90}'"#), "{html}");
+        // The unknown row is still readable in the table.
+        assert!(html.contains("Unknown"), "{html}");
+        assert!(html.contains("United States of America"), "{html}");
+
+        // Nothing placeable at all: a sentence explaining why, not an empty world.
+        let only_unknown = locations_card(&[(None, 5, 9)], "/vuuut/assets/x", true);
+        assert!(!only_unknown.contains("data-world-map"), "{only_unknown}");
+        assert!(only_unknown.contains("geoipDatabase"), "{only_unknown}");
+    }
+
+    /// The swatch beside a row and the shape it names have to be the same
+    /// step. They are drawn by different code — Rust here, the map script
+    /// there — and the script scales against the countries it was handed, so
+    /// the table has to scale against those too. Anchoring the swatches on
+    /// the table's own biggest row instead silently paints every country a
+    /// step too light whenever "unknown" leads the table, which on a site
+    /// behind no geolocating proxy is always.
+    #[test]
+    fn the_colour_scale_ignores_rows_the_map_cannot_show() {
+        // Unknown leads the table; the busiest placeable country is the US.
+        let rows =
+            vec![(None, 557i64, 1200i64), (Some("US".to_string()), 227, 260), (Some("GB".to_string()), 109, 120)];
+        let html = locations_card(&rows, "/vuuut/assets/x", false);
+        // The US is the top of the scale, so it wears the darkest step — the
+        // same one the map paints it.
+        let us_row = html.split("<tr>").find(|row| row.contains("United States")).expect("a US row");
+        assert!(
+            us_row.contains(&format!("sw b{}", MAP_BINS - 1)),
+            "the busiest placeable country should wear the darkest step: {us_row}"
+        );
+        // Unknown is not on the scale at all.
+        let unknown_row = html.split("<tr>").find(|row| row.contains("Unknown")).unwrap();
+        assert!(unknown_row.contains("sw none"), "{unknown_row}");
+        // …and the bar still measures against the whole table, so unknown's
+        // is the full-width one.
+        assert!(unknown_row.contains("--share:1.0000"), "{unknown_row}");
+    }
+
+    /// The column interpolated into the campaign SQL can only ever come from
+    /// the fixed table, never from the caller's string.
+    #[test]
+    fn campaign_dimensions_are_a_closed_set() {
+        for (slug, column, ..) in CAMPAIGN_DIMENSIONS {
+            assert!(column.starts_with("utm_"), "{column}");
+            assert!(slug.chars().all(|c| c.is_ascii_lowercase()), "{slug}");
+        }
+        assert_eq!(CAMPAIGN_DIMENSIONS.len(), 5);
+    }
 }

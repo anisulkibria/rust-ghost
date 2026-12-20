@@ -175,7 +175,8 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     let (_db, state, owner) = fixture().await;
     let session = vuuut_db::repos::sessions::create(&state.db, &owner).await.unwrap();
     let cookie = format!("vuuut-admin-session={session}");
-    let cookie = Some(cookie.as_str());
+    let cookie_header = cookie.as_str();
+    let cookie = Some(cookie_header);
 
     // The module is on the Modules page and in Settings.
     let modules = admin(&state, "GET", "/tools/", cookie, None, None).await;
@@ -470,7 +471,7 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
                     .method("POST")
                     .uri("/files/upload/")
                     .header("host", HOST)
-                    .header("cookie", cookie.unwrap())
+                    .header("cookie", cookie_header)
                     .header("content-type", format!("multipart/form-data; boundary={boundary}"))
                     .body(Body::from(multipart))
                     .unwrap(),

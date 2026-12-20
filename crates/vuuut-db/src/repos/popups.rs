@@ -148,8 +148,7 @@ pub async fn kind_of_path(pool: &Db, path: &str) -> &'static str {
         .split('/')
         .filter(|seg| !seg.is_empty())
         .filter(|seg| !seg.chars().all(|c| c.is_ascii_digit()))
-        .filter(|seg| *seg != "page")
-        .next_back()
+        .rfind(|seg| *seg != "page")
         .unwrap_or("");
     if slug.is_empty() {
         return "other";

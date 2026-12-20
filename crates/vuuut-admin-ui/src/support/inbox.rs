@@ -222,7 +222,7 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
             format!(r#"<option value="{k}"{s}>{l}</option>"#, s = if *k == f.owner { " selected" } else { "" })
         })
         .collect();
-    let label_opts: String = std::iter::once(format!(r#"<option value="">All labels</option>"#))
+    let label_opts: String = std::iter::once(r#"<option value="">All labels</option>"#.to_string())
         .chain(labels.iter().take(30).map(|(l, n)| {
             format!(
                 r#"<option value="{l}"{s}>{l} ({n})</option>"#,
@@ -347,7 +347,7 @@ async fn thread_html(
     let name = c.display_name();
     let back = f.query();
     let agents = repo::agents(&state.db).await;
-    let assign_opts: String = std::iter::once(format!(r#"<option value="">Unassigned</option>"#))
+    let assign_opts: String = std::iter::once(r#"<option value="">Unassigned</option>"#.to_string())
         .chain(agents.iter().map(|(id, n)| {
             format!(
                 r#"<option value="{id}"{s}>{n}{me}</option>"#,

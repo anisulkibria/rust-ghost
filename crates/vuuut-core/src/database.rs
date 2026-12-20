@@ -167,6 +167,42 @@ pub fn redact(url: &str) -> String {
     format!("{scheme}://{user}:***@{host}{tail}")
 }
 
+// ---------------------------------------------------------------------------
+// The engine in use
+// ---------------------------------------------------------------------------
+
+/// Which engine the open database is on.
+///
+/// A process serves exactly one site and therefore has one database, so this
+/// is a property of the process rather than something to thread through a
+/// thousand query functions. `vuuut_db::pool::open` sets it; [`crate::dialect`]
+/// reads it, and so does `vuuut_nql`, which is why it lives here rather than
+/// in `vuuut-db` — `vuuut-nql` sits below that crate and still has to know how
+/// to spell a date comparison.
+static ENGINE: AtomicU8 = AtomicU8::new(ENGINE_SQLITE);
+const ENGINE_SQLITE: u8 = 0;
+const ENGINE_MYSQL: u8 = 1;
+
+/// The engine in use. SQLite until a database is opened, which is also the
+/// right answer for a test on an in-memory one.
+pub fn engine() -> Engine {
+    match ENGINE.load(Ordering::Relaxed) {
+        ENGINE_MYSQL => Engine::MySql,
+        _ => Engine::Sqlite,
+    }
+}
+
+/// Record the engine a pool was just opened against.
+pub fn set_engine(engine: Engine) {
+    ENGINE.store(
+        match engine {
+            Engine::Sqlite => ENGINE_SQLITE,
+            Engine::MySql => ENGINE_MYSQL,
+        },
+        Ordering::Relaxed,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,40 +285,4 @@ mod tests {
         assert_eq!(redact("mysql://db.internal/g"), "mysql://db.internal/g");
         assert_eq!(redact("sqlite:content/data/ghost.db?mode=rwc"), "sqlite:content/data/ghost.db?mode=rwc");
     }
-}
-
-// ---------------------------------------------------------------------------
-// The engine in use
-// ---------------------------------------------------------------------------
-
-/// Which engine the open database is on.
-///
-/// A process serves exactly one site and therefore has one database, so this
-/// is a property of the process rather than something to thread through a
-/// thousand query functions. `vuuut_db::pool::open` sets it; [`crate::dialect`]
-/// reads it, and so does `vuuut_nql`, which is why it lives here rather than
-/// in `vuuut-db` — `vuuut-nql` sits below that crate and still has to know how
-/// to spell a date comparison.
-static ENGINE: AtomicU8 = AtomicU8::new(ENGINE_SQLITE);
-const ENGINE_SQLITE: u8 = 0;
-const ENGINE_MYSQL: u8 = 1;
-
-/// The engine in use. SQLite until a database is opened, which is also the
-/// right answer for a test on an in-memory one.
-pub fn engine() -> Engine {
-    match ENGINE.load(Ordering::Relaxed) {
-        ENGINE_MYSQL => Engine::MySql,
-        _ => Engine::Sqlite,
-    }
-}
-
-/// Record the engine a pool was just opened against.
-pub fn set_engine(engine: Engine) {
-    ENGINE.store(
-        match engine {
-            Engine::Sqlite => ENGINE_SQLITE,
-            Engine::MySql => ENGINE_MYSQL,
-        },
-        Ordering::Relaxed,
-    );
 }

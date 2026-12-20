@@ -1219,6 +1219,50 @@ fn attr(s: &str) -> String {
     esc(s).replace('"', "&quot;")
 }
 
+/// What the form card leaves in a post: an empty element naming a form.
+///
+/// The form itself is not rendered here. It is put in when the page is
+/// served, from the form as it is defined at that moment, by
+/// `vuuut_api::forms::expand_html` — which matches this exact string, so the
+/// two must change together. `None` unless `form_id` is a real id, which is
+/// what keeps anything else out of the attribute.
+pub fn form_placeholder(form_id: &str) -> Option<String> {
+    let is_id = form_id.len() == 24 && form_id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    is_id.then(|| format!(r#"<div class="kg-card kg-form-card" data-form-id="{form_id}"></div>"#))
+}
+
+fn transistor_html(node: &Value) -> String {
+    let url = "https://partner.transistor.fm/ghost/embed/%7Buuid%7D";
+    let attrs = r#"width="100%" height="370" frameborder="no" scrolling="no" seamless="""#;
+    let inner = format!(
+        r#"<iframe {attrs} title="Transistor podcasts" data-src="{url}" data-kg-transistor-embed=""></iframe><script>{}</script><noscript><iframe {attrs} src="{url}"></iframe></noscript>"#,
+        include_str!("../assets/transistor.js")
+    );
+    let web = node.pointer("/visibility/web");
+    let non_member = web.and_then(|v| v["nonMember"].as_bool()).unwrap_or(false);
+    let segment = web.and_then(|v| v["memberSegment"].as_str()).unwrap_or("status:free,status:-free");
+    if !non_member && segment.is_empty() {
+        return String::new();
+    }
+    if non_member && segment == "status:free,status:-free" {
+        return inner;
+    }
+    let segment = segment.replace('"', "&quot;").replace("-->", "--&gt;");
+    format!("\n<!--kg-gated-block:begin nonMember:{non_member} memberSegment:\"{segment}\" -->{inner}<!--kg-gated-block:end-->\n")
+}
+/// Replace per-publication and per-member podcast placeholders at the output boundary.
+pub fn personalize_transistor(html: &str, uuid: Option<&str>, site_uuid: Option<&str>) -> String {
+    let id = uuid.unwrap_or("");
+    let mut output = html
+        .replace("/ghost/embed/%7Buuid%7D", &format!("/ghost/embed/{id}"))
+        .replace("/ghost/embed/{uuid}", &format!("/ghost/embed/{id}"));
+    if let Some(site) = site_uuid.filter(|s| !s.is_empty()) {
+        let site = percent_encoding::utf8_percent_encode(site, percent_encoding::NON_ALPHANUMERIC);
+        output = output.replace(&format!("/ghost/embed/{id}\""), &format!("/ghost/embed/{id}?ctx={site}\""));
+    }
+    output
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1492,48 +1536,4 @@ mod tests {
             r#"{"type":"paragraph","version":1,"children":[{"text":"two","type":"text","format":0,"version":1}]}"#;
         assert_eq!(to_plaintext(&doc(&format!("{para},{other}"))), "one\n\ntwo");
     }
-}
-
-/// What the form card leaves in a post: an empty element naming a form.
-///
-/// The form itself is not rendered here. It is put in when the page is
-/// served, from the form as it is defined at that moment, by
-/// `vuuut_api::forms::expand_html` — which matches this exact string, so the
-/// two must change together. `None` unless `form_id` is a real id, which is
-/// what keeps anything else out of the attribute.
-pub fn form_placeholder(form_id: &str) -> Option<String> {
-    let is_id = form_id.len() == 24 && form_id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
-    is_id.then(|| format!(r#"<div class="kg-card kg-form-card" data-form-id="{form_id}"></div>"#))
-}
-
-fn transistor_html(node: &Value) -> String {
-    let url = "https://partner.transistor.fm/ghost/embed/%7Buuid%7D";
-    let attrs = r#"width="100%" height="370" frameborder="no" scrolling="no" seamless="""#;
-    let inner = format!(
-        r#"<iframe {attrs} title="Transistor podcasts" data-src="{url}" data-kg-transistor-embed=""></iframe><script>{}</script><noscript><iframe {attrs} src="{url}"></iframe></noscript>"#,
-        include_str!("../assets/transistor.js")
-    );
-    let web = node.pointer("/visibility/web");
-    let non_member = web.and_then(|v| v["nonMember"].as_bool()).unwrap_or(false);
-    let segment = web.and_then(|v| v["memberSegment"].as_str()).unwrap_or("status:free,status:-free");
-    if !non_member && segment.is_empty() {
-        return String::new();
-    }
-    if non_member && segment == "status:free,status:-free" {
-        return inner;
-    }
-    let segment = segment.replace('"', "&quot;").replace("-->", "--&gt;");
-    format!("\n<!--kg-gated-block:begin nonMember:{non_member} memberSegment:\"{segment}\" -->{inner}<!--kg-gated-block:end-->\n")
-}
-/// Replace per-publication and per-member podcast placeholders at the output boundary.
-pub fn personalize_transistor(html: &str, uuid: Option<&str>, site_uuid: Option<&str>) -> String {
-    let id = uuid.unwrap_or("");
-    let mut output = html
-        .replace("/ghost/embed/%7Buuid%7D", &format!("/ghost/embed/{id}"))
-        .replace("/ghost/embed/{uuid}", &format!("/ghost/embed/{id}"));
-    if let Some(site) = site_uuid.filter(|s| !s.is_empty()) {
-        let site = percent_encoding::utf8_percent_encode(site, percent_encoding::NON_ALPHANUMERIC);
-        output = output.replace(&format!("/ghost/embed/{id}\""), &format!("/ghost/embed/{id}?ctx={site}\""));
-    }
-    output
 }

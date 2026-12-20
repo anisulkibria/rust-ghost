@@ -114,7 +114,7 @@ pub(crate) async fn orders_documents(
     }
     // Oldest first: the order they were placed, which is how a stack of
     // slips is packed and how invoice numbers are given.
-    orders.sort_by(|a, b| a.number.cmp(&b.number));
+    orders.sort_by_key(|a| a.number);
     let bytes = pdf::build(&state, kind, &orders, &actor_name(&actor)).await;
     let name = if orders.len() == 1 {
         let inv = repo::invoice_for(&state.db, &orders[0].id).await;

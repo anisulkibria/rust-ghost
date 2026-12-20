@@ -409,11 +409,8 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
     // The mean of the per-entry scores, which is the only average that means
     // anything here: a total would just be a restatement of how much has been
     // published.
-    let average = if audited == 0 {
-        100
-    } else {
-        (findings.iter().map(|f| rules::score(f) as usize).sum::<usize>() / audited) as u8
-    };
+    let average =
+        findings.iter().map(|f| rules::score(f) as usize).sum::<usize>().checked_div(audited).map_or(100, |a| a as u8);
 
     let setup = snapshot(&state);
     let checks = site_checks(&setup);
@@ -511,7 +508,7 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
             ),
             freshness = freshness(&state, audited, total),
             tabs = tabs("overview", flagged),
-            tiles = format!(
+            tiles = format_args!(
                 "{}{}{}{}",
                 tile(
                     "Average score",

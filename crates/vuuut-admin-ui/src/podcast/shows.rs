@@ -151,9 +151,9 @@ fn get_listed(site_url: &str, feed: Option<&str>, links: &[(String, String)]) ->
     };
     format!(
         r#"{top}<div class="pc-dirs">{m}</div><details class="pc-more"><summary>More apps ({n})</summary><div class="pc-dirs">{o}</div></details>"#,
-        m = main.iter().map(|d| row(d)).collect::<String>(),
+        m = main.iter().map(&row).collect::<String>(),
         n = more.len(),
-        o = more.iter().map(|d| row(d)).collect::<String>(),
+        o = more.iter().map(row).collect::<String>(),
     )
 }
 

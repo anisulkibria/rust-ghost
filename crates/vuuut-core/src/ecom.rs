@@ -1233,7 +1233,7 @@ pub fn clean_path(raw: &str) -> Option<String> {
 }
 
 pub(crate) fn clean_address(raw: &str) -> Option<String> {
-    let segs: Vec<String> = raw.trim().trim_matches('/').split('/').map(|s| handleize(s)).collect();
+    let segs: Vec<String> = raw.trim().trim_matches('/').split('/').map(handleize).collect();
     if segs.is_empty() || segs.len() > 3 || segs.iter().any(|s| s.is_empty()) {
         return None;
     }

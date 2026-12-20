@@ -134,7 +134,7 @@ pub fn format_price(cents: i64, currency: &str, t: PriceType) -> Option<String> 
         let mut digits = String::new();
         let s = whole.to_string();
         for (i, c) in s.chars().enumerate() {
-            if i > 0 && (s.len() - i) % 3 == 0 {
+            if i > 0 && (s.len() - i).is_multiple_of(3) {
                 digits.push(',');
             }
             digits.push(c);

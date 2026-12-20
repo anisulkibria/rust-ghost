@@ -748,7 +748,7 @@ pub fn default_scale(kind: Kind) -> Vec<Grade> {
 
 /// The grade for `percent` on `scale` — the highest step it reaches. An empty
 /// scale grades nothing.
-pub fn grade_for<'a>(scale: &'a [Grade], percent: f64) -> Option<&'a Grade> {
+pub fn grade_for(scale: &[Grade], percent: f64) -> Option<&Grade> {
     let mut best: Option<&Grade> = None;
     for g in scale {
         if percent + 1e-9 >= g.min_percent as f64 && best.is_none_or(|b| g.min_percent > b.min_percent) {

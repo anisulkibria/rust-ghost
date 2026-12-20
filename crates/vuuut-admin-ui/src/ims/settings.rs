@@ -300,7 +300,7 @@ pub(crate) async fn ims_settings_save(
             remark: vuuut_core::directory::clean(remarks.get(i).map(String::as_str).unwrap_or(""), 40),
         });
     }
-    grades.sort_by(|a, b| b.min_percent.cmp(&a.min_percent));
+    grades.sort_by_key(|a| std::cmp::Reverse(a.min_percent));
     grades.dedup_by(|a, b| a.min_percent == b.min_percent);
     let default = vuuut_core::ims::default_scale(rules::Kind::from_key(&get(rules::SETTING_TYPE)));
     let to_store: Vec<vuuut_core::ims::Grade> = if grades == default { Vec::new() } else { grades };

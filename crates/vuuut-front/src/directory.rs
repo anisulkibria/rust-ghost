@@ -891,7 +891,7 @@ async fn submit_page(
     }
     let member = crate::render::member_context(&state, &headers).await;
     let signed_in = !member.is_null();
-    if q.get("sent").is_some() {
+    if q.contains_key("sent") {
         let message = if s.moderate {
             "Thank you. Your listing has been sent for review — we will email you when it is live."
         } else {

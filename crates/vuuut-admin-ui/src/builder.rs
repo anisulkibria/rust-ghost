@@ -652,7 +652,7 @@ fn theme_layout_cards(state: &AppState) -> String {
                 title = esc(&l.title),
                 sections = countable(l.sections as i64, "section"),
                 widgets = countable(l.widgets as i64, "widget"),
-                size = if l.bytes >= 1024 * 1024 { format!("{:.1} MB", l.bytes as f64 / 1048576.0) } else { format!("{} KB", (l.bytes + 1023) / 1024) },
+                size = if l.bytes >= 1024 * 1024 { format!("{:.1} MB", l.bytes as f64 / 1048576.0) } else { format!("{} KB", l.bytes.div_ceil(1024)) },
                 dl = svg("import"),
             )
         })

@@ -35,3 +35,6 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 
 avif-decode = { version = "3", default-features = false }
 maxminddb = "0.31"
+
+[lints]
+workspace = true

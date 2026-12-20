@@ -8,6 +8,11 @@
 //!
 //! The fixture loads the bundled Wayletter theme, which has no `events/*.hbs`,
 //! so the tool's own markup is what renders.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

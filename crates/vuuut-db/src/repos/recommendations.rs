@@ -122,7 +122,7 @@ fn order_clause(order: Option<&str>) -> String {
     ];
     let mut parts = Vec::new();
     for term in order.split(',') {
-        let mut it = term.trim().split_whitespace();
+        let mut it = term.split_whitespace();
         let Some(field) = it.next() else { continue };
         if !ALLOWED.contains(&field) {
             continue;

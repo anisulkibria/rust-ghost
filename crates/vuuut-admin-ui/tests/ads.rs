@@ -2,6 +2,11 @@
 //! then see the public side choose, place, label and count them, serve
 //! ads.txt, and spare paying members — and export the result. Refusals
 //! first.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

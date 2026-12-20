@@ -31,7 +31,7 @@ impl Group {
         self.active
             && self.def.used_by(theme)
             && self.def.location.covers(post_type)
-            && (self.def.tag.is_empty() || post_type != "post" || tag_slugs.iter().any(|t| *t == self.def.tag))
+            && (self.def.tag.is_empty() || post_type != "post" || tag_slugs.contains(&self.def.tag))
     }
 }
 

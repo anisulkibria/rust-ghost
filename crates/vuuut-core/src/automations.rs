@@ -514,7 +514,7 @@ mod tests {
         let blank =
             Action { id: "a".into(), kind: ActionKind::SendEmail { subject: "   ".into(), lexical: "{}".into() } };
         // a draft may hold a half-written email
-        assert!(validate(Status::Inactive, "Welcome", "", &[blank.clone()], &[]).is_ok());
+        assert!(validate(Status::Inactive, "Welcome", "", std::slice::from_ref(&blank), &[]).is_ok());
         // turning it on may not
         assert!(validate(Status::Active, "Welcome", "", &[blank], &[]).is_err());
         // nor may an active automation with nothing in it

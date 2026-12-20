@@ -342,15 +342,13 @@ pub(crate) fn apply_row_action(list: &mut Vec<NavItem>, verb: &str, idx: Option<
                 }
             }
         }
-        ("down", Some(i)) => {
-            if i < list.len() {
-                let end = subtree_end(list, i);
-                if end < list.len() && list[end].depth == list[i].depth {
-                    let next_end = subtree_end(list, end);
-                    let block: Vec<NavItem> = list.drain(end..next_end).collect();
-                    for (k, r) in block.into_iter().enumerate() {
-                        list.insert(i + k, r);
-                    }
+        ("down", Some(i)) if i < list.len() => {
+            let end = subtree_end(list, i);
+            if end < list.len() && list[end].depth == list[i].depth {
+                let next_end = subtree_end(list, end);
+                let block: Vec<NavItem> = list.drain(end..next_end).collect();
+                for (k, r) in block.into_iter().enumerate() {
+                    list.insert(i + k, r);
                 }
             }
         }
@@ -645,8 +643,8 @@ pub(crate) async fn ensure_locale_menus(state: &AppState) -> vuuut_core::Result<
     let before = (primary_map.clone(), secondary_map.clone());
 
     let wanted: Vec<&String> = locales.enabled().iter().filter(|c| !locales.is_default(c)).collect();
-    primary_map.retain(|code, _| wanted.iter().any(|w| *w == code));
-    secondary_map.retain(|code, _| wanted.iter().any(|w| *w == code));
+    primary_map.retain(|code, _| wanted.contains(&code));
+    secondary_map.retain(|code, _| wanted.contains(&code));
 
     let default_primary = nav_items_from_setting(state.settings.get("navigation"));
     let default_secondary = nav_items_from_setting(state.settings.get("secondary_navigation"));

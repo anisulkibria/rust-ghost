@@ -1053,7 +1053,7 @@ async fn leads_screen(
             },
             chev = svg("chevron"),
             title = esc(&title),
-            sub = format!(
+            sub = format_args!(
                 "{} · newest first{}",
                 countable(leads.len() as i64, "lead"),
                 if leads.len() as i64 == LEADS_SHOWN { ", most recent shown" } else { "" },

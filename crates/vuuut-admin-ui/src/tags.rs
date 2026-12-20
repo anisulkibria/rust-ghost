@@ -407,10 +407,13 @@ pub(crate) async fn tag_edit_save(
         // exist would vanish from every archive and every picker.
         locale: Some(match form.locale.trim() {
             "" => String::new(),
-            raw => crate::settings::site_locales(&state)
-                .is_enabled(raw)
-                .then(|| vuuut_core::locales::normalise(raw).unwrap_or_default())
-                .unwrap_or_default(),
+            raw => {
+                if crate::settings::site_locales(&state).is_enabled(raw) {
+                    vuuut_core::locales::normalise(raw).unwrap_or_default()
+                } else {
+                    Default::default()
+                }
+            }
         }),
     };
     match repos::tags::update(&state.db, &id, &changes).await {

@@ -5,6 +5,10 @@
 //! with places, its preview and the placeholder; the editor's three cards;
 //! and the apps that moved onto them.
 
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

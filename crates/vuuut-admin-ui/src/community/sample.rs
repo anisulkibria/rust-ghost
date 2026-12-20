@@ -379,7 +379,7 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) 
         }
     }
     // A conversation.
-    if let (Some(a), Some(b)) = (ids.get(9), ids.get(0)) {
+    if let (Some(a), Some(b)) = (ids.get(9), ids.first()) {
         if repo::direct_thread(db, a, b).await.is_none() {
             let t = repo::start_thread(
                 db,

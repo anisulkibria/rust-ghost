@@ -156,10 +156,8 @@ impl EditorForm {
                         form.cf_groups.push(value.trim().to_string());
                     }
                 }
-                key if key.starts_with("cf__") => {
-                    if form.cf_values.len() < 2000 {
-                        form.cf_values.push((key["cf__".len()..].to_string(), value));
-                    }
+                key if key.starts_with("cf__") && form.cf_values.len() < 2000 => {
+                    form.cf_values.push((key["cf__".len()..].to_string(), value));
                 }
                 _ => {}
             }
@@ -509,7 +507,7 @@ pub(crate) async fn editor_create_impl(
                         // analytics page is where its progress shows.
                         let message = format!("Published. Sending to {n} subscriber{}.", if n == 1 { "" } else { "s" });
                         if json_mode {
-                            editor_saved_json(&state, &post, &message, "ok").await
+                            editor_saved_json(state, &post, &message, "ok").await
                         } else {
                             posts_flash("ok", &message)
                         }
@@ -517,7 +515,7 @@ pub(crate) async fn editor_create_impl(
                     Err(e) => {
                         let message = format!("Published, but the newsletter was not sent: {e}");
                         if json_mode {
-                            editor_saved_json(&state, &post, &message, "error").await
+                            editor_saved_json(state, &post, &message, "error").await
                         } else {
                             posts_flash("error", &message)
                         }
@@ -530,7 +528,7 @@ pub(crate) async fn editor_create_impl(
             match schedule {
                 Scheduling::Undated => {
                     if json_mode {
-                        editor_saved_json(&state, &post, UNDATED, "error").await
+                        editor_saved_json(state, &post, UNDATED, "error").await
                     } else {
                         Redirect::to(&with_flash(&editor, "error", UNDATED)).into_response()
                     }
@@ -542,7 +540,7 @@ pub(crate) async fn editor_create_impl(
                             "scheduled" => "Scheduled.",
                             _ => "",
                         };
-                        editor_saved_json(&state, &post, message, "ok").await
+                        editor_saved_json(state, &post, message, "ok").await
                     } else {
                         Redirect::to(&editor).into_response()
                     }
@@ -1724,10 +1722,13 @@ pub(crate) async fn editor_save(
         // unreachable at every URL.
         locale: form.locale.as_ref().map(|raw| match raw.trim() {
             "" => String::new(),
-            code => crate::settings::site_locales(&state)
-                .is_enabled(code)
-                .then(|| vuuut_core::locales::normalise(code).unwrap_or_default())
-                .unwrap_or_default(),
+            code => {
+                if crate::settings::site_locales(&state).is_enabled(code) {
+                    vuuut_core::locales::normalise(code).unwrap_or_default()
+                } else {
+                    Default::default()
+                }
+            }
         }),
         custom_fields: None,
     };

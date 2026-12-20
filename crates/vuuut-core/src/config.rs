@@ -372,14 +372,14 @@ impl Config {
     /// Hostname from `url`, with any port removed.
     pub fn host(&self) -> String {
         self.url
-            .splitn(4, '/')
+            .split('/')
             .nth(2)
             .unwrap_or_default()
             .rsplit_once(':')
             // only a trailing *port* is stripped, not part of an IPv6 literal
             .filter(|(_, port)| port.chars().all(|c| c.is_ascii_digit()) && !port.is_empty())
             .map(|(host, _)| host)
-            .unwrap_or_else(|| self.url.splitn(4, '/').nth(2).unwrap_or_default())
+            .unwrap_or_else(|| self.url.split('/').nth(2).unwrap_or_default())
             .to_string()
     }
 
@@ -553,7 +553,7 @@ fn apply_env_overrides(cfg: &mut serde_json::Value) {
         if !k.starts_with("VUUUT_") || k == "VUUUT_ENV" {
             continue;
         }
-        let path: Vec<String> = k["VUUUT_".len()..].split("__").map(|s| snake_to_camel(s)).collect();
+        let path: Vec<String> = k["VUUUT_".len()..].split("__").map(snake_to_camel).collect();
         let val: serde_json::Value = parse_env_value(&v);
         // navigate + set
         set_path(cfg, &path, val);
@@ -697,9 +697,9 @@ mod serve_plan_tests {
         assert_eq!(DEFAULT_PORT, 1971);
         assert_ne!(DEFAULT_PORT, 2368, "stock Ghost holds 2368");
         // Nor anywhere in the range Ghost CLI walks for further instances.
-        assert!(!(2368..=2400).contains(&DEFAULT_PORT));
+        const { assert!(DEFAULT_PORT < 2368 || DEFAULT_PORT > 2400) };
         // Above the privileged range, so binding it needs no root.
-        assert!(DEFAULT_PORT > 1024);
+        const { assert!(DEFAULT_PORT > 1024) };
 
         let plan = with_url("http://localhost").serve_plan().unwrap();
         assert_eq!(plan.port, DEFAULT_PORT);

@@ -459,8 +459,6 @@ pub async fn items(pool: &Db, cal: &Calendar, from: NaiveDate, to: NaiveDate, si
             out.push(i);
         }
     }
-    out.sort_by(|a, b| {
-        (a.start, a.time.is_empty() == false, &a.time).cmp(&(b.start, b.time.is_empty() == false, &b.time))
-    });
+    out.sort_by(|a, b| (a.start, !a.time.is_empty(), &a.time).cmp(&(b.start, !b.time.is_empty(), &b.time)));
     out
 }

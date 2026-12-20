@@ -81,7 +81,7 @@ pub(crate) async fn products_page(
                 id = esc(&p.id),
                 t = esc(&p.title),
                 thumb = thumb(&p.first_image().unwrap_or_default()),
-                feat = format!("{}{}", if p.featured != 0 { r#" <span class="chip tonal">Featured</span>"# } else { "" }, if digital.contains(&p.id) { r#" <span class="chip">Digital</span>"# } else { "" }),
+                feat = format_args!("{}{}", if p.featured != 0 { r#" <span class="chip tonal">Featured</span>"# } else { "" }, if digital.contains(&p.id) { r#" <span class="chip">Digital</span>"# } else { "" }),
                 chip = match st { ProductStatus::Active => "published", ProductStatus::Draft => "scheduled", ProductStatus::Archived => "draft" },
                 st = st.label(),
                 price = if max > min { format!("{} – {}", money(min, &s), money(max, &s)) } else { money(min, &s) },
@@ -527,7 +527,7 @@ async fn product_editor(
         }),
         sd = esc(&get(|p| &p.seo_description)),
         t = field("seo_title", "Page title", &get(|p| &p.seo_title), "text", r#" maxlength="70" id="ec-seo-title""#),
-        d = format!(
+        d = format_args!(
             r#"<label class="field"><textarea name="seo_description" rows="2" placeholder=" " maxlength="320" id="ec-seo-desc">{}</textarea><span>Meta description</span></label>"#,
             esc(&get(|p| &p.seo_description))
         ),
@@ -612,7 +612,7 @@ async fn product_editor(
                 format!(
                     r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} View in store</a>"#,
                     vuuut_core::url::base(
-                        &vuuut_api::ecom::paths(&state).public_path(&format!("/shop/products/{}/", prod.handle))
+                        &vuuut_api::ecom::paths(state).public_path(&format!("/shop/products/{}/", prod.handle))
                     ),
                     svg("open")
                 )
@@ -699,8 +699,7 @@ async fn product_editor(
             &get(|p| &p.title),
             "text",
             r#" required maxlength="255" id="ec-title" placeholder="Short sleeve t-shirt""#
-        )
-        .replace(r#"placeholder=" " required"#, r#"placeholder=" " required"#),
+        ),
         config = esc(&config.to_string()),
         plain = esc(&vuuut_render::markdown::html_to_plaintext(&get(|p| &p.description_html))),
         excerpt = field(
@@ -1180,8 +1179,7 @@ async fn read_product_request(
             }
         }
         let _ = out.flush().await;
-        if staged.last().is_some_and(|s| s.size == 0) {
-            let f = staged.pop().expect("just pushed");
+        if let Some(f) = staged.pop_if(|s| s.size == 0) {
             let _ = tokio::fs::remove_file(dir.join(format!("{}.part", f.id))).await;
         }
     }

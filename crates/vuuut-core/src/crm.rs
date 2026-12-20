@@ -894,7 +894,7 @@ mod tests {
         assert_eq!(remove_tag("a,b,c", " B "), "a,c");
         assert!(has_tag("a,webinar", "Webinar"));
         assert!(
-            normalize_tags(&"x".repeat(30).repeat(1).chars().chain(",".chars()).cycle().take(5000).collect::<String>())
+            normalize_tags(&"x".repeat(30).clone().chars().chain(",".chars()).cycle().take(5000).collect::<String>())
                 .len()
                 <= MAX_TAGS
         );

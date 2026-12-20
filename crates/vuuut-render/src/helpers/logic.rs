@@ -109,7 +109,7 @@ pub(crate) fn resource_list_matches(this: &Value, field: &str, expr: &str, autho
         .map(|a| a.iter().filter_map(|t| t.get("name").and_then(|n| n.as_str())).map(|n| n.to_lowercase()).collect())
         .unwrap_or_default();
     let _ = authors;
-    expr.split(',').map(|v| v.trim().to_lowercase()).any(|wanted| names.iter().any(|n| *n == wanted))
+    expr.split(',').map(|v| v.trim().to_lowercase()).any(|wanted| names.contains(&wanted))
 }
 
 /// `count:3`, `count:>3`, `count:<3`.

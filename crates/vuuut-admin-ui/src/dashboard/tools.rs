@@ -347,7 +347,7 @@ pub(super) async fn agenda(
         }
     }
 
-    out.sort_by(|a, b| a.start.cmp(&b.start));
+    out.sort_by_key(|a| a.start);
     out.truncate(AGENDA_LIMIT);
     out
 }

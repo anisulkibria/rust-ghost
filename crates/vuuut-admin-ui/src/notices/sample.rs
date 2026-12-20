@@ -313,12 +313,7 @@ fn sample_file(org: &str, item: &Item, name: &str, kind: &str) -> Vec<u8> {
                 &format!("Ref. {}", item.reference),
             ],
         ),
-        _ => rules::sample_pdf(
-            org,
-            &format!("{name}"),
-            &meta,
-            &format!("{}\n\n{}\n\n{}", item.title, item.summary, item.body),
-        ),
+        _ => rules::sample_pdf(org, name, &meta, &format!("{}\n\n{}\n\n{}", item.title, item.summary, item.body)),
     }
 }
 

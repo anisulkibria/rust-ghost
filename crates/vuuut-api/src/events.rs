@@ -39,12 +39,12 @@ fn esc(s: &str) -> String {
 }
 
 /// Every session overlapping `[from, to)` of the given events, in order.
-pub fn sessions<'a>(
-    events: &'a [repo::Event],
+pub fn sessions(
+    events: &[repo::Event],
     zone: chrono_tz::Tz,
     from: DateTime<Utc>,
     to: DateTime<Utc>,
-) -> Vec<(&'a repo::Event, rules::Occurrence)> {
+) -> Vec<(&repo::Event, rules::Occurrence)> {
     let mut out: Vec<(&repo::Event, rules::Occurrence)> =
         events.iter().flat_map(|e| e.sessions(zone, from, to).into_iter().map(move |o| (e, o))).collect();
     out.sort_by(|a, b| a.1.start.cmp(&b.1.start).then_with(|| a.0.title.cmp(&b.0.title)));
@@ -318,10 +318,8 @@ pub async fn promote_waitlist(state: &AppState, event_id: &str, occurrence: Date
     if event.status != "published" || occurrence <= Utc::now() {
         return 0;
     }
-    let mut left = match rules::places_left(event.capacity, repo::taken(&state.db, event_id, occurrence).await.total) {
-        Some(n) => n,
-        None => i64::MAX,
-    };
+    let mut left = rules::places_left(event.capacity, repo::taken(&state.db, event_id, occurrence).await.total)
+        .unwrap_or(i64::MAX);
     let mut moved = 0;
     for w in repo::waitlist(&state.db, event_id, occurrence).await {
         if left <= 0 {

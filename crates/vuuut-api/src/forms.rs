@@ -375,9 +375,9 @@ pub async fn expand_html(state: &AppState, html: String) -> String {
     let mut forms: HashMap<String, Option<Form>> = HashMap::new();
     for caps in PLACEHOLDER.captures_iter(&html) {
         let id = caps[1].to_string();
-        if !forms.contains_key(&id) {
-            let form = repo::find(&state.db, &id).await.ok().flatten();
-            forms.insert(id, form);
+        if let std::collections::hash_map::Entry::Vacant(e) = forms.entry(id) {
+            let form = repo::find(&state.db, e.key()).await.ok().flatten();
+            e.insert(form);
         }
     }
 

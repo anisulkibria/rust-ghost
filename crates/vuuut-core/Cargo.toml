@@ -28,3 +28,6 @@ comrak = { workspace = true }
 # the same two crates, to prove the file is still named after that parse.
 sqlx = { workspace = true }
 url = "2"
+
+[lints]
+workspace = true

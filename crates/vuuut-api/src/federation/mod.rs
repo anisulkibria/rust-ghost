@@ -343,7 +343,7 @@ async fn receive(
             let mut accept = json!({"@context":"https://www.w3.org/ns/activitystreams","id":format!("{}/activities/{}",local_actor.trim_end_matches("/actor"),ids::uuid_v4()),"type":"Accept","actor":local_actor,"object":activity});
             accept["to"] = json!([actor.id]);
             accept["cc"] = json!([]);
-            enqueue_tx(&mut tx, &accept, &[actor.inbox.clone()]).await?;
+            enqueue_tx(&mut tx, &accept, std::slice::from_ref(&actor.inbox)).await?;
         }
         "Accept" | "Reject" => {
             let follow = object_id(object).unwrap_or("");
@@ -680,6 +680,8 @@ async fn note_page(State(state): State<AppState>, Path(id): Path<String>) -> Res
     axum::response::Html(format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Note — {}</title><style>body{{max-width:700px;margin:48px auto;padding:0 24px;font:18px/1.7 system-ui;color:#242127}}a{{color:inherit}}img,video{{max-width:100%}}header{{margin-bottom:48px}}time{{font-size:14px;color:#666}}</style></head><body><header><a href=\"{}\">{}</a></header><article>{content}</article><time>{}</time><script src=\"{}\" defer></script></body></html>",escape(&state.settings.site_name()),escape(&state.site_url()),escape(&state.settings.site_name()),escape(&date),vuuut_core::url::base("/public/staff-toolbar.js"))).into_response()
 }
 
+pub(crate) use network::client as safe_client;
+
 #[cfg(test)]
 mod receive_tests {
     use super::*;
@@ -797,5 +799,3 @@ mod receive_tests {
         assert_eq!(count("Announce").await, 1, "an Undo must not touch the boosts");
     }
 }
-
-pub(crate) use network::client as safe_client;

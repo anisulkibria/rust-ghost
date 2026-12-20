@@ -149,7 +149,7 @@ pub(crate) fn format_moment(dt: &chrono::DateTime<chrono_tz::Tz>, format: &str) 
             continue;
         };
 
-        let hour12 = if dt.hour() % 12 == 0 { 12 } else { dt.hour() % 12 };
+        let hour12 = if dt.hour().is_multiple_of(12) { 12 } else { dt.hour() % 12 };
         let rep = match *tok {
             "YYYY" => dt.format("%Y").to_string(),
             "YY" => dt.format("%y").to_string(),
@@ -171,8 +171,8 @@ pub(crate) fn format_moment(dt: &chrono::DateTime<chrono_tz::Tz>, format: &str) 
             "do" => ordinal(dt.weekday().num_days_from_sunday() as i64),
             "d" | "e" => dt.weekday().num_days_from_sunday().to_string(),
             "E" => dt.weekday().number_from_monday().to_string(),
-            "Qo" => ordinal(((dt.month() + 2) / 3) as i64),
-            "Q" => ((dt.month() + 2) / 3).to_string(),
+            "Qo" => ordinal(dt.month().div_ceil(3) as i64),
+            "Q" => dt.month().div_ceil(3).to_string(),
             "ww" => dt.format("%W").to_string(),
             "w" => dt.iso_week().week().to_string(),
             "HH" => format!("{:02}", dt.hour()),

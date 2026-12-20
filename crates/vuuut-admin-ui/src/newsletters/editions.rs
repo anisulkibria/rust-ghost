@@ -202,7 +202,7 @@ pub(crate) fn edition_row(e: &repo::Edition, actions: bool) -> String {
         detail = esc(&detail),
         chip = chip,
         status_label = status_label,
-        when = esc(&e.created_at.get(..10).unwrap_or(&e.created_at).to_string()),
+        when = esc(e.created_at.get(..10).unwrap_or(&e.created_at)),
         retry = retry,
     );
 

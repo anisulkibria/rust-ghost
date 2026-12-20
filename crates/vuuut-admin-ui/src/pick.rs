@@ -145,23 +145,6 @@ pub(crate) async fn calendar_id(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reading_a_pick() {
-        let m: HashMap<String, String> = [("c".to_string(), "abc".to_string())].into();
-        assert_eq!(read(from_map(&m), "c", |id| id == "abc", "calendar"), Ok(Picked::Existing("abc".into())));
-        assert_eq!(read(from_map(&m), "c", |_| false, "calendar"), Ok(Picked::None), "an unknown id is nothing");
-        let m: HashMap<String, String> =
-            [("c".to_string(), NEW.to_string()), ("c__name".to_string(), "  Clinic\n rota ".to_string())].into();
-        assert_eq!(read(from_map(&m), "c", |_| false, "calendar"), Ok(Picked::New("Clinic rota".into())));
-        let m: HashMap<String, String> = [("c".to_string(), NEW.to_string())].into();
-        assert!(read(from_map(&m), "c", |_| false, "calendar").is_err());
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Maps
 // ---------------------------------------------------------------------------
@@ -209,5 +192,22 @@ pub(crate) async fn map_id(
             Some(m) => Ok(m.id.clone()),
             None => vuuut_db::repos::maps::create_named(&state.db, &n).await.map_err(|e| e.message()),
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reading_a_pick() {
+        let m: HashMap<String, String> = [("c".to_string(), "abc".to_string())].into();
+        assert_eq!(read(from_map(&m), "c", |id| id == "abc", "calendar"), Ok(Picked::Existing("abc".into())));
+        assert_eq!(read(from_map(&m), "c", |_| false, "calendar"), Ok(Picked::None), "an unknown id is nothing");
+        let m: HashMap<String, String> =
+            [("c".to_string(), NEW.to_string()), ("c__name".to_string(), "  Clinic\n rota ".to_string())].into();
+        assert_eq!(read(from_map(&m), "c", |_| false, "calendar"), Ok(Picked::New("Clinic rota".into())));
+        let m: HashMap<String, String> = [("c".to_string(), NEW.to_string())].into();
+        assert!(read(from_map(&m), "c", |_| false, "calendar").is_err());
     }
 }

@@ -71,14 +71,14 @@ pub(crate) async fn code_injection_save(
     }
 }
 
-/// Save the feature flags, stored as keys on the `labs` settings object —
-/// the same object Ghost writes, so a flag set here is the flag a Ghost
-/// theme or export expects.
-///
-/// Unchecked switches post nothing, so each rendered row carries a `shown`
-/// marker and only those are rewritten — a flag whose row was not on the page
-/// (the private ones outside development) keeps whatever it held, and a flag
-/// set by a newer Ghost that this build has no row for survives untouched.
+// Save the feature flags, stored as keys on the `labs` settings object —
+// the same object Ghost writes, so a flag set here is the flag a Ghost
+// theme or export expects.
+//
+// Unchecked switches post nothing, so each rendered row carries a `shown`
+// marker and only those are rewritten — a flag whose row was not on the page
+// (the private ones outside development) keeps whatever it held, and a flag
+// set by a newer Ghost that this build has no row for survives untouched.
 // --- export / import (Ghost-format JSON) ---
 
 /// Ghost export shape: `{db: [{meta: {…}, data: {posts, tags, users, …}}]}`.

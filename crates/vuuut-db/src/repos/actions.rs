@@ -24,7 +24,7 @@ pub async fn record(pool: &Db, resource_type: &str, resource_id: &str, actor_id:
     let now = dates::now_db();
     let context = serde_json::json!({}).to_string();
     sqlx::query("INSERT INTO actions (id, resource_id, resource_type, actor_id, actor_type, event, context, created_at) VALUES (?, ?, ?, ?, 'user', ?, ?, ?)")
-        .bind(&ids::new_id())
+        .bind(ids::new_id())
         .bind(resource_id)
         .bind(resource_type)
         .bind(actor_id)

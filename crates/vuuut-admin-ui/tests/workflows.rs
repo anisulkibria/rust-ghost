@@ -3,6 +3,11 @@
 //! gate refuse an unapproved publish in the editor's own save path, then let
 //! it through once an editor approves. Refusals first, then the writer's
 //! narrower view.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;
@@ -407,7 +412,7 @@ async fn the_approval_gate_holds_in_the_editor_until_an_editor_approves() {
 #[tokio::test]
 async fn a_granted_writer_sees_only_their_work_and_cannot_approve_it() {
     let f = fixture().await;
-    let owner = f.session().await;
+    let _owner = f.session().await;
     let me = f.owner.clone();
     // Grant Authors the tool, as an Owner would on the Permissions screen.
     f.state

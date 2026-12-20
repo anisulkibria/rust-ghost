@@ -327,7 +327,7 @@ pub(crate) async fn reviews_page(
         (Some(s), None) => s.clone(),
         _ => String::new(),
     };
-    let mut about_kinds = format!(r#"<option value="">Everything</option>"#);
+    let mut about_kinds = r#"<option value="">Everything</option>"#.to_string();
     for (key, label, _) in rules::SUBJECTS {
         let n = subject_counts.get(*key).copied().unwrap_or(0);
         if n == 0 && *key != "site" && about_now != *key {

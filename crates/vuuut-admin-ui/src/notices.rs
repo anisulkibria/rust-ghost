@@ -407,7 +407,7 @@ fn editor(
         .collect();
     // Every board's categories, each tagged with its board; the script shows
     // only the chosen board's.
-    let cat_opts: String = std::iter::once(format!(r#"<option value="">No category</option>"#))
+    let cat_opts: String = std::iter::once(r#"<option value="">No category</option>"#.to_string())
         .chain(cats.iter().map(|c| {
             format!(
                 r#"<option value="{v}" data-board="{b}"{s}>{l}</option>"#,

@@ -308,7 +308,7 @@ pub(crate) async fn exam_page(
             b = tile(
                 "Passed",
                 &passed.to_string(),
-                &if sat > 0 { format!("{}%", passed * 100 / sat) } else { "—".into() },
+                &(passed * 100).checked_div(sat).map(|p| format!("{p}%")).unwrap_or_else(|| "—".into()),
                 None,
                 "check",
                 "green"

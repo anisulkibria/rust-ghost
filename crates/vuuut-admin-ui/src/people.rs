@@ -244,7 +244,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<Person>, q: &HashMap<
             "text",
             r#" maxlength="120""#
         ),
-        bio = format!(
+        bio = format_args!(
             r#"<label class="field"><textarea name="bio" rows="7" placeholder=" " maxlength="5000">{}</textarea><span>About — a short bio; a blank line starts a new paragraph</span></label>"#,
             esc(&get(|p| &p.bio))
         ),

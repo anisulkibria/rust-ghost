@@ -262,7 +262,7 @@ pub fn build_site_for_page(
     // A language set to share the default language's menus keeps the
     // site-wide ones (its own stay stored, unused).
     let shared = vuuut_core::menus::nav::shared_locales(settings.get("navigation_locales_shared").as_ref());
-    let own_menus = !shared.iter().any(|c| *c == active);
+    let own_menus = !shared.contains(&active);
     for (nav_key, map_key) in
         [("navigation", "navigation_locales"), ("secondary_navigation", "secondary_navigation_locales")]
             .into_iter()

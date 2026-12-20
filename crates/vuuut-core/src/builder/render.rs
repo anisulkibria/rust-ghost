@@ -807,7 +807,7 @@ pub(super) fn column(r: &mut R, col: &Value) -> String {
         "between" => " vb-cva-sb",
         _ => "",
     });
-    if s(m, "box_bg") != "" && s(m, "box_bg") != "none" {
+    if !s(m, "box_bg").is_empty() && s(m, "box_bg") != "none" {
         cls.push_str(" vb-boxed");
     }
     r.rule("", &sel, &d);

@@ -163,7 +163,7 @@ async fn deal_form(state: &AppState, d: &repo::Deal, cfg: &rules::Config, action
 <button class="btn" type="submit">{check} {submit}</button></form>"#,
         title = esc(&d.title),
         value = if d.value_cents > 0 {
-            esc(&format!("{}.{:02}", d.value_cents / 100, d.value_cents % 100).trim_end_matches(".00").to_string())
+            esc(format!("{}.{:02}", d.value_cents / 100, d.value_cents % 100).trim_end_matches(".00"))
         } else {
             String::new()
         },

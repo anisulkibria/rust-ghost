@@ -86,15 +86,13 @@ pub fn youtube_id(url: &str) -> Option<String> {
         rest.1.split(['?', '&', '/', '#']).next()?.to_string()
     } else if let Some(q) = rest.1.strip_prefix("watch?") {
         q.split('&').find_map(|kv| kv.strip_prefix("v="))?.to_string()
-    } else if let Some(p) = rest
-        .1
-        .strip_prefix("embed/")
-        .or_else(|| rest.1.strip_prefix("shorts/"))
-        .or_else(|| rest.1.strip_prefix("live/"))
-    {
-        p.split(['?', '&', '/', '#']).next()?.to_string()
     } else {
-        return None;
+        let p = rest
+            .1
+            .strip_prefix("embed/")
+            .or_else(|| rest.1.strip_prefix("shorts/"))
+            .or_else(|| rest.1.strip_prefix("live/"))?;
+        p.split(['?', '&', '/', '#']).next()?.to_string()
     };
     (candidate.len() == 11 && candidate.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
         .then_some(candidate)

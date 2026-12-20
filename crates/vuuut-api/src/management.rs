@@ -251,8 +251,8 @@ async fn write_tier(state: AppState, headers: HeaderMap, id: Option<String>, bod
     }
     let slug = vuuut_core::slug::safe_string(data["slug"].as_str().unwrap_or(name));
     let now = dates::now_db();
-    if new {
-        if sqlx::query("INSERT INTO products (id,name,slug,type,created_at) VALUES (?,?,?,?,?)")
+    if new
+        && sqlx::query("INSERT INTO products (id,name,slug,type,created_at) VALUES (?,?,?,?,?)")
             .bind(&id)
             .bind(name)
             .bind(&slug)
@@ -261,9 +261,8 @@ async fn write_tier(state: AppState, headers: HeaderMap, id: Option<String>, bod
             .execute(&state.db)
             .await
             .is_err()
-        {
-            return error(StatusCode::UNPROCESSABLE_ENTITY, "A tier with this slug already exists");
-        }
+    {
+        return error(StatusCode::UNPROCESSABLE_ENTITY, "A tier with this slug already exists");
     }
     if sqlx::query("UPDATE products SET name=?,slug=?,type=?,active=?,visibility=?,description=?,currency=?,monthly_price=?,yearly_price=?,trial_days=?,welcome_page_url=?,updated_at=? WHERE id=?")
         .bind(name).bind(slug).bind(kind).bind(status=="active").bind(visibility).bind(data["description"].as_str()).bind(&currency).bind(monthly).bind(yearly).bind(trial).bind(data["welcome_page_url"].as_str()).bind(now).bind(&id).execute(&state.db).await.is_err(){return error(StatusCode::UNPROCESSABLE_ENTITY,"Could not save tier")}

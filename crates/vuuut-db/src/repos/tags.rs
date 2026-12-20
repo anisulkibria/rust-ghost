@@ -108,7 +108,7 @@ fn order_clause(order: Option<&str>) -> String {
     let Some(order) = order else { return default };
     let mut parts = Vec::new();
     for part in order.split(',') {
-        let mut tokens = part.trim().split_whitespace();
+        let mut tokens = part.split_whitespace();
         let (Some(col), dir) = (tokens.next(), tokens.next().unwrap_or("ASC")) else {
             continue;
         };

@@ -4,6 +4,11 @@
 //! classified expiring — and the defences on the public form. Refusals
 //! first. One test owns the public sequence, because the page cache's
 //! content generation is process-wide.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;

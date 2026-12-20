@@ -7,6 +7,11 @@
 //! follows a referred member's payments; payouts pay and undo; members
 //! apply from the portal and staff approve them; cloaked links redirect and
 //! count; and the settings guard their addresses.
+
+// Each test file carries its own copy of the shared fixture helpers;
+// not every file uses every one.
+#![allow(dead_code)]
+
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
 use std::collections::HashMap;
