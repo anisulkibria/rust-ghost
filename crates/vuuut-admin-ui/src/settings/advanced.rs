@@ -824,7 +824,7 @@ pub(crate) const IMPORT_PAGE: &str = "/vuuut/backups/import/";
 fn other_platform_zip(data: &[u8]) -> Option<vuuut_core::content_import::Converted> {
     use vuuut_core::content_import as ci;
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data)).ok()?;
-    let names: Vec<String> = zip.file_names().map(str::to_string).collect();
+    let names: Vec<String> = zip.file_names().map(|n| n.map(|n| n.into_owned())).collect::<Result<_, _>>().ok()?;
     let read = |zip: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str| -> Option<String> {
         let mut entry = zip.by_name(name).ok()?;
         if entry.size() > 50 * 1024 * 1024 {

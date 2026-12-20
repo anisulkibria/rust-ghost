@@ -617,7 +617,11 @@ fn unpack(data: &[u8], staging: &Path) -> Result<PathBuf> {
             .by_index(i)
             .map_err(|e| VuuutError::ValidationError { message: format!("invalid zip: {e}"), context: None })?;
         let is_dir = entry.is_dir();
-        let Some(rel) = safe_entry_path(entry.name()) else {
+        let name = entry
+            .name()
+            .map_err(|e| VuuutError::ValidationError { message: format!("invalid zip: {e}"), context: None })?
+            .into_owned();
+        let Some(rel) = safe_entry_path(&name) else {
             continue;
         };
 

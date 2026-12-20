@@ -19,7 +19,11 @@ members = [
 # release whose APIs and themes Vuuut stays compatible with.
 version = "7.0.0"
 edition = "2021"
+# The oldest Rust that builds Vuuut; CI builds with rust-toolchain.toml.
+rust-version = "1.99"
 license = "MIT"
+# The crates are parts of one program, not libraries for other projects.
+publish = false
 
 [workspace.dependencies]
 vuuut-core = { path = "crates/vuuut-core" }
@@ -76,7 +80,7 @@ hickory-resolver = { version = "0.26", default-features = false, features = ["sy
 # clients actually honour. Default features would pull in a second HTTP stack
 # to fetch remote stylesheets; the email templates have none.
 css-inline = { version = "0.23", default-features = false }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 
 hmac = "0.12"

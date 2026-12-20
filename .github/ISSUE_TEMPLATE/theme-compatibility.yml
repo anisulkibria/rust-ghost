@@ -1,0 +1,34 @@
+name: Theme compatibility
+description: A Ghost or Vuuut theme renders differently than it should.
+labels: ["theme compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a **paid theme from vuuut.com/themes**, please use [the helpdesk](https://vuuut.com/helpdesk) instead.
+  - type: input
+    id: theme
+    attributes:
+      label: Theme
+      description: Name, version, and where to get it (a link to the repository or the store page).
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What's different
+      description: The page, what you see, and what the theme shows on Ghost (screenshots of both help most).
+    validations:
+      required: true
+  - type: textarea
+    id: vscan
+    attributes:
+      label: vscan output
+      description: Settings → Themes shows the theme checker's report; paste any errors or warnings.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Vuuut version
+    validations:
+      required: true

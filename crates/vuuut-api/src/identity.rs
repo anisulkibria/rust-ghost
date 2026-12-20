@@ -83,7 +83,7 @@ pub async fn keypair(db: &vuuut_db::Db, id: &str) -> Result<(String, String)> {
     }
     // 2048 bits takes long enough to block a worker thread noticeably.
     let generated = tokio::task::spawn_blocking(|| {
-        let private = RsaPrivateKey::new(&mut rand_08::rngs::OsRng, 2048).map_err(|e| e.to_string())?;
+        let private = RsaPrivateKey::new(&mut getrandom_04::SysRng, 2048).map_err(|e| e.to_string())?;
         let public = RsaPublicKey::from(&private).to_public_key_pem(LineEnding::LF).map_err(|e| e.to_string())?;
         let private = private.to_pkcs8_pem(LineEnding::LF).map_err(|e| e.to_string())?.to_string();
         Ok::<_, String>((private, public))
@@ -234,6 +234,10 @@ async fn jwks(State(state): State<AppState>) -> Response {
 ///
 /// The modulus and exponent are big-endian, base64url, unpadded — RFC 7518's
 /// encoding, and the part that is easy to get subtly wrong.
+///
+/// JWK wants each number as its shortest big-endian bytes (RFC 7518 §6.3.1);
+/// the integers come out padded to a whole number of limbs, so `e` = 65537
+/// would otherwise be hundreds of zero bytes and `AQAB`.
 pub fn jwk_of(public_pem: &str) -> Option<serde_json::Value> {
     use rsa::pkcs8::DecodePublicKey;
     let public = RsaPublicKey::from_public_key_pem(public_pem).ok()?;
@@ -242,9 +246,14 @@ pub fn jwk_of(public_pem: &str) -> Option<serde_json::Value> {
         "use": "sig",
         "alg": "RS256",
         "kid": key_id(public_pem),
-        "n": B64URL.encode(public.n().to_bytes_be()),
-        "e": B64URL.encode(public.e().to_bytes_be()),
+        "n": B64URL.encode(unsigned_be(&public.n().to_be_bytes())),
+        "e": B64URL.encode(unsigned_be(&public.e().to_be_bytes())),
     }))
+}
+
+fn unsigned_be(bytes: &[u8]) -> &[u8] {
+    let first = bytes.iter().position(|b| *b != 0).unwrap_or(bytes.len().saturating_sub(1));
+    &bytes[first..]
 }
 
 /// Verify a token this site issued. Used by the tests, and by anything
@@ -259,7 +268,7 @@ pub fn verify(public_pem: &str, token: &str, audience: &str) -> Option<serde_jso
 /// A keypair for a test, without a database behind it.
 #[doc(hidden)]
 pub fn generate_for_test() -> (String, String) {
-    let private = RsaPrivateKey::new(&mut rand_08::rngs::OsRng, 2048).unwrap();
+    let private = RsaPrivateKey::new(&mut getrandom_04::SysRng, 2048).unwrap();
     let public = RsaPublicKey::from(&private).to_public_key_pem(LineEnding::LF).unwrap();
     (private.to_pkcs8_pem(LineEnding::LF).unwrap().to_string(), public)
 }

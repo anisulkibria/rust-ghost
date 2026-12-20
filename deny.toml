@@ -1,0 +1,80 @@
+# cargo-deny: run `cargo deny check` (CI does on every pull request).
+# https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+all-features = true
+
+[advisories]
+# RustSec advisories. A vulnerable or yanked crate fails the check; an
+# unmaintained one is reported for the crates we depend on directly.
+yanked = "deny"
+unmaintained = "workspace"
+# Each exception says why it doesn't reach Vuuut, and what would remove it.
+ignore = [
+    # rsa 0.9 (Marvin timing attack on private-key operations). Vuuut's own
+    # signing uses rsa 0.10, which fixes it; 0.9 is left only inside
+    # sqlx-mysql, which uses the *server's public key* to send a password
+    # during MySQL login, never a private key. Goes with sqlx 0.9.
+    { id = "RUSTSEC-2023-0071", reason = "only sqlx-mysql's public-key password exchange; Vuuut signs with rsa 0.10" },
+    # crypto-bigint 0.5 timing issues, through elliptic-curve 0.13 in alloy,
+    # used by the `mpp` machine-payments client. Goes when mpp moves to
+    # elliptic-curve 0.14; nothing to change on our side.
+    { id = "RUSTSEC-2026-0387", reason = "transitive via mpp -> alloy; waiting on upstream" },
+    # SQLite before 3.54 can leak memory when it opens a database together
+    # with a -wal file of a different page size that an attacker wrote.
+    # Vuuut opens only its own database; backups and imports are zip/JSON,
+    # never a database file. Fixed by moving to sqlx 0.9 (libsqlite3-sys 0.39).
+    { id = "RUSTSEC-2026-0459", reason = "Vuuut never opens a database file it did not create; sqlx 0.9 upgrade planned" },
+    # Unmaintained, no security problem known. chrono and chrono-tz are used
+    # throughout (dates, time zones); the move is to jiff. ttf-parser reads
+    # fonts for PDF invoices (ecom_pdf.rs); the move is to skrifa.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; migrate to jiff" },
+    { id = "RUSTSEC-2026-0555", reason = "chrono-tz unmaintained; migrate to jiff" },
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser unmaintained; migrate to skrifa" },
+]
+
+[licenses]
+# Permissive licences only, plus MPL-2.0 (file-level copyleft: changes to
+# those crates' own files stay MPL, which doesn't touch Vuuut's code).
+# Keep THIRD-PARTY-NOTICES.md in step when this list changes.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "NCSA",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+ignore = true
+
+[bans]
+# Several versions of one crate are common in a tree this size; report
+# them without failing.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    # OpenSSL: Vuuut uses rustls everywhere, so a native TLS stack would be
+    # a second one to patch.
+    { name = "openssl-sys", reason = "use rustls" },
+    { name = "native-tls", reason = "use rustls" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

@@ -296,10 +296,18 @@ fn install_crypto_provider() {
 }
 
 fn load_cert_and_key(cert: &Path, key: &Path) -> io::Result<rustls::ServerConfig> {
-    let certs = rustls_pemfile::certs(&mut io::BufReader::new(std::fs::File::open(cert).map_err(
-        |e| io::Error::new(e.kind(), format!("ssl.cert {}: {e}", cert.display())),
-    )?))
-    .collect::<Result<Vec<_>, _>>()?;
+    use rustls::pki_types::pem::{self, PemObject};
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+    // A missing file keeps its own error kind (not found, permission), so
+    // the message says which file and why.
+    let pem_error = |what: &str, file: &Path, e: pem::Error| match e {
+        pem::Error::Io(e) => io::Error::new(e.kind(), format!("{what} {}: {e}", file.display())),
+        e => io::Error::new(io::ErrorKind::InvalidData, format!("{what} {}: {e}", file.display())),
+    };
+
+    let certs = CertificateDer::pem_file_iter(cert)
+        .and_then(|certs| certs.collect::<Result<Vec<_>, _>>())
+        .map_err(|e| pem_error("ssl.cert", cert, e))?;
     if certs.is_empty() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -307,14 +315,13 @@ fn load_cert_and_key(cert: &Path, key: &Path) -> io::Result<rustls::ServerConfig
         ));
     }
 
-    let key_file = std::fs::File::open(key)
-        .map_err(|e| io::Error::new(e.kind(), format!("ssl.key {}: {e}", key.display())))?;
-    let Some(key_der) = rustls_pemfile::private_key(&mut io::BufReader::new(key_file))? else {
-        return Err(io::Error::new(
+    let key_der = PrivateKeyDer::from_pem_file(key).map_err(|e| match e {
+        pem::Error::NoItemsFound => io::Error::new(
             io::ErrorKind::InvalidData,
             format!("ssl.key {} contains no private key", key.display()),
-        ));
-    };
+        ),
+        e => pem_error("ssl.key", key, e),
+    })?;
 
     let mut config = rustls::ServerConfig::builder()
         .with_no_client_auth()
@@ -327,6 +334,32 @@ fn load_cert_and_key(cert: &Path, key: &Path) -> io::Result<rustls::ServerConfig
 #[cfg(test)]
 mod tests {
     use super::https_target;
+
+    /// A PEM certificate and key load; empty or missing files say which file
+    /// and what is wrong with it.
+    #[test]
+    fn a_certificate_and_key_load_from_pem_files() {
+        super::install_crypto_provider();
+        let dir = std::env::temp_dir().join(format!("vuuut-pem-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let made = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let (cert, key, empty) = (dir.join("cert.pem"), dir.join("key.pem"), dir.join("empty.pem"));
+        std::fs::write(&cert, made.cert.pem()).unwrap();
+        std::fs::write(&key, made.key_pair.serialize_pem()).unwrap();
+        std::fs::write(&empty, "").unwrap();
+
+        let loaded = super::load_cert_and_key(&cert, &key);
+        let no_key = super::load_cert_and_key(&cert, &empty).err().unwrap();
+        let no_cert = super::load_cert_and_key(&empty, &key).err().unwrap();
+        let missing = super::load_cert_and_key(&dir.join("nope.pem"), &key).err().unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+
+        assert!(loaded.is_ok(), "{:?}", loaded.err());
+        assert!(no_key.to_string().contains("contains no private key"), "{no_key}");
+        assert!(no_cert.to_string().contains("contains no certificates"), "{no_cert}");
+        assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+        assert!(missing.to_string().contains("ssl.cert"), "{missing}");
+    }
 
     /// At a domain root the incoming path is the target path.
     #[test]

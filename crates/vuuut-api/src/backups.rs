@@ -531,7 +531,11 @@ pub async fn restore(state: &AppState, name: &str) -> Result<Restored> {
 fn extract_content(path: &Path, content: &Path) -> Result<usize> {
     let file = std::fs::File::open(path).map_err(|e| VuuutError::Internal(e.to_string()))?;
     let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(|_| VuuutError::BadRequest("The backup file is damaged.".into()))?;
-    let names: Vec<String> = zip.file_names().map(str::to_string).collect();
+    let names: Vec<String> = zip
+        .file_names()
+        .map(|n| n.map(|n| n.into_owned()))
+        .collect::<std::result::Result<_, _>>()
+        .map_err(|_| VuuutError::BadRequest("The backup file is damaged.".into()))?;
     for d in CONTENT_DIRS {
         let prefix = format!("content/{d}/");
         if names.iter().any(|n| n.starts_with(&prefix)) {

@@ -7,6 +7,9 @@ use rsa::{
     RsaPrivateKey, RsaPublicKey,
 };
 use sha2::{Digest, Sha256};
+/// The hash for RSA signatures: rsa's own sha2 (a newer `digest` than the
+/// `sha2` this crate uses for body digests).
+type RsaSha256 = rsa::sha2::Sha256;
 const B64: base64::engine::general_purpose::GeneralPurpose =
     base64::engine::general_purpose::STANDARD;
 /// The publication's ActivityPub keypair (`signing_keys` row
@@ -21,7 +24,7 @@ pub fn sign(private: &str, message: &str) -> vuuut_core::Result<String> {
     let key = RsaPrivateKey::from_pkcs8_pem(private)
         .map_err(|e| vuuut_core::VuuutError::Internal(e.to_string()))?;
     Ok(B64.encode(
-        SigningKey::<Sha256>::new(key)
+        SigningKey::<RsaSha256>::new(key)
             .sign(message.as_bytes())
             .to_bytes(),
     ))
@@ -117,7 +120,7 @@ pub fn verify(headers: &HeaderMap, path: &str, body: &str, key_id: &str, public_
     if key.size() < 256 {
         return false;
     }
-    VerifyingKey::<Sha256>::new(key)
+    VerifyingKey::<RsaSha256>::new(key)
         .verify(lines.join("\n").as_bytes(), &signature)
         .is_ok()
 }
@@ -275,7 +278,7 @@ pub fn verify_rfc9421(
     if key.size() < 256 {
         return false;
     }
-    VerifyingKey::<Sha256>::new(key)
+    VerifyingKey::<RsaSha256>::new(key)
         .verify(base.as_bytes(), &signature)
         .is_ok()
 }
@@ -311,7 +314,7 @@ mod tests {
     use rsa::pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding};
     #[test]
     fn signatures_bind_the_body_path_and_fresh_date() {
-        let key = RsaPrivateKey::new(&mut rand_08::rngs::OsRng, 2048).unwrap();
+        let key = RsaPrivateKey::new(&mut getrandom_04::SysRng, 2048).unwrap();
         let public = RsaPublicKey::from(&key)
             .to_public_key_pem(LineEnding::LF)
             .unwrap();
@@ -391,7 +394,7 @@ mod tests {
     }
 
     fn keypair() -> (String, String) {
-        let key = RsaPrivateKey::new(&mut rand_08::rngs::OsRng, 2048).unwrap();
+        let key = RsaPrivateKey::new(&mut getrandom_04::SysRng, 2048).unwrap();
         let public = RsaPublicKey::from(&key).to_public_key_pem(LineEnding::LF).unwrap();
         (key.to_pkcs8_pem(LineEnding::LF).unwrap().to_string(), public)
     }
@@ -539,7 +542,7 @@ mod tests {
         let bytes = B64.decode(params.get("signature").unwrap()).unwrap();
         let signature = Signature::try_from(bytes.as_slice()).unwrap();
         let key = RsaPublicKey::from_public_key_pem(&public).unwrap();
-        assert!(VerifyingKey::<Sha256>::new(key)
+        assert!(VerifyingKey::<RsaSha256>::new(key)
             .verify(canonical.as_bytes(), &signature)
             .is_ok(), "a peer must be able to verify what we send");
     }

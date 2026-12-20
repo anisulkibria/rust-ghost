@@ -473,7 +473,7 @@ No URL, table or settings-key changes. One commit per row.
 
 ## Phase 9: quality before release
 
-- [ ] 9.1 Known failures to fix (`koenig-saving.cjs` fixed in 1.5):
+- [x] 9.1 Known failures to fix (`koenig-saving.cjs` fixed in 1.5):
   - ~~admin-ui `bundled_theme_demos_are_discovered_with_their_manifests`~~
     Fixed 2026-12-20 together with the fixture themes' removal: user,
     2026-12-20, "remove them… test with wayletter". `tests/fixtures/themes`
@@ -582,31 +582,31 @@ and contribute. None of these exist today (checked 2026-12-19: no
 security docs).
 
 **Community files (repo root unless noted):**
-- [ ] 9b.1 `README.md`: what Vuuut is, a screenshot, features, quick start
+- [x] 9b.1 `README.md`: what Vuuut is, a screenshot, features, quick start
   **for Linux, macOS and Windows**, links to docs, licence, vuuut.com, how to
   get help. Short (phase 8.3 moves the long parts out).
-- [ ] 9b.2 `CONTRIBUTING.md`: how to build and test (SQLite and MySQL), the
+- [x] 9b.2 `CONTRIBUTING.md`: how to build and test (SQLite and MySQL), the
   module pattern, migrations (`1050_<word>.sql`, both engines, never edit an
   old one), code style, commit messages, how PRs are reviewed.
-- [ ] 9b.3 `CODE_OF_CONDUCT.md` (Contributor Covenant) with a contact
+- [x] 9b.3 `CODE_OF_CONDUCT.md` (Contributor Covenant) with a contact
   address on vuuut.com.
-- [ ] 9b.4 `SECURITY.md`: how to report a vulnerability privately (an email
+- [x] 9b.4 `SECURITY.md`: how to report a vulnerability privately (an email
   or GitHub private advisories), what versions get fixes, response times.
-- [ ] 9b.5 `CHANGELOG.md` (Keep a Changelog format), starting at 7.0.0, and
+- [x] 9b.5 `CHANGELOG.md` (Keep a Changelog format), starting at 7.0.0, and
   a versioning policy: semver; what counts as breaking (theme helpers,
   Admin/Content API, config keys, `VUUUT_*` env vars, migrations).
-- [ ] 9b.6 `.github/`: issue templates (bug, feature, theme compatibility),
+- [x] 9b.6 `.github/`: issue templates (bug, feature, theme compatibility),
   a PR template with a checklist (tests, both engines, docs, changelog),
   `CODEOWNERS`, `FUNDING.yml` if wanted, labels incl. `good first issue`.
-- [ ] 9b.7 **Trademark policy** (`TRADEMARK.md`): the code is MIT, but the
+- [x] 9b.7 **Trademark policy** (`TRADEMARK.md`): the code is MIT, but the
   name "Vuuut" and the logo are not. Forks must rename; say what use is
   fine. Matters because the themes are sold under the brand.
-- [ ] 9b.8 **Contributor terms**: DCO sign-off (simple) or a CLA (lets you
+- [x] 9b.8 **Contributor terms**: DCO sign-off (simple) or a CLA (lets you
   relicense or sell a commercial edition later). Decide before the first
   outside PR is merged; it cannot be added for past contributions.
 
 **Code health, enforced by CI:**
-- [ ] 9b.9 `rust-toolchain.toml` pinning the toolchain, and `rust-version`
+- [x] 9b.9 `rust-toolchain.toml` pinning the toolchain, and `rust-version`
   (MSRV) in `Cargo.toml`. Consider edition 2024.
 - [ ] 9b.10 **Formatting.** `rustfmt.toml`, then one `cargo fmt --all`
   commit (about 16,000 places change today) done when no one has local
@@ -614,24 +614,24 @@ security docs).
   `.git-blame-ignore-revs`. Also `.editorconfig`.
 - [ ] 9b.11 **Lints.** `cargo clippy --workspace --all-targets` clean (or a
   documented allow-list in `Cargo.toml` `[workspace.lints]`).
-- [ ] 9b.12 **Dependency checks.** `cargo-deny` (`deny.toml`: licences
+- [x] 9b.12 **Dependency checks.** `cargo-deny` (`deny.toml`: licences
   allowed, banned crates, duplicate versions, advisories) and `cargo-audit`.
   This also double-checks the licence list from phase 2.
-- [ ] 9b.13 **CI** (`.github/workflows/ci.yml`) on every PR: fmt, clippy,
+- [x] 9b.13 **CI** (`.github/workflows/ci.yml`) on every PR: fmt, clippy,
   tests on SQLite, tests on MySQL (service container), `cargo-deny`,
   vscan over every bundled free theme, on Linux, plus a macOS and Windows
   build (Windows is supported: `run.ps1`, `run.cmd`). Cache `target/`.
-- [ ] 9b.14 **Dependabot** (or Renovate) for Cargo and GitHub Actions.
+- [x] 9b.14 **Dependabot** (or Renovate) for Cargo and GitHub Actions.
 
 **Releases:**
-- [ ] 9b.15 **Release workflow** on a `v*` tag: build `vuuut` for Linux
+- [x] 9b.15 **Release workflow** on a `v*` tag: build `vuuut` for Linux
   (x86_64, aarch64, musl static), macOS (Intel, Apple Silicon) and Windows;
   attach archives with SHA-256 checksums (and signatures, e.g. cosign or
   minisign) and the changelog section to the GitHub release.
 - [ ] 9b.16 **Install paths**: the release binaries, `vuuut-cli`, and
   decide on a Docker image (optional; the project promises SQLite needs no
   Docker) and a Homebrew tap.
-- [ ] 9b.17 **Upgrade notes**: how a site moves between versions (backup,
+- [x] 9b.17 **Upgrade notes**: how a site moves between versions (backup,
   replace binary, restart; migrations run themselves), and how to roll back.
 
 **Documentation and policies:**
@@ -639,13 +639,13 @@ security docs).
   configuration, admin guide per tool and app, theme development
   (`{{vuuut_head}}`, every `{{#get}}` resource, vscan rules), Admin and
   Content API, migrating from Ghost/WordPress/Substack. Source in `docs/`.
-- [ ] 9b.19 **Privacy statement**: what a Vuuut site sends to third parties
+- [x] 9b.19 **Privacy statement** (`docs/privacy.md`, 2026-12-20; on by default: IndexNow on publish and Let's Encrypt, nothing in visitors' browsers): what a Vuuut site sends to third parties
   by default (after phase 5: nothing except services the owner turns on),
   no telemetry. Owners need this for their own GDPR notices.
-- [ ] 9b.20 **Support channels**: where users ask questions (GitHub
+- [x] 9b.20 (GitHub Discussions still to be switched on by the user) **Support channels**: where users ask questions (GitHub
   Discussions or a forum on vuuut.com), where paid theme buyers get support
   (vuuut.com/helpdesk), and what is out of scope for GitHub issues.
-- [ ] 9b.21 **Public roadmap**: a short `ROADMAP.md` or GitHub project, so
+- [x] 9b.21 **Public roadmap** (`ROADMAP.md`, 2026-12-20: Next / Later / Under the hood, no dates; ideas via Discussions): a short `ROADMAP.md` or GitHub project, so
   contributors see what is planned (`docs/roadmap-suggestions.md` is the
   starting point).
 - [ ] 9b.22 **Example and starter theme**: a small free theme under MIT
@@ -656,11 +656,46 @@ security docs).
 vulnerability privately and open a PR using only what is in the repo; CI is
 green on `main`.
 
+**Progress 2026-12-20.** User decisions: one contact for now,
+**support@vuuut.com** (security, conduct, trademark); **DCO** sign-off (CI
+job `sign-off` checks every PR commit). Done: README help/contributing/
+trademark links; CONTRIBUTING, CODE_OF_CONDUCT (Covenant 2.1), SECURITY
+(GitHub private advisory or email; 3/10 working days; latest minor only),
+CHANGELOG (7.0.0 + semver policy listing the public surface), TRADEMARK;
+issue forms (bug, feature, theme compatibility; blank issues off; links to
+Discussions, private advisory, helpdesk), PR template, CODEOWNERS,
+Dependabot (cargo weekly grouped, actions monthly); `rust-toolchain.toml`
+(1.99.1), `rust-version = "1.99"`, `publish = false` on every crate;
+`rustfmt.toml` (max_width 120), `.editorconfig`; `deny.toml`; `ci.yml`
+(fmt and clippy report-only for now, cargo-deny, tests on SQLite + MySQL
+service, macOS + Windows builds, DCO); `release.yml` (6 targets incl. musl,
+archives + SHA-256 + SHA256SUMS, notes from the changelog section);
+install.md before-upgrade + rollback; test `free_themes_scan_clean`
+(vscan over Wayletter, no errors or warnings).
+**cargo-deny found 25 advisories in Cargo.lock, now fixed:** lettre
+0.11.23→0.11.26 (SMTP command/header injection, STARTTLS injection, DoS),
+serde_json →1.0.157, url →2.5.9, curve25519-dalek →5.1, rustls-webpki,
+webpki-roots (distrusted CAs), yanked serde/pin-project-lite/ecdsa, zip
+2→9 (5 extraction advisories; our code never called `extract`, three call
+sites adapted to fallible names), rsa 0.9→0.10 for federation signing
+(Marvin timing attack; JWK `n`/`e` now trimmed of limb padding),
+rustls-pemfile (unmaintained) replaced by rustls's own PEM reader with a
+new test. Documented exceptions in `deny.toml`: rsa 0.9 left only in
+sqlx-mysql (public key only), crypto-bigint 0.5 via mpp/alloy, SQLite CVE
+(needs an attacker-written db + wal; Vuuut opens only its own) until
+**sqlx 0.9**, unmaintained chrono/chrono-tz (→ jiff) and ttf-parser
+(→ skrifa).
+**Left in 9b:** 9b.10 run `cargo fmt --all` + `.git-blame-ignore-revs`,
+and 9b.11 `cargo clippy --fix` (474 warnings) — both when the user's tree
+is clean, then make CI strict; release signing (cosign/minisign key);
+GitHub settings: enable Discussions and private vulnerability reporting,
+create labels (`good first issue`, `theme compatibility`); 9b.16, 9b.18, 9b.20, 9b.22.
+
 ---
 
 ## Phase 10: release
 
-- [ ] 10.1 Merge `table-consolidation` into `main` (27+ commits).
+- [x] 10.1 Merge `table-consolidation` into `main` (done 2026-12-20 at `13bf933`; merge again before the tag).
 - [ ] 10.2 The user renames their dev database:
   `cd content/data && for e in "" -wal -shm; do [ -f ghost-dev.db$e ] && mv ghost-dev.db$e vuuut-dev.db$e; done`
 - [ ] 10.3 VPS: backup first (deploy memory recipe), then rebuild vuuut

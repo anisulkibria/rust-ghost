@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in Vuuut doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Security problems go to [SECURITY.md](https://github.com/anisulkibria/rust-ghost/blob/main/SECURITY.md), not here.**
+        Questions about using Vuuut belong in Discussions.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to /vuuut/…
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Vuuut version
+      description: The output of `vuuut --version`, or the commit if you build from source.
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options: [SQLite, MySQL]
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Linux, macOS, Windows, Other]
+    validations:
+      required: true
+  - type: input
+    id: theme
+    attributes:
+      label: Active theme
+      description: Its name and version, if the problem is on the public site.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Lines from the server log around the time it happened. Remove anything private.
+      render: text

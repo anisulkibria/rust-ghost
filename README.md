@@ -126,6 +126,7 @@ service](docs/install.md#running-as-a-service).
 | [Integrations and headless](docs/integrations-and-headless.md) | The Content and Admin APIs, keys, webhooks, headless frontends |
 | [Development](docs/development.md) | How the code is organised, compatibility notes, running the tests |
 | [Adding an admin tool](docs/module-pattern.md) | The pattern every admin tool follows |
+| [Privacy](docs/privacy.md) | What a site sends to other services, and what is on by default |
 
 ## Getting help
 
@@ -139,7 +140,8 @@ service](docs/install.md#running-as-a-service).
 Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how
 to build, test on SQLite and MySQL, and sign off your commits. Everyone
 taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Changes are
-listed in the [changelog](CHANGELOG.md).
+listed in the [changelog](CHANGELOG.md), and what's planned is in the
+[roadmap](ROADMAP.md).
 
 ## Licence
 
