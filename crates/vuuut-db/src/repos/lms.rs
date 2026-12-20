@@ -618,7 +618,7 @@ pub async fn delete_lesson(pool: &Db, id: &str) -> Result<()> {
 
 /// `(course_id, published lessons, minutes)`, for cards.
 pub async fn lesson_totals(pool: &Db) -> HashMap<String, (i64, i64)> {
-    sqlx::query_as::<_, (String, i64, i64)>("SELECT course_id, COUNT(*), COALESCE(SUM(duration_minutes), 0) FROM lms_lessons WHERE status = 'published' GROUP BY course_id")
+    sqlx::query_as::<_, (String, i64, i64)>("SELECT course_id, COUNT(*), CAST(COALESCE(SUM(duration_minutes), 0) AS SIGNED) FROM lms_lessons WHERE status = 'published' GROUP BY course_id")
         .fetch_all(pool).await.unwrap_or_default().into_iter().map(|(c, n, m)| (c, (n, m))).collect()
 }
 
@@ -631,6 +631,7 @@ struct QuestionRow {
     id: String,
     kind: String,
     prompt: String,
+    #[sqlx(try_from = "crate::types::Text")]
     options: String,
     answer: String,
     explanation: String,

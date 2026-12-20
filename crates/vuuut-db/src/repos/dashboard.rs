@@ -125,7 +125,7 @@ pub async fn snapshot(db: &Db, now: &str, since: &str) -> Result<Snapshot> {
 /// the moment it lapses.
 pub async fn mrr_minor(db: &Db) -> i64 {
     let total: f64 = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(mrr), 0.0) FROM subscriptions WHERE status IN ('active', 'trialing')",
+        "SELECT CAST(COALESCE(SUM(mrr), 0.0) AS DOUBLE) FROM subscriptions WHERE status IN ('active', 'trialing')",
     )
     .fetch_one(db)
     .await

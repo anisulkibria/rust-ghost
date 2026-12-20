@@ -49,7 +49,7 @@ pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
         let live =
             vuuut_payments::StripeConfig::from_settings(&state.settings).is_some_and(|c| c.is_live());
         let mrr = if live {
-            sqlx::query_as::<_,(Option<String>,f64)>("SELECT plan_currency,COALESCE(SUM(CASE WHEN plan_interval='year' THEN plan_amount/12.0 ELSE plan_amount END),0) FROM subscriptions WHERE status='active' GROUP BY plan_currency").fetch_all(&state.db).await.unwrap_or_default().into_iter().map(|(currency,mrr)|json!({"currency":currency,"mrr":mrr})).collect::<Vec<_>>()
+            sqlx::query_as::<_,(Option<String>,f64)>("SELECT plan_currency,CAST(COALESCE(SUM(CASE WHEN plan_interval='year' THEN plan_amount/12.0 ELSE plan_amount END),0) AS DOUBLE) FROM subscriptions WHERE status='active' GROUP BY plan_currency").fetch_all(&state.db).await.unwrap_or_default().into_iter().map(|(currency,mrr)|json!({"currency":currency,"mrr":mrr})).collect::<Vec<_>>()
         } else {
             vec![]
         };

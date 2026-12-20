@@ -728,7 +728,7 @@ pub async fn counts(pool: &Db) -> HashMap<String, i64> {
 
 /// Sold or let since `since`, and their total value (sales only).
 pub async fn closed_since(pool: &Db, since: &str) -> (i64, i64) {
-    sqlx::query_as::<_, (i64, i64)>("SELECT COUNT(*), COALESCE(SUM(CASE WHEN purpose = 'sale' THEN price_cents ELSE 0 END), 0) FROM properties WHERE closed_at IS NOT NULL AND closed_at >= ?")
+    sqlx::query_as::<_, (i64, i64)>("SELECT COUNT(*), CAST(COALESCE(SUM(CASE WHEN purpose = 'sale' THEN price_cents ELSE 0 END), 0) AS SIGNED) FROM properties WHERE closed_at IS NOT NULL AND closed_at >= ?")
         .bind(since)
         .fetch_one(pool)
         .await
@@ -736,7 +736,7 @@ pub async fn closed_since(pool: &Db, since: &str) -> (i64, i64) {
 }
 
 pub async fn total_views(pool: &Db) -> i64 {
-    sqlx::query_scalar::<_, i64>("SELECT COALESCE(SUM(views), 0) FROM properties").fetch_one(pool).await.unwrap_or(0)
+    sqlx::query_scalar::<_, i64>("SELECT CAST(COALESCE(SUM(views), 0) AS SIGNED) FROM properties").fetch_one(pool).await.unwrap_or(0)
 }
 
 /// The median asking price of available sales, for the overview.

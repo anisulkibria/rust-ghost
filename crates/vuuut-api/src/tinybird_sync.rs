@@ -159,16 +159,16 @@ fn batch_sql(target: &Target, has_cursor: bool) -> String {
     let columns = target
         .columns
         .iter()
-        .map(|c| format!("\"{c}\""))
+        .map(|c| format!("`{c}`"))
         .collect::<Vec<_>>()
         .join(", ");
     let after = if has_cursor {
-        "AND (updated_at > ?2 OR (updated_at = ?2 AND id > ?3)) "
+        "AND (updated_at > ? OR (updated_at = ? AND id > ?)) "
     } else {
         ""
     };
     format!(
-        "SELECT {columns} FROM \"{}\" WHERE updated_at IS NOT NULL AND updated_at < ?1 {after}\
+        "SELECT {columns} FROM `{}` WHERE updated_at IS NOT NULL AND updated_at < ? {after}\
          ORDER BY updated_at, id LIMIT {BATCH_SIZE}",
         target.table
     )
@@ -250,7 +250,9 @@ pub async fn sync_table(
         let sql = batch_sql(target, cursor.is_some());
         let mut query = sqlx::query(&sql).bind(&cutoff);
         if let Some(cursor) = &cursor {
-            query = query.bind(&cursor.updated_at).bind(&cursor.id);
+            // Plain `?` placeholders (MySQL has no `?N`), so the cursor
+            // time is bound twice.
+            query = query.bind(&cursor.updated_at).bind(&cursor.updated_at).bind(&cursor.id);
         }
         let rows = query.fetch_all(pool).await.map_err(|e| e.to_string())?;
         if rows.is_empty() {
@@ -424,25 +426,24 @@ mod tests {
         // resend forever or one is skipped — the difference between
         // at-least-once and silently losing a row.
         let sql = batch_sql(&TARGETS[0], true);
-        assert!(sql.contains("updated_at > ?2 OR (updated_at = ?2 AND id > ?3)"), "{sql}");
+        assert!(sql.contains("updated_at > ? OR (updated_at = ? AND id > ?)"), "{sql}");
         assert!(sql.contains("ORDER BY updated_at, id"), "{sql}");
         // And the cutoff is always applied, cursor or not.
-        assert!(sql.contains("updated_at < ?1"));
-        assert!(batch_sql(&TARGETS[0], false).contains("updated_at < ?1"));
+        assert!(sql.contains("updated_at < ?"));
+        assert!(batch_sql(&TARGETS[0], false).contains("updated_at < ?"));
     }
 
     #[test]
     fn the_first_batch_has_no_cursor_predicate_to_bind() {
         let sql = batch_sql(&TARGETS[0], false);
-        assert!(!sql.contains("?2"), "{sql}");
-        assert!(!sql.contains("?3"), "{sql}");
+        assert_eq!(sql.matches('?').count(), 1, "{sql}");
     }
 
     #[test]
     fn only_the_named_columns_are_selected() {
         let sql = batch_sql(&TARGETS[1], false);
         for column in TARGETS[1].columns {
-            assert!(sql.contains(&format!("\"{column}\"")), "{column} missing from {sql}");
+            assert!(sql.contains(&format!("`{column}`")), "{column} missing from {sql}");
         }
         assert!(!sql.contains("member_id"));
     }

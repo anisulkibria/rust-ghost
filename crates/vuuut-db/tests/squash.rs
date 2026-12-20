@@ -15,7 +15,7 @@
 //! other tests prove the squashed files build exactly that database, and that
 //! a database on the legacy ledger moves across without losing a row.
 use vuuut_core::database::Engine;
-use vuuut_db::pool::{self, migrate, Db, SQUASHED_FROM};
+use vuuut_db::pool::{self, migrate, Db, LAST_SQUASHED, SQUASHED_FROM};
 use vuuut_db::types::Text;
 use vuuut_db::{connect_test, connect_test_at};
 
@@ -383,7 +383,8 @@ async fn seeds(db: &Db) -> Vec<(Vec<String>, Vec<Vec<Option<String>>>)> {
 #[tokio::test]
 async fn squashed_files_build_the_legacy_schema() {
     let legacy = connect_test_at(LAST_LEGACY).await.unwrap();
-    let squashed = connect_test().await.unwrap();
+    // Up to the last squashed file: later migrations change the schema.
+    let squashed = connect_test_at(LAST_SQUASHED).await.unwrap();
     let (a, b) = (schema(&legacy.pool()).await, schema(&squashed.pool()).await);
     assert_eq!(a.len(), b.len());
     for (x, y) in a.iter().zip(&b) {
@@ -399,7 +400,9 @@ async fn a_fresh_database_is_on_the_squashed_ledger_only() {
     let versions: Vec<i64> =
         sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version").fetch_all(&test.pool()).await.unwrap();
     let expected: Vec<i64> = GROUPS.iter().map(|(v, ..)| *v).collect();
-    assert_eq!(versions, expected);
+    assert_eq!(versions[..expected.len()], expected[..]);
+    // Anything after the squash is a new migration, never a legacy one.
+    assert!(versions[expected.len()..].iter().all(|v| *v > LAST_SQUASHED), "{versions:?}");
 }
 
 /// A site that last ran a legacy migration — here 0078, where the pro
@@ -416,15 +419,19 @@ async fn a_legacy_database_moves_onto_the_squashed_ledger() {
     migrate(&db).await.unwrap();
     let min: i64 = sqlx::query_scalar("SELECT MIN(version) FROM _sqlx_migrations").fetch_one(&db).await.unwrap();
     assert!(min > SQUASHED_FROM, "no legacy version is left in the ledger");
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations").fetch_one(&db).await.unwrap();
-    assert_eq!(count, GROUPS.len() as i64);
+    // Its ledger is a fresh site's: the squashed files, then every later
+    // migration, which must have run rather than been marked as applied.
+    let ledger = |pool: Db| async move {
+        sqlx::query_scalar::<_, i64>("SELECT version FROM _sqlx_migrations ORDER BY version").fetch_all(&pool).await.unwrap()
+    };
+    let fresh = connect_test().await.unwrap();
+    assert_eq!(ledger(db.clone()).await, ledger(fresh.pool()).await);
     let kept: String = sqlx::query_scalar("SELECT name FROM tags WHERE id = 't1'").fetch_one(&db).await.unwrap();
     assert_eq!(kept, "Kept");
 
     // Starting again finds nothing to do, and checksums still match.
     migrate(&db).await.unwrap();
 
-    let fresh = connect_test().await.unwrap();
     assert_eq!(schema(&db).await, schema(&fresh.pool()).await);
 }
 

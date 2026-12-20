@@ -633,7 +633,7 @@ pub async fn stats(pool: &Db, day_start: DateTime<Utc>) -> Stats {
     let week = count("SELECT COUNT(*) FROM booking_bookings WHERE status IN ('pending','confirmed') AND starts_at >= ? AND starts_at < ?", db_time(Utc::now()), db_time(Utc::now() + chrono::Duration::days(7))).await;
     let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE status = 'pending'").fetch_one(pool).await.unwrap_or(0);
     let since = db_time(Utc::now() - chrono::Duration::days(30));
-    let revenue_30d = sqlx::query_scalar::<_, i64>("SELECT COALESCE(SUM(price_cents), 0) FROM booking_bookings WHERE status IN ('confirmed','completed') AND created_at >= ?").bind(&since).fetch_one(pool).await.unwrap_or(0);
+    let revenue_30d = sqlx::query_scalar::<_, i64>("SELECT CAST(COALESCE(SUM(price_cents), 0) AS SIGNED) FROM booking_bookings WHERE status IN ('confirmed','completed') AND created_at >= ?").bind(&since).fetch_one(pool).await.unwrap_or(0);
     let customers = sqlx::query_scalar::<_, i64>("SELECT COUNT(DISTINCT email) FROM booking_bookings").fetch_one(pool).await.unwrap_or(0);
     let all = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE created_at >= ?").bind(&since).fetch_one(pool).await.unwrap_or(0);
     let cancelled = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE status IN ('cancelled','no_show') AND created_at >= ?").bind(&since).fetch_one(pool).await.unwrap_or(0);
@@ -649,7 +649,7 @@ pub async fn per_day(pool: &Db, since: &str) -> Vec<(String, i64)> {
 /// `(email, name, bookings, last start, spent)`, busiest first.
 pub async fn customers(pool: &Db, limit: i64) -> Vec<(String, String, i64, String, i64)> {
     sqlx::query_as::<_, (String, String, i64, String, i64)>(
-        "SELECT email, MAX(name), COUNT(*), MAX(starts_at), COALESCE(SUM(CASE WHEN status IN ('confirmed','completed') THEN price_cents ELSE 0 END), 0) \
+        "SELECT email, MAX(name), COUNT(*), MAX(starts_at), CAST(COALESCE(SUM(CASE WHEN status IN ('confirmed','completed') THEN price_cents ELSE 0 END), 0) AS SIGNED) \
          FROM booking_bookings GROUP BY email ORDER BY COUNT(*) DESC, MAX(starts_at) DESC LIMIT ?",
     )
     .bind(limit)

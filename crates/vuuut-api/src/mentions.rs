@@ -759,7 +759,7 @@ async fn incoming_recommendations(State(state): State<AppState>, headers: Header
         let url = source.trim_end_matches("/.well-known/recommendations.json").trim_end_matches('/').to_string();
         // `EXISTS` is 0/1; `Any` does not decode an integer as a `bool`.
         let recommending_back: bool =
-            sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM recommendations WHERE url = ? OR url = ? || '/')")
+            sqlx::query_scalar::<_, i64>("SELECT EXISTS(SELECT 1 FROM recommendations WHERE url = ? OR url = CONCAT(?, '/'))")
                 .bind(&url)
                 .bind(&url)
                 .fetch_one(&state.db)

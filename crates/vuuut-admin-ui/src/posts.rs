@@ -101,7 +101,7 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
         "SELECT p.id, CAST(SUM(v.n) AS SIGNED) FROM \
          (SELECT path, COUNT(*) AS n FROM page_views GROUP BY path) v \
          CROSS JOIN posts p \
-         WHERE v.path = '/' || p.slug || '/' OR v.path LIKE '/' || p.slug || '/%' \
+         WHERE v.path = CONCAT('/', p.slug, '/') OR v.path LIKE CONCAT('/', p.slug, '/%') \
          GROUP BY p.id",
     )
     .fetch_all(&state.db)

@@ -151,7 +151,8 @@ pub struct Run {
 
 /// `(id, type, wait_hours, email_subject, email_lexical)` — the latest
 /// revision of one action, joined to its owning action row.
-type ActionRow = (String, String, Option<i64>, Option<String>, Option<String>, Option<String>);
+// `email_lexical` is MEDIUMTEXT on MySQL (a blob to the Any driver).
+type ActionRow = (String, String, Option<i64>, Option<String>, Option<crate::types::Text>, Option<String>);
 
 /// A recorded step joined to the revision it ran, plus the earliest send
 /// timestamp recorded against it.
@@ -251,8 +252,8 @@ pub async fn run_stats(pool: &Db, automation_id: &str) -> Result<RunStats> {
     let row: (i64, i64, i64) = sqlx::query_as(
         "SELECT \
            COUNT(*), \
-           COALESCE(SUM(CASE WHEN pending > 0 THEN 1 ELSE 0 END), 0), \
-           COALESCE(SUM(CASE WHEN pending = 0 AND exited = 0 AND steps > 0 THEN 1 ELSE 0 END), 0) \
+           CAST(COALESCE(SUM(CASE WHEN pending > 0 THEN 1 ELSE 0 END), 0) AS SIGNED), \
+           CAST(COALESCE(SUM(CASE WHEN pending = 0 AND exited = 0 AND steps > 0 THEN 1 ELSE 0 END), 0) AS SIGNED) \
          FROM ( \
            SELECT r.id, \
              (SELECT COUNT(*) FROM automation_run_steps s WHERE s.automation_run_id = r.id) AS steps, \
@@ -260,7 +261,7 @@ pub async fn run_stats(pool: &Db, automation_id: &str) -> Result<RunStats> {
              (SELECT COUNT(*) FROM automation_run_steps s WHERE s.automation_run_id = r.id \
                 AND s.status NOT IN ('pending', 'finished')) AS exited \
            FROM automation_runs r WHERE r.automation_id = ? \
-         ) \
+         ) runs \
          WHERE steps > 0",
     )
     .bind(automation_id)
@@ -342,10 +343,11 @@ async fn load_actions(pool: &Db, automation_id: &str) -> Result<Vec<StoredAction
 
     let mut out = Vec::with_capacity(rows.len());
     for (id, action_type, wait_hours, subject, lexical, email_design_setting_id) in rows {
+        let lexical = lexical.map(|t| t.0);
         // Counters are summed across every revision, so editing an email
         // does not reset the numbers it has already earned.
         let stats: (Option<i64>, Option<i64>, Option<i64>) = sqlx::query_as(
-            "SELECT SUM(email_sent_count), SUM(email_opened_count), SUM(email_clicked_count) \
+            "SELECT CAST(SUM(email_sent_count) AS SIGNED), CAST(SUM(email_opened_count) AS SIGNED), CAST(SUM(email_clicked_count) AS SIGNED) \
              FROM automation_action_revisions WHERE action_id = ?",
         )
         .bind(&id)
@@ -1045,13 +1047,14 @@ pub async fn claim_steps(pool: &Db, limit: i64) -> Result<ClaimedSteps> {
         String,
         Option<i64>,
         Option<String>,
-        Option<String>,
+        // `email_lexical`: MEDIUMTEXT on MySQL, read through `Text`.
+        Option<crate::types::Text>,
     );
     let rows: Vec<StepRow> = qb.build_query_as().fetch_all(pool).await.map_err(dberr)?;
 
     let mut steps = Vec::with_capacity(rows.len());
     for r in rows {
-        let kind = build_kind(&r.10, r.11, r.12, r.13, &r.8)?;
+        let kind = build_kind(&r.10, r.11, r.12, r.13.map(|t| t.0), &r.8)?;
         let tier_ids = if r.6.as_deref() == Some("selected_paid") {
             sqlx::query_scalar::<_, String>(
                 "SELECT product_id FROM automation_trigger_tiers WHERE automation_id = ?",

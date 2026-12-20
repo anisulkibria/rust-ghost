@@ -149,7 +149,7 @@ async fn post(
 
 
 async fn scalar(f: &Fixture, sql: &str, bind: &str) -> String {
-    sqlx::query_scalar::<_, String>(sql).bind(bind).fetch_optional(&f.state.db).await.unwrap().unwrap_or_default()
+    sqlx::query_scalar::<_, vuuut_db::types::Text>(sql).bind(bind).fetch_optional(&f.state.db).await.unwrap().map(|t| t.0).unwrap_or_default()
 }
 
 async fn count(f: &Fixture, sql: &str) -> i64 {

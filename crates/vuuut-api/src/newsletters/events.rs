@@ -141,7 +141,7 @@ async fn email_status(State(state):State<AppState>,headers:HeaderMap,Path(id):Pa
         return StatusCode::NOT_FOUND.into_response();
     };
     let batches=sqlx::query_as::<_,(i64,i64)>(
-        "SELECT COUNT(*),COALESCE(SUM(status='submitted'),0) FROM email_batches WHERE email_id=?",
+        "SELECT COUNT(*),CAST(COALESCE(SUM(status='submitted'),0) AS SIGNED) FROM email_batches WHERE email_id=?",
     ).bind(&id).fetch_one(&state.db).await.unwrap_or((0,0));
     (
         [("cache-control","private, no-store")],
@@ -269,7 +269,7 @@ pub(crate) async fn ingest_provider_event(state:&AppState,event:&Value)->Respons
                     let now=dates::now_db();
                     let _=sqlx::query("UPDATE email_recipients SET status='failed',failed_at=?,error=?,updated_at=? WHERE id=?")
                         .bind(&now).bind(message).bind(&now).bind(&target.recipient_id).execute(&state.db).await;
-                    let _=sqlx::query("UPDATE emails SET failed_count=failed_count+1,delivered_count=MAX(delivered_count-1,0),updated_at=? WHERE id=?")
+                    let _=sqlx::query("UPDATE emails SET failed_count=failed_count+1,delivered_count=CASE WHEN delivered_count>0 THEN delivered_count-1 ELSE 0 END,updated_at=? WHERE id=?")
                         .bind(&now).bind(&target.email_id).execute(&state.db).await;
                 }
             }

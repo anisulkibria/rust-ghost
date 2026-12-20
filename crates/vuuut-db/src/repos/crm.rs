@@ -1288,14 +1288,14 @@ pub struct SavedSegment {
 }
 
 pub async fn segments(pool: &Db) -> Vec<SavedSegment> {
-    sqlx::query_as::<_, (String, String, String)>("SELECT id, name, COALESCE(rules, '') FROM crm_segments ORDER BY LOWER(name)")
+    sqlx::query_as::<_, (String, String, crate::types::Text)>("SELECT id, name, COALESCE(rules, '') FROM crm_segments ORDER BY LOWER(name)")
         .fetch_all(pool).await.unwrap_or_default().into_iter()
-        .map(|(id, name, r)| SavedSegment { id, name, segment: Segment::from_json(&r) }).collect()
+        .map(|(id, name, r)| SavedSegment { id, name, segment: Segment::from_json(&r.0) }).collect()
 }
 
 pub async fn find_segment(pool: &Db, id: &str) -> Option<SavedSegment> {
-    sqlx::query_as::<_, (String, String, String)>("SELECT id, name, COALESCE(rules, '') FROM crm_segments WHERE id = ?").bind(id)
-        .fetch_optional(pool).await.ok().flatten().map(|(id, name, r)| SavedSegment { id, name, segment: Segment::from_json(&r) })
+    sqlx::query_as::<_, (String, String, crate::types::Text)>("SELECT id, name, COALESCE(rules, '') FROM crm_segments WHERE id = ?").bind(id)
+        .fetch_optional(pool).await.ok().flatten().map(|(id, name, r)| SavedSegment { id, name, segment: Segment::from_json(&r.0) })
 }
 
 pub async fn save_segment(pool: &Db, id: Option<&str>, name: &str, seg: &Segment) -> Result<String> {

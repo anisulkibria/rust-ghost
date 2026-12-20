@@ -10,10 +10,10 @@ pub struct Audience {
     pub include_preview: bool,
 }
 pub async fn load(state: &AppState, id: &str) -> Result<Audience> {
-    let row:(Option<String>,Option<String>,i64)=sqlx::query_as("SELECT newsletter_id,newsletter_audience_filter,newsletter_include_preview FROM posts WHERE id=?").bind(id).fetch_one(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
+    let row:(Option<String>,Option<vuuut_db::types::Text>,i64)=sqlx::query_as("SELECT newsletter_id,newsletter_audience_filter,newsletter_include_preview FROM posts WHERE id=?").bind(id).fetch_one(&state.db).await.map_err(|e|VuuutError::Db(e.to_string()))?;
     Ok(Audience {
         newsletter_id: row.0,
-        filter: row.1,
+        filter: row.1.map(|t| t.0),
         include_preview: row.2 != 0,
     })
 }

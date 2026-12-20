@@ -484,13 +484,23 @@ No URL, table or settings-key changes. One commit per row.
   `VUUUT_TEST_MYSQL_URL`, fix what fails, then boot the real server on MySQL
   and click through admin, every tool and app, and the public site.
   Update the stale memory note `ghost-rust-mysql-port-state.md`.
-  Stage 3 run (2026-12-20) gave the starting list: 2351 passed, 41 failed
-  in admin-ui (lib, builder, danger_zone, directory, dummies, ecom,
-  languages_nav, memberships, newsletter_send, people, permissions,
-  security, tools) and api (headless, tinybird_pipeline). Causes seen:
-  `TEXT` read as `String` (MySQL sends BLOB; 8 sites), the column
-  `interval` not quoted (reserved word in MySQL), a double-quoted table
-  name (`"automation_runs"`), and assertions downstream of those.
+  **Tests done 2026-12-20:** the stage 3 run's 41 MySQL failures are fixed
+  (whole workspace on MySQL: only the known `theme_files` test fails). Still
+  to do: boot the real server on MySQL and click through. What the run
+  found, all invisible on SQLite: ~25 reads of `MEDIUMTEXT` columns as
+  `String` (custom roles, automation emails, scheduled-post email filter,
+  demo removal, danger-zone settings links, history retention, CRM
+  segments, revision restore, post audience); `SUM()` read as i64 (29
+  queries, now `CAST(… AS SIGNED)`); `||` concatenation, which is OR on
+  MySQL (5 queries, now `CONCAT()`); a scalar `MAX(a,b)`; `a IS b`; a
+  derived table without an alias; ONLY_FULL_GROUP_BY (a repeated `?`, a
+  correlated subquery); dashed JSON path keys; JSON `true` unquoting to
+  `'true'`; `COALESCE(col, ?)` arriving as a blob; double-quoted names and
+  `?N` placeholders (Tinybird sync); `dummy_batches.label varchar(20)` too
+  short for `tool:events-university` (migration 1050). Also fixed: the
+  legacy→squashed ledger move marked *every* migration applied, which would
+  have skipped 1050+ on an older site; it now stops at `LAST_SQUASHED`.
+  Not covered by any test yet: a `dialect_coverage` rule for `||`.
 - [ ] 9.3 **Security review** of everything added since the 2026-11-16 audit
   (most tools and all apps): auth on every admin route, CSRF on POSTs,
   upload checks, SQL built from strings, secrets in logs, public endpoints'
@@ -625,6 +635,10 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-20: 9.2 tests part. MySQL workspace run from 41 failures to the
+  known one; SQLite unchanged (known one). Fixes listed under 9.2; migration
+  1050 widens `dummy_batches.label` on MySQL. Also: top posts never ranked
+  by signups on either engine (`ORDER BY 4 + 5` is a constant).
 - 2026-12-20: **stage 3 done.** SQLite: 2391 passed, 1 failed (the known
   `theme_files` test in the user's file). MySQL: 2351 passed, 41 failed,
   all MySQL-port gaps listed under 9.2 (none are in moved code paths;

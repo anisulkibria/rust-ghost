@@ -118,7 +118,7 @@ pub async fn mint_state(db: &Db, session_id: &str, mode: &str) -> Option<String>
         serde_json::json!({ "mode": mode, "randomState": vuuut_core::ids::random_hex(16) }).to_string(),
     );
     let written = sqlx::query(&format!(
-        "UPDATE sessions SET session_data = json_set(session_data, '$.{STATE_PROP}', ?, '$.{STARTED_PROP}', ?) WHERE session_id = ?"
+        "UPDATE sessions SET session_data = json_set(session_data, '$.\"{STATE_PROP}\"', ?, '$.\"{STARTED_PROP}\"', ?) WHERE session_id = ?"
     ))
     .bind(&encoded)
     .bind(now_unix_seconds())
@@ -130,8 +130,11 @@ pub async fn mint_state(db: &Db, session_id: &str, mode: &str) -> Option<String>
 
 /// The nonce this session is waiting on, if it is still inside its window.
 pub async fn pending_state(db: &Db, session_id: &str) -> Option<String> {
-    let row: Option<(Option<String>, Option<i64>)> = sqlx::query_as(&vuuut_db::dialect::sql_owned(&format!(
-        "SELECT json_extract(session_data, '$.{STATE_PROP}'), json_extract(session_data, '$.{STARTED_PROP}') FROM sessions WHERE session_id = ?"
+    // The state reads through `Text` (on MySQL `JSON_UNQUOTE` yields
+    // LONGTEXT, a blob to the Any driver); the time is cast to an integer in
+    // SQL, since SQLite returns it as one and MySQL as text.
+    let row: Option<(Option<vuuut_db::types::Text>, Option<i64>)> = sqlx::query_as(&vuuut_db::dialect::sql_owned(&format!(
+        "SELECT json_extract(session_data, '$.\"{STATE_PROP}\"'), CAST(json_extract(session_data, '$.\"{STARTED_PROP}\"') AS SIGNED) FROM sessions WHERE session_id = ?"
     )))
     .bind(session_id)
     .fetch_optional(db)
@@ -139,6 +142,7 @@ pub async fn pending_state(db: &Db, session_id: &str) -> Option<String> {
     .ok()
     .flatten();
     let (Some(state), Some(started)) = row? else { return None };
+    let state = state.0;
     (now_unix_seconds().saturating_sub(started) <= STATE_TTL_SECS).then_some(state)
 }
 
@@ -147,7 +151,7 @@ pub async fn pending_state(db: &Db, session_id: &str) -> Option<String> {
 /// can be replayed.
 pub async fn clear_state(db: &Db, session_id: &str) -> bool {
     sqlx::query(&format!(
-        "UPDATE sessions SET session_data = json_remove(session_data, '$.{STATE_PROP}', '$.{STARTED_PROP}') WHERE session_id = ?"
+        "UPDATE sessions SET session_data = json_remove(session_data, '$.\"{STATE_PROP}\"', '$.\"{STARTED_PROP}\"') WHERE session_id = ?"
     ))
     .bind(session_id)
     .execute(db)

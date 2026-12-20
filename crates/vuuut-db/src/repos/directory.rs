@@ -165,6 +165,7 @@ pub struct Listing {
     pub price_level: i64,
     pub amenities: String,
     pub payments: String,
+    #[sqlx(try_from = "Text")]
     pub socials: String,
     pub established: String,
     pub seo_title: String,

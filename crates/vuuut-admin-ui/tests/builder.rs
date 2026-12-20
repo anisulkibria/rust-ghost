@@ -570,7 +570,7 @@ async fn global_widgets_update_everywhere_and_maintenance_closes_the_site() {
     assert!(r.flash().contains("saved"), "{}", r.flash());
     assert_eq!(f.state.settings.get_str("maintenance_ends_at").as_deref(), Some("2030-01-02T04:00"), "Dhaka time to UTC");
     assert_eq!(site(&f.state, "GET", "/designed/", None).await.status, StatusCode::OK);
-    let data: String = sqlx::query_scalar("SELECT data FROM builder_templates WHERE id = ?").bind(&mid).fetch_one(&f.state.db).await.unwrap();
+    let data: String = sqlx::query_scalar::<_, vuuut_db::types::Text>("SELECT data FROM builder_templates WHERE id = ?").bind(&mid).fetch_one(&f.state.db).await.unwrap().0;
     assert!(data.contains("2030-01-02T04:00"), "the design's countdown follows");
     let r = post(&f.state, "/maintenance/", &owner, &[("allow_paths", "not a path")]).await;
     assert!(r.flash().contains("not an address"), "{}", r.flash());

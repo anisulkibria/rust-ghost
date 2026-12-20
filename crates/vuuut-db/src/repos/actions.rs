@@ -53,12 +53,14 @@ pub fn retention_from(stored: &str) -> i64 {
 /// has the pool but not the settings cache.
 pub async fn retention_days(pool: &Db) -> i64 {
     let sql = format!("SELECT value FROM {} WHERE `key` = ?", crate::settings_store::table_for(RETENTION_SETTING));
-    let stored: Option<String> = sqlx::query_scalar(&sql)
+    // `value` is MEDIUMTEXT on MySQL, which arrives as a blob.
+    let stored: Option<String> = sqlx::query_scalar::<_, crate::types::Text>(&sql)
         .bind(RETENTION_SETTING)
         .fetch_optional(pool)
         .await
         .ok()
-        .flatten();
+        .flatten()
+        .map(|t| t.0);
     stored.as_deref().map(retention_from).unwrap_or(0)
 }
 

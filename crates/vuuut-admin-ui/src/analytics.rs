@@ -1002,7 +1002,7 @@ pub(crate) async fn analytics_top_content(
         "SELECT COALESCE(p.title, p.slug), p.slug, p.type, CAST(SUM(v.n) AS SIGNED) AS views FROM \
          (SELECT path, COUNT(*) AS n FROM page_views WHERE created_at >= ?{} GROUP BY path) v \
          CROSS JOIN posts p \
-         WHERE (v.path = '/' || p.slug || '/' OR v.path LIKE '/' || p.slug || '/%') \
+         WHERE (v.path = CONCAT('/', p.slug, '/') OR v.path LIKE CONCAT('/', p.slug, '/%')) \
          AND p.status = 'published'{} \
          GROUP BY p.id, p.title, p.slug, p.type ORDER BY views DESC LIMIT ?",
         audience_clause(audience),
@@ -1032,7 +1032,7 @@ pub(crate) async fn analytics_top_sources(
 /// revenue in minor units.
 pub(crate) async fn analytics_members(db: &vuuut_db::Db) -> (i64, i64, i64, i64) {
     let (total, paid): (i64, i64) = sqlx::query_as(
-        "SELECT COUNT(*), COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) FROM members",
+        "SELECT COUNT(*), CAST(COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS SIGNED) FROM members",
     )
     .fetch_one(db)
     .await
@@ -1040,7 +1040,7 @@ pub(crate) async fn analytics_members(db: &vuuut_db::Db) -> (i64, i64, i64, i64)
     // MRR comes off the live subscriptions, the same forward-looking figure
     // Ghost reports: cancelled ones stop counting the moment they lapse.
     let mrr: f64 = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(mrr), 0) FROM subscriptions WHERE status IN ('active', 'trialing')",
+        "SELECT CAST(COALESCE(SUM(mrr), 0) AS DOUBLE) FROM subscriptions WHERE status IN ('active', 'trialing')",
     )
     .fetch_one(db)
     .await
@@ -1595,7 +1595,7 @@ pub(crate) fn analytics_source_label(source: &str) -> String {
 /// of their own rather than only being exercised through the page.
 pub(crate) async fn newsletter_open_stats(db: &vuuut_db::Db, cutoff: &str) -> (i64, i64) {
     sqlx::query_as(
-        "SELECT COUNT(*), COALESCE(SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END), 0) \
+        "SELECT COUNT(*), CAST(COALESCE(SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS SIGNED) \
          FROM email_recipients r JOIN emails e ON e.id = r.email_id \
          WHERE r.created_at >= ? AND r.status = 'sent'",
     )
@@ -1621,7 +1621,7 @@ pub(crate) async fn analytics_newsletters_tab(state: &AppState, range: &Analytic
     // sortable top-newsletters table, ordered by what was opened most.
     let rows: String = sqlx::query_as::<_, (String, String, i64, i64)>(
         "SELECT COALESCE(p.title, e.subject), substr(e.created_at, 1, 10), \
-                COUNT(r.id), COALESCE(SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END), 0) \
+                COUNT(r.id), CAST(COALESCE(SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS SIGNED) \
          FROM emails e LEFT JOIN posts p ON p.id = e.post_id \
          LEFT JOIN email_recipients r ON r.email_id = e.id AND r.status = 'sent' \
          WHERE e.created_at >= ? \

@@ -1001,7 +1001,7 @@ async fn a_lexical_only_post_renders_its_media_and_layout_cards() {
     assert!(html.contains(r#"data-members-form="signup""#),"{html}");
     assert!(html.contains("<p>TK follow up</p>"),"{html}");
     // The stored column is what the frontend serves, so it has them too.
-    let stored:String=sqlx::query_scalar("SELECT html FROM posts WHERE id=?").bind(created["posts"][0]["id"].as_str().unwrap()).fetch_one(&f.state.db).await.unwrap();
+    let stored:String=sqlx::query_scalar::<_,vuuut_db::types::Text>("SELECT html FROM posts WHERE id=?").bind(created["posts"][0]["id"].as_str().unwrap()).fetch_one(&f.state.db).await.unwrap().0;
     assert_eq!(stored,html);
 }
 
@@ -1868,7 +1868,7 @@ async fn post_csv_import_preserves_flags_dates_tags_and_renders_source(){
     let body=format!("--posts-boundary\r\nContent-Disposition: form-data; name=\"postsfile\"; filename=\"posts.csv\"\r\nContent-Type: text/csv\r\n\r\n{csv}\r\n--posts-boundary--\r\n");
     let response=f.app.clone().oneshot(Request::builder().method("POST").uri("/admin/posts/upload/").header("cookie",&f.cookie).header("content-type","multipart/form-data; boundary=posts-boundary").body(Body::from(body)).unwrap()).await.unwrap();
     let status=response.status();let body=to_bytes(response.into_body(),1_000_000).await.unwrap();assert_eq!(status,StatusCode::OK,"{}",String::from_utf8_lossy(&body));
-    let (html,date,featured):(String,String,i64)=sqlx::query_as("SELECT html,published_at,featured FROM posts WHERE title='CSV post'").fetch_one(&f.state.db).await.unwrap();
+    let (html,date,featured):(vuuut_db::types::Text,String,i64)=sqlx::query_as("SELECT html,published_at,featured FROM posts WHERE title='CSV post'").fetch_one(&f.state.db).await.unwrap();let html=html.0;
     assert!(html.contains("<strong>Imported body</strong>"));assert_eq!(date,"2026-10-01 12:34:56");assert!(featured!=0);
     let count:i64=sqlx::query_scalar("SELECT COUNT(*) FROM posts_tags pt JOIN posts p ON p.id=pt.post_id JOIN tags t ON t.id=pt.tag_id WHERE p.title='CSV post' AND t.name='Imported CSV'").fetch_one(&f.state.db).await.unwrap();assert_eq!(count,1);
 }
@@ -2141,9 +2141,9 @@ async fn starting_stripe_connect_redirects_with_a_state_bound_to_this_session() 
 
     // The state in the URL is the one now stored against the session, and it
     // is what makes the returned keys unredeemable by anybody else.
-    let state: String = sqlx::query_scalar(vuuut_db::dialect::sql("SELECT json_extract(session_data, '$.stripe-connect-state') FROM sessions WHERE session_id = ?"))
+    let state: String = sqlx::query_scalar::<_, vuuut_db::types::Text>(vuuut_db::dialect::sql("SELECT json_extract(session_data, '$.\"stripe-connect-state\"') FROM sessions WHERE session_id = ?"))
         .bind(f.cookie.trim_start_matches("vuuut-admin-session="))
-        .fetch_one(&f.state.db).await.unwrap();
+        .fetch_one(&f.state.db).await.unwrap().0;
     let decoded = {
         use base64::Engine;
         String::from_utf8(base64::engine::general_purpose::STANDARD.decode(&state).unwrap()).unwrap()
@@ -2215,8 +2215,8 @@ async fn a_connect_token_is_verified_against_the_session_and_never_stored() {
 
     // None of the refused attempts stored the token. It carries a live secret
     // key, and a settings row is readable back through `GET /settings`.
-    let stored: Option<String> = sqlx::query_scalar("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key` = 'stripe_connect_integration_token'")
-        .fetch_optional(&f.state.db).await.unwrap().flatten();
+    let stored: Option<String> = sqlx::query_scalar::<_, Option<vuuut_db::types::Text>>("SELECT value FROM (SELECT `key`, value FROM settings UNION ALL SELECT `key`, value FROM site_settings) s WHERE `key` = 'stripe_connect_integration_token'")
+        .fetch_optional(&f.state.db).await.unwrap().flatten().map(|t| t.0);
     assert_eq!(stored, None, "the Connect token was stored as a setting");
 
     // The nonce is single-use and time-boxed, which is what stops an
@@ -2225,7 +2225,7 @@ async fn a_connect_token_is_verified_against_the_session_and_never_stored() {
     assert!(vuuut_api::stripe::connect::clear_state(&f.state.db, &sid).await);
     assert_eq!(vuuut_api::stripe::connect::pending_state(&f.state.db, &sid).await, None);
     vuuut_api::stripe::connect::mint_state(&f.state.db, &sid, "test").await.unwrap();
-    sqlx::query("UPDATE sessions SET session_data = json_set(session_data, '$.stripe-connect-started-at', 1) WHERE session_id = ?")
+    sqlx::query("UPDATE sessions SET session_data = json_set(session_data, '$.\"stripe-connect-started-at\"', 1) WHERE session_id = ?")
         .bind(&sid).execute(&f.state.db).await.unwrap();
     assert_eq!(vuuut_api::stripe::connect::pending_state(&f.state.db, &sid).await, None, "an expired handshake is still pending");
 }

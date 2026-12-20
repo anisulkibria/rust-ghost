@@ -576,7 +576,8 @@ Line two]]></content:encoded><wp:post_name>from-wordpress</wp:post_name><wp:stat
     assert!(r.location.starts_with("/vuuut/backups/import/"), "{}", r.location);
     assert!(r.flash().starts_with("From WordPress: Imported 1 post"), "{}", r.flash());
     assert!(r.flash().contains("1 item was skipped"), "{}", r.flash());
-    let (html, status): (String, String) = sqlx::query_as("SELECT html, status FROM posts WHERE slug = 'from-wordpress'").fetch_one(&f.state.db).await.unwrap();
+    let (html, status): (vuuut_db::types::Text, String) = sqlx::query_as("SELECT html, status FROM posts WHERE slug = 'from-wordpress'").fetch_one(&f.state.db).await.unwrap();
+    let html = html.0;
     assert_eq!(status, "published");
     assert!(html.contains("<p>Line one</p>"), "{html}");
     assert!(tag_names(&f).await.contains(&"Moved".to_string()));

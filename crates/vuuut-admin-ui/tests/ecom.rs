@@ -687,7 +687,8 @@ async fn the_store_and_its_products_answer_at_the_addresses_chosen() {
     let saved = post(&f.state, "/ecom/settings/", &owner, &[("ecom_enabled", "1"), ("ecom_currency", "USD"), ("ecom_pay_manual", "1"), ("ecom_per_page", "24"),
         ("ecom_low_stock", "5"), ("ecom_base_path", "/Themes/"), ("ecom_product_style", "direct"), ("ecom_product_path", "")]).await;
     assert_eq!(saved.flash(), "Store settings saved.");
-    let stored: (String, String) = sqlx::query_as("SELECT (SELECT value FROM site_settings WHERE `key` = 'ecom_base_path'), (SELECT value FROM site_settings WHERE `key` = 'ecom_product_path')").fetch_one(&f.state.db).await.unwrap();
+    let stored: (vuuut_db::types::Text, vuuut_db::types::Text) = sqlx::query_as("SELECT (SELECT value FROM site_settings WHERE `key` = 'ecom_base_path'), (SELECT value FROM site_settings WHERE `key` = 'ecom_product_path')").fetch_one(&f.state.db).await.unwrap();
+    let stored = (stored.0.0, stored.1.0);
     assert_eq!(stored, ("themes".to_string(), "themes".to_string()));
 
     post(&f.state, "/ecom/products/new/", &owner, &[("title", "Asahi"), ("status", "active"), ("price", "29"), ("taxable", "1")]).await;

@@ -63,7 +63,7 @@ The archives can be deleted once no database anywhere has a ledger below 1000
 
 1. Add `1050_<name>.sql` to `sqlite/` and write its MySQL twin in `mysql/` by
    hand.
-2. Check it: `cargo test -p vuuut-db --test schema_parity` and
+2. Check it: `cargo test -p vuuut-db --test squash` and
    `--test table_budget` (with `VUUUT_TEST_MYSQL_URL` set for MySQL), which
    fail if the two schemas have drifted or if a column was added in a type
    MySQL cannot return — see `vuuut_db::types`.

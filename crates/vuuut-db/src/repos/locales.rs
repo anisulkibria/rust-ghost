@@ -244,19 +244,22 @@ pub async fn unlink(db: &Db, post_id: &str) -> Result<()> {
 /// with it — which is which language archives of that tag have anything on
 /// them. Keyed by the code as the site knows it (NULL read as the default).
 pub async fn tag_usage(db: &Db, tag_id: &str, default_locale: &str) -> Result<Vec<(String, i64)>> {
-    let rows = sqlx::query_as::<_, (String, i64)>(
+    // `COALESCE(col, ?)` comes back from MySQL as LONGTEXT (the bound value
+    // widens it), which the Any driver sees as a blob: read through `Text`.
+    let rows = sqlx::query_as::<_, (crate::types::Text, i64)>(
         "SELECT COALESCE(NULLIF(p.locale, ''), ?) AS code, COUNT(*) \
          FROM posts p JOIN posts_tags pt ON pt.post_id = p.id \
          WHERE pt.tag_id = ? AND p.status = 'published' AND p.type = 'post' \
-         GROUP BY COALESCE(NULLIF(p.locale, ''), ?)",
+         GROUP BY code",
     )
+    // Grouped by the alias: with a second `?` in GROUP BY, MySQL cannot tell
+    // it is the selected expression and ONLY_FULL_GROUP_BY rejects it.
     .bind(default_locale)
     .bind(tag_id)
-    .bind(default_locale)
     .fetch_all(db)
     .await
     .map_err(dberr)?;
-    Ok(rows)
+    Ok(rows.into_iter().map(|(code, n)| (code.0, n)).collect())
 }
 
 /// Write `code` into every entry that has no language of its own.

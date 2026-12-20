@@ -293,14 +293,14 @@ async fn mrr(
     let range = Range::parse(&q);
     // Everything before the window is the opening balance.
     let opening: i64 = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(mrr_delta),0) FROM members_paid_subscription_events WHERE substr(created_at,1,10) < ?",
+        "SELECT CAST(COALESCE(SUM(mrr_delta),0) AS SIGNED) FROM members_paid_subscription_events WHERE substr(created_at,1,10) < ?",
     )
     .bind(&range.from)
     .fetch_one(&state.db)
     .await
     .unwrap_or(0);
     let rows = sqlx::query_as::<_, (String, i64)>(
-        "SELECT substr(created_at,1,10) AS day, COALESCE(SUM(mrr_delta),0) \
+        "SELECT substr(created_at,1,10) AS day, CAST(COALESCE(SUM(mrr_delta),0) AS SIGNED) \
          FROM members_paid_subscription_events \
          WHERE substr(created_at,1,10) BETWEEN ? AND ? GROUP BY day ORDER BY day",
     )
@@ -343,7 +343,7 @@ async fn subscriber_count(
     let range = Range::parse(&q);
     let rows = sqlx::query_as::<_, (String, i64, i64)>(
         "SELECT substr(created_at,1,10) AS day, \
-                COALESCE(SUM(subscribed),0), COALESCE(SUM(NOT subscribed),0) \
+                CAST(COALESCE(SUM(subscribed),0) AS SIGNED), CAST(COALESCE(SUM(NOT subscribed),0) AS SIGNED) \
          FROM members_subscribe_events \
          WHERE substr(created_at,1,10) BETWEEN ? AND ? GROUP BY day ORDER BY day",
     )
@@ -406,16 +406,16 @@ async fn top_posts(
         "SELECT p.id, p.title, p.slug, \
                 (SELECT COUNT(*) FROM members_created_events c \
                   WHERE c.attribution_id = p.id AND c.attribution_type = 'post' \
-                    AND substr(c.created_at,1,10) BETWEEN ? AND ?), \
+                    AND substr(c.created_at,1,10) BETWEEN ? AND ?) AS free_n, \
                 (SELECT COUNT(*) FROM members_subscription_created_events s \
                   WHERE s.attribution_id = p.id AND s.attribution_type = 'post' \
-                    AND substr(s.created_at,1,10) BETWEEN ? AND ?), \
-                (SELECT COALESCE(SUM(e.mrr_delta),0) FROM members_subscription_created_events s \
+                    AND substr(s.created_at,1,10) BETWEEN ? AND ?) AS paid_n, \
+                (SELECT CAST(COALESCE(SUM(e.mrr_delta),0) AS SIGNED) FROM members_subscription_created_events s \
                   JOIN members_paid_subscription_events e ON e.subscription_id = s.subscription_id \
                   WHERE s.attribution_id = p.id AND s.attribution_type = 'post' \
                     AND substr(s.created_at,1,10) BETWEEN ? AND ?) \
          FROM posts p WHERE p.status = 'published' AND p.type = 'post' \
-         ORDER BY 4 + 5 DESC, p.published_at DESC LIMIT 20",
+         ORDER BY free_n + paid_n DESC, p.published_at DESC LIMIT 20",
     )
     .bind(&range.from)
     .bind(&range.to)
@@ -472,7 +472,7 @@ async fn top_posts_views(
     // would mean a router pass per row.
     let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, i64, i64)>(
         "SELECT p.id, p.title, p.slug, COUNT(v.id), COUNT(DISTINCT v.viewer) \
-         FROM posts p JOIN page_views v ON v.path LIKE '%/' || p.slug || '/' OR v.path LIKE '%/' || p.slug \
+         FROM posts p JOIN page_views v ON v.path LIKE CONCAT('%/', p.slug, '/') OR v.path LIKE CONCAT('%/', p.slug) \
          WHERE p.status = 'published' AND p.type = 'post' \
            AND substr(v.created_at,1,10) BETWEEN ? AND ? \
          GROUP BY p.id ORDER BY COUNT(v.id) DESC LIMIT 20",
@@ -572,13 +572,17 @@ async fn top_sources_growth(
     }
     let range = Range::parse(&q);
     let rows = sqlx::query_as::<_, (Option<String>, i64, i64)>(
-        "SELECT COALESCE(c.referrer_source, c.utm_source) AS source, COUNT(*), \
+        // Grouped over a derived table so the paid count's subquery only
+        // refers to the grouped column (MySQL's ONLY_FULL_GROUP_BY), and
+        // compared null-safely by hand: `IS` between two values is SQLite's.
+        "SELECT c.source, COUNT(*), \
                 (SELECT COUNT(*) FROM members_subscription_created_events s \
-                  WHERE COALESCE(s.referrer_source, s.utm_source) IS COALESCE(c.referrer_source, c.utm_source) \
+                  WHERE (COALESCE(s.referrer_source, s.utm_source) = c.source \
+                         OR (COALESCE(s.referrer_source, s.utm_source) IS NULL AND c.source IS NULL)) \
                     AND substr(s.created_at,1,10) BETWEEN ? AND ?) \
-         FROM members_created_events c \
-         WHERE substr(c.created_at,1,10) BETWEEN ? AND ? \
-         GROUP BY source ORDER BY COUNT(*) DESC LIMIT 25",
+         FROM (SELECT COALESCE(referrer_source, utm_source) AS source FROM members_created_events \
+               WHERE substr(created_at,1,10) BETWEEN ? AND ?) c \
+         GROUP BY c.source ORDER BY COUNT(*) DESC LIMIT 25",
     )
     .bind(&range.from).bind(&range.to)
     .bind(&range.from).bind(&range.to)
@@ -760,7 +764,7 @@ async fn post_growth(
     .await
     .unwrap_or(0);
     let (paid, mrr): (i64, i64) = sqlx::query_as(
-        "SELECT COUNT(*), COALESCE(SUM(e.mrr_delta),0) \
+        "SELECT COUNT(*), CAST(COALESCE(SUM(e.mrr_delta),0) AS SIGNED) \
          FROM members_subscription_created_events s \
          LEFT JOIN members_paid_subscription_events e ON e.subscription_id = s.subscription_id \
          WHERE s.attribution_id = ? AND s.attribution_type = 'post'",

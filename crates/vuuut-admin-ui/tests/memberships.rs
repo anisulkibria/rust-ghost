@@ -373,7 +373,7 @@ async fn a_shop_that_works_is_told_nothing_is_in_the_way() {
         .await
         .unwrap();
     sqlx::query(
-        "INSERT INTO offers (id, active, name, code, product_id, interval, currency, \
+        "INSERT INTO offers (id, active, name, code, product_id, `interval`, currency, \
          discount_type, discount_amount, duration, portal_title, redemption_type, created_at) \
          VALUES (?, 1, 'Spring', 'spring', ?, 'month', 'usd', 'percent', 20, 'once', 'Spring', 'multiple', ?)",
     )
@@ -563,7 +563,7 @@ async fn an_offer_reports_its_discount_its_tier_and_its_redemptions() {
         .unwrap();
     let offer = vuuut_core::ids::new_id();
     sqlx::query(
-        "INSERT INTO offers (id, active, name, code, product_id, interval, currency, \
+        "INSERT INTO offers (id, active, name, code, product_id, `interval`, currency, \
          discount_type, discount_amount, duration, portal_title, redemption_type, created_at) \
          VALUES (?, 1, 'Spring sale', 'spring', ?, 'year', 'usd', 'percent', 25, 'forever', 'Spring', 'multiple', ?)",
     )
@@ -600,7 +600,7 @@ async fn the_offer_code_is_shown_escaped_rather_than_trusted() {
         .await
         .unwrap();
     sqlx::query(
-        "INSERT INTO offers (id, active, name, code, product_id, interval, currency, \
+        "INSERT INTO offers (id, active, name, code, product_id, `interval`, currency, \
          discount_type, discount_amount, duration, portal_title, redemption_type, created_at) \
          VALUES (?, 1, ?, ?, ?, 'month', 'usd', 'percent', 20, 'once', 'x', 'multiple', ?)",
     )

@@ -455,8 +455,8 @@ pub async fn import_episode(pool: &Db, show_id: &str, e: &rules::ImportedEpisode
 pub async fn episode_counts(pool: &Db) -> HashMap<String, (i64, i64, i64)> {
     let now = dates::now_db();
     let rows: Vec<(String, i64, i64, i64)> = sqlx::query_as(
-        "SELECT show_id, SUM(CASE WHEN status = 'published' AND published_at <= ? THEN 1 ELSE 0 END), SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END), \
-         SUM(CASE WHEN status = 'published' AND published_at > ? THEN 1 ELSE 0 END) FROM podcast_episodes GROUP BY show_id",
+        "SELECT show_id, CAST(SUM(CASE WHEN status = 'published' AND published_at <= ? THEN 1 ELSE 0 END) AS SIGNED), CAST(SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS SIGNED), \
+         CAST(SUM(CASE WHEN status = 'published' AND published_at > ? THEN 1 ELSE 0 END) AS SIGNED) FROM podcast_episodes GROUP BY show_id",
     )
     .bind(&now)
     .bind(&now)

@@ -417,6 +417,11 @@ pub async fn migrate_to(pool: &Db, version: i64) -> Result<()> {
 /// in `migrations/legacy/` (see [`legacy_migrator`]).
 pub const SQUASHED_FROM: i64 = 1000;
 
+/// The last squashed migration. A legacy database is moved onto the ledger
+/// up to here only: its schema is what 1001–1049 build, so anything later
+/// must still run.
+pub const LAST_SQUASHED: i64 = 1049;
+
 /// The migrations from before the phase 3 squash (0001–0105), for the engine
 /// in use, rebuilt from `migrations/legacy/<engine>.sql`.
 ///
@@ -538,7 +543,7 @@ async fn leave_legacy(pool: &Db) -> Result<()> {
     let fail = |e: sqlx::Error| VuuutError::Db(format!("could not move the migration ledger: {e}"));
     let mut tx = pool.begin().await.map_err(fail)?;
     sqlx::query("DELETE FROM _sqlx_migrations").execute(&mut *tx).await.map_err(fail)?;
-    for m in migrator().iter() {
+    for m in migrator().iter().filter(|m| m.version <= LAST_SQUASHED) {
         sqlx::query(
             "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
              VALUES (?, ?, ?, ?, 0)",

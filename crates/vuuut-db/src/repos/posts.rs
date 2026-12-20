@@ -1053,7 +1053,7 @@ pub async fn set_delivery(pool: &Db, post_id: &str, delivery: Delivery) -> Resul
 /// holding rather than offering a fresh one and quietly dropping it.
 pub async fn delivery(pool: &Db, post_id: &str) -> Delivery {
     // Booleans are 0/1 integers; `Any` does not decode one as a `bool`.
-    let row: Option<(Option<String>, Option<i64>)> = sqlx::query_as(
+    let row: Option<(Option<crate::types::Text>, Option<i64>)> = sqlx::query_as(
         "SELECT p.email_recipient_filter, m.email_only FROM posts p \
          LEFT JOIN posts_meta m ON m.post_id = p.id WHERE p.id = ?",
     )
@@ -1064,7 +1064,8 @@ pub async fn delivery(pool: &Db, post_id: &str) -> Delivery {
     .flatten();
     match row {
         Some((filter, email_only)) => Delivery {
-            email: filter.is_some_and(|f| !f.is_empty() && f != "none"),
+            // MEDIUMTEXT on MySQL, read through `Text`.
+            email: filter.map(|t| t.0).is_some_and(|f| !f.is_empty() && f != "none"),
             email_only: email_only.unwrap_or(0) != 0,
         },
         None => Delivery::default(),
@@ -1086,7 +1087,7 @@ pub struct DuePost {
 /// they set days ago.
 pub async fn due_scheduled(pool: &Db, now: &str) -> Result<Vec<DuePost>> {
     // Booleans are 0/1 integers; `Any` does not decode one as a `bool`.
-    let rows: Vec<(String, Option<String>, Option<i64>)> = sqlx::query_as(
+    let rows: Vec<(String, Option<crate::types::Text>, Option<i64>)> = sqlx::query_as(
         "SELECT p.id, p.email_recipient_filter, m.email_only \
          FROM posts p LEFT JOIN posts_meta m ON m.post_id = p.id \
          WHERE p.status = 'scheduled' AND p.published_at IS NOT NULL AND p.published_at <= ? \
@@ -1099,6 +1100,7 @@ pub async fn due_scheduled(pool: &Db, now: &str) -> Result<Vec<DuePost>> {
 
     Ok(rows
         .into_iter()
+        .map(|(id, filter, email_only)| (id, filter.map(|t| t.0), email_only))
         .map(|(id, filter, email_only)| DuePost {
             id,
             delivery: Delivery {

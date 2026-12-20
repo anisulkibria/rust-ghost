@@ -440,7 +440,7 @@ async fn restoring_a_version_that_rewrites_code_injection_needs_an_editor() {
     assert_eq!(get(&f.state, &format!("/posts/{id}/history/"), &author_cookie).await.status, StatusCode::OK);
     let refused = post(&f.state, &format!("/posts/{id}/history/{injected}/restore/"), &author_cookie).await;
     assert!(refused.flash().contains("needs an Editor"), "{}", refused.flash());
-    let head: Option<String> = sqlx::query_scalar("SELECT codeinjection_head FROM posts WHERE id = ?")
+    let head: Option<vuuut_db::types::Text> = sqlx::query_scalar("SELECT codeinjection_head FROM posts WHERE id = ?")
         .bind(&id)
         .fetch_one(&f.state.db)
         .await

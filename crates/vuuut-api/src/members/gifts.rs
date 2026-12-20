@@ -621,7 +621,7 @@ pub(crate) async fn deliver_due_gifts(state:&AppState){
 /// restarts cannot erase a successful send. Only redeemed, expiring gifts qualify.
 pub async fn send_due_gift_reminders(state:&AppState)->vuuut_core::Result<u64>{
     let db_error=|e:sqlx::Error|vuuut_core::VuuutError::Db(e.to_string());
-    let gifts=sqlx::query_scalar::<_,String>(vuuut_db::dialect::sql("SELECT token FROM tokens WHERE json_valid(data) AND json_extract(data,'$.gift')=1 AND json_extract(data,'$.status')='redeemed'")).fetch_all(&state.db).await.map_err(db_error)?;
+    let gifts=sqlx::query_scalar::<_,String>(vuuut_db::dialect::sql("SELECT token FROM tokens WHERE json_valid(data) AND json_extract(data,'$.gift') IN (1,'true') AND json_extract(data,'$.status')='redeemed'")).fetch_all(&state.db).await.map_err(db_error)?;
     for token in gifts {
         let Some(gift)=find_gift(state,&token).await else{continue};
         let Some(at)=gift.redeemed_at.as_deref().and_then(|s|vuuut_core::dates::from_db_string(s).or_else(||chrono::DateTime::parse_from_rfc3339(s).ok().map(|d|d.with_timezone(&chrono::Utc))))else{continue};
@@ -633,7 +633,7 @@ pub async fn send_due_gift_reminders(state:&AppState)->vuuut_core::Result<u64>{
     for token in due{
         let Some(gift)=find_gift(state,&token).await else{continue};
         let Some(member_id)=gift.redeemed_by.as_deref()else{continue};
-        let member=sqlx::query_as::<_,(String,Option<String>,String)>("SELECT m.email,m.name,mp.expiry_at FROM members m JOIN members_products mp ON mp.member_id=m.id WHERE m.id=? AND mp.product_id=? AND mp.expiry_at IS NOT NULL AND datetime(mp.expiry_at)>datetime('now','+3 days') AND NOT EXISTS(SELECT 1 FROM members_stripe_customers c JOIN subscriptions s ON s.customer_id=c.customer_id WHERE c.member_id=m.id AND s.status IN ('active','trialing')) ORDER BY mp.expiry_at DESC LIMIT 1").bind(member_id).bind(&gift.tier_id).fetch_optional(&state.db).await.map_err(db_error)?;
+        let member=sqlx::query_as::<_,(String,Option<String>,String)>(vuuut_db::dialect::sql("SELECT m.email,m.name,mp.expiry_at FROM members m JOIN members_products mp ON mp.member_id=m.id WHERE m.id=? AND mp.product_id=? AND mp.expiry_at IS NOT NULL AND datetime(mp.expiry_at)>datetime('now','+3 days') AND NOT EXISTS(SELECT 1 FROM members_stripe_customers c JOIN subscriptions s ON s.customer_id=c.customer_id WHERE c.member_id=m.id AND s.status IN ('active','trialing')) ORDER BY mp.expiry_at DESC LIMIT 1")).bind(member_id).bind(&gift.tier_id).fetch_optional(&state.db).await.map_err(db_error)?;
         let Some((email,_name,end))=member else{continue};
         let claimed=sqlx::query(vuuut_db::dialect::sql("UPDATE gift_jobs SET claimed_at=?,attempts=attempts+1 WHERE token=? AND kind='remind' AND sent_at IS NULL AND (claimed_at IS NULL OR datetime(claimed_at)<datetime('now','-1 hour'))")).bind(vuuut_core::dates::now_db()).bind(&token).execute(&state.db).await.map_err(db_error)?;
         if claimed.rows_affected()!=1{continue}

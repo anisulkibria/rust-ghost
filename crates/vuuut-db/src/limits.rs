@@ -105,7 +105,7 @@ impl Counted {
             }
             Counted::Emails => {
                 sqlx::query_scalar::<_, i64>(
-                    "SELECT COALESCE(SUM(email_count), 0) FROM emails WHERE created_at >= ?",
+                    "SELECT CAST(COALESCE(SUM(email_count), 0) AS SIGNED) FROM emails WHERE created_at >= ?",
                 )
                 .bind(since.unwrap_or(""))
                 .fetch_one(pool)

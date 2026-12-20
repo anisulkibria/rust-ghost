@@ -15,7 +15,8 @@ struct Row {
     description: String,
     base_role: String,
     color: String,
-    grants: String,
+    // MEDIUMTEXT on MySQL, which arrives as a blob.
+    grants: crate::types::Text,
 }
 
 impl Row {
@@ -23,7 +24,7 @@ impl Row {
         let base = if rules::EDITABLE_ROLES.contains(&self.base_role.as_str()) { self.base_role } else { "Contributor".to_string() };
         let defaults = rules::defaults(&base);
         CustomRole {
-            grants: Grants::from_value(serde_json::from_str::<serde_json::Value>(&self.grants).ok().as_ref(), &defaults),
+            grants: Grants::from_value(serde_json::from_str::<serde_json::Value>(&self.grants.0).ok().as_ref(), &defaults),
             slug: self.slug,
             name: self.name,
             description: self.description,
@@ -114,23 +115,23 @@ pub async fn assign(pool: &Db, user_id: &str, slug: Option<&str>) -> Result<()> 
 // ---------------------------------------------------------------------------
 
 pub async fn overrides(pool: &Db, user_id: &str) -> (Overrides, String) {
-    sqlx::query_as::<_, (String, String)>("SELECT COALESCE(overrides, ''), note FROM staff_user_overrides WHERE user_id = ?")
+    sqlx::query_as::<_, (crate::types::Text, String)>("SELECT COALESCE(overrides, ''), note FROM staff_user_overrides WHERE user_id = ?")
         .bind(user_id)
         .fetch_optional(pool)
         .await
         .ok()
         .flatten()
-        .map(|(o, n)| (Overrides::from_value(serde_json::from_str::<serde_json::Value>(&o).ok().as_ref()), n))
+        .map(|(o, n)| (Overrides::from_value(serde_json::from_str::<serde_json::Value>(&o.0).ok().as_ref()), n))
         .unwrap_or_default()
 }
 
 pub async fn all_overrides(pool: &Db) -> HashMap<String, Overrides> {
-    sqlx::query_as::<_, (String, String)>("SELECT user_id, COALESCE(overrides, '') FROM staff_user_overrides")
+    sqlx::query_as::<_, (String, crate::types::Text)>("SELECT user_id, COALESCE(overrides, '') FROM staff_user_overrides")
         .fetch_all(pool)
         .await
         .unwrap_or_default()
         .into_iter()
-        .map(|(u, o)| (u, Overrides::from_value(serde_json::from_str::<serde_json::Value>(&o).ok().as_ref())))
+        .map(|(u, o)| (u, Overrides::from_value(serde_json::from_str::<serde_json::Value>(&o.0).ok().as_ref())))
         .collect()
 }
 

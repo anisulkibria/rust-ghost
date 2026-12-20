@@ -167,7 +167,7 @@ async fn posts_export(State(state): State<AppState>, headers: HeaderMap) -> Resp
     }
     let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, String, String, Option<String>, Option<String>, i64, i64)>(
         "SELECT p.id, p.title, p.slug, p.status, p.visibility, p.published_at, p.created_at, \
-                COALESCE((SELECT COUNT(*) FROM page_views v WHERE v.path LIKE '%/' || p.slug || '/'), 0), \
+                COALESCE((SELECT COUNT(*) FROM page_views v WHERE v.path LIKE CONCAT('%/', p.slug, '/')), 0), \
                 COALESCE((SELECT e.opened_count FROM emails e WHERE e.post_id = p.id), 0) \
          FROM posts p WHERE p.type = 'post' ORDER BY p.created_at DESC",
     )
@@ -597,7 +597,7 @@ async fn post_feedback(State(state): State<AppState>, headers: HeaderMap, Path(i
         return r;
     }
     let (more, less): (i64, i64) = sqlx::query_as(
-        "SELECT COALESCE(SUM(score = 1),0), COALESCE(SUM(score = 0),0) FROM members_feedback WHERE post_id = ?",
+        "SELECT CAST(COALESCE(SUM(score = 1),0) AS SIGNED), CAST(COALESCE(SUM(score = 0),0) AS SIGNED) FROM members_feedback WHERE post_id = ?",
     )
     .bind(&id)
     .fetch_one(&state.db)

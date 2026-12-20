@@ -660,15 +660,18 @@ const REMOVAL_ORDER: [Kind; vuuut_core::dummies::KINDS] = [
 /// Remove one batch's dummies, or every batch's when `batch` is `None`.
 pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) -> Result<Removal> {
     let rows = match batch {
-        Some(b) => sqlx::query_as::<_, (String, String, String, String, Option<String>)>("SELECT id, kind, item_id, fingerprint, detail FROM dummy_items WHERE batch_id = ? ORDER BY created_at DESC")
+        Some(b) => sqlx::query_as::<_, (String, String, String, String, Option<crate::types::Text>)>("SELECT id, kind, item_id, fingerprint, detail FROM dummy_items WHERE batch_id = ? ORDER BY created_at DESC")
             .bind(b)
             .fetch_all(pool)
             .await,
-        None => sqlx::query_as::<_, (String, String, String, String, Option<String>)>("SELECT id, kind, item_id, fingerprint, detail FROM dummy_items ORDER BY created_at DESC")
+        None => sqlx::query_as::<_, (String, String, String, String, Option<crate::types::Text>)>("SELECT id, kind, item_id, fingerprint, detail FROM dummy_items ORDER BY created_at DESC")
             .fetch_all(pool)
             .await,
     }
     .map_err(dberr)?;
+    // `detail` is MEDIUMTEXT on MySQL, read through `Text`.
+    let rows: Vec<(String, String, String, String, Option<String>)> =
+        rows.into_iter().map(|(id, kind, item, fp, detail)| (id, kind, item, fp, detail.map(|t| t.0))).collect();
     let tool_rows: Vec<(String, (String, String))> = rows
         .iter()
         .filter(|(_, kind, _, _, _)| kind == TOOL_ROW)

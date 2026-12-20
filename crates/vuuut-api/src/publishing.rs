@@ -87,7 +87,7 @@ async fn restore(State(state):State<AppState>,headers:HeaderMap,Path((id,revisio
     if let Err(r)=permissions::post_input(&state,&user,&json!({}),Some(&post)).await{return r}
     // A prior snapshot may have a different author list or code injection.
     if permissions::role(&state,&user).await.unwrap_or(Role::Contributor)<Role::Editor {
-        let snapshot=sqlx::query_scalar::<_,String>("SELECT snapshot FROM post_revisions WHERE id=? AND post_id=?").bind(&revision).bind(&id).fetch_optional(&state.db).await.ok().flatten();
+        let snapshot=sqlx::query_scalar::<_,vuuut_db::types::Text>("SELECT snapshot FROM post_revisions WHERE id=? AND post_id=?").bind(&revision).bind(&id).fetch_optional(&state.db).await.ok().flatten().map(|t|t.0);
         if let Some(snapshot)=snapshot.and_then(|s|serde_json::from_str::<repos::publishing::Snapshot>(&s).ok()) {
             let body=json!({"authors":snapshot.author_ids.iter().map(|id|json!({"id":id})).collect::<Vec<_>>(),"codeinjection_head":snapshot.post.codeinjection_head,"codeinjection_foot":snapshot.post.codeinjection_foot});
             if let Err(r)=permissions::post_input(&state,&user,&body,Some(&post)).await{return r}

@@ -580,7 +580,7 @@ async fn ghost_json_import_uses_the_standard_multipart_field_and_preserves_conte
     let app=vuuut_admin_ui::rest::router().with_state(state.clone());
     let response=app.oneshot(Request::builder().method("POST").uri("/db/").header("cookie",format!("vuuut-admin-session={session}")).header("accept","application/json").header("content-type","multipart/form-data; boundary=import-boundary").body(Body::from(body)).unwrap()).await.unwrap();
     let status=response.status();let bytes=to_bytes(response.into_body(),1_000_000).await.unwrap();assert_eq!(status,axum::http::StatusCode::OK,"{}",String::from_utf8_lossy(&bytes));
-    let (html,date):(String,String)=sqlx::query_as("SELECT html,published_at FROM posts WHERE id='ghost-api-import'").fetch_one(&state.db).await.unwrap();assert!(html.contains("Imported through Ghost API"));assert_eq!(date,"2026-10-01 12:34:56");
+    let (html,date):(vuuut_db::types::Text,String)=sqlx::query_as("SELECT html,published_at FROM posts WHERE id='ghost-api-import'").fetch_one(&state.db).await.unwrap();let html=html.0;assert!(html.contains("Imported through Ghost API"));assert_eq!(date,"2026-10-01 12:34:56");
     let title:String=sqlx::query_scalar("SELECT meta_title FROM posts_meta WHERE post_id='ghost-api-import'").fetch_one(&state.db).await.unwrap();assert_eq!(title,"SEO survives");
     let _=std::fs::remove_dir_all(state.config.content_path());
 }
