@@ -1,0 +1,10 @@
+{{!-- A portfolio project (Portfolio → Projects): the cover, the title and its discipline. data-cats lets portfolio.js filter the work page in place. --}}
+<article class="bs-project bs-reveal vf-card" data-cats="{{category_slugs}}">
+    <a href="{{url}}">
+        <figure>{{#if feature_image}}<img src="{{feature_image}}" alt="{{title}}" loading="lazy">{{/if}}{{#if locked}}<span class="bs-lock">Private</span>{{/if}}</figure>
+        <div class="bs-project-body">
+            <h3>{{title}}</h3>
+            <p>{{#if primary_category}}{{primary_category}}{{else}}{{#if client}}{{client}}{{else}}Project{{/if}}{{/if}}</p>
+        </div>
+    </a>
+</article>

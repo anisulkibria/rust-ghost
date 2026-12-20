@@ -1,6 +1,6 @@
 {{!< default}}
 <main id="main" class="sl-main">
-{{#member}}
+{{#team_member}}
 <section class="sl-wrap sl-about">
 <div class="sl-about-copy">
 <a class="sl-back" href="{{../portfolio.about_url}}">{{> "icon" name="left" size="15"}} The studio</a>
@@ -11,6 +11,6 @@
 </div>
 {{#if photo}}<figure class="sl-about-pic"><img src="{{photo}}" alt="{{name}}"></figure>{{/if}}
 </section>
-{{/member}}
+{{/team_member}}
 {{#if projects}}<section class="sl-wrap sl-block"><div class="sl-block-head"><h2 class="sl-h2">Projects</h2></div><div class="sl-grid">{{#foreach projects}}{{> "project-card"}}{{/foreach}}</div></section>{{/if}}
 </main>

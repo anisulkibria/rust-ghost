@@ -1,18 +1,21 @@
 {{!< default}}
-{{!-- Brightside's homepage, top to bottom: the collage hero, partner logos,
-      the studio intro (the page with slug studio, else about), services
-      (pages tagged #service), the featured project in a tablet (the newest
-      featured post tagged work), recent projects on the blue band (posts
-      tagged work), the team (your staff), the journal (posts tagged
-      journal), the newsletter band, results with a client review (pages
-      tagged #testimonial), and products from your shop. --}}
+{{!-- Brightside's homepage, top to bottom: the collage hero, partner logos
+      (Portfolio → Clients, else the partners setting), the studio intro (the
+      portfolio's profile, else the page with slug studio or about), services
+      (Portfolio → Services), the featured project in a tablet, recent
+      projects on the indigo band (Portfolio → Projects), the team (Portfolio
+      → Team), the journal (posts tagged journal), the newsletter band,
+      results with a client review (Reviews & Testimonials), and products
+      from your shop. `rt` is the page's root, so links to the portfolio
+      work inside {{#get}} blocks. --}}
+{{#with this as |rt|}}
 <main id="main" class="bs-home">
 
     <section class="bs-hero" aria-labelledby="bs-hero-h">
         <div class="bs-wrap bs-hero-grid">
-            <div class="bs-collage" aria-hidden="true">
+            <div class="bs-collage{{#match @custom.hero_photos "One"}} bs-collage-one{{/match}}" aria-hidden="true">
                 <figure class="bs-col-a">{{#if @custom.hero_image}}<img src="{{img_url @custom.hero_image size="l"}}" alt="" fetchpriority="high">{{/if}}</figure>
-                <figure class="bs-col-b">{{#if @custom.hero_image_2}}<img src="{{img_url @custom.hero_image_2 size="m"}}" alt="">{{/if}}</figure>
+                {{#match @custom.hero_photos "Two"}}<figure class="bs-col-b">{{#if @custom.hero_image_2}}<img src="{{img_url @custom.hero_image_2 size="m"}}" alt="">{{/if}}</figure>{{/match}}
                 <span class="bs-leaf bs-leaf-peach"></span>
             </div>
             <div class="bs-hero-copy">
@@ -22,18 +25,40 @@
                     {{#if @custom.hero_text}}<p>{{@custom.hero_text}}</p>{{/if}}
                     <a class="bs-btn bs-btn-soft" href="{{@site.url}}/studio/">Learn more about us</a>
                 </div>
-                {{#if @custom.showreel_url}}<a class="bs-reel bs-in" style="--d:3" href="{{@custom.showreel_url}}"><span class="bs-reel-btn">{{> "icons/play"}}</span>View our latest showreel</a>{{/if}}
+                {{#match @custom.hero_buttons "Two"}}{{#if @custom.showreel_url}}<a class="bs-reel bs-in" style="--d:3" href="{{@custom.showreel_url}}"><span class="bs-reel-btn">{{> "icons/play"}}</span>View our latest showreel</a>{{/if}}{{/match}}
             </div>
         </div>
     </section>
 
+    {{#get "clients" limit="7" as |clients|}}
+    <section class="bs-partners" aria-label="Clients">
+        <p>We are lucky to work with these wonderful partners</p>
+        <ul class="bs-wrap">{{#foreach clients}}{{> "partner" name=name}}{{/foreach}}</ul>
+    </section>
+    {{else}}
     {{#if @custom.partners}}
     <section class="bs-partners" aria-label="Partners">
         <p>We are lucky to work with these wonderful partners</p>
         <ul class="bs-wrap">{{#split @custom.partners separator="," trim=true}}{{> "partner" name=this}}{{/split}}</ul>
     </section>
     {{/if}}
+    {{/get}}
 
+    {{#if rt.portfolio}}
+    {{#with rt.portfolio}}
+    <section class="bs-intro" id="studio" aria-labelledby="bs-intro-h">
+        <figure class="bs-intro-pic">{{#if portrait}}<img src="{{portrait}}" alt="{{name}}" loading="lazy">{{/if}}</figure>
+        <div class="bs-wrap">
+            <div class="bs-intro-card bs-reveal">
+                <p class="bs-kicker">We are {{name}}</p>
+                <h2 class="bs-h3" id="bs-intro-h">{{headline}}</h2>
+                {{#if intro}}<p>{{intro}}</p>{{/if}}
+                <a class="bs-btn bs-btn-soft" href="{{@site.url}}/studio/">Meet the studio</a>
+            </div>
+        </div>
+    </section>
+    {{/with}}
+    {{else}}
     {{#get "pages" filter="slug:[studio,about]" order="slug desc" limit="1" as |intro|}}
     {{#foreach intro}}
     <section class="bs-intro" id="studio" aria-labelledby="bs-intro-h">
@@ -43,43 +68,43 @@
                 <p class="bs-kicker">We are {{@site.title}}</p>
                 <h2 class="bs-h3" id="bs-intro-h">{{title}}</h2>
                 {{#if custom_excerpt}}<p>{{custom_excerpt}}</p>{{/if}}
-                <a class="bs-btn bs-btn-soft-orange" href="{{url}}">Meet the studio</a>
+                <a class="bs-btn bs-btn-soft" href="{{url}}">Meet the studio</a>
             </div>
         </div>
     </section>
     {{/foreach}}
     {{/get}}
+    {{/if}}
 
-    {{#get "pages" filter="tag:hash-service" limit="8" order="published_at asc" as |services|}}
-    {{#if services}}
+    {{#get "portfolio_services" limit="8" as |services|}}
     <section class="bs-section bs-services" id="services" aria-label="Services">
         <div class="bs-wrap bs-svc-grid">
             {{#foreach services}}
             <a class="bs-svc bs-reveal" href="{{url}}" style="--rd:{{@index}}00ms">
                 <span class="bs-tile" aria-hidden="true">{{> "icons/clip"}}{{> "icons/pie"}}{{> "icons/layout"}}{{> "icons/cloud"}}</span>
-                <h3>{{title}}</h3>
-                <p>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="20"}}{{/if}}</p>
+                <h3>{{name}}</h3>
+                <p>{{summary}}</p>
             </a>
             {{/foreach}}
         </div>
     </section>
-    {{/if}}
     {{/get}}
 
-    {{#get "posts" filter="tag:work+featured:true" limit="1" include="tags" as |lead|}}
+    {{#get "projects" filter="featured:true" limit="1" as |lead|}}
     {{#foreach lead}}
     <section class="bs-showcase" aria-labelledby="bs-show-h">
         <div class="bs-wrap bs-show-grid">
             <div class="bs-device-wrap bs-reveal">
                 <span class="bs-dots" aria-hidden="true"></span>
                 <a class="bs-tablet" href="{{url}}" tabindex="-1" aria-hidden="true">
-                    <span class="bs-tablet-screen">{{#if feature_image}}<img src="{{img_url feature_image size="l"}}" alt="" loading="lazy">{{/if}}</span>
+                    <span class="bs-tablet-screen">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>
                 </a>
             </div>
             <div class="bs-show-copy bs-reveal" style="--rd:120ms">
-                <p class="bs-kicker">{{#foreach tags from="2" limit="1" visibility="public"}}{{name}}{{else}}Featured project{{/foreach}}</p>
+                <p class="bs-kicker">{{#if primary_category}}{{primary_category}}{{else}}Featured project{{/if}}</p>
                 <h2 class="bs-h2" id="bs-show-h">{{title}}</h2>
-                {{#if custom_excerpt}}<p class="bs-lede">{{custom_excerpt}}</p>{{/if}}
+                {{#if summary}}<p class="bs-lede">{{summary}}</p>{{/if}}
+                {{#if metrics}}<dl class="bs-show-metrics">{{#foreach metrics limit="2"}}<div><dt>{{value}}</dt><dd>{{label}}</dd></div>{{/foreach}}</dl>{{/if}}
                 <div class="bs-actions">
                     <a class="bs-btn bs-btn-orange bs-btn-lg" href="{{url}}">See the project</a>
                     {{#if @custom.contact_label}}<a class="bs-link-blue" href="{{@custom.contact_url}}">Got a project? {{@custom.contact_label}} {{> "icons/arrow"}}</a>{{/if}}
@@ -90,40 +115,36 @@
     {{/foreach}}
     {{/get}}
 
-    {{#get "posts" filter="tag:work+featured:false" limit="3" include="tags" as |work|}}
-    {{#if work}}
+    {{#get "projects" filter="featured:false" limit="3" as |work|}}
     <section class="bs-band" id="projects" aria-labelledby="bs-proj-h">
         <div class="bs-wrap">
             <header class="bs-band-head">
                 <h2 class="bs-h2" id="bs-proj-h">Our recent projects</h2>
                 <p>Brands, websites and apps we made with our clients this year. Every one of them is live and growing.</p>
-                <a class="bs-btn bs-btn-white" href="{{@site.url}}/tag/work/">View all projects</a>
+                <a class="bs-btn bs-btn-white" href="{{rt.portfolio.url}}">View all projects</a>
             </header>
-            <div class="bs-proj-grid">{{#foreach work}}{{> "project-card"}}{{/foreach}}</div>
+            <div class="bs-proj-grid">{{#foreach work}}{{> "work-card"}}{{/foreach}}</div>
         </div>
     </section>
-    {{/if}}
     {{/get}}
 
     {{#if @custom.show_team}}
-    {{#get "authors" limit="3" as |team|}}
-    {{#if team}}
+    {{#get "team_members" limit="4" as |team|}}
     <section class="bs-section bs-team" id="team" aria-labelledby="bs-team-h">
         <div class="bs-wrap bs-team-grid">
             <div class="bs-team-copy bs-reveal">
                 <p class="bs-greet"><span class="bs-emoji" aria-hidden="true">🔥</span>We are a passionate team</p>
                 <h2 class="bs-h2" id="bs-team-h">Real people who love what they make</h2>
                 <p class="bs-lede">Designers, strategists and engineers in one room. You talk to the people doing the work, from the first call to launch day and after.</p>
-                <ul class="bs-faces">{{#foreach team}}<li><a href="{{url}}">{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="">{{/if}}<span><b>{{name}}</b>{{#if location}}<small>{{location}}</small>{{/if}}</span></a></li>{{/foreach}}</ul>
-                <a class="bs-btn bs-btn-soft-orange bs-btn-lg" href="{{@site.url}}/studio/">Learn more about us</a>
+                <ul class="bs-faces">{{#foreach team}}<li><a href="{{url}}">{{#if photo}}<img src="{{photo}}" alt="">{{/if}}<span><b>{{name}}</b>{{#if role}}<small>{{role}}</small>{{/if}}</span></a></li>{{/foreach}}</ul>
+                <a class="bs-btn bs-btn-soft bs-btn-lg" href="{{@site.url}}/studio/">Learn more about us</a>
             </div>
             <div class="bs-team-art bs-reveal" style="--rd:120ms" aria-hidden="true">
-                {{#foreach team limit="2"}}<figure class="bs-team-pic t{{@number}}">{{#if profile_image}}<img src="{{img_url profile_image size="m"}}" alt="" loading="lazy">{{/if}}</figure>{{/foreach}}
+                {{#foreach team limit="2"}}<figure class="bs-team-pic t{{@number}}">{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{/if}}</figure>{{/foreach}}
                 <span class="bs-leaf bs-leaf-blue"></span>
             </div>
         </div>
     </section>
-    {{/if}}
     {{/get}}
     {{/if}}
 
@@ -141,8 +162,8 @@
             <div class="bs-news-art">
                 {{#if @custom.newsletter_image}}<img src="{{img_url @custom.newsletter_image size="l"}}" alt="" loading="lazy">
                 {{else}}
-                {{#get "posts" filter="tag:work" limit="2" as |shots|}}
-                <div class="bs-phones" aria-hidden="true">{{#foreach shots}}<span class="bs-phone ph{{@number}}">{{#if feature_image}}<img src="{{img_url feature_image size="s"}}" alt="" loading="lazy">{{/if}}</span>{{/foreach}}</div>
+                {{#get "projects" limit="2" as |shots|}}
+                <div class="bs-phones" aria-hidden="true">{{#foreach shots}}<span class="bs-phone ph{{@number}}">{{#if feature_image}}<img src="{{feature_image}}" alt="" loading="lazy">{{/if}}</span>{{/foreach}}</div>
                 {{/get}}
                 {{/if}}
             </div>
@@ -171,7 +192,7 @@
                 <span class="bs-tile bs-tile-peach" aria-hidden="true">{{> "icons/download"}}</span>
                 <h2 class="bs-h2" id="bs-res-h">Design that pays for itself</h2>
                 <p class="bs-lede">We measure every launch against the goal we agreed at the start: more sign-ups, more sales or fewer support calls. Then we keep improving it.</p>
-                <a class="bs-link-blue" href="{{@site.url}}/tag/work/">See our results {{> "icons/arrow"}}</a>
+                <a class="bs-link-blue" href="{{#if rt.portfolio}}{{rt.portfolio.url}}{{else}}{{@site.url}}/tag/work/{{/if}}">See our results {{> "icons/arrow"}}</a>
             </div>
             <div class="bs-ui bs-reveal" style="--rd:120ms" aria-hidden="true">
                 <span class="bs-dots"></span>
@@ -186,12 +207,12 @@
                     <span class="bs-ring"><b>98%</b><small>of projects</small></span>
                     <p class="bs-ui-legend"><span><i class="c1"></i>On time</span><span><i class="c2"></i>Late</span></p>
                 </div>
-                {{#get "pages" filter="tag:hash-testimonial" limit="1" as |review|}}
+                {{#get "testimonials" limit="1" as |review|}}
                 {{#foreach review}}
                 <figure class="bs-ui-card bs-ui-review">
-                    <p class="bs-stars">★★★★★</p>
-                    <blockquote>{{#if custom_excerpt}}{{custom_excerpt}}{{else}}{{excerpt words="24"}}{{/if}}</blockquote>
-                    <figcaption>{{#if feature_image}}<img src="{{img_url feature_image size="xs"}}" alt="">{{/if}}<span>{{title}}</span></figcaption>
+                    <p class="bs-stars" aria-label="{{rating}} out of 5">★★★★★</p>
+                    <blockquote>{{quote}}</blockquote>
+                    <figcaption>{{#if photo}}<img src="{{photo}}" alt="">{{/if}}<span>{{author}}{{#if byline}}, {{byline}}{{/if}}</span></figcaption>
                 </figure>
                 {{/foreach}}
                 {{/get}}
@@ -225,3 +246,4 @@
     {{/get}}
     {{/if}}
 </main>
+{{/with}}

@@ -1,0 +1,51 @@
+{{!< default}}
+{{!-- The studio (Portfolio → Profile): who we are, numbers, the team, recognition, clients and reviews. --}}
+<main id="main">
+{{#portfolio}}
+<section class="bs-wrap bs-about">
+    <div class="bs-about-copy">
+        <p class="bs-kicker">The studio</p>
+        <h1 class="bs-h1">{{#if headline}}{{headline}}{{else}}{{name}}{{/if}}</h1>
+        <div class="bs-prose">{{#if about_html}}{{{about_html}}}{{else}}<p>{{intro}}</p>{{/if}}</div>
+        <div class="bs-actions"><a class="bs-btn bs-btn-orange bs-btn-lg" href="{{contact_url}}">Start a project</a>{{#if available}}<span class="bs-avail"><i></i>{{#if availability_note}}{{availability_note}}{{else}}{{availability_label}}{{/if}}</span>{{/if}}</div>
+    </div>
+    {{#if portrait}}<figure class="bs-about-pic"><img src="{{portrait}}" alt="{{name}}"></figure>{{/if}}
+</section>
+{{/portfolio}}
+<section class="bs-wrap bs-stats" aria-label="In numbers">
+    {{#if stats.years}}<div><b>{{stats.years}}</b><span>years making things</span></div>{{/if}}
+    <div><b>{{stats.projects}}</b><span>projects shipped</span></div>
+    <div><b>{{stats.clients}}</b><span>happy clients</span></div>
+    {{#if team}}<div><b>{{length team}}</b><span>people in one room</span></div>{{/if}}
+</section>
+{{#if team}}
+<section class="bs-section" id="team" aria-labelledby="bs-team-h">
+    <div class="bs-wrap">
+        <header class="bs-sec-head"><p class="bs-kicker">The team</p><h2 class="bs-h2" id="bs-team-h">Real people who love what they make</h2></header>
+        <div class="bs-people">{{#foreach team}}<a class="bs-person bs-reveal" href="{{url}}" style="--rd:{{@index}}00ms"><figure>{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<span class="bs-initials">{{initials}}</span>{{/if}}</figure><b>{{name}}</b><small>{{role}}</small></a>{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}
+{{#if entries}}
+<section class="bs-section bs-related" aria-labelledby="bs-rec-h">
+    <div class="bs-wrap bs-narrow">
+        <header class="bs-sec-head"><p class="bs-kicker">Recognition</p><h2 class="bs-h2" id="bs-rec-h">Awards and talks</h2></header>
+        <ul class="bs-entries">{{#foreach entries}}<li><span class="bs-entry-when">{{span}}</span><b>{{title}}</b><span>{{organisation}}</span><small class="bs-chip">{{kind_label}}</small></li>{{/foreach}}</ul>
+    </div>
+</section>
+{{/if}}
+{{#if clients}}
+<section class="bs-partners" aria-label="Clients">
+    <p>We are lucky to work with these wonderful partners</p>
+    <ul class="bs-wrap">{{#foreach clients limit="7"}}{{> "partner" name=name}}{{/foreach}}</ul>
+</section>
+{{/if}}
+{{#if testimonials}}
+<section class="bs-section" aria-labelledby="bs-q-h">
+    <div class="bs-wrap">
+        <header class="bs-sec-head"><p class="bs-kicker">Kind words</p><h2 class="bs-h2" id="bs-q-h">What our clients say</h2></header>
+        <div class="bs-quotes">{{#foreach testimonials limit="3"}}{{> "quote"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}
+</main>

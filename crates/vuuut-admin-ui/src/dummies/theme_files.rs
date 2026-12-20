@@ -72,7 +72,7 @@ const MAX_FILE: u64 = 10 * 1024 * 1024;
 const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus", "maps", "calendars", "reviews"];
 
 /// Tool samples a theme file may ask for.
-pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "events", "jobs", "ims", "ims-university", "events-university", "jobs-university", "ims-school", "events-school", "notices-school", "notices-university", "notices-office", "events-city", "notices-ngo", "events-ngo", "properties", "forums", "community", "reviews", "reviews-dental", "reviews-law", "reviews-trades", "reviews-studio"];
+pub(super) const TOOL_KEYS: &[&str] = &["store", "directory", "courses", "booking", "podcast", "portfolio", "portfolio-studio", "booking-dental", "booking-legal", "interior-studio", "photo-studio", "agency-studio", "events", "jobs", "ims", "ims-university", "events-university", "jobs-university", "ims-school", "events-school", "notices-school", "notices-university", "notices-office", "events-city", "notices-ngo", "events-ngo", "properties", "forums", "community", "reviews", "reviews-dental", "reviews-law", "reviews-trades", "reviews-studio"];
 
 /// One theme's demo folder.
 #[derive(Clone, Debug, Default)]
@@ -554,6 +554,12 @@ async fn products(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch: 
         let id = repos::ecom::save_product(db, None, &input, &variants, &[]).await?;
         repo::record(db, batch, Kind::Products, &id).await?;
         n += 1;
+    }
+    // A theme that ships products shows them through `{{#get "products"}}`,
+    // which is empty while the store is off; open it, as the portfolio and
+    // other tool samples switch their tool on.
+    if n > 0 && !vuuut_core::ecom::Settings::read(|k| settings.get_str(k)).enabled {
+        settings.set_many(db, &[("ecom_enabled", serde_json::json!(true))]).await?;
     }
     Ok(n)
 }

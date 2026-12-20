@@ -81,7 +81,7 @@ Public addresses (the base `portfolio` can be changed — `work` is common):
 | `/portfolio/services/{slug}/` | `portfolio/service.hbs` | `portfolio`, `service`, `projects` |
 | `/portfolio/about/` | `portfolio/about.hbs` | `portfolio`, `team`, `entries`, `skills`, `clients`, `testimonials`, `stats` |
 | `/portfolio/resume/` | `portfolio/resume.hbs` | `portfolio`, `entries`, `skills` |
-| `/portfolio/team/{slug}/` | `portfolio/member.hbs` | `portfolio`, `member`, `projects` |
+| `/portfolio/team/{slug}/` | `portfolio/member.hbs` | `portfolio`, `team_member`, `projects`. Use `team_member`: the root `member` is the signed-in visitor on every page. |
 | `/portfolio/contact/` | `portfolio/contact.hbs` | `portfolio`, `forms.contact` (the form, ready-made), `forms.sent`, `forms.error` |
 
 `portfolio` carries the profile: `name`, `headline`, `intro`, `about`,

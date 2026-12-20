@@ -1,0 +1,6 @@
+{{!-- A client review: stars, the words, who said it. --}}
+<figure class="bs-quote bs-reveal">
+    <p class="bs-stars" aria-label="{{rating}} out of 5">★★★★★</p>
+    <blockquote>{{quote}}</blockquote>
+    <figcaption>{{#if photo}}<img src="{{photo}}" alt="" loading="lazy">{{else}}<span class="bs-initials">{{initials}}</span>{{/if}}<span><b>{{author}}</b>{{#if byline}}<small>{{byline}}</small>{{/if}}</span></figcaption>
+</figure>

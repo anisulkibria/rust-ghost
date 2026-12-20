@@ -3,15 +3,20 @@
 
     python3 tools/brightside-demo.py
 
-A digital agency for the Brightside theme: four services (#service), six
-case studies (tag work, the newest one featured), journal posts (tag
-journal), three testimonials (#testimonial), a studio page (slug studio,
-so an existing About page is never replaced), a contact page, four staff
-and the menus. Photographs are Unsplash (checked to resolve on
-2026-12-18); replace them with your own.
+A digital agency for the Brightside theme. The projects, services, team,
+clients and client reviews are not posts: they come from the Portfolio app,
+loaded by the demo header's `agency-studio` tool sample (Rust:
+crates/vuuut-admin-ui/src/portfolio/agency.rs). This export holds what Ghost
+itself owns: the journal (tag journal), the studio page (slug studio, tag
+#studio, its "Studio page" custom fields filled in; the field group is
+demo/custom-fields.json), four staff as journal authors, settings and menus.
+It also writes demo/brightside-products.csv: six ready-made digital products
+(no shipping) for the homepage's products section; the first three are
+tagged featured so they lead it. Photographs are Unsplash (checked to
+resolve on 2026-12-18); replace them with your own.
 Load with `vuuut import-content FILE [--with-settings]`.
 """
-import importlib.util, json, os
+import csv, importlib.util, json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('tdc', os.path.join(HERE, 'theme-demo-content.py'))
@@ -52,16 +57,43 @@ FACES = ['1494790108377-be9c29b29330', '1507003211169-0a1dd7228f2d', '1438761681
          '1544005313-94ddf0286df2', '1506794778202-cad84cf45f1d']
 
 
-def case(e, title, client, ex, disciplines, pic, team, days, featured=False):
-    e.post(title, [
-        ('p', ex),
-        ('h2', 'The brief'), ('p', f'{client} came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.'),
-        ('h2', 'What we made'), ('p', 'We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.'),
-        ('ul', ['A new wordmark and a two-colour palette', 'A design system of 140 components', 'A new website, built and launched in eleven weeks', 'Launch campaign across social, outdoor and email']),
-        ('quote', 'They showed us real work in week one, and every week after. Nothing was a surprise on launch day.'),
-        ('h2', 'What changed'), ('ul', ['Brand recall up 3.4× in six months', 'Sign-ups up 61% in the first quarter', 'The team ships pages without us now, which was the point']),
-        ('p', 'Want something like this? Tell us what you are making.')],
-        tags=['work'] + disciplines, authors=team, excerpt=ex, image=img(pic), featured=featured, days_ago=days)
+# Ready-made digital products: handle, title, type, price, compare-at, photo, blurb, what's in it.
+PRODUCTS = [
+    ('launchpad-website-template', 'Launchpad website template', 'Website template', '149.00', '199.00', SCREEN_WEB,
+     'A fast, five-page site for a new product or studio, built the way we build client sites.',
+     ['Home, about, services, pricing and contact pages', 'Light and dark colour themes', 'Built-in contact and newsletter forms', 'A setup guide you can finish in an afternoon']),
+    ('brightline-ui-kit', 'Brightline UI kit', 'UI kit', '89.00', '', WIREFRAME,
+     'The component library behind our app projects: 400+ components, ready for your next product.',
+     ['Buttons, forms, tables, cards and navigation', 'Auto-layout throughout, light and dark modes', 'Phone, tablet and desktop screens', 'Free updates for a year']),
+    ('brand-starter-kit', 'Brand starter kit', 'Brand kit', '59.00', '', SWATCHES,
+     'Everything a new brand needs on day one: guidelines, social templates and a logo checklist.',
+     ['A 24-page brand guidelines template', '30 social post and story templates', 'Business card and letterhead files', 'A naming and logo brief worksheet']),
+    ('pitch-deck-template', 'Pitch deck template', 'Presentation', '39.00', '', PRESENTATION,
+     'A 30-slide deck that tells your story in the order investors and clients expect.',
+     ['30 slides with speaker notes', 'Charts, timelines and team layouts', 'Works in Keynote, PowerPoint and Google Slides']),
+    ('outline-icon-set', 'Outline icon set', 'Icons', '29.00', '', SKETCH,
+     '600 icons drawn on one grid, so your product looks like one team made it.',
+     ['600 icons in SVG, PNG and an icon font', 'Three stroke weights', 'Free for commercial use']),
+    ('email-newsletter-templates', 'Email newsletter templates', 'Email templates', '49.00', '69.00', LAPTOP_COPY,
+     'Twelve tested newsletter layouts that look right in every inbox, from Gmail to Outlook.',
+     ['12 responsive layouts', 'Tested in 40+ email clients', 'Editable in any email builder or by hand']),
+]
+
+
+def write_products():
+    """The Shopify-style CSV Tools → Demo content loads as shop products."""
+    path = os.path.join(tdc.ROOT, 'brightside', 'demo', 'brightside-products.csv')
+    head = ['Handle', 'Title', 'Body (HTML)', 'Vendor', 'Type', 'Tags', 'Published', 'Option1 Name', 'Option1 Value',
+            'Variant Price', 'Variant Compare At Price', 'Variant Requires Shipping', 'Variant Taxable', 'Image Src', 'Status']
+    with open(path, 'w', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(head)
+        for i, (handle, title, kind, price, was, pic, blurb, inside) in enumerate(PRODUCTS):
+            body = f'<p>{blurb}</p><h3>What you get</h3><ul>' + ''.join(f'<li>{x}</li>' for x in inside) + \
+                   '</ul><p>Instant download after checkout. One licence covers unlimited projects for you or your clients.</p>'
+            tags = 'digital, featured' if i < 3 else 'digital'
+            w.writerow([handle, title, body, 'Brightside', kind, tags, 'TRUE', 'Title', 'Default Title',
+                        price, was, 'FALSE', 'TRUE', img(pic, 1200), 'active'])
 
 
 def main():
@@ -71,48 +103,6 @@ def main():
     kofi = e.user('Kofi Mensah', 'Strategy lead. Turns long meetings into one clear sentence.', 'Strategy', face(FACES[1]))
     lena = e.user('Lena Vogel', 'Design lead. Draws systems, then breaks them on purpose.', 'Design', face(FACES[2]))
     sam = e.user('Sam Okoro', 'Engineering lead. Makes the beautiful thing load in under a second.', 'Engineering', face(FACES[3]))
-
-    # ---- services (#service), oldest first so the list keeps this order
-    services = [
-        ('Web & mobile', 'Fast, friendly websites and apps that work on every screen, and that your team can update in minutes.', LAPTOP_COPY),
-        ('UX design', 'Research, flows and prototypes that make complicated products feel obvious the first time.', SKETCH),
-        ('Video production', 'Launch films, explainers and social clips, planned, shot and edited by one small crew.', STUDIO_DESK),
-        ('Digital marketing', 'Search, social and email campaigns that bring the right people to your door and keep them coming back.', GLOW),
-    ]
-    for i, (title, ex, pic) in enumerate(services):
-        e.post(title, [('p', ex),
-                       ('h2', 'What you get'), ('ul', ['A kickoff workshop and a one-line brief we all sign', 'Weekly proofs you can comment on', 'Files, guidelines and a handover session']),
-                       ('h2', 'How long it takes'), ('p', 'Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.')],
-               tags=['#service'], authors=[kofi], excerpt=ex, image=img(pic), kind='page', days_ago=120 - i)
-
-    # ---- testimonials (#testimonial): title = person, excerpt = quote, photo = portrait
-    quotes = [
-        ('Priya Nair, CMO at Halcyon', 'They found the one idea in our forty-page deck and made the whole brand out of it. Our sales team actually uses the new slides.'),
-        ('Tom Becker, Founder of Parcel & Co', 'Weekly proofs changed everything. We saw real work on day five and never once wondered what they were doing.'),
-        ('Elena Sousa, Head of Digital at Kestrel', 'The new site is twice as fast, and for the first time our team can publish without filing a ticket.'),
-    ]
-    for i, (who, q) in enumerate(quotes):
-        e.post(who, [('p', q)], tags=['#testimonial'], excerpt=q, image=face(FACES[(i + 4) % len(FACES)]), kind='page', days_ago=100 - i)
-
-    # ---- work (tag work; the second and third tags are the disciplines)
-    case(e, 'A louder, kinder identity for Halcyon Health', 'Halcyon',
-         'A clinic network that looked like every other one now owns a colour, a voice and a shape patients spot from across the street.',
-         ['Web design', 'Branding'], DEV, [ines, lena], 6, featured=True)
-    case(e, 'Parcel & Co: a storefront that ships itself', 'Parcel & Co',
-         'A new e-commerce site and design system for a delivery start-up, built to launch a product a week.',
-         ['Web design', 'E-commerce'], DESK_TOP, [lena, sam], 18)
-    case(e, 'Kestrel’s banking app, redrawn for one hand', 'Kestrel',
-         'We rebuilt every flow of a mobile bank around the thumb. Support tickets fell by a third.',
-         ['App design', 'UX design'], WIREFRAME, [kofi, sam], 30)
-    case(e, 'Northwind: a typeface for a freight company', 'Northwind',
-         'A custom wordmark and a display face cut for trucks, boxes and very small screens.',
-         ['Branding', 'Typography'], TABLET_TYPE, [ines], 42)
-    case(e, 'Mosaic’s launch film in 40 cuts', 'Mosaic',
-         'One idea, forty edits: a launch campaign sized for every screen from billboards to phone stories.',
-         ['Video', 'Digital marketing'], WAVES, [ines, kofi], 54)
-    case(e, 'Fieldnote: research that changed the roadmap', 'Fieldnote',
-         'Forty interviews, one wall of sticky notes and a roadmap the whole company agreed on in a day.',
-         ['UX design', 'Strategy'], WALL_PLAN, [kofi], 66)
 
     # ---- journal
     journal = [
@@ -133,37 +123,62 @@ def main():
             ('h2', 'Keep the files tidy'), ('p', 'Nothing kills momentum like a folder called final-final-v3. One source of truth, named components, and a changelog anyone can read.')],
             tags=['Journal', topic], authors=[author], excerpt=ex, image=img(pic), featured=feat, days_ago=2 + i * 8)
 
-    # ---- pages (slug studio, so an existing About page is never replaced)
-    studio = e.page('We help brands grow online', [
-        ('p', 'We are an independent studio of designers, strategists, writers and engineers. We sit in one room, work in short runs and show our clients real work every week.'),
-        ('h2', 'What we believe'), ('ul', ['One clear idea beats ten clever ones', 'Show the work early and often', 'Accessible and fast are part of beautiful']),
-        ('h2', 'Who we work with'), ('p', 'Start-ups finding their voice, and established companies that have outgrown theirs. Health, finance, logistics, culture and everything in between.')],
-        'studio', 'Twenty-four designers, developers and marketers under one roof. We plan, build and grow websites, apps and brands for companies of every size.', [ines])
+    # ---- the studio page: slug studio (page-studio.hbs), tag #studio (shows
+    # the "Studio page" field group in the editor), the fields filled in
+    studio = e.post('We help brands grow online', [
+        ('p', 'Brightside started in 2015 with three people, one borrowed desk and a client who needed a website by Friday. Today we are twenty-four designers, strategists, writers and engineers in one bright room in Clerkenwell.'),
+        ('p', 'We work in short runs and show our clients real work every week, because the work gets better the earlier you show it. Nobody hands your project to a junior after the pitch: the people you meet on the first call are the people who make it.'),
+        ('p', 'We work with start-ups finding their voice, and with established companies that have outgrown theirs: health, finance, logistics, culture and everything in between.')],
+        tags=['#studio'], authors=[ines], kind='page', slug='studio', days_ago=40,
+        excerpt='Twenty-four designers, developers and marketers under one roof. We plan, build and grow websites, apps and brands for companies of every size.')
     for p in e.posts:
         if p['id'] == studio:
             p['feature_image'] = img(STUDIO_TEAM)
-    e.page('Contact', [('p', 'Tell us what you are making, when you need it and roughly what you would like to spend. We reply within a working day with questions, a rough plan and an honest range.'),
-                       ('h2', 'New projects'), ('p', 'hello@example.com'), ('h2', 'Visit'), ('p', '12 Press Yard, London. Coffee is on us.')],
-           'contact', 'Start a project, or just say hello.', [kofi])
+            p['fields'] = {
+                'kicker': 'Hello! We are Brightside',
+                'space_photo': img(STUDIO_ROOM, 900),
+                'numbers': ['24 | designers, developers and marketers', '180 | websites, apps and brands launched',
+                            '11 | years of making things', '98% | of projects launched on time'],
+                'story_heading': 'Small enough to care, big enough to ship',
+                'values': ['One clear idea | beats ten clever ones. Every project starts with a one-line brief we all sign.',
+                           'Show it early | Real work in week one gets better answers than any mood board.',
+                           'Fast is beautiful | Every page we ship loads in under a second on a mid-range phone.',
+                           'Built to hand over | Your team can run what we make on day one, without us.'],
+                'process': ['Listen | A kickoff workshop with your team, then a one-line brief we all sign.',
+                            'Sketch | Rough real work on day five, so the big decisions happen early.',
+                            'Build | Weekly proofs you can click and comment on, and nothing hidden.',
+                            'Launch | Training for your team, a calm launch day and three months of tweaks.'],
+                'space_heading': 'Come and see the studio',
+                'space_photo_2': img(STUDIO_DESK, 1400),
+                'address': '12 Press Yard, Clerkenwell, London EC1R 0AT',
+                'hours': 'Mon–Fri, 9:00–18:00. Coffee is on us.',
+                'map_url': 'https://www.openstreetmap.org/search?query=Clerkenwell%20London',
+                'hiring': True,
+                'hiring_note': 'We are looking for a senior product designer',
+                'hiring_url': '/portfolio/contact/',
+            }
 
     # ---- settings + menus
     e.setting('title', 'Brightside')
     e.setting('description', 'An independent digital agency. We design and build websites, apps and brands that people enjoy using, and help them grow.')
-    e.menu('navigation', [('Home', '/'), ('The studio', '/studio/'), ('Services', '/#services'),
-                          ('Projects', '/tag/work/'), ('Team', '/#team'), ('Magazine', '/tag/journal/')])
-    e.menu('secondary_navigation', [('Projects', '/tag/work/'), ('Web & mobile', '/web-and-mobile/'), ('UX design', '/ux-design/'),
-                                    ('Video production', '/video-production/'), ('Digital marketing', '/digital-marketing/'), ('The studio', '/studio/'),
-                                    ('Magazine', '/tag/journal/'), ('Contact', '/contact/')])
+    e.menu('navigation', [('Home', '/'), ('The studio', '/studio/'), ('Services', '/portfolio/services/'),
+                          ('Projects', '/portfolio/'), ('Team', '/studio/#team'), ('Magazine', '/tag/journal/')])
+    e.menu('secondary_navigation', [('Projects', '/portfolio/'), ('Web & mobile', '/portfolio/services/web-mobile/'),
+                                    ('UX design', '/portfolio/services/ux-design/'), ('Video production', '/portfolio/services/video-production/'),
+                                    ('Digital marketing', '/portfolio/services/digital-marketing/'), ('The studio', '/studio/'),
+                                    ('Magazine', '/tag/journal/'), ('Contact', '/portfolio/contact/')])
 
     e.write()
+    write_products()
     path = os.path.join(tdc.ROOT, 'brightside', 'demo', 'brightside-demo.json')
     data = json.load(open(path))
     # Tools → Demo content reads this header: the card's words and the
     # theme settings it fills where they are empty (here the hero prints).
     data['vuuut'] = {
         'title': 'Brightside digital agency demo',
-        'description': 'A digital agency: services, six projects, a team, client reviews, a magazine and a studio page.',
-        'theme_settings': {'hero_image': img(TEAM_LAUGH, 1200), 'hero_image_2': img(DESK_TOP, 800)},
+        'description': 'A digital agency: six case studies, four services, the team, clients and reviews in the Portfolio app, a full studio page, a magazine and six digital products in the shop.',
+        'tools': ['agency-studio'],
+        'theme_settings': {'hero_image': img(TEAM_LAUGH, 1200), 'hero_image_2': img(DESK_TOP, 800), 'contact_url': '/portfolio/contact/'},
     }
     with open(path, 'w') as f:
         json.dump(data, f, ensure_ascii=False, indent=1)

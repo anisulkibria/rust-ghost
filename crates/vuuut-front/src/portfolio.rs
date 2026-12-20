@@ -895,6 +895,11 @@ async fn member_page(State(state): State<AppState>, headers: HeaderMap, Path(slu
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
         data.insert("portfolio".into(), portfolio_json(&state, &s));
+        // `team_member`: the page's root `member` is always the signed-in
+        // visitor (render.rs sets it last, for members-only checks), so a
+        // theme reading `{{#member}}` here got the visitor, usually nobody.
+        // `member` stays for themes written against it.
+        data.insert("team_member".into(), repo::member_json(&s, &m));
         data.insert("member".into(), repo::member_json(&s, &m));
         data.insert("projects".into(), json!(theirs.iter().map(|p| repo::project_json(&s, p, &x, !p.protected())).collect::<Vec<_>>()));
         return render_virtual_page_as(&state, &headers, &public(&path), &m.name, &m.role, String::new(), (!m.photo.is_empty()).then(|| m.photo.clone()), false, &templates, data, &["portfolio"]).await;

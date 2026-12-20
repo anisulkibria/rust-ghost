@@ -70,126 +70,6 @@
     ],
     "tags": [
      {
-      "id": "0064e3794dc848b18342ba65",
-      "name": "#service",
-      "slug": "hash-service",
-      "description": null,
-      "feature_image": null,
-      "visibility": "internal",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "1718729c1666c40621b59beb",
-      "name": "#testimonial",
-      "slug": "hash-testimonial",
-      "description": null,
-      "feature_image": null,
-      "visibility": "internal",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "920fad0c0298cad6315fb0f7",
-      "name": "work",
-      "slug": "work",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "11ec86707e11fafd28826ed1",
-      "name": "Web design",
-      "slug": "web-design",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "7f345f5f09011676999bcb79",
-      "name": "Branding",
-      "slug": "branding",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "514013a4df66d9abfba35e8a",
-      "name": "E-commerce",
-      "slug": "e-commerce",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "6b0cf300c866cb079b084405",
-      "name": "App design",
-      "slug": "app-design",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "2866b6218025cca0c9c660f8",
-      "name": "UX design",
-      "slug": "ux-design",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "08eea362433e7eccd13eb521",
-      "name": "Typography",
-      "slug": "typography",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "c367601fcd25a7118d236ac5",
-      "name": "Video",
-      "slug": "video",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "08d5bdb57777e1cbeb7e1126",
-      "name": "Digital marketing",
-      "slug": "digital-marketing",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
-      "id": "ed6923175e5de2b9d84e3b99",
-      "name": "Strategy",
-      "slug": "strategy",
-      "description": null,
-      "feature_image": null,
-      "visibility": "public",
-      "created_at": "2026-11-25T09:00:00.000Z",
-      "updated_at": "2026-11-25T09:00:00.000Z"
-     },
-     {
       "id": "9442b1d2e2f7f439d1f67ace",
       "name": "Journal",
       "slug": "journal",
@@ -230,6 +110,16 @@
       "updated_at": "2026-11-25T09:00:00.000Z"
      },
      {
+      "id": "ed6923175e5de2b9d84e3b99",
+      "name": "Strategy",
+      "slug": "strategy",
+      "description": null,
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
       "id": "bf7b6244fe23e9d586ce545b",
       "name": "Engineering",
       "slug": "engineering",
@@ -248,295 +138,19 @@
       "visibility": "public",
       "created_at": "2026-11-25T09:00:00.000Z",
       "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "dcdacee22cc24296b61ed13c",
+      "name": "#studio",
+      "slug": "hash-studio",
+      "description": null,
+      "feature_image": null,
+      "visibility": "internal",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
      }
     ],
     "posts": [
-     {
-      "id": "87fda404d3d2dccba24698af",
-      "uuid": "14e67916-bc4e-407e-a92e-c985f8819324",
-      "title": "Web & mobile",
-      "slug": "web-and-mobile",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fast, friendly websites and apps that work on every screen, and that your team can update in minutes.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What you get\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A kickoff workshop and a one-line brief we all sign\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Weekly proofs you can comment on\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Files, guidelines and a handover session\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How long it takes\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>Fast, friendly websites and apps that work on every screen, and that your team can update in minutes.</p><h2 id=\"what-you-get\">What you get</h2><ul><li>A kickoff workshop and a one-line brief we all sign</li><li>Weekly proofs you can comment on</li><li>Files, guidelines and a handover session</li></ul><h2 id=\"how-long-it-takes\">How long it takes</h2><p>Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.</p>",
-      "plaintext": "Fast, friendly websites and apps that work on every screen, and that your team can update in minutes.\n\nWhat you get\n\nA kickoff workshop and a one-line brief we all sign\nWeekly proofs you can comment on\nFiles, guidelines and a handover session\n\nHow long it takes\n\nMost projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.",
-      "feature_image": "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Fast, friendly websites and apps that work on every screen, and that your team can update in minutes.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-07-25T21:52:00.000Z",
-      "updated_at": "2026-07-25T21:52:00.000Z",
-      "published_at": "2026-07-25T21:52:00.000Z"
-     },
-     {
-      "id": "0a2493989fdfe1bc1955f658",
-      "uuid": "b9c55120-cc70-4486-ac60-f45591e9e74a",
-      "title": "UX design",
-      "slug": "ux-design",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Research, flows and prototypes that make complicated products feel obvious the first time.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What you get\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A kickoff workshop and a one-line brief we all sign\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Weekly proofs you can comment on\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Files, guidelines and a handover session\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How long it takes\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>Research, flows and prototypes that make complicated products feel obvious the first time.</p><h2 id=\"what-you-get\">What you get</h2><ul><li>A kickoff workshop and a one-line brief we all sign</li><li>Weekly proofs you can comment on</li><li>Files, guidelines and a handover session</li></ul><h2 id=\"how-long-it-takes\">How long it takes</h2><p>Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.</p>",
-      "plaintext": "Research, flows and prototypes that make complicated products feel obvious the first time.\n\nWhat you get\n\nA kickoff workshop and a one-line brief we all sign\nWeekly proofs you can comment on\nFiles, guidelines and a handover session\n\nHow long it takes\n\nMost projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.",
-      "feature_image": "https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Research, flows and prototypes that make complicated products feel obvious the first time.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-07-26T20:45:00.000Z",
-      "updated_at": "2026-07-26T20:45:00.000Z",
-      "published_at": "2026-07-26T20:45:00.000Z"
-     },
-     {
-      "id": "d3ad2cd69ab9cfd92af56506",
-      "uuid": "7bc5a5c1-b4cb-45ab-a4bf-d7915a9c6df6",
-      "title": "Video production",
-      "slug": "video-production",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Launch films, explainers and social clips, planned, shot and edited by one small crew.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What you get\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A kickoff workshop and a one-line brief we all sign\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Weekly proofs you can comment on\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Files, guidelines and a handover session\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How long it takes\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>Launch films, explainers and social clips, planned, shot and edited by one small crew.</p><h2 id=\"what-you-get\">What you get</h2><ul><li>A kickoff workshop and a one-line brief we all sign</li><li>Weekly proofs you can comment on</li><li>Files, guidelines and a handover session</li></ul><h2 id=\"how-long-it-takes\">How long it takes</h2><p>Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.</p>",
-      "plaintext": "Launch films, explainers and social clips, planned, shot and edited by one small crew.\n\nWhat you get\n\nA kickoff workshop and a one-line brief we all sign\nWeekly proofs you can comment on\nFiles, guidelines and a handover session\n\nHow long it takes\n\nMost projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.",
-      "feature_image": "https://images.unsplash.com/photo-1492724441997-5dc865305da7?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Launch films, explainers and social clips, planned, shot and edited by one small crew.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-07-27T19:38:00.000Z",
-      "updated_at": "2026-07-27T19:38:00.000Z",
-      "published_at": "2026-07-27T19:38:00.000Z"
-     },
-     {
-      "id": "1d5bb95ebbc1a1ad2b8862f2",
-      "uuid": "07c9dd9c-44a5-44f3-a935-c7b9630177fe",
-      "title": "Digital marketing",
-      "slug": "digital-marketing",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Search, social and email campaigns that bring the right people to your door and keep them coming back.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What you get\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A kickoff workshop and a one-line brief we all sign\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Weekly proofs you can comment on\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Files, guidelines and a handover session\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How long it takes\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>Search, social and email campaigns that bring the right people to your door and keep them coming back.</p><h2 id=\"what-you-get\">What you get</h2><ul><li>A kickoff workshop and a one-line brief we all sign</li><li>Weekly proofs you can comment on</li><li>Files, guidelines and a handover session</li></ul><h2 id=\"how-long-it-takes\">How long it takes</h2><p>Most projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.</p>",
-      "plaintext": "Search, social and email campaigns that bring the right people to your door and keep them coming back.\n\nWhat you get\n\nA kickoff workshop and a one-line brief we all sign\nWeekly proofs you can comment on\nFiles, guidelines and a handover session\n\nHow long it takes\n\nMost projects run six to twelve weeks. We will give you a schedule and an honest range after the first call.",
-      "feature_image": "https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Search, social and email campaigns that bring the right people to your door and keep them coming back.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-07-28T18:31:00.000Z",
-      "updated_at": "2026-07-28T18:31:00.000Z",
-      "published_at": "2026-07-28T18:31:00.000Z"
-     },
-     {
-      "id": "0a1cb8c1c0438189c9c20bd9",
-      "uuid": "6f978b5d-4ebc-4aae-a326-08f7dc90a377",
-      "title": "Priya Nair, CMO at Halcyon",
-      "slug": "priya-nair-cmo-at-halcyon",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They found the one idea in our forty-page deck and made the whole brand out of it. Our sales team actually uses the new slides.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>They found the one idea in our forty-page deck and made the whole brand out of it. Our sales team actually uses the new slides.</p>",
-      "plaintext": "They found the one idea in our forty-page deck and made the whole brand out of it. Our sales team actually uses the new slides.",
-      "feature_image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&h=750&q=80&auto=format&fit=crop&crop=faces",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "They found the one idea in our forty-page deck and made the whole brand out of it. Our sales team actually uses the new slides.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-08-15T17:24:00.000Z",
-      "updated_at": "2026-08-15T17:24:00.000Z",
-      "published_at": "2026-08-15T17:24:00.000Z"
-     },
-     {
-      "id": "378779b292c2761fcd5ef497",
-      "uuid": "e00ff26e-216c-46a8-aebd-76921d7d57a0",
-      "title": "Tom Becker, Founder of Parcel & Co",
-      "slug": "tom-becker-founder-of-parcel-and-co",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Weekly proofs changed everything. We saw real work on day five and never once wondered what they were doing.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>Weekly proofs changed everything. We saw real work on day five and never once wondered what they were doing.</p>",
-      "plaintext": "Weekly proofs changed everything. We saw real work on day five and never once wondered what they were doing.",
-      "feature_image": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=600&h=750&q=80&auto=format&fit=crop&crop=faces",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Weekly proofs changed everything. We saw real work on day five and never once wondered what they were doing.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-08-16T16:17:00.000Z",
-      "updated_at": "2026-08-16T16:17:00.000Z",
-      "published_at": "2026-08-16T16:17:00.000Z"
-     },
-     {
-      "id": "acb051d8ac3280547b0341db",
-      "uuid": "ec221ab5-0897-4aa6-a3d2-0814f56b7403",
-      "title": "Elena Sousa, Head of Digital at Kestrel",
-      "slug": "elena-sousa-head-of-digital-at-kestrel",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The new site is twice as fast, and for the first time our team can publish without filing a ticket.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>The new site is twice as fast, and for the first time our team can publish without filing a ticket.</p>",
-      "plaintext": "The new site is twice as fast, and for the first time our team can publish without filing a ticket.",
-      "feature_image": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600&h=750&q=80&auto=format&fit=crop&crop=faces",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "The new site is twice as fast, and for the first time our team can publish without filing a ticket.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-08-17T15:10:00.000Z",
-      "updated_at": "2026-08-17T15:10:00.000Z",
-      "published_at": "2026-08-17T15:10:00.000Z"
-     },
-     {
-      "id": "4d2db89f760721b323656a84",
-      "uuid": "cc5d82fa-98af-4570-a1d3-495351959b32",
-      "title": "A louder, kinder identity for Halcyon Health",
-      "slug": "a-louder-kinder-identity-for-halcyon-health",
-      "type": "post",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A clinic network that looked like every other one now owns a colour, a voice and a shape patients spot from across the street.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The brief\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Halcyon came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What we made\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new wordmark and a two-colour palette\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A design system of 140 components\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new website, built and launched in eleven weeks\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Launch campaign across social, outdoor and email\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They showed us real work in week one, and every week after. Nothing was a surprise on launch day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Brand recall up 3.4\\u00d7 in six months\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Sign-ups up 61% in the first quarter\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team ships pages without us now, which was the point\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Want something like this? Tell us what you are making.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>A clinic network that looked like every other one now owns a colour, a voice and a shape patients spot from across the street.</p><h2 id=\"the-brief\">The brief</h2><p>Halcyon came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.</p><h2 id=\"what-we-made\">What we made</h2><p>We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.</p><ul><li>A new wordmark and a two-colour palette</li><li>A design system of 140 components</li><li>A new website, built and launched in eleven weeks</li><li>Launch campaign across social, outdoor and email</li></ul><blockquote>They showed us real work in week one, and every week after. Nothing was a surprise on launch day.</blockquote><h2 id=\"what-changed\">What changed</h2><ul><li>Brand recall up 3.4× in six months</li><li>Sign-ups up 61% in the first quarter</li><li>The team ships pages without us now, which was the point</li></ul><p>Want something like this? Tell us what you are making.</p>",
-      "plaintext": "A clinic network that looked like every other one now owns a colour, a voice and a shape patients spot from across the street.\n\nThe brief\n\nHalcyon came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\n\nWhat we made\n\nWe ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\n\nA new wordmark and a two-colour palette\nA design system of 140 components\nA new website, built and launched in eleven weeks\nLaunch campaign across social, outdoor and email\n\nThey showed us real work in week one, and every week after. Nothing was a surprise on launch day.\n\nWhat changed\n\nBrand recall up 3.4× in six months\nSign-ups up 61% in the first quarter\nThe team ships pages without us now, which was the point\n\nWant something like this? Tell us what you are making.",
-      "feature_image": "https://images.unsplash.com/photo-1542744094-3a31f272c490?w=2000&q=80&auto=format&fit=crop",
-      "featured": 1,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "A clinic network that looked like every other one now owns a colour, a voice and a shape patients spot from across the street.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-11-19T14:03:00.000Z",
-      "updated_at": "2026-11-19T14:03:00.000Z",
-      "published_at": "2026-11-19T14:03:00.000Z"
-     },
-     {
-      "id": "ce254dba990f4c0c5c107339",
-      "uuid": "bac9045d-9b85-43e1-a6e5-ad057575941c",
-      "title": "Parcel & Co: a storefront that ships itself",
-      "slug": "parcel-and-co-a-storefront-that-ships-itself",
-      "type": "post",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new e-commerce site and design system for a delivery start-up, built to launch a product a week.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The brief\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Parcel & Co came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What we made\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new wordmark and a two-colour palette\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A design system of 140 components\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new website, built and launched in eleven weeks\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Launch campaign across social, outdoor and email\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They showed us real work in week one, and every week after. Nothing was a surprise on launch day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Brand recall up 3.4\\u00d7 in six months\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Sign-ups up 61% in the first quarter\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team ships pages without us now, which was the point\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Want something like this? Tell us what you are making.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>A new e-commerce site and design system for a delivery start-up, built to launch a product a week.</p><h2 id=\"the-brief\">The brief</h2><p>Parcel &amp; Co came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.</p><h2 id=\"what-we-made\">What we made</h2><p>We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.</p><ul><li>A new wordmark and a two-colour palette</li><li>A design system of 140 components</li><li>A new website, built and launched in eleven weeks</li><li>Launch campaign across social, outdoor and email</li></ul><blockquote>They showed us real work in week one, and every week after. Nothing was a surprise on launch day.</blockquote><h2 id=\"what-changed\">What changed</h2><ul><li>Brand recall up 3.4× in six months</li><li>Sign-ups up 61% in the first quarter</li><li>The team ships pages without us now, which was the point</li></ul><p>Want something like this? Tell us what you are making.</p>",
-      "plaintext": "A new e-commerce site and design system for a delivery start-up, built to launch a product a week.\n\nThe brief\n\nParcel & Co came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\n\nWhat we made\n\nWe ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\n\nA new wordmark and a two-colour palette\nA design system of 140 components\nA new website, built and launched in eleven weeks\nLaunch campaign across social, outdoor and email\n\nThey showed us real work in week one, and every week after. Nothing was a surprise on launch day.\n\nWhat changed\n\nBrand recall up 3.4× in six months\nSign-ups up 61% in the first quarter\nThe team ships pages without us now, which was the point\n\nWant something like this? Tell us what you are making.",
-      "feature_image": "https://images.unsplash.com/photo-1541462608143-67571c6738dd?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "A new e-commerce site and design system for a delivery start-up, built to launch a product a week.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-11-07T13:56:00.000Z",
-      "updated_at": "2026-11-07T13:56:00.000Z",
-      "published_at": "2026-11-07T13:56:00.000Z"
-     },
-     {
-      "id": "909b68eed573bb19e6e566ac",
-      "uuid": "f6b2a7e1-69f6-47dd-a758-8aab650cb901",
-      "title": "Kestrel’s banking app, redrawn for one hand",
-      "slug": "kestrels-banking-app-redrawn-for-one-hand",
-      "type": "post",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We rebuilt every flow of a mobile bank around the thumb. Support tickets fell by a third.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The brief\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Kestrel came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What we made\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new wordmark and a two-colour palette\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A design system of 140 components\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new website, built and launched in eleven weeks\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Launch campaign across social, outdoor and email\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They showed us real work in week one, and every week after. Nothing was a surprise on launch day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Brand recall up 3.4\\u00d7 in six months\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Sign-ups up 61% in the first quarter\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team ships pages without us now, which was the point\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Want something like this? Tell us what you are making.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>We rebuilt every flow of a mobile bank around the thumb. Support tickets fell by a third.</p><h2 id=\"the-brief\">The brief</h2><p>Kestrel came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.</p><h2 id=\"what-we-made\">What we made</h2><p>We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.</p><ul><li>A new wordmark and a two-colour palette</li><li>A design system of 140 components</li><li>A new website, built and launched in eleven weeks</li><li>Launch campaign across social, outdoor and email</li></ul><blockquote>They showed us real work in week one, and every week after. Nothing was a surprise on launch day.</blockquote><h2 id=\"what-changed\">What changed</h2><ul><li>Brand recall up 3.4× in six months</li><li>Sign-ups up 61% in the first quarter</li><li>The team ships pages without us now, which was the point</li></ul><p>Want something like this? Tell us what you are making.</p>",
-      "plaintext": "We rebuilt every flow of a mobile bank around the thumb. Support tickets fell by a third.\n\nThe brief\n\nKestrel came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\n\nWhat we made\n\nWe ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\n\nA new wordmark and a two-colour palette\nA design system of 140 components\nA new website, built and launched in eleven weeks\nLaunch campaign across social, outdoor and email\n\nThey showed us real work in week one, and every week after. Nothing was a surprise on launch day.\n\nWhat changed\n\nBrand recall up 3.4× in six months\nSign-ups up 61% in the first quarter\nThe team ships pages without us now, which was the point\n\nWant something like this? Tell us what you are making.",
-      "feature_image": "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "We rebuilt every flow of a mobile bank around the thumb. Support tickets fell by a third.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-10-25T12:49:00.000Z",
-      "updated_at": "2026-10-25T12:49:00.000Z",
-      "published_at": "2026-10-25T12:49:00.000Z"
-     },
-     {
-      "id": "fc421a819779123f9bdcb82e",
-      "uuid": "3624eb1f-dcbc-4893-a285-c595e677f59f",
-      "title": "Northwind: a typeface for a freight company",
-      "slug": "northwind-a-typeface-for-a-freight-company",
-      "type": "post",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A custom wordmark and a display face cut for trucks, boxes and very small screens.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The brief\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Northwind came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What we made\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new wordmark and a two-colour palette\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A design system of 140 components\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new website, built and launched in eleven weeks\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Launch campaign across social, outdoor and email\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They showed us real work in week one, and every week after. Nothing was a surprise on launch day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Brand recall up 3.4\\u00d7 in six months\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Sign-ups up 61% in the first quarter\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team ships pages without us now, which was the point\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Want something like this? Tell us what you are making.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>A custom wordmark and a display face cut for trucks, boxes and very small screens.</p><h2 id=\"the-brief\">The brief</h2><p>Northwind came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.</p><h2 id=\"what-we-made\">What we made</h2><p>We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.</p><ul><li>A new wordmark and a two-colour palette</li><li>A design system of 140 components</li><li>A new website, built and launched in eleven weeks</li><li>Launch campaign across social, outdoor and email</li></ul><blockquote>They showed us real work in week one, and every week after. Nothing was a surprise on launch day.</blockquote><h2 id=\"what-changed\">What changed</h2><ul><li>Brand recall up 3.4× in six months</li><li>Sign-ups up 61% in the first quarter</li><li>The team ships pages without us now, which was the point</li></ul><p>Want something like this? Tell us what you are making.</p>",
-      "plaintext": "A custom wordmark and a display face cut for trucks, boxes and very small screens.\n\nThe brief\n\nNorthwind came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\n\nWhat we made\n\nWe ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\n\nA new wordmark and a two-colour palette\nA design system of 140 components\nA new website, built and launched in eleven weeks\nLaunch campaign across social, outdoor and email\n\nThey showed us real work in week one, and every week after. Nothing was a surprise on launch day.\n\nWhat changed\n\nBrand recall up 3.4× in six months\nSign-ups up 61% in the first quarter\nThe team ships pages without us now, which was the point\n\nWant something like this? Tell us what you are making.",
-      "feature_image": "https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "A custom wordmark and a display face cut for trucks, boxes and very small screens.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-10-13T11:42:00.000Z",
-      "updated_at": "2026-10-13T11:42:00.000Z",
-      "published_at": "2026-10-13T11:42:00.000Z"
-     },
-     {
-      "id": "38c36525a91a1471af540248",
-      "uuid": "0d328b11-e141-47fb-a07b-566f18e03728",
-      "title": "Mosaic’s launch film in 40 cuts",
-      "slug": "mosaics-launch-film-in-40-cuts",
-      "type": "post",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"One idea, forty edits: a launch campaign sized for every screen from billboards to phone stories.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The brief\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Mosaic came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What we made\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new wordmark and a two-colour palette\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A design system of 140 components\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new website, built and launched in eleven weeks\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Launch campaign across social, outdoor and email\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They showed us real work in week one, and every week after. Nothing was a surprise on launch day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Brand recall up 3.4\\u00d7 in six months\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Sign-ups up 61% in the first quarter\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team ships pages without us now, which was the point\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Want something like this? Tell us what you are making.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>One idea, forty edits: a launch campaign sized for every screen from billboards to phone stories.</p><h2 id=\"the-brief\">The brief</h2><p>Mosaic came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.</p><h2 id=\"what-we-made\">What we made</h2><p>We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.</p><ul><li>A new wordmark and a two-colour palette</li><li>A design system of 140 components</li><li>A new website, built and launched in eleven weeks</li><li>Launch campaign across social, outdoor and email</li></ul><blockquote>They showed us real work in week one, and every week after. Nothing was a surprise on launch day.</blockquote><h2 id=\"what-changed\">What changed</h2><ul><li>Brand recall up 3.4× in six months</li><li>Sign-ups up 61% in the first quarter</li><li>The team ships pages without us now, which was the point</li></ul><p>Want something like this? Tell us what you are making.</p>",
-      "plaintext": "One idea, forty edits: a launch campaign sized for every screen from billboards to phone stories.\n\nThe brief\n\nMosaic came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\n\nWhat we made\n\nWe ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\n\nA new wordmark and a two-colour palette\nA design system of 140 components\nA new website, built and launched in eleven weeks\nLaunch campaign across social, outdoor and email\n\nThey showed us real work in week one, and every week after. Nothing was a surprise on launch day.\n\nWhat changed\n\nBrand recall up 3.4× in six months\nSign-ups up 61% in the first quarter\nThe team ships pages without us now, which was the point\n\nWant something like this? Tell us what you are making.",
-      "feature_image": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "One idea, forty edits: a launch campaign sized for every screen from billboards to phone stories.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-10-01T10:35:00.000Z",
-      "updated_at": "2026-10-01T10:35:00.000Z",
-      "published_at": "2026-10-01T10:35:00.000Z"
-     },
-     {
-      "id": "19e3cf9289f4f0017f288fed",
-      "uuid": "d3bfe34c-2552-4b46-a7fe-fb02d1e2d1cc",
-      "title": "Fieldnote: research that changed the roadmap",
-      "slug": "fieldnote-research-that-changed-the-roadmap",
-      "type": "post",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Forty interviews, one wall of sticky notes and a roadmap the whole company agreed on in a day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The brief\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Fieldnote came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What we made\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new wordmark and a two-colour palette\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A design system of 140 components\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A new website, built and launched in eleven weeks\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Launch campaign across social, outdoor and email\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 4}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"They showed us real work in week one, and every week after. Nothing was a surprise on launch day.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Brand recall up 3.4\\u00d7 in six months\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Sign-ups up 61% in the first quarter\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The team ships pages without us now, which was the point\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Want something like this? Tell us what you are making.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>Forty interviews, one wall of sticky notes and a roadmap the whole company agreed on in a day.</p><h2 id=\"the-brief\">The brief</h2><p>Fieldnote came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.</p><h2 id=\"what-we-made\">What we made</h2><p>We ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.</p><ul><li>A new wordmark and a two-colour palette</li><li>A design system of 140 components</li><li>A new website, built and launched in eleven weeks</li><li>Launch campaign across social, outdoor and email</li></ul><blockquote>They showed us real work in week one, and every week after. Nothing was a surprise on launch day.</blockquote><h2 id=\"what-changed\">What changed</h2><ul><li>Brand recall up 3.4× in six months</li><li>Sign-ups up 61% in the first quarter</li><li>The team ships pages without us now, which was the point</li></ul><p>Want something like this? Tell us what you are making.</p>",
-      "plaintext": "Forty interviews, one wall of sticky notes and a roadmap the whole company agreed on in a day.\n\nThe brief\n\nFieldnote came to us with a product people loved and a brand nobody remembered. The ask was simple to say and hard to do: be recognised in one glance, on a phone, in a crowded feed.\n\nWhat we made\n\nWe ran two weeks of interviews and workshops, then put three rough directions in front of real customers. The winner was the loudest one. From there we built the identity, the design system and the site in weekly proofs.\n\nA new wordmark and a two-colour palette\nA design system of 140 components\nA new website, built and launched in eleven weeks\nLaunch campaign across social, outdoor and email\n\nThey showed us real work in week one, and every week after. Nothing was a surprise on launch day.\n\nWhat changed\n\nBrand recall up 3.4× in six months\nSign-ups up 61% in the first quarter\nThe team ships pages without us now, which was the point\n\nWant something like this? Tell us what you are making.",
-      "feature_image": "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=2000&q=80&auto=format&fit=crop",
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Forty interviews, one wall of sticky notes and a roadmap the whole company agreed on in a day.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-09-19T09:28:00.000Z",
-      "updated_at": "2026-09-19T09:28:00.000Z",
-      "published_at": "2026-09-19T09:28:00.000Z"
-     },
      {
       "id": "3bcff3b922adc28fb2e17153",
       "uuid": "47017787-071c-46cf-acf2-8b91ccca6250",
@@ -555,9 +169,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-23T08:21:00.000Z",
-      "updated_at": "2026-11-23T08:21:00.000Z",
-      "published_at": "2026-11-23T08:21:00.000Z"
+      "created_at": "2026-11-23T21:52:00.000Z",
+      "updated_at": "2026-11-23T21:52:00.000Z",
+      "published_at": "2026-11-23T21:52:00.000Z"
      },
      {
       "id": "8ebd02f5c0527baae3e048d0",
@@ -577,9 +191,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-15T07:14:00.000Z",
-      "updated_at": "2026-11-15T07:14:00.000Z",
-      "published_at": "2026-11-15T07:14:00.000Z"
+      "created_at": "2026-11-15T20:45:00.000Z",
+      "updated_at": "2026-11-15T20:45:00.000Z",
+      "published_at": "2026-11-15T20:45:00.000Z"
      },
      {
       "id": "9592ae7acfd5b2017edde0bc",
@@ -599,9 +213,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-07T06:07:00.000Z",
-      "updated_at": "2026-11-07T06:07:00.000Z",
-      "published_at": "2026-11-07T06:07:00.000Z"
+      "created_at": "2026-11-07T19:38:00.000Z",
+      "updated_at": "2026-11-07T19:38:00.000Z",
+      "published_at": "2026-11-07T19:38:00.000Z"
      },
      {
       "id": "fa71df6f1189491d30b755e5",
@@ -621,9 +235,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-10-29T05:00:00.000Z",
-      "updated_at": "2026-10-29T05:00:00.000Z",
-      "published_at": "2026-10-29T05:00:00.000Z"
+      "created_at": "2026-10-29T18:31:00.000Z",
+      "updated_at": "2026-10-29T18:31:00.000Z",
+      "published_at": "2026-10-29T18:31:00.000Z"
      },
      {
       "id": "2759917895223f4719d3c03d",
@@ -643,9 +257,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-10-21T04:53:00.000Z",
-      "updated_at": "2026-10-21T04:53:00.000Z",
-      "published_at": "2026-10-21T04:53:00.000Z"
+      "created_at": "2026-10-21T17:24:00.000Z",
+      "updated_at": "2026-10-21T17:24:00.000Z",
+      "published_at": "2026-10-21T17:24:00.000Z"
      },
      {
       "id": "37f14ab20a139d060babd396",
@@ -665,9 +279,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-10-13T03:46:00.000Z",
-      "updated_at": "2026-10-13T03:46:00.000Z",
-      "published_at": "2026-10-13T03:46:00.000Z"
+      "created_at": "2026-10-13T16:17:00.000Z",
+      "updated_at": "2026-10-13T16:17:00.000Z",
+      "published_at": "2026-10-13T16:17:00.000Z"
      },
      {
       "id": "f6d2b98778f015e86deb9f72",
@@ -675,10 +289,10 @@
       "title": "We help brands grow online",
       "slug": "studio",
       "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We are an independent studio of designers, strategists, writers and engineers. We sit in one room, work in short runs and show our clients real work every week.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What we believe\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"One clear idea beats ten clever ones\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Show the work early and often\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Accessible and fast are part of beautiful\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Who we work with\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start-ups finding their voice, and established companies that have outgrown theirs. Health, finance, logistics, culture and everything in between.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Brightside started in 2015 with three people, one borrowed desk and a client who needed a website by Friday. Today we are twenty-four designers, strategists, writers and engineers in one bright room in Clerkenwell.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We work in short runs and show our clients real work every week, because the work gets better the earlier you show it. Nobody hands your project to a junior after the pitch: the people you meet on the first call are the people who make it.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We work with start-ups finding their voice, and with established companies that have outgrown theirs: health, finance, logistics, culture and everything in between.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
       "mobiledoc": null,
-      "html": "<p>We are an independent studio of designers, strategists, writers and engineers. We sit in one room, work in short runs and show our clients real work every week.</p><h2 id=\"what-we-believe\">What we believe</h2><ul><li>One clear idea beats ten clever ones</li><li>Show the work early and often</li><li>Accessible and fast are part of beautiful</li></ul><h2 id=\"who-we-work-with\">Who we work with</h2><p>Start-ups finding their voice, and established companies that have outgrown theirs. Health, finance, logistics, culture and everything in between.</p>",
-      "plaintext": "We are an independent studio of designers, strategists, writers and engineers. We sit in one room, work in short runs and show our clients real work every week.\n\nWhat we believe\n\nOne clear idea beats ten clever ones\nShow the work early and often\nAccessible and fast are part of beautiful\n\nWho we work with\n\nStart-ups finding their voice, and established companies that have outgrown theirs. Health, finance, logistics, culture and everything in between.",
+      "html": "<p>Brightside started in 2015 with three people, one borrowed desk and a client who needed a website by Friday. Today we are twenty-four designers, strategists, writers and engineers in one bright room in Clerkenwell.</p><p>We work in short runs and show our clients real work every week, because the work gets better the earlier you show it. Nobody hands your project to a junior after the pitch: the people you meet on the first call are the people who make it.</p><p>We work with start-ups finding their voice, and with established companies that have outgrown theirs: health, finance, logistics, culture and everything in between.</p>",
+      "plaintext": "Brightside started in 2015 with three people, one borrowed desk and a client who needed a website by Friday. Today we are twenty-four designers, strategists, writers and engineers in one bright room in Clerkenwell.\n\nWe work in short runs and show our clients real work every week, because the work gets better the earlier you show it. Nobody hands your project to a junior after the pitch: the people you meet on the first call are the people who make it.\n\nWe work with start-ups finding their voice, and with established companies that have outgrown theirs: health, finance, logistics, culture and everything in between.",
       "feature_image": "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=2000&q=80&auto=format&fit=crop",
       "featured": 0,
       "status": "published",
@@ -687,184 +301,43 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-10-15T22:39:00.000Z",
-      "updated_at": "2026-10-15T22:39:00.000Z",
-      "published_at": "2026-10-15T22:39:00.000Z"
-     },
-     {
-      "id": "bcdf69c71601bfcad983cff7",
-      "uuid": "529a7968-da8d-4e8b-aab2-a28206be8450",
-      "title": "Contact",
-      "slug": "contact",
-      "type": "page",
-      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tell us what you are making, when you need it and roughly what you would like to spend. We reply within a working day with questions, a rough plan and an honest range.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"New projects\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"hello@example.com\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Visit\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"12 Press Yard, London. Coffee is on us.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
-      "mobiledoc": null,
-      "html": "<p>Tell us what you are making, when you need it and roughly what you would like to spend. We reply within a working day with questions, a rough plan and an honest range.</p><h2 id=\"new-projects\">New projects</h2><p>hello@example.com</p><h2 id=\"visit\">Visit</h2><p>12 Press Yard, London. Coffee is on us.</p>",
-      "plaintext": "Tell us what you are making, when you need it and roughly what you would like to spend. We reply within a working day with questions, a rough plan and an honest range.\n\nNew projects\n\nhello@example.com\n\nVisit\n\n12 Press Yard, London. Coffee is on us.",
-      "feature_image": null,
-      "featured": 0,
-      "status": "published",
-      "visibility": "public",
-      "custom_excerpt": "Start a project, or just say hello.",
-      "locale": null,
-      "email_recipient_filter": "all",
-      "reading_time": 1,
-      "created_at": "2026-10-15T21:32:00.000Z",
-      "updated_at": "2026-10-15T21:32:00.000Z",
-      "published_at": "2026-10-15T21:32:00.000Z"
+      "created_at": "2026-10-15T15:10:00.000Z",
+      "updated_at": "2026-10-15T15:10:00.000Z",
+      "published_at": "2026-10-15T15:10:00.000Z",
+      "fields": {
+       "kicker": "Hello! We are Brightside",
+       "space_photo": "https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=900&q=80&auto=format&fit=crop",
+       "numbers": [
+        "24 | designers, developers and marketers",
+        "180 | websites, apps and brands launched",
+        "11 | years of making things",
+        "98% | of projects launched on time"
+       ],
+       "story_heading": "Small enough to care, big enough to ship",
+       "values": [
+        "One clear idea | beats ten clever ones. Every project starts with a one-line brief we all sign.",
+        "Show it early | Real work in week one gets better answers than any mood board.",
+        "Fast is beautiful | Every page we ship loads in under a second on a mid-range phone.",
+        "Built to hand over | Your team can run what we make on day one, without us."
+       ],
+       "process": [
+        "Listen | A kickoff workshop with your team, then a one-line brief we all sign.",
+        "Sketch | Rough real work on day five, so the big decisions happen early.",
+        "Build | Weekly proofs you can click and comment on, and nothing hidden.",
+        "Launch | Training for your team, a calm launch day and three months of tweaks."
+       ],
+       "space_heading": "Come and see the studio",
+       "space_photo_2": "https://images.unsplash.com/photo-1492724441997-5dc865305da7?w=1400&q=80&auto=format&fit=crop",
+       "address": "12 Press Yard, Clerkenwell, London EC1R 0AT",
+       "hours": "Mon–Fri, 9:00–18:00. Coffee is on us.",
+       "map_url": "https://www.openstreetmap.org/search?query=Clerkenwell%20London",
+       "hiring": true,
+       "hiring_note": "We are looking for a senior product designer",
+       "hiring_url": "/portfolio/contact/"
+      }
      }
     ],
     "posts_tags": [
-     {
-      "id": "e0bce86bc1ec351f71c364ea",
-      "post_id": "87fda404d3d2dccba24698af",
-      "tag_id": "0064e3794dc848b18342ba65",
-      "sort_order": 0
-     },
-     {
-      "id": "cc30064ce744d9738e00c0aa",
-      "post_id": "0a2493989fdfe1bc1955f658",
-      "tag_id": "0064e3794dc848b18342ba65",
-      "sort_order": 0
-     },
-     {
-      "id": "1779bab9066e829832a38a33",
-      "post_id": "d3ad2cd69ab9cfd92af56506",
-      "tag_id": "0064e3794dc848b18342ba65",
-      "sort_order": 0
-     },
-     {
-      "id": "f96d82198bc0d66bff5a29be",
-      "post_id": "1d5bb95ebbc1a1ad2b8862f2",
-      "tag_id": "0064e3794dc848b18342ba65",
-      "sort_order": 0
-     },
-     {
-      "id": "e9c15e94a6da3b143ad734b9",
-      "post_id": "0a1cb8c1c0438189c9c20bd9",
-      "tag_id": "1718729c1666c40621b59beb",
-      "sort_order": 0
-     },
-     {
-      "id": "82c48b0b242987991a6fd822",
-      "post_id": "378779b292c2761fcd5ef497",
-      "tag_id": "1718729c1666c40621b59beb",
-      "sort_order": 0
-     },
-     {
-      "id": "a4faea9ced8861e127019f33",
-      "post_id": "acb051d8ac3280547b0341db",
-      "tag_id": "1718729c1666c40621b59beb",
-      "sort_order": 0
-     },
-     {
-      "id": "c8965dd3a796d6ca0cbe20d2",
-      "post_id": "4d2db89f760721b323656a84",
-      "tag_id": "920fad0c0298cad6315fb0f7",
-      "sort_order": 0
-     },
-     {
-      "id": "ae3ee6c15da4e667184aeb76",
-      "post_id": "4d2db89f760721b323656a84",
-      "tag_id": "11ec86707e11fafd28826ed1",
-      "sort_order": 1
-     },
-     {
-      "id": "37031c966c6bc5d0be4cc35e",
-      "post_id": "4d2db89f760721b323656a84",
-      "tag_id": "7f345f5f09011676999bcb79",
-      "sort_order": 2
-     },
-     {
-      "id": "87fa8af2dc0060d11cf968cb",
-      "post_id": "ce254dba990f4c0c5c107339",
-      "tag_id": "920fad0c0298cad6315fb0f7",
-      "sort_order": 0
-     },
-     {
-      "id": "4dcc49f74a262e7a856d0406",
-      "post_id": "ce254dba990f4c0c5c107339",
-      "tag_id": "11ec86707e11fafd28826ed1",
-      "sort_order": 1
-     },
-     {
-      "id": "a5346705307971c39abfd2fc",
-      "post_id": "ce254dba990f4c0c5c107339",
-      "tag_id": "514013a4df66d9abfba35e8a",
-      "sort_order": 2
-     },
-     {
-      "id": "d13909bf2a5affee05e9e5d6",
-      "post_id": "909b68eed573bb19e6e566ac",
-      "tag_id": "920fad0c0298cad6315fb0f7",
-      "sort_order": 0
-     },
-     {
-      "id": "001cdd98a97123309cb97715",
-      "post_id": "909b68eed573bb19e6e566ac",
-      "tag_id": "6b0cf300c866cb079b084405",
-      "sort_order": 1
-     },
-     {
-      "id": "3ada5ad26a9f2334c90517dc",
-      "post_id": "909b68eed573bb19e6e566ac",
-      "tag_id": "2866b6218025cca0c9c660f8",
-      "sort_order": 2
-     },
-     {
-      "id": "95f184277c8b233a9f0dc10d",
-      "post_id": "fc421a819779123f9bdcb82e",
-      "tag_id": "920fad0c0298cad6315fb0f7",
-      "sort_order": 0
-     },
-     {
-      "id": "12a8569d5ee38029b2d6be0f",
-      "post_id": "fc421a819779123f9bdcb82e",
-      "tag_id": "7f345f5f09011676999bcb79",
-      "sort_order": 1
-     },
-     {
-      "id": "b40b40e35b42e7dab6cea453",
-      "post_id": "fc421a819779123f9bdcb82e",
-      "tag_id": "08eea362433e7eccd13eb521",
-      "sort_order": 2
-     },
-     {
-      "id": "e683e97c051c555e7dc98ee6",
-      "post_id": "38c36525a91a1471af540248",
-      "tag_id": "920fad0c0298cad6315fb0f7",
-      "sort_order": 0
-     },
-     {
-      "id": "9c8d367fb20b758852acff50",
-      "post_id": "38c36525a91a1471af540248",
-      "tag_id": "c367601fcd25a7118d236ac5",
-      "sort_order": 1
-     },
-     {
-      "id": "d991e8f5e612ac8e28580e86",
-      "post_id": "38c36525a91a1471af540248",
-      "tag_id": "08d5bdb57777e1cbeb7e1126",
-      "sort_order": 2
-     },
-     {
-      "id": "281008821801a0c870064a40",
-      "post_id": "19e3cf9289f4f0017f288fed",
-      "tag_id": "920fad0c0298cad6315fb0f7",
-      "sort_order": 0
-     },
-     {
-      "id": "a9a53891b25123d8b986f946",
-      "post_id": "19e3cf9289f4f0017f288fed",
-      "tag_id": "2866b6218025cca0c9c660f8",
-      "sort_order": 1
-     },
-     {
-      "id": "efc897d7bc330f0dd6d0923a",
-      "post_id": "19e3cf9289f4f0017f288fed",
-      "tag_id": "ed6923175e5de2b9d84e3b99",
-      "sort_order": 2
-     },
      {
       "id": "1cd66c2e87ce04a711498ad1",
       "post_id": "3bcff3b922adc28fb2e17153",
@@ -936,93 +409,15 @@
       "post_id": "37f14ab20a139d060babd396",
       "tag_id": "6cfe91a394dd99b4620114ef",
       "sort_order": 1
+     },
+     {
+      "id": "bdf4c823d71bd05997307b96",
+      "post_id": "f6d2b98778f015e86deb9f72",
+      "tag_id": "dcdacee22cc24296b61ed13c",
+      "sort_order": 0
      }
     ],
     "posts_authors": [
-     {
-      "id": "64b7d543ec42d6608432fe42",
-      "post_id": "87fda404d3d2dccba24698af",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 0
-     },
-     {
-      "id": "9ccba61eb8e394f0bc6d47fa",
-      "post_id": "0a2493989fdfe1bc1955f658",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 0
-     },
-     {
-      "id": "6f0fcb775a8f6d3c693972b3",
-      "post_id": "d3ad2cd69ab9cfd92af56506",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 0
-     },
-     {
-      "id": "d187be12d99f9eb9a79e5a4b",
-      "post_id": "1d5bb95ebbc1a1ad2b8862f2",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 0
-     },
-     {
-      "id": "123cfb7198c5282e28d992c3",
-      "post_id": "4d2db89f760721b323656a84",
-      "author_id": "d08509aa4c4f4508760dc574",
-      "sort_order": 0
-     },
-     {
-      "id": "f91325fab0c605e345ba961b",
-      "post_id": "4d2db89f760721b323656a84",
-      "author_id": "9a915584196a6731bd7a3c65",
-      "sort_order": 1
-     },
-     {
-      "id": "9ed5b05f1dccac9f3142ca0b",
-      "post_id": "ce254dba990f4c0c5c107339",
-      "author_id": "9a915584196a6731bd7a3c65",
-      "sort_order": 0
-     },
-     {
-      "id": "d637bddbc90beadfe052d4db",
-      "post_id": "ce254dba990f4c0c5c107339",
-      "author_id": "a71277316f765a2a53194498",
-      "sort_order": 1
-     },
-     {
-      "id": "2545c581ec4e1b72a9742275",
-      "post_id": "909b68eed573bb19e6e566ac",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 0
-     },
-     {
-      "id": "62f0ced1ab261ed418c386e9",
-      "post_id": "909b68eed573bb19e6e566ac",
-      "author_id": "a71277316f765a2a53194498",
-      "sort_order": 1
-     },
-     {
-      "id": "b2b65a561af0e40eb90ff7f0",
-      "post_id": "fc421a819779123f9bdcb82e",
-      "author_id": "d08509aa4c4f4508760dc574",
-      "sort_order": 0
-     },
-     {
-      "id": "b01ad6a574c6ab5fb30159b6",
-      "post_id": "38c36525a91a1471af540248",
-      "author_id": "d08509aa4c4f4508760dc574",
-      "sort_order": 0
-     },
-     {
-      "id": "7ff1947ed16ee4929319ed2b",
-      "post_id": "38c36525a91a1471af540248",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 1
-     },
-     {
-      "id": "69116661cf369a18f05b3a0b",
-      "post_id": "19e3cf9289f4f0017f288fed",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 0
-     },
      {
       "id": "222e7ac32c01e85c99596c6c",
       "post_id": "3bcff3b922adc28fb2e17153",
@@ -1064,12 +459,6 @@
       "post_id": "f6d2b98778f015e86deb9f72",
       "author_id": "d08509aa4c4f4508760dc574",
       "sort_order": 0
-     },
-     {
-      "id": "fa3b4dc03d3abafa68cec42b",
-      "post_id": "bcdf69c71601bfcad983cff7",
-      "author_id": "9d0f87df7e8e97e5a8ad19e9",
-      "sort_order": 0
      }
     ],
     "posts_meta": [],
@@ -1096,7 +485,7 @@
       "id": "894b73b6f49e06f426156fc7",
       "group": "site",
       "key": "navigation",
-      "value": "[{\"label\": \"Home\", \"url\": \"/\"}, {\"label\": \"The studio\", \"url\": \"/studio/\"}, {\"label\": \"Services\", \"url\": \"/#services\"}, {\"label\": \"Projects\", \"url\": \"/tag/work/\"}, {\"label\": \"Team\", \"url\": \"/#team\"}, {\"label\": \"Magazine\", \"url\": \"/tag/journal/\"}]",
+      "value": "[{\"label\": \"Home\", \"url\": \"/\"}, {\"label\": \"The studio\", \"url\": \"/studio/\"}, {\"label\": \"Services\", \"url\": \"/portfolio/services/\"}, {\"label\": \"Projects\", \"url\": \"/portfolio/\"}, {\"label\": \"Team\", \"url\": \"/studio/#team\"}, {\"label\": \"Magazine\", \"url\": \"/tag/journal/\"}]",
       "type": "array",
       "created_at": "2026-11-25T09:00:00.000Z",
       "updated_at": "2026-11-25T09:00:00.000Z"
@@ -1105,7 +494,7 @@
       "id": "21c4f55ebbb7f5b69fc2550a",
       "group": "site",
       "key": "secondary_navigation",
-      "value": "[{\"label\": \"Projects\", \"url\": \"/tag/work/\"}, {\"label\": \"Web & mobile\", \"url\": \"/web-and-mobile/\"}, {\"label\": \"UX design\", \"url\": \"/ux-design/\"}, {\"label\": \"Video production\", \"url\": \"/video-production/\"}, {\"label\": \"Digital marketing\", \"url\": \"/digital-marketing/\"}, {\"label\": \"The studio\", \"url\": \"/studio/\"}, {\"label\": \"Magazine\", \"url\": \"/tag/journal/\"}, {\"label\": \"Contact\", \"url\": \"/contact/\"}]",
+      "value": "[{\"label\": \"Projects\", \"url\": \"/portfolio/\"}, {\"label\": \"Web & mobile\", \"url\": \"/portfolio/services/web-mobile/\"}, {\"label\": \"UX design\", \"url\": \"/portfolio/services/ux-design/\"}, {\"label\": \"Video production\", \"url\": \"/portfolio/services/video-production/\"}, {\"label\": \"Digital marketing\", \"url\": \"/portfolio/services/digital-marketing/\"}, {\"label\": \"The studio\", \"url\": \"/studio/\"}, {\"label\": \"Magazine\", \"url\": \"/tag/journal/\"}, {\"label\": \"Contact\", \"url\": \"/portfolio/contact/\"}]",
       "type": "array",
       "created_at": "2026-11-25T09:00:00.000Z",
       "updated_at": "2026-11-25T09:00:00.000Z"
@@ -1117,10 +506,14 @@
  ],
  "vuuut": {
   "title": "Brightside digital agency demo",
-  "description": "A digital agency: services, six projects, a team, client reviews, a magazine and a studio page.",
+  "description": "A digital agency: six case studies, four services, the team, clients and reviews in the Portfolio app, a full studio page, a magazine and six digital products in the shop.",
+  "tools": [
+   "agency-studio"
+  ],
   "theme_settings": {
    "hero_image": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80&auto=format&fit=crop",
-   "hero_image_2": "https://images.unsplash.com/photo-1541462608143-67571c6738dd?w=800&q=80&auto=format&fit=crop"
+   "hero_image_2": "https://images.unsplash.com/photo-1541462608143-67571c6738dd?w=800&q=80&auto=format&fit=crop",
+   "contact_url": "/portfolio/contact/"
   }
  }
 }

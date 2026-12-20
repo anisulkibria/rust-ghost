@@ -9,7 +9,7 @@
         <div class="bs-tools">
             <button class="bs-icon" type="button" data-ghost-search aria-label="Search">{{> "icons/search"}}</button>
             {{#if @site.members_enabled}}{{#if @member}}<a class="bs-link" href="#/portal/account">Account</a>{{else}}<a class="bs-link" href="#/portal/signin">Sign in</a>{{/if}}{{/if}}
-            {{#if @custom.contact_label}}<a class="bs-btn bs-head-cta" href="{{@custom.contact_url}}"><span>{{@custom.contact_label}}</span>{{> "icons/arrow"}}</a>{{/if}}
+            {{#if @custom.contact_label}}<a class="bs-btn bs-head-cta" href="{{@custom.contact_url}}">{{@custom.contact_label}}</a>{{/if}}
             <button class="bs-icon bs-burger" type="button" data-bs-menu aria-expanded="false" aria-label="Menu">{{> "icons/menu"}}{{> "icons/close"}}</button>
         </div>
     </div>

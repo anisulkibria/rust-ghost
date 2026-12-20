@@ -1,0 +1,26 @@
+{{!< default}}
+{{!-- One person (Portfolio → Team): their photo, role and bio, then the projects they worked on. --}}
+{{#with this as |rt|}}
+<main id="main">
+{{#team_member}}
+<section class="bs-wrap bs-about bs-member">
+    <div class="bs-about-copy">
+        <p class="bs-kicker"><a href="{{@site.url}}/studio/#team">The team</a></p>
+        <h1 class="bs-h1">{{name}}</h1>
+        {{#if role}}<p class="bs-member-role">{{role}}</p>{{/if}}
+        {{#if bio}}<p class="bs-lede">{{bio}}</p>{{/if}}
+        {{#if links}}<div class="bs-share">{{#foreach links}}<a href="{{this}}" target="_blank" rel="noopener">{{this}}</a>{{/foreach}}</div>{{/if}}
+    </div>
+    {{#if photo}}<figure class="bs-about-pic"><img src="{{photo}}" alt="{{name}}"></figure>{{/if}}
+</section>
+{{/team_member}}
+</main>
+{{#if projects}}
+<section class="bs-section bs-related" aria-labelledby="bs-mw-h">
+    <div class="bs-wrap">
+        <header class="bs-sec-head"><p class="bs-kicker">Selected work</p><h2 class="bs-h2" id="bs-mw-h">Projects {{#team_member}}{{name}}{{/team_member}} worked on</h2></header>
+        <div class="bs-proj-grid">{{#foreach projects limit="6"}}{{> "work-card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}
+{{/with}}

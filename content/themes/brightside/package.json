@@ -67,8 +67,8 @@
             },
             "hero_greeting": {
                 "type": "text",
-                "default": "Hello! We are a digital agency.",
-                "description": "The friendly line beside the wave above the headline."
+                "default": "A design & build studio for ambitious brands",
+                "description": "The short line beside the sparkle above the headline."
             },
             "hero_heading": {
                 "type": "text",
@@ -80,18 +80,30 @@
                 "default": "Websites, apps and brands that people enjoy using, designed and built by one friendly team.",
                 "description": "The short line under the headline."
             },
+            "hero_photos": {
+                "type": "select",
+                "options": ["One", "Two"],
+                "default": "One",
+                "description": "How many photos sit on the left of the hero."
+            },
             "hero_image": {
                 "type": "image",
-                "description": "The tall photo on the left of the hero."
+                "description": "The main photo on the left of the hero."
             },
             "hero_image_2": {
                 "type": "image",
-                "description": "The smaller photo in the middle of the hero."
+                "description": "The smaller second photo, shown when the hero uses two photos."
+            },
+            "hero_buttons": {
+                "type": "select",
+                "options": ["One", "Two"],
+                "default": "One",
+                "description": "One shows the Learn more button; Two adds the showreel link under it."
             },
             "showreel_url": {
                 "type": "text",
                 "default": "#projects",
-                "description": "Where the play button goes, e.g. a video link. Empty hides it."
+                "description": "Where the showreel link goes when the hero uses two buttons, e.g. a video link. Empty hides it."
             },
             "contact_label": {
                 "type": "text",

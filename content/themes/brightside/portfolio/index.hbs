@@ -1,0 +1,25 @@
+{{!< default}}
+{{!-- Portfolio → Projects: every project, filterable by discipline in place (portfolio.js), then what clients say. Also the category page. --}}
+<main id="main" class="bs-wrap bs-list">
+    <header class="bs-list-head">
+        <p class="bs-kicker">{{#if category}}Discipline{{else}}Our portfolio{{/if}}</p>
+        <h1 class="bs-list-title">{{#if category}}{{category.name}}{{else}}{{#if portfolio.title}}{{portfolio.title}}{{else}}Projects{{/if}}{{/if}}</h1>
+        {{#if category.description}}<p class="bs-lede">{{category.description}}</p>{{else}}{{#unless category}}{{#if portfolio.intro}}<p class="bs-lede">{{portfolio.intro}}</p>{{/if}}{{/unless}}{{/if}}
+    </header>
+    {{#if categories}}
+    <nav class="bs-filters" aria-label="Disciplines">
+        <a class="bs-chip vf-chip{{#unless category}} on{{/unless}}" data-filter="" href="{{portfolio.url}}">All</a>
+        {{#foreach categories}}<a class="bs-chip vf-chip{{#if current}} on{{/if}}" data-filter="{{slug}}" href="{{url}}">{{name}}</a>{{/foreach}}
+    </nav>
+    {{/if}}
+    <div class="bs-proj-grid" data-vf-grid>{{#foreach projects}}{{> "work-card"}}{{/foreach}}</div>
+    {{#unless projects}}<p class="bs-empty">No projects here yet.</p>{{/unless}}
+</main>
+{{#if testimonials}}
+<section class="bs-section bs-related" aria-labelledby="bs-q-h">
+    <div class="bs-wrap">
+        <header class="bs-sec-head"><p class="bs-kicker">Kind words</p><h2 class="bs-h2" id="bs-q-h">What our clients say</h2></header>
+        <div class="bs-quotes">{{#foreach testimonials limit="3"}}{{> "quote"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}
