@@ -552,9 +552,22 @@ No URL, table or settings-key changes. One commit per row.
     password is masked).
   - Public anonymous POSTs: each has a brute budget, a honeypot, or needs a
     signed-in member.
-- [ ] 9.4 **Performance:** the remaining copies of the slow `page_views`
+- [x] 9.4 **Performance:** the remaining copies of the slow `page_views`
   slug join (see the memory note); a release build timed on a site with
   real content.
+  **Done 2026-12-20.** The last two copies (stats `top-posts-views`, Admin
+  API posts CSV export) now match distinct paths to slugs first. On the dev
+  site plus 150k synthetic views (137 paths, 63 posts) the results are
+  identical: 1.66s → 0.09s and 1.0s → 0.01s. Tests for these found three
+  MySQL/SQLite bugs nobody had hit: the export returned only its header on
+  MySQL (`COALESCE` over an unsigned column is DECIMAL),
+  `newsletter-basic-stats` was always empty on MySQL (`CAST … AS REAL`) and
+  empty on SQLite whenever a published post had not been emailed (`ELSE 0`
+  made the rate an integer). Release build (incremental, one crate
+  changed): 34s, binary 182 MB. Timed on that 150k-view site, release
+  binary, second load: dashboard 16ms, posts 17ms, themes 14ms, Analytics
+  overview 0.24s, web 0.31s, top-posts API 94ms, export 10ms, home 24ms,
+  a post 4ms, sitemap 3ms, RSS 9ms; no `slow statement` warnings.
 - [ ] 9.5 **Fresh install test, on Linux, macOS and Windows each:** an empty machine, `vuuut setup`,
   systemd unit, first owner, a theme from each family, a demo import,
   a newsletter sent through Mailgun test mode, a Stripe test checkout.
