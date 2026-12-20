@@ -972,13 +972,14 @@ mod tests {
         pub struct Dir(PathBuf);
         impl Dir {
             pub fn new() -> Self {
+                // A counter, not the clock: macOS time is in microseconds,
+                // so two parallel tests could get the same name and remove
+                // each other's files.
+                static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
                 let base = std::env::temp_dir().join(format!(
                     "vscan-test-{}-{}",
                     std::process::id(),
-                    std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .unwrap()
-                        .as_nanos()
+                    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
                 ));
                 std::fs::create_dir_all(&base).unwrap();
                 Dir(base)

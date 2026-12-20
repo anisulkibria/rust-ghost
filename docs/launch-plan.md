@@ -476,9 +476,15 @@ No URL, table or settings-key changes. One commit per row.
   - admin-ui `bundled_theme_demos_are_discovered_with_their_manifests`:
     `bundled()` in `dummies/theme_files.rs` should also look in
     `tests/fixtures/themes` (user's file).
-  - vuuut-render vscan tests share a temp dir and flake on full runs.
-  - core `ecom::tests::addresses_are_cleaned_and_checked` (listed as
-    pre-existing in the dev-traps memory; check it still fails).
+  - ~~vuuut-render vscan tests share a temp dir and flake on full runs.~~
+    Fixed 2026-12-20: the temp-dir name used the clock (microseconds on
+    macOS); it uses a counter now. 5/5 clean runs.
+  - ~~core `ecom::tests::addresses_are_cleaned_and_checked`~~ passes now
+    (2026-12-20); the dev-traps memory entry was stale.
+  - admin-ui `tests/dummies.rs`
+    `removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_timestamp`
+    (flaked once on 2026-12-19): not reproduced in 6 targeted and 4 full
+    runs on 2026-12-20. Watch for it.
 - [x] 9.2 **MySQL end to end.** vuuut-db is 284/0 on MySQL, but the whole
   workspace has not run on MySQL since the fix pass. Run every crate with
   `VUUUT_TEST_MYSQL_URL`, fix what fails, then boot the real server on MySQL
@@ -641,6 +647,9 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-20: 9.1 (all but the user's `theme_files` test): vscan temp-dir
+  flake fixed; the ecom address test passes; the dummies flake did not
+  reproduce.
 - 2026-12-20: **9.2 done.** Release build on MySQL: demo + all tool samples
   loaded, 716-page crawl clean. Fixed what it found (two `bool` decodes on
   MySQL, five dead links). admin-ui + db: 972 passed, 1 failed (known) on
