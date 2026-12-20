@@ -723,6 +723,9 @@ create labels (`good first issue`, `theme compatibility`); 9b.16, 9b.18, 9b.20, 
 
 ## Later (not before launch)
 
+The short list for the next session, including the user's tasks, is
+[`docs/future-work.md`](future-work.md).
+
 - Delete `migrations/legacy/` and the legacy step in `pool.rs` once every
   known database has a ledger at 1001+.
 - Table renames to match code: `dummy_*` → `demo_*` (migration 1050+).
