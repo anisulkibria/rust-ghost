@@ -430,8 +430,9 @@ No URL, table or settings-key changes. One commit per row.
   (`pub use child::*`), so outside paths are unchanged; items that cross
   sections became `pub(crate)`. Left as is: the `api/tests/headless.rs`
   test file (2,499 lines, 75 interleaved tests). **No test covers the
-  admin members import/export/editor routes**, so check them by hand in
-  the stage 3 run.
+  admin members import/export/editor routes**; checked by hand in the
+  stage 3 run (2026-12-20): list, add, edit, CSV export, CSV import with
+  column mapping and labels, delete.
 - [x] 7.3 Theme tests in admin-ui (`civic_theme.rs`, `dovetail_theme.rs`,
   `groundswell_theme.rs`, `kantha_theme.rs`, `porchlight_theme.rs`,
   `shortlist_theme.rs`, `stride_theme.rs`, `sundial_theme.rs`,
@@ -483,6 +484,13 @@ No URL, table or settings-key changes. One commit per row.
   `VUUUT_TEST_MYSQL_URL`, fix what fails, then boot the real server on MySQL
   and click through admin, every tool and app, and the public site.
   Update the stale memory note `ghost-rust-mysql-port-state.md`.
+  Stage 3 run (2026-12-20) gave the starting list: 2351 passed, 41 failed
+  in admin-ui (lib, builder, danger_zone, directory, dummies, ecom,
+  languages_nav, memberships, newsletter_send, people, permissions,
+  security, tools) and api (headless, tinybird_pipeline). Causes seen:
+  `TEXT` read as `String` (MySQL sends BLOB; 8 sites), the column
+  `interval` not quoted (reserved word in MySQL), a double-quoted table
+  name (`"automation_runs"`), and assertions downstream of those.
 - [ ] 9.3 **Security review** of everything added since the 2026-11-16 audit
   (most tools and all apps): auth on every admin route, CSRF on POSTs,
   upload checks, SQL built from strings, secrets in logs, public endpoints'
@@ -617,6 +625,13 @@ green on `main`.
 Newest first. Date, phase/task, what was done, what was verified, anything
 surprising.
 
+- 2026-12-20: **stage 3 done.** SQLite: 2391 passed, 1 failed (the known
+  `theme_files` test in the user's file). MySQL: 2351 passed, 41 failed,
+  all MySQL-port gaps listed under 9.2 (none are in moved code paths;
+  every one passes on SQLite). Admin members screens checked by hand on a
+  scratch site (release build). 6.1 still waits for the user's
+  `dummies.rs`/`theme_files.rs` commit; three temporary aliases remain
+  until then.
 - 2026-12-20: 7.2 eight files split (render, api, front and db tests pass
   after each). Largest non-test file now `vscan_rules.rs`; next 1,981
   (`admin-ui/saving.rs`).
