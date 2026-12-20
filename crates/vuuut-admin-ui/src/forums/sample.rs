@@ -136,7 +136,7 @@ pub async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) 
     for (i, (name, username, title, photo, signature)) in PEOPLE.iter().enumerate() {
         let email = format!("{username}@example.com");
         let joined = vuuut_core::dates::to_db_string(&(now - Duration::days(60 - i as i64 * 3)));
-        let member = match vuuut_db::repos::dummies::insert_member(db, name, &email, &joined).await? {
+        let member = match vuuut_db::repos::demos::insert_member(db, name, &email, &joined).await? {
             Some(id) => id,
             None => match repo::member_id_by_email(db, &email).await { Some(id) => id, None => continue },
         };

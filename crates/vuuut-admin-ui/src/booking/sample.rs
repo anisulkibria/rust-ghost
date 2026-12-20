@@ -9,7 +9,7 @@
 //! cosmetic consultations and a video chat for nervous patients.
 
 use super::*;
-use vuuut_core::dummies::{document, Block, Block::*};
+use vuuut_core::demos::{document, Block, Block::*};
 
 const IMG: &str = "https://images.unsplash.com/photo-";
 const ADDRESS: &str = "14 Willow Lane, Bath BA1 2QT";

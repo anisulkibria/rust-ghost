@@ -32,7 +32,7 @@ bundled in `assets/fonts`.
 
 ## Demo
 
-`python3 tools/halyard-demo.py` writes `demo/halyard-demo.json`. Load it with
+`python3 tools/demos/halyard-demo.py` writes `demo/halyard-demo.json`. Load it with
 `vuuut import-content content/themes/halyard/demo/halyard-demo.json --with-settings`.
 It contains 4 feature pages, 8 testimonials, 6 questions, 3 customer stories,
 5 changelog entries, 6 journal posts, the pages Pricing, Contact and About,

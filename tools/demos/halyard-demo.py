@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build content/themes/halyard/demo/halyard-demo.json.
 
-    python3 tools/halyard-demo.py
+    python3 tools/demos/halyard-demo.py
 
 A SaaS product site for the Halyard theme: four platform pages (#feature),
 customer stories (tag customers), a changelog (tag changelog), journal

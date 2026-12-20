@@ -1,5 +1,5 @@
 //! vuuut-db: SQLite pool, migrations, seeding and repositories.
-pub mod demo;
+pub mod demo_seed;
 pub mod pool;
 pub mod schema_kinds;
 pub mod seed;

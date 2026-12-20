@@ -83,4 +83,4 @@ they get:
 
 - [Events](events.md)
 - [People](people.md)
-- [Podcast and portfolio](../podcast-and-portfolio-for-themes.md)
+- [Podcast and portfolio](podcast-and-portfolio.md)

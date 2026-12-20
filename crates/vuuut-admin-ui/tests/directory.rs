@@ -325,9 +325,9 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
     // A full listing from the editor: the description written in Koenig,
     // photos, the address in parts, the map, opening hours, price range,
     // amenities, payments and profiles — and the status chosen in the form.
-    let lexical = vuuut_core::dummies::document(vec![
-        vuuut_core::dummies::paragraph("Roasted on site every morning."),
-        vuuut_core::dummies::list(&["Flat white", "Cardamom bun"]),
+    let lexical = vuuut_core::demos::document(vec![
+        vuuut_core::demos::paragraph("Roasted on site every morning."),
+        vuuut_core::demos::list(&["Flat white", "Cardamom bun"]),
     ]);
     let r = post(&f.state, &format!("/directories/listings/{cafe}/"), &cookie, &[
         ("kind", "directory"), ("title", "Corner <Café>"), ("slug", &slug), ("category_id", &cat), ("summary", "Good coffee"),

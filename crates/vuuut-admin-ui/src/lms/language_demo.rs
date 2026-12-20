@@ -1,7 +1,7 @@
 //! Original sample courses for the Lingua Atlas theme.
 use super::{repo, rules, sample::html_of};
 use vuuut_core::directory::slugify;
-use vuuut_core::dummies::Block::{H, P};
+use vuuut_core::demos::Block::{H, P};
 use vuuut_db::repos::ecom;
 
 struct Language {

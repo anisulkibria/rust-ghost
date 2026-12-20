@@ -5,10 +5,10 @@
 //! course. Everything is ordinary content afterwards: edit or delete it.
 //!
 //! Lesson bodies are built as Lexical (paragraphs, headings, lists) through
-//! `vuuut_core::dummies::Block`, so they open in the editor as normal text.
+//! `vuuut_core::demos::Block`, so they open in the editor as normal text.
 
 use super::*;
-use vuuut_core::dummies::{document, Block, Block::*};
+use vuuut_core::demos::{document, Block, Block::*};
 
 const IMG: &str = "https://images.unsplash.com/photo-";
 const VIDEO: &str = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
@@ -447,7 +447,7 @@ async fn load(db: &vuuut_db::Db, instructor: &str, currency: &str, limit: usize)
             Some(m) => Some(m.id),
             None => {
                 let joined = vuuut_core::dates::to_db_string(&(now - chrono::Duration::days(40 - i as i64 * 3)));
-                let id = vuuut_db::repos::dummies::insert_member(db, name, email, &joined).await?;
+                let id = vuuut_db::repos::demos::insert_member(db, name, email, &joined).await?;
                 out.members.extend(id.clone());
                 id
             }

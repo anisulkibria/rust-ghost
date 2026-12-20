@@ -2,7 +2,7 @@
 //! secondary ones — a footer's "Company" and "Legal" columns, say.
 //!
 //! All of them are stored in one setting, `navigation_extra`, as
-//! `[{name, slug, items}]` (see [`vuuut_core::navmenus`]); `items` has the
+//! `[{name, slug, items}]` (see [`vuuut_core::menus::nav`]); `items` has the
 //! primary menu's shape, so sub-items and CSS classes work the same. They
 //! are the same in every language for now.
 //!

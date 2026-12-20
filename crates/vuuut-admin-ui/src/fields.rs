@@ -729,7 +729,7 @@ pub(crate) async fn theme_add(State(state): State<AppState>, headers: HeaderMap,
     }
     match add_theme_groups(&state.db, &state.config.themes_dir(), &theme).await {
         Ok(added) if added.is_empty() => flash_to(BASE, "error", "Nothing to add: the theme's groups are already here, or their keys are taken."),
-        Ok(added) => crate::tools::tool_saved(&state, BASE, &format!("Added {}.", vuuut_core::dummies::join_and(&added.iter().map(|n| format!("“{n}”")).collect::<Vec<_>>()))),
+        Ok(added) => crate::tools::tool_saved(&state, BASE, &format!("Added {}.", vuuut_core::demos::join_and(&added.iter().map(|n| format!("“{n}”")).collect::<Vec<_>>()))),
         Err(e) => flash_to(BASE, "error", &e.message()),
     }
 }
@@ -855,7 +855,7 @@ pub(crate) async fn saved_values(
     if going_out {
         let missing = rules::missing_required(&merged, &defs);
         if !missing.is_empty() {
-            return Err(format!("Fill in {} before publishing.", vuuut_core::dummies::join_and(&missing)));
+            return Err(format!("Fill in {} before publishing.", vuuut_core::demos::join_and(&missing)));
         }
     }
     Ok(Some(merged))

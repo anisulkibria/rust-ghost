@@ -7,7 +7,7 @@
 //! `@example.com` addresses and are never emailed.
 
 use super::*;
-use vuuut_core::dummies::{document, Block, Block::*};
+use vuuut_core::demos::{document, Block, Block::*};
 
 const IMG: &str = "https://images.unsplash.com/photo-";
 

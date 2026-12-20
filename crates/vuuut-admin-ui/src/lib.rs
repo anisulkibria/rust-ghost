@@ -84,9 +84,6 @@ pub mod lms;
 pub mod booking;
 pub mod events;
 pub mod community;
-// Temporary: `dummies.rs` (uncommitted work) still says `crate::communities`.
-// Remove with launch plan 6.1, which renames that file anyway.
-pub(crate) use community as communities;
 mod flash;
 pub mod forums;
 pub mod ims;
@@ -98,9 +95,9 @@ pub mod properties;
 pub mod podcast;
 pub mod portfolio;
 // Tools → Dummy content: demonstration content, generated and removed.
-// Rules and catalogue in `vuuut_core::dummies`; the record in
-// `vuuut_db::repos::dummies`.
-pub mod dummies;
+// Rules and catalogue in `vuuut_core::demos`; the record in
+// `vuuut_db::repos::demos`.
+pub mod demos;
 // Tools → E-commerce & Online Stores. The storefront is `vuuut_front::shop`;
 // the rules are `vuuut_core::ecom`.
 pub mod ecom;
@@ -868,13 +865,13 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/fields/{id}/", get(fields::group_edit).post(fields::group_update))
         .route("/fields/{id}/delete/", post(fields::group_delete))
         .route("/fields/{id}/move/", post(fields::group_move))
-        .route("/demos/", get(dummies::dummies_page))
+        .route("/demos/", get(demos::demos_page))
         .route("/demos", get(|| async { Redirect::permanent("/vuuut/demos/") }))
-        .route("/demos/full/", post(dummies::generate_full))
-        .route("/demos/custom/", post(dummies::generate_custom))
-        .route("/demos/tool/", post(dummies::generate_tool))
-        .route("/demos/theme/", post(dummies::install_theme))
-        .route("/demos/remove/", post(dummies::remove))
+        .route("/demos/full/", post(demos::generate_full))
+        .route("/demos/custom/", post(demos::generate_custom))
+        .route("/demos/tool/", post(demos::generate_tool))
+        .route("/demos/theme/", post(demos::install_theme))
+        .route("/demos/remove/", post(demos::remove))
         // The screen's old address ("Dummy content", until 2026-12-04).
         .route("/dummies/", get(|| async { Redirect::permanent("/vuuut/demos/") }))
         .route("/dummies", get(|| async { Redirect::permanent("/vuuut/demos/") }))

@@ -21,7 +21,7 @@ use std::collections::{HashMap, HashSet};
 use crate::{Db, SettingsCache};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use vuuut_core::dummies::Kind;
+use vuuut_core::demos::Kind;
 use vuuut_core::{dates, ids, VuuutError, Result};
 
 fn dberr(e: sqlx::Error) -> VuuutError {
@@ -188,7 +188,7 @@ async fn table_ids(pool: &Db, table: &str) -> Option<Vec<String>> {
     match sqlx::query_scalar::<_, String>(&format!("SELECT CAST(id AS CHAR) FROM {}", crate::snapshot::quote_table(table))).fetch_all(pool).await {
         Ok(ids) => Some(ids),
         Err(e) => {
-            tracing::warn!("dummy content: cannot list the ids of {table}: {e}");
+            tracing::warn!("demo content: cannot list the ids of {table}: {e}");
             None
         }
     }
@@ -400,7 +400,7 @@ async fn restore_setting(pool: &Db, settings: &SettingsCache, path: &str, detail
         }
     };
     if let Err(e) = settings.set(pool, key, &root).await {
-        tracing::warn!("dummy content: could not put the setting {key} back: {e}");
+        tracing::warn!("demo content: could not put the setting {key} back: {e}");
         return Ok(Outcome::Kept);
     }
     Ok(outcome)
@@ -468,7 +468,7 @@ async fn remove_tool_rows(pool: &Db, rows: &[(String, String)]) -> Result<i64> {
         }
         left = retry;
     }
-    tracing::warn!("dummy content: {} tool records could not be removed", left.len());
+    tracing::warn!("demo content: {} tool records could not be removed", left.len());
     Ok(deleted)
 }
 
@@ -638,7 +638,7 @@ struct Item {
 
 /// The order removal goes in: what depends on others first, so a tag is
 /// judged after the dummy posts that used it are gone.
-const REMOVAL_ORDER: [Kind; vuuut_core::dummies::KINDS] = [
+const REMOVAL_ORDER: [Kind; vuuut_core::demos::KINDS] = [
     Kind::Posts,
     Kind::Pages,
     // A course before its store product and its demo students.
@@ -657,7 +657,7 @@ const REMOVAL_ORDER: [Kind; vuuut_core::dummies::KINDS] = [
     Kind::Users,
 ];
 
-/// Remove one batch's dummies, or every batch's when `batch` is `None`.
+/// Remove one batch's demo content, or every batch's when `batch` is `None`.
 pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) -> Result<Removal> {
     let rows = match batch {
         Some(b) => sqlx::query_as::<_, (String, String, String, String, Option<crate::types::Text>)>("SELECT id, kind, item_id, fingerprint, detail FROM dummy_items WHERE batch_id = ? ORDER BY created_at DESC")

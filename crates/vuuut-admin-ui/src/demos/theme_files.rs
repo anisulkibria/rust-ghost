@@ -63,7 +63,7 @@ use std::path::{Path, PathBuf};
 
 use super::{content, repo, repos, Kind, Menu, NO_PASSWORD};
 use serde_json::{Map, Value};
-use vuuut_core::{GhostError, Result};
+use vuuut_core::{VuuutError, Result};
 
 /// Larger files are not read: a demo is a few hundred posts at most.
 const MAX_FILE: u64 = 10 * 1024 * 1024;
@@ -111,7 +111,7 @@ impl ThemeDemo {
                 parts.push(format!("{n} {}", if n == 1 { one } else { many }));
             }
         }
-        vuuut_core::dummies::join_and(&parts)
+        vuuut_core::demos::join_and(&parts)
     }
 }
 
@@ -234,12 +234,12 @@ pub(super) async fn install(
     let defs: Vec<vuuut_core::custom_fields::FieldDef> =
         repos::custom_fields::groups(db).await.into_iter().flat_map(|g| g.def.fields).collect();
     for path in &demo.files {
-        let text = std::fs::read_to_string(path).map_err(|e| GhostError::Internal(format!("{}: {e}", path.display())))?;
+        let text = std::fs::read_to_string(path).map_err(|e| VuuutError::Internal(format!("{}: {e}", path.display())))?;
         if path.extension().and_then(|x| x.to_str()) == Some("csv") {
             *made.entry(Kind::Products).or_default() += products(db, settings, batch, &text, images).await?;
             continue;
         }
-        let doc: Value = serde_json::from_str(&text).map_err(|e| GhostError::BadRequest(format!("{} is not JSON: {e}", path.display())))?;
+        let doc: Value = serde_json::from_str(&text).map_err(|e| VuuutError::BadRequest(format!("{} is not JSON: {e}", path.display())))?;
         let Some(data) = doc.pointer("/db/0/data") else { continue };
         for (kind, n) in export(db, batch, user_id, data, images, &defs, menu).await? {
             *made.entry(kind).or_default() += n;
@@ -352,7 +352,7 @@ async fn export(
         let lexical = Some(text(&p, "lexical"))
             .filter(|l| !l.is_empty())
             .or_else(|| vuuut_render::lexical::wrap_existing(None, Some(&text(&p, "html"))))
-            .unwrap_or_else(|| vuuut_core::dummies::document(Vec::new()));
+            .unwrap_or_else(|| vuuut_core::demos::document(Vec::new()));
         let mut authors: Vec<String> = bylines.iter().filter(|l| text(l, "post_id") == id).filter_map(|l| author_ids.get(&text(l, "author_id")).cloned()).collect();
         authors.dedup();
         let author = authors.first().cloned().unwrap_or_else(|| user_id.to_string());
@@ -404,7 +404,7 @@ async fn export(
             .bind(&name)
             .fetch_optional(db)
             .await
-            .map_err(|e| GhostError::Db(e.to_string()))?;
+            .map_err(|e| VuuutError::Db(e.to_string()))?;
         if taken.is_some() {
             continue;
         }
@@ -426,7 +426,7 @@ async fn export(
         .bind(&now)
         .execute(db)
         .await
-        .map_err(|e| GhostError::Db(e.to_string()))?;
+        .map_err(|e| VuuutError::Db(e.to_string()))?;
         repo::record_row(db, batch, "products", &id).await?;
         let old_id = text(&t, "id");
         for (n, l) in links.iter().filter(|l| text(l, "product_id") == old_id).enumerate() {
@@ -435,7 +435,7 @@ async fn export(
                 .bind(bname)
                 .fetch_optional(db)
                 .await
-                .map_err(|e| GhostError::Db(e.to_string()))?;
+                .map_err(|e| VuuutError::Db(e.to_string()))?;
             let bid = match existing {
                 Some(b) => b,
                 None => {
@@ -449,7 +449,7 @@ async fn export(
                         .bind(&now)
                         .execute(db)
                         .await
-                        .map_err(|e| GhostError::Db(e.to_string()))?;
+                        .map_err(|e| VuuutError::Db(e.to_string()))?;
                     repo::record_row(db, batch, "benefits", &bid).await?;
                     bid
                 }
@@ -462,7 +462,7 @@ async fn export(
                 .bind(n as i64)
                 .execute(db)
                 .await
-                .map_err(|e| GhostError::Db(e.to_string()))?;
+                .map_err(|e| VuuutError::Db(e.to_string()))?;
             repo::record_row(db, batch, "products_benefits", &lid).await?;
         }
     }
@@ -508,7 +508,7 @@ fn field_values(raw: &Value, defs: &[vuuut_core::custom_fields::FieldDef]) -> Op
 /// A Shopify CSV's products. A handle already in the store is left alone.
 async fn products(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, batch: &str, text: &str, images: bool) -> Result<i64> {
     let currency = vuuut_core::ecom::Settings::read(|k| settings.get_str(k)).currency;
-    let parsed = vuuut_core::shopify_csv::parse(text, &currency).map_err(GhostError::BadRequest)?;
+    let parsed = vuuut_core::shopify_csv::parse(text, &currency).map_err(VuuutError::BadRequest)?;
     let mut n = 0;
     for p in parsed.products {
         if repos::ecom::product_by_handle(db, &p.handle).await?.is_some() {
@@ -629,15 +629,15 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
     }
     for m in list(fixtures, "mega_menus") {
         let name = text(m, "name");
-        let handle = vuuut_core::megamenu::slugify(&name);
-        if name.is_empty() || repos::megamenus::find_by_handle(db, &handle).await?.is_some() {
+        let handle = vuuut_core::menus::mega::slugify(&name);
+        if name.is_empty() || repos::menus::find_by_handle(db, &handle).await?.is_some() {
             continue;
         }
-        let data: vuuut_core::megamenu::MegaMenu = serde_json::from_value(m["data"].clone()).unwrap_or_default();
-        let id = repos::megamenus::insert(db, &name, &data).await?;
+        let data: vuuut_core::menus::mega::MegaMenu = serde_json::from_value(m["data"].clone()).unwrap_or_default();
+        let id = repos::menus::insert(db, &name, &data).await?;
         let primary_free = settings.get_str("mega_menu_primary").is_none_or(|h| h.trim().is_empty());
         if m["primary"].as_bool() == Some(true) && primary_free {
-            let saved = repos::megamenus::find(db, &id).await?.map(|r| r.slug).unwrap_or(handle);
+            let saved = repos::menus::find(db, &id).await?.map(|r| r.slug).unwrap_or(handle);
             settings.set(db, "mega_menu_primary", &Value::String(saved)).await?;
         }
     }
@@ -731,11 +731,11 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
             }
         }
     }
-    let mut extra = vuuut_core::navmenus::extra_menus(settings.get("navigation_extra").as_ref());
+    let mut extra = vuuut_core::menus::nav::extra_menus(settings.get("navigation_extra").as_ref());
     let before = extra.len();
     for m in list(fixtures, "menus") {
         let slug = text(m, "slug");
-        if !vuuut_core::navmenus::is_slug(&slug) || extra.iter().any(|e| e.slug == slug) || extra.len() >= vuuut_core::navmenus::MAX_EXTRA {
+        if !vuuut_core::menus::nav::is_slug(&slug) || extra.iter().any(|e| e.slug == slug) || extra.len() >= vuuut_core::menus::nav::MAX_EXTRA {
             continue;
         }
         let items: Vec<Value> = m["items"]
@@ -745,10 +745,10 @@ async fn fixtures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, fixture
             .filter(|i| !text(i, "label").is_empty() && !text(i, "url").is_empty())
             .map(|i| serde_json::json!({ "label": text(i, "label"), "url": text(i, "url") }))
             .collect();
-        extra.push(vuuut_core::navmenus::ExtraMenu { name: Some(text(m, "name")).filter(|n| !n.is_empty()).unwrap_or_else(|| slug.clone()), slug, items });
+        extra.push(vuuut_core::menus::nav::ExtraMenu { name: Some(text(m, "name")).filter(|n| !n.is_empty()).unwrap_or_else(|| slug.clone()), slug, items });
     }
     if extra.len() > before {
-        settings.set(db, "navigation_extra", &vuuut_core::navmenus::extra_to_value(&extra)).await?;
+        settings.set(db, "navigation_extra", &vuuut_core::menus::nav::extra_to_value(&extra)).await?;
     }
     Ok(())
 }

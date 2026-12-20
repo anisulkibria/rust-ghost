@@ -42,9 +42,6 @@ pub mod reviews;
 pub mod calendars;
 pub mod maps;
 pub mod menus;
-// Temporary: the user's uncommitted admin-ui `dummies/theme_files.rs` still
-// says `repos::megamenus`. Remove with launch plan 6.1.
-pub use menus as megamenus;
 pub mod tables;
 pub mod social_media;
 pub mod caching;
@@ -64,7 +61,7 @@ pub mod podcast;
 pub mod portfolio;
 pub mod properties;
 pub mod property_feeds;
-pub mod dummies;
+pub mod demos;
 pub mod ecom;
 pub mod payments;
 pub mod builder;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the demo content shipped with the bundled themes.
 
-    python3 tools/theme-demo-content.py
+    python3 tools/demos/theme-demo-content.py
 
 writes, for each theme, content/themes/<theme>/demo/<theme>-demo.json: a
 Ghost export (posts, pages, tags, authors) to load with Settings →
@@ -14,7 +14,7 @@ Re-running is deterministic: same ids, same text.
 """
 import csv, hashlib, html, json, os, random
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'content', 'themes')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'content', 'themes')
 NOW = '2026-11-25T09:00:00.000Z'
 
 

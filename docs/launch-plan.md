@@ -21,9 +21,8 @@ Written 2026-12-19, after the table consolidation (phases 0–3, see
 
 - **The user edits the same working tree.** Stage explicit paths only (a list
   file + `xargs git add --`); never `git add -A`, never `git stash -u`. Leave
-  the user's in-progress files alone (today: brightside, `portfolio*.rs`,
-  `dummies.rs`, `dummies/theme_files.rs`, `brightside-demo.py`,
-  `podcast-and-portfolio-for-themes.md`).
+  the user's in-progress files alone (none open since their 2026-12-20
+  commit `13bf933`; check `git status` before each phase).
 - **Before each phase commit (quick):** `cargo check --workspace --tests`, plus
   `cargo test -p <crate>` for each crate the phase touched (skip both when the
   phase changed only docs or non-Rust files).
@@ -158,10 +157,10 @@ private data or paid theme is in what gets published.
   (`admin-ui/src/themes.rs:173` and the card list at `:296`). Point it at
   **vuuut.com/themes** (answer 0.3). The card list will read the store's
   catalogue once vuuut.com is live; until then, a link only.
-- [ ] 3.4 **Brightside** still uses `{{ghost_head}}`/`{{ghost_foot}}`;
+- [x] 3.4 (already on `{{vuuut_head}}` when the user committed it) **Brightside** still uses `{{ghost_head}}`/`{{ghost_foot}}`;
   switch to `{{vuuut_head}}`/`{{vuuut_foot}}` (after the user commits their
   Brightside work).
-- [ ] 3.5 **`GhostError` alias:** move the user's `dummies.rs` and
+- [x] 3.5 **`GhostError` alias:** (done 2026-12-20) move the user's `dummies.rs` and
   `theme_files.rs` to `VuuutError` (after they commit), then delete the
   alias in `vuuut-core/src/error.rs` and `lib.rs`.
 - [x] 3.6 **Stale test:** (already fixed in the rebrand) `vuuut-render/tests/helpers.rs`
@@ -213,7 +212,7 @@ names real products go.
   rename everything around it to our brand: function and variable names,
   comments, any admin text ("Paste CSS from other page builders"). The
   `.elementor-*` selectors it matches stay as string data.
-- [ ] 4.4 (done except `portfolio/agency.rs`, the user's file) Demo and sample content naming real products: Figma, Webflow,
+- [x] 4.4 (agency.rs done 2026-12-20) Demo and sample content naming real products: Figma, Webflow,
   Notion in `admin-ui/src/portfolio/sample.rs`, `portfolio/agency.rs`
   (user's file: wait for their commit), `jobs/sample.rs`,
   `core/src/portfolio.rs`, `front/src/jobs.rs`,
@@ -383,7 +382,7 @@ No URL, table or settings-key changes. One commit per row.
 
 | # | Now | To | Notes |
 |---|---|---|---|
-| 6.1 | `dummies` in admin-ui (`dummies.rs`, `dummies/`), core, `db/repos/dummies.rs`, tests | `demos` | The tool is "Demo content" at `/vuuut/demos/`. Rename `vuuut-db/src/demo.rs` (seeding) to avoid a clash. **Wait for the user to commit `dummies.rs` and `theme_files.rs`.** |
+| 6.1 | `dummies` in admin-ui (`dummies.rs`, `dummies/`), core, `db/repos/dummies.rs`, tests | `demos` | The tool is "Demo content" at `/vuuut/demos/`. Rename `vuuut-db/src/demo.rs` (seeding) to avoid a clash. **Done 2026-12-20:** `demos` in core, db `repos/demos.rs`, admin-ui `demos.rs` + `demos/`, `tests/demos.rs`; db seeding is `demo_seed.rs`; the three aliases (6.2, 6.4) removed. Tool key `"dummies"`, the `/dummies/` redirect and the `dummy_*` tables unchanged. |
 | 6.2 | admin-ui `communities` | `community` | Every other crate says `community`. **Done** (module, folder, test file; the tool key `"communities"` and URLs unchanged). A temporary `use community as communities` in `lib.rs` keeps the user's uncommitted `dummies.rs` building; remove it in 6.1. |
 | 6.3 | admin-ui `directories` | `directory` | Same. **Done** (module, folder, test file). |
 | 6.4 | Menus: core `megamenu.rs` + `megamenu/` + `navmenus.rs`; admin-ui `megamenu.rs`, `nav_extra.rs`, `navigation.rs`; db `megamenus.rs`; front `megamenu.rs` | one `menus` module per crate | 5 names for 1 tool. **Done:** core `menus/{mega,nav}.rs` (+ `menus/mega/*.json`), admin-ui `menus/{navigation,extra,mega}.rs`, db `repos/menus.rs`, front `menus.rs`. Asset file names (`megamenu.css/js`, `megamenu-editor.js`) unchanged. Temporary aliases `vuuut_core::{megamenu,navmenus}` and `repos::megamenus` keep the user's uncommitted `theme_files.rs` building; remove in 6.1. |
@@ -451,7 +450,7 @@ No URL, table or settings-key changes. One commit per row.
   `ghost-feature-audit-2026-10-29.md`, `ghost-feature-audit-2026-10-30.md`,
   `parity-implementation-progress.md`, `native-parity-worklog.md` → delete
   (git keeps them) or `docs/archive/`. Ask the user which.
-- [ ] 8.2 (done except moving `podcast-and-portfolio-for-themes.md`, the user's file) Theme-developer guides → `docs/themes/` (`events-for-themes.md`,
+- [x] 8.2 (podcast-and-portfolio moved to `docs/themes/podcast-and-portfolio.md` 2026-12-20) Theme-developer guides → `docs/themes/` (`events-for-themes.md`,
   `people-for-themes.md`, `podcast-and-portfolio-for-themes.md`), plus a new
   index of every `{{#get}}` resource and helper Vuuut adds over Ghost's,
   with `{{vuuut_head}}`/`{{vuuut_foot}}`.
@@ -464,7 +463,7 @@ No URL, table or settings-key changes. One commit per row.
   Scheduler). Every command shown is tested on that OS (phase 9.5).
 - [x] 8.4 `docs/table-consolidation.md` (1,100+ lines, finished): trim to the
   outcome and rules for new tables; the step logs live in git history.
-- [ ] 8.5 (screenshots done; the demo generators wait for the user's `brightside-demo.py` commit, which loads `theme-demo-content.py` from its own folder) `tools/`: per-theme demo generators (`*-demo.py`,
+- [x] 8.5 (done 2026-12-20: generators in `tools/demos/`, screenshots in `tools/screenshots/`) `tools/`: per-theme demo generators (`*-demo.py`,
   `theme-demo-content.py`) → `tools/demos/`; screenshot scripts
   (`shot-*.mjs`) → `tools/screenshots/`. Fix paths that call them
   (`run.sh`, docs, memory notes).
@@ -628,9 +627,19 @@ security docs).
   (x86_64, aarch64, musl static), macOS (Intel, Apple Silicon) and Windows;
   attach archives with SHA-256 checksums (and signatures, e.g. cosign or
   minisign) and the changelog section to the GitHub release.
-- [ ] 9b.16 **Install paths**: the release binaries, `vuuut-cli`, and
+- [x] 9b.16 **Install paths**: the release binaries, `vuuut-cli`, and
   decide on a Docker image (optional; the project promises SQLite needs no
-  Docker) and a Homebrew tap.
+  Docker) and a Homebrew tap. **Done 2026-12-20 (user chose all three):**
+  `install.sh` / `install.ps1` (checksum-verified), `Dockerfile` (source) +
+  `Dockerfile.release` (ghcr.io, amd64+arm64, from the release binaries),
+  `packaging/homebrew/` formula rendered by the release workflow into
+  `<owner>/homebrew-vuuut`. The binary embeds Wayletter (`crates/vuuut/build.rs`)
+  and writes it into an empty themes folder on first start; the default
+  `active_theme` is now `wayletter` (was the deleted `source`).
+  **The user, before the tag:** create the public repo
+  `anisulkibria/homebrew-vuuut` and a `HOMEBREW_TAP_TOKEN` secret (without it
+  the Homebrew job does nothing); the install URLs assume the repo is
+  `anisulkibria/vuuut` (10.4).
 - [x] 9b.17 **Upgrade notes**: how a site moves between versions (backup,
   replace binary, restart; migrations run themselves), and how to roll back.
 
@@ -650,7 +659,7 @@ security docs).
   starting point).
 - [ ] 9b.22 **Example and starter theme**: a small free theme under MIT
   that shows the Vuuut helpers, for theme developers (separate from the
-  paid ones).
+  paid ones) (2026-12-20: the user will decide later whether it is the second free theme.)
 
 **Done when:** a stranger can clone, build, test, report a bug, report a
 vulnerability privately and open a PR using only what is in the repo; CI is

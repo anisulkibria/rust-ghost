@@ -94,7 +94,7 @@ async fn the_furniture_store_renders_through_dovetail() {
     state.settings.set(&state.db, "ecom_enabled", &serde_json::json!("true")).await.unwrap();
     state.settings.set(&state.db, "ecom_currency", &serde_json::json!("USD")).await.unwrap();
     let themes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes");
-    let done = vuuut_admin_ui::dummies::seed_theme_demo(&state.db, &state.settings, &themes, "dovetail").await.unwrap();
+    let done = vuuut_admin_ui::demos::seed_theme_demo(&state.db, &state.settings, &themes, "dovetail").await.unwrap();
     assert!(done.problems.is_empty(), "{:?}", done.problems);
     assert!(done.made.iter().any(|m| m.contains("26 products")), "{:?}", done.made);
 
@@ -110,7 +110,7 @@ async fn the_furniture_store_renders_through_dovetail() {
     let extra = vuuut_core::menus::nav::extra_menus(state.settings.get("navigation_extra").as_ref());
     assert_eq!(extra.iter().map(|m| m.slug.as_str()).collect::<Vec<_>>(), ["footer-company", "footer-help", "footer-more"]);
     // A second install makes nothing new and changes nothing.
-    vuuut_admin_ui::dummies::seed_theme_demo(&state.db, &state.settings, &themes, "dovetail").await.unwrap();
+    vuuut_admin_ui::demos::seed_theme_demo(&state.db, &state.settings, &themes, "dovetail").await.unwrap();
     assert_eq!(vuuut_db::repos::ecom::collections(&state.db).await.len(), 11);
     assert_eq!(vuuut_db::repos::sliders::list(&state.db).await.unwrap().len(), 1);
     assert_eq!(vuuut_core::menus::nav::extra_menus(state.settings.get("navigation_extra").as_ref()).len(), 3);

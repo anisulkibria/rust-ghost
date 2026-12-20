@@ -32,7 +32,7 @@ use vuuut_core::{dates, VuuutError, Result};
 use rsa::{
     pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding},
     traits::PublicKeyParts,
-    RsaPrivateKey, RsaPublicKey,
+    PrivateKey, PublicKey,
 };
 use serde_json::json;
 
@@ -83,8 +83,8 @@ pub async fn keypair(db: &vuuut_db::Db, id: &str) -> Result<(String, String)> {
     }
     // 2048 bits takes long enough to block a worker thread noticeably.
     let generated = tokio::task::spawn_blocking(|| {
-        let private = RsaPrivateKey::new(&mut getrandom_04::SysRng, 2048).map_err(|e| e.to_string())?;
-        let public = RsaPublicKey::from(&private).to_public_key_pem(LineEnding::LF).map_err(|e| e.to_string())?;
+        let private = PrivateKey::new(&mut getrandom_04::SysRng, 2048).map_err(|e| e.to_string())?;
+        let public = PublicKey::from(&private).to_public_key_pem(LineEnding::LF).map_err(|e| e.to_string())?;
         let private = private.to_pkcs8_pem(LineEnding::LF).map_err(|e| e.to_string())?.to_string();
         Ok::<_, String>((private, public))
     })
@@ -240,7 +240,7 @@ async fn jwks(State(state): State<AppState>) -> Response {
 /// would otherwise be hundreds of zero bytes and `AQAB`.
 pub fn jwk_of(public_pem: &str) -> Option<serde_json::Value> {
     use rsa::pkcs8::DecodePublicKey;
-    let public = RsaPublicKey::from_public_key_pem(public_pem).ok()?;
+    let public = PublicKey::from_public_key_pem(public_pem).ok()?;
     Some(json!({
         "kty": "RSA",
         "use": "sig",
@@ -268,8 +268,8 @@ pub fn verify(public_pem: &str, token: &str, audience: &str) -> Option<serde_jso
 /// A keypair for a test, without a database behind it.
 #[doc(hidden)]
 pub fn generate_for_test() -> (String, String) {
-    let private = RsaPrivateKey::new(&mut getrandom_04::SysRng, 2048).unwrap();
-    let public = RsaPublicKey::from(&private).to_public_key_pem(LineEnding::LF).unwrap();
+    let private = PrivateKey::new(&mut getrandom_04::SysRng, 2048).unwrap();
+    let public = PublicKey::from(&private).to_public_key_pem(LineEnding::LF).unwrap();
     (private.to_pkcs8_pem(LineEnding::LF).unwrap().to_string(), public)
 }
 

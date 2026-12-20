@@ -3,6 +3,7 @@
 //! config → db + migrate + seed → settings cache → routes.yaml → redirects
 //! → theme activation → build app → listen.
 mod admin_address;
+mod bundled_theme;
 mod cli;
 mod serve;
 
@@ -89,6 +90,11 @@ async fn main() {
     ] {
         let _ = tokio::fs::create_dir_all(&dir).await;
     }
+    match bundled_theme::install_if_none(&config.themes_dir()) {
+        Ok(true) => tracing::info!("no theme installed: wrote the bundled {} theme to {}", bundled_theme::NAME, config.themes_dir().display()),
+        Ok(false) => {}
+        Err(e) => tracing::warn!("could not write the bundled {} theme: {e}", bundled_theme::NAME),
+    }
 
     // 2. database + migrations
     //
@@ -124,7 +130,7 @@ async fn main() {
     // `vuuut seed-demo` fills the site with demo content and exits, rather
     // than starting the server
     if matches!(command, cli::Command::SeedDemo) {
-        match vuuut_db::demo::seed_demo(&db).await {
+        match vuuut_db::demo_seed::seed_demo(&db).await {
             Ok(s) => {
                 tracing::info!(
                     "demo content seeded: {} posts ({} featured, {} replaced) across {} tags",
@@ -188,9 +194,9 @@ async fn main() {
     // folder, as a removable dummy batch.
     if let cli::Command::SeedThemeDemo(theme) = &command {
         let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-        match vuuut_admin_ui::dummies::seed_theme_demo(&db, &settings, &config.themes_dir(), theme).await {
+        match vuuut_admin_ui::demos::seed_theme_demo(&db, &settings, &config.themes_dir(), theme).await {
             Ok(done) => {
-                tracing::info!("theme demo seeded: {}", vuuut_core::dummies::join_and(&done.made));
+                tracing::info!("theme demo seeded: {}", vuuut_core::demos::join_and(&done.made));
                 for problem in &done.problems {
                     tracing::warn!("theme demo: {problem}");
                 }
@@ -213,7 +219,7 @@ async fn main() {
             | cli::Command::SeedCommunity | cli::Command::SeedEvents | cli::Command::SeedBooking | cli::Command::SeedLms
             | cli::Command::SeedLanguages
     );
-    let seed_before = if tool_seed { vuuut_db::repos::dummies::tool_rows_before(&db).await.ok() } else { None };
+    let seed_before = if tool_seed { vuuut_db::repos::demos::tool_rows_before(&db).await.ok() } else { None };
     'seed: {
         // `vuuut seed-podcast`: the sample show for Tools → Podcast.
         if matches!(command, cli::Command::SeedPodcast) {
@@ -380,7 +386,7 @@ async fn main() {
 
         if matches!(command, cli::Command::SeedDirectory) {
             let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
-            match vuuut_admin_ui::dummies::seed_directory_demo(&db, &settings).await {
+            match vuuut_admin_ui::demos::seed_directory_demo(&db, &settings).await {
                 Ok(made) => tracing::info!("directory demo seeded: {made}"),
                 Err(e) => {
                     tracing::error!("directory seeding failed: {}", e.message());
@@ -400,8 +406,8 @@ async fn main() {
             .ok()
             .flatten();
             let label = format!("cli:{}", std::env::args().nth(1).unwrap_or_default());
-            match vuuut_db::repos::dummies::create_batch(&db, &label, "Sample loaded from the command line", owner.as_deref().unwrap_or("")).await {
-                Ok(batch) => match vuuut_db::repos::dummies::record_tool_rows(&db, &batch, &before).await {
+            match vuuut_db::repos::demos::create_batch(&db, &label, "Sample loaded from the command line", owner.as_deref().unwrap_or("")).await {
+                Ok(batch) => match vuuut_db::repos::demos::record_tool_rows(&db, &batch, &before).await {
                     Ok(n) => tracing::info!("recorded {n} sample records as a demo batch (Demos → Remove takes them away)"),
                     Err(e) => tracing::warn!("sample not recorded as a demo batch: {e}"),
                 },
@@ -470,7 +476,7 @@ async fn main() {
     // 7. theme activation — the configured theme first, then any other
     // installed one, so a theme that fails to compile cannot leave the site
     // (and the admin UI you'd fix it from) unbootable
-    let active_name = settings.get_str("active_theme").unwrap_or_else(|| "source".into());
+    let active_name = settings.get_str("active_theme").unwrap_or_else(|| bundled_theme::NAME.into());
     let themes = vuuut_render::list_themes(&config.themes_dir());
     let mut candidates: Vec<_> = themes.iter().filter(|(name, _)| *name == active_name).collect();
     candidates.extend(themes.iter().filter(|(name, _)| *name != active_name));

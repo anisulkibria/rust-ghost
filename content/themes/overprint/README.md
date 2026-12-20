@@ -24,4 +24,4 @@ A digital agency theme for Vuuut, printed like a risograph poster.
 
 Posts tagged `work` render as case studies with a fact strip. `/tag/work/` is a project grid.
 
-Demo content: `python3 tools/overprint-demo.py` writes `demo/overprint-demo.json`; load it with `vuuut import-content FILE --with-settings` or Tools → Demo content.
+Demo content: `python3 tools/demos/overprint-demo.py` writes `demo/overprint-demo.json`; load it with `vuuut import-content FILE --with-settings` or Tools → Demo content.

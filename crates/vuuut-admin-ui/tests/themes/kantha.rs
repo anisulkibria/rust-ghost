@@ -94,7 +94,7 @@ async fn the_fashion_store_renders_through_kantha() {
     state.settings.set(&state.db, "ecom_enabled", &serde_json::json!("true")).await.unwrap();
     state.settings.set(&state.db, "ecom_currency", &serde_json::json!("USD")).await.unwrap();
     let themes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes");
-    let done = vuuut_admin_ui::dummies::seed_theme_demo(&state.db, &state.settings, &themes, "kantha").await.unwrap();
+    let done = vuuut_admin_ui::demos::seed_theme_demo(&state.db, &state.settings, &themes, "kantha").await.unwrap();
     assert!(done.problems.is_empty(), "{:?}", done.problems);
     assert!(done.made.iter().any(|m| m.contains("49 products")), "{:?}", done.made);
 

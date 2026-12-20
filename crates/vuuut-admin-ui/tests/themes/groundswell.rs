@@ -91,7 +91,7 @@ async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
 async fn a_charity_site_renders_through_groundswell() {
     let (_db, state) = state().await;
     let themes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes");
-    let made = vuuut_admin_ui::dummies::seed_theme_demo(&state.db, &state.settings, &themes, "groundswell").await.unwrap();
+    let made = vuuut_admin_ui::demos::seed_theme_demo(&state.db, &state.settings, &themes, "groundswell").await.unwrap();
     assert!(made.problems.is_empty(), "the demo loads cleanly: {:?}", made.problems);
 
     // Home, in the order a donor's questions come.

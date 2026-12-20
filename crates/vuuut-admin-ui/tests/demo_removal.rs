@@ -1,7 +1,7 @@
 //! A tool sample recorded as a demo batch (as Demos → a tool card, a theme
 //! demo or a `vuuut seed-*` command record it) is taken away whole by
 //! Demos → Remove: its tool records *and* the demo members it signed up.
-use vuuut_db::repos::dummies as repo;
+use vuuut_db::repos::demos as repo;
 
 async fn count(db: &vuuut_db::Db, table: &str) -> i64 {
     sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(db).await.unwrap()

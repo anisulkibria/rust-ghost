@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build content/themes/brightside/demo/brightside-demo.json.
 
-    python3 tools/brightside-demo.py
+    python3 tools/demos/brightside-demo.py
 
 A digital agency for the Brightside theme. The projects, services, team,
 clients and client reviews are not posts: they come from the Portfolio app,

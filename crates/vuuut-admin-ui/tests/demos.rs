@@ -247,8 +247,8 @@ async fn podcast_and_portfolio_samples_load_from_tool_content() {
 
 #[tokio::test]
 async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
-    use vuuut_core::dummies::Kind;
-    use vuuut_db::repos::dummies;
+    use vuuut_core::demos::Kind;
+    use vuuut_db::repos::demos;
     let f = fixture().await;
     let db = &f.state.db;
     let cookie = f.session().await;
@@ -259,7 +259,7 @@ async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
     assert!(booking.flash().contains("8 bookable services"), "{}", booking.flash());
     assert!(booking.flash().contains("1 menu link"), "{}", booking.flash());
 
-    let batches = dummies::batches(db).await;
+    let batches = demos::batches(db).await;
     let labels: Vec<&str> = batches.iter().map(|b| b.label.as_str()).collect();
     assert!(labels.contains(&"tool:store") && labels.contains(&"tool:booking"), "{labels:?}");
     let store_batch = batches.iter().find(|b| b.label == "tool:store").unwrap();
@@ -279,8 +279,8 @@ async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
 #[tokio::test]
 async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch() {
     use serde_json::json;
-    use vuuut_core::dummies::Kind;
-    use vuuut_db::repos::{dummies, posts};
+    use vuuut_core::demos::Kind;
+    use vuuut_db::repos::{demos, posts};
 
     let f = fixture().await; // The studio theme is active.
     let db = &f.state.db;
@@ -304,7 +304,7 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     assert!(flash.starts_with("Installed "), "{flash}");
     assert!(flash.contains("8 bookable services") && flash.contains("14 posts") && flash.contains("1 page,") && flash.contains("2 products"), "{flash}");
 
-    let batches = dummies::batches(db).await;
+    let batches = demos::batches(db).await;
     assert_eq!(batches.len(), 1);
     assert_eq!(batches[0].label, format!("theme:{STUDIO}"));
     assert!(batches[0].remaining.contains(&(Kind::Services, 8)));
@@ -317,7 +317,7 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     assert!(posts::find_by_slug(db, "style-guide", "page", true).await.unwrap().is_some());
 
     assert!(submit(&f, &cookie, "theme", &[("theme", STUDIO)]).await.flash().contains("Nothing new"));
-    assert_eq!(dummies::batches(db).await.len(), 1);
+    assert_eq!(demos::batches(db).await.len(), 1);
     let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert!(removed.flash().starts_with("Removed "), "{}", removed.flash());
     assert!(posts::find_by_slug(db, "style-guide", "page", true).await.unwrap().is_none());
@@ -327,8 +327,8 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
 #[tokio::test]
 async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
     use serde_json::json;
-    use vuuut_core::dummies::Kind;
-    use vuuut_db::repos::{dummies, posts, tags};
+    use vuuut_core::demos::Kind;
+    use vuuut_db::repos::{demos, posts, tags};
 
     let f = fixture_with_theme("handbook").await;
     let db = &f.state.db;
@@ -342,7 +342,7 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
     let demo = &[("theme", "handbook")];
     let generated = submit(&f, &cookie, "theme", demo).await;
     assert_eq!(generated.flash(), "Installed 5 tags, 1 author, 15 posts, 1 page and 2 menu links.");
-    let batches = dummies::batches(db).await;
+    let batches = demos::batches(db).await;
     assert_eq!(batches.len(), 1);
     assert_eq!(batches[0].label, "theme:handbook");
     assert!(batches[0].remaining.contains(&(Kind::Posts, 15)));
@@ -361,12 +361,12 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
     assert!(html.contains("/about-handbook/"));
 
     assert!(submit(&f, &cookie, "theme", demo).await.flash().contains("Nothing new"));
-    assert_eq!(dummies::batches(db).await.len(), 1);
+    assert_eq!(demos::batches(db).await.len(), 1);
     sqlx::query("UPDATE posts SET title = 'My own publishing guide' WHERE slug = 'write-a-step-by-step-guide'")
         .execute(db).await.unwrap();
     let removed = submit(&f, &cookie, "remove", &[("batch", &batches[0].id)]).await;
     assert!(removed.flash().contains("Kept 2"), "the edited guide and its author: {}", removed.flash());
-    assert!(dummies::batches(db).await.is_empty());
+    assert!(demos::batches(db).await.is_empty());
     assert!(posts::find_by_slug(db, "create-your-publication", "post", true).await.unwrap().is_none());
     assert!(posts::find_by_slug(db, "write-a-step-by-step-guide", "post", true).await.unwrap().is_some());
     assert_eq!(tags::find_by_slug(db, "publishing").await.unwrap().unwrap().id, publishing.id);
@@ -375,12 +375,12 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
 
 #[tokio::test]
 async fn a_themes_product_csv_installs_as_store_products() {
-    use vuuut_core::dummies::Kind;
+    use vuuut_core::demos::Kind;
     let f = fixture().await;
     let cookie = f.session().await;
     let installed = submit(&f, &cookie, "theme", &[("theme", STUDIO)]).await;
     assert!(installed.flash().contains(" products"), "{}", installed.flash());
-    let batches = vuuut_db::repos::dummies::batches(&f.state.db).await;
+    let batches = vuuut_db::repos::demos::batches(&f.state.db).await;
     let products = batches[0].remaining.iter().find(|(k, _)| *k == Kind::Products).map(|(_, n)| *n).unwrap_or(0);
     assert!(products > 0);
     let images: String = sqlx::query_scalar("SELECT images FROM ecom_products LIMIT 1").fetch_one(&f.state.db).await.unwrap();
@@ -389,7 +389,7 @@ async fn a_themes_product_csv_installs_as_store_products() {
 
 #[tokio::test]
 async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
-    use vuuut_core::dummies::Kind;
+    use vuuut_core::demos::Kind;
     let f = fixture().await;
     let db = &f.state.db;
     let cookie = f.session().await;
@@ -417,7 +417,7 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
         "{}",
         result.flash()
     );
-    let counts = vuuut_db::repos::dummies::totals(db).await;
+    let counts = vuuut_db::repos::demos::totals(db).await;
     for kind in Kind::ALL {
         let actual = counts.iter().find(|(k, _)| *k == kind);
         if kind == Kind::Tags {
@@ -459,7 +459,7 @@ async fn core_demo_generates_only_site_content_and_removes_only_its_own() {
         "{}",
         removal.flash()
     );
-    assert!(vuuut_db::repos::dummies::totals(db).await.is_empty());
+    assert!(vuuut_db::repos::demos::totals(db).await.is_empty());
     let original_pages: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM posts WHERE slug = 'about' OR slug = 'coming-soon'",
     )
@@ -518,10 +518,8 @@ async fn removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_time
     let f = fixture().await;
     let cookie = f.session().await;
     let db = &f.state.db;
-    assert!(submit(&f, &cookie, "custom", &[("count_tags", "1")])
-        .await
-        .flash()
-        .starts_with("Generated "));
+    let made = submit(&f, &cookie, "custom", &[("count_tags", "1")]).await;
+    assert!(made.flash().starts_with("Generated "), "{}", made.flash());
     let tag_batch = batch_id(&f, "tags").await;
     // Posts pick from the generated tag and the seeded "news" tag at random;
     // with 4 posts all of them missed the generated one about 1 run in 50.
@@ -698,7 +696,7 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
     static DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
-        let dir = std::env::temp_dir().join(format!("vuuut-dummies-content-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vuuut-demos-content-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let themes = dir.join("themes");
         std::fs::create_dir_all(&themes).unwrap();

@@ -1,0 +1,13 @@
+target/
+.git/
+content/data/
+content/images/
+content/media/
+content/files/
+content/logs/
+content/public/
+content/acme/
+config.*.json
+*.db
+*.db-*
+node_modules/

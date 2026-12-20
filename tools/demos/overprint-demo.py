@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build content/themes/overprint/demo/overprint-demo.json.
 
-    python3 tools/overprint-demo.py
+    python3 tools/demos/overprint-demo.py
 
 A digital agency for the Overprint theme: four services (#service), six
 case studies (tag work, the newest one featured), journal posts (tag

@@ -1,6 +1,6 @@
 //! Tools → Navigations & Menus → Mega menus: the admin screens.
 //!
-//! The rules, renderer and templates are [`vuuut_core::megamenu`], the
+//! The rules, renderer and templates are [`vuuut_core::menus::mega`], the
 //! queries [`vuuut_db::repos::menus`], and the public half — swapping
 //! placeholders for menus, the runtime that adopts the theme's colours —
 //! is `vuuut_front::megamenu`. Here, under `/vuuut/navigations/mega/`:

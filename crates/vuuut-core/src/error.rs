@@ -49,9 +49,6 @@ pub enum VuuutError {
     DataImportError(String),
 }
 
-/// The old name of [`VuuutError`]. Remove once nothing uses it.
-pub type GhostError = VuuutError;
-
 impl VuuutError {
     /// HTTP status code matching Ghost's error semantics.
     pub fn status_code(&self) -> u16 {

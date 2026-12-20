@@ -459,7 +459,7 @@
     "key": "active_theme",
     "type": "string",
     "flags": "RO",
-    "value": "source"
+    "value": "wayletter"
   },
   {
     "group": "private",

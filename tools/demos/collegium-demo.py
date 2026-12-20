@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build content/themes/collegium/demo/collegium-demo.json.
 
-    python3 tools/collegium-demo.py
+    python3 tools/demos/collegium-demo.py
 
 A university's news, its three study pathways, the newsroom page and the
 menus, plus a `vuuut` header that loads the tools a university runs on:

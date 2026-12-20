@@ -23,6 +23,12 @@ This gets Vuuut running on your own computer, for trying it out or building
 a theme. For a real site on a server, see [Installing on a
 server](docs/install.md).
 
+> **No Rust needed:** from 7.0.0 a ready-made binary installs with one
+> command (`curl -fsSL https://raw.githubusercontent.com/anisulkibria/vuuut/main/install.sh | sh`),
+> with Homebrew (`brew install anisulkibria/vuuut/vuuut`) or as a Docker
+> image. See [Other ways to install](docs/install.md#other-ways-to-install).
+> The steps below build from source.
+
 ### 1. Install the tools
 
 Vuuut is built from source with Rust. You need Rust, Git, a C compiler (Rust

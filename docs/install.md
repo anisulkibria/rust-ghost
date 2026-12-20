@@ -4,6 +4,7 @@ For running Vuuut on your own machine, see the [quick start](../README.md#quick-
 This guide covers a real site: a server, a domain, HTTPS, and keeping it
 running.
 
+- [Other ways to install](#other-ways-to-install): install script, Homebrew, Docker
 - [Production server with a domain and HTTPS](#production-server-with-a-domain-and-https)
 - [Subdomain or subdirectory](#subdomain-or-subdirectory)
 - [Several sites on one server](#several-sites-on-one-server)
@@ -86,6 +87,14 @@ rustc --version
 
 Nothing else is needed — no Node, no database server, no system OpenSSL.
 
+> **Skip Steps 2–4 with a release binary.** Once 7.0.0 is out, this
+> downloads the build for your machine, checks its SHA-256 and puts `vuuut`
+> in `/usr/local/bin`; then carry on from Step 5:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/anisulkibria/vuuut/main/install.sh | sh
+> ```
+
 ### Step 3 — Download the CMS
 
 ```bash
@@ -93,7 +102,7 @@ git clone https://github.com/anisulkibria/rust-ghost.git ~/vuuut
 cd ~/vuuut
 ```
 
-That is the whole CMS: server, admin UI, two themes, and the migrations. There
+That is the whole CMS: server, admin UI, the free Wayletter theme, and the migrations. There
 is no separate package to fetch.
 
 ### Step 4 — Build and install the binary
@@ -128,9 +137,8 @@ vuuut version
 > ssh you@example.com 'sudo install -m 755 /tmp/vuuut /usr/local/bin/vuuut'
 > ```
 >
-> You will still need the repository's `content/themes/` directory on the
-> server for Step 5, so copy that across too. A binary built on macOS will not
-> run on Linux.
+> The binary carries the free Wayletter theme, so nothing else needs
+> copying. A binary built on macOS will not run on Linux.
 
 ### Step 5 — Create a service user and a site directory
 
@@ -143,15 +151,9 @@ sudo mkdir -p /var/www/example.com
 sudo chown -R vuuut:vuuut /var/www/example.com
 ```
 
-Copy the bundled themes into the site directory (the server needs at least
-one, and `source` is the default):
-
-```bash
-sudo -u vuuut mkdir -p /var/www/example.com/content/themes
-sudo cp -r ~/vuuut/content/themes/source /var/www/example.com/content/themes/
-sudo cp -r ~/vuuut/content/themes/casper /var/www/example.com/content/themes/
-sudo chown -R vuuut:vuuut /var/www/example.com/content
-```
+There is no theme to copy: on first start, when `content/themes/` has no
+theme in it, Vuuut writes the free Wayletter theme there. Add others later
+under Settings → Themes.
 
 This directory is everything that is yours — config, database, uploads,
 themes. It is the only place the server writes, and the only thing you need to
@@ -284,6 +286,58 @@ Email** — not in the config file. See [Email](configuration.md#email) for whic
 pick.
 
 ---
+
+## Other ways to install
+
+Each of these gives you the same `vuuut` binary as building from source.
+Then make a folder for the site, `cd` into it and follow
+[Step 6](#step-6--write-the-config) onwards. Release builds exist for Linux
+(x86_64, arm64), macOS (Intel, Apple silicon) and Windows (x86_64).
+
+**Install script (Linux, macOS).** Downloads the right archive from GitHub
+Releases, checks its SHA-256 and installs to `/usr/local/bin` (or
+`~/.local/bin`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/anisulkibria/vuuut/main/install.sh | sh
+```
+
+Set `VUUUT_INSTALL_VERSION=v7.0.0` for a particular release, or
+`VUUUT_INSTALL_DIR` for another folder. Read the script first if you prefer:
+it is [install.sh](../install.sh) in this repository.
+
+**Install script (Windows, PowerShell).** Installs to
+`%LOCALAPPDATA%\Programs\Vuuut` and adds it to your user `PATH`:
+
+```powershell
+irm https://raw.githubusercontent.com/anisulkibria/vuuut/main/install.ps1 | iex
+```
+
+**Homebrew (macOS, Linux).**
+
+```bash
+brew install anisulkibria/vuuut/vuuut
+```
+
+`brew upgrade vuuut` moves to a new release; read [Upgrading](#upgrading)
+first.
+
+**Docker.** SQLite needs no Docker, but if you run everything in containers:
+
+```bash
+docker run -d --name vuuut -p 1971:1971 \
+  -v vuuut:/var/lib/vuuut/content \
+  -e VUUUT_URL=http://localhost:1971 \
+  ghcr.io/anisulkibria/vuuut:7
+```
+
+Everything the site writes (database, uploads, themes) is in the volume.
+Configuration comes from `VUUUT_*` environment variables, where `__` nests a
+key (`VUUUT_DATABASE__CLIENT=mysql`,
+`VUUUT_DATABASE__CONNECTION__HOST=db`), or from a `config.production.json`
+mounted at `/var/lib/vuuut/config.production.json`. Run commands inside the
+container with `docker exec -it vuuut vuuut doctor`. To build the image
+yourself: `docker build -t vuuut .` in a checkout.
 
 ## Subdomain or subdirectory
 

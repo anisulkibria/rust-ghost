@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build content/themes/satchel/demo/satchel-demo.json.
 
-    python3 tools/satchel-demo.py
+    python3 tools/demos/satchel-demo.py
 
 An English-medium school's news, a News page and the menus, plus a `vuuut`
 header that loads the tools a school runs on: Brightwater International

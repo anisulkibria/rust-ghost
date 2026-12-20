@@ -1,0 +1,18 @@
+# The published image (ghcr.io). Built by .github/workflows/release.yml from
+# the release binaries in dist/<arch>/vuuut, so nothing compiles under QEMU.
+# For a local build from source, use the plain Dockerfile.
+
+FROM debian:bookworm-slim
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --home-dir /var/lib/vuuut --create-home --shell /usr/sbin/nologin vuuut
+COPY dist/${TARGETARCH}/vuuut /usr/local/bin/vuuut
+USER vuuut
+WORKDIR /var/lib/vuuut
+ENV VUUUT_ENV=production \
+    VUUUT_SERVER__HOST=0.0.0.0 \
+    VUUUT_SERVER__PORT=1971
+VOLUME ["/var/lib/vuuut/content"]
+EXPOSE 1971
+CMD ["vuuut"]

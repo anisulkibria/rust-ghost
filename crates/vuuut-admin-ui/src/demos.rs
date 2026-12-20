@@ -1,7 +1,7 @@
 //! Tools → Dummy content: fill a site with demonstration content, and take it
 //! away again.
 //!
-//! One screen, `/vuuut/dummies/`, organised by where the content belongs:
+//! One screen, `/vuuut/demos/`, organised by where the content belongs:
 //!
 //! * **Tool content** — each platform tool that keeps a kind of post of its
 //!   own gets its sample: store products, directory listings, courses, a
@@ -16,8 +16,8 @@
 //!   or all of it at once.
 //!
 //! The content itself (titles, bodies, people, products) is written by
-//! [`vuuut_core::dummies`]; what was made is recorded by
-//! [`vuuut_db::repos::dummies`], which is also where removal decides what may
+//! [`vuuut_core::demos`]; what was made is recorded by
+//! [`vuuut_db::repos::demos`], which is also where removal decides what may
 //! go. Removal deletes only what is exactly as generated: anything edited
 //! since, or now used by the site's own content, is kept as ordinary content.
 //! The Podcast, Portfolio, Events, Jobs, Properties, Forums and Community
@@ -46,8 +46,8 @@
 //! themes, never joined onto a path.
 
 use super::*;
-use vuuut_core::dummies::{self as rules, Generator, Kind, Menu, Plan, Sample};
-use vuuut_db::repos::dummies as repo;
+use vuuut_core::demos::{self as rules, Generator, Kind, Menu, Plan, Sample};
+use vuuut_db::repos::demos as repo;
 
 pub(crate) mod theme_files;
 use theme_files::ThemeDemo;
@@ -133,7 +133,7 @@ fn batch_name(label: &str) -> String {
 // The screen
 // ---------------------------------------------------------------------------
 
-pub(crate) async fn dummies_page(
+pub(crate) async fn demos_page(
     State(state): State<AppState>,
     headers: HeaderMap,
     Query(q): Query<HashMap<String, String>>,
@@ -492,7 +492,7 @@ async fn load_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, file
             Err(e) => Err(e),
         };
         if let Err(e) = recorded {
-            tracing::warn!("dummy content: the {key} sample was loaded but not recorded: {e}");
+            tracing::warn!("demo content: the {key} sample was loaded but not recorded: {e}");
         }
     }
     outcome
@@ -522,7 +522,7 @@ async fn run_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files
         "events-ngo" => (crate::events::seed_ngo_events(db, settings).await, "the charity's events calendar", "events", "events"),
         "properties" => (crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties), "Harbor & Pine Realty", "listings", "the sample properties"),
         "forums" => (crate::forums::seed_sample_forums(db, settings).await, "the Fieldnotes forums", "topics", "forums"),
-        "community" => (crate::communities::seed_sample_community(db, settings).await, "the makers community", "member profiles", "community members"),
+        "community" => (crate::community::seed_sample_community(db, settings).await, "the makers community", "member profiles", "community members"),
         "reviews" | "reviews-dental" | "reviews-law" | "reviews-trades" | "reviews-studio" => (
             vuuut_db::repos::reviews::seed_sample(db, key.strip_prefix("reviews-").unwrap_or("")).await,
             "the sample reviews",
@@ -544,7 +544,7 @@ async fn run_sample(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files
         Ok(0) => Err(format!("This site already has {existing}, so nothing was added.")),
         Ok(count) => Ok(format!("Loaded {label} with {count} {item}.")),
         Err(error) => {
-            tracing::error!("dummy content: {label} sample failed: {error}");
+            tracing::error!("demo content: {label} sample failed: {error}");
             Err("The sample could not be loaded.".into())
         }
     }
@@ -574,7 +574,7 @@ pub(crate) async fn install_theme(State(state): State<AppState>, headers: Header
         Ok(done) if done.made.is_empty() => flash_to("error", "Nothing new was made: everything in this demo already exists on the site."),
         Ok(done) => flash_to("ok", &format!("Installed {}.", rules::join_and(&done.made))),
         Err(e) => {
-            tracing::error!("dummy content: theme demo {} stopped: {e}", demo.theme);
+            tracing::error!("demo content: theme demo {} stopped: {e}", demo.theme);
             flash_to("error", "Installing stopped part-way. What was made is listed below and can be removed.")
         }
     }
@@ -617,14 +617,14 @@ async fn install(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, files_di
 pub async fn seed_theme_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, themes_dir: &std::path::Path, theme: &str) -> vuuut_core::Result<ThemeInstall> {
     let demo = theme_files::find(themes_dir, theme).ok_or_else(|| {
         let names: Vec<String> = theme_files::discover(themes_dir).into_iter().map(|d| d.theme).collect();
-        vuuut_core::GhostError::Internal(format!("theme {theme:?} has no demo/ folder; themes with one: {}", names.join(", ")))
+        vuuut_core::VuuutError::Internal(format!("theme {theme:?} has no demo/ folder; themes with one: {}", names.join(", ")))
     })?;
     let owner: String = sqlx::query_scalar("SELECT u.id FROM users u JOIN roles_users ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1")
         .fetch_optional(db)
         .await
         .ok()
         .flatten()
-        .ok_or_else(|| vuuut_core::GhostError::Internal("the site has no owner yet".into()))?;
+        .ok_or_else(|| vuuut_core::VuuutError::Internal("the site has no owner yet".into()))?;
     let _guard = DUMMY_WRITES.lock().await;
     // content/themes → content/files
     let files_dir = themes_dir.parent().map(|c| c.join("files")).unwrap_or_else(|| themes_dir.join("../files"));
@@ -648,7 +648,7 @@ async fn finish(state: &AppState, actor: &Actor, plan: &Plan, label: &str, theme
         Ok(made) if made.is_empty() => flash_to("error", "Nothing new was made: everything asked for already exists on the site."),
         Ok(made) => flash_to("ok", &format!("Generated {}.", rules::join_and(&made))),
         Err(e) => {
-            tracing::error!("dummy content: generation stopped: {e}");
+            tracing::error!("demo content: generation stopped: {e}");
             flash_to("error", "Generation stopped part-way. What was made is listed below and can be removed.")
         }
     }
@@ -672,10 +672,16 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         }
     };
 
-    // Tags. One that already exists is used, not duplicated.
+    // Tags. One that already exists is used, not duplicated, and the next
+    // name in the shuffled catalogue is tried, so asking for one tag on a
+    // site that already has "News" still makes one.
     let mut tag_ids: Vec<(String, String, String)> = Vec::new(); // id, name, slug
+    let wanted = i64::from(plan.count(Kind::Tags));
     let mut n = 0;
-    for tag in g.tags(plan.count(Kind::Tags)) {
+    for tag in g.tags(vuuut_core::demos::TAGS.len() as u32) {
+        if n == wanted {
+            break;
+        }
         let slug = vuuut_core::slug::safe_string(tag.name);
         if let Some(existing) = repos::tags::find_by_slug(db, &slug).await? {
             if existing.visibility == "public" {
@@ -705,7 +711,7 @@ pub(crate) async fn generate(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCac
         let user = match repos::users::insert_staff(db, person.name, &person.email, NO_PASSWORD, person.role).await {
             Ok(u) => u,
             Err(e) => {
-                tracing::warn!("dummy content: author {} skipped: {e}", person.email);
+                tracing::warn!("demo content: author {} skipped: {e}", person.email);
                 continue;
             }
         };
@@ -965,7 +971,7 @@ pub(crate) async fn remove(State(state): State<AppState>, headers: HeaderMap, Fo
     match repo::remove(&state.db, &state.settings, batch.as_deref()).await {
         Ok(r) => flash_to("ok", &removal_message(&r)),
         Err(e) => {
-            tracing::error!("dummy content: removal stopped: {e}");
+            tracing::error!("demo content: removal stopped: {e}");
             flash_to("error", "Removal stopped part-way. Whatever is still listed can be removed again.")
         }
     }
@@ -1103,7 +1109,7 @@ pub async fn seed_directory_demo(db: &vuuut_db::Db, settings: &vuuut_db::Setting
     .into_iter()
     .map(|(k, v)| (k.to_string(), v))
     .collect();
-    let plan = Plan::custom(&fields).map_err(vuuut_core::GhostError::BadRequest)?;
+    let plan = Plan::custom(&fields).map_err(vuuut_core::VuuutError::BadRequest)?;
     let owner: Option<String> = sqlx::query_scalar(
         "SELECT ru.user_id FROM roles_users ru JOIN roles r ON r.id = ru.role_id WHERE r.name = 'Owner' LIMIT 1",
     )

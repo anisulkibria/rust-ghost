@@ -364,7 +364,7 @@ pub fn theme_files(state: &AppState, theme: &str) -> Vec<String> {
 }
 
 pub fn active_theme_name(state: &AppState) -> String {
-    state.settings.get_str("active_theme").unwrap_or_else(|| "source".into())
+    state.settings.get_str("active_theme").unwrap_or_else(|| "wayletter".into())
 }
 
 /// Every installed theme, with its package metadata and validation status.
@@ -404,7 +404,7 @@ pub fn list(state: &AppState) -> Vec<InstalledTheme> {
 /// rather than left for the next restart, which is when somebody would
 /// otherwise notice their new language coming out in English.
 pub async fn reactivate(state: &AppState) -> Result<()> {
-    let name = state.settings.get_str("active_theme").unwrap_or_else(|| "source".into());
+    let name = state.settings.get_str("active_theme").unwrap_or_else(|| "wayletter".into());
     activate(state, &name).await
 }
 

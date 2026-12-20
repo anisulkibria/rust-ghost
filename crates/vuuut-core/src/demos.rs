@@ -11,7 +11,7 @@
 //! * **Tool samples** — a platform tool's own content: store products,
 //!   directory listings, courses, a booking business ([`Sample`]).
 //!
-//! Everything generated is recorded (see `vuuut_db::repos::dummies`) so it can
+//! Everything generated is recorded (see `vuuut_db::repos::demos`) so it can
 //! be removed again; removal deletes only what is still exactly as generated.
 //!
 //! This module is pure. It decides what may be asked for (kinds, ceilings,
