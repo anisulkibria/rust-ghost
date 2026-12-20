@@ -4,6 +4,12 @@ What is left after the 2026-12-20 sessions, grouped by who does it and
 when. The checklist with the details is [launch-plan.md](launch-plan.md);
 this page is the short list to start the next session from.
 
+**Status (2026-12-20):** every agent-side phase is done (70 of 85 plan
+items). All commits through `0cf84d2` are pushed to `table-consolidation`
+and `main`. **Next comes a round of admin-ui refinements and theme work;
+this list waits until that is finished.** When this list is picked up again,
+merge `main` back first: the refinements will have landed since.
+
 ## 1. The user (blocks the release)
 
 - **Stripe Connect platform** (plan 5b.2): create Vuuut's Connect platform
