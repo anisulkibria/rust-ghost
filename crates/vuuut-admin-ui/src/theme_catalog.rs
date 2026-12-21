@@ -22,7 +22,18 @@ pub(crate) struct VuuutTheme {
     pub kind: &'static str,
     /// Free and open source (MIT), as opposed to sold.
     pub free: bool,
+    /// Price in US dollars, one of three tiers; 0 for the free themes.
+    pub price: u16,
 }
+
+/// Blogs, newsletters, magazines and other publishing sites.
+pub(crate) const PRICE_PUBLISH: u16 = 49;
+/// Every other site that sells nothing through the theme: agencies,
+/// portfolios, firms, forums, directories.
+pub(crate) const PRICE_SITE: u16 = 99;
+/// Themes built over a whole system: e-commerce, school management (IMS)
+/// and courses (LMS).
+pub(crate) const PRICE_SYSTEM: u16 = 149;
 
 /// A group of themes on the browser's front.
 pub(crate) struct Category {
@@ -38,44 +49,44 @@ pub(crate) struct Category {
     pub ghost: &'static [&'static str],
 }
 
-const fn t(name: &'static str, slug: &'static str, kind: &'static str) -> VuuutTheme {
-    VuuutTheme { name, slug, kind, free: false }
+const fn t(name: &'static str, slug: &'static str, kind: &'static str, price: u16) -> VuuutTheme {
+    VuuutTheme { name, slug, kind, free: false, price }
 }
 
 pub(crate) const THEMES: &[VuuutTheme] = &[
-    t("Brightside", "brightside", "Digital agency"),
-    t("Broadsheet", "broadsheet", "Newspaper"),
-    t("Civic", "civic", "Local government"),
-    t("Collegium", "collegium", "University"),
-    t("Coverline", "coverline", "Magazine"),
-    t("Cozy", "cozy", "Luxury fashion store"),
-    t("Dovetail", "dovetail", "Furniture store"),
-    t("Groundswell", "groundswell", "Non-profit"),
-    t("Halyard", "halyard", "SaaS product"),
-    t("Handbook", "handbook", "Documentation"),
-    t("Kantha", "kantha", "Fashion store"),
-    t("Larkspur", "larkspur", "Homewares store"),
-    t("Limewash", "limewash", "Interior design studio"),
-    t("Lingua Atlas", "lingua-atlas", "Language courses"),
-    t("Margin", "margin", "Literary blog"),
-    t("Overprint", "overprint", "Creative agency"),
-    t("Parlance", "parlance", "Discussion forum"),
-    t("Porchlight", "porchlight", "Social network"),
-    t("Quire", "quire", "Multi-author publication"),
-    t("Satchel", "satchel", "School"),
-    t("Shortlist", "shortlist", "Job board"),
-    t("Silvergrain", "silvergrain", "Photography"),
-    t("Sorrel", "sorrel", "Recipes"),
-    t("Stackline", "stackline", "Coding courses"),
-    t("Stormline", "stormline", "Roofing contractor"),
-    t("Stride", "stride", "Footwear store"),
-    t("Studiolo", "studiolo", "Portfolio"),
-    t("Threshold", "threshold", "Real estate"),
-    t("Wayfinder", "wayfinder", "City guide & directory"),
-    VuuutTheme { name: "Wayletter", slug: "wayletter", kind: "Newsletter", free: true },
-    VuuutTheme { name: "Wellspring", slug: "wellspring", kind: "Publication", free: true },
-    t("Whereas", "whereas", "Law firm"),
-    t("Wire", "wire", "Live news"),
+    t("Brightside", "brightside", "Digital agency", PRICE_SITE),
+    t("Broadsheet", "broadsheet", "Newspaper", PRICE_PUBLISH),
+    t("Civic", "civic", "Local government", PRICE_SITE),
+    t("Collegium", "collegium", "University", PRICE_SYSTEM),
+    t("Coverline", "coverline", "Magazine", PRICE_PUBLISH),
+    t("Cozy", "cozy", "Luxury fashion store", PRICE_SYSTEM),
+    t("Dovetail", "dovetail", "Furniture store", PRICE_SYSTEM),
+    t("Groundswell", "groundswell", "Non-profit", PRICE_SITE),
+    t("Halyard", "halyard", "SaaS product", PRICE_SITE),
+    t("Handbook", "handbook", "Documentation", PRICE_PUBLISH),
+    t("Kantha", "kantha", "Fashion store", PRICE_SYSTEM),
+    t("Larkspur", "larkspur", "Homewares store", PRICE_SYSTEM),
+    t("Limewash", "limewash", "Interior design studio", PRICE_SITE),
+    t("Lingua Atlas", "lingua-atlas", "Language courses", PRICE_SYSTEM),
+    t("Margin", "margin", "Literary blog", PRICE_PUBLISH),
+    t("Overprint", "overprint", "Creative agency", PRICE_SITE),
+    t("Parlance", "parlance", "Discussion forum", PRICE_SITE),
+    t("Porchlight", "porchlight", "Social network", PRICE_SITE),
+    t("Quire", "quire", "Multi-author publication", PRICE_PUBLISH),
+    t("Satchel", "satchel", "School", PRICE_SYSTEM),
+    t("Shortlist", "shortlist", "Job board", PRICE_SITE),
+    t("Silvergrain", "silvergrain", "Photography", PRICE_SITE),
+    t("Sorrel", "sorrel", "Recipes", PRICE_PUBLISH),
+    t("Stackline", "stackline", "Coding courses", PRICE_SYSTEM),
+    t("Stormline", "stormline", "Roofing contractor", PRICE_SITE),
+    t("Stride", "stride", "Footwear store", PRICE_SYSTEM),
+    t("Studiolo", "studiolo", "Portfolio", PRICE_SITE),
+    t("Threshold", "threshold", "Real estate", PRICE_SITE),
+    t("Wayfinder", "wayfinder", "City guide & directory", PRICE_SITE),
+    VuuutTheme { name: "Wayletter", slug: "wayletter", kind: "Newsletter", free: true, price: 0 },
+    VuuutTheme { name: "Wellspring", slug: "wellspring", kind: "Publication", free: true, price: 0 },
+    t("Whereas", "whereas", "Law firm", PRICE_SITE),
+    t("Wire", "wire", "Live news", PRICE_PUBLISH),
 ];
 
 /// A theme can sit in several categories, and a free one also sits in its
@@ -185,10 +196,7 @@ pub(crate) async fn theme_catalog_shot(
     };
     let path = state.config.themes_dir().join(t.slug).join(SHOTS_DIR).join(&file);
     match tokio::fs::read(&path).await {
-        Ok(bytes) => (
-            [(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, "private, max-age=3600")],
-            bytes,
-        )
+        Ok(bytes) => ([(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, "private, max-age=3600")], bytes)
             .into_response(),
         Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
@@ -234,16 +242,116 @@ impl StoreTheme {
 
 /// The ghost-theme.com collection, in the order the store lists it.
 pub(crate) const STORE_THEMES: &[StoreTheme] = &[
-    StoreTheme { name: "Newsly", slug: "newsly", kind: "Magazine", cats: &["magazine"], tagline: "For news sites with heavy category structure", price: "$29", preview_url: "https://theme10.ghost-theme.com/", shot: 10, buy_id: "8f1fe434-4096-4cc9-afc8-483df30c7d81" },
-    StoreTheme { name: "Factum", slug: "factum", kind: "Magazine", cats: &["magazine"], tagline: "For journalism and content-heavy publications", price: "Free", preview_url: "https://theme9.ghost-theme.com/", shot: 9, buy_id: "53df98aa-fd0b-4b2f-9898-ed34518dfffe" },
-    StoreTheme { name: "Robotical", slug: "robotical", kind: "Portfolio", cats: &["portfolio"], tagline: "For tech portfolios and innovation showcases", price: "$29", preview_url: "https://theme2.ghost-theme.com/", shot: 2, buy_id: "bb22d463-329c-4ac1-a8c1-8cc2b0998309" },
-    StoreTheme { name: "Writer", slug: "writer", kind: "Newsletter", cats: &["writing"], tagline: "For focused writers and minimalist publications", price: "Free", preview_url: "https://theme8.ghost-theme.com/", shot: 8, buy_id: "7ea9304c-7797-4924-8223-36c6e9783f21" },
-    StoreTheme { name: "Ylogger", slug: "ylogger", kind: "Magazine", cats: &["magazine"], tagline: "For bloggers who want a familiar, classic layout", price: "$29", preview_url: "https://theme7.ghost-theme.com/", shot: 7, buy_id: "6b0ef9df-66ac-4819-9ab1-56955224a41a" },
-    StoreTheme { name: "Bloggie", slug: "bloggie", kind: "Newsletter", cats: &["writing"], tagline: "For performance-focused newsletter creators", price: "$29", preview_url: "https://theme3.ghost-theme.com/", shot: 3, buy_id: "96bf281d-23e3-4767-ae4c-c08180f8c369" },
-    StoreTheme { name: "Icelog", slug: "icelog", kind: "Newsletter", cats: &["writing"], tagline: "For distraction-free reading and calm aesthetics", price: "Free", preview_url: "https://theme6.ghost-theme.com/", shot: 6, buy_id: "7b70e7fa-eb6b-4e2f-8995-3131920302a6" },
-    StoreTheme { name: "Beguni", slug: "beguni", kind: "Photography", cats: &["portfolio"], tagline: "For photographers and visual storytellers", price: "$29", preview_url: "https://theme5.ghost-theme.com/", shot: 5, buy_id: "952c69cf-7325-4191-9583-a895ace77044" },
-    StoreTheme { name: "Acceler", slug: "acceler", kind: "Portfolio", cats: &["portfolio", "services"], tagline: "For agency portfolios and business websites", price: "$29", preview_url: "https://theme4.ghost-theme.com/", shot: 4, buy_id: "d5cc9715-97ed-4e05-bfdc-0bee0bd5ed69" },
-    StoreTheme { name: "Asahi", slug: "asahi", kind: "Magazine", cats: &["magazine"], tagline: "For fast-loading magazines and modern blogs", price: "$29", preview_url: "https://theme1.ghost-theme.com/", shot: 1, buy_id: "205518fe-3146-4bb5-ae04-4a076ab722f2" },
+    StoreTheme {
+        name: "Newsly",
+        slug: "newsly",
+        kind: "Magazine",
+        cats: &["magazine"],
+        tagline: "For news sites with heavy category structure",
+        price: "$29",
+        preview_url: "https://theme10.ghost-theme.com/",
+        shot: 10,
+        buy_id: "8f1fe434-4096-4cc9-afc8-483df30c7d81",
+    },
+    StoreTheme {
+        name: "Factum",
+        slug: "factum",
+        kind: "Magazine",
+        cats: &["magazine"],
+        tagline: "For journalism and content-heavy publications",
+        price: "Free",
+        preview_url: "https://theme9.ghost-theme.com/",
+        shot: 9,
+        buy_id: "53df98aa-fd0b-4b2f-9898-ed34518dfffe",
+    },
+    StoreTheme {
+        name: "Robotical",
+        slug: "robotical",
+        kind: "Portfolio",
+        cats: &["portfolio"],
+        tagline: "For tech portfolios and innovation showcases",
+        price: "$29",
+        preview_url: "https://theme2.ghost-theme.com/",
+        shot: 2,
+        buy_id: "bb22d463-329c-4ac1-a8c1-8cc2b0998309",
+    },
+    StoreTheme {
+        name: "Writer",
+        slug: "writer",
+        kind: "Newsletter",
+        cats: &["writing"],
+        tagline: "For focused writers and minimalist publications",
+        price: "Free",
+        preview_url: "https://theme8.ghost-theme.com/",
+        shot: 8,
+        buy_id: "7ea9304c-7797-4924-8223-36c6e9783f21",
+    },
+    StoreTheme {
+        name: "Ylogger",
+        slug: "ylogger",
+        kind: "Magazine",
+        cats: &["magazine"],
+        tagline: "For bloggers who want a familiar, classic layout",
+        price: "$29",
+        preview_url: "https://theme7.ghost-theme.com/",
+        shot: 7,
+        buy_id: "6b0ef9df-66ac-4819-9ab1-56955224a41a",
+    },
+    StoreTheme {
+        name: "Bloggie",
+        slug: "bloggie",
+        kind: "Newsletter",
+        cats: &["writing"],
+        tagline: "For performance-focused newsletter creators",
+        price: "$29",
+        preview_url: "https://theme3.ghost-theme.com/",
+        shot: 3,
+        buy_id: "96bf281d-23e3-4767-ae4c-c08180f8c369",
+    },
+    StoreTheme {
+        name: "Icelog",
+        slug: "icelog",
+        kind: "Newsletter",
+        cats: &["writing"],
+        tagline: "For distraction-free reading and calm aesthetics",
+        price: "Free",
+        preview_url: "https://theme6.ghost-theme.com/",
+        shot: 6,
+        buy_id: "7b70e7fa-eb6b-4e2f-8995-3131920302a6",
+    },
+    StoreTheme {
+        name: "Beguni",
+        slug: "beguni",
+        kind: "Photography",
+        cats: &["portfolio"],
+        tagline: "For photographers and visual storytellers",
+        price: "$29",
+        preview_url: "https://theme5.ghost-theme.com/",
+        shot: 5,
+        buy_id: "952c69cf-7325-4191-9583-a895ace77044",
+    },
+    StoreTheme {
+        name: "Acceler",
+        slug: "acceler",
+        kind: "Portfolio",
+        cats: &["portfolio", "services"],
+        tagline: "For agency portfolios and business websites",
+        price: "$29",
+        preview_url: "https://theme4.ghost-theme.com/",
+        shot: 4,
+        buy_id: "d5cc9715-97ed-4e05-bfdc-0bee0bd5ed69",
+    },
+    StoreTheme {
+        name: "Asahi",
+        slug: "asahi",
+        kind: "Magazine",
+        cats: &["magazine"],
+        tagline: "For fast-loading magazines and modern blogs",
+        price: "$29",
+        preview_url: "https://theme1.ghost-theme.com/",
+        shot: 1,
+        buy_id: "205518fe-3146-4bb5-ae04-4a076ab722f2",
+    },
 ];
 
 fn store_themes(c: &Category) -> Vec<&'static StoreTheme> {
@@ -254,7 +362,9 @@ fn store_themes(c: &Category) -> Vec<&'static StoreTheme> {
 /// and the store's checkout until it is found installed.
 fn store_card(t: &StoreTheme, installed: &[vuuut_api::themes::InstalledTheme]) -> String {
     let action = match installed.iter().find(|i| i.name == t.slug) {
-        Some(i) if i.active => r#"<span class="chip published" style="flex:1;justify-content:center">Active</span>"#.to_string(),
+        Some(i) if i.active => {
+            r#"<span class="chip published" style="flex:1;justify-content:center">Active</span>"#.to_string()
+        }
         Some(_) => format!(
             r#"<form method="post" action="/vuuut/themes/{slug}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
             slug = esc(t.slug)
@@ -306,7 +416,11 @@ fn theme_card(t: &VuuutTheme, installed: &[vuuut_api::themes::InstalledTheme]) -
             label = if t.free { "Get it free" } else { "Get theme" },
         ),
     };
-    let chip = if t.free { r#"<span class="chip free">Free</span>"# } else { r#"<span class="chip">Premium</span>"# };
+    let chip = if t.free {
+        r#"<span class="chip free">Free</span>"#.to_string()
+    } else {
+        format!(r#"<span class="chip">${}</span>"#, t.price)
+    };
     format!(
         r#"<div class="card" data-filterable>
 <a class="shot" href="{page}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="{img}" alt="" width="600" height="750" loading="lazy" decoding="async" onerror="this.remove()"></a>
@@ -356,11 +470,8 @@ pub(crate) fn browser(installed: &[vuuut_api::themes::InstalledTheme]) -> String
         let shop: Vec<String> = shop.iter().map(|t| store_card(t, installed)).collect();
         let ghost: Vec<String> = ghost.iter().map(|g| official_theme_cards(installed, &[*g])).collect();
         let longest = ours.len().max(shop.len()).max(ghost.len());
-        let mixed: String = (0..longest)
-            .flat_map(|i| [ours.get(i), shop.get(i), ghost.get(i)])
-            .flatten()
-            .map(String::as_str)
-            .collect();
+        let mixed: String =
+            (0..longest).flat_map(|i| [ours.get(i), shop.get(i), ghost.get(i)]).flatten().map(String::as_str).collect();
         panels.push_str(&format!(
             r##"<section class="tc-panel" id="themes-{key}" aria-labelledby="themes-{key}-h">
 <div class="tc-panel-head"><a class="btn text small tc-back" href="#themes">{back} All categories</a><div><h2 id="themes-{key}-h">{name}</h2><p class="muted">{blurb}</p></div></div>
@@ -388,6 +499,24 @@ mod tests {
     use super::*;
     use vuuut_api::themes::InstalledTheme;
 
+    #[test]
+    fn every_paid_theme_has_one_of_the_three_prices() {
+        for t in THEMES {
+            if t.free {
+                assert_eq!(t.price, 0, "{} is free but priced", t.slug);
+            } else {
+                assert!(
+                    [PRICE_PUBLISH, PRICE_SITE, PRICE_SYSTEM].contains(&t.price),
+                    "{} has price {}",
+                    t.slug,
+                    t.price
+                );
+            }
+        }
+        let kantha = THEMES.iter().find(|t| t.slug == "kantha").unwrap();
+        assert!(theme_card(kantha, &[]).contains(">$149<"));
+    }
+
     fn here(name: &str, active: bool) -> InstalledTheme {
         InstalledTheme { name: name.into(), version: None, description: None, active, error: None }
     }
@@ -412,7 +541,12 @@ mod tests {
             assert!(!t.cats.is_empty() && t.cats.iter().all(|k| main.iter().any(|c| c.key == *k)), "{}", t.slug);
         }
         for g in vuuut_api::themes::OFFICIAL_THEMES {
-            assert!(main.iter().any(|c| c.ghost.contains(&g.category)), "{} ({}) is in no category", g.slug, g.category);
+            assert!(
+                main.iter().any(|c| c.ghost.contains(&g.category)),
+                "{} ({}) is in no category",
+                g.slug,
+                g.category
+            );
         }
         let free = CATEGORIES.iter().find(|c| c.key == "free").unwrap();
         assert_eq!(ghost_themes(free).len(), vuuut_api::themes::OFFICIAL_THEMES.len());

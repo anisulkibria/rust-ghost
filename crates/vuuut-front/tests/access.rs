@@ -373,3 +373,28 @@ async fn an_unclosed_site_is_unaffected() {
     let (status, _, _) = get(&f.app, "/").await;
     assert_eq!(status, StatusCode::OK);
 }
+
+/// A custom route on `/` (`/: home` in routes.yaml) is the front page: it
+/// gets the `home` context, so the head carries the site's meta title and
+/// description rather than the bare site name.
+#[tokio::test]
+async fn a_custom_front_page_has_the_sites_meta_title() {
+    let f = Fixture::new().await;
+    f.state.settings.set(&f.state.db, "title", &json!("Vuuut")).await.unwrap();
+    f.state.settings.set(&f.state.db, "meta_title", &json!("Vuuut, the open-source website platform")).await.unwrap();
+    f.state.settings.set(&f.state.db, "meta_description", &json!("One fast Rust binary.")).await.unwrap();
+    let yaml = "routes:\n  /: home\n\ncollections:\n  /blog/:\n    permalink: /blog/{slug}/\n    template: index\n\ntaxonomies:\n  tag: /tag/{slug}/\n  author: /author/{slug}/\n";
+    let routes = vuuut_routing::routes_yaml::parse_routes_yaml(yaml).unwrap();
+    *f.state.router.write().await = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
+    let (status, _, body) = f.request("GET", "/", None, Value::Null).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        body.contains("<title>Vuuut, the open-source website platform</title>"),
+        "{}",
+        &body[..body.len().min(600)]
+    );
+    assert!(body.contains(r#"<meta name="description" content="One fast Rust binary.""#));
+    // Any other custom route keeps its own context.
+    let (_, _, blog) = f.request("GET", "/blog/", None, Value::Null).await;
+    assert!(!blog.contains("<title>Vuuut, the open-source website platform</title>"));
+}

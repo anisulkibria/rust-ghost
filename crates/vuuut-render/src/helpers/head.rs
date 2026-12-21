@@ -301,10 +301,16 @@ impl HelperDef for VuuutHead {
         // data has the LLM switch on, and never on a private site — the same
         // three conditions that decide whether the `.md` URL resolves at all.
         let ctx_list = root_get(rc, ctx, "context");
-        let is_entry = ctx_list
-            .as_array()
-            .map(|c| c.iter().any(|v| matches!(v.as_str(), Some("post") | Some("page"))))
-            .unwrap_or(false);
+        // A tool's own page (a product, an event, a job…) renders as a
+        // page whose post id starts with `virtual`; there is no stored
+        // entry behind it, so no `.md` either.
+        let is_virtual =
+            root_get(rc, ctx, "post").get("id").and_then(Value::as_str).is_some_and(|id| id.starts_with("virtual"));
+        let is_entry = !is_virtual
+            && ctx_list
+                .as_array()
+                .map(|c| c.iter().any(|v| matches!(v.as_str(), Some("post") | Some("page"))))
+                .unwrap_or(false);
         let llms_on = !matches!(site.get("llms_enabled"), Some(Value::Bool(false)))
             && site.get("llms_enabled").and_then(|v| v.as_str()) != Some("false");
         let private = matches!(site.get("is_private"), Some(Value::Bool(true)))
@@ -461,7 +467,8 @@ impl HelperDef for VuuutHead {
                 tags.push(search_helper(&site, origin, &frontend_key));
             }
             // And the skin both of them wear — see `crate::system_skin`.
-            tags.push(crate::system_skin::head_tag());
+            let shop = root_get(rc, ctx, "shop");
+            tags.push(crate::system_skin::head_tag(shop.get("dashboard_url").and_then(Value::as_str)));
         }
 
         // Then the announcement bar and the webmention endpoint, in Ghost's

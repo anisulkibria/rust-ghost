@@ -755,11 +755,20 @@ fn eval_cond(c: &Cond, resource: &Value) -> bool {
 
     if key == "tags" || key == "authors" {
         let list = json_str_list(resource.get(key).unwrap_or(&Value::Null));
-        let target = match &c.value {
-            NqlValue::Str(s) => s.clone(),
+        // `tag:news` names one; `tag:[news,ideas]` and `tag:-[news,ideas]`
+        // name several, matching (or excluding) a resource with any of them
+        let targets: Vec<&str> = match &c.value {
+            NqlValue::Str(s) => vec![s.as_str()],
+            NqlValue::List(items) => items
+                .iter()
+                .filter_map(|i| match i {
+                    NqlValue::Str(s) => Some(s.as_str()),
+                    _ => None,
+                })
+                .collect(),
             _ => return false,
         };
-        let matched = list.iter().any(|s| s.eq_ignore_ascii_case(&target));
+        let matched = list.iter().any(|s| targets.iter().any(|t| s.eq_ignore_ascii_case(t)));
         return match c.cmp {
             Cmp::Ne => !matched,
             _ => matched,
@@ -969,6 +978,13 @@ mod tests {
         assert!(!evaluate(&parse("featured:false").unwrap(), &post));
         assert!(!evaluate(&parse("tags:missing").unwrap(), &post));
         assert!(evaluate(&parse("tag:-missing").unwrap(), &post));
+        // a list of tags: in, and not in (a routes.yaml collection uses the
+        // second to take every post the tagged collections didn't)
+        assert!(evaluate(&parse("tag:[ideas,news]").unwrap(), &post));
+        assert!(!evaluate(&parse("tag:[ideas,missing]").unwrap(), &post));
+        assert!(evaluate(&parse("tag:-[hash-docs,hash-helpdesk]").unwrap(), &post));
+        assert!(!evaluate(&parse("tag:-[hash-docs,news]").unwrap(), &post));
+        assert!(evaluate(&parse("author:[ghost,other]").unwrap(), &post));
     }
 
     #[test]

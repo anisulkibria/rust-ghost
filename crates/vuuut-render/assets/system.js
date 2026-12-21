@@ -32,6 +32,9 @@
   var version = (src.split('?v=')[1] || '').split('&')[0];
   var base = src ? src.replace(/vuuut-system\.js.*$/, '') : '/public/';
 
+  // The store's "My products" page, while the store is on (see head_tag).
+  var products = (me && me.getAttribute('data-products-url')) || '';
+
   var accent = getComputedStyle(document.documentElement).getPropertyValue('--ghost-accent-color').trim() || '#3a3a3a';
   var font = '';
   try { font = getComputedStyle(document.body).fontFamily; } catch (e) {}
@@ -65,11 +68,42 @@
       style.textContent = text;
       doc.head.appendChild(style);
     }
+    if (products) productsRow(doc);
     var root = doc.documentElement;
     if (root.style.getPropertyValue('--vu-accent') !== accent) {
       root.style.setProperty('--vu-accent', accent);
       if (font) root.style.setProperty('--vu-font', font);
     }
+  }
+
+  /* Portal's account screen gets one more row, "My products", beside Email
+   * and Newsletters: what the member bought, or got free, from the store,
+   * with its downloads. Portal redraws that screen, so this runs on every
+   * tick and only adds the row when it is missing. It opens in the page,
+   * not the iframe. */
+  function productsRow(doc) {
+    var main = doc.querySelector('.gh-portal-account-main');
+    if (!main || doc.getElementById('vuuut-products')) return;
+    var list = main.querySelector('.gh-portal-list') || main;
+    var row = doc.createElement('section');
+    row.id = 'vuuut-products';
+    var detail = doc.createElement('div');
+    detail.className = 'gh-portal-list-detail';
+    var h = doc.createElement('h3');
+    h.textContent = 'My products';
+    var p = doc.createElement('p');
+    p.textContent = 'Downloads and orders';
+    detail.appendChild(h);
+    detail.appendChild(p);
+    // A button, as Portal's own Edit and Manage are, so it looks like them.
+    var a = doc.createElement('button');
+    a.type = 'button';
+    a.className = 'gh-portal-btn gh-portal-btn-list';
+    a.textContent = 'View';
+    a.addEventListener('click', function () { window.location.href = products; });
+    row.appendChild(detail);
+    row.appendChild(a);
+    list.appendChild(row);
   }
 
   var tracked = [];

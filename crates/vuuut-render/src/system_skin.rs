@@ -26,10 +26,18 @@ pub fn version() -> &'static str {
     &VERSION
 }
 
-/// The tag `{{ghost_head}}` writes beside Portal and Search.
-pub fn head_tag() -> String {
+/// The tag `{{ghost_head}}` writes beside Portal and Search. `products` is
+/// the store's "My products" address while the store is on: Portal's account
+/// screen then gets a row that opens it, so a member who signed in through
+/// Portal finds the files they bought or got free.
+pub fn head_tag(products: Option<&str>) -> String {
     let src = vuuut_core::url::base(&format!("/public/vuuut-system.js?v={}", version()));
-    format!(r#"<script defer src="{src}"></script>"#)
+    match products.filter(|p| !p.is_empty()) {
+        Some(url) => {
+            format!(r#"<script defer src="{src}" data-products-url="{}"></script>"#, handlebars::html_escape(url))
+        }
+        None => format!(r#"<script defer src="{src}"></script>"#),
+    }
 }
 
 #[cfg(test)]
@@ -38,10 +46,18 @@ mod tests {
 
     #[test]
     fn the_tag_carries_the_version_the_script_reads_back() {
-        let tag = head_tag();
+        let tag = head_tag(None);
         assert!(tag.contains(&format!("vuuut-system.js?v={}", version())), "{tag}");
         // The script splits its own src on `?v=` to ask for the stylesheets.
         assert!(SCRIPT.contains("split('?v=')"));
+    }
+
+    #[test]
+    fn a_store_hands_the_script_its_products_page() {
+        let tag = head_tag(Some("/themes/dashboard/"));
+        assert!(tag.contains(r#"data-products-url="/themes/dashboard/""#), "{tag}");
+        assert!(!head_tag(Some("")).contains("data-products-url"));
+        assert!(SCRIPT.contains("data-products-url") && SCRIPT.contains("gh-portal-account-main"));
     }
 
     #[test]

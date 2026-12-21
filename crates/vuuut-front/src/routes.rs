@@ -868,7 +868,15 @@ async fn render_custom(
     }
     let mut candidates = templates.clone();
     candidates.push(name.clone());
-    let rctx = RenderCtx { context: vec![name], relative_url: path.to_string(), member, ..Default::default() };
+    // A custom route on `/` (`/: home` in routes.yaml) is the front page, as
+    // a collection there is: the `home` context gives it the site's meta
+    // title and description rather than the bare site name.
+    let mut context = Vec::new();
+    if site_locales(&state).split_path(path).1 == "/" {
+        context.push("home".to_string());
+    }
+    context.push(name);
+    let rctx = RenderCtx { context, relative_url: path.to_string(), member, ..Default::default() };
     match render_template(&state, &theme, &candidates, Value::Object(root), &rctx).await {
         Ok(html) => {
             let mut resp = html_response(html);

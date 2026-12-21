@@ -470,6 +470,19 @@ async fn a_product_is_made_bought_and_worked_through() {
     assert_eq!(page.status, StatusCode::OK);
     assert!(page.body.contains(r#""@type":"Product""#), "structured data");
     assert!(page.body.contains("Soft &amp; light."));
+    // a product page has no stored entry behind it, so it must not point
+    // crawlers at a Markdown copy that would 404 (a real page does)
+    set(&f, "llms_enabled", serde_json::json!(true)).await;
+    let page = site(&f.state, "GET", &format!("/shop/products/{handle}/"), None).await;
+    assert!(!page.body.contains(r#"type="text/markdown""#), "no .md alternate on a product");
+    f.post("store-terms", "Store terms", "<p>Terms.</p>", "page", "public", &[]).await;
+    let real = site(&f.state, "GET", "/store-terms/", None).await;
+    assert!(
+        real.body.contains(r#"store-terms.md""#),
+        "a real page keeps its .md alternate: {} {}",
+        real.status,
+        &real.body[..real.body.len().min(600)]
+    );
 
     // --- buy: add 2 × S, try 2 × M (only 1 left) -------------------------
     let s_id = vs[0].id.clone();
@@ -861,7 +874,7 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     );
     assert_eq!(raw(&f, &url, &mine).await.0, StatusCode::OK);
 
-    // --- a paid digital product, cash: locked until marked paid ----------
+    // --- a paid digital product, by bank: locked until marked paid -------
     let made = post(
         &f.state,
         "/ecom/products/new/",
@@ -876,12 +889,40 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     let add = site_with(&f.state, "POST", "/shop/cart/add/", &mine, Some(&[("variant_id", &v2), ("qty", "1")])).await;
     let cart = cookie_from(&add.headers).unwrap();
     let both = format!("{cart}; {mine}");
-    let placed = site_with(
+    // Cash on delivery is the only method on: nothing is delivered, so nothing can be paid.
+    let page = site_with(&f.state, "GET", "/shop/checkout/", &both, None).await;
+    assert!(!page.body.contains(r#"value="manual""#));
+    assert!(page.body.contains("Cash on delivery is not available for digital goods"));
+    let refused = site_with(
         &f.state,
         "POST",
         "/shop/checkout/",
         &both,
         Some(&[("email", "reader@example.test"), ("place", "1"), ("payment", "manual")]),
+    )
+    .await;
+    assert!(!refused.status.is_redirection(), "a cash order for a download is refused");
+    post(
+        &f.state,
+        "/ecom/settings/",
+        &owner,
+        &[
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_pay_bank", "1"),
+            ("ecom_bank_details", "Account 123"),
+        ],
+    )
+    .await;
+    let page = site_with(&f.state, "GET", "/shop/checkout/", &both, None).await;
+    assert!(page.body.contains(r#"value="bank""#) && !page.body.contains(r#"value="manual""#));
+    let placed = site_with(
+        &f.state,
+        "POST",
+        "/shop/checkout/",
+        &both,
+        Some(&[("email", "reader@example.test"), ("place", "1"), ("payment", "bank")]),
     )
     .await;
     assert!(placed.status.is_redirection());

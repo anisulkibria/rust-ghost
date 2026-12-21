@@ -373,6 +373,10 @@ pub(crate) async fn checkout_methods(
         return (Vec::new(), mapping);
     }
     let mut methods = settings.payment_methods(vuuut_api::ecom::stripe(state).is_some());
+    if !priced.needs_shipping {
+        // Nothing is delivered, so there is no delivery to pay on.
+        methods.retain(|m| *m != PaymentMethod::Manual);
+    }
     let [line] = priced.lines.as_slice() else { return (methods, mapping) };
     if priced.needs_shipping
         || line.qty != 1
@@ -541,6 +545,8 @@ pub(crate) async fn checkout_view(
     };
     let pay_html = if free_order {
         r#"<p class="vs-note">Nothing to pay. Your order is confirmed as soon as you place it.</p>"#.to_string()
+    } else if methods.is_empty() && !priced.needs_shipping && s.pay_manual {
+        r#"<p class="vs-error">Cash on delivery is not available for digital goods, and this store takes no other payment right now.</p>"#.to_string()
     } else if methods.is_empty() {
         r#"<p class="vs-error">This store is not taking payments right now.</p>"#.to_string()
     } else {
