@@ -208,7 +208,7 @@ def main():
     # theme settings it fills where they are empty (here the hero photo).
     data['vuuut'] = {
         'title': 'Halyard SaaS demo',
-        'description': 'A software product: platform tour, customer stories, changelog, testimonials, questions and two paid plans.',
+        'description': 'A software product with a tour, customer stories, a changelog and plans.',
         'theme_settings': {'hero_style': 'Photo split', 'hero_image': img(HERO_OFFICE, 1800)},
     }
     with open(path, 'w') as f:

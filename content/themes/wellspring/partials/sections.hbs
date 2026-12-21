@@ -1,0 +1,33 @@
+{{!-- Section fronts: the four biggest sections, each with its newest story and two more headlines.
+     Twenty are loaded; wellspring.js drops the ones already on the page and keeps three. --}}
+{{#get "tags" limit="4" order="count.posts desc"}}
+{{#if tags}}
+<section class="ws-topics ws-outer" aria-labelledby="ws-topics-title">
+    <div class="ws-topics-inner ws-inner">
+        <h2 class="ws-section-title" id="ws-topics-title">Sections</h2>
+        <div class="ws-topics-grid">
+            {{#foreach tags}}
+            <div class="ws-topic">
+                <a class="ws-topic-name" href="{{url}}">{{name}}{{> "icons/arrow"}}</a>
+                {{#get "posts" filter="tag:{{slug}}" limit="20"}}
+                {{#foreach posts}}
+                <article class="ws-topic-post ws-card{{#if @first}} is-lead{{/if}}">
+                    {{#if feature_image}}
+                    <figure class="ws-card-image">
+                        <img srcset="{{img_url feature_image size="s"}} 320w, {{img_url feature_image size="m"}} 600w"
+                            sizes="(max-width: 767px) 100vw, 320px" src="{{img_url feature_image size="m"}}"
+                            alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" loading="lazy">
+                    </figure>
+                    {{/if}}
+                    <h3 class="ws-topic-title is-title"><a class="ws-card-title-link" href="{{url}}">{{title}}</a></h3>
+                    {{#if excerpt}}<p class="ws-topic-excerpt">{{excerpt words="18"}}</p>{{/if}}
+                </article>
+                {{/foreach}}
+                {{/get}}
+            </div>
+            {{/foreach}}
+        </div>
+    </div>
+</section>
+{{/if}}
+{{/get}}

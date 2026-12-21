@@ -1,0 +1,34 @@
+{{!-- The post feed. `from` and `to` pick a slice of `posts`; `title` labels it; `more` adds the home page's Older articles link; `paged` adds Newer / Older posts links. --}}
+<main id="ws-main" class="ws-list ws-outer {{#match @custom.post_feed_style "List"}}is-list{{#unless @custom.show_images_in_feed}} no-image{{/unless}}{{else}}is-grid{{/match}}{{#if sidebar}}{{#if @custom.show_publication_info_sidebar}} has-sidebar{{/if}}{{/if}}">
+    <div class="ws-list-inner ws-inner">
+        <section class="ws-list-main">
+            {{#if title}}<h2 class="ws-section-title">{{title}}</h2>{{/if}}
+            <div class="ws-feed">
+                {{#foreach posts from=from to=to}}
+                {{> "card"}}
+                {{/foreach}}
+            </div>
+        </section>
+        {{#if sidebar}}{{#if @custom.show_publication_info_sidebar}}{{> "sidebar"}}{{/if}}{{/if}}
+        {{#if more}}
+        <div class="ws-see-all is-title"><a href="{{@site.url}}/page/2/">Older articles {{> "icons/arrow"}}</a></div>
+        {{/if}}
+        {{#if paged}}
+        {{#if pagination.pages}}
+        <nav class="ws-pagination" aria-label="Pagination">
+            <div class="ws-pagination-row">
+                {{#if pagination.prev}}
+                <a class="ws-page-link" href="{{page_url pagination.prev}}" rel="prev">{{> "icons/arrow-left"}}<span>Newer articles</span></a>
+                {{/if}}
+                {{#match pagination.pages ">" 1}}
+                <span class="ws-page-count">Page {{pagination.page}} of {{pagination.pages}}</span>
+                {{/match}}
+                {{#if pagination.next}}
+                <a class="ws-page-link ws-page-older" href="{{page_url pagination.next}}">{{> "icons/arrow"}}<span>Older articles</span></a>
+                {{/if}}
+            </div>
+        </nav>
+        {{/if}}
+        {{/if}}
+    </div>
+</main>

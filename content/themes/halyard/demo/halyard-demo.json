@@ -1533,7 +1533,7 @@
  ],
  "vuuut": {
   "title": "Halyard SaaS demo",
-  "description": "A software product: platform tour, customer stories, changelog, testimonials, questions and two paid plans.",
+  "description": "A software product with a tour, customer stories, a changelog and plans.",
   "theme_settings": {
    "hero_style": "Photo split",
    "hero_image": "https://images.unsplash.com/photo-1590650153855-d9e808231d41?w=1800&q=80&auto=format&fit=crop"

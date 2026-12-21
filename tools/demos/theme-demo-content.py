@@ -325,7 +325,62 @@ def broadsheet(theme='broadsheet'):
         e.tier('Plus', 500, 5000, 'Every story, every newsletter.')
         e.tier('Pro', 1000, 10000, 'Plus the archive, events and audio.')
 
+    if theme == 'coverline':
+        coverline_hero(e)
     e.write()
+
+
+def coverline_hero(e):
+    """Coverline's hero shows the four newest stories, then a Featured list
+    that skips anything already in the hero or Latest (the next eight). So:
+    four strong stories dated newest, five older featured stories, nothing
+    else featured, and real photographs (Unsplash, checked 2026-12-21) on
+    those and on the section fronts' leads."""
+    def unsplash(pid):
+        return f'https://images.unsplash.com/photo-{pid}?w=2000&q=80&auto=format&fit=crop'
+
+    hero = [  # newest first: the lead, two with pictures, one headline
+        ('Senate Advances Bipartisan Border Bill', '1501466044931-62695aada8e9'),
+        ('Northeast Braces for Late-Season Storm', '1605727216801-e27ce1d0cc28'),
+        ('Markets in Motion', '1590283603385-17ffb3a7f29f'),
+        ('NFL Labor Talks Open Two Years Early', '1566577739112-5180d4bf9390'),
+    ]
+    featured = [  # older than the first twelve, so the Featured list never repeats them
+        ('Performance Pairing: Bill T. Jones', '1503095396549-807759245b35'),
+        ('Federal Court Pauses White House Order', '1589829545856-d10d557cf95f'),
+        ('Gulf Coast Flood Season Opens Early', '1547683905-f686c993aae5'),
+        ('Pharma Industry Faces Largest Patent-Cliff', '1584308666744-24d5c474f2ae'),
+        ('Trophy Manhattan Office Trades at Premium', '1486406146926-c627a92ad1ab'),
+    ]
+    photos = [
+        ('EU Lawmakers Sign Off on AI Act', '1529107386315-e1a2ed48a620'),
+        ('Charter Network Goes Public', '1503676260728-1c00da094a0b'),
+        ('Letters: More Readers on Housing', '1541888946425-d81bb19240f5'),
+        ('Tech IPO Market Reopens', '1611974789855-9c2a0a7236a3'),
+        ('Japan and South Korea Sign', '1540959733332-eab4deabeeaf'),
+    ]
+
+    def find(prefix):
+        hits = [p for p in e.posts if p['type'] == 'post' and p['title'].startswith(prefix)]
+        assert len(hits) == 1, prefix
+        return hits[0]
+
+    def date(p, when):
+        p['published_at'] = p['created_at'] = p['updated_at'] = when
+
+    for p in e.posts:
+        p['featured'] = 0
+    for i, (prefix, pid) in enumerate(hero):
+        p = find(prefix)
+        p['feature_image'] = unsplash(pid)
+        date(p, f'2026-11-26T{11 - i:02d}:00:00.000Z')
+    for i, (prefix, pid) in enumerate(featured):
+        p = find(prefix)
+        p['feature_image'] = unsplash(pid)
+        p['featured'] = 1
+        date(p, f'2026-11-{12 - i:02d}T09:00:00.000Z')
+    for prefix, pid in photos:
+        find(prefix)['feature_image'] = unsplash(pid)
 
 
 # ================================================================ Outrider
@@ -471,12 +526,34 @@ def wayletter():
              'The numbers are less dramatic than the headlines, and more useful.',
              'Here is what changed, what did not, and what I would do differently next time.',
              'If you only read one section, read the last one.']
-    def issue(title, tags, excerpt, days, featured=False, visibility='public', wide=False):
+    # Unsplash photos chosen per article (checked to resolve on 2026-12-21).
+    photos = {
+        'AI product management': '1573164713988-8665fc963095',
+        'Retailers going': '1556742049-0cfed4f6a45d',
+        'How to Ergonomically': '1531482615713-2afd69097998',
+        'When tech brands': '1572044162444-ad60f128bdea',
+        'Tips for planning': '1552664730-d307ca884978',
+        'A gaming company': '1524758631624-e2822e304c36',
+        'The quiet comeback': '1507238691740-187a5b1d37b8',
+        'Remote meetings': '1517245386807-bb43f82c33c4',
+        'Designing a calm': '1512941937669-90a1b58e7e9c',
+        'What small companies': '1522202176988-66273c2fd55f',
+        'The case for boring': '1555066931-4365d14bab8c',
+        'Pricing your first': '1551288049-bebda4e38f71',
+        'How I take notes': '1434030216411-0b793f4b4173',
+        'A short history': '1504384308090-c894fdcc538d',
+    }
+
+    def photo(title):
+        pid = next(v for k, v in photos.items() if title.startswith(k))
+        return f'https://images.unsplash.com/photo-{pid}?w=1600&h=800&q=80&auto=format&fit=crop'
+
+    def issue(title, tags, excerpt, days, featured=False, visibility='public'):
         blocks = [('p', excerpt + ' ' + lines[days % 4]), ('p', lines[(days + 1) % 4] + ' ' + lines[(days + 2) % 4]),
                   ('h2', 'What I learned'), ('ul', ['Start smaller than feels comfortable', 'Write the decision down', 'Measure one thing, honestly']),
                   ('quote', 'Simplicity is not the absence of work. It is work, finished.'),
                   ('h2', 'Further reading'), ('p', 'Reply to this email with your own experience; I read every answer and share the best ones next week.')]
-        return e.post(title, blocks, tags, [me], excerpt, pic(title, 1600, 800), None, featured, visibility, days)
+        return e.post(title, blocks, tags, [me], excerpt, photo(title), None, featured, visibility, days)
     issue('AI product management: Research, requirements and scope', ['Technology'], 'Planning an AI feature starts with the problem, not the model.', 0)
     issue('Retailers going digital payment only don’t save money', ['Business'], 'Card-only stores promised savings. The ledgers tell a different story.', 2, True)
     issue('How to Ergonomically Optimize Your Workspace', ['Work'], 'Small changes to your desk add up to fewer aches by Friday.', 5)
@@ -496,10 +573,26 @@ def wayletter():
                            ('h3', 'A third-level heading'), ('quote', 'A pull quote sits between paragraphs with an accent rule.'),
                            ('ul', ['A bulleted list item', 'Another item, a little longer to show wrapping across lines', 'A final item'])],
            'style-guide', 'How every element looks in Wayletter.', [me])
-    e.menu('navigation', [('Home', '/'), ('About', '/about/'), ('Style Guide', '/style-guide/'), ('Author', '/author/jamie-larson/'),
-                          ('Collection', '/tag/business/'), ('With wide image', '/when-tech-brands-get-illustration-right/'),
-                          ('With full image', '/a-gaming-companys-office-embraces-an-anti-tech-atmosphere/'), ('Technology', '/tag/technology/'), ('Work', '/tag/work/')])
-    e.menu('secondary_navigation', [('Terms', '/terms/'), ('Privacy', '/privacy/')])
+    e.page('About', [('p', 'Hi, I’m Jamie. Every Sunday I send one letter about technology, work and the business of building things: what I read, what I tried and what I would do differently.'),
+                     ('h2', 'What to expect'),
+                     ('ul', ['One email a week, never more', 'No tracking pixels and no sponsored posts', 'Every issue is also published here, free to read']),
+                     ('h2', 'Say hello'),
+                     ('p', 'Reply to any issue and it comes straight to me. I read every answer and share the best ones, with permission.')],
+           'about', 'One letter a week on technology, work and business.', [me])
+    e.page('Terms', [('p', 'These sample terms show how a legal page looks in Wayletter. Replace them with your own before you publish.'),
+                     ('h2', 'Using this site'), ('p', 'You may read, share and link to anything published here. Please credit the author when you quote.'),
+                     ('h2', 'Paid subscriptions'), ('p', 'Paid plans renew automatically until you cancel. You can cancel at any time from your account page and keep access until the end of the period.'),
+                     ('h2', 'Changes'), ('p', 'If these terms change, subscribers will be told by email before the new terms take effect.')],
+           'terms', 'Sample terms of use. Replace them with your own.', [me])
+    e.page('Privacy', [('p', 'This sample policy shows how a legal page looks in Wayletter. Replace it with your own before you publish.'),
+                       ('h2', 'What we collect'), ('p', 'Your email address, and your name if you choose to give it. Nothing else.'),
+                       ('h2', 'How we use it'), ('p', 'Only to send the newsletter you signed up for. Your address is never sold or shared.'),
+                       ('h2', 'Leaving'), ('p', 'Every email has an unsubscribe link. To delete your account entirely, reply to any issue and ask.')],
+           'privacy', 'Sample privacy policy. Replace it with your own.', [me])
+    # Tests rely on the first three items (Home, About, Style guide).
+    e.menu('navigation', [('Home', '/'), ('About', '/about/'), ('Style guide', '/style-guide/'), ('Technology', '/tag/technology/'),
+                          ('Business', '/tag/business/'), ('Work', '/tag/work/'), ('Design', '/tag/design/')])
+    e.menu('secondary_navigation', [('About', '/about/'), ('Terms', '/terms/'), ('Privacy', '/privacy/')])
     e.write()
 
 

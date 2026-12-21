@@ -276,10 +276,8 @@ impl Sample {
         if self == Sample::Directory {
             plan.set(Kind::ListingCategories, Kind::ListingCategories.max());
         }
-        // The tool's public pages get a menu link; a store has no single page.
-        if self != Sample::Store {
-            plan.set(Kind::Navigation, 1);
-        }
+        // An app sample never touches the menus: the site's navigation is
+        // the owner's (or a theme demo's) to set.
         plan
     }
 }
@@ -1433,7 +1431,7 @@ mod tests {
         let directory = Sample::Directory.plan(3, true);
         assert_eq!(directory.count(Kind::Listings), 3);
         assert_eq!(directory.count(Kind::ListingCategories), Kind::ListingCategories.max());
-        assert_eq!(directory.count(Kind::Navigation), 1);
+        assert_eq!(directory.count(Kind::Navigation), 0, "app samples add no menu links");
         let theme = Plan::menus_only(true).with_sample(Sample::Courses);
         assert_eq!(theme.count(Kind::Courses), SAMPLE_COURSES);
         assert_eq!(theme.count(Kind::Posts), 0);

@@ -13,7 +13,7 @@ companion stories, and a reading list give the issue its structure.
    section.
 3. **One mark, used sparingly.** The highlighter yellow means "this one":
    the active topic, a hovered title, or selected text.
-4. **Didone for voice, grotesk for work.** Bodoni Moda speaks (titles,
+4. **Soft serif for voice, grotesk for work.** Fraunces speaks (titles,
    topics, section names); Hanken Grotesk does the reading and the
    interface.
 5. **Labels read as prose.** Meta is written as a phrase ("22 Nov 2026,
@@ -54,8 +54,8 @@ Dark values switch on `[data-scheme="dark"]`, or `auto` with a dark device.
 | `--step-6` | 40→76px | Post title, writer name |
 | `--step-7` | 42→92px | Topic sentence |
 
-Display sizes use Bodoni Moda's optical-size axis
-(`font-optical-sizing: auto`), so the hairlines thicken at small sizes.
+Display sizes use Fraunces's optical-size axis
+(`font-optical-sizing: auto`), so the strokes sturdy up at small sizes.
 
 ### Space, shape, motion
 

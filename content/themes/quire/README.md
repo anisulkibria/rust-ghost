@@ -45,11 +45,11 @@ and the preview is available on phones and through the keyboard.
 
 The site accent colour (**Settings → Design → Brand**) replaces the default
 ink blue for buttons, topic labels and counts. Ghost's heading and body font
-settings replace Bodoni Moda and Hanken Grotesk.
+settings replace Fraunces and Hanken Grotesk.
 
 ## Fonts
 
-Bodoni Moda and Hanken Grotesk, both SIL Open Font License, bundled as
+Fraunces and Hanken Grotesk, both SIL Open Font License, bundled as
 variable latin subsets in `assets/fonts`, so the theme makes no third-party
 requests.
 

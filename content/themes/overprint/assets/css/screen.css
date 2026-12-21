@@ -604,3 +604,6 @@ a.op-chip:hover { background: var(--a); color: var(--on-a); border-color: var(--
     .op-foot-nav ul { columns: 2; }
     .op-list-work .op-work-grid > .op-work { grid-column: 1; }
 }
+
+/* The store bar sits right under the header: give it room. */
+.vs:has(> .vs-bar) { padding-top: clamp(28px, 4vw, 44px); }

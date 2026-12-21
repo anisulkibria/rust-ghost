@@ -62,4 +62,32 @@
     var h = $('.kg-toggle-heading', c);
     if (h) h.addEventListener('click', function () { c.setAttribute('data-kg-toggle-state', c.getAttribute('data-kg-toggle-state') === 'close' ? 'open' : 'close'); });
   });
+
+  /* the hero's Featured list: five stories at most, never one already in the hero,
+     and stories also in Latest only when there are not five others */
+  var inHero = {}, shown = {};
+  $$('.cv-hero-lead .cv-lead-title a, .cv-hero-mid .cv-title a').forEach(function (a) { inHero[a.pathname] = shown[a.pathname] = true; });
+  $$('.cv-grid .cv-title a').forEach(function (a) { shown[a.pathname] = true; });
+  var feats = $$('.cv-feat-item');
+  var featPath = function (item) { var link = $('.cv-title a', item); return link ? link.pathname : ''; };
+  var fresh = feats.filter(function (item) { return !shown[featPath(item)]; });
+  var inLatest = feats.filter(function (item) { return shown[featPath(item)] && !inHero[featPath(item)]; });
+  var featKeep = fresh.concat(inLatest).slice(0, 5);
+  feats.forEach(function (item) {
+    if (featKeep.indexOf(item) < 0) { item.parentNode.removeChild(item); return; }
+    shown[featPath(item)] = true;
+  });
+  $$('.cv-topic').forEach(function (topic) {
+    var posts = $$('.cv-topic-post', topic);
+    var path = function (post) { var link = $('.cv-title a', post); return link ? link.pathname : ''; };
+    var keep = posts.filter(function (post) { return !shown[path(post)]; }).slice(0, 3);
+    // everything in this section is already on the page: keep its newest story rather than an empty column
+    if (!keep.length) keep = posts.slice(0, 1);
+    posts.forEach(function (post) {
+      var i = keep.indexOf(post);
+      if (i < 0) { topic.removeChild(post); return; }
+      post.classList.toggle('is-lead', i === 0);
+      shown[path(post)] = true; // a story with two sections shows once
+    });
+  });
 })();

@@ -1,0 +1,21 @@
+{{!-- Landing and Search: a centred line over the cover image, with signup or search. --}}
+<section class="ws-hero is-classic ws-outer{{#if @custom.background_image}}{{#if @site.cover_image}} has-image{{/if}}{{/if}}">
+    {{#if @custom.background_image}}{{#if @site.cover_image}}
+    <img class="ws-hero-image"
+        srcset="{{img_url @site.cover_image size="s"}} 320w, {{img_url @site.cover_image size="m"}} 600w, {{img_url @site.cover_image size="l"}} 960w, {{img_url @site.cover_image size="xl"}} 1200w, {{img_url @site.cover_image size="xxl"}} 2000w"
+        sizes="100vw" src="{{img_url @site.cover_image size="xl"}}" alt="{{@site.title}}">
+    {{/if}}{{/if}}
+    <div class="ws-hero-inner ws-inner">
+        <h1 class="ws-hero-title is-title">{{#if @custom.header_text}}{{@custom.header_text}}{{else}}{{@site.description}}{{/if}}</h1>
+        {{#match @custom.header_style "Search"}}
+        <div class="ws-form">
+            {{> "icons/search"}}
+            <button class="ws-form-input" type="button" data-ghost-search>Search articles, tags and authors</button>
+        </div>
+        {{else}}
+        {{#if @site.members_enabled}}{{#unless @member}}{{#unless @site.members_invite_only}}
+        {{> "subscribe-form" form_id="hero"}}
+        {{/unless}}{{/unless}}{{/if}}
+        {{/match}}
+    </div>
+</section>

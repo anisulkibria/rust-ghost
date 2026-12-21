@@ -1,0 +1,12 @@
+<aside class="ws-sidebar">
+    <div class="ws-sidebar-inner">
+        <section class="ws-about">
+            {{#if @site.icon}}<img class="ws-about-icon" src="{{@site.icon}}" alt="{{@site.title}}">{{/if}}
+            <h3 class="ws-about-title is-title">{{@site.title}}</h3>
+            {{#if @site.description}}<p class="ws-about-text is-body">{{@site.description}}</p>{{/if}}
+            {{#if @site.members_enabled}}{{#unless @member}}{{#unless @site.members_invite_only}}
+            <a class="ws-button" href="#/portal/signup" data-portal="signup">Subscribe</a>
+            {{/unless}}{{/unless}}{{/if}}
+        </section>
+    </div>
+</aside>

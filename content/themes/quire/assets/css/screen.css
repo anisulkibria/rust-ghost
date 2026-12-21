@@ -28,7 +28,7 @@
     --accent-text: color-mix(in srgb, var(--accent) 68%, #12172d);   /* accent used as text: lightened in dark mode */
 
     /* Type */
-    --font-display: var(--gh-font-heading, "Bodoni Moda"), "Bodoni 72", "Didot", Georgia, serif;
+    --font-display: var(--gh-font-heading, "Fraunces"), "Iowan Old Style", "Charter", Georgia, serif;
     --font-text: var(--gh-font-body, "Hanken Grotesk"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
     --step--2: 0.8125rem;   /* 13 */
@@ -1332,3 +1332,6 @@ h1, h2, h3, h4, p, figure, ul, ol, blockquote { margin: 0; }
     }
     .card:hover .card-image img { transform: none; }
 }
+
+/* The store bar sits right under the header: give it room. */
+.vs:has(> .vs-bar) { padding-top: clamp(28px, 4vw, 44px); }

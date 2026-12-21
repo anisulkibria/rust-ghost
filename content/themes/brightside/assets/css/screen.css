@@ -757,3 +757,6 @@ body > main { flex: 1 0 auto; }
 }
 .bs-author-role { margin-top: 18px; }
 .bs-author-site { margin-top: 22px; }
+
+/* The store bar sits right under the header: give it room. */
+.vs:has(> .vs-bar) { padding-top: clamp(28px, 4vw, 44px); }

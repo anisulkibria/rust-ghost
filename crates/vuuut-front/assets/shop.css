@@ -10,7 +10,9 @@
   position: relative; width: min(1200px, calc(100vw - 32px)); left: 50%; transform: translateX(-50%);
   font-size: 16px; line-height: 1.55; margin-top: 0; }
 .vs * { box-sizing: border-box; }
-.vs a { color: inherit; }
+.vs a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vs .vs-desc a { text-decoration: underline; text-underline-offset: 3px; }
 .vs img { margin: 0; max-width: 100%; display: block; }
 .vs h1, .vs h2, .vs h3 { margin: 0; letter-spacing: -.01em; }
 .vs p { margin: 0 0 .6em; }
@@ -49,15 +51,26 @@
 /* product grid */
 .vs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 22px 18px; }
 .vs-card { display: flex; flex-direction: column; gap: 10px; text-decoration: none !important; }
+/* A card is one link, so every theme's link hover (highlighter backgrounds,
+   accent colours, underlines, faded images) would land on all of it. The
+   card keeps its own quiet hover: the photo eases in and the name underlines. */
+.vs a.vs-card, .vs a.vs-card:is(:hover, :focus, :focus-visible, :active) { color: inherit !important; background: none !important;
+  box-shadow: none !important; border: 0 !important; text-decoration: none !important; opacity: 1 !important; filter: none !important; transform: none !important; outline: 0; }
+.vs a.vs-card :is(.vs-card-body, .vs-card-title, .vs-price) { color: inherit !important; background: none !important; text-decoration: none; }
+.vs a.vs-card :is(.vs-card-vendor, .vs-was) { color: var(--vs-muted) !important; background: none !important; }
+.vs a.vs-card .vs-was { text-decoration: line-through !important; }
 .vs-card-img { position: relative; display: block; aspect-ratio: 1; border-radius: var(--vs-radius); overflow: hidden; background: var(--vs-surface); }
-.vs-card-img img { width: 100%; height: 100%; object-fit: cover; transition: opacity .25s, transform .4s; }
+.vs-card-img img { width: 100%; height: 100%; object-fit: cover; opacity: 1; transition: opacity .45s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 .vs-card-img .vs-alt { position: absolute; inset: 0; opacity: 0; }
-.vs-card:hover .vs-card-img img { transform: scale(1.03); }
-.vs-card:hover .vs-card-img .vs-alt { opacity: 1; }
+.vs a.vs-card:hover .vs-card-img img { transform: scale(1.04); opacity: 1; }
+.vs a.vs-card:hover .vs-card-img .vs-alt { opacity: 1; }
+.vs a.vs-card:focus-visible .vs-card-img { outline: 2px solid var(--vs-accent); outline-offset: 3px; }
 .vs-card-body { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
 .vs-card-vendor { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--vs-muted); }
 .vs-card-title { font-weight: 600; line-height: 1.3; }
-.vs-card:hover .vs-card-title { color: var(--vs-accent); }
+.vs a.vs-card:is(:hover, :focus-visible) .vs-card-title { text-decoration: underline !important; text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent) !important; }
+@media (prefers-reduced-motion: reduce) { .vs-card-img img { transition: none; } .vs a.vs-card:hover .vs-card-img img { transform: none; } }
 .vs-price { font-weight: 600; font-variant-numeric: tabular-nums; }
 .vs-price-lg { font-size: 24px; }
 .vs-was { color: var(--vs-muted); font-size: .92em; }
@@ -73,6 +86,8 @@
 .vs-colls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 18px; }
 .vs-coll { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: var(--vs-radius); overflow: hidden; text-decoration: none !important; background: var(--vs-surface); }
 .vs-coll img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.vs a.vs-coll, .vs a.vs-coll:hover { background: var(--vs-surface) !important; box-shadow: none !important; color: #fff !important; text-decoration: none !important; opacity: 1 !important; }
+.vs a.vs-coll span { background: linear-gradient(transparent, rgba(0, 0, 0, .65)) !important; color: #fff !important; }
 .vs-coll:hover img { transform: scale(1.04); }
 .vs-coll span { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 40px 16px 14px;
   background: linear-gradient(transparent, rgba(0, 0, 0, .65)); color: #fff; }

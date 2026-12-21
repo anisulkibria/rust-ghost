@@ -1,4 +1,4 @@
-{"vuuut":{"theme": "coverline", "title": "Magazine", "description": "A magazine cover: featured stories, a strip of picks and a latest grid, with a simple menu.", "tools": [], "theme_settings": {}},
+{
  "db": [
   {
    "meta": {
@@ -267,7 +267,7 @@
       "html": "<p>Our lead reporter brings you live, on-the-ground updates straight from the press room as officials unveil the latest policy changes and community initiatives. Procedural votes this week will show whether the coalition holds.</p><p>Aides said the timetable could still slip if amendments multiply on the floor. Lawmakers from both parties described the moment as fragile but workable.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. The White House declined to comment on the details before a formal briefing.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>The White House declined to comment on the details before a formal briefing. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Politics desk. This article has been updated with additional detail.</p>",
       "plaintext": "Our lead reporter brings you live, on-the-ground updates straight from the press room as officials unveil the latest policy changes and community initiatives. Procedural votes this week will show whether the coalition holds.\n\nAides said the timetable could still slip if amendments multiply on the floor. Lawmakers from both parties described the moment as fragile but workable.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. The White House declined to comment on the details before a formal briefing.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nThe White House declined to comment on the details before a formal briefing. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Politics desk. This article has been updated with additional detail.",
       "feature_image": "https://picsum.photos/seed/city-hall-live-breaking-down-todays-major-press-conference/1600/1000",
-      "featured": 1,
+      "featured": 0,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "Our lead reporter brings you live, on-the-ground updates straight from the press room as officials unveil the latest policy changes and community initiatives.",
@@ -288,17 +288,17 @@
       "mobiledoc": null,
       "html": "<p>Join our in-studio anchor desk for a comprehensive look at the day’s market trends, focusing on the unexpected shifts that drove today’s trading session. Executives told analysts the outlook for the second half remains uneven.</p><p>The move was broadly anticipated, but its timing surprised some investors. Regulators are expected to review the filing within weeks.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Traders said volumes were well above the thirty-day average.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Traders said volumes were well above the thirty-day average. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Business desk. This article has been updated with additional detail.</p>",
       "plaintext": "Join our in-studio anchor desk for a comprehensive look at the day’s market trends, focusing on the unexpected shifts that drove today’s trading session. Executives told analysts the outlook for the second half remains uneven.\n\nThe move was broadly anticipated, but its timing surprised some investors. Regulators are expected to review the filing within weeks.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Traders said volumes were well above the thirty-day average.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nTraders said volumes were well above the thirty-day average. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Business desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/markets-in-motion-a-studio-breakdown-of-todays-stock-surges/1600/1000",
-      "featured": 1,
+      "feature_image": "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "Join our in-studio anchor desk for a comprehensive look at the day’s market trends, focusing on the unexpected shifts that drove today’s trading session.",
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-25T20:45:00.000Z",
-      "updated_at": "2026-11-25T20:45:00.000Z",
-      "published_at": "2026-11-25T20:45:00.000Z"
+      "created_at": "2026-11-26T09:00:00.000Z",
+      "updated_at": "2026-11-26T09:00:00.000Z",
+      "published_at": "2026-11-26T09:00:00.000Z"
      },
      {
       "id": "1e549ac7a8cb717c65a29899",
@@ -310,17 +310,17 @@
       "mobiledoc": null,
       "html": "<p>The current CBA does not expire until 2030, but both league and union leadership believe the conditions for a constructive negotiation will not be better. Players’ representatives want guarantees on revenue sharing.</p><p>Club officials described the talks as cordial and businesslike. The schedule for next season has not been finalised.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Broadcasters are watching closely ahead of the next rights cycle.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Broadcasters are watching closely ahead of the next rights cycle. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Sports desk. This article has been updated with additional detail.</p>",
       "plaintext": "The current CBA does not expire until 2030, but both league and union leadership believe the conditions for a constructive negotiation will not be better. Players’ representatives want guarantees on revenue sharing.\n\nClub officials described the talks as cordial and businesslike. The schedule for next season has not been finalised.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Broadcasters are watching closely ahead of the next rights cycle.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nBroadcasters are watching closely ahead of the next rights cycle. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Sports desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/nfl-labor-talks-open-two-years-early-as-both-sides-sense-window/1600/1000",
-      "featured": 1,
+      "feature_image": "https://images.unsplash.com/photo-1566577739112-5180d4bf9390?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
       "status": "published",
       "visibility": "members",
       "custom_excerpt": "The current CBA does not expire until 2030, but both league and union leadership believe the conditions for a constructive negotiation will not be better.",
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-24T19:38:00.000Z",
-      "updated_at": "2026-11-24T19:38:00.000Z",
-      "published_at": "2026-11-24T19:38:00.000Z"
+      "created_at": "2026-11-26T08:00:00.000Z",
+      "updated_at": "2026-11-26T08:00:00.000Z",
+      "published_at": "2026-11-26T08:00:00.000Z"
      },
      {
       "id": "7969a3877756f20343b8b26a",
@@ -332,7 +332,7 @@
       "mobiledoc": null,
       "html": "<p>A slow-moving system will bring heavy snow to inland areas and dangerous wind chills to the coast. Temperatures will fall sharply behind the front.</p><p>The models agreed unusually early on the storm’s track. Forecasters expect the pattern to persist into next week.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Emergency managers urged residents to check local alerts.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Emergency managers urged residents to check local alerts. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Weather desk. This article has been updated with additional detail.</p>",
       "plaintext": "A slow-moving system will bring heavy snow to inland areas and dangerous wind chills to the coast. Temperatures will fall sharply behind the front.\n\nThe models agreed unusually early on the storm’s track. Forecasters expect the pattern to persist into next week.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Emergency managers urged residents to check local alerts.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nEmergency managers urged residents to check local alerts. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Weather desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/northeast-braces-for-late-season-storm-as-forecasters-warn-of-record-cold/1600/1000",
+      "feature_image": "https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=2000&q=80&auto=format&fit=crop",
       "featured": 0,
       "status": "published",
       "visibility": "public",
@@ -340,9 +340,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-24T18:31:00.000Z",
-      "updated_at": "2026-11-24T18:31:00.000Z",
-      "published_at": "2026-11-24T18:31:00.000Z"
+      "created_at": "2026-11-26T10:00:00.000Z",
+      "updated_at": "2026-11-26T10:00:00.000Z",
+      "published_at": "2026-11-26T10:00:00.000Z"
      },
      {
       "id": "53a926733d630d0406b65eaa",
@@ -376,17 +376,17 @@
       "mobiledoc": null,
       "html": "<p>A narrow procedural vote clears the way for floor debate on a package that pairs new asylum authorities with funding. The White House declined to comment on the details before a formal briefing.</p><p>Procedural votes this week will show whether the coalition holds. Lawmakers from both parties described the moment as fragile but workable.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Aides said the timetable could still slip if amendments multiply on the floor.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Aides said the timetable could still slip if amendments multiply on the floor. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the U.S desk. This article has been updated with additional detail.</p>",
       "plaintext": "A narrow procedural vote clears the way for floor debate on a package that pairs new asylum authorities with funding. The White House declined to comment on the details before a formal briefing.\n\nProcedural votes this week will show whether the coalition holds. Lawmakers from both parties described the moment as fragile but workable.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Aides said the timetable could still slip if amendments multiply on the floor.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nAides said the timetable could still slip if amendments multiply on the floor. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the U.S desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/senate-advances-bipartisan-border-bill-after-months-of-stalled-talks/1600/1000",
-      "featured": 1,
+      "feature_image": "https://images.unsplash.com/photo-1501466044931-62695aada8e9?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "A narrow procedural vote clears the way for floor debate on a package that pairs new asylum authorities with funding.",
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-23T16:17:00.000Z",
-      "updated_at": "2026-11-23T16:17:00.000Z",
-      "published_at": "2026-11-23T16:17:00.000Z"
+      "created_at": "2026-11-26T11:00:00.000Z",
+      "updated_at": "2026-11-26T11:00:00.000Z",
+      "published_at": "2026-11-26T11:00:00.000Z"
      },
      {
       "id": "b95f2b94d38d6499ed475f1b",
@@ -398,8 +398,8 @@
       "mobiledoc": null,
       "html": "<p>Builders, planners and renters write in about what is really holding back new homes. There is a better argument here than either side is making.</p><p>None of this is inevitable; all of it is a choice. The evidence points somewhere less comfortable than the slogans.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. We should be honest about what this costs and who pays it.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>We should be honest about what this costs and who pays it. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Opinion desk. This article has been updated with additional detail.</p>",
       "plaintext": "Builders, planners and renters write in about what is really holding back new homes. There is a better argument here than either side is making.\n\nNone of this is inevitable; all of it is a choice. The evidence points somewhere less comfortable than the slogans.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. We should be honest about what this costs and who pays it.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nWe should be honest about what this costs and who pays it. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Opinion desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/letters-more-readers-on-housing-this-time-on-the-production-side/1600/1000",
-      "featured": 1,
+      "feature_image": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "Builders, planners and renters write in about what is really holding back new homes.",
@@ -421,7 +421,7 @@
       "html": "<p>Decisions once made in statehouses are drifting back to Washington, with little debate. None of this is inevitable; all of it is a choice.</p><p>We should be honest about what this costs and who pays it. The evidence points somewhere less comfortable than the slogans.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. There is a better argument here than either side is making.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>There is a better argument here than either side is making. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Opinion desk. This article has been updated with additional detail.</p>",
       "plaintext": "Decisions once made in statehouses are drifting back to Washington, with little debate. None of this is inevitable; all of it is a choice.\n\nWe should be honest about what this costs and who pays it. The evidence points somewhere less comfortable than the slogans.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. There is a better argument here than either side is making.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nThere is a better argument here than either side is making. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Opinion desk. This article has been updated with additional detail.",
       "feature_image": "https://picsum.photos/seed/the-quiet-re-centralisation-of-american-political-power-deserves-attention/1600/1000",
-      "featured": 1,
+      "featured": 0,
       "status": "published",
       "visibility": "paid",
       "custom_excerpt": "Decisions once made in statehouses are drifting back to Washington, with little debate.",
@@ -442,7 +442,7 @@
       "mobiledoc": null,
       "html": "<p>A choreographer and a playwright share a stage, and an argument, in a new production. Critics have been divided, audiences less so.</p><p>It is the company’s most ambitious season in a decade. The production runs through the spring.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Tickets go on general sale next week.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Tickets go on general sale next week. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Arts desk. This article has been updated with additional detail.</p>",
       "plaintext": "A choreographer and a playwright share a stage, and an argument, in a new production. Critics have been divided, audiences less so.\n\nIt is the company’s most ambitious season in a decade. The production runs through the spring.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Tickets go on general sale next week.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nTickets go on general sale next week. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Arts desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/performance-pairing-bill-t-jones-company-with-new-theatre-work-in-brooklyn/1600/1000",
+      "feature_image": "https://images.unsplash.com/photo-1503095396549-807759245b35?w=2000&q=80&auto=format&fit=crop",
       "featured": 1,
       "status": "published",
       "visibility": "public",
@@ -450,9 +450,9 @@
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-21T13:56:00.000Z",
-      "updated_at": "2026-11-21T13:56:00.000Z",
-      "published_at": "2026-11-21T13:56:00.000Z"
+      "created_at": "2026-11-12T09:00:00.000Z",
+      "updated_at": "2026-11-12T09:00:00.000Z",
+      "published_at": "2026-11-12T09:00:00.000Z"
      },
      {
       "id": "9af06e8471336efb9298257c",
@@ -464,8 +464,8 @@
       "mobiledoc": null,
       "html": "<p>The agreement formalises information-sharing protocols and a joint operations framework that have been operating informally for nearly two years. Officials said implementation would begin within ninety days.</p><p>The text was negotiated over eleven rounds across two years. Analysts expect neighbouring governments to respond cautiously.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Diplomats in both capitals described the agreement as overdue.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Diplomats in both capitals described the agreement as overdue. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the World desk. This article has been updated with additional detail.</p>",
       "plaintext": "The agreement formalises information-sharing protocols and a joint operations framework that have been operating informally for nearly two years. Officials said implementation would begin within ninety days.\n\nThe text was negotiated over eleven rounds across two years. Analysts expect neighbouring governments to respond cautiously.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Diplomats in both capitals described the agreement as overdue.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nDiplomats in both capitals described the agreement as overdue. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the World desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/japan-and-south-korea-sign-long-awaited-defence-cooperation-pact/1600/1000",
-      "featured": 1,
+      "feature_image": "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "The agreement formalises information-sharing protocols and a joint operations framework that have been operating informally for nearly two years.",
@@ -487,7 +487,7 @@
       "html": "<p>The new measures target a third-country sanctions-evasion network and tighten controls on dual-use goods. The text was negotiated over eleven rounds across two years.</p><p>Diplomats in both capitals described the agreement as overdue. Officials said implementation would begin within ninety days.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Analysts expect neighbouring governments to respond cautiously.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Analysts expect neighbouring governments to respond cautiously. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the World desk. This article has been updated with additional detail.</p>",
       "plaintext": "The new measures target a third-country sanctions-evasion network and tighten controls on dual-use goods. The text was negotiated over eleven rounds across two years.\n\nDiplomats in both capitals described the agreement as overdue. Officials said implementation would begin within ninety days.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Analysts expect neighbouring governments to respond cautiously.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nAnalysts expect neighbouring governments to respond cautiously. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the World desk. This article has been updated with additional detail.",
       "feature_image": "https://picsum.photos/seed/brussels-greenlights-fifteenth-sanctions-package-on-russia/1600/1000",
-      "featured": 1,
+      "featured": 0,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "The new measures target a third-country sanctions-evasion network and tighten controls on dual-use goods.",
@@ -508,17 +508,17 @@
       "mobiledoc": null,
       "html": "<p>The Gulf Coast flood season has arrived six weeks early as shifting atmospheric patterns bring repeated heavy rain. Temperatures will fall sharply behind the front.</p><p>Emergency managers urged residents to check local alerts. The models agreed unusually early on the storm’s track.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Forecasters expect the pattern to persist into next week.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Forecasters expect the pattern to persist into next week. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Weather desk. This article has been updated with additional detail.</p>",
       "plaintext": "The Gulf Coast flood season has arrived six weeks early as shifting atmospheric patterns bring repeated heavy rain. Temperatures will fall sharply behind the front.\n\nEmergency managers urged residents to check local alerts. The models agreed unusually early on the storm’s track.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Forecasters expect the pattern to persist into next week.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nForecasters expect the pattern to persist into next week. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Weather desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/gulf-coast-flood-season-opens-early-as-atmospheric-rivers-shift-north/1600/1000",
-      "featured": 0,
+      "feature_image": "https://images.unsplash.com/photo-1547683905-f686c993aae5?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "The Gulf Coast flood season has arrived six weeks early as shifting atmospheric patterns bring repeated heavy rain.",
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-20T10:35:00.000Z",
-      "updated_at": "2026-11-20T10:35:00.000Z",
-      "published_at": "2026-11-20T10:35:00.000Z"
+      "created_at": "2026-11-10T09:00:00.000Z",
+      "updated_at": "2026-11-10T09:00:00.000Z",
+      "published_at": "2026-11-10T09:00:00.000Z"
      },
      {
       "id": "25376631d8025c43a03c5011",
@@ -530,7 +530,7 @@
       "mobiledoc": null,
       "html": "<p>Two years after the bloc’s landmark AI law took effect, member states have agreed how it will be policed. The text was negotiated over eleven rounds across two years.</p><p>Analysts expect neighbouring governments to respond cautiously. Diplomats in both capitals described the agreement as overdue.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Officials said implementation would begin within ninety days.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Officials said implementation would begin within ninety days. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the World desk. This article has been updated with additional detail.</p>",
       "plaintext": "Two years after the bloc’s landmark AI law took effect, member states have agreed how it will be policed. The text was negotiated over eleven rounds across two years.\n\nAnalysts expect neighbouring governments to respond cautiously. Diplomats in both capitals described the agreement as overdue.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Officials said implementation would begin within ninety days.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nOfficials said implementation would begin within ninety days. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the World desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/eu-lawmakers-sign-off-on-ai-act-enforcement-mechanism/1600/1000",
+      "feature_image": "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=2000&q=80&auto=format&fit=crop",
       "featured": 0,
       "status": "published",
       "visibility": "public",
@@ -596,17 +596,17 @@
       "mobiledoc": null,
       "html": "<p>A judge found the order likely exceeded the authority delegated by Congress. Lawmakers from both parties described the moment as fragile but workable.</p><p>Aides said the timetable could still slip if amendments multiply on the floor. The White House declined to comment on the details before a formal briefing.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Procedural votes this week will show whether the coalition holds.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Procedural votes this week will show whether the coalition holds. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the U.S desk. This article has been updated with additional detail.</p>",
       "plaintext": "A judge found the order likely exceeded the authority delegated by Congress. Lawmakers from both parties described the moment as fragile but workable.\n\nAides said the timetable could still slip if amendments multiply on the floor. The White House declined to comment on the details before a formal briefing.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Procedural votes this week will show whether the coalition holds.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nProcedural votes this week will show whether the coalition holds. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the U.S desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/federal-court-pauses-white-house-order-on-federal-hiring-freeze/1600/1000",
-      "featured": 0,
+      "feature_image": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "A judge found the order likely exceeded the authority delegated by Congress.",
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-18T06:07:00.000Z",
-      "updated_at": "2026-11-18T06:07:00.000Z",
-      "published_at": "2026-11-18T06:07:00.000Z"
+      "created_at": "2026-11-11T09:00:00.000Z",
+      "updated_at": "2026-11-11T09:00:00.000Z",
+      "published_at": "2026-11-11T09:00:00.000Z"
      },
      {
       "id": "0a2541087759bce6735eb3a1",
@@ -618,7 +618,7 @@
       "mobiledoc": null,
       "html": "<p>The network says its students closed most of the pandemic reading gap; outside researchers want to see the method. District leaders said the data would guide spending next year.</p><p>The pilot covered forty schools across three states. Teachers’ unions asked for more time to review the plan.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Parents will be able to see school-level results online.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Parents will be able to see school-level results online. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Education desk. This article has been updated with additional detail.</p>",
       "plaintext": "The network says its students closed most of the pandemic reading gap; outside researchers want to see the method. District leaders said the data would guide spending next year.\n\nThe pilot covered forty schools across three states. Teachers’ unions asked for more time to review the plan.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Parents will be able to see school-level results online.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nParents will be able to see school-level results online. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Education desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/charter-network-goes-public-with-five-year-reading-recovery-data/1600/1000",
+      "feature_image": "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=2000&q=80&auto=format&fit=crop",
       "featured": 0,
       "status": "published",
       "visibility": "public",
@@ -684,7 +684,7 @@
       "mobiledoc": null,
       "html": "<p>Bankers say the window is open, at least until the next bout of volatility. Regulators are expected to review the filing within weeks.</p><p>Executives told analysts the outlook for the second half remains uneven. The move was broadly anticipated, but its timing surprised some investors.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Traders said volumes were well above the thirty-day average.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Traders said volumes were well above the thirty-day average. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Business desk. This article has been updated with additional detail.</p>",
       "plaintext": "Bankers say the window is open, at least until the next bout of volatility. Regulators are expected to review the filing within weeks.\n\nExecutives told analysts the outlook for the second half remains uneven. The move was broadly anticipated, but its timing surprised some investors.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Traders said volumes were well above the thirty-day average.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nTraders said volumes were well above the thirty-day average. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Business desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/tech-ipo-market-reopens-with-three-major-listings-in-a-single-week/1600/1000",
+      "feature_image": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=2000&q=80&auto=format&fit=crop",
       "featured": 0,
       "status": "published",
       "visibility": "public",
@@ -728,17 +728,17 @@
       "mobiledoc": null,
       "html": "<p>The best buildings are thriving; the rest are emptying. Executives told analysts the outlook for the second half remains uneven.</p><p>Traders said volumes were well above the thirty-day average. Regulators are expected to review the filing within weeks.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. The move was broadly anticipated, but its timing surprised some investors.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>The move was broadly anticipated, but its timing surprised some investors. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Business desk. This article has been updated with additional detail.</p>",
       "plaintext": "The best buildings are thriving; the rest are emptying. Executives told analysts the outlook for the second half remains uneven.\n\nTraders said volumes were well above the thirty-day average. Regulators are expected to review the filing within weeks.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. The move was broadly anticipated, but its timing surprised some investors.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nThe move was broadly anticipated, but its timing surprised some investors. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Business desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/trophy-manhattan-office-trades-at-premium-even-as-class-b-vacancies-rise/1600/1000",
-      "featured": 0,
+      "feature_image": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "The best buildings are thriving; the rest are emptying.",
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-15T20:25:00.000Z",
-      "updated_at": "2026-11-15T20:25:00.000Z",
-      "published_at": "2026-11-15T20:25:00.000Z"
+      "created_at": "2026-11-08T09:00:00.000Z",
+      "updated_at": "2026-11-08T09:00:00.000Z",
+      "published_at": "2026-11-08T09:00:00.000Z"
      },
      {
       "id": "b6578bb40124ec0d835656d8",
@@ -772,17 +772,17 @@
       "mobiledoc": null,
       "html": "<p>More than a dozen blockbuster drugs lose exclusivity within twelve months. The move was broadly anticipated, but its timing surprised some investors.</p><p>Traders said volumes were well above the thirty-day average. Regulators are expected to review the filing within weeks.</p><p>People familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Executives told analysts the outlook for the second half remains uneven.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>The decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.</p><h2 id=\"what-happens-next\">What happens next</h2><p>Executives told analysts the outlook for the second half remains uneven. Our reporters will follow the story as it develops.</p><blockquote>It is the most consequential decision of the year, and it was made quietly.</blockquote><p>Reporting was contributed by the Business desk. This article has been updated with additional detail.</p>",
       "plaintext": "More than a dozen blockbuster drugs lose exclusivity within twelve months. The move was broadly anticipated, but its timing surprised some investors.\n\nTraders said volumes were well above the thirty-day average. Regulators are expected to review the filing within weeks.\n\nPeople familiar with the discussions, who spoke on condition of anonymity because they were not authorised to comment publicly, said the outcome had been in doubt until late in the process. Executives told analysts the outlook for the second half remains uneven.\n\nWhy it matters\n\nThe decision touches millions of people directly and many more indirectly. Supporters call it overdue; critics say it moves too fast and explains too little. Both camps agree the next six months will show whether it works.\n\nWhat happens next\n\nExecutives told analysts the outlook for the second half remains uneven. Our reporters will follow the story as it develops.\n\nIt is the most consequential decision of the year, and it was made quietly.\n\nReporting was contributed by the Business desk. This article has been updated with additional detail.",
-      "feature_image": "https://picsum.photos/seed/pharma-industry-faces-largest-patent-cliff-year-on-record/1600/1000",
-      "featured": 0,
+      "feature_image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
       "status": "published",
       "visibility": "public",
       "custom_excerpt": "More than a dozen blockbuster drugs lose exclusivity within twelve months.",
       "locale": null,
       "email_recipient_filter": "all",
       "reading_time": 1,
-      "created_at": "2026-11-14T18:11:00.000Z",
-      "updated_at": "2026-11-14T18:11:00.000Z",
-      "published_at": "2026-11-14T18:11:00.000Z"
+      "created_at": "2026-11-09T09:00:00.000Z",
+      "updated_at": "2026-11-09T09:00:00.000Z",
+      "published_at": "2026-11-09T09:00:00.000Z"
      },
      {
       "id": "e7e547baf3aa3bda469ce2a5",
@@ -3508,5 +3508,12 @@
     "products": []
    }
   }
- ]
+ ],
+ "vuuut": {
+  "theme": "coverline",
+  "title": "Magazine",
+  "description": "A news magazine with a lead story, section fronts and a latest grid.",
+  "tools": [],
+  "theme_settings": {}
+ }
 }

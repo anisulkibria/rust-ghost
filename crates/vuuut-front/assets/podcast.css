@@ -21,7 +21,9 @@
 .vp { position: relative; left: 50%; width: min(1120px, calc(100vw - 32px)); transform: translateX(-50%); margin: 0 0 96px; font-size: 16px; line-height: 1.6; text-align: left; }
 .vp.vp-narrow { width: min(720px, calc(100vw - 32px)); }
 .vp *, .vp-dock * { box-sizing: border-box; }
-.vp a { color: inherit; }
+.vp a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vp .vp-about a, .vp .vp-notes-body a { text-decoration: underline; text-underline-offset: 3px; }
 .vp img { max-width: 100%; display: block; }
 .vp svg { width: 1.1em; height: 1.1em; fill: currentColor; flex: none; }
 .vp h1, .vp h2, .vp h3 { line-height: 1.15; letter-spacing: -0.015em; margin: 0; }
@@ -178,3 +180,7 @@
 .vp-dock .vp-dock-toggle:hover { background: var(--vp-accent); filter: brightness(1.1); }
 @media (max-width: 600px) { .vp-dock { grid-template-columns: 44px 1fr auto; } .vp-dock img, .vp-dock .vp-dock-blank { width: 44px; height: 44px; } .vp-dock [data-vp-speed], .vp-dock [data-vp-back] { display: none; } }
 @media (prefers-reduced-motion: reduce) { .vp *, .vp-dock { transition: none !important; } }
+
+/* A card is one link, so a theme's link hover (accent colour, highlighter
+   background, underline) would paint all of it. Cards keep their own look. */
+.vp a.vp-show-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: var(--vp-tint); }

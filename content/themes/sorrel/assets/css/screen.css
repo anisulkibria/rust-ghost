@@ -751,3 +751,6 @@ button { font: inherit; color: inherit; }
   .sr-recipe-grid { grid-template-columns: 34% 1fr; gap: 24px; }
   .sr-rise, .sr-card { animation: none !important; }
 }
+
+/* The store bar sits right under the header: give it room. */
+.vs:has(> .vs-bar) { padding-top: clamp(28px, 4vw, 44px); }

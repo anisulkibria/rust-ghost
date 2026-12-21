@@ -15,6 +15,9 @@ pub enum NoticeSample {
     University,
     Office,
     Ngo,
+    /// Greenfield Model School, the Institute app's sample (Grade 6–10).
+    /// Loaded with that sample, so not offered on its own.
+    Greenfield,
 }
 
 impl NoticeSample {
@@ -26,6 +29,7 @@ impl NoticeSample {
             NoticeSample::University => "university",
             NoticeSample::Office => "office",
             NoticeSample::Ngo => "ngo",
+            NoticeSample::Greenfield => "greenfield",
         }
     }
     pub fn from_key(k: &str) -> Option<Self> {
@@ -37,6 +41,7 @@ impl NoticeSample {
             NoticeSample::University => "A university's notices",
             NoticeSample::Office => "A public office's notices",
             NoticeSample::Ngo => "A charity's reports and notices",
+            NoticeSample::Greenfield => "Greenfield Model School's notices",
         }
     }
     pub fn hint(self) -> &'static str {
@@ -51,6 +56,7 @@ impl NoticeSample {
             NoticeSample::Ngo => {
                 "Annual reports, audited accounts, procurement and jobs — the accountability pages of a charity or NGO."
             }
+            NoticeSample::Greenfield => "Admissions, exam routines, fees and holidays for Grade 6 to 10.",
         }
     }
     fn plan(self) -> &'static Plan {
@@ -59,6 +65,7 @@ impl NoticeSample {
             NoticeSample::University => &UNIVERSITY,
             NoticeSample::Office => &OFFICE,
             NoticeSample::Ngo => &NGO,
+            NoticeSample::Greenfield => &GREENFIELD,
         }
     }
 }
@@ -121,6 +128,37 @@ const SCHOOL: Plan = Plan {
             files: &[("Bus routes and times", "csv"), ("Route map", "pdf")] },
         Item { title: "Cambridge O level results: 74% of grades at A* or A", cat: 1, summary: "Congratulations to our O level students, and thank you to their teachers and families.", body: "Our second-year O level students received their Cambridge results this week. Almost three quarters of all grades were A* or A, and every student passed English and mathematics.", reference: "BIS/EXM/2026/098", issued_by: "Principal's Office", audience: "Everyone", priority: "normal", pinned: false, days_ago: 40, expires: Some(-10),
             files: &[("Results summary", "pdf")] },
+    ],
+};
+
+const GREENFIELD: Plan = Plan {
+    org: "Greenfield Model School",
+    boards: &[("Notice board", "notices", "Circulars, routines and forms from the school office, Grade 6 to Grade 10. Every download is right on the list.")],
+    categories: &[
+        (0, "Admissions", "blue", "Admission to Grade 6 and transfers to Grade 7 to 9."),
+        (0, "Exams & results", "purple", "Routines, syllabuses, the JSC and SSC."),
+        (0, "Fees", "green", "Tuition, session and examination fees."),
+        (0, "Events", "amber", "Sports, debate, science fair and meetings."),
+        (0, "Holidays", "teal", "Closures and the academic calendar."),
+        (0, "General", "slate", "Everything else from the school office."),
+    ],
+    items: &[
+        Item { title: "Admission to Grade 6 for 2027: forms on sale", cat: 0, summary: "Forms are available at the school office and online. The admission test is in the second week of January.", body: "Admission forms for Grade 6 in the 2027 session are now available from the school office and can be filled in online.\n\nThe written admission test covers Bangla, English and mathematics at Grade 5 level. A limited number of seats in Grade 7 to 9 are open for transfer students; please bring the last school's transfer certificate and report card.", reference: "GMS/ADM/2026/014", issued_by: "Admissions Office", audience: "Parents and applicants", priority: "important", pinned: true, days_ago: 3, expires: Some(45),
+            files: &[("Admission circular 2027", "pdf"), ("Application form", "rtf"), ("Seats by grade", "csv")] },
+        Item { title: "Annual examination routine, Grade 6 to 9", cat: 1, summary: "Examinations begin on Sunday at 10 am. Students should arrive by 9.30 am with their admit card.", body: "The annual examinations for Grade 6 to 9 follow the attached routine. Admit cards are given out by class teachers on Thursday to students whose fees are clear.\n\nThe syllabus for each subject is in the second file. Practical examinations for Grade 9 science are held in the week before.", reference: "GMS/EXM/2026/061", issued_by: "Examinations Committee", audience: "Students and parents", priority: "normal", pinned: false, days_ago: 6, expires: Some(20),
+            files: &[("Examination routine", "pdf"), ("Routine as a spreadsheet", "csv"), ("Syllabus by subject", "pdf")] },
+        Item { title: "SSC test examination and form fill-up, Grade 10", cat: 1, summary: "The test examination starts next month. Board form fill-up closes on the 20th.", body: "Grade 10 students sit the SSC test examination next month; only those who pass are sent up for the board examination.\n\nThe board's form fill-up fee must be paid at the accounts office by the 20th, with two passport-size photographs.", reference: "GMS/EXM/2026/064", issued_by: "Head Teacher", audience: "Grade 10 students and parents", priority: "important", pinned: false, days_ago: 2, expires: Some(30),
+            files: &[("Test examination routine", "pdf"), ("Form fill-up checklist", "pdf")] },
+        Item { title: "Tuition and session fees for 2027", cat: 2, summary: "Monthly tuition by grade, the annual session fee and the payment calendar.", body: "The managing committee has approved the fees for 2027. Tuition is payable by the 10th of each month at the bank booth on campus or through mobile banking.\n\nHalf-free and full-free studentships for families in need are explained in the attached schedule; apply to the class teacher by the end of January.", reference: "GMS/ACC/2026/009", issued_by: "Accounts Office", audience: "Parents", priority: "normal", pinned: false, days_ago: 10, expires: None,
+            files: &[("Fee schedule 2027", "pdf"), ("Fees by grade", "csv")] },
+        Item { title: "Annual sports and inter-house debate", cat: 3, summary: "Track events in the morning, the debate final after lunch. Families are welcome.", body: "The annual sports day is on the school field, followed by the inter-house debate final in the auditorium.\n\nPlease send your child in house colours with a water bottle. Prize-giving follows the debate.", reference: "GMS/EVT/2026/027", issued_by: "Games Teacher", audience: "Families", priority: "normal", pinned: false, days_ago: 4, expires: Some(10),
+            files: &[("Sports day programme", "pdf"), ("House lists", "csv")] },
+        Item { title: "Science fair: register your project", cat: 3, summary: "Grade 6 to 10, teams of up to three. Registration closes on Thursday.", body: "Projects in physics, chemistry, biology and ICT are welcome. Each team brings a poster and a working model; judges visit every stand.", reference: "GMS/EVT/2026/029", issued_by: "Science Department", audience: "Students", priority: "normal", pinned: false, days_ago: 1, expires: Some(7),
+            files: &[("Registration form", "rtf")] },
+        Item { title: "School closed for Victory Day", cat: 4, summary: "The school is closed on 16 December. Classes resume on the next working day.", body: "The school will remain closed on 16 December for Victory Day. Students will join the Victory Day programme on the field the day before.", reference: "GMS/GEN/2026/052", issued_by: "Head Teacher", audience: "Everyone", priority: "normal", pinned: false, days_ago: 7, expires: Some(5), files: &[] },
+        Item { title: "Academic calendar 2027", cat: 4, summary: "Term dates, holidays, examination weeks and guardian meetings for the year.", body: "The calendar for 2027 is attached, with every public holiday, examination week and guardian meeting.", reference: "GMS/GEN/2026/055", issued_by: "Head Teacher", audience: "Everyone", priority: "normal", pinned: false, days_ago: 12, expires: None,
+            files: &[("Academic calendar 2027", "pdf")] },
+        Item { title: "Guardian meeting for Grade 9 and 10", cat: 5, summary: "Meet the class teachers about results and the SSC plan. Saturday at 10 am.", body: "Guardians of Grade 9 and 10 students are requested to attend a meeting with the class teachers and the Head Teacher about the half-yearly results and preparation for the SSC.", reference: "GMS/GEN/2026/057", issued_by: "Head Teacher", audience: "Guardians", priority: "normal", pinned: false, days_ago: 5, expires: Some(3), files: &[] },
     ],
 };
 

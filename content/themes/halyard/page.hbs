@@ -20,11 +20,14 @@
         </div>
     </header>
     {{else}}
+    {{!-- Off for app screens (store, courses, …) and pages that hide it. --}}
+    {{#if @page.show_title_and_feature_image}}
     <header class="hy-wrap hy-art-head">
         <h1 class="hy-h1 hy-h1-art">{{title}}</h1>
         {{#if custom_excerpt}}<p class="hy-lede">{{custom_excerpt}}</p>{{/if}}
     </header>
     {{#if feature_image}}<figure class="hy-wrap hy-art-img"><img src="{{img_url feature_image size="xl"}}" alt="{{title}}"></figure>{{/if}}
+    {{/if}}
     {{/has}}
     <div class="hy-wrap hy-page-body">
         <div class="hy-prose gh-content">{{content}}</div>

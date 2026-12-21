@@ -22,7 +22,9 @@
   text-align: left;
 }
 .vl *, .vl *::before, .vl *::after { box-sizing: border-box; }
-.vl a { color: inherit; }
+.vl a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vl .vl-prose a { text-decoration: underline; text-underline-offset: 3px; }
 .vl h1, .vl h2, .vl h3 { line-height: 1.15; letter-spacing: -0.01em; }
 .vl img { max-width: 100%; display: block; }
 .vl-eyebrow { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vl-accent); }
@@ -56,8 +58,11 @@
 .vl-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 8px; }
 .vl-chip { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--vl-line); text-decoration: none; font-size: 14px; font-weight: 550; }
 .vl-chip span { opacity: .55; margin-left: 2px; }
-.vl-chip.on { background: currentColor; }
-.vl-chip.on, .vl-chip.on span { color: Canvas; }
+/* The active chip takes the site accent, as the store's does. (It used
+   `background: currentColor` with `color: Canvas`, which resolved to the
+   canvas colour on itself and hid the chip.) */
+.vl .vl-chip.on { background: var(--vl-accent); border-color: var(--vl-accent); }
+.vl .vl-chip.on, .vl .vl-chip.on span { color: #fff; }
 .vl-count { font-size: 14px; color: var(--vl-soft); margin: 8px 0 18px; }
 .vl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 22px; }
 .vl-card { display: flex; flex-direction: column; border-radius: var(--vl-radius); overflow: hidden; text-decoration: none; background: var(--vl-tint);
@@ -254,3 +259,7 @@
   .vl-lesson-foot .vl-complete .vl-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .vl * { transition: none !important; animation: none !important; } }
+
+/* A card is one link, so a theme's link hover (accent colour, highlighter
+   background, underline) would paint all of it. Cards keep their own look. */
+.vl a.vl-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: var(--vl-tint); }

@@ -4694,8 +4694,7 @@ html:has(.dm-jump) { scroll-behavior: smooth; }
 .dm-tile-top .ic { width: 38px; height: 38px; border-radius: 12px; flex: none; }
 .dm-tile-top .chip { margin: 0; }
 .dm-tile-top .chip + .chip { margin-left: 4px; }
-.dm-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin-top: 8px; }
-.dm-makes { margin-top: 8px; font-size: 12.5px; }
+.dm-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 8px; }
 .dm-tile-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin-top: auto; padding-top: 14px; }
 .dm-tile-foot .dm-check { margin-right: auto; }
 .dm-tile-foot .dm-qty:first-child { margin-right: auto; }

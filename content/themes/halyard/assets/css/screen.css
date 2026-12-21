@@ -818,6 +818,8 @@ a:hover .hy-more .hy-i, .hy-more:hover .hy-i { transform: translateX(4px); }
 .hy-art-tags { display: flex; flex-wrap: wrap; gap: 8px; max-width: 700px; margin-top: 48px; }
 .hy-comments { max-width: 700px; margin-top: 48px; }
 .hy-page-body { max-width: 740px; margin-top: clamp(40px, 5vw, 64px); }
+/* No page header (app screens, pages that hide it): the body starts the page. */
+.hy-page > .hy-page-body:first-child { margin-top: 0; }
 .hy-feature-head { position: relative; isolation: isolate; padding: clamp(24px, 4vw, 48px) 0 clamp(40px, 5vw, 72px); }
 .hy-feature-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(40px, 6vw, 80px); align-items: center; }
 .hy-feature-grid .hy-lede { margin-top: 22px; }

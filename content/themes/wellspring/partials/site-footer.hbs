@@ -1,0 +1,34 @@
+<footer class="ws-footer ws-outer{{#match @custom.header_and_footer_color "Accent color"}} has-accent{{/match}}">
+    <div class="ws-inner">
+        {{#if @site.members_enabled}}
+        {{#unless @member}}
+        {{#unless @site.members_invite_only}}
+        <section class="ws-signup" aria-labelledby="ws-signup-title">
+            <div class="ws-signup-copy">
+                <p class="ws-signup-kicker">Newsletter</p>
+                <h2 class="ws-signup-title is-title" id="ws-signup-title">{{#if @custom.signup_heading}}{{@custom.signup_heading}}{{else}}{{@site.title}}{{/if}}</h2>
+                {{#if @custom.signup_subheading}}
+                <p class="ws-signup-text is-body">{{@custom.signup_subheading}}</p>
+                {{else}}{{#if @site.description}}
+                <p class="ws-signup-text is-body">{{@site.description}}</p>
+                {{/if}}{{/if}}
+            </div>
+            <div class="ws-signup-action">
+                {{> "subscribe-form"}}
+                <p class="ws-signup-note">{{> "icons/check"}}<span>Free to join. Unsubscribe at any time.</span></p>
+            </div>
+        </section>
+        {{/unless}}
+        {{/unless}}
+        {{/if}}
+        <div class="ws-social">
+            {{#if @site.facebook}}<a href="{{social_url type="facebook"}}" aria-label="Facebook" target="_blank" rel="noopener">{{> "icons/facebook"}}</a>{{/if}}
+            {{#if @site.twitter}}<a href="{{social_url type="twitter"}}" aria-label="X" target="_blank" rel="noopener">{{> "icons/x"}}</a>{{/if}}
+        </div>
+        <div class="ws-footer-bar">
+            <span class="ws-footer-logo is-title">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}{{@site.title}}{{/if}}</span>
+            <nav class="ws-footer-menu" aria-label="Footer">{{navigation type="secondary"}}</nav>
+            <div class="ws-footer-credit">Powered by <a href="https://vuuut.com" target="_blank" rel="noopener">Vuuut</a></div>
+        </div>
+    </div>
+</footer>

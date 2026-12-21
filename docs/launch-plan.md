@@ -109,8 +109,8 @@ Ghost's copyright notice.
 - [x] 2.3 Inventory every vendored file: `crates/*/assets/**` (admin-ui is
   4.5 MB, api 1.5 MB, front 0.7 MB), `*.umd.js`, `*.min.js`, fonts, the
   `.mmdb`. Record source and licence for each in 2.2.
-- [x] 2.4 Bundled themes: Wayletter (the one free theme) is MIT with its
-  own `LICENSE`; every other theme has the Vuuut theme EULA as `LICENSE`
+- [x] 2.4 Bundled themes: the free themes, Wayletter and Wellspring (added
+  2026-12-21), are MIT with their own `LICENSE`; every other theme has the Vuuut theme EULA as `LICENSE`
   (template `docs/themes/theme-eula.txt`) and `"license": "SEE LICENSE IN
   LICENSE"` in `package.json` (2026-12-20). They still move out at release
   (2.6).
@@ -120,9 +120,9 @@ Ghost's copyright notice.
 
 - [ ] 2.6 **Paid themes out of the open-source repo — at release (phase
   10), not now.** User, 2026-12-19: only **Wayletter** ships free with the
-  CMS; every other theme is sold at vuuut.com/themes under an EULA. All
+  CMS (2026-12-21: **Wellspring** is free and MIT too, so it ships with it); every other theme is sold at vuuut.com/themes under an EULA. All
   themes stay in this repo until launch because they are used for testing.
-  At release: the published repo (fresh history, 2.7) holds only Wayletter
+  At release: the published repo (fresh history, 2.7) holds only Wayletter and Wellspring
   (tests use Wayletter; the fixture themes were removed 2026-12-20); the rest go to a private `vuuut-themes` repo with
   an EULA each. Before that, switch the generic tests that borrow Margin
   (`builder`, `dashboard`, `languages_nav`, `memberships`,

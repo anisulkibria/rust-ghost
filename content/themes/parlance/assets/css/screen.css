@@ -800,3 +800,6 @@ body.pa .vq-gate-card h1 { font-family: var(--serif); font-weight: 400; font-siz
   *, *::before, *::after { animation: none !important; transition: none !important; }
   [data-pa-reveal] { opacity: 1; transform: none; }
 }
+
+/* The store bar sits right under the header: give it room. */
+.vs:has(> .vs-bar) { padding-top: clamp(28px, 4vw, 44px); }

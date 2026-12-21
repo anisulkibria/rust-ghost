@@ -2,7 +2,7 @@
  "vuuut": {
   "theme": "shortlist",
   "title": "Job board",
-  "description": "A hiring board: fourteen jobs from six companies in six categories with applications, plus career notes, About and For employers pages and the menu.",
+  "description": "A hiring board with fourteen jobs from six companies.",
   "tools": [
    "jobs"
   ],

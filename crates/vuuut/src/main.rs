@@ -249,6 +249,7 @@ async fn main() {
             | cli::Command::SeedBooking
             | cli::Command::SeedLms
             | cli::Command::SeedLanguages
+            | cli::Command::SeedDirectory
     );
     let seed_before = if tool_seed { vuuut_db::repos::demos::tool_rows_before(&db).await.ok() } else { None };
     'seed: {

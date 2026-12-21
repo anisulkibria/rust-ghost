@@ -14,6 +14,8 @@
 }
 .vi *, .vi *::before, .vi *::after { box-sizing: border-box; }
 .vi a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vi .vi-prose a { text-decoration: underline; text-underline-offset: 3px; }
 .vi img { max-width: 100%; display: block; }
 .vi h1, .vi h2, .vi h3, .vi h4 { line-height: 1.15; letter-spacing: -.015em; margin: 0; }
 .vi h1 { font-size: clamp(30px, 4.4vw, 48px); }
@@ -203,3 +205,8 @@ a.vi-notice:hover { background: var(--vi-tint); }
   .vi-nav-links { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
 }
 @media print { .vi-nav, .vi-actions, .vi-inline-form { display: none; } }
+
+/* A card is one link, so a theme's link hover (accent colour, highlighter
+   background, underline) would paint all of it. Cards keep their own look. */
+.vi a.vi-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: var(--vi-card); }
+.vi a.vi-person-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: var(--vi-tint); }

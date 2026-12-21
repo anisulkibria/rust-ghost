@@ -1,0 +1,399 @@
+{
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "94ede5c662ac7d6a08309658",
+      "name": "Priya Nair",
+      "slug": "priya-nair",
+      "email": "priya.nair@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "Head of curriculum. Has taught JavaScript to over two thousand people.",
+      "website": null,
+      "location": "Bangalore",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "2d107bf98139ecd0487527c7",
+      "name": "Ben Carter",
+      "slug": "ben-carter",
+      "email": "ben.carter@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "Python instructor and data engineer.",
+      "website": null,
+      "location": "Manchester",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "a61368f09c786ec632a21a05",
+      "name": "Journal",
+      "slug": "journal",
+      "description": "Notes from the school: learning, careers and what we are building.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "b3f5ffa0142188bc71c461e3",
+      "name": "Careers",
+      "slug": "careers",
+      "description": "Getting your first developer job.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "765340c2ec6e052b231f5543",
+      "name": "Learning",
+      "slug": "learning",
+      "description": "How to learn to code, and keep going.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "a55d21e25526d670a7b2c85a",
+      "uuid": "c0b9e5d0-665f-4c87-a6ac-1c2c19822bfa",
+      "title": "How to learn to code in thirty minutes a day",
+      "slug": "how-to-learn-to-code-in-thirty-minutes-a-day",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Build something you will use. Motivation is easier when the project solves your own problem.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The long view\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask questions in public. Someone else had the same one and was too shy to ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read other people's code. It is the fastest way to learn what good looks like.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tests are not extra work; they are how you find out what your code really does.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Why it matters\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your first portfolio does not need ten projects. It needs three you can explain line by line.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.</p><p>Build something you will use. Motivation is easier when the project solves your own problem.</p><h2 id=\"the-long-view\">The long view</h2><p>Ask questions in public. Someone else had the same one and was too shy to ask.</p><p>Read other people&#x27;s code. It is the fastest way to learn what good looks like.</p><blockquote>Tests are not extra work; they are how you find out what your code really does.</blockquote><h2 id=\"why-it-matters\">Why it matters</h2><p>Your first portfolio does not need ten projects. It needs three you can explain line by line.</p>",
+      "plaintext": "Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\n\nBuild something you will use. Motivation is easier when the project solves your own problem.\n\nThe long view\n\nAsk questions in public. Someone else had the same one and was too shy to ask.\n\nRead other people's code. It is the fastest way to learn what good looks like.\n\nTests are not extra work; they are how you find out what your code really does.\n\nWhy it matters\n\nYour first portfolio does not need ten projects. It needs three you can explain line by line.",
+      "feature_image": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-25T21:52:00.000Z",
+      "updated_at": "2026-11-25T21:52:00.000Z",
+      "published_at": "2026-11-25T21:52:00.000Z"
+     },
+     {
+      "id": "96b0697a15fdfc7ebbe6b1ed",
+      "uuid": "0f3714ef-9f89-4484-a6ff-e2d03f667d63",
+      "title": "Your first developer portfolio: three projects that matter",
+      "slug": "your-first-developer-portfolio-three-projects-that-matter",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read other people's code. It is the fastest way to learn what good looks like.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Build something you will use. Motivation is easier when the project solves your own problem.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A closer look\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read other people's code. It is the fastest way to learn what good looks like.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your first portfolio does not need ten projects. It needs three you can explain line by line.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Why it matters\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tests are not extra work; they are how you find out what your code really does.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Read other people&#x27;s code. It is the fastest way to learn what good looks like.</p><p>Build something you will use. Motivation is easier when the project solves your own problem.</p><h2 id=\"a-closer-look\">A closer look</h2><p>Read other people&#x27;s code. It is the fastest way to learn what good looks like.</p><p>Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.</p><blockquote>Your first portfolio does not need ten projects. It needs three you can explain line by line.</blockquote><h2 id=\"why-it-matters\">Why it matters</h2><p>Tests are not extra work; they are how you find out what your code really does.</p>",
+      "plaintext": "Read other people's code. It is the fastest way to learn what good looks like.\n\nBuild something you will use. Motivation is easier when the project solves your own problem.\n\nA closer look\n\nRead other people's code. It is the fastest way to learn what good looks like.\n\nThirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\n\nYour first portfolio does not need ten projects. It needs three you can explain line by line.\n\nWhy it matters\n\nTests are not extra work; they are how you find out what your code really does.",
+      "feature_image": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Read other people's code. It is the fastest way to learn what good looks like.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-21T20:45:00.000Z",
+      "updated_at": "2026-11-21T20:45:00.000Z",
+      "published_at": "2026-11-21T20:45:00.000Z"
+     },
+     {
+      "id": "5b68c1683ad0e3f3868e15ab",
+      "uuid": "f48959fc-2055-4b05-a5e0-255b40eda46c",
+      "title": "Python or JavaScript first? A practical answer",
+      "slug": "python-or-javascript-first-a-practical-answer",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Build something you will use. Motivation is easier when the project solves your own problem.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A closer look\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read other people's code. It is the fastest way to learn what good looks like.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your first portfolio does not need ten projects. It needs three you can explain line by line.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The long view\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Version control from day one. Commit small, commit often, write messages for your future self.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Build something you will use. Motivation is easier when the project solves your own problem.</p><p>Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.</p><h2 id=\"a-closer-look\">A closer look</h2><p>Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.</p><p>Read other people&#x27;s code. It is the fastest way to learn what good looks like.</p><blockquote>Your first portfolio does not need ten projects. It needs three you can explain line by line.</blockquote><h2 id=\"the-long-view\">The long view</h2><p>Version control from day one. Commit small, commit often, write messages for your future self.</p>",
+      "plaintext": "Build something you will use. Motivation is easier when the project solves your own problem.\n\nThirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\n\nA closer look\n\nGet stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\n\nRead other people's code. It is the fastest way to learn what good looks like.\n\nYour first portfolio does not need ten projects. It needs three you can explain line by line.\n\nThe long view\n\nVersion control from day one. Commit small, commit often, write messages for your future self.",
+      "feature_image": "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Build something you will use. Motivation is easier when the project solves your own problem.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-17T19:38:00.000Z",
+      "updated_at": "2026-11-17T19:38:00.000Z",
+      "published_at": "2026-11-17T19:38:00.000Z"
+     },
+     {
+      "id": "3c43bec6cdaaa729a202e83a",
+      "uuid": "8655b854-63e1-43de-aff1-e0562127a0b6",
+      "title": "What our graduates wish they had known on day one",
+      "slug": "what-our-graduates-wish-they-had-known-on-day-one",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read other people's code. It is the fastest way to learn what good looks like.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The long view\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tests are not extra work; they are how you find out what your code really does.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Build something you will use. Motivation is easier when the project solves your own problem.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How it works\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your first portfolio does not need ten projects. It needs three you can explain line by line.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.</p><p>Read other people&#x27;s code. It is the fastest way to learn what good looks like.</p><h2 id=\"the-long-view\">The long view</h2><p>Tests are not extra work; they are how you find out what your code really does.</p><p>Build something you will use. Motivation is easier when the project solves your own problem.</p><blockquote>Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.</blockquote><h2 id=\"how-it-works\">How it works</h2><p>Your first portfolio does not need ten projects. It needs three you can explain line by line.</p>",
+      "plaintext": "Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\n\nRead other people's code. It is the fastest way to learn what good looks like.\n\nThe long view\n\nTests are not extra work; they are how you find out what your code really does.\n\nBuild something you will use. Motivation is easier when the project solves your own problem.\n\nGet stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\n\nHow it works\n\nYour first portfolio does not need ten projects. It needs three you can explain line by line.",
+      "feature_image": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-13T18:31:00.000Z",
+      "updated_at": "2026-11-13T18:31:00.000Z",
+      "published_at": "2026-11-13T18:31:00.000Z"
+     },
+     {
+      "id": "091a6189372fa78a2402c3cb",
+      "uuid": "89148129-8064-4034-a3ba-d56ef9509a52",
+      "title": "Reading code you did not write",
+      "slug": "reading-code-you-did-not-write",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your first portfolio does not need ten projects. It needs three you can explain line by line.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask questions in public. Someone else had the same one and was too shy to ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How it works\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tests are not extra work; they are how you find out what your code really does.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Read other people's code. It is the fastest way to learn what good looks like.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The long view\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Your first portfolio does not need ten projects. It needs three you can explain line by line.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Your first portfolio does not need ten projects. It needs three you can explain line by line.</p><p>Ask questions in public. Someone else had the same one and was too shy to ask.</p><h2 id=\"how-it-works\">How it works</h2><p>Tests are not extra work; they are how you find out what your code really does.</p><p>Read other people&#x27;s code. It is the fastest way to learn what good looks like.</p><blockquote>Get stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.</blockquote><h2 id=\"the-long-view\">The long view</h2><p>Your first portfolio does not need ten projects. It needs three you can explain line by line.</p>",
+      "plaintext": "Your first portfolio does not need ten projects. It needs three you can explain line by line.\n\nAsk questions in public. Someone else had the same one and was too shy to ask.\n\nHow it works\n\nTests are not extra work; they are how you find out what your code really does.\n\nRead other people's code. It is the fastest way to learn what good looks like.\n\nGet stuck on purpose, then write down how you got unstuck. That note is worth more than any tutorial.\n\nThe long view\n\nYour first portfolio does not need ten projects. It needs three you can explain line by line.",
+      "feature_image": "https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Your first portfolio does not need ten projects. It needs three you can explain line by line.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-09T17:24:00.000Z",
+      "updated_at": "2026-11-09T17:24:00.000Z",
+      "published_at": "2026-11-09T17:24:00.000Z"
+     },
+     {
+      "id": "5b6a2d8e904cfa95c96794b5",
+      "uuid": "2d5763cb-7223-4985-ad73-940e51b13e70",
+      "title": "Inside a code review: what we look for",
+      "slug": "inside-a-code-review-what-we-look-for",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask questions in public. Someone else had the same one and was too shy to ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Tests are not extra work; they are how you find out what your code really does.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A closer look\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Ask questions in public. Someone else had the same one and was too shy to ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Build something you will use. Motivation is easier when the project solves your own problem.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The long view\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Version control from day one. Commit small, commit often, write messages for your future self.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Ask questions in public. Someone else had the same one and was too shy to ask.</p><p>Tests are not extra work; they are how you find out what your code really does.</p><h2 id=\"a-closer-look\">A closer look</h2><p>Ask questions in public. Someone else had the same one and was too shy to ask.</p><p>Build something you will use. Motivation is easier when the project solves your own problem.</p><blockquote>Thirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.</blockquote><h2 id=\"the-long-view\">The long view</h2><p>Version control from day one. Commit small, commit often, write messages for your future self.</p>",
+      "plaintext": "Ask questions in public. Someone else had the same one and was too shy to ask.\n\nTests are not extra work; they are how you find out what your code really does.\n\nA closer look\n\nAsk questions in public. Someone else had the same one and was too shy to ask.\n\nBuild something you will use. Motivation is easier when the project solves your own problem.\n\nThirty minutes a day beats a whole weekend once a month. Consistency builds the habit; the habit builds the skill.\n\nThe long view\n\nVersion control from day one. Commit small, commit often, write messages for your future self.",
+      "feature_image": "https://images.unsplash.com/photo-1550439062-609e1531270e?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Ask questions in public. Someone else had the same one and was too shy to ask.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-05T16:17:00.000Z",
+      "updated_at": "2026-11-05T16:17:00.000Z",
+      "published_at": "2026-11-05T16:17:00.000Z"
+     },
+     {
+      "id": "86b5658877ca75373056f5d3",
+      "uuid": "81ad9092-021d-4538-ac9f-07b599f4d35f",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Stackline is an online coding school: short, practical courses taught by working developers, with projects you can show an employer.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How it works\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Learn at your own pace, a lesson at a time\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Build a project in every course\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 2}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Get feedback from a real instructor\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"listitem\", \"version\": 1, \"value\": 3}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"list\", \"version\": 1, \"listType\": \"bullet\", \"start\": 1, \"tag\": \"ul\"}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Stackline is an online coding school: short, practical courses taught by working developers, with projects you can show an employer.</p><h2 id=\"how-it-works\">How it works</h2><ul><li>Learn at your own pace, a lesson at a time</li><li>Build a project in every course</li><li>Get feedback from a real instructor</li></ul>",
+      "plaintext": "Stackline is an online coding school: short, practical courses taught by working developers, with projects you can show an employer.\n\nHow it works\n\nLearn at your own pace, a lesson at a time\nBuild a project in every course\nGet feedback from a real instructor",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "An online coding school taught by working developers.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-15T15:10:00.000Z",
+      "updated_at": "2026-10-15T15:10:00.000Z",
+      "published_at": "2026-10-15T15:10:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "4a3b7f1d1c6a7850162c8127",
+      "post_id": "a55d21e25526d670a7b2c85a",
+      "tag_id": "a61368f09c786ec632a21a05",
+      "sort_order": 0
+     },
+     {
+      "id": "90a641360d61e7a56c7306d5",
+      "post_id": "a55d21e25526d670a7b2c85a",
+      "tag_id": "765340c2ec6e052b231f5543",
+      "sort_order": 1
+     },
+     {
+      "id": "48a06c57a4bc71acb288730c",
+      "post_id": "96b0697a15fdfc7ebbe6b1ed",
+      "tag_id": "a61368f09c786ec632a21a05",
+      "sort_order": 0
+     },
+     {
+      "id": "aa415c055dd1ca943f0cf9e7",
+      "post_id": "96b0697a15fdfc7ebbe6b1ed",
+      "tag_id": "b3f5ffa0142188bc71c461e3",
+      "sort_order": 1
+     },
+     {
+      "id": "988140249c5baf5325cee0e3",
+      "post_id": "5b68c1683ad0e3f3868e15ab",
+      "tag_id": "a61368f09c786ec632a21a05",
+      "sort_order": 0
+     },
+     {
+      "id": "1e5761e1a4b5455c84d2ba2e",
+      "post_id": "5b68c1683ad0e3f3868e15ab",
+      "tag_id": "765340c2ec6e052b231f5543",
+      "sort_order": 1
+     },
+     {
+      "id": "8b1bceb3d817dd83174f41b5",
+      "post_id": "3c43bec6cdaaa729a202e83a",
+      "tag_id": "a61368f09c786ec632a21a05",
+      "sort_order": 0
+     },
+     {
+      "id": "56003366ff3d4ee3edb1bd34",
+      "post_id": "3c43bec6cdaaa729a202e83a",
+      "tag_id": "b3f5ffa0142188bc71c461e3",
+      "sort_order": 1
+     },
+     {
+      "id": "a7a4c5714d3d2b0316611507",
+      "post_id": "091a6189372fa78a2402c3cb",
+      "tag_id": "a61368f09c786ec632a21a05",
+      "sort_order": 0
+     },
+     {
+      "id": "545eb74f23bf62f6b2ec7341",
+      "post_id": "091a6189372fa78a2402c3cb",
+      "tag_id": "765340c2ec6e052b231f5543",
+      "sort_order": 1
+     },
+     {
+      "id": "0672371824e125c1c8afcfc6",
+      "post_id": "5b6a2d8e904cfa95c96794b5",
+      "tag_id": "a61368f09c786ec632a21a05",
+      "sort_order": 0
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "10df44262a81cf9102bd9957",
+      "post_id": "a55d21e25526d670a7b2c85a",
+      "author_id": "94ede5c662ac7d6a08309658",
+      "sort_order": 0
+     },
+     {
+      "id": "f0a3f5dbaeb9772afed7644a",
+      "post_id": "96b0697a15fdfc7ebbe6b1ed",
+      "author_id": "94ede5c662ac7d6a08309658",
+      "sort_order": 0
+     },
+     {
+      "id": "4ce2f624cad0928612f0b412",
+      "post_id": "5b68c1683ad0e3f3868e15ab",
+      "author_id": "2d107bf98139ecd0487527c7",
+      "sort_order": 0
+     },
+     {
+      "id": "e5d26cfc400336cc125feaca",
+      "post_id": "3c43bec6cdaaa729a202e83a",
+      "author_id": "94ede5c662ac7d6a08309658",
+      "sort_order": 0
+     },
+     {
+      "id": "87fedb1850ebc6c02e1ec0b7",
+      "post_id": "091a6189372fa78a2402c3cb",
+      "author_id": "2d107bf98139ecd0487527c7",
+      "sort_order": 0
+     },
+     {
+      "id": "8bea1fe5ac529993b8a75ff2",
+      "post_id": "5b6a2d8e904cfa95c96794b5",
+      "author_id": "2d107bf98139ecd0487527c7",
+      "sort_order": 0
+     },
+     {
+      "id": "aad976cd60c4d6126a0d76a5",
+      "post_id": "86b5658877ca75373056f5d3",
+      "author_id": "94ede5c662ac7d6a08309658",
+      "sort_order": 0
+     },
+     {
+      "id": "24782011197ae7f88d3addf7",
+      "post_id": "86b5658877ca75373056f5d3",
+      "author_id": "2d107bf98139ecd0487527c7",
+      "sort_order": 1
+     }
+    ],
+    "posts_meta": [],
+    "settings": [
+     {
+      "id": "89021fe622773be5de8ad415",
+      "group": "site",
+      "key": "title",
+      "value": "Stackline",
+      "type": "string",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "2b7c2db950eb3c045f6a636c",
+      "group": "site",
+      "key": "description",
+      "value": "Learn to code with short, practical courses.",
+      "type": "string",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "1e665821554dfe35deb0ad34",
+      "group": "site",
+      "key": "navigation",
+      "value": "[{\"label\": \"Journal\", \"url\": \"/tag/journal/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "db3ae4a128a25cee616b3f1c",
+      "group": "site",
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"All courses\", \"url\": \"/courses/\"}, {\"label\": \"Journal\", \"url\": \"/tag/journal/\"}, {\"label\": \"Careers\", \"url\": \"/tag/careers/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "products": []
+   }
+  }
+ ],
+ "vuuut": {
+  "theme": "stackline",
+  "title": "Coding school",
+  "description": "Online courses with a journal of learning and career guides.",
+  "tools": [
+   "courses"
+  ],
+  "theme_settings": {}
+ }
+}

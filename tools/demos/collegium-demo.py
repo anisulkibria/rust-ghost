@@ -182,7 +182,7 @@ def collegium():
     out = {"vuuut": {
         "theme": "collegium",
         "title": "University",
-        "description": "Northbridge University: nine faculties and fourteen programmes with staff and an academic calendar; a notice board and a tenders board with documents to download; online courses; a programme of lectures, open days and concerts; a careers board; and university news, study pathways and menus.",
+        "description": "A university with faculties, programmes, notices, courses, events and careers.",
         "tools": ["ims-university", "courses", "events-university", "jobs-university", "notices-university"],
         "theme_settings": {
             "established": "1891",

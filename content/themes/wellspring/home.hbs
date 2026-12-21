@@ -1,0 +1,47 @@
+{{!< default}}
+{{!-- One query feeds the header and the Latest list, so no post shows twice. --}}
+{{#match @custom.header_style "Magazine"}}
+{{#get "posts" include="authors,tags" limit="19"}}
+<section class="ws-hero is-magazine ws-outer">
+    <div class="ws-hero-inner ws-inner">
+        {{#foreach posts limit="1"}}{{> "card" lead=true}}{{/foreach}}
+        <div class="ws-hero-left">{{#foreach posts from="2" to="4"}}{{> "card"}}{{/foreach}}</div>
+        <div class="ws-hero-right">{{#foreach posts from="5" to="7"}}{{> "card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{#if @custom.show_sections}}{{> "sections"}}{{/if}}
+{{> "feed" from=8 to=19 title="Latest" more=true sidebar=true}}
+{{/get}}
+{{else}}
+{{#match @custom.header_style "Highlight"}}
+{{#get "posts" include="authors,tags" limit="16"}}
+<section class="ws-hero is-highlight ws-outer">
+    <div class="ws-hero-inner ws-inner">
+        <div class="ws-hero-left">{{#foreach posts limit="1"}}{{> "card" lead=true}}{{/foreach}}</div>
+        <div class="ws-hero-middle">{{#foreach posts from="2" to="4"}}{{> "card"}}{{/foreach}}</div>
+        <div class="ws-hero-right">
+            {{#get "posts" filter="featured:true" include="authors" limit="4"}}
+            {{#if posts}}
+            <section class="ws-featured">
+                <h2 class="ws-section-title">Featured</h2>
+                <div class="ws-featured-feed">{{#foreach posts}}{{> "card"}}{{/foreach}}</div>
+            </section>
+            {{/if}}
+            {{/get}}
+        </div>
+    </div>
+</section>
+{{> "feed" from=5 to=16 title="Latest" more=true sidebar=true}}
+{{/get}}
+{{else}}
+{{#match @custom.header_style "Off"}}
+{{#if @custom.show_sections}}{{> "sections"}}{{/if}}
+{{else}}
+{{> "hero-classic"}}
+{{#if @custom.show_sections}}{{> "sections"}}{{/if}}
+{{/match}}
+{{#get "posts" include="authors,tags" limit="12"}}
+{{> "feed" title="Latest" more=true sidebar=true}}
+{{/get}}
+{{/match}}
+{{/match}}

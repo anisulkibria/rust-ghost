@@ -212,7 +212,7 @@
                 <figure class="bs-ui-card bs-ui-review">
                     <p class="bs-stars" aria-label="{{rating}} out of 5">★★★★★</p>
                     <blockquote>{{quote}}</blockquote>
-                    <figcaption>{{#if photo}}<img src="{{photo}}" alt="">{{/if}}<span>{{author}}{{#if byline}}, {{byline}}{{/if}}</span></figcaption>
+                    <figcaption>{{#if photo}}<img src="{{photo}}" alt="">{{/if}}<span>{{this.author}}{{#if byline}}, {{byline}}{{/if}}</span></figcaption>
                 </figure>
                 {{/foreach}}
                 {{/get}}

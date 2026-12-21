@@ -2,7 +2,7 @@
  "vuuut": {
   "theme": "sorrel",
   "title": "Seasonal recipes",
-  "description": "Sixteen recipes whose times, servings, ingredients and method are custom fields, a journal post, an About page and the menus. Adds the theme's Recipe and Page header field groups.",
+  "description": "Sixteen recipes with times, servings, ingredients and method.",
   "tools": [],
   "theme_settings": {},
   "custom_fields": true

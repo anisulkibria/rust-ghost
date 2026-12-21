@@ -3,8 +3,8 @@
 //!
 //! One screen, `/vuuut/demos/`, organised by where the content belongs:
 //!
-//! * **Tool content** — each platform tool that keeps a kind of post of its
-//!   own gets its sample: store products, directory listings, courses, a
+//! * **App samples** — each of the 12 apps gets its sample, linked to the
+//!   Apps page (`/vuuut/apps/`): store products, directory listings, courses, a
 //!   booking business, a podcast, a portfolio, an events programme, a job
 //!   board, an estate agency, forums and a community.
 //! * **Theme demo content** — every installed theme that ships a `demo/`
@@ -18,8 +18,9 @@
 //! The content itself (titles, bodies, people, products) is written by
 //! [`vuuut_core::demos`]; what was made is recorded by
 //! [`vuuut_db::repos::demos`], which is also where removal decides what may
-//! go. Removal deletes only what is exactly as generated: anything edited
-//! since, or now used by the site's own content, is kept as ordinary content.
+//! go. Removal deletes all of a batch, edited or not; only what the site's
+//! own records still depend on stays (a tag or author on your own posts, a
+//! product with real orders, a service with real bookings).
 //! The Podcast, Portfolio, Events, Jobs, Properties, Forums and Community
 //! samples come from those tools’ own loaders; the records they make are found
 //! by comparing ids before and after and recorded row by row, so removing the
@@ -90,18 +91,18 @@ struct ToolCard {
 }
 
 const TOOL_CARDS: &[ToolCard] = &[
-    ToolCard { key: "store", name: "Store products", tool: "E-commerce", href: "/vuuut/ecom/", icon: "store", tint: "green", hint: "Products with prices, physical and digital, ready to sell.", photos: false },
-    ToolCard { key: "directory", name: "Directory listings", tool: "Directory", href: "/vuuut/directories/", icon: "library", tint: "teal", hint: "Places in four cities with categories, hours, maps and contact details. Switches the public directory on.", photos: true },
-    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/vuuut/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews; paid ones get a store product. Switches the catalogue on.", photos: false },
-    ToolCard { key: "booking", name: "Booking business", tool: "Booking", href: "/vuuut/booking/", icon: "calendar", tint: "teal", hint: "A wellness studio's services, team, weekly hours and two weeks of sample bookings. Switches booking on.", photos: false },
-    ToolCard { key: "podcast", name: "Open Workshop", tool: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests, sponsors, reviews and six weeks of downloads.", photos: false },
-    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue", hint: "Six projects with a profile: a designer's résumé and skills, or a studio's services, clients and team.", photos: false },
-    ToolCard { key: "events", name: "Events programme", tool: "Events", href: "/vuuut/events/", icon: "event", tint: "red", hint: "Ten events in four calendars and three venues: workshops, talks, a market and a retreat, with tickets and attendees.", photos: false },
-    ToolCard { key: "jobs", name: "Job board", tool: "Jobs", href: "/vuuut/jobs/", icon: "badge", tint: "blue", hint: "Fourteen jobs from six companies in six categories, with salaries, skills and applications at every stage.", photos: false },
-    ToolCard { key: "ims", name: "Greenfield Model School", tool: "Institute", href: "/vuuut/ims/", icon: "school", tint: "blue", hint: "A school with five grades, ten teachers, a hundred students and guardians, a timetable, two weeks of attendance, published results, fees and notices. Opens its website.", photos: false },
-    ToolCard { key: "properties", name: "Harbor & Pine Realty", tool: "Properties", href: "/vuuut/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos, map pins, floor plans, open houses, three agents and enquiries.", photos: false },
-    ToolCard { key: "forums", name: "Fieldnotes forums", tool: "Forums", href: "/vuuut/forums/", icon: "forum", tint: "blue", hint: "Ten forums in four categories, ten members and two weeks of topics, replies, accepted answers and a report.", photos: false },
-    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/vuuut/networks/", icon: "group", tint: "purple", hint: "Ten member profiles, four groups, follows and two weeks of posts with comments, likes and a conversation.", photos: false },
+    ToolCard { key: "store", name: "Store products", tool: "E-commerce", href: "/vuuut/ecom/", icon: "store", tint: "green", hint: "Physical and digital products with prices, ready to sell.", photos: false },
+    ToolCard { key: "directory", name: "Directory listings", tool: "Directory", href: "/vuuut/directories/", icon: "library", tint: "teal", hint: "Places in four cities with hours, maps and contact details.", photos: true },
+    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/vuuut/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews.", photos: false },
+    ToolCard { key: "booking", name: "Booking business", tool: "Booking", href: "/vuuut/booking/", icon: "calendar", tint: "teal", hint: "A wellness studio's services, team, hours and sample bookings.", photos: false },
+    ToolCard { key: "podcast", name: "Open Workshop", tool: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests and sponsors.", photos: false },
+    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue", hint: "Six projects with a designer's or a studio's profile.", photos: false },
+    ToolCard { key: "events", name: "Events programme", tool: "Events", href: "/vuuut/events/", icon: "event", tint: "red", hint: "Ten workshops, talks and retreats with tickets and attendees.", photos: false },
+    ToolCard { key: "jobs", name: "Job board", tool: "Jobs", href: "/vuuut/jobs/", icon: "badge", tint: "blue", hint: "Fourteen jobs from six companies with applications.", photos: false },
+    ToolCard { key: "ims", name: "Greenfield Model School", tool: "Institute", href: "/vuuut/ims/", icon: "school", tint: "blue", hint: "A school with classes, teachers, students, results, fees and a notice board.", photos: false },
+    ToolCard { key: "properties", name: "Harbor & Pine Realty", tool: "Properties", href: "/vuuut/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos and agents.", photos: false },
+    ToolCard { key: "forums", name: "Fieldnotes forums", tool: "Forums", href: "/vuuut/forums/", icon: "forum", tint: "blue", hint: "Ten forums with members, topics, replies and accepted answers.", photos: false },
+    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/vuuut/networks/", icon: "group", tint: "purple", hint: "Member profiles, groups and two weeks of posts and comments.", photos: false },
 ];
 
 /// What a batch is called on the screen.
@@ -115,7 +116,7 @@ fn batch_name(label: &str) -> String {
             .find(|c| c.key == key)
             .map(|c| c.name.to_string())
             .or_else(|| Some(sample_label(key)).filter(|l| !l.is_empty()).map(|l| format!("{l} sample")))
-            .unwrap_or_else(|| "Tool content".into());
+            .unwrap_or_else(|| "App content".into());
     }
     if let Some(cmd) = label.strip_prefix("cli:") {
         return format!("{} sample (command line)", title_case(cmd.trim_start_matches("seed-")));
@@ -205,7 +206,7 @@ pub(crate) async fn demos_page(
                 format!(
                     r#"<div class="dm-choice dm-batch"><span class="ic tint-{tint}">{ic}</span><div class="dm-copy"><h3 class="dm-title">{name}</h3>
 <p class="dm-detail">{left} still on the site</p><p class="dm-detail">{when} · {who}</p></div>
-<form class="dm-choice-actions" method="post" action="{BASE}remove/" data-confirm="Remove this batch|Deletes the demo content from this batch that is still exactly as generated. Anything edited since stays, as your own content.">
+<form class="dm-choice-actions" method="post" action="{BASE}remove/" data-confirm="Remove this batch|Deletes all the demo content in this batch, including anything edited since. Only what your own content still uses stays.">
 <input type="hidden" name="batch" value="{id}"><button class="btn tonal small danger" type="submit">Remove</button></form></div>"#,
                     ic = svg(icon),
                     name = esc(&batch_name(&b.label)),
@@ -219,7 +220,9 @@ pub(crate) async fn demos_page(
         format!(r#"<div class="card dm-choices">{rows}</div>"#)
     };
 
-    let loaded = |label: &str| batches.iter().any(|b| b.label == label);
+    // The batch a card loaded, if it is still listed: its card swaps its
+    // generate or install button for a remove button.
+    let loaded = |label: &str| batches.iter().find(|b| b.label == label).map(|b| b.id.as_str());
     let tool_cards: String = TOOL_CARDS
         .iter()
         .map(|c| {
@@ -234,14 +237,21 @@ pub(crate) async fn demos_page(
                 None => String::new(),
             };
             let photos = if c.photos { r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"# } else { "" };
-            let chip = if loaded(&format!("tool:{}", c.key)) { r#"<span class="chip tonal">Loaded</span>"# } else { "" };
+            let batch = loaded(&format!("tool:{}", c.key));
+            let (open, chip, foot) = match batch {
+                Some(id) => (remove_form_open(id), r#"<span class="chip tonal">Loaded</span>"#, REMOVE_BUTTON.to_string()),
+                None => (
+                    format!(r#"<form method="post" action="{BASE}tool/" class="dm-tile"><input type="hidden" name="tool" value="{}">"#, c.key),
+                    "",
+                    format!(r#"{control}{photos}<button class="btn tonal small" type="submit">Generate</button>"#),
+                ),
+            };
             format!(
-                r#"<form method="post" action="{BASE}tool/" class="dm-tile"><input type="hidden" name="tool" value="{key}">
+                r#"{open}
 <div class="dm-tile-top"><span class="ic tint-{tint}">{ic}</span>{chip}</div>
 <h3 class="dm-title">{name}</h3><p class="dm-theme-name"><a href="{href}">{tool}</a></p>
 <p class="dm-detail dm-clamp" title="{hint}">{hint}</p>
-<div class="dm-tile-foot">{control}{photos}<button class="btn tonal small" type="submit">Generate</button></div></form>"#,
-                key = c.key,
+<div class="dm-tile-foot">{foot}</div></form>"#,
                 tint = c.tint,
                 ic = svg(c.icon),
                 name = esc(c.name),
@@ -268,7 +278,7 @@ pub(crate) async fn demos_page(
         String::new()
     } else {
         format!(
-            r#"<form method="post" action="{BASE}remove/" data-confirm="Remove all demo content|Deletes every generated item that is still exactly as generated. Anything edited since, or now used by your own content, stays."><input type="hidden" name="batch" value="all"><button class="btn tonal small danger" type="submit">{} Remove all demo content</button></form>"#,
+            r#"<form method="post" action="{BASE}remove/" data-confirm="Remove all demo content|Deletes all the demo content on the site, including anything edited since. Only what your own content still uses stays."><input type="hidden" name="batch" value="all"><button class="btn tonal small danger" type="submit">{} Remove all demo content</button></form>"#,
             svg("delete")
         )
     };
@@ -282,26 +292,26 @@ pub(crate) async fn demos_page(
             r##"{head}{banner}
 <nav class="dm-jump" aria-label="On this page">
 <a href="#dm-themes">{themes_ic}<span>Theme demos</span><b>{n_themes}</b></a>
-<a href="#dm-tools">{tools_ic}<span>Tool samples</span><b>{n_tools}</b></a>
+<a href="#dm-tools">{tools_ic}<span>App samples</span><b>{n_tools}</b></a>
 <a href="#dm-core">{full_ic}<span>Core content</span></a>
 <a href="#dm-custom">{custom_ic}<span>Custom</span></a>
 <a href="#dm-generated">{gen_ic}<span>Generated</span><b>{n_batches}</b></a>
 </nav>
 
 <section class="dm-sec" id="dm-themes" aria-labelledby="dm-themes-title">
-<div class="dm-section-head"><div><h2 id="dm-themes-title">Theme demos</h2><p class="dm-detail">A whole site in one click: the posts, pages, menus and tool samples a theme ships in its <code>demo/</code> folder. Existing posts, pages and menu links are kept.</p></div><a href="/vuuut/themes/">Manage themes</a></div>
+<div class="dm-section-head"><div><h2 id="dm-themes-title">Theme demos</h2><p class="dm-detail">A whole site in one click: the posts, pages, menus and app samples a theme ships in its <code>demo/</code> folder. Existing posts, pages and menu links are kept.</p></div><a href="/vuuut/themes/">Manage themes</a></div>
 <div class="dm-tiles">{theme_cards}</div>
 </section>
 
 <section class="dm-sec" id="dm-tools" aria-labelledby="dm-tools-title">
-<div class="dm-section-head"><div><h2 id="dm-tools-title">Tool samples</h2><p class="dm-detail">Sample content for each tool with its own kind of post. Every batch can be removed again below.</p></div><a href="/vuuut/tools/">All tools</a></div>
+<div class="dm-section-head"><div><h2 id="dm-tools-title">App samples</h2><p class="dm-detail">Sample content for each app. Every batch can be removed again below.</p></div><a href="/vuuut/apps/">All apps</a></div>
 <div class="dm-tiles">{tool_cards}</div>
 </section>
 
 <section class="dm-sec card padded dm-card dm-core" id="dm-core" aria-labelledby="dm-full-title">
 <header class="dm-card-head"><span class="ic tint-purple">{full_ic}</span><div>
 <h2 id="dm-full-title">Core demo content</h2>
-<p class="dm-detail">The site's own content: posts, pages, tags, authors, members and menus. Tool content comes from the tool samples above. Existing pages and menu links are kept.</p>
+<p class="dm-detail">The site's own content: posts, pages, tags, authors, members and menus. App content comes from the app samples above. Existing pages and menu links are kept.</p>
 </div></header>
 <ul class="dm-list">{full_list}</ul>
 <form method="post" action="{BASE}full/" class="dm-actions">
@@ -327,7 +337,7 @@ pub(crate) async fn demos_page(
 </section>
 
 <section class="dm-sec dm-generated" id="dm-generated" aria-labelledby="dm-generated-title">
-<div class="dm-section-head"><div><h2 id="dm-generated-title">Generated content</h2><p class="dm-detail">Every batch you've made, with what is still on the site. Removing only deletes items nobody has edited since.</p></div>{remove_all}</div>
+<div class="dm-section-head"><div><h2 id="dm-generated-title">Generated content</h2><p class="dm-detail">Every batch you've made, with what is still on the site. Removing a batch deletes all of it.</p></div>{remove_all}</div>
 {generated}
 </section>"##,
             n_themes = themes.len(),
@@ -376,7 +386,18 @@ fn sample_label(key: &str) -> String {
     }
 }
 
-fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
+/// A loaded card is a remove form for its batch, with the same confirm as
+/// the batch row below.
+fn remove_form_open(batch: &str) -> String {
+    format!(
+        r#"<form method="post" action="{BASE}remove/" class="dm-tile is-loaded" data-confirm="Remove this batch|Deletes all the demo content in this batch, including anything edited since. Only what your own content still uses stays."><input type="hidden" name="batch" value="{}">"#,
+        esc(batch)
+    )
+}
+
+const REMOVE_BUTTON: &str = r#"<button class="btn tonal small danger" type="submit">Remove</button>"#;
+
+fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: Option<&str>) -> String {
     let theme_name = title_case(&d.theme);
     let title = if d.title.is_empty() { format!("{theme_name} demo") } else { d.title.clone() };
     let tools: Vec<String> = d.tools.iter().map(|t| sample_label(t)).filter(|t| !t.is_empty()).collect();
@@ -390,32 +411,48 @@ fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: bool) -> String {
     let description = if d.description.is_empty() {
         String::new()
     } else {
-        format!(r#"<p class="dm-detail dm-clamp" title="{0}">{0}</p>"#, esc(&d.description))
+        format!(r#"<p class="dm-detail dm-clamp" title="{0}">{0}</p>"#, esc(first_sentence(&d.description)))
     };
     let active = d.theme == active_theme;
     let chips = format!(
         "{}{}",
         if active { r#"<span class="chip tonal">Active theme</span>"# } else { "" },
-        if loaded { r#"<span class="chip tonal">Installed</span>"# } else { "" },
+        if loaded.is_some() { r#"<span class="chip tonal">Installed</span>"# } else { "" },
     );
+    let photos = if d.contents().is_empty() {
+        ""
+    } else {
+        r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"#
+    };
+    let active_cls = if active { " is-active" } else { "" };
+    let (open, foot) = match loaded {
+        Some(id) => (remove_form_open(id).replacen("dm-tile", &format!("dm-tile{active_cls}"), 1), REMOVE_BUTTON.to_string()),
+        None => (
+            format!(r#"<form method="post" action="{BASE}theme/" class="dm-tile{active_cls}"><input type="hidden" name="theme" value="{}">"#, esc(&d.theme)),
+            format!(r#"{photos}<button class="btn tonal small" type="submit">Install</button>"#),
+        ),
+    };
+    // One sentence on the card; what it makes is the title's tooltip.
     format!(
-        r#"<form method="post" action="{BASE}theme/" class="dm-tile{active_cls}"><input type="hidden" name="theme" value="{key}">
+        r#"{open}
 <div class="dm-tile-top"><span class="ic tint-pink">{ic}</span>{chips}</div>
-<h3 class="dm-title">{title}</h3><p class="dm-theme-name">{theme_name} theme</p>
-{description}<p class="dm-detail dm-makes">{makes}</p>
-<div class="dm-tile-foot">{photos}<button class="btn tonal small" type="submit">Install</button></div></form>"#,
-        active_cls = if active { " is-active" } else { "" },
-        photos = if d.contents().is_empty() {
-            ""
-        } else {
-            r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"#
-        },
-        key = esc(&d.theme),
+<h3 class="dm-title" title="{makes}">{title}</h3><p class="dm-theme-name">{theme_name} theme</p>
+{description}
+<div class="dm-tile-foot">{foot}</div></form>"#,
         ic = svg("themes"),
         title = esc(&title),
         theme_name = esc(&theme_name),
         makes = esc(&rules::join_and(&makes)),
     )
+}
+
+/// The first sentence of a description, so a card never runs long.
+fn first_sentence(text: &str) -> &str {
+    let text = text.trim();
+    match text.find(". ") {
+        Some(i) => &text[..=i],
+        None => text,
+    }
 }
 
 /// "24 Nov 2026" from a stored timestamp.
@@ -577,12 +614,22 @@ async fn run_sample(
             "jobs",
             "the sample jobs",
         ),
-        "ims" => (
-            crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::School).await.map(|l| l.students),
-            "Greenfield Model School",
-            "students",
-            "an institute",
-        ),
+        "ims" => {
+            // The school comes with its notice board: admissions, routines,
+            // fees and holidays, each with files to download.
+            let school = crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::School).await;
+            if let Some(students) = school.as_ref().ok().map(|l| l.students).filter(|n| *n > 0) {
+                return match crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::Greenfield).await {
+                    Ok(0) => Ok(format!("Loaded Greenfield Model School with {students} students.")),
+                    Ok(notices) => Ok(format!("Loaded Greenfield Model School with {students} students and {notices} notices.")),
+                    Err(error) => {
+                        tracing::error!("demo content: Greenfield notices failed: {error}");
+                        Ok(format!("Loaded Greenfield Model School with {students} students; its notices could not be added."))
+                    }
+                };
+            }
+            (school.map(|l| l.students), "Greenfield Model School", "students", "an institute")
+        }
         "events-university" => (
             crate::events::seed_university_events(db, settings).await,
             "the university's events programme",
@@ -1011,12 +1058,10 @@ pub(crate) async fn generate(
     }
     note(Kind::Products, n);
 
-    let (cats_made, listings_made, places_link) = directory(db, settings, &batch, &mut g, plan).await?;
+    // App samples add no menu links: a theme demo brings its own menu.
+    let (cats_made, listings_made, _) = directory(db, settings, &batch, &mut g, plan).await?;
     note(Kind::ListingCategories, cats_made);
     note(Kind::Listings, listings_made);
-    if let Some(url) = places_link.filter(|_| theme.is_none()) {
-        menu.push((Menu::Primary, "Places".to_string(), url, serde_json::Value::Null));
-    }
 
     // Courses, with their categories, demo students and store products.
     let courses = plan.count(Kind::Courses);
@@ -1033,10 +1078,6 @@ pub(crate) async fn generate(
             }
             note(kind, ids.len() as i64);
         }
-        if !loaded.courses.is_empty() && theme.is_none() {
-            let base = format!("/{}/", vuuut_core::lms::Paths::read(|k| settings.get_str(k)).base);
-            menu.push((Menu::Primary, "Courses".to_string(), base, serde_json::Value::Null));
-        }
     }
 
     // A booking business: services, categories, team and sample bookings.
@@ -1052,11 +1093,6 @@ pub(crate) async fn generate(
                 repo::record(db, &batch, kind, id).await?;
             }
             note(kind, ids.len() as i64);
-        }
-        // A theme demo brings its own menu.
-        if !loaded.services.is_empty() && theme.is_none() {
-            let base = format!("/{}/", vuuut_core::booking::Paths::read(|k| settings.get_str(k)).base);
-            menu.push((Menu::Primary, "Book".to_string(), base, serde_json::Value::Null));
         }
     }
 
@@ -1206,10 +1242,9 @@ fn removal_message(r: &repo::Removal) -> String {
     };
     if r.kept > 0 {
         msg.push_str(&format!(
-            " Kept {} that {} been edited or {} used by your own content; {} now ordinary content.",
+            " Kept {} that your own content still {}; {} now ordinary content.",
             r.kept,
-            if r.kept == 1 { "has" } else { "have" },
-            if r.kept == 1 { "is" } else { "are" },
+            if r.kept == 1 { "uses" } else { "use" },
             if r.kept == 1 { "it is" } else { "they are" },
         ));
     }
@@ -1313,13 +1348,12 @@ async fn directory(
 }
 
 /// `vuuut seed-directory`: the directory demo — every category and listing
-/// in the catalogue, with photos, published, plus a "Places" menu link — as
+/// in the catalogue, with photos, published (no menu link) — as
 /// one ordinary dummy batch, so Tools → Dummy content can remove it again.
 pub async fn seed_directory_demo(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<String> {
     let fields: Vec<(String, String)> = [
         ("count_listing_categories", Kind::ListingCategories.max().to_string()),
         ("count_listings", Kind::Listings.max().to_string()),
-        ("count_navigation", "1".to_string()),
         ("images", "on".to_string()),
         ("status", "published".to_string()),
     ]
@@ -1337,18 +1371,7 @@ pub async fn seed_directory_demo(db: &vuuut_db::Db, settings: &vuuut_db::Setting
     let batch = repo::create_batch(db, "tool:directory", &plan.summary(), owner.as_deref().unwrap_or("")).await?;
     let seed = u64::from_str_radix(&batch[batch.len().saturating_sub(16)..], 16).unwrap_or(1);
     let mut g = Generator::new(seed);
-    let (cats, listings, link) = directory(db, settings, &batch, &mut g, &plan).await?;
-    if let Some(url) = link {
-        let mut links: Vec<serde_json::Value> = match settings.get("navigation") {
-            Some(serde_json::Value::Array(l)) => l,
-            _ => Vec::new(),
-        };
-        if !links.iter().any(|l| l.get("url").and_then(|u| u.as_str()) == Some(url.as_str())) {
-            links.push(serde_json::json!({ "label": "Places", "url": url }));
-            settings.set(db, "navigation", &serde_json::Value::Array(links)).await?;
-            repo::record_with(db, &batch, Kind::Navigation, &format!("navigation|{url}"), "Places").await?;
-        }
-    }
+    let (cats, listings, _) = directory(db, settings, &batch, &mut g, &plan).await?;
     Ok(format!("{cats} directory categories and {listings} directory listings"))
 }
 
@@ -1359,11 +1382,11 @@ mod tests {
     #[test]
     fn removal_message_says_what_was_kept_and_why() {
         let r = repo::Removal { deleted: 12, kept: 2, gone: 1 };
-        assert_eq!(removal_message(&r), "Removed 12 demo items. Kept 2 that have been edited or are used by your own content; they are now ordinary content.");
+        assert_eq!(removal_message(&r), "Removed 12 demo items. Kept 2 that your own content still use; they are now ordinary content.");
         let r = repo::Removal { deleted: 1, kept: 0, gone: 0 };
         assert_eq!(removal_message(&r), "Removed 1 demo item.");
         let r = repo::Removal { deleted: 0, kept: 1, gone: 0 };
-        assert_eq!(removal_message(&r), "Nothing was removed. Kept 1 that has been edited or is used by your own content; it is now ordinary content.");
+        assert_eq!(removal_message(&r), "Nothing was removed. Kept 1 that your own content still uses; it is now ordinary content.");
     }
 
     #[test]

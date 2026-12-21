@@ -719,3 +719,6 @@ body .vs .vs-buy-row { width: 100%; }
     .topic-card { grid-template-columns: auto minmax(0, 1fr); }
     .topic-card > .ic { display: none; }
 }
+
+/* The store bar sits right under the header: give it room. */
+.vs:has(> .vs-bar) { padding-top: clamp(28px, 4vw, 44px); }

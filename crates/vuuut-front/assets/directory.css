@@ -8,7 +8,9 @@
 @media (prefers-color-scheme: dark) { .vd { --vd-line: rgba(255, 255, 255, .14); --vd-muted: rgba(255, 255, 255, .64); --vd-surface: rgba(255, 255, 255, .04); } }
 html.dark-mode .vd, body.dark-mode .vd { --vd-line: rgba(255, 255, 255, .14); --vd-muted: rgba(255, 255, 255, .64); --vd-surface: rgba(255, 255, 255, .04); }
 .vd * { box-sizing: border-box; }
-.vd a { color: inherit; }
+.vd a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vd .vd-desc a { text-decoration: underline; text-underline-offset: 3px; }
 .vd-intro { font-size: 1.1em; color: var(--vd-muted); margin: 0 0 1.2em; }
 
 .vd-search { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
@@ -100,3 +102,7 @@ html.dark-mode .vd, body.dark-mode .vd { --vd-line: rgba(255, 255, 255, .14); --
 .vd-map { margin: 0 0 14px; } .vd-map .vmp { margin: 0; }
 .vd-nearby { margin-top: 2.4em; }
 .vd-nearby h2 { font-size: 1.3em; }
+
+/* A card is one link, so a theme's link hover (accent colour, highlighter
+   background, underline) would paint all of it. Cards keep their own look. */
+.vd a.vd-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: none; }

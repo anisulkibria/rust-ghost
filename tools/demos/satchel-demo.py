@@ -133,7 +133,7 @@ def satchel():
     out = {"vuuut": {
         "theme": "satchel",
         "title": "School",
-        "description": "Brightwater International School, Playgroup to A level: five stages and sixteen classes with teachers and term dates; a notice board with forms, routines and fee schedules to download; open mornings, sports day, a concert and clubs; school news and menus.",
+        "description": "A school from Playgroup to A level with classes, notices and events.",
         "tools": ["ims-school", "events-school", "notices-school"],
         "theme_settings": {
             "hero_image": img(CLASS_BUSY, 1400),

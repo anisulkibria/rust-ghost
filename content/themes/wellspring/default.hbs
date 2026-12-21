@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<link rel="preload" as="font" type="font/woff2" href="{{asset "fonts/funnel-sans.woff2"}}" crossorigin="anonymous">
+<link rel="stylesheet" href="{{asset "css/screen.css"}}">
+<style>:root{--background-color:{{@custom.site_background_color}}}</style>
+<script>
+/* Light text when the chosen page background is dark. */
+(function () {
+    var hex = "{{@custom.site_background_color}}".replace("#", "");
+    if (hex.length === 3) hex = hex.replace(/./g, "$&$&");
+    var r = parseInt(hex.substr(0, 2), 16), g = parseInt(hex.substr(2, 2), 16), b = parseInt(hex.substr(4, 2), 16);
+    if (!isNaN(r) && (r * 299 + g * 587 + b * 114) / 1000 < 150) document.documentElement.classList.add("has-light-text");
+    document.documentElement.classList.add("js");
+})();
+</script>
+{{vuuut_head}}
+</head>
+<body class="{{body_class}} {{#match @custom.title_font "Elegant serif"}}has-serif-title{{else}}{{#match @custom.title_font "Consistent mono"}}has-mono-title{{else}}has-sans-title{{/match}}{{/match}} {{#match @custom.body_font "Elegant serif"}}has-serif-body{{else}}has-sans-body{{/match}}">
+<a class="ws-skip" href="#ws-main">Skip to content</a>
+<div class="ws-page">
+{{> "site-nav"}}
+{{{body}}}
+{{> "site-footer"}}
+</div>
+<script src="{{asset "js/wellspring.js"}}" defer></script>
+{{vuuut_foot}}
+</body>
+</html>

@@ -2,7 +2,7 @@
  "vuuut": {
   "theme": "parlance",
   "title": "Forums",
-  "description": "A sample discussion board: categories, forums, topics with replies, solved answers, tags and members.",
+  "description": "A discussion board with forums, topics, replies and members.",
   "tools": [
    "forums"
   ],

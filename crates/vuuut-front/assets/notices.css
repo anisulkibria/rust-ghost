@@ -13,7 +13,9 @@
   font-size: 16px; line-height: 1.5;
 }
 .vn *, .vn *::before, .vn *::after { box-sizing: border-box; }
-.vn a { color: inherit; }
+.vn a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vn .vn-prose a { text-decoration: underline; text-underline-offset: 3px; }
 .vn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .vn-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 26px; }

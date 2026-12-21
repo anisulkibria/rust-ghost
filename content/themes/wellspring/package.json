@@ -1,0 +1,172 @@
+{
+    "name": "wellspring",
+    "description": "A clean, flexible publication theme: magazine and highlight homepages, featured posts and a grid or list feed.",
+    "version": "1.0.0",
+    "engines": {
+        "ghost": ">=5.0.0"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "Vuuut",
+        "email": "themes@vuuut.com",
+        "url": "https://vuuut.com"
+    },
+    "keywords": [
+        "vuuut",
+        "vuuut-theme",
+        "ghost-theme",
+        "magazine",
+        "news",
+        "blog"
+    ],
+    "config": {
+        "posts_per_page": 12,
+        "image_sizes": {
+            "xs": {
+                "width": 160
+            },
+            "s": {
+                "width": 320
+            },
+            "m": {
+                "width": 600
+            },
+            "l": {
+                "width": 960
+            },
+            "xl": {
+                "width": 1200
+            },
+            "xxl": {
+                "width": 2000
+            }
+        },
+        "card_assets": true,
+        "custom": {
+            "navigation_layout": {
+                "type": "select",
+                "options": [
+                    "Masthead",
+                    "Logo in the middle",
+                    "Logo on the left",
+                    "Stacked"
+                ],
+                "default": "Masthead",
+                "description": "Masthead is a newspaper-style header: date bar, large title and a section bar."
+            },
+            "site_background_color": {
+                "type": "color",
+                "default": "#fbfaf7"
+            },
+            "header_and_footer_color": {
+                "type": "select",
+                "options": [
+                    "Background color",
+                    "Accent color"
+                ],
+                "default": "Background color"
+            },
+            "title_font": {
+                "type": "select",
+                "options": [
+                    "Modern sans-serif",
+                    "Elegant serif",
+                    "Consistent mono"
+                ],
+                "default": "Modern sans-serif"
+            },
+            "body_font": {
+                "type": "select",
+                "options": [
+                    "Modern sans-serif",
+                    "Elegant serif"
+                ],
+                "default": "Modern sans-serif"
+            },
+            "signup_heading": {
+                "type": "text",
+                "description": "Footer signup heading. Empty uses the site title."
+            },
+            "signup_subheading": {
+                "type": "text",
+                "description": "Footer signup line. Empty uses the site description."
+            },
+            "header_style": {
+                "type": "select",
+                "options": [
+                    "Magazine",
+                    "Highlight",
+                    "Landing",
+                    "Search",
+                    "Off"
+                ],
+                "default": "Magazine",
+                "group": "homepage"
+            },
+            "header_text": {
+                "type": "text",
+                "group": "homepage",
+                "description": "Landing and Search headline. Empty uses the site description.",
+                "visibility": "header_style:[Landing, Search]"
+            },
+            "background_image": {
+                "type": "boolean",
+                "default": true,
+                "group": "homepage",
+                "description": "Use the publication cover behind the Landing and Search headers.",
+                "visibility": "header_style:[Landing, Search]"
+            },
+            "show_sections": {
+                "type": "boolean",
+                "default": true,
+                "group": "homepage",
+                "description": "Four section columns on the homepage: each section's newest story and two more headlines."
+            },
+            "post_feed_style": {
+                "type": "select",
+                "options": [
+                    "Grid",
+                    "List"
+                ],
+                "default": "Grid",
+                "group": "homepage"
+            },
+            "show_images_in_feed": {
+                "type": "boolean",
+                "default": true,
+                "group": "homepage",
+                "visibility": "post_feed_style:List"
+            },
+            "show_author": {
+                "type": "boolean",
+                "default": true,
+                "group": "homepage"
+            },
+            "show_publish_date": {
+                "type": "boolean",
+                "default": true,
+                "group": "homepage"
+            },
+            "show_publication_info_sidebar": {
+                "type": "boolean",
+                "default": false,
+                "group": "homepage"
+            },
+            "show_post_metadata": {
+                "type": "boolean",
+                "default": true,
+                "group": "post"
+            },
+            "enable_drop_caps_on_posts": {
+                "type": "boolean",
+                "default": true,
+                "group": "post"
+            },
+            "show_related_articles": {
+                "type": "boolean",
+                "default": true,
+                "group": "post"
+            }
+        }
+    }
+}

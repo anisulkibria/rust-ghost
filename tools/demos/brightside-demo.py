@@ -176,7 +176,7 @@ def main():
     # theme settings it fills where they are empty (here the hero prints).
     data['vuuut'] = {
         'title': 'Brightside digital agency demo',
-        'description': 'A digital agency: six case studies, four services, the team, clients and reviews in the Portfolio app, a full studio page, a magazine and six digital products in the shop.',
+        'description': 'A digital agency with case studies, services, a team and a shop.',
         'tools': ['agency-studio'],
         'theme_settings': {'hero_image': img(TEAM_LAUGH, 1200), 'hero_image_2': img(DESK_TOP, 800), 'contact_url': '/portfolio/contact/'},
     }

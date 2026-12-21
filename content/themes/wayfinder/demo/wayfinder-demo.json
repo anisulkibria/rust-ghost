@@ -1,0 +1,517 @@
+{
+ "db": [
+  {
+   "meta": {
+    "exported_on": 1795000000000,
+    "version": "6.0.0"
+   },
+   "data": {
+    "users": [
+     {
+      "id": "429f0ce233503e884c510f24",
+      "name": "Sofia Marques",
+      "slug": "sofia-marques",
+      "email": "sofia.marques@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "Guide editor. Has eaten her way around Lisbon twice.",
+      "website": null,
+      "location": "Lisbon",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "3ce7a2e5b718faad12968581",
+      "name": "James Whitaker",
+      "slug": "james-whitaker",
+      "email": "james.whitaker@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "London and New York correspondent.",
+      "website": null,
+      "location": "London",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "cd18aa200bc4c71741985531",
+      "name": "Yuki Mori",
+      "slug": "yuki-mori",
+      "email": "yuki.mori@example.com",
+      "profile_image": "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=300&h=300&q=80&auto=format&fit=crop&crop=faces",
+      "cover_image": null,
+      "bio": "Tokyo writer and coffee obsessive.",
+      "website": null,
+      "location": "Tokyo",
+      "status": "active",
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "tags": [
+     {
+      "id": "8f8505dbd2705dd16021b979",
+      "name": "Guides",
+      "slug": "guides",
+      "description": "Weekends, walks and where to start in each city.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "5b819e5e5b8e0c927dab968b",
+      "name": "New York",
+      "slug": "new-york",
+      "description": "Places and guides for New York.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "9b2ddc7bd2ec038379cd4f3d",
+      "name": "Lisbon",
+      "slug": "lisbon",
+      "description": "Places and guides for Lisbon.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "e7edc62a9263c4f2b9940745",
+      "name": "Tokyo",
+      "slug": "tokyo",
+      "description": "Places and guides for Tokyo.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "25f1886e7b27c167cccdad89",
+      "name": "London",
+      "slug": "london",
+      "description": "Places and guides for London.",
+      "feature_image": null,
+      "visibility": "public",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "posts": [
+     {
+      "id": "3d7d3df1caa9d4fad67d56ea",
+      "uuid": "dc2ec928-8cc4-499c-a6d4-60fef6d0ec31",
+      "title": "A perfect weekend in Lisbon",
+      "slug": "a-perfect-weekend-in-lisbon",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start early, before the crowds: the city is kindest at eight in the morning.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Eat where the queue is made of locals, and ask the person next to you what to order.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Save one evening for doing nothing in particular. It is usually the one you remember.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Check the opening hours twice; many of the best places close on a Monday.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"On the ground\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Start early, before the crowds: the city is kindest at eight in the morning.</p><p>Eat where the queue is made of locals, and ask the person next to you what to order.</p><h2 id=\"what-changed\">What changed</h2><p>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</p><p>Save one evening for doing nothing in particular. It is usually the one you remember.</p><blockquote>Check the opening hours twice; many of the best places close on a Monday.</blockquote><h2 id=\"on-the-ground\">On the ground</h2><p>Carry a little cash. The smallest places are often the ones worth finding.</p>",
+      "plaintext": "Start early, before the crowds: the city is kindest at eight in the morning.\n\nEat where the queue is made of locals, and ask the person next to you what to order.\n\nWhat changed\n\nWalk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\n\nSave one evening for doing nothing in particular. It is usually the one you remember.\n\nCheck the opening hours twice; many of the best places close on a Monday.\n\nOn the ground\n\nCarry a little cash. The smallest places are often the ones worth finding.",
+      "feature_image": "https://images.unsplash.com/photo-1585208798174-6cedd86e019a?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Start early, before the crowds: the city is kindest at eight in the morning.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-25T21:52:00.000Z",
+      "updated_at": "2026-11-25T21:52:00.000Z",
+      "published_at": "2026-11-25T21:52:00.000Z"
+     },
+     {
+      "id": "392737111bda18281ae140b8",
+      "uuid": "1da61960-1e27-44d5-a089-b010e04c50fb",
+      "title": "Tokyo after dark: where to eat and drink",
+      "slug": "tokyo-after-dark-where-to-eat-and-drink",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book the places you care about; leave the rest of the day open for whatever you find.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A good caf\\u00e9 is the best guidebook: sit, listen, ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A closer look\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Eat where the queue is made of locals, and ask the person next to you what to order.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Save one evening for doing nothing in particular. It is usually the one you remember.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Book the places you care about; leave the rest of the day open for whatever you find.</p><p>A good café is the best guidebook: sit, listen, ask.</p><h2 id=\"a-closer-look\">A closer look</h2><p>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</p><p>Eat where the queue is made of locals, and ask the person next to you what to order.</p><blockquote>Save one evening for doing nothing in particular. It is usually the one you remember.</blockquote><h2 id=\"what-changed\">What changed</h2><p>Carry a little cash. The smallest places are often the ones worth finding.</p>",
+      "plaintext": "Book the places you care about; leave the rest of the day open for whatever you find.\n\nA good café is the best guidebook: sit, listen, ask.\n\nA closer look\n\nWalk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\n\nEat where the queue is made of locals, and ask the person next to you what to order.\n\nSave one evening for doing nothing in particular. It is usually the one you remember.\n\nWhat changed\n\nCarry a little cash. The smallest places are often the ones worth finding.",
+      "feature_image": "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Book the places you care about; leave the rest of the day open for whatever you find.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-22T20:45:00.000Z",
+      "updated_at": "2026-11-22T20:45:00.000Z",
+      "published_at": "2026-11-22T20:45:00.000Z"
+     },
+     {
+      "id": "5cb7bafd61b7f69764572520",
+      "uuid": "23710ae6-a8aa-4e61-afac-d92387bb71a0",
+      "title": "New York in three days, without rushing",
+      "slug": "new-york-in-three-days-without-rushing",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Why it matters\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book the places you care about; leave the rest of the day open for whatever you find.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Save one evening for doing nothing in particular. It is usually the one you remember.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A good caf\\u00e9 is the best guidebook: sit, listen, ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</p><p>Carry a little cash. The smallest places are often the ones worth finding.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>Book the places you care about; leave the rest of the day open for whatever you find.</p><p>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</p><blockquote>Save one evening for doing nothing in particular. It is usually the one you remember.</blockquote><h2 id=\"what-changed\">What changed</h2><p>A good café is the best guidebook: sit, listen, ask.</p>",
+      "plaintext": "Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\n\nCarry a little cash. The smallest places are often the ones worth finding.\n\nWhy it matters\n\nBook the places you care about; leave the rest of the day open for whatever you find.\n\nWalk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\n\nSave one evening for doing nothing in particular. It is usually the one you remember.\n\nWhat changed\n\nA good café is the best guidebook: sit, listen, ask.",
+      "feature_image": "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=2000&q=80&auto=format&fit=crop",
+      "featured": 1,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-19T19:38:00.000Z",
+      "updated_at": "2026-11-19T19:38:00.000Z",
+      "published_at": "2026-11-19T19:38:00.000Z"
+     },
+     {
+      "id": "142e5fa2c6460770b836e2fd",
+      "uuid": "69903084-5d28-420f-ab7e-0935b77d84a7",
+      "title": "A rainy day in London",
+      "slug": "a-rainy-day-in-london",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Eat where the queue is made of locals, and ask the person next to you what to order.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The long view\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book the places you care about; leave the rest of the day open for whatever you find.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A good caf\\u00e9 is the best guidebook: sit, listen, ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A closer look\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Check the opening hours twice; many of the best places close on a Monday.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Eat where the queue is made of locals, and ask the person next to you what to order.</p><p>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</p><h2 id=\"the-long-view\">The long view</h2><p>Book the places you care about; leave the rest of the day open for whatever you find.</p><p>Carry a little cash. The smallest places are often the ones worth finding.</p><blockquote>A good café is the best guidebook: sit, listen, ask.</blockquote><h2 id=\"a-closer-look\">A closer look</h2><p>Check the opening hours twice; many of the best places close on a Monday.</p>",
+      "plaintext": "Eat where the queue is made of locals, and ask the person next to you what to order.\n\nWalk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\n\nThe long view\n\nBook the places you care about; leave the rest of the day open for whatever you find.\n\nCarry a little cash. The smallest places are often the ones worth finding.\n\nA good café is the best guidebook: sit, listen, ask.\n\nA closer look\n\nCheck the opening hours twice; many of the best places close on a Monday.",
+      "feature_image": "https://images.unsplash.com/photo-1529655683826-aba9b3e77383?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Eat where the queue is made of locals, and ask the person next to you what to order.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-16T18:31:00.000Z",
+      "updated_at": "2026-11-16T18:31:00.000Z",
+      "published_at": "2026-11-16T18:31:00.000Z"
+     },
+     {
+      "id": "344412da795e626e07d5692f",
+      "uuid": "22d1d00f-8fdf-4a58-adab-fb2501e6260b",
+      "title": "The best cafés to work from in Lisbon",
+      "slug": "the-best-cafés-to-work-from-in-lisbon",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book the places you care about; leave the rest of the day open for whatever you find.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Start early, before the crowds: the city is kindest at eight in the morning.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A closer look\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Check the opening hours twice; many of the best places close on a Monday.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Carry a little cash. The smallest places are often the ones worth finding.</p><p>Book the places you care about; leave the rest of the day open for whatever you find.</p><h2 id=\"what-changed\">What changed</h2><p>Start early, before the crowds: the city is kindest at eight in the morning.</p><p>Carry a little cash. The smallest places are often the ones worth finding.</p><blockquote>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</blockquote><h2 id=\"a-closer-look\">A closer look</h2><p>Check the opening hours twice; many of the best places close on a Monday.</p>",
+      "plaintext": "Carry a little cash. The smallest places are often the ones worth finding.\n\nBook the places you care about; leave the rest of the day open for whatever you find.\n\nWhat changed\n\nStart early, before the crowds: the city is kindest at eight in the morning.\n\nCarry a little cash. The smallest places are often the ones worth finding.\n\nWalk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\n\nA closer look\n\nCheck the opening hours twice; many of the best places close on a Monday.",
+      "feature_image": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Carry a little cash. The smallest places are often the ones worth finding.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-13T17:24:00.000Z",
+      "updated_at": "2026-11-13T17:24:00.000Z",
+      "published_at": "2026-11-13T17:24:00.000Z"
+     },
+     {
+      "id": "88fbf4beaf196df16e2f05c3",
+      "uuid": "f0c91de2-e6b0-4a57-ab9e-b66882889dda",
+      "title": "Where to stay in Tokyo for a first visit",
+      "slug": "where-to-stay-in-tokyo-for-a-first-visit",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Save one evening for doing nothing in particular. It is usually the one you remember.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Eat where the queue is made of locals, and ask the person next to you what to order.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Check the opening hours twice; many of the best places close on a Monday.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A good caf\\u00e9 is the best guidebook: sit, listen, ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Save one evening for doing nothing in particular. It is usually the one you remember.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"The long view\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Save one evening for doing nothing in particular. It is usually the one you remember.</p><p>Eat where the queue is made of locals, and ask the person next to you what to order.</p><h2 id=\"what-changed\">What changed</h2><p>Check the opening hours twice; many of the best places close on a Monday.</p><p>A good café is the best guidebook: sit, listen, ask.</p><blockquote>Save one evening for doing nothing in particular. It is usually the one you remember.</blockquote><h2 id=\"the-long-view\">The long view</h2><p>Carry a little cash. The smallest places are often the ones worth finding.</p>",
+      "plaintext": "Save one evening for doing nothing in particular. It is usually the one you remember.\n\nEat where the queue is made of locals, and ask the person next to you what to order.\n\nWhat changed\n\nCheck the opening hours twice; many of the best places close on a Monday.\n\nA good café is the best guidebook: sit, listen, ask.\n\nSave one evening for doing nothing in particular. It is usually the one you remember.\n\nThe long view\n\nCarry a little cash. The smallest places are often the ones worth finding.",
+      "feature_image": "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Save one evening for doing nothing in particular. It is usually the one you remember.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-10T16:17:00.000Z",
+      "updated_at": "2026-11-10T16:17:00.000Z",
+      "published_at": "2026-11-10T16:17:00.000Z"
+     },
+     {
+      "id": "c6576e07843f08bf857d8b8e",
+      "uuid": "d11fa526-96f0-4b59-ad8e-53df781601ec",
+      "title": "London along the river, on foot",
+      "slug": "london-along-the-river-on-foot",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Check the opening hours twice; many of the best places close on a Monday.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book the places you care about; leave the rest of the day open for whatever you find.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"On the ground\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Check the opening hours twice; many of the best places close on a Monday.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A good caf\\u00e9 is the best guidebook: sit, listen, ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Check the opening hours twice; many of the best places close on a Monday.</p><p>Book the places you care about; leave the rest of the day open for whatever you find.</p><h2 id=\"on-the-ground\">On the ground</h2><p>Carry a little cash. The smallest places are often the ones worth finding.</p><p>Check the opening hours twice; many of the best places close on a Monday.</p><blockquote>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</blockquote><h2 id=\"what-changed\">What changed</h2><p>A good café is the best guidebook: sit, listen, ask.</p>",
+      "plaintext": "Check the opening hours twice; many of the best places close on a Monday.\n\nBook the places you care about; leave the rest of the day open for whatever you find.\n\nOn the ground\n\nCarry a little cash. The smallest places are often the ones worth finding.\n\nCheck the opening hours twice; many of the best places close on a Monday.\n\nWalk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\n\nWhat changed\n\nA good café is the best guidebook: sit, listen, ask.",
+      "feature_image": "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "Check the opening hours twice; many of the best places close on a Monday.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-07T15:10:00.000Z",
+      "updated_at": "2026-11-07T15:10:00.000Z",
+      "published_at": "2026-11-07T15:10:00.000Z"
+     },
+     {
+      "id": "61ddc706163073df1639b116",
+      "uuid": "1b406ebf-150f-4ff9-a2ce-aa1bf6bbccbe",
+      "title": "Brunch in Brooklyn: a short list",
+      "slug": "brunch-in-brooklyn-a-short-list",
+      "type": "post",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A good caf\\u00e9 is the best guidebook: sit, listen, ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"A good caf\\u00e9 is the best guidebook: sit, listen, ask.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Why it matters\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Carry a little cash. The smallest places are often the ones worth finding.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Save one evening for doing nothing in particular. It is usually the one you remember.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Book the places you care about; leave the rest of the day open for whatever you find.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-quote\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"What changed\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>A good café is the best guidebook: sit, listen, ask.</p><p>A good café is the best guidebook: sit, listen, ask.</p><h2 id=\"why-it-matters\">Why it matters</h2><p>Carry a little cash. The smallest places are often the ones worth finding.</p><p>Save one evening for doing nothing in particular. It is usually the one you remember.</p><blockquote>Book the places you care about; leave the rest of the day open for whatever you find.</blockquote><h2 id=\"what-changed\">What changed</h2><p>Walk between neighbourhoods rather than taking the metro. The in-between streets are often the best.</p>",
+      "plaintext": "A good café is the best guidebook: sit, listen, ask.\n\nA good café is the best guidebook: sit, listen, ask.\n\nWhy it matters\n\nCarry a little cash. The smallest places are often the ones worth finding.\n\nSave one evening for doing nothing in particular. It is usually the one you remember.\n\nBook the places you care about; leave the rest of the day open for whatever you find.\n\nWhat changed\n\nWalk between neighbourhoods rather than taking the metro. The in-between streets are often the best.",
+      "feature_image": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=2000&q=80&auto=format&fit=crop",
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A good café is the best guidebook: sit, listen, ask.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-11-04T14:03:00.000Z",
+      "updated_at": "2026-11-04T14:03:00.000Z",
+      "published_at": "2026-11-04T14:03:00.000Z"
+     },
+     {
+      "id": "51c308b38ec8e8592a956ec6",
+      "uuid": "a13231c7-8201-422d-a275-9e7e02491678",
+      "title": "About",
+      "slug": "about",
+      "type": "page",
+      "lexical": "{\"root\": {\"children\": [{\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"Wayfinder is a city guide: places worth the trip in New York, Lisbon, Tokyo and London, chosen and visited by our editors.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"How places are chosen\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"extended-heading\", \"version\": 1, \"tag\": \"h2\"}, {\"children\": [{\"detail\": 0, \"format\": 0, \"mode\": \"normal\", \"style\": \"\", \"text\": \"We visit every place we list, pay our own way, and update listings when they change.\", \"type\": \"extended-text\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"paragraph\", \"version\": 1}], \"direction\": \"ltr\", \"format\": \"\", \"indent\": 0, \"type\": \"root\", \"version\": 1}}",
+      "mobiledoc": null,
+      "html": "<p>Wayfinder is a city guide: places worth the trip in New York, Lisbon, Tokyo and London, chosen and visited by our editors.</p><h2 id=\"how-places-are-chosen\">How places are chosen</h2><p>We visit every place we list, pay our own way, and update listings when they change.</p>",
+      "plaintext": "Wayfinder is a city guide: places worth the trip in New York, Lisbon, Tokyo and London, chosen and visited by our editors.\n\nHow places are chosen\n\nWe visit every place we list, pay our own way, and update listings when they change.",
+      "feature_image": null,
+      "featured": 0,
+      "status": "published",
+      "visibility": "public",
+      "custom_excerpt": "A city guide, chosen and visited by our editors.",
+      "locale": null,
+      "email_recipient_filter": "all",
+      "reading_time": 1,
+      "created_at": "2026-10-15T13:56:00.000Z",
+      "updated_at": "2026-10-15T13:56:00.000Z",
+      "published_at": "2026-10-15T13:56:00.000Z"
+     }
+    ],
+    "posts_tags": [
+     {
+      "id": "2ed1351f7fe30a6a626e93a2",
+      "post_id": "3d7d3df1caa9d4fad67d56ea",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "f08d2c1b37a878da5cc31314",
+      "post_id": "3d7d3df1caa9d4fad67d56ea",
+      "tag_id": "9b2ddc7bd2ec038379cd4f3d",
+      "sort_order": 1
+     },
+     {
+      "id": "460a5afe94bb688ea2270906",
+      "post_id": "392737111bda18281ae140b8",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "313e848c6201484ef36950a5",
+      "post_id": "392737111bda18281ae140b8",
+      "tag_id": "e7edc62a9263c4f2b9940745",
+      "sort_order": 1
+     },
+     {
+      "id": "4f4e3355a65b966063f63cc7",
+      "post_id": "5cb7bafd61b7f69764572520",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "9852d126dcd7d9810757d3fd",
+      "post_id": "5cb7bafd61b7f69764572520",
+      "tag_id": "5b819e5e5b8e0c927dab968b",
+      "sort_order": 1
+     },
+     {
+      "id": "9351d31b4bb353737445eccf",
+      "post_id": "142e5fa2c6460770b836e2fd",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "4785195ed83045077739e985",
+      "post_id": "142e5fa2c6460770b836e2fd",
+      "tag_id": "25f1886e7b27c167cccdad89",
+      "sort_order": 1
+     },
+     {
+      "id": "edee65b1235c268bf1c1af72",
+      "post_id": "344412da795e626e07d5692f",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "9b4569babd412b38dd9f6b64",
+      "post_id": "344412da795e626e07d5692f",
+      "tag_id": "9b2ddc7bd2ec038379cd4f3d",
+      "sort_order": 1
+     },
+     {
+      "id": "f9f548b43dfc7366733fee4c",
+      "post_id": "88fbf4beaf196df16e2f05c3",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "c3931c14fc3e72011a3b4084",
+      "post_id": "88fbf4beaf196df16e2f05c3",
+      "tag_id": "e7edc62a9263c4f2b9940745",
+      "sort_order": 1
+     },
+     {
+      "id": "f02e43c8ba7930134274de49",
+      "post_id": "c6576e07843f08bf857d8b8e",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "c40b93b1de274e89b48f5539",
+      "post_id": "c6576e07843f08bf857d8b8e",
+      "tag_id": "25f1886e7b27c167cccdad89",
+      "sort_order": 1
+     },
+     {
+      "id": "338ba4c9d1889c746e3e075a",
+      "post_id": "61ddc706163073df1639b116",
+      "tag_id": "8f8505dbd2705dd16021b979",
+      "sort_order": 0
+     },
+     {
+      "id": "70a0497880c937fe75207032",
+      "post_id": "61ddc706163073df1639b116",
+      "tag_id": "5b819e5e5b8e0c927dab968b",
+      "sort_order": 1
+     }
+    ],
+    "posts_authors": [
+     {
+      "id": "27ea44fc90d9e236f024057e",
+      "post_id": "3d7d3df1caa9d4fad67d56ea",
+      "author_id": "429f0ce233503e884c510f24",
+      "sort_order": 0
+     },
+     {
+      "id": "54c93dc3620135fa4f6e2737",
+      "post_id": "392737111bda18281ae140b8",
+      "author_id": "cd18aa200bc4c71741985531",
+      "sort_order": 0
+     },
+     {
+      "id": "0fbb6145bf2440fa8dbf5947",
+      "post_id": "5cb7bafd61b7f69764572520",
+      "author_id": "3ce7a2e5b718faad12968581",
+      "sort_order": 0
+     },
+     {
+      "id": "fcb0aff3915a3608dd96dced",
+      "post_id": "142e5fa2c6460770b836e2fd",
+      "author_id": "3ce7a2e5b718faad12968581",
+      "sort_order": 0
+     },
+     {
+      "id": "8e7dc4ecaab1898750b6c4fc",
+      "post_id": "344412da795e626e07d5692f",
+      "author_id": "429f0ce233503e884c510f24",
+      "sort_order": 0
+     },
+     {
+      "id": "026e425557edbd13d565eb02",
+      "post_id": "88fbf4beaf196df16e2f05c3",
+      "author_id": "cd18aa200bc4c71741985531",
+      "sort_order": 0
+     },
+     {
+      "id": "e4bf8db9cbd6932944a1fa64",
+      "post_id": "c6576e07843f08bf857d8b8e",
+      "author_id": "3ce7a2e5b718faad12968581",
+      "sort_order": 0
+     },
+     {
+      "id": "b5f68e7a2ed23022da04214c",
+      "post_id": "61ddc706163073df1639b116",
+      "author_id": "3ce7a2e5b718faad12968581",
+      "sort_order": 0
+     },
+     {
+      "id": "16efea242396da72e8cafc5f",
+      "post_id": "51c308b38ec8e8592a956ec6",
+      "author_id": "429f0ce233503e884c510f24",
+      "sort_order": 0
+     }
+    ],
+    "posts_meta": [],
+    "settings": [
+     {
+      "id": "82d3479255089b2a0a6ca533",
+      "group": "site",
+      "key": "title",
+      "value": "Wayfinder",
+      "type": "string",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "1134bf4c06dacf5a9d020b4b",
+      "group": "site",
+      "key": "description",
+      "value": "Places worth the trip, in four cities.",
+      "type": "string",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "e4b8167a1e511a9fe2115ece",
+      "group": "site",
+      "key": "navigation",
+      "value": "[{\"label\": \"Places\", \"url\": \"/directory/\"}, {\"label\": \"Guides\", \"url\": \"/tag/guides/\"}, {\"label\": \"New York\", \"url\": \"/tag/new-york/\"}, {\"label\": \"Lisbon\", \"url\": \"/tag/lisbon/\"}, {\"label\": \"Tokyo\", \"url\": \"/tag/tokyo/\"}, {\"label\": \"London\", \"url\": \"/tag/london/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     },
+     {
+      "id": "6aa962cfa319aad31e083809",
+      "group": "site",
+      "key": "secondary_navigation",
+      "value": "[{\"label\": \"All places\", \"url\": \"/directory/\"}, {\"label\": \"Guides\", \"url\": \"/tag/guides/\"}, {\"label\": \"About\", \"url\": \"/about/\"}]",
+      "type": "array",
+      "created_at": "2026-11-25T09:00:00.000Z",
+      "updated_at": "2026-11-25T09:00:00.000Z"
+     }
+    ],
+    "products": []
+   }
+  }
+ ],
+ "vuuut": {
+  "theme": "wayfinder",
+  "title": "City guide",
+  "description": "A city guide with 24 places in four cities.",
+  "tools": [
+   "directory"
+  ],
+  "theme_settings": {
+   "places": "new-york,lisbon,tokyo,london",
+   "directory_page": "/directory/"
+  }
+ }
+}

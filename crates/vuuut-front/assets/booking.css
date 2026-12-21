@@ -10,7 +10,9 @@
 }
 .vk { position: relative; left: 50%; width: min(1160px, calc(100vw - 32px)); transform: translateX(-50%); margin: 0 0 64px; font-size: 16px; line-height: 1.55; text-align: left; }
 .vk *, .vk-form * { box-sizing: border-box; }
-.vk a { color: inherit; }
+.vk a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vk .vk-prose a { text-decoration: underline; text-underline-offset: 3px; }
 .vk img { max-width: 100%; display: block; }
 .vk h1, .vk h2 { line-height: 1.15; letter-spacing: -0.01em; }
 .vk-hero { padding: 16px 0 8px; } .vk-hero h1 { font-size: clamp(34px, 4.6vw, 54px); margin: 0; }
@@ -94,3 +96,7 @@
 .vk-ref { font-size: 14px; color: var(--vk-soft); margin-top: 10px !important; }
 .vk-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; } .vk-cancel { margin: 0; }
 @media (max-width: 900px) { .vk-service-grid { grid-template-columns: 1fr; } .vk-summary { position: static; } .vk-booker { padding: 18px; } .vk-fields { grid-template-columns: 1fr; } }
+
+/* A card is one link, so a theme's link hover (accent colour, highlighter
+   background, underline) would paint all of it. Cards keep their own look. */
+.vk a.vk-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: var(--vk-tint); }

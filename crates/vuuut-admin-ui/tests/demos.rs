@@ -224,7 +224,7 @@ async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
     assert_eq!(store.flash(), "Generated 3 products.");
     let booking = submit(&f, &cookie, "tool", &[("tool", "booking"), ("count", "999")]).await;
     assert!(booking.flash().contains("8 bookable services"), "{}", booking.flash());
-    assert!(booking.flash().contains("1 menu link"), "{}", booking.flash());
+    assert!(!booking.flash().contains("menu link"), "app samples add no menu links: {}", booking.flash());
 
     let batches = demos::batches(db).await;
     let labels: Vec<&str> = batches.iter().map(|b| b.label.as_str()).collect();
@@ -236,6 +236,12 @@ async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
     assert!(page.body.contains("Store products</h3>"));
     assert!(page.body.contains("Booking business</h3>"));
     assert!(page.body.contains(r#"<span class="chip tonal">Loaded</span>"#));
+    // A loaded card removes its own batch instead of generating again.
+    let store_card = r#"class="dm-tile is-loaded" data-confirm="Remove this batch|"#;
+    assert!(page.body.contains(store_card));
+    assert!(page.body.contains(&format!(r#"name="batch" value="{}">"#, store_batch.id)));
+    assert!(!page.body.contains(r#"name="tool" value="store""#), "a loaded card keeps no generate form");
+    assert!(page.body.contains(r#"name="tool" value="podcast""#));
 
     let removed = submit(&f, &cookie, "remove", &[("batch", &store_batch.id)]).await;
     assert_eq!(removed.flash(), "Removed 3 demo items.");
@@ -265,14 +271,15 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
 
     let nav = json!([{"label":"Home","url":"/"}]);
     f.state.settings.set(db, "navigation", &nav).await.unwrap();
-    // The site already has an About page: it is kept and linked.
+    // The site already has an About page: it is kept and linked, so of the
+    // demo's four pages only Style guide, Terms and Privacy are added.
     let installed = submit(&f, &cookie, "theme", &[("theme", STUDIO), ("images", "1")]).await;
     let flash = installed.flash();
     assert!(flash.starts_with("Installed "), "{flash}");
     assert!(
         flash.contains("8 bookable services")
             && flash.contains("14 posts")
-            && flash.contains("1 page,")
+            && flash.contains("3 pages,")
             && flash.contains("2 products"),
         "{flash}"
     );
@@ -345,10 +352,11 @@ async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
         .await
         .unwrap();
     let removed = submit(&f, &cookie, "remove", &[("batch", &batches[0].id)]).await;
-    assert!(removed.flash().contains("Kept 2"), "the edited guide and its author: {}", removed.flash());
+    // Removing a demo removes all of it, the edited guide and its author too.
+    assert!(!removed.flash().contains("Kept"), "{}", removed.flash());
     assert!(demos::batches(db).await.is_empty());
     assert!(posts::find_by_slug(db, "create-your-publication", "post", true).await.unwrap().is_none());
-    assert!(posts::find_by_slug(db, "write-a-step-by-step-guide", "post", true).await.unwrap().is_some());
+    assert!(posts::find_by_slug(db, "write-a-step-by-step-guide", "post", true).await.unwrap().is_none());
     assert_eq!(tags::find_by_slug(db, "publishing").await.unwrap().unwrap().id, publishing.id);
     assert_eq!(f.state.settings.get("navigation"), Some(nav));
 }
@@ -460,7 +468,7 @@ async fn draft_pages_never_get_public_links_and_navigation_can_be_generated_by_i
 }
 
 #[tokio::test]
-async fn removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_timestamp() {
+async fn removal_keeps_tags_in_use_by_other_batches_but_not_edits() {
     let f = fixture().await;
     let cookie = f.session().await;
     let db = &f.state.db;
@@ -495,12 +503,12 @@ async fn removal_keeps_tags_in_use_by_other_batches_and_edits_with_the_same_time
         .fetch_one(db)
         .await
         .unwrap();
-    sqlx::query("UPDATE posts SET title = 'Keep this edit' WHERE id = ?").bind(&edited).execute(db).await.unwrap();
+    // An edit does not keep demo content: removing the batch removes all of it.
+    sqlx::query("UPDATE posts SET title = 'An edit' WHERE id = ?").bind(&edited).execute(db).await.unwrap();
     let result = submit(&f, &cookie, "remove", &[("batch", &posts_batch)]).await;
-    assert!(result.flash().contains("Kept 1"), "{}", result.flash());
-    let title: String =
-        sqlx::query_scalar("SELECT title FROM posts WHERE id = ?").bind(&edited).fetch_one(db).await.unwrap();
-    assert_eq!(title, "Keep this edit");
+    assert!(!result.flash().contains("Kept"), "{}", result.flash());
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE id = ?").bind(&edited).fetch_one(db).await.unwrap();
+    assert_eq!(left, 0);
 }
 
 /// A tool's own sample (the institute, the events programme) is recorded,
@@ -694,4 +702,98 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
         dir
     })
     .clone()
+}
+
+/// Every table's row count, for comparing a site before and after.
+async fn table_counts(db: &vuuut_db::Db) -> std::collections::BTreeMap<String, i64> {
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'",
+    )
+    .fetch_all(db)
+    .await
+    .unwrap();
+    let mut out = std::collections::BTreeMap::new();
+    for t in tables {
+        // Bookkeeping that is allowed to grow: logs, sessions and the
+        // demo tool's own records.
+        if t.starts_with("dummy_") || t.contains("log") || t.contains("session") || t == "actions" || t == "settings" {
+            continue;
+        }
+        let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM \"{t}\"")).fetch_one(db).await.unwrap();
+        out.insert(t, n);
+    }
+    out
+}
+
+fn leftovers(
+    before: &std::collections::BTreeMap<String, i64>,
+    after: &std::collections::BTreeMap<String, i64>,
+) -> Vec<String> {
+    after
+        .iter()
+        .filter(|(t, n)| before.get(*t).copied().unwrap_or(0) != **n)
+        .map(|(t, n)| format!("{t}: {} -> {n}", before.get(t).copied().unwrap_or(0)))
+        .collect()
+}
+
+/// Removing an app sample leaves the site exactly as it was: no rows in any
+/// table and no main-menu links. App samples never add menu links at all.
+#[tokio::test]
+async fn every_app_sample_adds_no_menu_links_and_removes_completely() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let nav = |f: &Fixture| f.state.settings.get("navigation").map(|v| v.to_string()).unwrap_or_default();
+    let mut problems = Vec::new();
+    for key in
+        ["store", "directory", "courses", "booking", "podcast", "portfolio", "events", "jobs", "ims", "properties", "forums", "community"]
+    {
+        let before = table_counts(&f.state.db).await;
+        let nav_before = nav(&f);
+        let loaded = submit(&f, &cookie, "tool", &[("tool", key), ("images", "1")]).await;
+        assert!(loaded.location.starts_with("/vuuut/demos/?ok="), "{key}: {}", loaded.flash());
+        if key == "ims" {
+            // The school brings its notice board.
+            assert!(loaded.flash().contains(" notices"), "{}", loaded.flash());
+            let notices: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notices").fetch_one(&f.state.db).await.unwrap();
+            assert!(notices > 0);
+        }
+        if nav(&f) != nav_before {
+            problems.push(format!("{key}: added main-menu links {}", nav(&f)));
+        }
+        let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+        assert!(removed.flash().starts_with("Removed"), "{key}: {}", removed.flash());
+        let left = leftovers(&before, &table_counts(&f.state.db).await);
+        if !left.is_empty() {
+            problems.push(format!("{key}: left {}", left.join(", ")));
+        }
+        if nav(&f) != nav_before {
+            problems.push(format!("{key}: menu not restored"));
+        }
+    }
+    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+}
+
+/// Removing a theme demo leaves no rows behind in any table.
+#[tokio::test]
+async fn every_theme_demo_removes_completely() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let themes = std::fs::read_dir(vuuut_test_content_dir().join("themes")).unwrap();
+    let mut names: Vec<String> = themes
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().join("demo").is_dir())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    let mut problems = Vec::new();
+    for theme in names {
+        let before = table_counts(&f.state.db).await;
+        let installed = submit(&f, &cookie, "theme", &[("theme", &theme)]).await;
+        let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+        let left = leftovers(&before, &table_counts(&f.state.db).await);
+        if !left.is_empty() {
+            problems.push(format!("{theme} ({}; {}): left {}", installed.flash(), removed.flash(), left.join(", ")));
+        }
+    }
+    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }

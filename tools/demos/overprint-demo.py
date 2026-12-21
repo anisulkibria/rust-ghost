@@ -162,7 +162,7 @@ def main():
     # theme settings it fills where they are empty (here the hero prints).
     data['vuuut'] = {
         'title': 'Overprint digital agency demo',
-        'description': 'A digital studio: services, six case studies, a team, testimonials, a journal and a studio page.',
+        'description': 'A digital studio with services, case studies, a team and a journal.',
         'theme_settings': {'hero_image': img(TEAM_LAUGH, 1400), 'hero_image_2': img(TABLET_DRAW, 800)},
     }
     with open(path, 'w') as f:

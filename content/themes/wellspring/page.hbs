@@ -1,0 +1,17 @@
+{{!< default}}
+{{#post}}
+<main id="ws-main" class="ws-main">
+    <article class="ws-article {{post_class}}">
+        {{#if @page.show_title_and_feature_image}}
+        <header class="ws-article-header ws-canvas">
+            <h1 class="ws-article-title is-title">{{title}}</h1>
+            {{#if custom_excerpt}}<p class="ws-article-excerpt is-body">{{custom_excerpt}}</p>{{/if}}
+            {{> "feature-image"}}
+        </header>
+        {{/if}}
+        <section class="ws-content ws-canvas is-body">
+            {{content}}
+        </section>
+    </article>
+</main>
+{{/post}}

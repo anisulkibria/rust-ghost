@@ -2,7 +2,7 @@
  "vuuut": {
   "theme": "whereas",
   "title": "Law firm",
-  "description": "A five-lawyer firm in San Francisco: eleven consultations across family, estates, business, employment, injury, criminal defense and immigration, with conflict-check questions, each lawyer's hours and two weeks of bookings — plus notes, results, reviews, questions and About pages and the menus.",
+  "description": "A law firm with consultations, lawyers' hours and bookings.",
   "tools": [
    "booking-legal"
   ],

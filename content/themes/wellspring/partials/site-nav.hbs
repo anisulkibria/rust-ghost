@@ -1,0 +1,82 @@
+{{#match @custom.navigation_layout "Masthead"}}
+<header id="ws-nav" class="ws-nav is-masthead{{#match @custom.header_and_footer_color "Accent color"}} has-accent{{/match}}">
+    <div class="ws-topbar ws-outer">
+        <div class="ws-topbar-inner ws-inner">
+            <time class="ws-today" data-ws-today></time>
+            <div class="ws-nav-actions">
+                <button class="ws-icon-btn ws-search" type="button" data-ghost-search aria-label="Search">{{> "icons/search"}}</button>
+                {{#if @site.members_enabled}}
+                <div class="ws-nav-members">
+                    {{#if @member}}
+                    <a class="ws-button" href="#/portal/account" data-portal="account">Account</a>
+                    {{else}}
+                    {{#if @site.members_invite_only}}
+                    <a class="ws-button" href="#/portal/signin" data-portal="signin">Sign in</a>
+                    {{else}}
+                    <a href="#/portal/signin" data-portal="signin">Sign in</a>
+                    <a class="ws-button" href="#/portal/signup" data-portal="signup">Subscribe</a>
+                    {{/if}}
+                    {{/if}}
+                </div>
+                {{/if}}
+            </div>
+        </div>
+    </div>
+    <div class="ws-masthead ws-outer">
+        <div class="ws-masthead-inner ws-inner">
+            <div class="ws-nav-brand">
+                <a class="ws-logo is-title" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}{{@site.title}}{{/if}}</a>
+                <button class="ws-icon-btn ws-search" type="button" data-ghost-search aria-label="Search">{{> "icons/search"}}</button>
+                <button class="ws-icon-btn ws-burger" type="button" aria-label="Menu" aria-expanded="false">{{> "icons/burger"}}{{> "icons/close"}}</button>
+            </div>
+            {{#if @site.description}}<p class="ws-tagline">{{@site.description}}</p>{{/if}}
+        </div>
+    </div>
+    <div class="ws-sections ws-outer">
+        <div class="ws-sections-inner ws-inner">
+            <a class="ws-sections-logo is-title" href="{{@site.url}}" tabindex="-1" aria-hidden="true">{{#if @site.logo}}<img src="{{@site.logo}}" alt="">{{else}}{{@site.title}}{{/if}}</a>
+            <nav class="ws-nav-menu" aria-label="Sections">
+                {{navigation}}
+                <div class="ws-more">
+                    <button class="ws-icon-btn ws-more-toggle" type="button" aria-label="More" aria-expanded="false">{{> "icons/dots"}}</button>
+                    <ul class="ws-dropdown"></ul>
+                </div>
+            </nav>
+        </div>
+    </div>
+</header>
+{{else}}
+<header id="ws-nav" class="ws-nav ws-outer {{#match @custom.navigation_layout "Logo on the left"}}is-left-logo{{else}}{{#match @custom.navigation_layout "Stacked"}}is-stacked{{else}}is-middle-logo{{/match}}{{/match}}{{#match @custom.header_and_footer_color "Accent color"}} has-accent{{/match}}">
+    <div class="ws-nav-inner ws-inner">
+        <div class="ws-nav-brand">
+            <a class="ws-logo is-title" href="{{@site.url}}">{{#if @site.logo}}<img src="{{@site.logo}}" alt="{{@site.title}}">{{else}}{{@site.title}}{{/if}}</a>
+            <button class="ws-icon-btn ws-search" type="button" data-ghost-search aria-label="Search">{{> "icons/search"}}</button>
+            <button class="ws-icon-btn ws-burger" type="button" aria-label="Menu" aria-expanded="false">{{> "icons/burger"}}{{> "icons/close"}}</button>
+        </div>
+        <nav class="ws-nav-menu" aria-label="Main">
+            {{navigation}}
+            <div class="ws-more">
+                <button class="ws-icon-btn ws-more-toggle" type="button" aria-label="More" aria-expanded="false">{{> "icons/dots"}}</button>
+                <ul class="ws-dropdown"></ul>
+            </div>
+        </nav>
+        <div class="ws-nav-actions">
+            <button class="ws-icon-btn ws-search" type="button" data-ghost-search aria-label="Search">{{> "icons/search"}}</button>
+            {{#if @site.members_enabled}}
+            <div class="ws-nav-members">
+                {{#if @member}}
+                <a class="ws-button" href="#/portal/account" data-portal="account">Account</a>
+                {{else}}
+                {{#if @site.members_invite_only}}
+                <a class="ws-button" href="#/portal/signin" data-portal="signin">Sign in</a>
+                {{else}}
+                <a href="#/portal/signin" data-portal="signin">Sign in</a>
+                <a class="ws-button" href="#/portal/signup" data-portal="signup">Subscribe</a>
+                {{/if}}
+                {{/if}}
+            </div>
+            {{/if}}
+        </div>
+    </div>
+</header>
+{{/match}}

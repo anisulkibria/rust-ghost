@@ -2,7 +2,7 @@
  "vuuut": {
   "theme": "groundswell",
   "title": "Charity or NGO",
-  "description": "Kheya Foundation: six programmes led by their reach; six causes with goals, progress and what each gift buys, one an emergency appeal; four stories told by the people they are about; news; a Donate page with bank, bKash and zakat details; annual reports, audited accounts, procurement and jobs with documents to download; a charity run, volunteer days and a report launch; menus.",
+  "description": "A charity with programmes, causes, stories, reports and events.",
   "custom_fields": true,
   "tools": [
    "notices-ngo",

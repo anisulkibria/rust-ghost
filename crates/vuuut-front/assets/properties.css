@@ -14,6 +14,8 @@
 }
 .vh *, .vh *::before, .vh *::after { box-sizing: border-box; }
 .vh a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vh .vh-prose a { text-decoration: underline; text-underline-offset: 3px; }
 .vh .vh-prose a, .vh-lede a, .vh-empty a { color: var(--vh-accent); text-decoration: underline; text-underline-offset: 2px; }
 .vh img { max-width: 100%; display: block; }
 .vh h1, .vh h2, .vh h3 { line-height: 1.15; letter-spacing: -.015em; margin: 0; }
@@ -243,3 +245,7 @@
   .vh-nav, .vh-detail-side .vh-enquire, .vh-fav-form, .vh-compare-tick, .vh-compare-bar, .vh-gal-all, .vh-map-embed, .vh-frame { display: none !important; }
   .vh { position: static; transform: none; width: auto; left: auto; } .vh-detail { grid-template-columns: 1fr; }
 }
+
+/* A card is one link, so a theme's link hover (accent colour, highlighter
+   background, underline) would paint all of it. Cards keep their own look. */
+.vh a.vh-agent-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: var(--vh-card); }

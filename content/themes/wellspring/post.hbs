@@ -1,0 +1,52 @@
+{{!< default}}
+{{#post}}
+<main id="ws-main" class="ws-main">
+    <article class="ws-article {{post_class}}">
+        <header class="ws-article-header ws-canvas">
+            {{#if primary_tag}}<a class="ws-article-tag" href="{{primary_tag.url}}">{{primary_tag.name}}</a>{{/if}}
+            <h1 class="ws-article-title is-title">{{title}}</h1>
+            {{#if custom_excerpt}}<p class="ws-article-excerpt is-body">{{custom_excerpt}}</p>{{/if}}
+            {{#if @custom.show_post_metadata}}
+            <div class="ws-meta-share">
+                <div class="ws-article-meta">
+                    <div class="ws-avatars">
+                        {{#foreach authors}}
+                        <a href="{{url}}" title="{{name}}">{{#if profile_image}}<img src="{{img_url profile_image size="xs"}}" alt="{{name}}">{{else}}{{> "icons/avatar"}}{{/if}}</a>
+                        {{/foreach}}
+                    </div>
+                    <div class="ws-article-byline">
+                        <h4 class="ws-article-author">{{authors}}</h4>
+                        <div class="ws-article-when">
+                            <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="DD MMM YYYY"}}</time>
+                            {{#if reading_time}}<span>— {{reading_time}}</span>{{/if}}
+                        </div>
+                    </div>
+                </div>
+                <a class="ws-button ws-share" href="#/share">Share</a>
+            </div>
+            {{/if}}
+            {{> "feature-image"}}
+        </header>
+        <section class="ws-content ws-canvas is-body{{#if @custom.enable_drop_caps_on_posts}} drop-cap{{/if}}">
+            {{content}}
+        </section>
+        {{#if comments}}
+        <div class="ws-comments ws-canvas">
+            {{comments title="Member discussion" count=true mode="light"}}
+        </div>
+        {{/if}}
+    </article>
+</main>
+{{#if @custom.show_related_articles}}
+{{#get "posts" filter="id:-{{id}}" include="authors" limit="4"}}
+{{#if posts}}
+<section class="ws-list ws-outer {{#match @custom.post_feed_style "List"}}is-list{{else}}is-grid{{/match}}">
+    <div class="ws-list-inner ws-inner">
+        <h2 class="ws-section-title">Read more</h2>
+        <div class="ws-feed">{{#foreach posts}}{{> "card"}}{{/foreach}}</div>
+    </div>
+</section>
+{{/if}}
+{{/get}}
+{{/if}}
+{{/post}}

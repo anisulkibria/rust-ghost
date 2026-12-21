@@ -816,15 +816,29 @@ async fn remove_row(pool: &Db, item: &Item) -> Result<Outcome> {
     } else {
         legacy_fingerprint(pool, item.kind, &item.item_id).await?
     };
-    let Some(now) = current else {
+    if current.is_none() {
         return Ok(Outcome::Gone);
-    };
-    if now != item.fingerprint || in_use(pool, item.kind, &item.item_id).await? {
+    }
+    // Demo content goes even when it was edited since: removing a demo
+    // removes all of it. Only what the site's own records still depend on
+    // stays (see `in_use`).
+    if in_use(pool, item.kind, &item.item_id).await? {
         return Ok(Outcome::Kept);
     }
     let id = item.item_id.as_str();
     match item.kind {
-        Kind::Posts | Kind::Pages => repos::posts::destroy(pool, id).await?,
+        Kind::Posts | Kind::Pages => {
+            // Its comments go with it, replies and likes included.
+            for sql in [
+                "DELETE FROM comment_likes WHERE comment_id IN (SELECT id FROM comments WHERE post_id = ?)",
+                "DELETE FROM comment_reports WHERE comment_id IN (SELECT id FROM comments WHERE post_id = ?)",
+                "UPDATE comments SET parent_id = NULL, in_reply_to_id = NULL WHERE post_id = ?",
+                "DELETE FROM comments WHERE post_id = ?",
+            ] {
+                sqlx::query(sql).bind(id).execute(pool).await.map_err(dberr)?;
+            }
+            repos::posts::destroy(pool, id).await?
+        }
         Kind::Tags => repos::tags::destroy(pool, id).await?,
         Kind::Users => repos::staff::delete_staff(pool, id).await?,
         Kind::Products => {
@@ -844,14 +858,37 @@ async fn remove_row(pool: &Db, item: &Item) -> Result<Outcome> {
                 .map_err(dberr)?;
             repos::booking::delete_service(pool, id).await?;
         }
-        Kind::BookingStaff => repos::booking::delete_staff(pool, id).await?,
+        Kind::BookingStaff => {
+            // The team member's Team & People profile was made with them:
+            // it goes too, unless another app still has them.
+            let person: Option<String> =
+                sqlx::query_scalar("SELECT person_id FROM people_roles WHERE app = 'booking' AND id = ?")
+                    .bind(id)
+                    .fetch_optional(pool)
+                    .await
+                    .map_err(dberr)?;
+            repos::booking::delete_staff(pool, id).await?;
+            if let Some(person) = person {
+                sqlx::query("DELETE FROM people WHERE id = ? AND NOT EXISTS (SELECT 1 FROM people_roles WHERE person_id = ?)")
+                    .bind(&person)
+                    .bind(&person)
+                    .execute(pool)
+                    .await
+                    .map_err(dberr)?;
+            }
+        }
         Kind::ServiceCategories => repos::booking::delete_category(pool, id).await?,
         Kind::Members => {
             // Tool rows keyed by the member alone (forum and community
-            // profiles, reading state…) have no id of their own to record.
+            // profiles, reading state, follows…) have no id of their own to
+            // record. Ids are unique across tables, so any `_id` column
+            // holding this member's id is about them (`from_id`, `to_id`…).
             for (table, has_id, refs) in crate::snapshot::tool_table_shapes(pool).await? {
-                if !has_id && refs.iter().any(|c| c == "member_id") {
-                    let sql = format!("DELETE FROM {} WHERE member_id = ?", crate::snapshot::quote_table(&table));
+                if has_id {
+                    continue;
+                }
+                for col in &refs {
+                    let sql = format!("DELETE FROM {} WHERE {col} = ?", crate::snapshot::quote_table(&table));
                     sqlx::query(&sql).bind(id).execute(pool).await.map_err(dberr)?;
                 }
             }
@@ -872,21 +909,16 @@ async fn remove_row(pool: &Db, item: &Item) -> Result<Outcome> {
 /// it belongs to another dummy batch.
 async fn in_use(pool: &Db, kind: Kind, id: &str) -> Result<bool> {
     let queries: &[&str] = match kind {
-        Kind::Posts | Kind::Pages => &[
-            "SELECT COUNT(*) FROM comments WHERE post_id = ?",
-            "SELECT COUNT(*) FROM emails WHERE post_id = ?",
-        ],
+        // Sent as a newsletter: the send history refers to it.
+        Kind::Posts | Kind::Pages => &["SELECT COUNT(*) FROM emails WHERE post_id = ?"],
         Kind::Tags => &["SELECT COUNT(*) FROM posts_tags WHERE tag_id = ?"],
         Kind::Users => &["SELECT COUNT(*) FROM posts_authors WHERE author_id = ?"],
         Kind::Products => &[
             "SELECT COUNT(*) FROM ecom_order_items WHERE product_id = ?",
-            "SELECT COUNT(*) FROM ecom_files WHERE product_id = ?",
-            "SELECT COUNT(*) FROM ecom_collection_products WHERE product_id = ?",
         ],
         Kind::Members => &[
             "SELECT COUNT(*) FROM members_stripe_customers WHERE member_id = ?",
             "SELECT COUNT(*) FROM ecom_customers WHERE member_id = ?",
-            "SELECT COUNT(*) FROM members_labels WHERE member_id = ?",
             "SELECT COUNT(*) FROM lms_enrollments WHERE member_id = ?",
             "SELECT COUNT(*) FROM booking_bookings WHERE member_id = ?",
         ],

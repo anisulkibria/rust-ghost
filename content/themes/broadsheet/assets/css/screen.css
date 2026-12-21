@@ -343,6 +343,7 @@ a.np-pg:hover { border-color: var(--ink); }
 .np-article-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 56px; padding-top: 36px; padding-bottom: 40px; }
 .np-page { padding-top: 36px; padding-bottom: 40px; }
 .np-page .np-article { max-width: 760px; margin-inline: auto; }
+.np-article-wrap > .np-article { width: 100%; max-width: 720px; margin-inline: auto; }
 .np-article-head { display: grid; gap: 14px; padding-bottom: 18px; }
 .np-article-title { margin: 0; font: 800 clamp(34px, 4.4vw, 52px)/1.06 var(--f-serif); letter-spacing: -.015em; text-wrap: balance; }
 .np-article-by { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--hair); }
@@ -358,7 +359,7 @@ a.np-pg:hover { border-color: var(--ink); }
 .np-tool { width: 30px; height: 30px; border: 1px solid var(--hair); display: grid; place-items: center; }
 .np-tool:hover { border-color: var(--ink); }
 .np-article-img { margin: 4px 0 0; }
-.np-prose { max-width: 680px; margin-top: 28px; font: 400 19px/1.72 var(--f-prose); color: var(--ink); }
+.np-prose { margin-top: 28px; font: 400 19px/1.72 var(--f-prose); color: var(--ink); }
 .np-prose > * { margin: 0; }
 .np-prose > * + * { margin-top: 1.2em; }
 .np-prose > p:first-of-type::first-letter { float: left; font: 800 4.1em/.82 var(--f-serif); margin: .07em .09em 0 0; }
@@ -398,13 +399,22 @@ a.np-pg:hover { border-color: var(--ink); }
 .np-prose .kg-toggle-heading-text { margin: 0; font: 700 18px var(--f-serif); }
 .np-prose .kg-toggle-card[data-kg-toggle-state="close"] .kg-toggle-content { display: none; }
 .np-prose iframe, .np-prose video { width: 100%; border: 0; }
-.np-article-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 34px 0 0; max-width: 680px; }
+.np-article-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 34px 0 0; }
 .np-article-tags a { padding: 5px 10px; border: 1px solid var(--hair); font: 600 10.5px var(--f-sans); letter-spacing: .12em; text-transform: uppercase; }
 .np-article-tags a:hover { border-color: var(--ink); }
-.np-authorbox { display: flex; gap: 18px; margin-top: 28px; padding: 20px 0; border-block: 2px solid var(--rule); max-width: 680px; }
+.np-authorbox { display: flex; gap: 18px; margin-top: 28px; padding: 20px 0; border-block: 2px solid var(--rule); }
 .np-authorbox h2 { margin: 4px 0 6px; font: 700 20px var(--f-serif); }
 .np-authorbox p:not(.np-label) { margin: 0; font: 400 15px/1.5 var(--f-serif); color: var(--ink-2); }
 .np-article-rail { border-left: 1px solid var(--hair); padding-left: 28px; }
+.np-comments:has(*) { margin-top: 40px; }
+/* Page-builder, store and directory blocks inside an article stay in the
+   reading column: their full-window breakout assumes a centred column, and
+   this one sits left of the rail. */
+.np-prose > :is(.vs, .vd, .vl, .vq, .vh, .vb-page) { position: static !important; left: auto !important; width: auto !important; max-width: none !important; margin-inline: 0 !important; transform: none !important; }
+.np-prose > .vb-page { --vb-sp: 32px !important; }
+.np-prose > .vb-page .vb-s { padding-left: 0; padding-right: 0; }
+.np-prose > .vb-page > .vb-s:first-child { padding-top: 0; }
+.np-prose > .vb-page .vb-w .vb-text > * + * { margin-top: 1em; }
 .np-sticky { position: sticky; top: 64px; }
 .np-listing { padding-bottom: 20px; }
 .np-list-head { padding-top: 34px; padding-bottom: 22px; margin-bottom: 30px; border-bottom: 2px solid var(--rule); display: grid; gap: 10px; }
@@ -487,3 +497,6 @@ a.np-pg:hover { border-color: var(--ink); }
   .np-static-body { grid-template-columns: 1fr; }
   .np-static-rail { position: static; padding-top: 28px; border-top: 2px solid var(--rule); }
 }
+
+/* The store bar sits right under the header: give it room. */
+.vs:has(> .vs-bar) { padding-top: clamp(28px, 4vw, 44px); }

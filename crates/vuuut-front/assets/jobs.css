@@ -16,6 +16,8 @@
 }
 .vj *, .vj *::before, .vj *::after { box-sizing: border-box; }
 .vj a { color: inherit; text-decoration: none; }
+/* Themes underline every link in their post body, where apps sit; only the app's own rich text keeps underlined links. */
+.vj .vj-prose a { text-decoration: underline; text-underline-offset: 3px; }
 .vj img { max-width: 100%; display: block; }
 .vj h1, .vj h2, .vj h3 { line-height: 1.15; letter-spacing: -.015em; margin: 0; }
 .vj button, .vj input, .vj select, .vj textarea { font: inherit; color: inherit; }
@@ -224,3 +226,7 @@ textarea.vj-input { resize: vertical; line-height: 1.5; }
   .vj-job-head { align-items: flex-start; }
   .vj-logo-lg { width: 56px; height: 56px; }
 }
+
+/* A card is one link, so a theme's link hover (accent colour, highlighter
+   background, underline) would paint all of it. Cards keep their own look. */
+.vj a.vj-card:is(:hover, :focus, :focus-visible) { color: inherit; text-decoration: none; background: var(--vj-card); }
