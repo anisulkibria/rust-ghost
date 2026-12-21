@@ -25,6 +25,18 @@ pub async fn mapping(db: &Db, product: &str) -> Result<ProductMapping> {
         .map_err(dberr)
 }
 
+/// How many products carry a Polar and a Gumroad product ID, for the
+/// Payments page status rows.
+pub async fn linked_counts(db: &Db) -> Result<(i64, i64)> {
+    sqlx::query_as(
+        "SELECT CAST(COALESCE(SUM(CASE WHEN polar_product <> '' THEN 1 ELSE 0 END), 0) AS SIGNED), \
+         CAST(COALESCE(SUM(CASE WHEN gumroad_product <> '' THEN 1 ELSE 0 END), 0) AS SIGNED) FROM ecom_products",
+    )
+    .fetch_one(db)
+    .await
+    .map_err(dberr)
+}
+
 pub async fn save_mapping(db: &Db, product: &str, mapping: &ProductMapping) -> Result<()> {
     sqlx::query("UPDATE ecom_products SET polar_product = ?, gumroad_product = ? WHERE id = ?")
         .bind(&mapping.polar_product)

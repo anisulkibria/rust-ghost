@@ -137,7 +137,7 @@ async fn create_polar(state: &AppState, order: &Order, product: &str) -> Result<
     let value = request(CLIENT.post(format!("https://{host}/v1/checkouts/")).bearer_auth(key).json(&json!({
         "products": [product],
         "metadata": {"vuuut_order": order.id},
-        "customer_email": order.email,
+        "customer_email": (!order.email.is_empty()).then_some(&order.email),
         "allow_discount_codes": false,
         "allow_trial": false,
         "success_url": return_url,
@@ -285,7 +285,26 @@ async fn polar_webhook(State(state): State<AppState>, headers: HeaderMap, body: 
     if !polar_receipt_matches(sale, &order, &payment) {
         return StatusCode::NO_CONTENT;
     }
+    // "Buy now" orders reach Polar without an email; Polar collected it.
+    if order.email.is_empty() {
+        if let Some(email) = polar_buyer_email(sale) {
+            if let Err(error) = vuuut_db::repos::ecom::fill_buyer(&state.db, &order.id, email).await {
+                tracing::warn!("could not record the Polar buyer for order {}: {error}", order.id);
+                return StatusCode::SERVICE_UNAVAILABLE;
+            }
+        }
+    }
     settle(&state, &order, receipt, "Polar").await
+}
+
+/// The buyer's email on a Polar order: the customer record, or the older
+/// `user` object some payloads still carry.
+fn polar_buyer_email(sale: &Value) -> Option<&str> {
+    ["/customer/email", "/user/email"]
+        .iter()
+        .filter_map(|path| sale.pointer(path).and_then(Value::as_str))
+        .map(str::trim)
+        .find(|email| email.contains('@') && email.len() <= 254)
 }
 
 fn gumroad_order(sale: &Value) -> Option<&str> {
@@ -384,5 +403,18 @@ async fn settle(state: &AppState, order: &Order, receipt: &str, provider: &str) 
             tracing::warn!("could not record hosted payment for order {}: {error}", order.id);
             StatusCode::SERVICE_UNAVAILABLE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn polar_buyer_email_reads_the_customer() {
+        assert_eq!(polar_buyer_email(&json!({"customer": {"email": " a@b.co "}})), Some("a@b.co"));
+        assert_eq!(polar_buyer_email(&json!({"user": {"email": "u@b.co"}})), Some("u@b.co"));
+        assert_eq!(polar_buyer_email(&json!({"customer": {"email": "nope"}})), None);
+        assert_eq!(polar_buyer_email(&json!({})), None);
     }
 }

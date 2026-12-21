@@ -1329,6 +1329,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/payments/tips/", post(payments::save_tips))
         .route("/payments/polar/", post(payments::save_polar))
         .route("/payments/gumroad/", post(payments::save_gumroad))
+        .route("/payments/{provider}/switch/", post(payments::switch_provider))
         .route("/payments/products/", post(payments::save_product))
         .route("/payments/stripe/connect/", post(payments::stripe_connect))
         .route("/payments/stripe/oauth/start/", post(payments::stripe_oauth_start))

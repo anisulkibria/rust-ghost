@@ -386,6 +386,29 @@ pub async fn add_event(pool: &Db, order_id: &str, kind: &str, message: &str, act
 /// discount, link or create the customer, close the cart — all or nothing.
 /// A tracked line without enough stock fails the whole order with a
 /// message naming it.
+/// An order placed without an email — a "Buy now" that went straight to a
+/// hosted checkout which collects the email itself — takes the buyer the
+/// provider reports. Orders that already have an email keep it.
+pub async fn fill_buyer(pool: &Db, order_id: &str, email: &str) -> Result<()> {
+    let email = email.trim().to_lowercase();
+    if email.is_empty() {
+        return Ok(());
+    }
+    let customer = match customer_by_email(pool, &email).await {
+        Some(c) => c.id,
+        None => save_customer(pool, None, &CustomerInput { email: email.clone(), ..Default::default() }).await?,
+    };
+    sqlx::query("UPDATE ecom_orders SET email = ?, customer_id = ?, updated_at = ? WHERE id = ? AND email = ''")
+        .bind(&email)
+        .bind(&customer)
+        .bind(dates::now_db())
+        .bind(order_id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    Ok(())
+}
+
 pub async fn place_order(pool: &Db, o: &NewOrder) -> Result<Order> {
     let now = dates::now_db();
     let email = o.email.to_lowercase();

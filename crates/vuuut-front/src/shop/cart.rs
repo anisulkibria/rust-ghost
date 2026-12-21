@@ -133,7 +133,12 @@ pub(crate) struct AddForm {
     pub(crate) once: Option<String>,
 }
 
-pub(crate) async fn cart_add(State(state): State<AppState>, headers: HeaderMap, Form(f): Form<AddForm>) -> Response {
+pub(crate) async fn cart_add(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr,
+    Form(f): Form<AddForm>,
+) -> Response {
     let s = settings(&state);
     if !s.enabled {
         return StatusCode::NOT_FOUND.into_response();
@@ -153,6 +158,12 @@ pub(crate) async fn cart_add(State(state): State<AppState>, headers: HeaderMap, 
     };
     if !can_be_bought(&state, &s, &p, v.price_cents == 0).await {
         return Redirect::to(&link(&format!("/shop/products/{}/", p.handle))).into_response();
+    }
+    // Sold through Polar: no cart, no store checkout — straight to Polar.
+    if let Some(polar_product) = polar_direct(&state, &p, &v).await {
+        if let Some(response) = buy_on_polar(&state, &headers, peer, &s, &p, &v, polar_product).await {
+            return response;
+        }
     }
     let (token, fresh) = match current_cart(&state, &headers).await {
         Some(c) => (c.id, false),
@@ -384,6 +395,104 @@ pub(crate) async fn can_be_bought(state: &AppState, settings: &Settings, p: &rep
     }
     let mapping = vuuut_db::repos::payments::mapping(&state.db, &p.id).await.unwrap_or_default();
     (polar && !mapping.polar_product.is_empty()) || (gumroad && !mapping.gumroad_product.is_empty())
+}
+
+/// The Polar product a "Buy now" of this variant goes straight to, when
+/// Polar is on and sells it: a paid, unshipped product with one price, no
+/// options and no external purchase link. Polar sells one product per
+/// checkout, so these never enter the cart.
+pub(crate) async fn polar_direct(state: &AppState, p: &repo::Product, v: &repo::Variant) -> Option<String> {
+    if v.price_cents <= 0
+        || p.requires_shipping != 0
+        || !p.purchase_url.is_empty()
+        || !p.option_list().is_empty()
+        || !vuuut_api::payments::enabled(state, PaymentMethod::Polar)
+    {
+        return None;
+    }
+    let mapping = vuuut_db::repos::payments::mapping(&state.db, &p.id).await.ok()?;
+    (!mapping.polar_product.is_empty()).then_some(mapping.polar_product)
+}
+
+/// Place a one-line pending order for `v` and send the buyer to Polar's
+/// checkout, which collects the email; the webhook fills it in. A signed-in
+/// member's email goes with it. Anything that would make the store's price
+/// differ from Polar's (tax, an automatic discount) falls back to the cart:
+/// `None`.
+async fn buy_on_polar(
+    state: &AppState,
+    headers: &HeaderMap,
+    peer: Option<std::net::IpAddr>,
+    s: &Settings,
+    p: &repo::Product,
+    v: &repo::Variant,
+    polar_product: String,
+) -> Option<Response> {
+    let product_page = link(&format!("/shop/products/{}/", p.handle));
+    let ip = vuuut_api::brute::client_ip_for(state, headers, peer);
+    if vuuut_api::brute::check(&state.db, &format!("shop_checkout:{ip}"), &CHECKOUT_PER_IP).await.is_err() {
+        return Some(Redirect::to(&format!("{product_page}?payment_error=busy")).into_response());
+    }
+    let email = vuuut_api::members::current_member(state, headers)
+        .await
+        .map(|m| m.email.trim().to_lowercase())
+        .filter(|e| rules::is_email(e))
+        .unwrap_or_default();
+    let line = CartLine { variant_id: v.id.clone(), qty: 1 };
+    let priced = price_cart(state, s, std::slice::from_ref(&line), "", &email).await;
+    let totals = priced.totals(s, 0);
+    let [priced_line] = priced.lines.as_slice() else { return None };
+    if totals.tax != 0 || totals.discount != 0 || totals.total != v.price_cents {
+        return None;
+    }
+    let l = priced_line;
+    let new = repo::NewOrder {
+        email: email.clone(),
+        phone: String::new(),
+        first_name: String::new(),
+        last_name: String::new(),
+        accepts_marketing: false,
+        currency: s.currency.clone(),
+        lines: vec![repo::NewLine {
+            product_id: l.product.id.clone(),
+            variant_id: l.variant.id.clone(),
+            title: l.product.title.clone(),
+            variant_title: l.variant.title.clone(),
+            sku: l.variant.sku.clone(),
+            image: if l.variant.image.is_empty() {
+                l.product.first_image().unwrap_or_default()
+            } else {
+                l.variant.image.clone()
+            },
+            unit_cents: l.variant.price_cents,
+            quantity: 1,
+            requires_shipping: false,
+            track: l.variant.tracked(),
+            backorder: l.variant.backorder(),
+        }],
+        totals,
+        tax_included: s.tax_included,
+        discount_code: String::new(),
+        shipping_method: String::new(),
+        address: Address::default(),
+        payment_method: PaymentMethod::Polar.key().into(),
+        provider_product: Some(polar_product),
+        financial_status: "pending".into(),
+        note: String::new(),
+        source: "web".into(),
+        cart_id: None,
+        actor: if email.is_empty() { "Polar checkout".into() } else { email.clone() },
+    };
+    let order = match repo::place_order(&state.db, &new).await {
+        Ok(order) => order,
+        Err(error) => {
+            tracing::warn!("could not place a Polar order for {}: {error}", p.handle);
+            return Some(Redirect::to(&format!("{product_page}?payment_error=1")).into_response());
+        }
+    };
+    vuuut_api::affiliates::attach_order(state, headers, &order.id, &order.email).await;
+    repo::add_event(&state.db, &order.id, "payment", "Sent to Polar to pay.", "").await;
+    Some(continue_hosted_payment(state, &order).await)
 }
 
 pub(crate) async fn checkout_methods(

@@ -692,6 +692,14 @@ pub(crate) async fn product(
     // A paid digital product with no way to pay but cash on delivery is not
     // for sale: no buy button, a line saying so (see `cart::can_be_bought`).
     let buyable = super::cart::can_be_bought(&state, &s, &p, free).await;
+    // Sold through Polar: "Buy now" goes straight to Polar's checkout, one
+    // product at a time, and never through the cart.
+    let polar_direct = buyable && course.is_none() && super::cart::polar_direct(&state, &p, first).await.is_some();
+    let payment_note = match q.get("payment_error").map(String::as_str) {
+        Some("busy") => "Too many attempts from your connection. Please wait a little and try again.",
+        Some(_) => "The payment page could not be opened. Please try again in a moment.",
+        None => "",
+    };
     let digital = if files.is_empty() {
         String::new()
     } else {
@@ -800,12 +808,16 @@ pub(crate) async fn product(
         product["get_free"] = json!(free && !files.is_empty());
         product["available"] = json!(first.available(1));
         product["purchasable"] = json!(buyable);
+        product["polar_direct"] = json!(polar_direct);
+        product["payment_error"] = if payment_note.is_empty() { Value::Null } else { json!(payment_note) };
         product["button_label"] = json!(if !buyable {
             "Not available to buy"
         } else if !first.available(1) {
             "Sold out"
         } else if free && !files.is_empty() {
             "Get it free"
+        } else if polar_direct {
+            "Buy now"
         } else {
             "Add to cart"
         });
@@ -909,6 +921,13 @@ pub(crate) async fn product(
                 disabled = if first.available(1) { "" } else { " disabled" },
                 price = money(first.price_cents, &s),
             )
+        } else if polar_direct {
+            format!(
+                r#"<input type="hidden" name="qty" value="1" data-keep>
+<button class="vs-btn vs-btn-big vs-buy-now" id="vs-add" type="submit"{disabled}>Buy now · {price}</button>"#,
+                disabled = if first.available(1) { "" } else { " disabled" },
+                price = money(first.price_cents, &s),
+            )
         } else if p.purchase_url.is_empty() {
             format!(
                 r#"<label class="vs-qty"><span>Quantity</span><input type="number" name="qty" value="1" min="1" max="{maxq}" inputmode="numeric"></label>
@@ -943,7 +962,9 @@ pub(crate) async fn product(
             ""
         },
         digital = digital,
-        added = if added {
+        added = if !payment_note.is_empty() {
+            format!(r#"<p class="vs-note vs-unavailable" role="alert">{}</p>"#, esc(payment_note))
+        } else if added {
             format!(
                 r#"<p class="vs-added" role="status">Added to your cart. <a href="{}">View cart</a> · <a href="{}">Check out</a></p>"#,
                 link("/shop/cart/"),

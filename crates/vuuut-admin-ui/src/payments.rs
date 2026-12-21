@@ -380,14 +380,15 @@ pub(crate) async fn page(
         String::new()
     };
 
-    let polar_status = provider_status(&state, PaymentMethod::Polar);
-    let gumroad_status = provider_status(&state, PaymentMethod::Gumroad);
+    let (polar_linked, gumroad_linked) = repo::linked_counts(&state.db).await.unwrap_or_default();
+    let polar_status = provider_status(&state, PaymentMethod::Polar, polar_linked);
+    let gumroad_status = provider_status(&state, PaymentMethod::Gumroad, gumroad_linked);
     let webhook = |name: &str| esc(&format!("{}/members/webhooks/{name}/", state.site_url()));
     let body = format!(
         r#"{head}{banner}{currency_settings}{stripe}
 <div class="section" id="polar">Polar</div>
+{polar_status}
 <form class="card padded" method="post" action="{BASE}polar/">
-<p>{polar_status}</p>
 <p class="muted">Use an organization access token with checkout write access. Subscribe to <code>order.paid</code> and paste the endpoint’s signing secret.</p>
 <p><code>{polar_webhook}</code></p>
 <div class="ec-grid2">{polar_key}{polar_secret}</div>
@@ -395,8 +396,8 @@ pub(crate) async fn page(
 <button class="btn" type="submit">Save Polar settings</button>
 </form>
 <div class="section" id="gumroad">Gumroad</div>
+{gumroad_status}
 <form class="card padded" method="post" action="{BASE}gumroad/">
-<p>{gumroad_status}</p>
 <p class="muted">Use an access token with product and sales read access. Set your Gumroad Ping URL to the address below. Add a required text field named <b>Vuuut order</b> to each linked Gumroad product.</p>
 <p><code>{gumroad_webhook}</code></p>
 {gumroad_key}{gumroad_enabled}
@@ -534,14 +535,105 @@ pub(crate) async fn save_tips(
     .await
 }
 
-fn provider_status(state: &AppState, method: PaymentMethod) -> &'static str {
-    if providers::enabled(state, method) {
-        "Enabled for eligible store orders"
-    } else if providers::configured(state, method) {
-        "Configured"
-    } else {
-        "Setup required"
+/// The status row above a provider's settings form: whether it is on, what
+/// is saved, how many products it can sell, and a one-click switch. The
+/// secrets themselves are never shown — only that they are saved.
+fn provider_status(state: &AppState, method: PaymentMethod, linked: i64) -> String {
+    let (name, slug, keys): (&str, &str, &[(&str, &str)]) = match method {
+        PaymentMethod::Polar => {
+            ("Polar", "polar", &[(providers::POLAR_KEY, "Access token"), (providers::POLAR_SECRET, "Webhook secret")])
+        }
+        _ => ("Gumroad", "gumroad", &[(providers::GUMROAD_KEY, "Access token")]),
+    };
+    let saved = |key: &str| state.settings.get_str(key).is_some_and(|value| !value.trim().is_empty());
+    let mut facts: Vec<String> =
+        keys.iter().map(|(key, label)| format!("{label} {}", if saved(key) { "saved" } else { "missing" })).collect();
+    if method == PaymentMethod::Polar && saved(providers::POLAR_KEY) {
+        facts.push(if state.settings.get_bool(providers::POLAR_SANDBOX) { "sandbox mode" } else { "live mode" }.into());
     }
+    facts.push(match linked {
+        1 => "1 product linked".into(),
+        n => format!("{n} products linked"),
+    });
+    let on = providers::enabled(state, method);
+    let ready = providers::configured(state, method);
+    let (tint, icon, title, chip, chip_class) = if on {
+        (
+            "tint-green",
+            "check",
+            format!("{name} is on — linked products go straight to {name} checkout"),
+            "On",
+            "published",
+        )
+    } else if ready {
+        ("tint-amber", "warning", format!("{name} is set up but turned off"), "Off", "draft")
+    } else {
+        ("tint-slate", "info", format!("{name} is not set up"), "Not set up", "draft")
+    };
+    let switch = if on {
+        format!(
+            r#"<form method="post" action="{BASE}{slug}/switch/" data-confirm="Turn off {name}?|Products linked to {name} go back to the store cart and checkout. The saved keys stay."><input type="hidden" name="on" value="0"><button class="btn tonal small danger" type="submit">Turn off</button></form>"#
+        )
+    } else if ready {
+        format!(
+            r#"<form method="post" action="{BASE}{slug}/switch/"><input type="hidden" name="on" value="1"><button class="btn tonal small" type="submit">Turn on</button></form>"#
+        )
+    } else {
+        String::new()
+    };
+    format!(
+        r#"<div class="card rows rise pay-status" data-provider="{slug}" data-state="{state}">
+<div class="row"><span class="ic {tint}">{icon}</span>
+<div class="body"><span class="title">{title}</span><span class="detail">{facts}</span></div>
+<div class="trailing"><span class="chip {chip_class}">{chip}</span>{switch}</div></div></div>"#,
+        state = if on {
+            "on"
+        } else if ready {
+            "off"
+        } else {
+            "unset"
+        },
+        icon = svg(icon),
+        title = esc(&title),
+        facts = esc(&facts.join(" · ")),
+    )
+}
+
+#[derive(Deserialize)]
+pub(crate) struct SwitchForm {
+    on: String,
+}
+
+/// Turn a hosted provider on or off without touching its saved keys.
+pub(crate) async fn switch_provider(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(provider): Path<String>,
+    Form(form): Form<SwitchForm>,
+) -> Response {
+    if let Err(response) = guard_write(&state, &headers).await {
+        return response;
+    }
+    let (method, key, name) = match provider.as_str() {
+        "polar" => (PaymentMethod::Polar, providers::POLAR_ENABLED, "Polar"),
+        "gumroad" => (PaymentMethod::Gumroad, providers::GUMROAD_ENABLED, "Gumroad"),
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    let back = format!("{BASE}#{provider}");
+    let on = form.on == "1";
+    if on && !providers::configured(&state, method) {
+        return crate::ecom::flash_to(&back, "error", &format!("Save the {name} keys before turning it on."));
+    }
+    if let Err(error) = state.settings.set(&state.db, key, &serde_json::json!(on)).await {
+        tracing::error!("switching {provider}: {error}");
+        return crate::ecom::flash_to(&back, "error", "Payment settings could not be saved.");
+    }
+    let message = if on {
+        format!("{name} is on. Linked products now go straight to {name} checkout.")
+    } else {
+        format!("{name} is off. Linked products use the store cart and checkout again.")
+    };
+    crate::ecom::flash_to(&back, "ok", &message)
 }
 
 /// Machine payments: readers and AI agents paying per article, by card or

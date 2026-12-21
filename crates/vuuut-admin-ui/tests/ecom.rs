@@ -1493,6 +1493,10 @@ async fn payments_settings_manage_providers_and_offers_mapped_digital_checkout()
     for secret in ["polar_test_fixture", "polar_hook_fixture", "gumroad_test_fixture"] {
         assert!(!page.body.contains(secret));
     }
+    // A status row says what is saved and whether the provider is on.
+    assert!(page.body.contains(r#"data-provider="polar" data-state="on""#), "Polar status row");
+    assert!(page.body.contains("Access token saved · Webhook secret saved · sandbox mode · 0 products linked"));
+    assert!(page.body.contains(r#"action="/vuuut/payments/polar/switch/""#));
     let foreign = send(
         &f.state,
         "POST",
@@ -1548,6 +1552,29 @@ async fn payments_settings_manage_providers_and_offers_mapped_digital_checkout()
     let checkout = site_with(&f.state, "GET", "/shop/checkout/", &cookie, None).await;
     assert!(!checkout.body.contains(r#"name="payment" value="polar""#));
     assert!(!checkout.body.contains(r#"name="payment" value="gumroad""#));
+
+    // Polar on and the product linked: "Buy now" goes straight to Polar,
+    // never into the cart.
+    let page = get(&f.state, "/payments/", &owner).await;
+    assert!(page.body.contains("1 product linked"));
+    let product_page = site(&f.state, "GET", "/shop/products/hosted-book/", None).await;
+    assert!(product_page.body.contains("Buy now ·"), "Polar product page");
+    assert!(!product_page.body.contains(r#"name="qty" value="1" min="1""#));
+
+    // Turned off, the keys stay and the product goes back to the cart.
+    let off = post(&f.state, "/payments/polar/switch/", &owner, &[("on", "0")]).await;
+    assert!(off.location.contains("ok="), "{}", off.location);
+    assert!(!f.state.settings.get_bool(providers::POLAR_ENABLED));
+    assert!(f.state.settings.get_str(providers::POLAR_KEY).is_some_and(|k| k == "polar_test_fixture"));
+    let page = get(&f.state, "/payments/", &owner).await;
+    assert!(page.body.contains(r#"data-provider="polar" data-state="off""#));
+    let product_page = site(&f.state, "GET", "/shop/products/hosted-book/", None).await;
+    assert!(!product_page.body.contains("Buy now ·"));
+    let on = post(&f.state, "/payments/polar/switch/", &owner, &[("on", "1")]).await;
+    assert!(on.location.contains("ok="), "{}", on.location);
+    assert!(f.state.settings.get_bool(providers::POLAR_ENABLED));
+    let unknown = post(&f.state, "/payments/stripe/switch/", &owner, &[("on", "1")]).await;
+    assert_eq!(unknown.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
