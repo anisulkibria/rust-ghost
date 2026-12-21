@@ -451,7 +451,7 @@ async fn product_editor(
         r#"<div class="ec-grid2">
 <label class="field"><input name="demo_url" type="url" inputmode="url" maxlength="500" value="{demo}" placeholder=" " pattern="https?://.+"><span>Live demo link</span></label>
 <label class="field"><input name="purchase_url" type="url" inputmode="url" maxlength="500" value="{buy}" placeholder=" " pattern="https?://.+"><span>Direct purchase link</span></label></div>
-<p class="muted ec-hint">The demo link is where buyers try it first, like a theme's demo site: the store shows a Live demo button. A direct purchase link (a Polar or Gumroad checkout) replaces Add to cart with Buy now, which goes straight there. Leave it empty to sell through this store's cart. Themes read them as <code>demo_url</code> and <code>purchase_url</code>.</p>"#,
+<p class="muted ec-hint">The demo link is where buyers try it first, like a theme's demo site: the store shows a Live demo button. A direct purchase link — a checkout on Gumroad, Polar, Paddle, Payhip or any other https address — replaces Add to cart with Buy now, which goes straight there; the buyer pays there, so it works without any payment method set up here. Leave it empty to sell through this store's cart. Themes read them as <code>demo_url</code> and <code>purchase_url</code>.</p>"#,
         demo = esc(&get(|p| &p.demo_url)),
         buy = esc(&get(|p| &p.purchase_url)),
     );

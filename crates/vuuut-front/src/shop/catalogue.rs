@@ -689,6 +689,9 @@ pub(crate) async fn product(
     let course = crate::lms::product_course(&state, &headers, &p.id).await;
     let files = repo::files(&state.db, &p.id).await;
     let free = vs.iter().all(|v| v.price_cents == 0);
+    // A paid digital product with no way to pay but cash on delivery is not
+    // for sale: no buy button, a line saying so (see `cart::can_be_bought`).
+    let buyable = super::cart::can_be_bought(&state, &s, &p, free).await;
     let digital = if files.is_empty() {
         String::new()
     } else {
@@ -796,7 +799,10 @@ pub(crate) async fn product(
         product["digital"] = json!(!files.is_empty());
         product["get_free"] = json!(free && !files.is_empty());
         product["available"] = json!(first.available(1));
-        product["button_label"] = json!(if !first.available(1) {
+        product["purchasable"] = json!(buyable);
+        product["button_label"] = json!(if !buyable {
+            "Not available to buy"
+        } else if !first.available(1) {
             "Sold out"
         } else if free && !files.is_empty() {
             "Get it free"
@@ -893,6 +899,9 @@ pub(crate) async fn product(
         // of the cart.
         buy = if let Some(url) = course.as_ref().and_then(|c| c.continue_url.clone()) {
             format!(r#"<a class="vs-btn vs-btn-big" href="{}">You're enrolled — continue learning →</a>"#, esc(&url))
+        } else if !buyable {
+            r#"<p class="vs-note vs-unavailable" role="status">This product can't be bought online right now.</p>"#
+                .to_string()
         } else if course.is_some() && p.purchase_url.is_empty() {
             format!(
                 r#"<input type="hidden" name="qty" value="1"><input type="hidden" name="once" value="1" data-keep>

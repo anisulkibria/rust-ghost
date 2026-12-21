@@ -886,10 +886,36 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     upload(&f, &owner, &pid2, "pro.zip", b"PK zip bytes").await;
     let file2 = vuuut_db::repos::ecom::files(&f.state.db, &pid2).await.remove(0);
     let v2 = vuuut_db::repos::ecom::variants(&f.state.db, &pid2).await.remove(0).id;
+    // Cash on delivery is the only method on, and nothing is delivered: the
+    // download is not for sale. No buy button, and the cart refuses it.
+    let page = site(&f.state, "GET", "/shop/products/pro-pack/", None).await;
+    assert!(page.body.contains("can't be bought online right now") && !page.body.contains(r#"id="vs-add""#));
+    let refused =
+        site_with(&f.state, "POST", "/shop/cart/add/", &mine, Some(&[("variant_id", &v2), ("qty", "1")])).await;
+    assert_eq!(refused.headers.get("location").unwrap(), "/shop/products/pro-pack/");
+    assert!(cookie_from(&refused.headers).is_none(), "no cart was made for it");
+    let bank = |on: bool| {
+        let mut form = vec![
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_bank_details", "Account 123"),
+        ];
+        if on {
+            form.push(("ecom_pay_bank", "1"));
+        }
+        form
+    };
+    // With bank transfer on, it is for sale.
+    post(&f.state, "/ecom/settings/", &owner, &bank(true)).await;
+    let page = site(&f.state, "GET", "/shop/products/pro-pack/", None).await;
+    assert!(page.body.contains(r#"id="vs-add""#) && !page.body.contains("can't be bought online"));
     let add = site_with(&f.state, "POST", "/shop/cart/add/", &mine, Some(&[("variant_id", &v2), ("qty", "1")])).await;
     let cart = cookie_from(&add.headers).unwrap();
     let both = format!("{cart}; {mine}");
-    // Cash on delivery is the only method on: nothing is delivered, so nothing can be paid.
+    // Bank transfer switched off while it sits in a cart: checkout offers no
+    // cash on delivery and refuses an order that names it.
+    post(&f.state, "/ecom/settings/", &owner, &bank(false)).await;
     let page = site_with(&f.state, "GET", "/shop/checkout/", &both, None).await;
     assert!(!page.body.contains(r#"value="manual""#));
     assert!(page.body.contains("Cash on delivery is not available for digital goods"));
@@ -902,19 +928,7 @@ async fn digital_files_reach_only_the_member_who_bought_them() {
     )
     .await;
     assert!(!refused.status.is_redirection(), "a cash order for a download is refused");
-    post(
-        &f.state,
-        "/ecom/settings/",
-        &owner,
-        &[
-            ("ecom_enabled", "1"),
-            ("ecom_currency", "USD"),
-            ("ecom_pay_manual", "1"),
-            ("ecom_pay_bank", "1"),
-            ("ecom_bank_details", "Account 123"),
-        ],
-    )
-    .await;
+    post(&f.state, "/ecom/settings/", &owner, &bank(true)).await;
     let page = site_with(&f.state, "GET", "/shop/checkout/", &both, None).await;
     assert!(page.body.contains(r#"value="bank""#) && !page.body.contains(r#"value="manual""#));
     let placed = site_with(
@@ -1046,6 +1060,9 @@ async fn the_store_and_its_products_answer_at_the_addresses_chosen() {
             ("ecom_enabled", "1"),
             ("ecom_currency", "USD"),
             ("ecom_pay_manual", "1"),
+            // The themes are downloads: cash on delivery alone cannot sell them.
+            ("ecom_pay_bank", "1"),
+            ("ecom_bank_details", "Account 123"),
             ("ecom_per_page", "24"),
             ("ecom_low_stock", "5"),
             ("ecom_base_path", "/Themes/"),
@@ -1118,6 +1135,42 @@ async fn the_store_and_its_products_answer_at_the_addresses_chosen() {
     let pid: String =
         sqlx::query_scalar("SELECT id FROM ecom_products WHERE handle = 'asahi'").fetch_one(&f.state.db).await.unwrap();
     assert!(get(&f.state, &format!("/ecom/products/{pid}/"), &owner).await.body.contains("href=\"/themes/asahi/\""));
+
+    // Collections called something else: /themes/categories/.
+    let theme_settings = |word: &'static str| {
+        vec![
+            ("ecom_enabled", "1"),
+            ("ecom_currency", "USD"),
+            ("ecom_pay_manual", "1"),
+            ("ecom_pay_bank", "1"),
+            ("ecom_bank_details", "Account 123"),
+            ("ecom_per_page", "24"),
+            ("ecom_low_stock", "5"),
+            ("ecom_base_path", "themes"),
+            ("ecom_product_style", "direct"),
+            ("ecom_product_path", ""),
+            ("ecom_collections_path", word),
+        ]
+    };
+    let refused = post(&f.state, "/ecom/settings/", &owner, &theme_settings("cart")).await;
+    assert!(refused.flash().starts_with("The collections path is one word"), "{}", refused.flash());
+    let saved = post(&f.state, "/ecom/settings/", &owner, &theme_settings("Categories")).await;
+    assert_eq!(saved.flash(), "Store settings saved.");
+    assert_eq!(f.state.settings.get_str("ecom_collections_path").as_deref(), Some("categories"));
+    assert!(get(&f.state, "/ecom/settings/", &owner)
+        .await
+        .body
+        .contains(r#"name="ecom_collections_path" id="ec-collections-path" value="categories""#));
+    assert_eq!(site(&f.state, "GET", "/themes/categories/", None).await.status, StatusCode::OK);
+    assert!(site(&f.state, "GET", "/themes/", None).await.body.contains(r#"href="/themes/categories/""#));
+    // The old word moves for good, query kept.
+    let old = site(&f.state, "GET", "/themes/collections/?page=2", None).await;
+    assert!(matches!(old.status, StatusCode::MOVED_PERMANENTLY | StatusCode::PERMANENT_REDIRECT), "{}", old.status);
+    assert_eq!(old.headers.get("location").unwrap(), "/themes/categories/?page=2");
+    // And back: an empty field is the default word.
+    post(&f.state, "/ecom/settings/", &owner, &theme_settings("")).await;
+    assert_eq!(f.state.settings.get_str("ecom_collections_path").as_deref(), Some("collections"));
+    assert_eq!(site(&f.state, "GET", "/themes/collections/", None).await.status, StatusCode::OK);
 
     // Products under their own path, the store elsewhere.
     post(
@@ -1556,7 +1609,29 @@ async fn a_product_carries_its_demo_and_direct_purchase_links() {
     assert_eq!(card["demo_url"], "https://theme1.ghost-theme.com");
     assert_eq!(card["purchase_url"], "https://anisul.gumroad.com/l/asahi-ghost");
 
-    // Cleared again, the cart comes back.
+    // A Paddle checkout works the same way, and needs no payment
+    // method here: the buyer pays there.
+    let saved = post(
+        &f.state,
+        &format!("/ecom/products/{}/", p.id),
+        &owner,
+        &[
+            ("title", "Asahi"),
+            ("status", "active"),
+            ("price", "29"),
+            ("purchase_url", "https://buy.paddle.com/checkout/0f1e2d3c"),
+        ],
+    )
+    .await;
+    assert_eq!(saved.flash(), "Product saved.");
+    let page = site(&f.state, "GET", "/shop/products/asahi/", None).await;
+    assert!(
+        page.body.contains(r#"href="https://buy.paddle.com/checkout/0f1e2d3c""#) && page.body.contains("Buy now")
+    );
+    assert!(!page.body.contains("can't be bought online"));
+
+    // Cleared again, with a way to pay here, the cart comes back.
+    set(&f, "ecom_pay_bank", serde_json::json!(true)).await;
     let saved = post(
         &f.state,
         &format!("/ecom/products/{}/", p.id),

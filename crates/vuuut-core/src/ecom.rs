@@ -57,6 +57,9 @@ pub struct Settings {
     /// What comes before a product's handle: `shop/products` →
     /// `/shop/products/<handle>/`. May equal `base_path`.
     pub product_path: String,
+    /// The word under the store for its collections: `collections` gives
+    /// `/shop/collections/summer/`, `categories` gives `/shop/categories/summer/`.
+    pub collections_path: String,
 }
 
 pub const DEFAULT_PER_PAGE: i64 = 10;
@@ -104,6 +107,9 @@ impl Settings {
             product_path: get("ecom_product_path")
                 .and_then(|p| clean_path(&p))
                 .unwrap_or_else(|| DEFAULT_PRODUCT_PATH.into()),
+            collections_path: get("ecom_collections_path")
+                .and_then(|p| clean_collections_path(&p))
+                .unwrap_or_else(|| DEFAULT_COLLECTIONS_PATH.into()),
         }
     }
 
@@ -1177,6 +1183,22 @@ pub const CARRIERS: &[&str] = &["UPS", "USPS", "FedEx", "DHL", "Royal Mail", "Ca
 
 pub const DEFAULT_BASE: &str = "shop";
 pub const DEFAULT_PRODUCT_PATH: &str = "shop/products";
+pub const DEFAULT_COLLECTIONS_PATH: &str = "collections";
+
+/// The collections word as typed (`Categories`, `/ranges/`) cleaned to one
+/// segment of `a-z 0-9 -`, or `None` when it is empty, more than one part,
+/// or another of the store's own words (`cart`, `checkout`, …).
+pub fn clean_collections_path(raw: &str) -> Option<String> {
+    let raw = raw.trim().trim_matches('/');
+    if raw.contains('/') {
+        return None;
+    }
+    let word = handleize(raw);
+    if word.is_empty() || (word != DEFAULT_COLLECTIONS_PATH && RESERVED_HANDLES.contains(&word.as_str())) {
+        return None;
+    }
+    Some(word)
+}
 
 /// The store's own second segments. A product handle may not be one of
 /// these, because with products directly under the store
@@ -1247,17 +1269,22 @@ pub(crate) fn clean_address(raw: &str) -> Option<String> {
 pub struct Paths {
     pub base: String,
     pub product: String,
+    pub collections: String,
 }
 
 impl Default for Paths {
     fn default() -> Self {
-        Paths { base: DEFAULT_BASE.into(), product: DEFAULT_PRODUCT_PATH.into() }
+        Paths {
+            base: DEFAULT_BASE.into(),
+            product: DEFAULT_PRODUCT_PATH.into(),
+            collections: DEFAULT_COLLECTIONS_PATH.into(),
+        }
     }
 }
 
 impl Paths {
     pub fn from_settings(s: &Settings) -> Paths {
-        Paths { base: s.base_path.clone(), product: s.product_path.clone() }
+        Paths { base: s.base_path.clone(), product: s.product_path.clone(), collections: s.collections_path.clone() }
     }
 
     pub fn is_default(&self) -> bool {
@@ -1272,6 +1299,8 @@ impl Paths {
         };
         let mapped = if let Some(tail) = path.strip_prefix("/shop/products/") {
             format!("/{}/{tail}", self.product)
+        } else if let Some(tail) = path.strip_prefix("/shop/collections/") {
+            format!("/{}/{}/{tail}", self.base, self.collections)
         } else if let Some(tail) = path.strip_prefix("/shop/") {
             format!("/{}/{tail}", self.base)
         } else if path == "/shop" {
@@ -1280,6 +1309,18 @@ impl Paths {
             path.to_string()
         };
         format!("{mapped}{rest}")
+    }
+
+    /// Where an address under the old collections word now lives, after the
+    /// word was changed (`/themes/collections/free/` →
+    /// `/themes/categories/free/`); `None` otherwise.
+    pub fn renamed_collections(&self, public: &str) -> Option<String> {
+        if self.collections == DEFAULT_COLLECTIONS_PATH {
+            return None;
+        }
+        let old = format!("/{}/{DEFAULT_COLLECTIONS_PATH}", self.base);
+        let rest = public.strip_prefix(&old)?;
+        (rest.is_empty() || rest.starts_with('/')).then(|| format!("/{}/{}{rest}", self.base, self.collections))
     }
 
     /// The internal route for a public path, or `None` when it is not the
@@ -1291,12 +1332,24 @@ impl Paths {
             let mut parts = tail.splitn(2, '/');
             let handle = parts.next().unwrap_or("");
             let after = parts.next();
-            if !handle.is_empty() && !RESERVED_HANDLES.contains(&handle) && after.is_none_or(|a| a.is_empty()) {
+            if !handle.is_empty()
+                && !RESERVED_HANDLES.contains(&handle)
+                && handle != self.collections
+                && after.is_none_or(|a| a.is_empty())
+            {
                 return Some(format!("/shop/products/{tail}"));
             }
         }
         let base = format!("/{}/", self.base);
         if let Some(tail) = public.strip_prefix(&base) {
+            let (first, rest) = tail.split_once('/').unwrap_or((tail, ""));
+            if first == self.collections {
+                return Some(format!("/shop/collections/{rest}"));
+            }
+            if first == DEFAULT_COLLECTIONS_PATH {
+                // Renamed: the old word is not served (see `renamed_collections`).
+                return None;
+            }
             return Some(format!("/shop/{tail}"));
         }
         if public == format!("/{}", self.base) {
@@ -1659,7 +1712,7 @@ mod tests {
         assert_eq!(clean_path("//"), None);
         let d = Paths::default();
         assert_eq!(d.public_path("/shop/products/hat/?variant=1"), "/shop/products/hat/?variant=1");
-        let t = Paths { base: "themes".into(), product: "themes".into() };
+        let t = Paths { base: "themes".into(), product: "themes".into(), ..Paths::default() };
         assert_eq!(t.public_path("/shop/"), "/themes/");
         assert_eq!(t.public_path("/shop/products/asahi/"), "/themes/asahi/");
         assert_eq!(t.public_path("/shop/cart/"), "/themes/cart/");
@@ -1675,7 +1728,25 @@ mod tests {
         assert_eq!(t.internal_path("/themes/collections/new/"), Some("/shop/collections/new/".into()));
         assert_eq!(t.internal_path("/themes/downloads/a/b/"), Some("/shop/downloads/a/b/".into()));
         assert_eq!(t.internal_path("/about/"), None);
-        let split = Paths { base: "store".into(), product: "item".into() };
+        // The collections word renamed: new addresses, the old ones moved.
+        let c = Paths { base: "themes".into(), product: "themes".into(), collections: "categories".into() };
+        assert_eq!(c.public_path("/shop/collections/free/?page=2"), "/themes/categories/free/?page=2");
+        assert_eq!(c.public_path("/shop/collections/"), "/themes/categories/");
+        assert_eq!(c.internal_path("/themes/categories/free/"), Some("/shop/collections/free/".into()));
+        assert_eq!(c.internal_path("/themes/categories/"), Some("/shop/collections/".into()));
+        assert_eq!(c.internal_path("/themes/categories"), Some("/shop/collections/".into()));
+        assert_eq!(c.internal_path("/themes/collections/free/"), None, "the old word is not served");
+        assert_eq!(c.renamed_collections("/themes/collections/free/").as_deref(), Some("/themes/categories/free/"));
+        assert_eq!(c.renamed_collections("/themes/collections").as_deref(), Some("/themes/categories"));
+        assert_eq!(c.renamed_collections("/themes/collectionsx/"), None);
+        assert_eq!(t.renamed_collections("/themes/collections/free/"), None, "nothing moves with the default");
+        assert!(!c.is_default() && Paths { collections: "ranges".into(), ..Paths::default() } != Paths::default());
+        assert_eq!(clean_collections_path(" /Categories/ "), Some("categories".into()));
+        assert_eq!(clean_collections_path("collections"), Some("collections".into()));
+        for bad in ["", "cart", "checkout", "products", "a/b"] {
+            assert_eq!(clean_collections_path(bad), None, "{bad}");
+        }
+        let split = Paths { base: "store".into(), product: "item".into(), ..Paths::default() };
         assert_eq!(split.public_path("/shop/products/hat/"), "/item/hat/");
         assert_eq!(split.internal_path("/item/hat/"), Some("/shop/products/hat/".into()));
         assert_eq!(split.internal_path("/item/hat/extra/"), None);

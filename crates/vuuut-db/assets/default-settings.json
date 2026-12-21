@@ -2031,6 +2031,13 @@
   },
   {
     "group": "ecom",
+    "key": "ecom_collections_path",
+    "type": "string",
+    "flags": "",
+    "value": "collections"
+  },
+  {
+    "group": "ecom",
     "key": "ecom_doc_company",
     "type": "string",
     "flags": "",

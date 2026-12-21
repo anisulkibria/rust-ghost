@@ -300,6 +300,10 @@ async fn route(paths: rules::Paths, mut req: axum::extract::Request, next: axum:
     let path = req.uri().path().to_string();
     let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
     let read_only = matches!(*req.method(), axum::http::Method::GET | axum::http::Method::HEAD);
+    // The collections word was changed: its old addresses move for good.
+    if let Some(target) = read_only.then(|| paths.renamed_collections(&path)).flatten() {
+        return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&target))).into_response();
+    }
     if let Some(internal) = paths.internal_path(&path) {
         // `/themes/asahi` → `/themes/asahi/` in one hop, rather than via the
         // internal address.

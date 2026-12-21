@@ -151,6 +151,9 @@ pub(crate) async fn cart_add(State(state): State<AppState>, headers: HeaderMap, 
     let Some(p) = repo::find_product(&state.db, &v.product_id).await.ok().flatten().filter(|p| p.is_active()) else {
         return Redirect::to(&link("/shop/cart/")).into_response();
     };
+    if !can_be_bought(&state, &s, &p, v.price_cents == 0).await {
+        return Redirect::to(&link(&format!("/shop/products/{}/", p.handle))).into_response();
+    }
     let (token, fresh) = match current_cart(&state, &headers).await {
         Some(c) => (c.id, false),
         None => match repo::create_cart(&state.db).await {
@@ -358,6 +361,29 @@ pub(crate) async fn shipping_options(state: &AppState, country: &str, subtotal: 
         return vec![("standard".into(), "Standard shipping".into(), 0)];
     }
     rates.into_iter().filter(|r| r.applies(country, subtotal)).map(|r| (r.id, r.name, r.price_cents)).collect()
+}
+
+/// Whether `p` can be bought here at all. Free products, shipped products
+/// and products sold elsewhere (a purchase link) always can. A paid digital
+/// product needs a way to pay that is not cash on delivery — nothing is
+/// delivered, so there is no delivery to pay on: Stripe, bank transfer, or
+/// Polar/Gumroad linked to this product. Without one the product page shows
+/// no buy button and the cart refuses it.
+pub(crate) async fn can_be_bought(state: &AppState, settings: &Settings, p: &repo::Product, free: bool) -> bool {
+    if free || p.requires_shipping != 0 || !p.purchase_url.is_empty() {
+        return true;
+    }
+    let methods = settings.payment_methods(vuuut_api::ecom::stripe(state).is_some());
+    if methods.iter().any(|m| *m != PaymentMethod::Manual) {
+        return true;
+    }
+    let polar = vuuut_api::payments::enabled(state, PaymentMethod::Polar);
+    let gumroad = vuuut_api::payments::enabled(state, PaymentMethod::Gumroad);
+    if !polar && !gumroad {
+        return false;
+    }
+    let mapping = vuuut_db::repos::payments::mapping(&state.db, &p.id).await.unwrap_or_default();
+    (polar && !mapping.polar_product.is_empty()) || (gumroad && !mapping.gumroad_product.is_empty())
 }
 
 pub(crate) async fn checkout_methods(

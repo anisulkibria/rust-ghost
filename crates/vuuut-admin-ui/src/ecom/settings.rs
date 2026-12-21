@@ -291,6 +291,21 @@ pub(crate) async fn ecom_settings_save(
         // A form without the address section keeps what is set.
         _ => rules::clean_path(&product_raw).unwrap_or_else(|| current.product_path.clone()),
     };
+    // A form without the field keeps what is set.
+    let collections_path = match form.get("ecom_collections_path") {
+        None => current.collections_path.clone(),
+        Some(raw) if raw.trim().is_empty() => rules::DEFAULT_COLLECTIONS_PATH.to_string(),
+        Some(raw) => match rules::clean_collections_path(raw) {
+            Some(word) => word,
+            None => {
+                return flash_to(
+                    &format!("{SETTINGS}#address"),
+                    "error",
+                    "The collections path is one word of letters, numbers and dashes, and not cart, checkout, products, orders, account, downloads, dashboard, policies or assets.",
+                )
+            }
+        },
+    };
     let base_path = if base_raw.trim().is_empty() && !form.contains_key("ecom_product_style") {
         current.base_path.clone()
     } else {
@@ -347,6 +362,7 @@ pub(crate) async fn ecom_settings_save(
         ("ecom_policy_shipping", serde_json::json!(s.policy_shipping)),
         ("ecom_base_path", serde_json::json!(base_path)),
         ("ecom_product_path", serde_json::json!(product_path)),
+        ("ecom_collections_path", serde_json::json!(collections_path)),
     ];
     for (key, value) in writes {
         // The Payments form owns these fields. Keep accepting older forms
@@ -473,11 +489,15 @@ fn address_section(state: &AppState, s: &Settings) -> String {
 <div class="ec-kinds ec-kinds-3">{under}{direct}{custom}</div>
 <label class="ec-urlfield ec-only-custom"><span class="ec-urlfield-label">Product path</span>
 <span class="ec-urlfield-box"><span class="ec-urlfield-site">{site_e}/</span><input name="ecom_product_path" id="ec-product-path" value="{product}" maxlength="80" spellcheck="false" autocomplete="off"><span class="ec-urlfield-site">/product-name/</span></span></label>
+<label class="ec-urlfield"><span class="ec-urlfield-label">Collections path</span>
+<span class="ec-urlfield-box"><span class="ec-urlfield-site">{site_e}/{base}/</span><input name="ecom_collections_path" id="ec-collections-path" value="{collections}" maxlength="40" placeholder="collections" spellcheck="false" autocomplete="off"><span class="ec-urlfield-site">/collection-name/</span></span></label>
+<p class="muted ec-hint">One word for the collections pages — <code>collections</code>, or <code>categories</code>, <code>departments</code>, <code>ranges</code>. Empty means <code>collections</code>.</p>
 <p class="muted ec-hint">Old addresses keep working: they redirect (301) to the new ones, so shared links and search results are not lost. With products directly in the store, a product cannot be called cart, checkout, collections, orders, account, downloads, dashboard, policies, assets or products.</p>
 </div>"##,
         site_e = esc(site),
         base = esc(&s.base_path),
         product = esc(&s.product_path),
+        collections = esc(&s.collections_path),
         under =
             radio("under", "Under “products”", &format!("{}/{}/products/product-name/", esc(site), esc(&s.base_path))),
         direct =
