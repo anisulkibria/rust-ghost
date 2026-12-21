@@ -181,14 +181,22 @@ async fn podcast_and_portfolio_samples_load_from_tool_content() {
     for tool in ["store", "directory", "courses", "booking", "podcast", "portfolio"] {
         assert!(page.body.contains(&format!(r#"name="tool" value="{tool}""#)), "{tool} card");
     }
-    assert!(page.body.contains(r#"<option value="studio">Studio</option>"#));
+    // Each app offers the versions the theme demos use.
+    for option in [
+        r#"<option value="portfolio-studio">Design studio</option>"#,
+        r#"<option value="booking-legal">Law firm</option>"#,
+        r#"<option value="ims-university">Northbridge University</option>"#,
+        r#"<option value="events-city">Public meetings</option>"#,
+    ] {
+        assert!(page.body.contains(option), "{option}");
+    }
 
     let forbidden =
         send(&f.state, "POST", "/demos/tool/", Some(&cookie), Some("https://other.test"), Some(&[("tool", "podcast")]))
             .await;
     assert_eq!(forbidden.status, StatusCode::FORBIDDEN);
     let invalid = submit(&f, &cookie, "tool", &[("tool", "unknown")]).await;
-    assert!(invalid.flash().contains("Choose one of the tools"));
+    assert!(invalid.flash().contains("Choose one of the apps"));
 
     let podcast = &[("tool", "podcast")];
     let loaded = submit(&f, &cookie, "tool", podcast).await;
@@ -233,9 +241,9 @@ async fn tool_samples_are_recorded_batches_with_the_numbers_asked_for() {
     assert_eq!(store_batch.remaining, vec![(Kind::Products, 3)]);
 
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
-    assert!(page.body.contains("Store products</h3>"));
-    assert!(page.body.contains("Booking business</h3>"));
-    assert!(page.body.contains(r#"<span class="chip tonal">Loaded</span>"#));
+    assert!(page.body.contains("Store</h3>"));
+    assert!(page.body.contains("Booking</h3>"));
+    assert!(page.body.contains(r#"<span class="chip tonal">Loaded: General store</span>"#));
     // A loaded card removes its own batch instead of generating again.
     let store_card = r#"class="dm-tile is-loaded" data-confirm="Remove this batch|"#;
     assert!(page.body.contains(store_card));
@@ -529,7 +537,7 @@ async fn loader_samples_are_removed_with_the_demo_content_and_load_again() {
     assert!(count("SELECT COUNT(*) FROM ims_programs").await > 0);
     assert!(count("SELECT COUNT(*) FROM events").await > 0);
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
-    assert!(page.body.contains("Institute (university) sample"), "the batch is listed by name");
+    assert!(page.body.contains("Institute: Northbridge University"), "the batch is listed by app and version");
     assert!(page.body.contains("tool records"));
 
     let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
@@ -795,5 +803,146 @@ async fn every_theme_demo_removes_completely() {
             problems.push(format!("{theme} ({}; {}): left {}", installed.flash(), removed.flash(), left.join(", ")));
         }
     }
+    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+}
+
+/// The app card and version that load what a theme demo's `tools` entry
+/// loads. Notice boards come with the version that pairs with them.
+fn app_for(sample: &str) -> Option<(&'static str, String)> {
+    let card = match sample {
+        "booking" | "booking-dental" | "booking-legal" => "booking",
+        "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" => "portfolio",
+        "events" | "events-university" | "events-school" | "events-city" | "events-ngo" => "events",
+        "jobs" | "jobs-university" => "jobs",
+        "ims" | "ims-school" | "ims-university" => "ims",
+        "store" | "directory" | "courses" | "podcast" | "properties" | "forums" | "community" => {
+            return Some((match sample {
+                "store" => "store",
+                "directory" => "directory",
+                "courses" => "courses",
+                "podcast" => "podcast",
+                "properties" => "properties",
+                "forums" => "forums",
+                _ => "community",
+            }, String::new()))
+        }
+        _ => return None,
+    };
+    Some((card, sample.to_string()))
+}
+
+/// What each theme's demo asks for, read from its demo folder: the tools
+/// in its manifest and whether it ships a product CSV.
+fn theme_demo_needs() -> Vec<(String, Vec<String>, bool)> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(vuuut_test_content_dir().join("themes")).unwrap().flatten() {
+        let demo = entry.path().join("demo");
+        if !demo.is_dir() {
+            continue;
+        }
+        let mut tools = Vec::new();
+        let mut csv = false;
+        for f in std::fs::read_dir(&demo).unwrap().flatten() {
+            let p = f.path();
+            match p.extension().and_then(|x| x.to_str()) {
+                Some("csv") => csv = true,
+                Some("json") => {
+                    let doc: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+                    for t in doc.pointer("/vuuut/tools").and_then(|v| v.as_array()).into_iter().flatten() {
+                        tools.push(t.as_str().unwrap_or_default().to_string());
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push((entry.file_name().to_string_lossy().into_owned(), tools, csv));
+    }
+    out.sort();
+    out
+}
+
+/// Every version on every app card loads, and removing it leaves no rows.
+#[tokio::test]
+async fn every_app_version_loads_and_removes_completely() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let mut versions: Vec<(&str, String)> = Vec::new();
+    for (theme, tools, csv) in theme_demo_needs() {
+        for t in tools {
+            if let Some(v) = app_for(&t).filter(|(_, v)| !v.is_empty()) {
+                versions.push(v);
+            }
+        }
+        if csv {
+            versions.push(("store", format!("store-{theme}")));
+        }
+    }
+    versions.sort();
+    versions.dedup();
+    let mut problems = Vec::new();
+    for (card, variant) in versions {
+        let before = table_counts(&f.state.db).await;
+        let loaded = submit(&f, &cookie, "tool", &[("tool", card), ("variant", &variant), ("images", "1")]).await;
+        if !loaded.location.starts_with("/vuuut/demos/?ok=") {
+            problems.push(format!("{card}/{variant}: {}", loaded.flash()));
+        }
+        submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+        let left = leftovers(&before, &table_counts(&f.state.db).await);
+        if !left.is_empty() {
+            problems.push(format!("{card}/{variant}: left {}", left.join(", ")));
+        }
+    }
+    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+}
+
+/// The app samples cover the theme demos: load the versions a theme's demo
+/// uses from the app cards, then install that demo. It reuses them (no
+/// error, no second copy of any app's records).
+#[tokio::test]
+async fn app_samples_cover_every_theme_demos_app_content() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let app_tables = |counts: &std::collections::BTreeMap<String, i64>| -> std::collections::BTreeMap<String, i64> {
+        counts
+            .iter()
+            .filter(|(t, _)| {
+                ["ecom_", "booking_", "portfolio_", "events", "jobs_", "ims_", "notice", "properties", "forum", "community_", "podcast_", "lms_", "directory_", "people"]
+                    .iter()
+                    .any(|p| t.starts_with(p))
+            })
+            .map(|(t, n)| (t.clone(), *n))
+            .collect()
+    };
+    let mut problems = Vec::new();
+    for (theme, tools, csv) in theme_demo_needs() {
+        if tools.is_empty() && !csv {
+            continue;
+        }
+        submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+        for t in tools.iter().filter(|t| !t.starts_with("notices-") && !t.starts_with("reviews")) {
+            let (card, variant) = app_for(t).unwrap_or_else(|| panic!("{theme}: no app card loads {t}"));
+            let r = submit(&f, &cookie, "tool", &[("tool", card), ("variant", &variant), ("images", "1")]).await;
+            assert!(r.location.starts_with("/vuuut/demos/?ok="), "{theme} {t}: {}", r.flash());
+        }
+        if csv {
+            let r = submit(&f, &cookie, "tool", &[("tool", "store"), ("variant", &format!("store-{theme}")), ("images", "1")]).await;
+            assert!(r.location.starts_with("/vuuut/demos/?ok="), "{theme} products: {}", r.flash());
+        }
+        let apps = app_tables(&table_counts(&f.state.db).await);
+        let installed = submit(&f, &cookie, "theme", &[("theme", &theme), ("images", "1")]).await;
+        if !installed.location.starts_with("/vuuut/demos/?ok=") {
+            problems.push(format!("{theme}: {}", installed.flash()));
+        }
+        let after = app_tables(&table_counts(&f.state.db).await);
+        let grew: Vec<String> = after
+            .iter()
+            .filter(|(t, n)| apps.get(*t).copied().unwrap_or(0) < **n)
+            .map(|(t, n)| format!("{t} {} -> {n}", apps.get(t).copied().unwrap_or(0)))
+            .collect();
+        if !grew.is_empty() {
+            problems.push(format!("{theme}: the demo added app records the app samples did not have: {}", grew.join(", ")));
+        }
+    }
+    submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }

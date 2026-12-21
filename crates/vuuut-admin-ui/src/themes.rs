@@ -86,7 +86,7 @@ pub(crate) async fn themes_page(
     };
 
     let installed = vuuut_api::themes::list(&state);
-    let gallery = official_theme_gallery(&installed);
+    let gallery = crate::theme_catalog::browser(&installed);
 
     let rows: String = installed
         .iter()
@@ -174,11 +174,7 @@ pub(crate) async fn themes_page(
 </form><p class="muted" style="margin:10px 0 0">A Ghost theme zip. Uploading a theme that is already installed replaces it.</p></div>
 <div class="section">Installed</div>
 <div class="card rows rise" style="--i:3">{rows}</div>
-<div class="section big">Premium themes</div>
-<div class="card padded rise" style="--i:4"><p style="margin:0">Themes made for Vuuut, with the apps built in: shops, bookings, events, portfolios and more. Buy one at <a href="https://vuuut.com/themes/" target="_blank" rel="noopener noreferrer">vuuut.com/themes</a>, then upload its zip above.</p></div>
-<div class="section big">Free Ghost themes</div>
-<p class="muted" style="margin:-6px 0 14px">Ghost's own free themes, which run on Vuuut as they are. Installing downloads the latest version from Ghost's GitHub; it does not change the active theme.</p>
-<div class="gallery compact rise" style="--i:5">{gallery}</div>
+{gallery}
 {preview_dialog}"#,
             banner = banner,
             up = svg("upload"),
@@ -302,8 +298,11 @@ pub(crate) const THEME_PREVIEW_JS: &str = r#"
 /// `installed` is the themes already under `content/themes/`, so an entry
 /// that is installed offers Activate (or reads Active) instead of downloading
 /// it a second time.
-pub(crate) fn official_theme_gallery(installed: &[vuuut_api::themes::InstalledTheme]) -> String {
-    vuuut_api::themes::OFFICIAL_THEMES
+pub(crate) fn official_theme_cards(
+    installed: &[vuuut_api::themes::InstalledTheme],
+    themes: &[&vuuut_api::themes::OfficialTheme],
+) -> String {
+    themes
         .iter()
         .map(|t| {
             let local = installed.iter().find(|i| i.name == t.slug);

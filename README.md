@@ -162,8 +162,9 @@ which is MIT-licensed; Ghost's copyright notice and licence text are kept in
 [third-party notices](THIRD-PARTY-NOTICES.md). Vuuut is not affiliated with
 the Ghost Foundation.
 
-Themes are separate works with their own licences: Wayletter is MIT, the
-others are sold under their own terms. The name "Vuuut" and the logo are not
+Themes are separate works with their own licences: Wayletter and Wellspring
+are free and open source under the MIT licence; the others are sold under
+their own terms. The name "Vuuut" and the logo are not
 covered by any of these licences; see the [trademark policy](TRADEMARK.md).
 
 More at [vuuut.com](https://vuuut.com).

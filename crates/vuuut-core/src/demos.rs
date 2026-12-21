@@ -436,6 +436,8 @@ pub struct DummyProduct {
     pub tags: Vec<String>,
     pub digital: bool,
     pub featured: bool,
+    /// An Unsplash photo of the product, used when photos are asked for.
+    pub photo: String,
 }
 
 /// The generator for one request. Seeded, so a seed and a plan always make
@@ -572,6 +574,7 @@ impl Generator {
                 tags: p.tags.iter().map(|t| t.to_string()).collect(),
                 digital: p.digital,
                 featured: i < 2,
+                photo: format!("https://images.unsplash.com/photo-{}?w=1600&q=80&auto=format&fit=crop", p.photo),
             })
             .collect()
     }
@@ -983,6 +986,8 @@ struct ProductSpec {
     product_type: &'static str,
     tags: &'static [&'static str],
     digital: bool,
+    /// Unsplash photo id.
+    photo: &'static str,
 }
 
 const PRODUCTS: &[ProductSpec] = &[
@@ -994,6 +999,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Stationery",
         tags: &["paper", "bestseller"],
         digital: false,
+        photo: "1531346878377-a5be20888e57",
     },
     ProductSpec {
         title: "The long-read typography guide",
@@ -1003,6 +1009,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Guide",
         tags: &["design", "pdf"],
         digital: true,
+        photo: "1544716278-ca5e3f4abd8c",
     },
     ProductSpec {
         title: "Desk print: the grid",
@@ -1012,6 +1019,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Print",
         tags: &["art", "limited"],
         digital: false,
+        photo: "1513519245088-0e12902e5a38",
     },
     ProductSpec {
         title: "Interface icon set",
@@ -1021,6 +1029,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Digital asset",
         tags: &["design", "icons"],
         digital: true,
+        photo: "1561070791-2526d30994b5",
     },
     ProductSpec {
         title: "Canvas tote bag",
@@ -1030,6 +1039,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Merchandise",
         tags: &["merch"],
         digital: false,
+        photo: "1544816155-12df9643f363",
     },
     ProductSpec {
         title: "Writing workshop recording",
@@ -1039,6 +1049,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Course",
         tags: &["writing", "video"],
         digital: true,
+        photo: "1517048676732-d65bc937f952",
     },
     ProductSpec {
         title: "Enamel mug",
@@ -1048,6 +1059,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Merchandise",
         tags: &["merch", "bestseller"],
         digital: false,
+        photo: "1514228742587-6b1558fcca3d",
     },
     ProductSpec {
         title: "Remote team handbook template",
@@ -1057,6 +1069,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Template",
         tags: &["remote", "docs"],
         digital: true,
+        photo: "1484480974693-6ca0a78fb36b",
     },
     ProductSpec {
         title: "Wall planner",
@@ -1066,6 +1079,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Stationery",
         tags: &["paper"],
         digital: false,
+        photo: "1506784983877-45594efa4cbe",
     },
     ProductSpec {
         title: "Annual print edition",
@@ -1075,6 +1089,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Book",
         tags: &["book", "limited"],
         digital: false,
+        photo: "1585829365295-ab7cd400c167",
     },
     ProductSpec {
         title: "Presentation slide kit",
@@ -1084,6 +1099,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Template",
         tags: &["design", "slides"],
         digital: true,
+        photo: "1552664730-d307ca884978",
     },
     ProductSpec {
         title: "Gift membership, one year",
@@ -1093,6 +1109,7 @@ const PRODUCTS: &[ProductSpec] = &[
         product_type: "Gift",
         tags: &["gift"],
         digital: true,
+        photo: "1549465220-1a8b9238cd48",
     },
 ];
 

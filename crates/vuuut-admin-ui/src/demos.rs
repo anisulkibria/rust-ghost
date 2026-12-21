@@ -88,21 +88,41 @@ struct ToolCard {
     hint: &'static str,
     /// Whether the content carries photos that can be left out.
     photos: bool,
+    /// The versions a theme's demo uses, as `(sample key, label)`. Empty for
+    /// an app with one sample. The first is the card's own key.
+    variants: &'static [(&'static str, &'static str)],
+}
+
+/// The loader samples a variant loads, recorded as one batch: a theme's
+/// app content together with the notice board that theme pairs it with.
+fn sample_keys(key: &str) -> Vec<&str> {
+    match key {
+        "ims-school" => vec!["ims-school", "notices-school"],
+        "ims-university" => vec!["ims-university", "notices-university"],
+        "events-city" => vec!["events-city", "notices-office"],
+        "events-ngo" => vec!["events-ngo", "notices-ngo"],
+        key => vec![key],
+    }
 }
 
 const TOOL_CARDS: &[ToolCard] = &[
-    ToolCard { key: "store", name: "Store products", tool: "E-commerce", href: "/vuuut/ecom/", icon: "store", tint: "green", hint: "Physical and digital products with prices, ready to sell.", photos: false },
-    ToolCard { key: "directory", name: "Directory listings", tool: "Directory", href: "/vuuut/directories/", icon: "library", tint: "teal", hint: "Places in four cities with hours, maps and contact details.", photos: true },
-    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/vuuut/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews.", photos: false },
-    ToolCard { key: "booking", name: "Booking business", tool: "Booking", href: "/vuuut/booking/", icon: "calendar", tint: "teal", hint: "A wellness studio's services, team, hours and sample bookings.", photos: false },
-    ToolCard { key: "podcast", name: "Open Workshop", tool: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests and sponsors.", photos: false },
-    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue", hint: "Six projects with a designer's or a studio's profile.", photos: false },
-    ToolCard { key: "events", name: "Events programme", tool: "Events", href: "/vuuut/events/", icon: "event", tint: "red", hint: "Ten workshops, talks and retreats with tickets and attendees.", photos: false },
-    ToolCard { key: "jobs", name: "Job board", tool: "Jobs", href: "/vuuut/jobs/", icon: "badge", tint: "blue", hint: "Fourteen jobs from six companies with applications.", photos: false },
-    ToolCard { key: "ims", name: "Greenfield Model School", tool: "Institute", href: "/vuuut/ims/", icon: "school", tint: "blue", hint: "A school with classes, teachers, students, results, fees and a notice board.", photos: false },
-    ToolCard { key: "properties", name: "Harbor & Pine Realty", tool: "Properties", href: "/vuuut/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos and agents.", photos: false },
-    ToolCard { key: "forums", name: "Fieldnotes forums", tool: "Forums", href: "/vuuut/forums/", icon: "forum", tint: "blue", hint: "Ten forums with members, topics, replies and accepted answers.", photos: false },
-    ToolCard { key: "community", name: "Makers community", tool: "Community", href: "/vuuut/networks/", icon: "group", tint: "purple", hint: "Member profiles, groups and two weeks of posts and comments.", photos: false },
+    ToolCard { key: "store", name: "Store", tool: "E-commerce", href: "/vuuut/ecom/", icon: "store", tint: "green", hint: "Products with prices and photos, ready to sell.", photos: true, variants: &[] },
+    ToolCard { key: "directory", name: "Directory", tool: "Directory", href: "/vuuut/directories/", icon: "library", tint: "teal", hint: "Places in four cities with hours, maps and contact details.", photos: true, variants: &[] },
+    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/vuuut/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews.", photos: false, variants: &[] },
+    ToolCard { key: "booking", name: "Booking", tool: "Booking", href: "/vuuut/booking/", icon: "calendar", tint: "teal", hint: "Services, a team, opening hours and sample bookings.", photos: false,
+        variants: &[("booking", "Wellness studio"), ("booking-dental", "Dental practice"), ("booking-legal", "Law firm")] },
+    ToolCard { key: "podcast", name: "Podcast", tool: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests and sponsors.", photos: false, variants: &[] },
+    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue", hint: "Projects with photos and the profile of whoever made them.", photos: false,
+        variants: &[("portfolio", "Designer"), ("portfolio-studio", "Design studio"), ("agency-studio", "Digital agency"), ("interior-studio", "Interior studio"), ("photo-studio", "Photographer")] },
+    ToolCard { key: "events", name: "Events", tool: "Events", href: "/vuuut/events/", icon: "event", tint: "red", hint: "Events in calendars and venues, with tickets and attendees.", photos: false,
+        variants: &[("events", "Workshops and talks"), ("events-university", "University"), ("events-school", "School"), ("events-city", "Public meetings"), ("events-ngo", "Charity")] },
+    ToolCard { key: "jobs", name: "Jobs", tool: "Jobs", href: "/vuuut/jobs/", icon: "badge", tint: "blue", hint: "Jobs from several employers, with salaries and applications.", photos: false,
+        variants: &[("jobs", "Job board"), ("jobs-university", "University careers")] },
+    ToolCard { key: "ims", name: "Institute", tool: "Institute", href: "/vuuut/ims/", icon: "school", tint: "blue", hint: "A school or university with classes, staff, students and a notice board.", photos: false,
+        variants: &[("ims", "Greenfield Model School"), ("ims-school", "Brightwater International School"), ("ims-university", "Northbridge University")] },
+    ToolCard { key: "properties", name: "Properties", tool: "Properties", href: "/vuuut/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos and agents.", photos: false, variants: &[] },
+    ToolCard { key: "forums", name: "Forums", tool: "Forums", href: "/vuuut/forums/", icon: "forum", tint: "blue", hint: "Ten forums with members, topics, replies and accepted answers.", photos: false, variants: &[] },
+    ToolCard { key: "community", name: "Community", tool: "Community", href: "/vuuut/networks/", icon: "group", tint: "purple", hint: "Member profiles, groups and two weeks of posts and comments.", photos: false, variants: &[] },
 ];
 
 /// What a batch is called on the screen.
@@ -111,11 +131,20 @@ fn batch_name(label: &str) -> String {
         return "Core demo content".into();
     }
     if let Some(key) = label.strip_prefix("tool:") {
-        return TOOL_CARDS
-            .iter()
-            .find(|c| c.key == key)
-            .map(|c| c.name.to_string())
-            .or_else(|| Some(sample_label(key)).filter(|l| !l.is_empty()).map(|l| format!("{l} sample")))
+        if let Some(theme) = key.strip_prefix("store-") {
+            return format!("Store: {} products", title_case(theme));
+        }
+        for c in TOOL_CARDS {
+            if let Some((_, variant)) = c.variants.iter().find(|(k, _)| *k == key) {
+                return format!("{}: {variant}", c.name);
+            }
+            if c.key == key {
+                return c.name.to_string();
+            }
+        }
+        return Some(sample_label(key))
+            .filter(|l| !l.is_empty())
+            .map(|l| format!("{l} sample"))
             .unwrap_or_else(|| "App content".into());
     }
     if let Some(cmd) = label.strip_prefix("cli:") {
@@ -223,26 +252,57 @@ pub(crate) async fn demos_page(
     // The batch a card loaded, if it is still listed: its card swaps its
     // generate or install button for a remove button.
     let loaded = |label: &str| batches.iter().find(|b| b.label == label).map(|b| b.id.as_str());
+    // The store's versions: a general shop, and each theme's own products.
+    let store_sets: Vec<(String, String)> = std::iter::once(("store".to_string(), "General store".to_string()))
+        .chain(
+            theme_files::store_sets(&state.config.themes_dir())
+                .into_iter()
+                .map(|(theme, _)| (format!("store-{theme}"), format!("{} products", title_case(&theme)))),
+        )
+        .collect();
     let tool_cards: String = TOOL_CARDS
         .iter()
         .map(|c| {
+            let variants: Vec<(String, String)> = if c.key == "store" {
+                store_sets.clone()
+            } else {
+                c.variants.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect()
+            };
             let control = match Sample::from_key(c.key) {
+                _ if !variants.is_empty() => format!(
+                    r#"<label class="dm-qty"><span class="sr-only">Which {name}</span><select class="dm-select" name="variant" aria-label="Which {name}">{options}</select></label>"#,
+                    name = esc(&c.name.to_lowercase()),
+                    options = variants
+                        .iter()
+                        .map(|(k, l)| format!(r#"<option value="{}">{}</option>"#, esc(k), esc(l)))
+                        .collect::<String>(),
+                ),
                 Some(sample) => format!(
                     r#"<label class="dm-qty"><span class="sr-only">How many</span><input class="dm-number" type="number" name="count" min="1" max="{max}" value="{n}" inputmode="numeric" aria-label="How many {name}"></label>"#,
                     max = sample.kind().max(),
                     n = sample.default_count(),
                     name = esc(&c.name.to_lowercase()),
                 ),
-                None if c.key == "portfolio" => r#"<label class="dm-qty"><span class="sr-only">Which portfolio</span><select class="dm-select" name="variant" aria-label="Which portfolio"><option value="personal">Designer</option><option value="studio">Studio</option></select></label>"#.to_string(),
                 None => String::new(),
             };
             let photos = if c.photos { r#"<label class="dm-check"><input type="checkbox" name="images" value="1" checked> Photos</label>"# } else { "" };
-            let batch = loaded(&format!("tool:{}", c.key));
+            // Loaded in any of its versions: the card removes that batch.
+            let batch = std::iter::once(c.key.to_string())
+                .chain(variants.iter().map(|(k, _)| k.clone()))
+                .find_map(|k| loaded(&format!("tool:{k}")).map(|id| (id, k)));
             let (open, chip, foot) = match batch {
-                Some(id) => (remove_form_open(id), r#"<span class="chip tonal">Loaded</span>"#, REMOVE_BUTTON.to_string()),
+                Some((id, k)) => {
+                    // Which version is on the site, when there is a choice.
+                    let version = variants.iter().find(|(v, _)| *v == k).map(|(_, l)| l.as_str());
+                    let chip = match version {
+                        Some(l) => format!(r#"<span class="chip tonal">Loaded: {}</span>"#, esc(l)),
+                        None => r#"<span class="chip tonal">Loaded</span>"#.to_string(),
+                    };
+                    (remove_form_open(id), chip, REMOVE_BUTTON.to_string())
+                }
                 None => (
                     format!(r#"<form method="post" action="{BASE}tool/" class="dm-tile"><input type="hidden" name="tool" value="{}">"#, c.key),
-                    "",
+                    String::new(),
                     format!(r#"{control}{photos}<button class="btn tonal small" type="submit">Generate</button>"#),
                 ),
             };
@@ -519,19 +579,58 @@ pub(crate) async fn generate_tool(
         Ok(a) => a,
         Err(r) => return r,
     };
-    if let Some(sample) = Sample::from_key(&form.tool) {
-        let plan = sample.plan(form.count.trim().parse().unwrap_or(0), !form.images.is_empty());
+    // The card's own sample, or the version picked on it.
+    let chosen = form.variant.trim();
+    let key: String = match TOOL_CARDS.iter().find(|c| c.key == form.tool) {
+        Some(c) if chosen.is_empty() || chosen == c.key => c.key.to_string(),
+        Some(c) if c.key == "store" && chosen.starts_with("store-") => chosen.to_string(),
+        Some(c) if c.variants.iter().any(|(k, _)| *k == chosen) => chosen.to_string(),
+        Some(c) if c.key == "portfolio" && chosen == "studio" => "portfolio-studio".to_string(),
+        Some(c) if c.key == "portfolio" && chosen == "personal" => "portfolio".to_string(),
+        None if theme_files::TOOL_KEYS.contains(&form.tool.as_str()) => form.tool.clone(),
+        _ => return flash_to("error", "Choose one of the apps."),
+    };
+    let images = !form.images.is_empty();
+    if let Some(theme) = key.strip_prefix("store-") {
+        let _guard = DUMMY_WRITES.lock().await;
+        return match load_store_set(&state, &actor.user.id, theme, images).await {
+            Ok(message) => flash_to("ok", &message),
+            Err(message) => flash_to("error", &message),
+        };
+    }
+    if let Some(sample) = Sample::from_key(&key) {
+        let plan = sample.plan(form.count.trim().parse().unwrap_or(0), images);
         return finish(&state, &actor, &plan, &format!("tool:{}", sample.key()), None).await;
     }
-    let key = match (form.tool.as_str(), form.variant.as_str()) {
-        ("portfolio", "studio") => "portfolio-studio",
-        (key, _) if theme_files::TOOL_KEYS.contains(&key) => key,
-        _ => return flash_to("error", "Choose one of the tools."),
-    };
     let _guard = DUMMY_WRITES.lock().await;
-    match load_sample(&state.db, &state.settings, &state.config.files_dir(), &actor.user.id, key).await {
+    match load_sample(&state.db, &state.settings, &state.config.files_dir(), &actor.user.id, &key).await {
         Ok(message) => flash_to("ok", &message),
         Err(message) => flash_to("error", &message),
+    }
+}
+
+/// A theme's products and collections as the Store's sample, one batch
+/// (`tool:store-<theme>`): the same products the theme's own demo installs.
+async fn load_store_set(state: &AppState, user_id: &str, theme: &str, images: bool) -> Result<String, String> {
+    let Some(demo) = theme_files::find(&state.config.themes_dir(), theme) else {
+        return Err("That theme ships no products.".into());
+    };
+    let (db, settings) = (&state.db, &state.settings);
+    let failed = |e: vuuut_core::VuuutError| {
+        tracing::error!("demo content: {theme} products failed: {e}");
+        "The products could not be loaded.".to_string()
+    };
+    let settings_before = repo::settings_before(db).await.map_err(failed)?;
+    let batch = repo::create_batch(db, &format!("tool:store-{theme}"), "", user_id).await.map_err(failed)?;
+    let made = theme_files::install_store(db, settings, &batch, &demo, images).await;
+    let _ = repo::record_settings(db, &batch, &settings_before).await;
+    match made {
+        Ok(Some(n)) if n > 0 => Ok(format!("Loaded {n} {} products.", title_case(theme))),
+        Ok(_) => {
+            let _ = repo::remove(db, settings, Some(&batch)).await;
+            Err(format!("This site already has the {} products, so nothing was added.", title_case(theme)))
+        }
+        Err(e) => Err(failed(e)),
     }
 }
 
@@ -551,7 +650,18 @@ async fn load_sample(
 ) -> Result<String, String> {
     let before = repo::tool_rows_before(db).await.ok();
     let settings_before = repo::settings_before(db).await.ok();
-    let outcome = run_sample(db, settings, files_dir, key).await;
+    // A version can bring a second tool's content with it (a school's
+    // notice board): all of it goes in one batch, removed together.
+    let keys = sample_keys(key);
+    let mut outcome = run_sample(db, settings, files_dir, keys[0]).await;
+    if outcome.is_ok() {
+        for extra in &keys[1..] {
+            if let (Ok(main), Ok(more)) = (&mut outcome, run_sample(db, settings, files_dir, extra).await) {
+                // "Loaded A with 9 x, and B with 4 y."
+                *main = format!("{}, and {}", main.trim_end_matches('.'), more.trim_start_matches("Loaded "));
+            }
+        }
+    }
     if let (Ok(_), Some(before), Some(settings_before)) = (&outcome, before, settings_before) {
         let recorded = match repo::create_batch(db, &format!("tool:{key}"), "", user_id).await {
             Ok(batch) => match repo::record_tool_rows(db, &batch, &before).await {
@@ -762,8 +872,10 @@ pub(crate) async fn install_theme(
             };
             flash_to("error", &format!("{made}{}", done.problems.join(" ")))
         }
+        // Everything it brings is already here, from the app samples or an
+        // earlier install: nothing wrong, nothing to add.
         Ok(done) if done.made.is_empty() => {
-            flash_to("error", "Nothing new was made: everything in this demo already exists on the site.")
+            flash_to("ok", "Nothing new was made: everything in this demo already exists on the site.")
         }
         Ok(done) => flash_to("ok", &format!("Installed {}.", rules::join_and(&done.made))),
         Err(e) => {
@@ -794,7 +906,14 @@ async fn install(
     demo: &ThemeDemo,
     images: bool,
 ) -> vuuut_core::Result<ThemeInstall> {
-    let plan = demo.tools.iter().filter_map(|t| Sample::from_key(t)).fold(Plan::menus_only(images), Plan::with_sample);
+    // A sample already loaded from its app's card is reused, not made twice.
+    let loaded: Vec<String> = repo::batches(db).await.into_iter().map(|b| b.label).collect();
+    let plan = demo
+        .tools
+        .iter()
+        .filter_map(|t| Sample::from_key(t))
+        .filter(|s| !loaded.contains(&format!("tool:{}", s.key())))
+        .fold(Plan::menus_only(images), Plan::with_sample);
     let mut made = generate(db, settings, user_id, &plan, &format!("theme:{}", demo.theme), Some(demo)).await?;
     let mut problems = Vec::new();
     if !demo.unknown_tools.is_empty() {
@@ -806,6 +925,9 @@ async fn install(
     for key in demo.tools.iter().filter(|t| Sample::from_key(t).is_none()) {
         match load_sample(db, settings, files_dir, user_id, key).await {
             Ok(message) => made.push(message.trim_start_matches("Loaded ").trim_end_matches('.').to_string()),
+            // Already loaded from the app's card (or with another part of
+            // this demo): the theme uses what is there.
+            Err(message) if message.starts_with("This site already has") => {}
             Err(message) => problems.push(message),
         }
     }
@@ -1040,6 +1162,7 @@ pub(crate) async fn generate(
             vendor: vendor.clone(),
             product_type: product.product_type.to_string(),
             tags: product.tags.clone(),
+            images: if plan.images { vec![product.photo.clone()] } else { Vec::new() },
             requires_shipping: !product.digital,
             taxable: true,
             featured: product.featured,

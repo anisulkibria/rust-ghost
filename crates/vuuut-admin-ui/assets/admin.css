@@ -1538,6 +1538,67 @@ a.sw-count:hover { color: var(--on-surface); }
 @media (max-width: 1200px) { .gallery.compact { grid-template-columns: repeat(5, 1fr); } }
 @media (max-width: 1000px) { .gallery.compact { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 719px) { .gallery.compact { grid-template-columns: repeat(3, 1fr); } }
+
+/* ---- themes: the browser (theme_catalog.rs) ----
+   Category cards in three columns: the name on the left, three phone
+   screenshots standing at the right edge and fading into the card. A card
+   is a link to its category's #fragment; `:target` swaps the cards for that
+   category's themes, so Back (the browser's or the panel's) swaps them back
+   with no request. No blur here: nine of these over the page would cost more
+   than the effect is worth. */
+.tc { scroll-margin-top: 120px; margin-top: 36px; }
+.tc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.tc-head .section.big { margin: 0 0 4px; padding: 0; }
+.tc-head .muted { margin: 0; }
+.tc-all { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; color: var(--on-surface); text-decoration: none; white-space: nowrap; }
+.tc-all .i { width: 16px; height: 16px; }
+.tc-all:hover { color: var(--primary); }
+.tc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.tc-card { position: relative; display: flex; align-items: center; height: 148px; overflow: hidden;
+  border-radius: 18px; border: 1px solid var(--glass-stroke); background: var(--glass-strong);
+  color: var(--on-surface); text-decoration: none;
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.tc-card.rise { animation-fill-mode: backwards; }
+.tc-card:hover { transform: translateY(-2px); border-color: var(--outline-variant);
+  box-shadow: var(--glass-shadow-lift), inset 0 1px 0 var(--glass-edge); }
+.tc-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tc-card-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 0 0 28px; max-width: 52%; }
+.tc-card-text b { font-size: 18px; font-weight: 650; line-height: 1.25; letter-spacing: -.2px; }
+.tc-card-text small { font-size: 12.5px; color: var(--on-surface-variant); }
+.tc-strips { position: absolute; top: 0; right: 0; bottom: 0; display: flex; width: 44%; }
+.tc-strips img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: top center;
+  border-left: 1px solid color-mix(in srgb, var(--on-surface) 8%, transparent); background: var(--sc); }
+/* the pictures fade in from the card, as on the reference */
+.tc-strips::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; z-index: 1;
+  background: linear-gradient(90deg, var(--surface), transparent); opacity: .9; pointer-events: none; }
+.tc-card:hover .tc-strips img { filter: saturate(1.08); }
+.tc-panel { display: none; scroll-margin-top: 120px; }
+.tc-panel:target { display: block; animation: rise .35s var(--ease) both; }
+.tc:has(.tc-panel:target) .tc-grid,
+.tc:has(.tc-panel:target) .tc-head { display: none; }
+.tc-panel-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.tc-panel-head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.2px; }
+.tc-panel-head .muted { margin: 2px 0 0; }
+.tc-back { flex: none; }
+.tc-back .i { transform: rotate(180deg); }
+/* A category's themes: four to a row at most, so each screenshot is big
+   enough to judge the design by. */
+.tc .gallery.compact { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.tc .gallery.compact .meta { padding: 12px 14px 8px; }
+.tc .gallery.compact .meta .title { font-size: 15px; }
+.tc .gallery.compact .meta .detail { font-size: 12.5px; }
+.tc .gallery.compact .actions { gap: 8px; padding: 0 14px 14px; }
+.tc .gallery.compact .actions .btn { height: 34px; font-size: 13px; }
+@media (max-width: 1000px) { .tc .gallery.compact { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 719px) { .tc .gallery.compact { grid-template-columns: repeat(2, 1fr); } }
+.tc .gallery .chip:not(.free) { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+@media (max-width: 1100px) { .tc-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) {
+  .tc-grid { grid-template-columns: 1fr; }
+  .tc-head { flex-direction: column; align-items: flex-start; }
+  .tc-panel-head { flex-direction: column; align-items: flex-start; }
+}
 @media (max-width: 479px) { .gallery.compact { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1100px) { .gallery { grid-template-columns: 1fr 1fr; } }
 /* Two columns are held all the way down to the narrowest tablets. Dropping

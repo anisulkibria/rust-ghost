@@ -153,6 +153,7 @@ mod staff;
 use staff::*;
 mod tags;
 use tags::*;
+mod theme_catalog;
 mod themes;
 use themes::*;
 pub(crate) mod tools;
@@ -1070,6 +1071,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // Static ahead of `{name}`, so "official" is never read as a theme name.
         .route("/themes/official/{slug}/install/", post(theme_install_official))
         .route("/themes/official/{slug}/thumbnail.png", get(theme_official_thumbnail))
+        .route("/themes/catalog/{slug}/{file}", get(theme_catalog::theme_catalog_shot))
         .route("/themes/{name}/edit/", get(theme_edit_page).post(theme_file_save))
         .route("/themes/{name}/edit/new/", post(theme_file_new))
         .route("/themes/{name}/edit/delete/", post(theme_file_delete))

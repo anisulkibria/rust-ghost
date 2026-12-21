@@ -87,6 +87,28 @@ struct Plan {
     calendar: &'static [(&'static str, &'static str, i64, i64)],
 }
 
+/// Unsplash photos for departments and programmes: classrooms, labs,
+/// libraries, a campus and a graduation, cycled through.
+const PLACE_PHOTOS: &[&str] = &[
+    "1580582932707-520aed937b7b", "1532094349884-543bc11b234d", "1481627834876-b7833e8f5570",
+    "1562774053-701939374585", "1509062522246-3755977927d7", "1588072432836-e10032774350",
+    "1546410531-bb4caa6b424d", "1427504494785-3a9ca7044f45", "1541339907198-e08756dedf3f",
+    "1503676260728-1c00da094a0b", "1497633762265-9d179a990aa6", "1434030216411-0b793f4b4173",
+    "1571260899304-425eee4c7efc", "1544531586-fde5298cdd40",
+];
+
+/// Unsplash portraits for the teaching and office staff, cycled through.
+const STAFF_PHOTOS: &[&str] = &[
+    "1500648767791-00dcc994a43e", "1494790108377-be9c29b29330", "1534528741775-53994a69daeb",
+    "1560250097-0b93528c311a", "1573496359142-b8d87734a5a2", "1519085360753-af0119f7cbe7",
+    "1580489944761-15a19d654956", "1472099645785-5658abf4ff4e", "1531123897727-8f129e1688ce",
+    "1531427186611-ecfd6d936c79", "1506794778202-cad84cf45f1d", "1488426862026-3ee34a7d66df",
+];
+
+fn unsplash(id: &str, width: u32) -> String {
+    format!("https://images.unsplash.com/photo-{id}?w={width}&q=80&auto=format&fit=crop")
+}
+
 const SCHOOL: Plan = Plan {
     name: "Greenfield Model School",
     tagline: "Learning to think, growing to lead",
@@ -375,6 +397,7 @@ async fn seed_plan(
                 status: "active".into(),
                 public: 1,
                 sort_order: i as i64,
+                photo: unsplash(STAFF_PHOTOS[i % STAFF_PHOTOS.len()], 600),
                 ..Default::default()
             },
         )
@@ -394,6 +417,7 @@ async fn seed_plan(
             summary: summary.to_string(),
             description: format!("{summary}\n\nThe {name} brings together experienced teachers and well-equipped rooms, and works closely with families."),
             email: format!("{}@example.com", vuuut_core::directory::slugify(name)),
+            image: unsplash(PLACE_PHOTOS[i % PLACE_PHOTOS.len()], 1600),
             sort_order: i as i64,
             ..Default::default()
         }).await?;
@@ -455,6 +479,7 @@ async fn seed_plan(
             eligibility: "Completed the previous level, with a transcript and a birth certificate. Applicants may be invited to a short assessment and interview.".into(),
             admissions_open: 1,
             public: 1,
+            image: unsplash(PLACE_PHOTOS[(pi + 5) % PLACE_PHOTOS.len()], 1600),
             sort_order: pi as i64,
             credits: if kind == rules::Kind::University { 140 } else { 0 },
             ..Default::default()

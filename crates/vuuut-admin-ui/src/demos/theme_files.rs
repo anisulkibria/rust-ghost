@@ -162,7 +162,9 @@ pub(crate) fn discover(themes_dir: &Path) -> Vec<ThemeDemo> {
     let Ok(entries) = std::fs::read_dir(themes_dir) else { return Vec::new() };
     let mut out: Vec<ThemeDemo> = entries
         .flatten()
-        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        // `path().is_dir()` follows a link: a theme folder linked in from a
+        // themes checkout is still a theme.
+        .filter(|e| e.path().is_dir())
         .filter_map(|e| e.file_name().to_str().map(str::to_string))
         .filter(|name| !name.starts_with('.'))
         .filter_map(|name| read(themes_dir, &name))
@@ -311,6 +313,50 @@ pub(super) async fn install(
     let mut out: Vec<(Kind, i64)> = made.into_iter().collect();
     out.sort_by_key(|(k, _)| *k);
     Ok(out)
+}
+
+/// A theme's store content alone, as an app sample: its product CSVs and the
+/// collections in its manifest, recorded in `batch`. No posts, pages, menus
+/// or theme settings: those stay with the theme's own demo. `None` when the
+/// theme ships no products.
+pub(super) async fn install_store(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    batch: &str,
+    demo: &ThemeDemo,
+    images: bool,
+) -> Result<Option<i64>> {
+    let csvs: Vec<&PathBuf> =
+        demo.files.iter().filter(|p| p.extension().and_then(|x| x.to_str()) == Some("csv")).collect();
+    if csvs.is_empty() {
+        return Ok(None);
+    }
+    let mut n = 0;
+    for path in csvs {
+        let text =
+            std::fs::read_to_string(path).map_err(|e| VuuutError::Internal(format!("{}: {e}", path.display())))?;
+        n += products(db, settings, batch, &text, images).await?;
+    }
+    let mut only: Map<String, Value> = Map::new();
+    if let Some(c) = demo.fixtures.get("collections") {
+        only.insert("collections".into(), c.clone());
+    }
+    let before = repo::tool_rows_before(db).await?;
+    fixtures(db, settings, &only, images).await?;
+    repo::record_tool_rows(db, batch, &before).await?;
+    Ok(Some(n))
+}
+
+/// Themes whose demo ships store products, as `(theme, title)`.
+pub(super) fn store_sets(themes_dir: &Path) -> Vec<(String, String)> {
+    discover(themes_dir)
+        .into_iter()
+        .filter(|d| d.files.iter().any(|p| p.extension().and_then(|x| x.to_str()) == Some("csv")))
+        .map(|d| {
+            let name = d.theme.clone();
+            (name, d.title.clone())
+        })
+        .collect()
 }
 
 fn text(v: &Value, key: &str) -> String {
