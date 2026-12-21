@@ -1625,10 +1625,34 @@ async fn a_product_carries_its_demo_and_direct_purchase_links() {
     .await;
     assert_eq!(saved.flash(), "Product saved.");
     let page = site(&f.state, "GET", "/shop/products/asahi/", None).await;
-    assert!(
-        page.body.contains(r#"href="https://buy.paddle.com/checkout/0f1e2d3c""#) && page.body.contains("Buy now")
-    );
+    assert!(page.body.contains(r#"href="https://buy.paddle.com/checkout/0f1e2d3c""#) && page.body.contains("Buy now"));
     assert!(!page.body.contains("can't be bought online"));
+
+    // The Polar / Gumroad product IDs are on the product's own page too,
+    // and are the same links Payments shows.
+    let edit = get(&f.state, &format!("/ecom/products/{}/", p.id), &owner).await;
+    assert!(edit.body.contains(r#"name="polar_product" value="""#) && edit.body.contains(r#"name="gumroad_product""#));
+    let polar_id = "663247a4-0fe3-4a69-ba92-30e16ba594f5";
+    let base = [("title", "Asahi"), ("status", "active"), ("price", "29")];
+    let with = |polar: &'static str, gumroad: &'static str| {
+        let mut form = base.to_vec();
+        form.push(("polar_product", polar));
+        form.push(("gumroad_product", gumroad));
+        form
+    };
+    let bad = post(&f.state, &format!("/ecom/products/{}/", p.id), &owner, &with("not-a-polar-id", "")).await;
+    assert!(bad.flash().starts_with("The Polar product ID is"), "{}", bad.flash());
+    assert_eq!(vuuut_db::repos::payments::mapping(&f.state.db, &p.id).await.unwrap().polar_product, "");
+    let saved = post(&f.state, &format!("/ecom/products/{}/", p.id), &owner, &with(polar_id, "asahi-ghost")).await;
+    assert_eq!(saved.flash(), "Product saved.");
+    let m = vuuut_db::repos::payments::mapping(&f.state.db, &p.id).await.unwrap();
+    assert_eq!((m.polar_product.as_str(), m.gumroad_product.as_str()), (polar_id, "asahi-ghost"));
+    assert!(get(&f.state, &format!("/ecom/products/{}/", p.id), &owner).await.body.contains(polar_id));
+    // A form without the fields leaves them alone; empty fields clear them.
+    post(&f.state, &format!("/ecom/products/{}/", p.id), &owner, &base).await;
+    assert_eq!(vuuut_db::repos::payments::mapping(&f.state.db, &p.id).await.unwrap().polar_product, polar_id);
+    post(&f.state, &format!("/ecom/products/{}/", p.id), &owner, &with("", "")).await;
+    assert_eq!(vuuut_db::repos::payments::mapping(&f.state.db, &p.id).await.unwrap().polar_product, "");
 
     // Cleared again, with a way to pay here, the cart comes back.
     set(&f, "ecom_pay_bank", serde_json::json!(true)).await;

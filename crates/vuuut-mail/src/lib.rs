@@ -109,18 +109,33 @@ impl MailConfig {
                 pass: s("ses_smtp_pass"),
             }
         } else if s("mail_transport").eq_ignore_ascii_case("smtp") && !host.is_empty() {
+            let port = s("mail_smtp_port").parse().unwrap_or(587);
+            let security = match SmtpSecurity::parse(&s("mail_smtp_security")) {
+                // STARTTLS on 465 never connects: that port is TLS from the
+                // first byte, so the port says what was meant.
+                SmtpSecurity::StartTls if port == 465 => SmtpSecurity::Tls,
+                other => other,
+            };
             Transport::Smtp {
                 host,
-                port: s("mail_smtp_port").parse().unwrap_or(587),
-                security: SmtpSecurity::parse(&s("mail_smtp_security")),
+                port,
+                security,
                 user: s("mail_smtp_user"),
                 pass: s("mail_smtp_pass"),
             }
         } else {
             Transport::Direct
         };
+        // An SMTP relay sends as the mailbox it signs in as (Hostinger,
+        // Gmail, Microsoft 365 and most others refuse or junk anything else),
+        // so with no From address set, an address-shaped username is it.
+        let smtp_mailbox = match &transport {
+            Transport::Smtp { user, .. } if user.contains('@') => Some(user.clone()),
+            _ => None,
+        };
         let from_address = match s("mail_from_address") {
             a if !a.is_empty() => a,
+            _ if smtp_mailbox.is_some() => smtp_mailbox.unwrap_or_default(),
             // Ghost's fallback: `noreply@<site host>`, built from the bare
             // `members_support_address` mailbox name when that is not already
             // a full address.
@@ -833,6 +848,35 @@ mod direct_tests {
         assert!(
             matches!(MailConfig::from_settings(&local, "Hello", "http://hello.localhost").transport, Transport::Smtp { security: SmtpSecurity::None, ref user, ref pass, .. } if user.is_empty() && pass.is_empty())
         );
+    }
+
+    #[test]
+    fn smtp_sends_as_its_mailbox_and_465_means_tls() {
+        let settings = SettingsCache::from_values([
+            ("mail_transport".into(), serde_json::json!("SMTP")),
+            ("mail_smtp_host".into(), serde_json::json!("smtp.hostinger.com")),
+            ("mail_smtp_port".into(), serde_json::json!("465")),
+            ("mail_smtp_security".into(), serde_json::json!("starttls")),
+            ("mail_smtp_user".into(), serde_json::json!("support@vuuut.com")),
+            ("members_support_address".into(), serde_json::json!("noreply")),
+        ]);
+        let cfg = MailConfig::from_settings(&settings, "Vuuut", "https://vuuut.com");
+        assert_eq!(cfg.from_address, "support@vuuut.com", "the mailbox, not noreply@");
+        assert!(matches!(cfg.transport, Transport::Smtp { security: SmtpSecurity::Tls, port: 465, .. }));
+        // An explicit From address still wins.
+        let chosen = settings.with_overrides([("mail_from_address".into(), serde_json::json!("hello@vuuut.com"))]);
+        assert_eq!(MailConfig::from_settings(&chosen, "Vuuut", "https://vuuut.com").from_address, "hello@vuuut.com");
+        // A username that is not an address keeps the old fallback; 587 keeps STARTTLS.
+        let plain = settings.with_overrides([
+            ("mail_smtp_user".into(), serde_json::json!("apikey")),
+            ("mail_smtp_port".into(), serde_json::json!("587")),
+        ]);
+        let cfg = MailConfig::from_settings(&plain, "Vuuut", "https://vuuut.com");
+        assert_eq!(cfg.from_address, "noreply@vuuut.com");
+        assert!(matches!(cfg.transport, Transport::Smtp { security: SmtpSecurity::StartTls, .. }));
+        // Direct mail is untouched.
+        let direct = settings.with_overrides([("mail_transport".into(), serde_json::json!("Direct"))]);
+        assert_eq!(MailConfig::from_settings(&direct, "Vuuut", "https://vuuut.com").from_address, "noreply@vuuut.com");
     }
 
     #[test]

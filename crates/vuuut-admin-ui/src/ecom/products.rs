@@ -346,6 +346,12 @@ async fn product_editor(
     let options = p.as_ref().map(|p| p.option_list()).unwrap_or_default();
     let images = p.as_ref().map(|p| p.image_list()).unwrap_or_default();
     let get = |f: fn(&repo::Product) -> &str| p.as_ref().map(f).unwrap_or("").to_string();
+    // Polar / Gumroad product links: the same values as Payments → Provider
+    // product links, editable here too.
+    let provider = match &p {
+        Some(p) => vuuut_db::repos::payments::mapping(&state.db, &p.id).await.unwrap_or_default(),
+        None => Default::default(),
+    };
     let base = vs.first().cloned().unwrap_or(repo::Variant {
         id: String::new(),
         product_id: String::new(),
@@ -451,9 +457,15 @@ async fn product_editor(
         r#"<div class="ec-grid2">
 <label class="field"><input name="demo_url" type="url" inputmode="url" maxlength="500" value="{demo}" placeholder=" " pattern="https?://.+"><span>Live demo link</span></label>
 <label class="field"><input name="purchase_url" type="url" inputmode="url" maxlength="500" value="{buy}" placeholder=" " pattern="https?://.+"><span>Direct purchase link</span></label></div>
-<p class="muted ec-hint">The demo link is where buyers try it first, like a theme's demo site: the store shows a Live demo button. A direct purchase link — a checkout on Gumroad, Polar, Paddle, Payhip or any other https address — replaces Add to cart with Buy now, which goes straight there; the buyer pays there, so it works without any payment method set up here. Leave it empty to sell through this store's cart. Themes read them as <code>demo_url</code> and <code>purchase_url</code>.</p>"#,
+<p class="muted ec-hint">The demo link is where buyers try it first, like a theme's demo site: the store shows a Live demo button. A direct purchase link — a checkout on Gumroad, Polar, Paddle, Payhip or any other https address — replaces Add to cart with Buy now, which goes straight there; the buyer pays there, so it works without any payment method set up here. Leave it empty to sell through this store's cart. Themes read them as <code>demo_url</code> and <code>purchase_url</code>.</p>
+<div class="ec-grid2 ec-provider-ids">
+<label class="field"><input name="polar_product" value="{polar}" maxlength="36" placeholder=" " spellcheck="false" autocomplete="off"><span>Polar product ID</span></label>
+<label class="field"><input name="gumroad_product" value="{gumroad}" maxlength="128" placeholder=" " spellcheck="false" autocomplete="off"><span>Gumroad product ID</span></label></div>
+<p class="muted ec-hint">For a download sold through the cart: paste the product's ID from Polar or Gumroad and checkout offers that provider (switch it on in <a href="/vuuut/payments/">Payments</a>). The provider's product must be a one-time purchase with this product's price and currency. Only used when the product is not shipped. The same links as Payments → Provider product links.</p>"#,
         demo = esc(&get(|p| &p.demo_url)),
         buy = esc(&get(|p| &p.purchase_url)),
+        polar = esc(&provider.polar_product),
+        gumroad = esc(&provider.gumroad_product),
     );
     let shipping = format!(
         r#"{phys}<div class="ec-physical"><div class="ec-grid2">{w}</div></div><p class="muted ec-hint ec-nonphysical">Not shipped: checkout asks for no address. Use this for digital downloads and services.</p>"#,
@@ -905,6 +917,32 @@ fn read_form(
     Ok((input, variants, colls))
 }
 
+/// The Polar / Gumroad product IDs from the editor, checked; `None` when the
+/// form did not carry the fields (an older form), so nothing is touched.
+fn provider_links(f: &[(String, String)]) -> Result<Option<vuuut_db::repos::payments::ProductMapping>, String> {
+    let get = |k: &str| f.iter().find(|(x, _)| x == k).map(|(_, v)| v.trim().to_string());
+    let (Some(polar), Some(gumroad)) = (get("polar_product"), get("gumroad_product")) else { return Ok(None) };
+    if !polar.is_empty() && !vuuut_api::payments::polar_id(&polar) {
+        return Err(
+            "The Polar product ID is the ID shown on the product in Polar, like 663247a4-fd9b-4e74-a1db-12eadc32489f."
+                .into(),
+        );
+    }
+    if !gumroad.is_empty() && !vuuut_api::payments::gumroad_id(&gumroad) {
+        return Err("The Gumroad product ID is not valid.".into());
+    }
+    Ok(Some(vuuut_db::repos::payments::ProductMapping { polar_product: polar, gumroad_product: gumroad }))
+}
+
+/// Store the editor's provider links; true when there was nothing to store
+/// or it was stored.
+async fn save_links(state: &AppState, id: &str, links: Option<&vuuut_db::repos::payments::ProductMapping>) -> bool {
+    match links {
+        Some(l) => vuuut_db::repos::payments::save_mapping(&state.db, id, l).await.is_ok(),
+        None => true,
+    }
+}
+
 pub(crate) async fn product_create(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -920,7 +958,7 @@ pub(crate) async fn product_create(
         Err(e) => return flash_to(&back, "error", &e),
     };
     let s = store_settings(&state);
-    let (p, v, c) = match read_form(&f, &s, &[]) {
+    let (p, v, c, links) = match read_form(&f, &s, &[]).and_then(|(p, v, c)| Ok((p, v, c, provider_links(&f)?))) {
         Ok(x) => x,
         Err(e) => {
             discard(&state, &staged).await;
@@ -928,6 +966,14 @@ pub(crate) async fn product_create(
         }
     };
     match repo::save_product(&state.db, None, &p, &v, &c).await {
+        Ok(id) if !save_links(&state, &id, links.as_ref()).await => {
+            discard(&state, &staged).await;
+            flash_to(
+                &format!("{PRODUCTS}{id}/"),
+                "error",
+                "Product created, but its Polar / Gumroad IDs were not saved.",
+            )
+        }
         Ok(id) => match attach(&state, &id, staged).await {
             Ok(n) => flash_to(&format!("{PRODUCTS}{id}/"), "ok", &saved_message("Product created.", n)),
             Err(e) => flash_to(
@@ -963,7 +1009,7 @@ pub(crate) async fn product_save(
     };
     let s = store_settings(&state);
     let existing = repo::variants(&state.db, &id).await;
-    let (p, v, c) = match read_form(&f, &s, &existing) {
+    let (p, v, c, links) = match read_form(&f, &s, &existing).and_then(|(p, v, c)| Ok((p, v, c, provider_links(&f)?))) {
         Ok(x) => x,
         Err(e) => {
             discard(&state, &staged).await;
@@ -971,6 +1017,10 @@ pub(crate) async fn product_save(
         }
     };
     match repo::save_product(&state.db, Some(&id), &p, &v, &c).await {
+        Ok(_) if !save_links(&state, &id, links.as_ref()).await => {
+            discard(&state, &staged).await;
+            flash_to(&back, "error", "Product saved, but its Polar / Gumroad IDs were not.")
+        }
         Ok(_) => match attach(&state, &id, staged).await {
             Ok(n) => flash_to(&back, "ok", &saved_message("Product saved.", n)),
             Err(e) => {
