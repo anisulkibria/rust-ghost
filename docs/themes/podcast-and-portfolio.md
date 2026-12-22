@@ -10,7 +10,7 @@ This page lists both.
 not only the tool's own — so a theme's `home.hbs`, header and footer can
 link to the show or the work, and load `{{podcast.script_url}}` for the
 player. `{{#if podcast}}` is the way to ask whether the tool is on. The
-bundled themes **Earshot** (podcast) and **Studiolo** (portfolio) are worked
+themes **Sidetone** (one show), **Natter** (a network) and **Studiolo** (portfolio) are worked
 examples of everything here.
 
 Both tools are off until switched on in their Settings; while off, every
@@ -24,14 +24,15 @@ Public addresses (the base `podcast` can be changed in Settings):
 | Address | Template | Data |
 |---|---|---|
 | `/podcast/` | `podcast/index.hbs` | `podcast`, `shows`, `episodes` (latest 8). With exactly one show this address renders that show instead (`podcast/show.hbs`). |
-| `/podcast/{show}/` | `podcast/show.hbs` | `podcast`, `show`, `episodes` (this page), `latest`, `trailer`, `seasons`, `reviews`, `pagination`, `private_url`, `contact_url` |
+| `/podcast/{show}/` | `podcast/show.hbs` | `podcast`, `show`, `episodes` (this page), `latest`, `trailer`, `seasons`, `reviews`, `pagination`, `search` (what the visitor searched for, `?q=`), `private_url`, `contact_url` |
 | `/podcast/{show}/{episode}/` | `podcast/episode.hbs` | `podcast`, `show`, `episode` (with `transcript` cues when the visitor may listen), `older`, `newer`, `signin_url`, `upgrade_url` |
 | `/podcast/people/{slug}/` | `podcast/person.hbs` | `podcast`, `person`, `shows`, `episodes` (each with `role`) |
 | `/podcast/{show}/feed.xml` | — | The RSS feed (iTunes + Podcasting 2.0 tags) |
 | `/podcast/{show}/contact/` | — | Guest pitches and listener questions |
 | `/podcast/{show}/private/` | — | A signed-in member's private feed address |
 
-`podcast` carries `title`, `intro`, `url`, `style_url`, `script_url`.
+`podcast` carries `title`, `intro`, `url`, `style_url`, `script_url` and
+`requests` (whether a show takes messages at `/podcast/{show}/contact/`).
 
 An **episode** (`vuuut_db::repos::podcast::episode_json`): `title`, `url`,
 `summary`, `artwork`, `label` ("S2 · E14"), `season`, `number`, `trailer`,
@@ -40,9 +41,10 @@ visitor may listen — it goes through the download counter), `duration`,
 `duration_label`, `clock`, `date_label`, `published_at`, `notes` (HTML),
 `video_embed.url`, `chapters[]` (`start`, `time`, `title`, `url`),
 `transcript_url`, `people[]`, `guests[]`, `sponsors[]` (`name`, `url`,
-`logo`, `promo_code`), `show.title`, `show.url`, `downloads`.
+`logo`, `promo_code`), `show.title`, `show.url`, `show.tint` (the show's colour: purple, pink, blue,
+teal, green, amber, red or slate), `downloads`.
 
-A **show**: `title`, `subtitle`, `description`, `description_html`,
+A **show**: `title`, `subtitle`, `tint`, `description`, `description_html`,
 `artwork`, `banner`, `author`, `category_label`, `explicit`, `serial`, `url`,
 `feed_url`, `links[]` (`label`, `url` — Apple Podcasts, Spotify, …),
 `funding` (`label`, `url`), `hosts[]`, `episode_count`.
@@ -65,6 +67,25 @@ speed, ±15/30 s, resume where the listener stopped, chapter highlighting,
 
 {{#foreach episode.chapters}}<button data-vp-seek="{{start}}">{{time}}</button> {{title}}{{/foreach}}
 ```
+
+That is one button. For a whole player in the page, put the same attributes on
+a wrapper together with `data-vp-stage`, and any of these inside it:
+
+| Attribute | On | What it does |
+|---|---|---|
+| `data-vp-toggle` | a button | Plays and pauses; its icon changes |
+| `data-vp-bar` | an element holding a `<span>` | The span's width is how far in it is; a click jumps there |
+| `data-vp-range` | `<input type="range" max="1000">` | The same, by dragging or with the keyboard |
+| `data-vp-now`, `data-vp-total` | any element | The times |
+| `data-vp-back="10"`, `data-vp-forward="30"` | buttons | Skip that many seconds |
+| `data-vp-speed`, `data-vp-mute` | buttons | Speed; sound off and on (`is-muted`) |
+| `data-vp-volume` | `<input type="range" max="100">` | Volume |
+| `data-vp-share` | a button | Copies the episode's address at the current time (`is-copied`) |
+
+A page can hold several players. The wrapper gets `is-current` when its
+episode is loaded and `is-playing` while it plays. A theme's script can call
+`window.vuuutPodcast.play(element.dataset)`, and listen on `document` for
+`vp:state` (`id`, `playing`, `time`, `duration`) and `vp:ended` (`id`).
 
 `?s=web` counts the listen as "This site's player" in Analytics.
 

@@ -528,6 +528,14 @@ async fn render_show(
     let gated = trailers.iter().any(|e| e.access != "public");
     let url = if at_hub { link(BASE) } else { repo::show_url(&s, &show) };
 
+    // What a page link carries along: the season, the search and the order.
+    let keep = format!(
+        "{}{}{}",
+        season.map(|n| format!("&season={n}")).unwrap_or_default(),
+        search.as_ref().map(|v| format!("&q={}", vuuut_core::social_media::encode(v))).unwrap_or_default(),
+        if oldest && show.show_type != "serial" { "&sort=oldest" } else { "" }
+    );
+
     let templates = theme_templates(state, &["podcast/show"]).await;
     if !templates.is_empty() {
         let mut data = serde_json::Map::new();
@@ -556,7 +564,8 @@ async fn render_show(
         );
         data.insert("seasons".into(), json!(seasons.iter().map(|n| json!({ "number": n, "url": format!("{url}?season={n}#episodes"), "current": season == Some(*n) })).collect::<Vec<_>>()));
         data.insert("reviews".into(), json!(reviews.iter().map(repo::review_json).collect::<Vec<_>>()));
-        data.insert("pagination".into(), json!({ "page": page, "pages": pages, "total": total, "prev": if page > 1 { json!(format!("{url}?page={}", page - 1)) } else { Value::Null }, "next": if page < pages { json!(format!("{url}?page={}", page + 1)) } else { Value::Null } }));
+        data.insert("search".into(), json!(search));
+        data.insert("pagination".into(), json!({ "page": page, "pages": pages, "total": total, "prev": if page > 1 { json!(format!("{url}?page={}{keep}", page - 1)) } else { Value::Null }, "next": if page < pages { json!(format!("{url}?page={}{keep}", page + 1)) } else { Value::Null } }));
         data.insert(
             "private_url".into(),
             if gated { json!(link(&format!("/podcast/{}/private/", show.slug))) } else { Value::Null },
@@ -596,12 +605,6 @@ async fn render_show(
             btn = if open && !e.audio_url.is_empty() { format!(r#"<button class="vp-btn" type="button" {}>{} Play episode</button>"#, play_attrs(&s, &show, e), icon("play")) } else { format!(r#"<a class="vp-btn" href="{}">{} Members only</a>"#, esc(&repo::episode_url(&s, &show, e)), icon("lock")) },
         )
     }).unwrap_or_default();
-    let keep = format!(
-        "{}{}{}",
-        season.map(|n| format!("&season={n}")).unwrap_or_default(),
-        search.as_ref().map(|v| format!("&q={}", vuuut_core::social_media::encode(v))).unwrap_or_default(),
-        if oldest && show.show_type != "serial" { "&sort=oldest" } else { "" }
-    );
     let season_tabs = if seasons.len() > 1 {
         let mut t = format!(
             r#"<a class="vp-tab{}" href="{}#episodes">All</a>"#,

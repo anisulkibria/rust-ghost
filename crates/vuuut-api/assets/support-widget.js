@@ -80,8 +80,11 @@
     root.style.cssText = 'position:fixed;z-index:2147483000;bottom:0;' + (cfg.position === 'left' ? 'left:0' : 'right:0');
     // Portal's account button lives in the same corner; the chat sits above it.
     if (cfg.position !== 'left') {
-      document.head.appendChild(h('style', {}, ['body:has(iframe.gh-portal-triggerbtn-iframe) #vuuut-chat-root{bottom:76px!important}']));
+      // --vsc-lift tells the panel how much room that costs it (support-widget.css).
+      document.head.appendChild(h('style', {}, ['body:has(iframe.gh-portal-triggerbtn-iframe) #vuuut-chat-root{bottom:76px!important;right:8px!important;--vsc-lift:76px}']));
     }
+    // On a phone the cookie question is as wide as the screen: it goes first.
+    document.head.appendChild(h('style', {}, ['@media(max-width:640px){body:has(.vc-banner.vc-in) #vuuut-chat-root{visibility:hidden}}']));
     shadow = root.attachShadow ? root.attachShadow({ mode: 'open' }) : root;
     if (cssUrl) shadow.appendChild(h('link', { rel: 'stylesheet', href: cssUrl }));
     var wrap = h('div', { class: 'vsc ' + (cfg.position === 'left' ? 'left' : 'right') });
@@ -93,6 +96,7 @@
       h('span', { class: 'ico ico-chat' }, [icon(I.chat, 28)]), h('span', { class: 'ico ico-close' }, [icon(I.down, 30)]), els.badge
     ]);
 
+    // The panel is as tall as what it shows; a conversation gets a set height.
     els.panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': cfg.title, hidden: '' });
     els.head = h('div', { class: 'head' });
     els.body = h('div', { class: 'body' });
@@ -142,6 +146,7 @@
     view = v;
     els.body.textContent = '';
     els.body.className = 'body view-' + v;
+    els.panel.classList.toggle('is-chat', v === 'chat');
     if (v === 'home') return homeView();
     if (v === 'chat') return chatView();
   }
@@ -193,6 +198,7 @@
     header(true);
     els.body.textContent = '';
     els.body.className = 'body view-article';
+    els.panel.classList.remove('is-chat');
     req('GET', 'articles/' + encodeURIComponent(id) + '/').then(function (a) {
       if (!a.id) { go('home'); return; }
       var thanks = h('p', { class: 'muted', hidden: '', text: 'Thanks for letting us know.' });

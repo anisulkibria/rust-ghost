@@ -161,9 +161,13 @@ const TOOL_CARDS: &[ToolCard] = &[
         href: "/vuuut/podcast/",
         icon: "mic",
         tint: "purple",
-        hint: "A show with 11 episodes, hosts, guests and sponsors.",
+        hint: "A show with episodes, hosts, guests, sponsors and reviews.",
         photos: false,
-        variants: &[],
+        variants: &[
+            ("podcast", "Conversation show"),
+            ("podcast-crime", "True crime show"),
+            ("podcast-network", "Network of three shows"),
+        ],
     },
     ToolCard {
         key: "portfolio",
@@ -571,6 +575,8 @@ fn sample_label(key: &str) -> String {
         "events-ngo" => "Events (charity calendar)".to_string(),
         "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
         "photo-studio" => "Photographer (portfolio and booking)".to_string(),
+        "podcast-crime" => "Podcast (true crime show)".to_string(),
+        "podcast-network" => "Podcast (network of three shows)".to_string(),
         "agency-studio" => "Digital agency (portfolio: case studies, services, team)".to_string(),
         "reviews" => "Reviews".to_string(),
         "reviews-dental" => "Reviews (dental practice)".to_string(),
@@ -827,6 +833,18 @@ async fn run_sample(
         "podcast" => {
             (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show")
         }
+        "podcast-network" => (
+            crate::podcast::seed_podcast_network(db, settings).await,
+            "the Good Company network",
+            "episodes",
+            "the network's shows",
+        ),
+        "podcast-crime" => (
+            crate::podcast::seed_true_crime_podcast(db, settings).await,
+            "The Quiet Mile",
+            "episodes",
+            "a podcast show",
+        ),
         "booking-dental" => (
             crate::booking::seed_dental_practice(db, settings).await,
             "the Alder Street dental practice",

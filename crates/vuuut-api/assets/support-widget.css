@@ -29,20 +29,22 @@
 .nudge span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* panel */
-.panel { width: min(390px, calc(100vw - 32px)); height: min(640px, calc(100vh - 110px)); background: #fff; border-radius: 22px; overflow: hidden;
+.panel { --room: calc(100vh - 106px - var(--vsc-lift, 0px)); width: min(360px, calc(100vw - 32px)); max-height: min(560px, var(--room)); background: #fff; border-radius: 22px; overflow: hidden;
   display: flex; flex-direction: column; box-shadow: 0 24px 70px -12px rgba(0,0,0,.32), 0 0 0 1px rgba(0,0,0,.04);
   transform-origin: bottom right; animation: vsc-in .32s cubic-bezier(.2,.8,.2,1); }
 .left .panel { transform-origin: bottom left; }
+.panel.is-chat { height: min(520px, var(--room)); }
+@supports (height: 100dvh) { .panel { --room: calc(100dvh - 106px - var(--vsc-lift, 0px)); } }
 @keyframes vsc-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
 
-.head { flex: none; color: #fff; padding: 18px 20px 22px; position: relative;
+.head { flex: none; color: #fff; padding: 14px 18px 18px; position: relative;
   background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--vsc) 55%, #ffffff) 0%, transparent 55%), linear-gradient(160deg, var(--vsc), color-mix(in srgb, var(--vsc) 70%, #000000)); }
 .head.compact { padding: 12px 12px 14px; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .who { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .who b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.head h2 { font-size: 26px; line-height: 1.15; margin: 22px 0 6px; font-weight: 750; letter-spacing: -.02em; }
-.greet { margin: 0; opacity: .92; font-size: 15.5px; }
+.head h2 { font-size: 22px; line-height: 1.2; margin: 12px 0 4px; font-weight: 750; letter-spacing: -.02em; }
+.greet { margin: 0; opacity: .92; font-size: 14.5px; }
 .hbtn { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: #fff !important; flex: none; transition: background .15s; }
 .hbtn:hover { background: rgba(255,255,255,.18) !important; }
 .agents { display: flex; }
@@ -56,7 +58,7 @@
 .status.on i { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.25); }
 .card .status { color: var(--muted); opacity: 1; margin-top: 2px; }
 
-.body { flex: 1; min-height: 0; overflow-y: auto; background: var(--soft); display: flex; flex-direction: column; }
+.body { flex: 1 1 auto; min-height: 0; overflow-y: auto; background: var(--soft); display: flex; flex-direction: column; }
 .view-home { padding: 14px; gap: 12px; }
 .card { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px var(--line); position: relative; }
 .card > b { font-size: 16px; }
@@ -128,6 +130,7 @@
 
 @media (max-width: 480px) {
   .vsc { margin: 0 12px 12px; }
-  .panel { width: calc(100vw - 24px); height: calc(100vh - 100px); border-radius: 18px; }
+  .panel { width: calc(100vw - 24px); max-height: var(--room); border-radius: 18px; }
+  .panel.is-chat { height: var(--room); }
 }
 @media (prefers-reduced-motion: reduce) { .vsc * { animation: none !important; transition: none !important; } }

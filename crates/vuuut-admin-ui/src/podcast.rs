@@ -39,7 +39,7 @@ pub(crate) use episodes::*;
 pub(crate) use inbox::*;
 pub(crate) use people::*;
 pub(crate) use sample::sample_load;
-pub use sample::seed_sample_podcast;
+pub use sample::{seed_podcast_network, seed_sample_podcast, seed_true_crime_podcast};
 pub(crate) use settings::*;
 pub(crate) use shows::*;
 

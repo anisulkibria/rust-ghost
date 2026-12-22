@@ -1181,7 +1181,7 @@ pub fn episode_json(
     json!({
         "id": e.id, "slug": e.slug, "title": e.title, "summary": e.summary, "excerpt": e.summary,
         "url": episode_url(s, show, e),
-        "show": { "title": show.title, "slug": show.slug, "url": show_url(s, show), "artwork": if show.artwork.is_empty() { Value::Null } else { json!(show.artwork) } },
+        "show": { "id": show.id, "title": show.title, "slug": show.slug, "url": show_url(s, show), "tint": show.tint, "artwork": if show.artwork.is_empty() { Value::Null } else { json!(show.artwork) } },
         "artwork": if !e.artwork.is_empty() { json!(e.artwork) } else if !show.artwork.is_empty() { json!(show.artwork) } else { Value::Null },
         "feature_image": if !e.artwork.is_empty() { json!(e.artwork) } else if !show.artwork.is_empty() { json!(show.artwork) } else { Value::Null },
         "season": e.season, "number": e.number, "label": e.label(), "type": e.episode_type,
