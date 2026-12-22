@@ -292,6 +292,9 @@ async fn resend_signin_code(
     let Some(user) = pending else {
         return error(StatusCode::UNAUTHORIZED, "That sign-in is no longer in progress.");
     };
+    if let Err(blocked) = vuuut_api::brute::check_code_send(&state.db, &user).await {
+        return throttled(&blocked);
+    }
     let Ok(Some(user)) = vuuut_db::repos::users::find_by_id(&state.db, &user).await else {
         return error(StatusCode::UNAUTHORIZED, "That sign-in is no longer in progress.");
     };
@@ -316,13 +319,15 @@ async fn verify_signin_code(
     // A six-digit code is guessable in a million tries; Ghost's
     // `userVerification` budget is what keeps that out of reach.
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
-    let key = format!("user_verification:{ip}");
-    if let Err(blocked) = vuuut_api::brute::check(&state.db, &key, &vuuut_api::brute::USER_VERIFICATION).await {
-        return throttled(&blocked);
-    }
     let Some(session) = vuuut_api::admin::session_id_from(&headers) else {
         return error(StatusCode::UNAUTHORIZED, "Start signing in first.");
     };
+    let Ok(Some(account)) = vuuut_db::repos::sessions::get_pending_user(&state.db, &session).await else {
+        return error(StatusCode::UNAUTHORIZED, "That sign-in is no longer in progress.");
+    };
+    if let Err(blocked) = vuuut_api::brute::check_code_guess(&state.db, &ip, &account).await {
+        return throttled(&blocked);
+    }
     let code = body.get("token").or_else(|| body.get("code")).and_then(Value::as_str).unwrap_or("").trim().to_string();
     if code.is_empty() {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "A verification code is required.");
@@ -333,7 +338,7 @@ async fn verify_signin_code(
             // The right code is not a guess, so it does not count against the
             // budget — a publisher who mistyped twice first is not then
             // locked out of their own admin.
-            vuuut_api::brute::reset(&state.db, &key).await;
+            vuuut_api::brute::clear_code_guesses(&state.db, &ip, &account).await;
             if let Ok(Some(user)) = vuuut_db::repos::sessions::get_user(&state.db, &session).await {
                 let _ = vuuut_db::repos::users::update_last_seen(&state.db, &user).await;
             }

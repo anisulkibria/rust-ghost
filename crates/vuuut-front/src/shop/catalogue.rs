@@ -649,7 +649,7 @@ pub(crate) async fn product(
             .collect::<Vec<_>>(),
     )
     .unwrap_or_default()
-    .replace("</", "<\\/");
+    .replace('<', "\\u003c");
 
     let pickers: String = options
         .iter()
@@ -1045,5 +1045,5 @@ pub(crate) fn product_schema(
     if let Some(sku) = vs.first().map(|v| v.sku.clone()).filter(|s| !s.is_empty()) {
         v["sku"] = serde_json::json!(sku);
     }
-    v.to_string().replace("</", "<\\/")
+    v.to_string().replace('<', "\\u003c")
 }

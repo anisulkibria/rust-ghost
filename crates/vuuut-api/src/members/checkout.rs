@@ -191,12 +191,12 @@ pub(crate) async fn create_checkout_session(
     let success = req
         .success_url
         .clone()
-        .filter(|u| u.starts_with(&site_url))
+        .filter(|u| vuuut_core::url::is_on_site(u, &site_url))
         .unwrap_or_else(|| format!("{site_url}/?action=signup&success=true&stripe=success"));
     let cancel = req
         .cancel_url
         .clone()
-        .filter(|u| u.starts_with(&site_url))
+        .filter(|u| vuuut_core::url::is_on_site(u, &site_url))
         .unwrap_or_else(|| format!("{site_url}/?stripe=cancelled"));
 
     let trial = tier.7;
@@ -208,7 +208,9 @@ pub(crate) async fn create_checkout_session(
     // discount this one.
     let offer = match req.offer_id.as_deref().filter(|o| !o.is_empty()) {
         Some(id) => match vuuut_db::repos::offers::find_by_id(&state.db, id).await.ok().flatten() {
-            Some(o) if o.active => Some(o),
+            // A retention offer is for a subscriber who is leaving, not a code
+            // anybody can start with.
+            Some(o) if o.active && o.redemption_type.as_deref() != Some("retention") => Some(o),
             _ => None,
         },
         None => None,
@@ -356,12 +358,12 @@ pub(crate) async fn donation_checkout(state: &AppState, headers: &HeaderMap, req
     let success = req
         .success_url
         .clone()
-        .filter(|u| u.starts_with(&site_url))
+        .filter(|u| vuuut_core::url::is_on_site(u, &site_url))
         .unwrap_or_else(|| format!("{site_url}/?stripe=success"));
     let cancel = req
         .cancel_url
         .clone()
-        .filter(|u| u.starts_with(&site_url))
+        .filter(|u| vuuut_core::url::is_on_site(u, &site_url))
         .unwrap_or_else(|| format!("{site_url}/?stripe=cancelled"));
     let note_label =
         req.personal_note.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "Add a personal note".to_string());

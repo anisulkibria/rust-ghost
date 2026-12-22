@@ -136,7 +136,7 @@ fn grant(state: &AppState, submitted: &str) -> Option<String> {
 fn safe_redirect(raw: Option<&String>) -> String {
     let target = raw.map(String::as_str).unwrap_or("/");
     let decoded = percent_encoding::percent_decode_str(target).decode_utf8_lossy().to_string();
-    if decoded.starts_with('/') && !decoded.starts_with("//") {
+    if vuuut_core::url::is_local_redirect(&decoded) {
         decoded
     } else {
         "/".to_string()

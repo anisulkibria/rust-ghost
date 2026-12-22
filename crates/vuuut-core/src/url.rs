@@ -125,6 +125,29 @@ pub fn is_root_relative(path: &str) -> bool {
     path.starts_with('/') && !path.starts_with("//")
 }
 
+/// Whether a redirect to `path`, a value a visitor supplied, stays on this
+/// site. Stricter than [`is_root_relative`]: a browser reads `\\` as `/` and
+/// drops tabs and newlines, so `/\\evil.test` and `/<tab>/evil.test` are both
+/// `//evil.test` by the time it follows them.
+pub fn is_local_redirect(path: &str) -> bool {
+    is_root_relative(path) && !path.chars().any(|c| c == '\\' || c.is_control())
+}
+
+/// Whether the absolute URL `url` is a page of the site at `site_url`.
+///
+/// A prefix test is not enough: `https://example.com.evil.test/` and
+/// `https://example.com@evil.test/` both begin with `https://example.com`.
+/// The origin is compared as parsed, and the path must be inside the
+/// install's own folder.
+pub fn is_on_site(url: &str, site_url: &str) -> bool {
+    if url.chars().any(|c| c == '\\' || c.is_control()) {
+        return false;
+    }
+    let site = site_url.trim_end_matches('/');
+    let Some((base, rest)) = url.split_at_checked(site.len()) else { return false };
+    !site.is_empty() && base.eq_ignore_ascii_case(site) && (rest.is_empty() || rest.starts_with(['/', '?', '#']))
+}
+
 /// Split an internal navigation URL into its origin (if present), site-relative
 /// path, and original query or fragment. `site_url` includes the install path.
 pub fn site_link<'a>(url: &'a str, site_url: &str) -> Option<(&'a str, &'a str, &'a str)> {
@@ -456,6 +479,36 @@ fn map_srcset(value: &str, f: &dyn Fn(&str) -> String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_redirect_from_a_visitor_stays_here() {
+        let site = "https://example.com";
+        for ok in
+            ["https://example.com", "https://example.com/", "https://EXAMPLE.com/a?b#c", "https://example.com?x=1"]
+        {
+            assert!(is_on_site(ok, site), "{ok}");
+        }
+        for off in [
+            "https://example.com.evil.test/",
+            "https://example.com@evil.test/",
+            "https://example.comevil.test",
+            "https://example.com:8443/",
+            "https://example.com\\@evil.test/",
+            "http://example.com/",
+            "//example.com/",
+            "/a",
+            "",
+        ] {
+            assert!(!is_on_site(off, site), "{off}");
+        }
+        // Another site in a folder of the same domain is another site.
+        assert!(is_on_site("https://example.com/blog/x/", "https://example.com/blog/"));
+        assert!(!is_on_site("https://example.com/blogger/", "https://example.com/blog"));
+        assert!(is_local_redirect("/a/b?c=d"));
+        for off in ["//evil.test", "/\\evil.test", "/\t/evil.test", "https://evil.test", "evil", ""] {
+            assert!(!is_local_redirect(off), "{off:?}");
+        }
+    }
 
     #[test]
     fn normalizes_shapes_onto_one_form() {

@@ -11,9 +11,10 @@
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use futures::StreamExt;
-use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto::Builder as ConnBuilder;
 use tokio::net::TcpListener;
 use tower::{Service, ServiceExt};
@@ -70,8 +71,32 @@ where
 {
     let listener = bind(&plan.bind_addr()).await?;
     loop {
-        let (stream, peer) = listener.accept().await?;
+        let (stream, peer) = accept(&listener).await;
         tokio::spawn(serve_connection(stream, app.clone(), Some(peer)));
+    }
+}
+
+/// How long a client has to finish the TLS handshake.
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a client has to send its request headers. A connection that
+/// trickles them in a byte at a time holds a socket open for free otherwise.
+const HEADER_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// The next connection, however long it takes.
+///
+/// `accept` fails for reasons that pass: a client that hung up in the queue,
+/// or this process being out of file descriptors. Returning that error ended
+/// the server, so anybody who could open enough sockets at once could take
+/// the site down. Waiting a moment lets the ones being served finish.
+async fn accept(listener: &TcpListener) -> (tokio::net::TcpStream, std::net::SocketAddr) {
+    loop {
+        match listener.accept().await {
+            Ok(accepted) => return accepted,
+            Err(e) => {
+                tracing::warn!("could not accept a connection: {e}");
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        }
     }
 }
 
@@ -87,16 +112,17 @@ where
     tracing::info!("TLS enabled using {} and {}", cert.display(), key.display());
 
     loop {
-        let (tcp, peer) = listener.accept().await?;
+        let (tcp, peer) = accept(&listener).await;
         let acceptor = acceptor.clone();
         let app = app.clone();
         tokio::spawn(async move {
-            match acceptor.accept(tcp).await {
+            match tokio::time::timeout(HANDSHAKE_TIMEOUT, acceptor.accept(tcp)).await {
                 // a failed handshake is one client's problem, not the
                 // server's: a port scanner or an HTTP request on the HTTPS
                 // port lands here constantly
-                Ok(stream) => serve_connection(stream, app, Some(peer)).await,
-                Err(e) => tracing::debug!("TLS handshake failed: {e}"),
+                Ok(Ok(stream)) => serve_connection(stream, app, Some(peer)).await,
+                Ok(Err(e)) => tracing::debug!("TLS handshake failed: {e}"),
+                Err(_) => tracing::debug!("TLS handshake timed out"),
             }
         });
     }
@@ -178,7 +204,15 @@ where
         // Service contract still has to be honoured
         app.clone().oneshot(req.map(axum::body::Body::new))
     });
-    if let Err(e) = ConnBuilder::new(TokioExecutor::new())
+    let mut server = ConnBuilder::new(TokioExecutor::new());
+    server.http1().timer(TokioTimer::new()).header_read_timeout(HEADER_TIMEOUT);
+    // A peer that has gone quiet is asked whether it is still there.
+    server
+        .http2()
+        .timer(TokioTimer::new())
+        .keep_alive_interval(Duration::from_secs(30))
+        .keep_alive_timeout(Duration::from_secs(20));
+    if let Err(e) = server
         // upgrades keep websockets working through the TLS terminator
         .serve_connection_with_upgrades(TokioIo::new(stream), service)
         .await

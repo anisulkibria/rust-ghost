@@ -200,6 +200,11 @@ pub fn resource_for_path(segments: &[&str]) -> Option<&'static str> {
         // Publishing something that was scheduled is an action on the post,
         // which is how the Scheduler Integration's single grant is written.
         "schedules" => "post",
+        // Ghost has no such endpoints, so they are filed under the nearest
+        // resource it withholds: where payments go, and what runs inside the
+        // admin, are the owner's to change.
+        "machine-payments" | "stripe" => "members_stripe_connect",
+        "apps" => "app_installation",
         // The escalation surface. All withheld from an Admin Integration.
         "db" | "exports" => "db",
         "content_import" => "content_import",
@@ -307,6 +312,12 @@ pub async fn enforce(
     let Some(resource) = resource_for_path(&parts) else {
         return next.run(request).await;
     };
+    // `/users/{id}/token` is a staff member's own key. This one resolves to
+    // the owner, so "your own token" would be the owner's: a key that is
+    // refused `api_key` must not be able to ask for one by another name.
+    if resource == "user" && parts.get(2) == Some(&"token") {
+        return denied("api_key", "read");
+    }
     let action = action_for(request.method(), &parts, resource);
     match permits(&role, resource, action) {
         Some(false) => {

@@ -657,7 +657,7 @@ fn project_ld(state: &AppState, s: &Settings, p: &repo::Project, x: &repo::Looku
     if !client.is_empty() {
         v["sponsor"] = json!({ "@type": "Organization", "name": client });
     }
-    format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace("</", "<\\/"))
+    format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace('<', "\\u003c"))
 }
 
 async fn project_page(

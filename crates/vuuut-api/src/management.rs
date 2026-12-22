@@ -427,6 +427,11 @@ async fn invite(State(state): State<AppState>, headers: HeaderMap, Json(body): J
         return error(StatusCode::UNPROCESSABLE_ENTITY, "Enter a staff email");
     }
     let role = data.pointer("/roles/0/name").and_then(Value::as_str).unwrap_or("Author");
+    // As in Ghost: a key may invite writers, never somebody who could then
+    // manage the keys, the staff and the site.
+    if role == "Administrator" && headers.contains_key(header::AUTHORIZATION) {
+        return permissions::denied();
+    }
     // A pending invite counts against the staff limit the same as a user
     // does, so this is checked before the invite exists rather than when
     // somebody tries to accept it — a site at its ceiling should hear about

@@ -155,8 +155,12 @@ pub(crate) async fn complete_setup(
     let blog_title = setup.get("blogTitle").and_then(|v| v.as_str()).unwrap_or(vuuut_core::DEFAULT_SITE_TITLE);
     let description = setup.get("description").and_then(|v| v.as_str()).unwrap_or("");
 
-    if password.len() < 10 {
-        return err(StatusCode::UNPROCESSABLE_ENTITY, "Password must be at least 10 characters", "ValidationError");
+    if password.chars().count() < crate::security_settings::min_password_length(&state) || password.len() > 72 {
+        return err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            &crate::security_settings::password_too_short(&state),
+            "ValidationError",
+        );
     }
     let password = password.to_string();
 
@@ -201,11 +205,8 @@ pub(crate) async fn login(
     Json(body): Json<Value>,
 ) -> Response {
     // origin check (CSRF defense like Ghost's session-service)
-    if let Some(origin) = headers.get(header::ORIGIN).and_then(|o| o.to_str().ok()) {
-        let host = headers.get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
-        if !origin.contains(host) {
-            return err(StatusCode::FORBIDDEN, "Invalid origin", "NoPermissionError");
-        }
+    if !crate::forms::same_origin(&headers, &state.site_url()) {
+        return err(StatusCode::FORBIDDEN, "Invalid origin", "NoPermissionError");
     }
 
     // Password guessing is rate-limited the way Ghost rate-limits it: a
@@ -246,8 +247,22 @@ pub(crate) async fn login(
         match (pending, token) {
             (Some(sid), token) if !token.is_empty() => {
                 use vuuut_db::repos::sessions::CodeCheck;
+                // The code belongs to the sign-in that asked for it, so the
+                // pending session has to be this person's own.
+                let pending_for = repos::sessions::get_pending_user(&state.db, &sid).await.ok().flatten();
+                if pending_for.as_deref() != Some(user.id.as_str()) {
+                    return err(StatusCode::UNAUTHORIZED, "That verification code is not valid", "UnauthorizedError");
+                }
+                // A third door onto the emailed code, with the same budget as
+                // the other two. The right password cleared the login budget
+                // above, so without this the code is all that stands and
+                // nothing counts the guesses at it.
+                if let Err(blocked) = crate::brute::check_code_guess(&state.db, &ip, &user.id).await {
+                    return too_many_requests(&blocked);
+                }
                 match repos::sessions::verify_auth_code(&state.db, &sid, token).await {
                     Ok(CodeCheck::Verified) => {
+                        crate::brute::clear_code_guesses(&state.db, &ip, &user.id).await;
                         let _ = repos::users::update_last_seen(&state.db, &user.id).await;
                         let mut resp =
                             (StatusCode::CREATED, Json(json!({ "users": [admin_user_json(&user)] }))).into_response();

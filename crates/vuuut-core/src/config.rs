@@ -61,12 +61,32 @@ pub struct ServerConfig {
     /// than directly.
     #[serde(default)]
     pub port: Option<u16>,
+    /// Reverse proxies on *public* addresses whose `X-Forwarded-For` is to
+    /// be believed: addresses, CIDR ranges, or the word `cloudflare`. A proxy
+    /// on this machine or its private network needs no entry. See
+    /// `vuuut_api::brute::client_ip_for`.
+    #[serde(default, rename = "trustedProxies", alias = "trusted_proxies", deserialize_with = "one_or_many")]
+    pub trusted_proxies: Vec<String>,
 }
 
 impl Default for ServerConfig {
     fn default() -> Self {
-        Self { host: default_host(), port: None }
+        Self { host: default_host(), port: None, trusted_proxies: Vec::new() }
     }
+}
+
+/// A list, or the one comma-separated string an environment variable can carry.
+fn one_or_many<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Either {
+        Many(Vec<String>),
+        One(String),
+    }
+    Ok(match Either::deserialize(d)? {
+        Either::Many(list) => list,
+        Either::One(text) => text.split(',').map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect(),
+    })
 }
 
 fn default_host() -> String {

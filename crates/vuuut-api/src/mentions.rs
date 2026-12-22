@@ -82,44 +82,13 @@ pub fn fetchable(url: &str) -> Option<reqwest::Url> {
     if host.is_empty() || host == "localhost" || host.ends_with(".localhost") || host.ends_with(".internal") {
         return None;
     }
-    // A literal address is checked directly; a name is left to the resolver,
-    // which is why the fetch below also refuses a redirect. An IPv6 literal
+    // A literal address is checked here, because a client never looks one up;
+    // a name is checked when it is resolved, by the client's own resolver —
+    // see `crate::net`. An IPv6 literal
     // arrives bracketed, and the brackets are not part of the address.
     let literal = host.trim_start_matches('[').trim_end_matches(']');
     if let Ok(ip) = literal.parse::<std::net::IpAddr>() {
-        let private = match ip {
-            std::net::IpAddr::V4(v4) => {
-                // `is_private` is only 10/8, 172.16/12 and 192.168/16, and
-                // `is_unspecified` is the single address 0.0.0.0. Two ranges
-                // that reach the host or its neighbours fall outside both:
-                // carrier-grade NAT (100.64/10), which cloud networks hand
-                // out and some metadata services answer on, and the rest of
-                // 0/8, which several stacks route to loopback.
-                let [a, b, ..] = v4.octets();
-                let cgnat = a == 100 && (64..128).contains(&b);
-                let this_network = a == 0;
-                v4.is_private()
-                    || v4.is_loopback()
-                    || v4.is_link_local()
-                    || v4.is_broadcast()
-                    || v4.is_unspecified()
-                    || cgnat
-                    || this_network
-            }
-            std::net::IpAddr::V6(v6) => {
-                // Unique-local (fc00::/7) and link-local (fe80::/10) are the
-                // IPv6 equivalents of the ranges refused above; a v4-mapped
-                // address is checked as the v4 address it carries.
-                v6.is_loopback()
-                    || v6.is_unspecified()
-                    || (v6.segments()[0] & 0xfe00) == 0xfc00
-                    || (v6.segments()[0] & 0xffc0) == 0xfe80
-                    || v6.to_ipv4_mapped().is_some_and(|v4| {
-                        v4.is_private() || v4.is_loopback() || v4.is_link_local() || v4.is_unspecified()
-                    })
-            }
-        };
-        if private {
+        if !crate::net::is_public(ip) {
             return None;
         }
     }
@@ -153,11 +122,8 @@ pub fn guarded_redirect(max: usize) -> reqwest::redirect::Policy {
 }
 
 fn client() -> reqwest::Client {
-    reqwest::Client::builder()
+    crate::net::guarded(0)
         .timeout(FETCH_TIMEOUT)
-        // A redirect is how a name that passed the host check becomes an
-        // address that would not have.
-        .redirect(reqwest::redirect::Policy::none())
         .user_agent(vuuut_core::user_agent("webmention"))
         .build()
         .unwrap_or_default()
@@ -179,11 +145,21 @@ async fn read_capped(mut response: reqwest::Response) -> String {
     String::from_utf8_lossy(&body).into_owned()
 }
 
+/// Mentions one address may send in, and pages fetched for them at once.
+const RECEIVE_PER_IP: crate::brute::Budget =
+    crate::brute::Budget { free_retries: 29, min_wait: 600_000, max_wait: 3_600_000, lifetime: 3600 };
+static FETCHES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+
 /// `POST /webmentions/receive`.
 ///
 /// Answers 202 as the specification asks — the mention is accepted for
 /// processing, and the verification happens after the sender has gone.
-async fn receive(State(state): State<AppState>, Form(body): Form<Received>) -> Response {
+async fn receive(
+    State(state): State<AppState>,
+    crate::brute::ClientAddr(peer): crate::brute::ClientAddr,
+    headers: HeaderMap,
+    Form(body): Form<Received>,
+) -> Response {
     let (Some(source), Some(target)) = (fetchable(&body.source), fetchable(&body.target)) else {
         return error(StatusCode::BAD_REQUEST, "source and target must both be HTTP(S) URLs");
     };
@@ -199,10 +175,21 @@ async fn receive(State(state): State<AppState>, Form(body): Form<Received>) -> R
     if target.host_str().map(str::to_ascii_lowercase) != Some(site_host) {
         return error(StatusCode::BAD_REQUEST, "target is not a page on this site");
     }
+    // Each one accepted is a page fetched and possibly an email to the staff,
+    // on a stranger's say-so. A few an hour is a conversation; more than this
+    // is using the site to do something to somebody else.
+    let ip = crate::brute::client_ip_for(&state, &headers, peer);
+    if let Err(blocked) = crate::brute::check(&state.db, &format!("webmention:{ip}"), &RECEIVE_PER_IP).await {
+        return error(StatusCode::TOO_MANY_REQUESTS, &blocked.message());
+    }
+    let Ok(permit) = FETCHES.try_acquire() else {
+        return error(StatusCode::TOO_MANY_REQUESTS, "Too many mentions are being checked. Try again shortly.");
+    };
 
     let background = state.clone();
     let (source, target) = (source.to_string(), target.to_string());
     tokio::spawn(async move {
+        let _permit = permit;
         if let Err(e) = verify_and_store(&background, &source, &target).await {
             tracing::info!("webmention from {source} to {target} was not accepted: {}", e.message());
         }
@@ -317,10 +304,14 @@ fn links_to(html: &str, target: &str) -> bool {
 /// Every `href` and `src` value in a document, as written.
 fn hrefs(html: &str) -> Vec<String> {
     let mut found = Vec::new();
+    // Lower-cased once. Doing it again for every attribute found made a page of
+    // nothing but `href=` cost minutes, and this reads pages strangers name.
+    let lower = html.to_ascii_lowercase();
     for attribute in ["href=", "src="] {
-        let mut rest = html;
-        while let Some(at) = rest.to_ascii_lowercase().find(attribute) {
-            rest = &rest[at + attribute.len()..];
+        let mut from = 0;
+        while let Some(at) = lower[from..].find(attribute) {
+            from += at + attribute.len();
+            let rest = &html[from..];
             let quote = rest.chars().next();
             let value = match quote {
                 Some('"') | Some('\'') => {
@@ -884,6 +875,14 @@ mod tests {
             .unwrap();
         let followed = naive.get(format!("http://127.0.0.1:{port}/start")).send().await.unwrap();
         assert_eq!(followed.status(), 200, "the naive policy follows into loopback");
+    }
+
+    #[test]
+    fn a_page_of_nothing_but_links_is_read_quickly() {
+        let page = "href=a ".repeat(MAX_SOURCE_BYTES / 7);
+        let started = std::time::Instant::now();
+        assert!(!links_to(&page, "https://example.com/x/"));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
     }
 
     #[test]

@@ -141,57 +141,128 @@ fn wait_for(budget: &Budget, count: i64) -> i64 {
 /// Call this *before* doing the work the attempt asks for. An attempt that
 /// turns out to be legitimate should then call [`reset`], which is what keeps
 /// a correct password from counting towards a lockout.
+///
+/// The read and the write are one step as far as any other request can tell:
+/// the write names the record it read, and a request that lost the race reads
+/// again. Without that, a hundred guesses sent at once all read the same
+/// "nothing counted yet" and all go through, and the budget limits only
+/// attackers polite enough to wait for an answer.
 pub async fn check(pool: &Db, key: &str, budget: &Budget) -> Result<(), Blocked> {
-    let now = now_ms();
-    let existing = sqlx::query_as::<_, (Option<i64>, Option<i64>, Option<i64>)>(
-        "SELECT firstRequest, lastRequest, count FROM brute WHERE `key` = ?",
-    )
-    .bind(key)
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten();
-
-    // A record nobody has touched for `lifetime` is gone: an honest user who
-    // mistyped their password last month starts clean.
-    let live = existing.filter(|(_, last, _)| {
-        last.is_some_and(|last| now.saturating_sub(last) < budget.lifetime.saturating_mul(1000))
-    });
-
-    if let Some((_, Some(last), Some(count))) = live {
-        let wait = wait_for(budget, count);
-        if wait > 0 {
-            let ready_at = last.saturating_add(wait);
-            if now < ready_at {
-                // Still serving a wait. Deliberately *not* counted again:
-                // hammering the endpoint while blocked must not extend the
-                // lockout forever, which would turn a short block permanent.
-                return Err(Blocked { retry_in_ms: ready_at - now });
+    for _ in 0..CLAIM_ATTEMPTS {
+        let now = now_ms();
+        let existing =
+            sqlx::query_as::<_, (Option<i64>, Option<i64>)>("SELECT lastRequest, count FROM brute WHERE `key` = ?")
+                .bind(key)
+                .fetch_optional(pool)
+                .await;
+        let claimed = match existing {
+            // No record: start the window. Ignored when somebody else has
+            // just started it, and then theirs is the one to count against.
+            Ok(None) => {
+                sqlx::query(vuuut_db::dialect::sql(
+                    "INSERT OR IGNORE INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, 1)",
+                ))
+                .bind(key)
+                .bind(now)
+                .bind(now)
+                .bind(budget.lifetime)
+                .execute(pool)
+                .await
+            }
+            Ok(Some((Some(last), Some(count)))) => {
+                // A record nobody has touched for `lifetime` is gone: an honest
+                // user who mistyped their password last month starts clean.
+                let live = now.saturating_sub(last) < budget.lifetime.saturating_mul(1000);
+                if live {
+                    let ready_at = last.saturating_add(wait_for(budget, count));
+                    if now < ready_at {
+                        // Still serving a wait. Deliberately *not* counted again:
+                        // hammering the endpoint while blocked must not extend the
+                        // lockout forever, which would turn a short block permanent.
+                        return Err(Blocked { retry_in_ms: ready_at - now });
+                    }
+                }
+                let next = if live { count.saturating_add(1) } else { 1 };
+                sqlx::query("UPDATE brute SET count = ?, lastRequest = ?, lifetime = ? WHERE `key` = ? AND lastRequest = ? AND count = ?")
+                    .bind(next)
+                    .bind(now)
+                    .bind(budget.lifetime)
+                    .bind(key)
+                    .bind(last)
+                    .bind(count)
+                    .execute(pool)
+                    .await
+            }
+            // A half-written record from an import: replace it.
+            Ok(Some(_)) => {
+                reset(pool, key).await;
+                continue;
+            }
+            Err(e) => Err(e),
+        };
+        match claimed {
+            Ok(done) if done.rows_affected() > 0 => return Ok(()),
+            Ok(_) => continue,
+            Err(e) => {
+                // The table cannot be read or written. Refusing everyone would
+                // turn a full disk into a locked admin, so this lets the
+                // request on and says so; the password check still stands.
+                tracing::error!("brute: could not count an attempt: {e}");
+                return Ok(());
             }
         }
-        let _ = sqlx::query("UPDATE brute SET count = count + 1, lastRequest = ? WHERE `key` = ?")
-            .bind(now)
-            .bind(key)
-            .execute(pool)
-            .await;
-        return Ok(());
     }
+    // Lost the race every time: this key is being hammered in parallel.
+    Err(Blocked { retry_in_ms: 1000 })
+}
 
-    // No live record: start, or restart, the window.
-    let _ = sqlx::query(vuuut_db::dialect::sql(
-        "INSERT INTO brute (`key`, firstRequest, lastRequest, lifetime, count) VALUES (?, ?, ?, ?, 1) \
-         ON CONFLICT(`key`) DO UPDATE SET firstRequest = ?, lastRequest = ?, lifetime = ?, count = 1",
-    ))
-    .bind(key)
-    .bind(now)
-    .bind(now)
-    .bind(budget.lifetime)
-    .bind(now)
-    .bind(now)
-    .bind(budget.lifetime)
-    .execute(pool)
-    .await;
-    Ok(())
+/// How often [`check`] tries to record an attempt before treating the
+/// contention itself as the answer.
+const CLAIM_ATTEMPTS: usize = 40;
+
+/// Searches one address can add to a search log.
+const SEARCH_LOG: Budget = Budget { free_retries: 60, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
+
+/// Whether this visitor's search may be written to the log. Searching itself
+/// is not limited; past the budget it only stops being remembered, so nobody
+/// can fill the table, or the list staff read, by repeating a request.
+pub async fn may_log_search(pool: &Db, ip: &str) -> bool {
+    check(pool, &format!("search_log:{ip}"), &SEARCH_LOG).await.is_ok()
+}
+
+// ---------------------------------------------------------------------------
+// the emailed sign-in code
+// ---------------------------------------------------------------------------
+
+/// Guesses at one *account's* sign-in codes, from anywhere. The per-address
+/// budget beside it is the attacker's to multiply, by using more addresses.
+/// Only somebody who already has the password can spend this one.
+const CODE_GUESSES: Budget = Budget { free_retries: 9, min_wait: 900_000, max_wait: 86_400_000, lifetime: 86_400 };
+
+/// Codes sent to one account. Each new code is five new guesses.
+const CODE_SENDS: Budget = Budget { free_retries: 9, min_wait: 900_000, max_wait: 14_400_000, lifetime: 14_400 };
+
+/// Count one guess at the code of the sign-in `user_id` has pending. Every
+/// door that compares a code asks this first.
+pub async fn check_code_guess(pool: &Db, ip: &str, user_id: &str) -> Result<(), Blocked> {
+    check(pool, &format!("user_verification:{ip}"), &USER_VERIFICATION).await?;
+    check(pool, &format!("user_verification_account:{user_id}"), &CODE_GUESSES).await
+}
+
+/// Count one code about to be emailed to `user_id`.
+pub async fn check_code_send(pool: &Db, user_id: &str) -> Result<(), Blocked> {
+    check(pool, &format!("send_verification_code_account:{user_id}"), &CODE_SENDS).await
+}
+
+/// The right code was given: forget the wrong ones.
+pub async fn clear_code_guesses(pool: &Db, ip: &str, user_id: &str) {
+    for key in [
+        format!("user_verification:{ip}"),
+        format!("user_verification_account:{user_id}"),
+        format!("send_verification_code_account:{user_id}"),
+    ] {
+        reset(pool, &key).await;
+    }
 }
 
 /// Clear a key's record, after an attempt that turned out to be legitimate.
@@ -274,47 +345,37 @@ pub async fn sweep(pool: &Db) {
     .await;
 }
 
-/// The caller's address, for keys that are scoped per IP.
+/// The caller's address, for keys that are scoped per IP, honouring the
+/// site's `security_trust_proxy` setting and the config's
+/// `server.trustedProxies`.
 ///
-/// **Prefer [`client_ip_for`].** This is the unconditional form, kept because
-/// it is what the tests and the one caller with no `AppState` to hand use; it
-/// believes the proxy headers, which is only correct behind a proxy.
+/// A budget is counted per address; the address is whatever this function
+/// says it is; so if a caller can choose what it says, the caller can choose
+/// to never spend a budget. Two rules keep that choice away from them:
 ///
-/// Reads the proxy headers first, because Ghost runs with Express'
-/// `trust proxy` on and this port is normally behind one too; the socket
-/// address of a reverse proxy is the same for every visitor, which would make
-/// one budget shared by the whole internet. Only the left-most entry of
-/// `X-Forwarded-For` is used, as that is the original client.
-pub fn client_ip(headers: &axum::http::HeaderMap, socket: Option<std::net::IpAddr>) -> String {
-    client_ip_trusting(headers, socket, true)
-}
-
-/// The caller's address, honouring the site's `security_trust_proxy` setting.
-///
-/// This is the form every authentication path should call, and the reason the
-/// setting exists. A budget is counted per address; the address is whatever
-/// this function says it is; so if a caller can choose what it says, the
-/// caller can choose to never spend a budget.
-///
-/// Sending `X-Forwarded-For: <a fresh value>` on each request puts every
-/// guess on a key nobody has ever used, which turns sign-in, the emailed
-/// code, password resets, the member magic link and the private-site access
-/// code into unlimited endpoints. Behind a reverse proxy the header is the
-/// only way to tell two visitors apart and must be believed. There is no
-/// default that is right for both, and nothing inside this process can tell
-/// which situation it is in — hence the setting, and hence the Security
-/// report naming it as a critical finding while it is on.
-///
-/// See [`vuuut_core::security::trust_proxy`].
+/// * **Who connected.** Forwarding headers are read only when the connection
+///   came from a proxy: this machine, its private network, or an address the
+///   config names. Anybody else's `X-Forwarded-For` is just something they
+///   typed.
+/// * **Which entry.** A proxy *appends* the address it saw to whatever the
+///   client sent (nginx's `$proxy_add_x_forwarded_for`), so the left end of
+///   the list is the client's to write and the right end is the proxy's. The
+///   list is walked from the right, past trusted proxies, to the first
+///   address that is not one.
 pub fn client_ip_for(
     state: &crate::AppState,
     headers: &axum::http::HeaderMap,
     socket: Option<std::net::IpAddr>,
 ) -> String {
-    client_ip_trusting(headers, socket, crate::security_settings::trust_proxy(state))
+    client_ip_trusting(
+        headers,
+        socket,
+        crate::security_settings::trust_proxy(state),
+        &state.config.server.trusted_proxies,
+    )
 }
 
-/// The shared body of both, with the trust decision already made.
+/// [`client_ip_for`] with the trust decisions already read.
 ///
 /// With `trust_headers` false the socket address is the only answer, and
 /// `"unknown"` when there is not one — a single shared key, which is the
@@ -324,19 +385,44 @@ pub fn client_ip_trusting(
     headers: &axum::http::HeaderMap,
     socket: Option<std::net::IpAddr>,
     trust_headers: bool,
+    proxies: &[String],
 ) -> String {
-    if trust_headers {
-        let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).map(str::trim);
-        if let Some(forwarded) = header("x-forwarded-for") {
-            if let Some(first) = forwarded.split(',').next().map(str::trim).filter(|s| !s.is_empty()) {
-                return first.to_string();
+    let trusted = |ip| crate::net::is_trusted_proxy(ip, proxies);
+    // No socket at all is a request made inside the process.
+    if trust_headers && socket.is_none_or(trusted) {
+        let chain: Vec<&str> = headers
+            .get_all("x-forwarded-for")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .flat_map(|v| v.split(','))
+            .map(str::trim)
+            .collect();
+        let mut nearest = None;
+        for hop in chain.iter().rev() {
+            let Some(ip) = hop_address(hop) else { break };
+            nearest = Some(ip);
+            if !trusted(ip) {
+                break;
             }
         }
-        if let Some(real) = header("x-real-ip").filter(|s| !s.is_empty()) {
-            return real.to_string();
+        if let Some(ip) = nearest {
+            return ip.to_string();
+        }
+        if let Some(ip) = headers.get("x-real-ip").and_then(|v| v.to_str().ok()).and_then(hop_address) {
+            return ip.to_string();
         }
     }
     socket.map(|ip| ip.to_string()).unwrap_or_else(|| "unknown".into())
+}
+
+/// One entry of the list as an address: `1.2.3.4`, `1.2.3.4:5678`,
+/// `2001:db8::1` or `[2001:db8::1]:5678`.
+fn hop_address(hop: &str) -> Option<std::net::IpAddr> {
+    let hop = hop.trim().trim_matches('"');
+    hop.parse()
+        .ok()
+        .or_else(|| hop.parse::<std::net::SocketAddr>().ok().map(|a| a.ip()))
+        .or_else(|| hop.strip_prefix('[')?.strip_suffix(']')?.parse().ok())
 }
 
 /// The caller's address as an extractor.
@@ -518,15 +604,57 @@ mod tests {
         let socket = Some("10.0.0.1".parse().unwrap());
         // Keying on the proxy's own address would give the whole internet one
         // shared login budget.
-        assert_eq!(client_ip(&headers, socket), "203.0.113.7");
+        assert_eq!(client_ip_trusting(&headers, socket, true, &[]), "203.0.113.7");
+    }
+
+    #[test]
+    fn a_caller_cannot_choose_its_own_address() {
+        use axum::http::HeaderMap;
+        let chain = |v: &str| {
+            let mut h = HeaderMap::new();
+            h.insert("x-forwarded-for", v.parse().unwrap());
+            h.insert("x-real-ip", "9.9.9.9".parse().unwrap());
+            h
+        };
+        let nginx = Some("127.0.0.1".parse().unwrap());
+        // What nginx sends on when the client wrote the first entry itself.
+        assert_eq!(client_ip_trusting(&chain("1.1.1.1, 198.51.100.4"), nginx, true, &[]), "198.51.100.4");
+        assert_eq!(client_ip_trusting(&chain("1.1.1.1, 198.51.100.4, 10.0.0.2"), nginx, true, &[]), "198.51.100.4");
+        assert_eq!(client_ip_trusting(&chain("nonsense, 198.51.100.4:443"), nginx, true, &[]), "198.51.100.4");
+        // Straight from the internet the header means nothing at all.
+        let direct = Some("198.51.100.4".parse().unwrap());
+        assert_eq!(client_ip_trusting(&chain("1.1.1.1"), direct, true, &[]), "198.51.100.4");
+        // Behind Cloudflare its edge is skipped, but only when it is named.
+        let cf = chain("203.0.113.7, 104.16.0.9");
+        assert_eq!(client_ip_trusting(&cf, nginx, true, &[]), "104.16.0.9");
+        assert_eq!(client_ip_trusting(&cf, nginx, true, &["cloudflare".into()]), "203.0.113.7");
+        // Switched off, only the connection counts.
+        assert_eq!(client_ip_trusting(&chain("1.1.1.1"), nginx, false, &[]), "127.0.0.1");
+        // A visitor on the proxy's own network is still told apart.
+        assert_eq!(client_ip_trusting(&chain("192.168.1.20"), nginx, true, &[]), "192.168.1.20");
+    }
+
+    /// Guesses sent all at once spend the budget exactly as guesses sent one
+    /// after another do.
+    #[tokio::test]
+    async fn a_burst_cannot_outrun_the_count() {
+        let test = vuuut_db::pool::connect_test().await.expect("test db");
+        let pool = test.pool();
+        let mut tries = tokio::task::JoinSet::new();
+        for _ in 0..60 {
+            let pool = pool.clone();
+            tries.spawn(async move { check(&pool, "burst", &USER_LOGIN).await.is_ok() });
+        }
+        let allowed = tries.join_all().await.into_iter().filter(|ok| *ok).count();
+        assert_eq!(allowed, USER_LOGIN.free_retries as usize + 1);
     }
 
     #[test]
     fn the_socket_address_is_the_fallback() {
         use axum::http::HeaderMap;
         let socket = Some("198.51.100.4".parse().unwrap());
-        assert_eq!(client_ip(&HeaderMap::new(), socket), "198.51.100.4");
-        assert_eq!(client_ip(&HeaderMap::new(), None), "unknown");
+        assert_eq!(client_ip_trusting(&HeaderMap::new(), socket, true, &[]), "198.51.100.4");
+        assert_eq!(client_ip_trusting(&HeaderMap::new(), None, true, &[]), "unknown");
     }
 
     #[test]
@@ -535,7 +663,7 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.insert("x-forwarded-for", "".parse().unwrap());
         let socket = Some("198.51.100.4".parse().unwrap());
-        assert_eq!(client_ip(&headers, socket), "198.51.100.4");
+        assert_eq!(client_ip_trusting(&headers, socket, true, &[]), "198.51.100.4");
     }
 
     #[test]

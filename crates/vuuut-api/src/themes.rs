@@ -621,8 +621,16 @@ fn unpack(data: &[u8], staging: &Path) -> Result<PathBuf> {
         if let Some(parent) = out.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let mut buf = Vec::with_capacity(entry.size() as usize);
-        entry.read_to_end(&mut buf)?;
+        // The size above is what the archive says; this is what it does.
+        let declared = entry.size();
+        let mut buf = Vec::new();
+        entry.by_ref().take(declared + 1).read_to_end(&mut buf)?;
+        if buf.len() as u64 > declared {
+            return Err(VuuutError::ValidationError {
+                message: "invalid zip: a file is larger than declared".into(),
+                context: None,
+            });
+        }
         std::fs::write(&out, &buf)?;
     }
 

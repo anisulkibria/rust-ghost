@@ -591,14 +591,7 @@ pub(crate) async fn fetch_recommendation_metadata(url: &str) -> FetchedRecommend
     let Some(parsed) = vuuut_api::mentions::fetchable(url) else {
         return FetchedRecommendation::default();
     };
-    let Ok(client) = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        // Every hop re-checked, not just the URL the publisher chose: a plain
-        // redirect limit would let a public URL hand this fetch an address
-        // inside the host's own network.
-        .redirect(vuuut_api::mentions::guarded_redirect(3))
-        .build()
-    else {
+    let Ok(client) = vuuut_api::net::guarded(3).timeout(std::time::Duration::from_secs(10)).build() else {
         return FetchedRecommendation::default();
     };
     let Ok(response) = client.get(parsed).send().await else {
@@ -607,7 +600,8 @@ pub(crate) async fn fetch_recommendation_metadata(url: &str) -> FetchedRecommend
     if !response.status().is_success() {
         return FetchedRecommendation::default();
     }
-    let html = response.text().await.unwrap_or_default();
+    let page = vuuut_api::net::read_capped(response, 2 * 1024 * 1024).await.unwrap_or_default();
+    let html = String::from_utf8_lossy(&page);
     let meta = vuuut_api::mentions::metadata_of(&html);
     FetchedRecommendation {
         title: meta.site_title.or(meta.title),

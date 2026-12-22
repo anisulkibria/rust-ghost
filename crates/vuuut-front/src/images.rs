@@ -244,12 +244,43 @@ pub async fn serve(State(state): State<AppState>, Path(path): Path<String>) -> R
         if let Some(parent) = cache.parent() {
             let _ = tokio::fs::create_dir_all(parent).await;
         }
+        // Any width up to 4096 may be asked for, by anybody, so what is kept
+        // has to be bounded or asking for them all fills the disk. A theme
+        // uses a dozen sizes; past the limit a size is made and not kept.
+        if cached_versions(&cache, relative).await >= MAX_VERSIONS {
+            return resized_response(output, bytes);
+        }
         let temporary = cache.with_extension(format!("{}.tmp", vuuut_core::ids::new_id()));
         if tokio::fs::write(&temporary, &bytes).await.is_ok() && tokio::fs::rename(&temporary, &cache).await.is_err() {
             let _ = tokio::fs::remove_file(&temporary).await;
         }
         bytes
     };
+    resized_response(output, bytes)
+}
+
+/// How many sizes of one image are kept on disk.
+const MAX_VERSIONS: usize = 60;
+
+/// How many sizes of this image are on disk already.
+async fn cached_versions(cache: &FilePath, relative: &str) -> usize {
+    let prefix = vuuut_api::image_optimize::resized_cache_prefix(relative);
+    let Some(mut dir) = (match cache.parent() {
+        Some(parent) => tokio::fs::read_dir(parent).await.ok(),
+        None => None,
+    }) else {
+        return 0;
+    };
+    let mut found = 0;
+    while let Ok(Some(entry)) = dir.next_entry().await {
+        if entry.file_name().to_str().is_some_and(|n| n.starts_with(&prefix)) {
+            found += 1;
+        }
+    }
+    found
+}
+
+fn resized_response(output: ImageFormat, bytes: Vec<u8>) -> Response {
     let mime = match output {
         ImageFormat::Jpeg => "image/jpeg",
         ImageFormat::WebP => "image/webp",

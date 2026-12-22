@@ -1368,8 +1368,18 @@ async fn status_page(
     page(&state, &headers, &path, "Application status", "", None, shell(&c, "admissions", &main)).await
 }
 
+/// Lookups from one connection. A school's own network looks up a class at a
+/// time on results day, so this is generous; it stops a list being walked.
+async fn too_many_lookups(state: &AppState, headers: &HeaderMap, peer: Option<std::net::IpAddr>) -> bool {
+    const PER_IP: vuuut_api::brute::Budget =
+        vuuut_api::brute::Budget { free_retries: 60, min_wait: 300_000, max_wait: 3_600_000, lifetime: 3600 };
+    let ip = vuuut_api::brute::client_ip_for(state, headers, peer);
+    vuuut_api::brute::check(&state.db, &format!("ims:lookup:{ip}"), &PER_IP).await.is_err()
+}
+
 async fn status_lookup(
     State(state): State<AppState>,
+    vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr,
     headers: HeaderMap,
     Form(f): Form<HashMap<String, String>>,
 ) -> Response {
@@ -1383,6 +1393,9 @@ async fn status_lookup(
     }
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
+    }
+    if too_many_lookups(&state, &headers, peer).await {
+        return back_to(&path, "error", "Too many tries. Please wait a little and try again.");
     }
     let reference = f.get("ref").map(|r| r.trim().to_uppercase()).unwrap_or_default();
     let email = f.get("email").map(|e| e.trim().to_lowercase()).unwrap_or_default();
@@ -1492,6 +1505,7 @@ async fn results_page(
 
 async fn results_lookup(
     State(state): State<AppState>,
+    vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr,
     headers: HeaderMap,
     Form(f): Form<HashMap<String, String>>,
 ) -> Response {
@@ -1505,6 +1519,12 @@ async fn results_lookup(
     }
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
+    }
+    // Per record below, and per connection here: admission numbers run in
+    // sequence, so trying one birthday against each of them in turn never
+    // spends any one record's budget.
+    if too_many_lookups(&state, &headers, peer).await {
+        return back_to(&path, "error", "Too many tries. Please wait a little and try again.");
     }
     let no = f.get("admission_no").map(|v| v.trim().to_string()).unwrap_or_default();
     let dob = rules::date_or_empty(f.get("dob").map(String::as_str).unwrap_or(""));

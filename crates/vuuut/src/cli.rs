@@ -941,6 +941,10 @@ KillSignal=SIGTERM
 TimeoutStopSec=30s
 {capability}
 
+# The database holds password hashes and API keys, and content/ the private
+# uploads: what Vuuut creates is not for the machine's other accounts to read.
+UMask=0027
+
 # Hardening. The content directory is the only thing that needs writing.
 NoNewPrivileges=yes
 PrivateTmp=yes

@@ -845,7 +845,7 @@ fn structured_data(s: &Settings, l: &repo::Listing, url: &str) -> String {
     if !images.is_empty() {
         v["image"] = serde_json::json!(images);
     }
-    v.to_string().replace("</", "<\\/")
+    v.to_string().replace('<', "\\u003c")
 }
 
 async fn go(State(state): State<AppState>, headers: HeaderMap, Path((slug, to)): Path<(String, String)>) -> Response {

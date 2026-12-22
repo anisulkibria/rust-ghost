@@ -280,9 +280,16 @@ pub(crate) async fn gift_checkout(state: &AppState, headers: &HeaderMap, req: &C
     };
     let token = gift_token();
     let site_url = state.site_url();
-    let success =
-        req.success_url.clone().filter(|u| u.starts_with(&site_url)).unwrap_or_else(|| format!("{site_url}/"));
-    let cancel = req.cancel_url.clone().filter(|u| u.starts_with(&site_url)).unwrap_or_else(|| format!("{site_url}/"));
+    let success = req
+        .success_url
+        .clone()
+        .filter(|u| vuuut_core::url::is_on_site(u, &site_url))
+        .unwrap_or_else(|| format!("{site_url}/"));
+    let cancel = req
+        .cancel_url
+        .clone()
+        .filter(|u| vuuut_core::url::is_on_site(u, &site_url))
+        .unwrap_or_else(|| format!("{site_url}/"));
     // Portal's success screen reads these to show the buyer their gift link
     // (link delivery) or say the email is on its way.
     let success = add_query_params(

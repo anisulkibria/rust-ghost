@@ -1509,13 +1509,15 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // not reach a screen is refused before the handler that would have
         // trusted it runs.
         .layer(axum::middleware::from_fn_with_state(state.clone(), permissions::enforce))
-        // Outermost: an address the firewall refuses is refused before the
-        // session cookie is read, so a barred address is barred whether or
-        // not it holds a valid login.
+        // An address the firewall refuses is refused before the session cookie
+        // is read, so a barred address is barred whether or not it holds a
+        // valid login.
         .layer(axum::middleware::from_fn_with_state(
             state,
             vuuut_api::firewall::admin_guard,
         ))
+        // Outermost: nothing below may take an API key for a signed-in person.
+        .layer(axum::middleware::from_fn(people_only))
 }
 
 /// `PUT /emails/{id}/retry`, for merging into the Admin API.
@@ -1552,7 +1554,25 @@ async fn email_retry(State(state): State<AppState>, headers: HeaderMap, Path(id)
 /// the rest of the admin UI, so its redirect to signin or setup is rewritten
 /// like any other.
 pub fn admin_root_router() -> Router<AppState> {
-    Router::new().route("/vuuut/", get(index)).layer(axum::middleware::from_fn(apply_base_path))
+    Router::new()
+        .route("/vuuut/", get(index))
+        .layer(axum::middleware::from_fn(apply_base_path))
+        .layer(axum::middleware::from_fn(people_only))
+}
+
+/// The admin's screens are for people who are signed in, not for API keys.
+///
+/// These handlers also back the REST routes under `/vuuut/api/admin`, so the
+/// session reader they share accepts an Admin API key. Under `/api` a key is
+/// held to its permission matrix (`vuuut_api::integration_permissions`); a
+/// screen has no such matrix, and a key that names no staff member acts as
+/// the owner. Without this, a key refused `DELETE /db` could still post the
+/// form on the Danger zone page, invite itself an administrator, or mint more
+/// keys. Dropping the header, rather than refusing the request, also keeps the
+/// admin working behind a proxy that asks for HTTP basic auth.
+async fn people_only(mut req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    req.headers_mut().remove(header::AUTHORIZATION);
+    next.run(req).await
 }
 
 /// Put the install's base path onto the admin UI's own links and redirects.

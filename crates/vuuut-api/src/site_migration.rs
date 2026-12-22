@@ -213,7 +213,9 @@ pub fn start(state: &AppState, req: Request, owner_id: String) -> Result<(), Str
 
 fn client(state: &AppState) -> reqwest::Client {
     let dev = state.config.env == "development";
-    reqwest::Client::builder()
+    // A developer moves sites between ports of one machine.
+    let builder = if dev { reqwest::Client::builder() } else { crate::net::guarded(0) };
+    builder
         .timeout(std::time::Duration::from_secs(60))
         .user_agent(vuuut_core::user_agent("site migration"))
         .redirect(reqwest::redirect::Policy::custom(move |a| {

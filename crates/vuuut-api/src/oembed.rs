@@ -135,20 +135,24 @@ async fn oembed(
 /// choice a site behind its own private registry might legitimately want and
 /// which the Security report names as a critical finding.
 async fn fetch_text(url: &str, guarded: bool) -> Option<String> {
-    let mut builder = reqwest::Client::builder().timeout(TIMEOUT).user_agent(USER_AGENT);
-    if guarded {
-        // Four hops: `http` → `https` → apex → `www` is three on its own, and
-        // a chain longer than that is not a page anybody meant to bookmark.
-        builder = builder.redirect(crate::mentions::guarded_redirect(4));
-    }
-    let client = builder.build().ok()?;
-    let response = client.get(url).send().await.ok()?;
+    // Four hops: `http` → `https` → apex → `www` is three on its own, and
+    // a chain longer than that is not a page anybody meant to bookmark.
+    let builder = if guarded { crate::net::guarded(4) } else { reqwest::Client::builder() };
+    let client = builder.timeout(TIMEOUT).user_agent(USER_AGENT).build().ok()?;
+    let mut response = client.get(url).send().await.ok()?;
     if !response.status().is_success() {
         return None;
     }
-    let bytes = response.bytes().await.ok()?;
-    let capped = &bytes[..bytes.len().min(MAX_BYTES)];
-    Some(String::from_utf8_lossy(capped).into_owned())
+    // Stops reading at the cap instead of cutting down what was read.
+    let mut page = Vec::new();
+    while let Some(chunk) = response.chunk().await.ok()? {
+        page.extend_from_slice(&chunk);
+        if page.len() >= MAX_BYTES {
+            page.truncate(MAX_BYTES);
+            break;
+        }
+    }
+    Some(String::from_utf8_lossy(&page).into_owned())
 }
 
 fn bookmark_payload(url: &str, page: &str) -> Value {

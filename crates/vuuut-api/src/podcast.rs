@@ -27,8 +27,7 @@ const MAX_FEED_BYTES: usize = 40 * 1024 * 1024;
 async fn fetch(url: &str) -> Result<String, String> {
     let parsed = crate::mentions::fetchable(url)
         .ok_or("That address cannot be fetched — use the feed's public https:// address.")?;
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
+    let client = crate::net::guarded(0)
         .timeout(std::time::Duration::from_secs(30))
         .user_agent(vuuut_core::user_agent("podcast import"))
         .build()
@@ -44,10 +43,9 @@ async fn fetch(url: &str) -> Result<String, String> {
     if resp.content_length().is_some_and(|n| n as usize > MAX_FEED_BYTES) {
         return Err("That feed is too large to import.".into());
     }
-    let bytes = resp.bytes().await.map_err(|_| "The feed could not be read.".to_string())?;
-    if bytes.len() > MAX_FEED_BYTES {
-        return Err("That feed is too large to import.".into());
-    }
+    let bytes = crate::net::read_capped(resp, MAX_FEED_BYTES)
+        .await
+        .ok_or("The feed could not be read, or is too large to import.")?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 

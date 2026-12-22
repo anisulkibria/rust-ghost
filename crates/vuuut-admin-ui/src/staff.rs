@@ -688,7 +688,10 @@ pub(crate) async fn invite_accept_submit(
         return Redirect::to("/vuuut/signin/").into_response();
     }
     let name = form.name.trim();
-    if name.is_empty() || form.password.chars().count() < 10 {
+    if name.is_empty()
+        || form.password.chars().count() < vuuut_api::security_settings::min_password_length(&state)
+        || form.password.len() > 72
+    {
         return Redirect::to(&format!("/vuuut/invite/{token}/")).into_response();
     }
     let pw = form.password.clone();

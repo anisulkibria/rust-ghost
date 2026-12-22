@@ -978,7 +978,7 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
                     r#"<script type="application/ld+json">{}</script>"#,
                     serde_json::json!({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": qa})
                         .to_string()
-                        .replace("</", "<\\/")
+                        .replace('<', "\\u003c")
                 )
             } else {
                 String::new()
@@ -1112,7 +1112,7 @@ pub(super) fn html(r: &mut R, kind: &str, id: &str, m: &Value, sel: &str, w: &Va
             r.resp(m, "size", &rsel, |v| v.as_i64().map(|z| format!("font-size:{z}px;")).unwrap_or_default());
             align_rules(r, m, &rsel);
             let schema = if b(m, "schema") && !r.ctx.editing {
-                format!(r#"<script type="application/ld+json">{}</script>"#, serde_json::json!({"@context": "https://schema.org", "@type": "AggregateRating", "ratingValue": val, "bestRating": max, "itemReviewed": {"@type": "Thing", "name": s(m, "label")}}).to_string().replace("</", "<\\/"))
+                format!(r#"<script type="application/ld+json">{}</script>"#, serde_json::json!({"@context": "https://schema.org", "@type": "AggregateRating", "ratingValue": val, "bestRating": max, "itemReviewed": {"@type": "Thing", "name": s(m, "label")}}).to_string().replace('<', "\\u003c"))
             } else {
                 String::new()
             };

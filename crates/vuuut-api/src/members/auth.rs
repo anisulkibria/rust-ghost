@@ -146,7 +146,13 @@ pub(crate) async fn send_magic_link(
     }
 
     let email = req.email.trim().to_lowercase();
-    if email.is_empty() || !email.contains('@') {
+    // One address, not a list of them: some mail services would deliver
+    // `a@x.test,b@x.test` to both.
+    if email.len() > 191
+        || email.split('@').filter(|part| !part.is_empty()).count() != 2
+        || email.matches('@').count() != 1
+        || email.chars().any(|c| c.is_whitespace() || c.is_control() || "<>()[],;:\\\"".contains(c))
+    {
         return api_error(StatusCode::BAD_REQUEST, "Please enter a valid email address.", "BadRequestError");
     }
 
@@ -368,6 +374,21 @@ pub(crate) async fn verify_otc(
     if used_count > 0 || attempts >= OTC_MAX_ATTEMPTS {
         return refused();
     }
+    // The attempt is spent before the code is compared, in one statement that
+    // also holds the limit. Counting a wrong one afterwards let any number of
+    // guesses sent together all be compared against the same "none used yet".
+    let spent = sqlx::query(
+        "UPDATE tokens SET otc_used_count = otc_used_count + 1, updated_at = ? \
+         WHERE id = ? AND used_count = 0 AND otc_used_count < ?",
+    )
+    .bind(now_rfc3339())
+    .bind(&token_id)
+    .bind(OTC_MAX_ATTEMPTS)
+    .execute(&state.db)
+    .await;
+    if !spent.is_ok_and(|r| r.rows_affected() == 1) {
+        return refused();
+    }
     let expired = chrono::NaiveDateTime::parse_from_str(&created_at, "%Y-%m-%d %H:%M:%S")
         .map(|t| chrono::Utc::now().naive_utc().signed_duration_since(t).num_seconds() > MAGIC_TOKEN_VALIDITY_SECS)
         .unwrap_or(false);
@@ -375,13 +396,6 @@ pub(crate) async fn verify_otc(
         return refused();
     }
     if !secure_eq(&one_time_code(&state, &token), &submitted) {
-        // The attempt is counted whether or not the code was right, so a
-        // guessing run runs out rather than continuing indefinitely.
-        let _ = sqlx::query("UPDATE tokens SET otc_used_count = otc_used_count + 1, updated_at = ? WHERE id = ?")
-            .bind(now_rfc3339())
-            .bind(&token_id)
-            .execute(&state.db)
-            .await;
         return refused();
     }
 
@@ -576,8 +590,11 @@ pub(crate) async fn magic_link_landing(
 
     // `r` is attacker-influencable (it rides in the emailed URL), so only
     // honour it when it points back at this site.
-    let referrer =
-        params.get("r").filter(|r| r.starts_with(&site_url)).cloned().unwrap_or_else(|| format!("{site_url}/"));
+    let referrer = params
+        .get("r")
+        .filter(|r| vuuut_core::url::is_on_site(r, &site_url))
+        .cloned()
+        .unwrap_or_else(|| format!("{site_url}/"));
     let sep = if referrer.contains('?') { '&' } else { '?' };
     let target = format!("{referrer}{sep}action={action}&success=true");
 

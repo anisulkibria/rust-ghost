@@ -267,8 +267,8 @@ async fn security_is_in_settings_with_its_own_report() {
 }
 
 #[tokio::test]
-async fn the_report_names_the_two_findings_that_make_everything_else_advisory() {
-    // An http site with forwarded addresses believed. Both are Critical and
+async fn the_report_names_cleartext_and_the_trusted_proxy() {
+    // An http site with a proxy believed. The first is Critical, and
     // both must be on the page with a link to the switch that fixes them.
     let (_db, state, owner) = fixture_with(vec![
         ("site_url".into(), serde_json::json!("http://example.test")),
@@ -280,7 +280,11 @@ async fn the_report_names_the_two_findings_that_make_everything_else_advisory() 
     assert_eq!(r.status, StatusCode::OK);
     assert!(r.body.contains(r#"id="finding-trust_proxy""#), "the forwarded-address finding is missing");
     assert!(r.body.contains(r#"href="/vuuut/security/settings/""#));
-    assert!(r.body.contains("Critical"));
+    // A debug build is a developer's, where http is no finding; the rule itself
+    // is tested in `vuuut_core::security`.
+    if !cfg!(debug_assertions) {
+        assert!(r.body.contains(r#"id="finding-no_https""#) && r.body.contains("Critical"));
+    }
     // The score ring is drawn and labelled.
     assert!(r.body.contains("Security posture"));
 }
@@ -676,9 +680,15 @@ async fn a_forwarded_address_is_ignored_when_the_site_says_not_to_trust_one() {
     let (_db, trusting, _) = fixture_with(vec![("security_trust_proxy".into(), serde_json::json!(true))]).await;
     let (_db2, strict, _) = fixture_with(vec![("security_trust_proxy".into(), serde_json::json!(false))]).await;
 
-    // Trusting: each forged header is its own key, which is the hole.
-    assert_eq!(vuuut_api::brute::client_ip_for(&trusting, &headers("203.0.113.1"), socket), "203.0.113.1");
-    assert_eq!(vuuut_api::brute::client_ip_for(&trusting, &headers("203.0.113.2"), socket), "203.0.113.2");
+    // Trusting means trusting a proxy. A visitor who connects directly gets
+    // their own address however many they claim, and so does one who writes an
+    // entry of their own in front of the proxy's.
+    let proxy: Option<std::net::IpAddr> = Some("127.0.0.1".parse().unwrap());
+    for forged in ["203.0.113.1", "203.0.113.2"] {
+        assert_eq!(vuuut_api::brute::client_ip_for(&trusting, &headers(forged), socket), "198.51.100.7");
+        let through = headers(&format!("{forged}, 198.51.100.7"));
+        assert_eq!(vuuut_api::brute::client_ip_for(&trusting, &through, proxy), "198.51.100.7");
+    }
 
     // Strict: every forged header lands on the same key — the real socket.
     for forged in ["203.0.113.1", "203.0.113.2", "127.0.0.1", "not-an-address"] {
@@ -1173,4 +1183,52 @@ async fn a_disposable_signup_address_is_refused_only_when_the_switch_is_on() {
         // A real address is never caught either way.
         assert!(vuuut_api::firewall::signup_email_refused(&state, "a@example.com").is_none());
     }
+}
+
+/// An integration's key names no staff member and so acts as the owner. Under
+/// `/api` a permission matrix holds it back; the admin's screens have none, so
+/// a key must be nobody at all there.
+#[tokio::test]
+async fn an_api_key_is_not_a_sign_in_to_the_admin() {
+    let (_db, state, _) = fixture_with(vec![]).await;
+    let (id, secret): (String, String) =
+        sqlx::query_as("SELECT id, secret FROM api_keys WHERE type = 'admin' AND integration_id IS NOT NULL LIMIT 1")
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
+    let now = chrono::Utc::now().timestamp();
+    let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256);
+    header.kid = Some(id);
+    let claims = serde_json::json!({"iat": now, "exp": now + 300, "aud": "/admin/"});
+    let key = jsonwebtoken::EncodingKey::from_secret(&hex::decode(secret).unwrap());
+    let token = format!("Ghost {}", jsonwebtoken::encode(&header, &claims, &key).unwrap());
+    // The key is good: it is who may use it where that is being tested.
+    let mut headers = axum::http::HeaderMap::new();
+    headers.insert("authorization", token.parse().unwrap());
+    assert!(vuuut_api::admin::current_user(&state, &headers).await.is_some(), "the key should be valid");
+
+    use tower::ServiceExt;
+    let app =
+        axum::Router::new().nest("/vuuut", vuuut_admin_ui::admin_ui_router(state.clone()).with_state(state.clone()));
+    for (method, path) in [
+        ("GET", "/vuuut/staffs/"),
+        ("GET", "/vuuut/integrations/"),
+        ("GET", "/vuuut/danger/"),
+        ("POST", "/vuuut/staffs/invite/"),
+    ] {
+        let request = axum::http::Request::builder()
+            .method(method)
+            .uri(path)
+            .header("authorization", &token)
+            .header("accept", "text/html")
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body(axum::body::Body::from("email=x%40example.test&role=Administrator"))
+            .unwrap();
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_ne!(response.status(), 200, "{method} {path} answered a key");
+        let to = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("");
+        assert!(to.contains("/signin/"), "{method} {path} answered {} {to}", response.status());
+    }
+    let invites: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM invites").fetch_one(&state.db).await.unwrap();
+    assert_eq!(invites, 0);
 }

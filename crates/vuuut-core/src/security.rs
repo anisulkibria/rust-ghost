@@ -90,8 +90,9 @@ pub const BOOL_SETTINGS: &[(&str, bool)] = &[
     // promise for two years and a site that later loses its certificate is
     // unreachable, not merely insecure.
     ("security_hsts", false),
-    // Believe `X-Forwarded-For`. On, because it is the old behaviour and the
-    // restrictive default breaks a proxied site badly. The report flags it.
+    // Believe `X-Forwarded-For` from a proxy on this machine or its network
+    // (see `vuuut_api::brute::client_ip_for`). On, because off breaks a
+    // proxied site badly: every visitor becomes one address.
     ("security_trust_proxy", true),
     // Refuse to fetch a URL that resolves inside this server's own network —
     // link previews, embeds, and anything else that takes a URL and goes and
@@ -496,14 +497,15 @@ pub fn audit(p: &Posture) -> Vec<Finding> {
     // --- the rate limiter's idea of who you are --------------------------
     if p.trust_proxy {
         add(
-            Severity::Critical,
+            Severity::Note,
             "trust_proxy",
-            "Forwarded client addresses are believed",
-            "Every brute-force budget is counted per client address, and the address is read from the \
-             `X-Forwarded-For` header. Behind a reverse proxy that is correct and necessary. Served directly \
-             to the internet it means a caller can send a fresh header on every request and never spend a \
-             budget at all — sign-in, the emailed code, password resets and the access code all become \
-             unlimited. Turn it off unless there is a proxy in front of this server."
+            "A proxy on this machine is believed about client addresses",
+            "Every brute-force budget and firewall rule goes by the client's address. When the connection \
+             comes from this machine or its private network, the address is the last one in \
+             `X-Forwarded-For`, which the proxy wrote; what a visitor put there themselves is ignored. \
+             That is right behind a reverse proxy, and harmless without one unless other people can run \
+             programs on this machine. A proxy on a public address, Cloudflare included, has to be named \
+             in `server.trustedProxies`."
                 .into(),
             Some(("Security settings", "/vuuut/security/settings/")),
         );
@@ -832,16 +834,16 @@ mod tests {
     }
 
     #[test]
-    fn cleartext_and_a_forwarded_header_are_both_critical() {
-        // The two findings that make everything else on the page advisory,
-        // and the two that must be at the top of it.
+    fn cleartext_is_critical_and_a_trusted_proxy_is_a_note() {
+        // Believing a proxy was critical while the header alone was believed,
+        // whoever sent it. Now it takes a connection from this machine.
         let p = Posture { https: false, trust_proxy: true, ..good_posture() };
         let findings = audit(&p);
         let codes: Vec<&str> = findings.iter().map(|f| f.code).collect();
         assert!(codes.contains(&"no_https"));
         assert!(codes.contains(&"trust_proxy"));
         assert_eq!(findings[0].severity, Severity::Critical);
-        assert_eq!(findings[1].severity, Severity::Critical);
+        assert_eq!(findings[1].severity, Severity::Note);
     }
 
     #[test]

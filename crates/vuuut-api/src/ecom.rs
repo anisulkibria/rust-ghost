@@ -450,11 +450,7 @@ pub async fn set_downloads_revoked(state: &AppState, order: &repo::Order, revoke
 /// itself would accept. `None` keeps the original URL.
 pub async fn copy_image(state: &AppState, url: &str) -> Option<String> {
     let parsed = crate::mentions::fetchable(url)?;
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(std::time::Duration::from_secs(20))
-        .build()
-        .ok()?;
+    let client = crate::net::guarded(0).timeout(std::time::Duration::from_secs(20)).build().ok()?;
     let resp = client.get(parsed.clone()).send().await.ok()?;
     if !resp.status().is_success() {
         return None;

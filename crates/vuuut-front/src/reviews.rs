@@ -199,7 +199,7 @@ fn answer(headers: &HeaderMap, state: &AppState, ok: bool, message: &str) -> Res
     let back = headers
         .get(header::REFERER)
         .and_then(|v| v.to_str().ok())
-        .filter(|r| r.starts_with(site.trim_end_matches('/')))
+        .filter(|r| vuuut_core::url::is_on_site(r, &site))
         .map(|r| r.split(['?', '#']).next().unwrap_or("/").to_string())
         .unwrap_or_else(|| vuuut_core::url::base("/"));
     let q = form_urlencoded::Serializer::new(String::new())

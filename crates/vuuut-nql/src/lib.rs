@@ -461,6 +461,20 @@ pub fn normalize_date_values(expr: &mut Expr, keys: &[&str]) {
     }
 }
 
+/// Refuse a filter that asks about any field outside `allowed`.
+///
+/// A filter is a question with a yes-or-no answer, so a caller who may not
+/// read a field may not filter on it either: `plaintext:~'the secret'` on a
+/// paid post, repeated with longer and longer guesses, reads the whole post
+/// without ever being shown it.
+pub fn only_keys(expr: &Expr, allowed: impl Fn(&str) -> bool + Copy) -> Result<()> {
+    match expr {
+        Expr::And(parts) | Expr::Or(parts) => parts.iter().try_for_each(|p| only_keys(p, allowed)),
+        Expr::Cond(c) if allowed(&c.key) => Ok(()),
+        Expr::Cond(c) => Err(unknown(&c.key)),
+    }
+}
+
 /// AND-merge two optional expressions (enforced + user filters).
 pub fn and(a: Option<Expr>, b: Option<Expr>) -> Option<Expr> {
     match (a, b) {
@@ -899,6 +913,14 @@ fn value_matches(want: &NqlValue, val: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_filter_is_refused_for_one_private_field_anywhere_in_it() {
+        let public = |k: &str| k != "plaintext";
+        assert!(only_keys(&parse("tag:news+(featured:true,slug:x)").unwrap(), public).is_ok());
+        assert!(only_keys(&parse("tag:news+(featured:true,plaintext:~'a')").unwrap(), public).is_err());
+        assert!(only_keys(&parse("plaintext:-null").unwrap(), public).is_err());
+    }
 
     #[test]
     fn parses_simple() {

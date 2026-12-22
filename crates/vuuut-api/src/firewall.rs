@@ -242,6 +242,41 @@ pub async fn admin_guard(State(state): State<AppState>, req: Request, next: Next
     next.run(req).await
 }
 
+/// The firewall on `/vuuut/api/`, which the admin's own guard does not cover.
+///
+/// The Admin API is a second door into the same rooms: `POST /session` signs
+/// a person in and the cookie works on every endpoint, so an allowlist that
+/// watched only the screens kept nobody out. A request bringing an Admin API
+/// key is held to the site's rules rather than the admin's, because Zapier
+/// and a deploy script do not call from the office the allowlist names; the
+/// Content API is part of the public site.
+pub async fn api_guard(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    let peer = peer_of(&req);
+    let path = req.uri().path();
+    let is_admin_api = path.split('/').find(|part| !part.is_empty()) == Some("admin");
+    let has_key = req
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| crate::apikey_auth::token_from_header(v).is_some());
+    let surface = if is_admin_api && !has_key { Surface::Admin } else { Surface::Public };
+    if let Some(refusal) = check(&state, req.headers(), peer, surface).await {
+        return refusal.into_response();
+    }
+    next.run(req).await
+}
+
+/// The firewall on the members API and the other endpoints mounted beside the
+/// site rather than inside it: signing up, commenting, webmentions. A payment
+/// provider's webhook is let past; it proves itself with a signature, and one
+/// refused is an order that was paid for and never delivered.
+pub async fn members_guard(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    if req.uri().path().starts_with("/members/webhooks/") {
+        return next.run(req).await;
+    }
+    public_guard(State(state), req, next).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

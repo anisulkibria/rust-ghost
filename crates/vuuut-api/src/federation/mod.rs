@@ -58,6 +58,14 @@ fn ap(value: Value) -> Response {
 fn object_id(value: &Value) -> Option<&str> {
     value.as_str().or_else(|| value["id"].as_str())
 }
+/// A remote document's address for itself, if it is one a link may carry.
+/// It is drawn as "Open" beside the post in the admin, and the server that
+/// sent it chose the text: `javascript:` would run there as whoever clicked.
+fn web_url(value: &Value) -> Option<&str> {
+    value.as_str().filter(|raw| {
+        raw.len() < 2000 && reqwest::Url::parse(raw).is_ok_and(|url| matches!(url.scheme(), "https" | "http"))
+    })
+}
 fn same_origin(a: &str, b: &str) -> bool {
     reqwest::Url::parse(a).ok().zip(reqwest::Url::parse(b).ok()).is_some_and(|(a, b)| a.origin() == b.origin())
 }
@@ -413,11 +421,11 @@ async fn receive(
                     // replayed delivery ends where the first one did.
                     sqlx::query(vuuut_db::dialect::sql(
                         "INSERT OR IGNORE INTO federation_objects (id,actor,object_type,content,url,in_reply_to,published_at,updated_at) VALUES (?,?,?,?,?,?,?,?)"))
-                    .bind(object_id).bind(&actor.id).bind(object["type"].as_str().unwrap_or("Note")).bind(content).bind(object["url"].as_str().unwrap_or(object_id)).bind(object_id_ref(&object["inReplyTo"]))
+                    .bind(object_id).bind(&actor.id).bind(object["type"].as_str().unwrap_or("Note")).bind(content).bind(web_url(&object["url"]).unwrap_or(object_id)).bind(object_id_ref(&object["inReplyTo"]))
                     .bind(object["published"].as_str().and_then(|d|chrono::DateTime::parse_from_rfc3339(d).ok()).map(|d|d.with_timezone(&chrono::Utc).format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_else(||now.clone()))
                     .bind(&now).execute(&mut *tx).await.map_err(db_error)?;
                     sqlx::query("UPDATE federation_objects SET content=?,url=?,updated_at=? WHERE id=? AND actor=? AND deleted=0")
-                    .bind(content).bind(object["url"].as_str().unwrap_or(object_id)).bind(&now).bind(object_id).bind(&actor.id)
+                    .bind(content).bind(web_url(&object["url"]).unwrap_or(object_id)).bind(&now).bind(object_id).bind(&actor.id)
                     .execute(&mut *tx).await.map_err(db_error)?;
                 }
             }

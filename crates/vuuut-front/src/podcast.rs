@@ -477,7 +477,7 @@ fn show_structured_data(state: &AppState, s: &Settings, show: &repo::Show, hosts
     if !hosts.is_empty() {
         v["actor"] = json!(hosts.iter().map(|(p, _)| json!({ "@type": "Person", "name": p.name })).collect::<Vec<_>>());
     }
-    format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace("</", "<\\/"))
+    format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace('<', "\\u003c"))
 }
 
 async fn render_show(
@@ -761,7 +761,7 @@ fn episode_structured_data(state: &AppState, s: &Settings, show: &repo::Show, e:
     if open && !e.audio_url.is_empty() {
         v["associatedMedia"] = json!({ "@type": "MediaObject", "contentUrl": absolute(state, &repo::play_url(s, e)) });
     }
-    format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace("</", "<\\/"))
+    format!(r#"<script type="application/ld+json">{}</script>"#, v.to_string().replace('<', "\\u003c"))
 }
 
 async fn episode_page(

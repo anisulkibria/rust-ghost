@@ -884,7 +884,7 @@ async fn course_page(
         if let Some((r, n)) = x.ratings.get(&c.id) {
             o["aggregateRating"] = json!({ "@type": "AggregateRating", "ratingValue": format!("{}.{}", r / 10, r % 10), "reviewCount": n });
         }
-        o.to_string().replace("</", "<\\/")
+        o.to_string().replace('<', "\\u003c")
     };
     let enrolled = matches!(cta, Cta::Continue);
     let reviews_json: Vec<Value> = reviews.iter().map(|r| json!({

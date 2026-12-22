@@ -435,8 +435,10 @@ fn member_json(m: &CommentMember, public: bool) -> Value {
 
 fn post_json(p: &repo::CommentPost, site_url: &str) -> Value {
     let url = format!("{}/{}/", site_url.trim_end_matches('/'), p.slug.clone().unwrap_or_default());
-    let excerpt =
-        p.custom_excerpt.clone().or_else(|| p.plaintext.as_deref().map(|t| t.chars().take(500).collect::<String>()));
+    // The opening of a post is part of the post. Only a public one is quoted
+    // to whoever asks; for the rest, the excerpt the author wrote for show.
+    let body = p.plaintext.as_deref().filter(|_| p.visibility.as_deref() == Some("public"));
+    let excerpt = p.custom_excerpt.clone().or_else(|| body.map(|t| t.chars().take(500).collect::<String>()));
     json!({
         "id": p.id,
         "uuid": p.uuid,
@@ -483,6 +485,37 @@ pub fn list_params(q: &HashMap<String, String>) -> vuuut_core::Result<ListParams
         page: q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).max(1),
         impersonate_member_uuid: q.get("impersonate_member_uuid").cloned(),
     })
+}
+
+/// The parameters of a visitor's request: [`list_params`], with the filter
+/// held to what a visitor is shown. The admin's moderation screen filters on
+/// `member.email`; from the public endpoint the same filter answered "does
+/// this commenter's address start with a?" to anybody who asked, and `html`
+/// did the same for comments a moderator had hidden.
+fn public_list_params(q: &HashMap<String, String>) -> vuuut_core::Result<ListParams> {
+    const SHOWN: &[&str] = &[
+        "id",
+        "post_id",
+        "parent_id",
+        "in_reply_to_id",
+        "member_id",
+        "status",
+        "created_at",
+        "updated_at",
+        "edited_at",
+        "pinned_at",
+        "count.likes",
+        "count.replies",
+    ];
+    let mut params = list_params(q)?;
+    if let Some(filter) = &params.filter {
+        vuuut_nql::only_keys(filter, |key| SHOWN.contains(&key))?;
+    }
+    // Which comments have been reported is the moderators' to know.
+    if params.order.as_deref().is_some_and(|o| o.contains("report")) {
+        params.order = None;
+    }
+    Ok(params)
 }
 
 /// Pull the single comment out of Ghost's `{comments: [ … ]}` request body.
@@ -556,7 +589,7 @@ async fn browse_thread(
     if let Err(e) = check_enabled(&state) {
         return api_error(&e);
     }
-    let params = match list_params(&q) {
+    let params = match public_list_params(&q) {
         Ok(p) => p,
         Err(e) => return api_error(&e),
     };
@@ -597,7 +630,7 @@ async fn replies(
     if let Err(e) = check_enabled(&state) {
         return api_error(&e);
     }
-    let params = match list_params(&q) {
+    let params = match public_list_params(&q) {
         Ok(p) => p,
         Err(e) => return api_error(&e),
     };
@@ -1167,6 +1200,25 @@ mod tests {
         assert_eq!(p("0"), 1);
         assert_eq!(p("all"), DEFAULT_LIMIT);
         assert_eq!(list_params(&HashMap::new()).unwrap().limit, DEFAULT_LIMIT);
+    }
+
+    #[test]
+    fn a_visitor_cannot_filter_on_what_they_are_not_shown() {
+        let ask = |f: &str| public_list_params(&HashMap::from([("filter".to_string(), f.to_string())]));
+        // what the comments widget sends
+        assert!(ask("post_id:abc+created_at:<=2026-01-01T00:00:00.000Z").is_ok());
+        assert!(ask("id:>'5f0'").is_ok());
+        for private in [
+            "member.email:~'a'",
+            "status:published+member.email:~^'a'",
+            "html:~'x'",
+            "count.reports:>0",
+            "member.name:x",
+        ] {
+            assert!(ask(private).is_err(), "{private}");
+        }
+        let order = HashMap::from([("order".to_string(), "count__reports desc".to_string())]);
+        assert!(public_list_params(&order).unwrap().order.is_none());
     }
 
     /// Parsing a filter accepts any key; it is compiling one against the

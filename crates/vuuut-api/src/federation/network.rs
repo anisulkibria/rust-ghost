@@ -1,35 +1,6 @@
 //! DNS is resolved once and pinned for the request, preventing rebinding SSRF.
 use super::*;
-use std::net::{IpAddr, SocketAddr};
-fn public_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(ip) => {
-            !ip.is_private()
-                && !ip.is_loopback()
-                && !ip.is_link_local()
-                && !ip.is_unspecified()
-                && !ip.is_multicast()
-                && !ip.is_broadcast()
-                && !ip.is_documentation()
-                && ip.octets()[0] != 0
-                && ip.octets()[0] < 224
-                && !(ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]))
-        }
-        IpAddr::V6(ip) => {
-            if let Some(v4) = ip.to_ipv4_mapped() {
-                public_ip(IpAddr::V4(v4))
-            } else {
-                !ip.is_loopback()
-                    && !ip.is_unspecified()
-                    && !ip.is_multicast()
-                    && !ip.is_unique_local()
-                    && !ip.is_unicast_link_local()
-                    && ip.segments()[0] != 0
-                    && !(ip.segments()[0] == 0x2001 && ip.segments()[1] == 0xdb8)
-            }
-        }
-    }
-}
+use std::net::SocketAddr;
 pub async fn client(raw: &str) -> vuuut_core::Result<(reqwest::Client, reqwest::Url)> {
     let url = reqwest::Url::parse(raw).map_err(|_| bad("Invalid federation URL"))?;
     let host = url.host_str().ok_or_else(|| bad("Missing federation host"))?;
@@ -44,7 +15,7 @@ pub async fn client(raw: &str) -> vuuut_core::Result<(reqwest::Client, reqwest::
     .map_err(|_| bad("Federation DNS timed out"))?
     .map_err(|_| bad("Federation host could not be resolved"))?
     .collect::<Vec<SocketAddr>>();
-    if addresses.is_empty() || addresses.iter().any(|address| !public_ip(address.ip())) {
+    if addresses.is_empty() || addresses.iter().any(|address| !crate::net::is_public(address.ip())) {
         return Err(bad("Private network federation URLs are not allowed"));
     }
     let client = reqwest::Client::builder()
@@ -364,9 +335,9 @@ mod tests {
             "192.0.2.1",
             "fc00::1",
         ] {
-            assert!(!public_ip(ip.parse().unwrap()), "{ip}");
+            assert!(!crate::net::is_public(ip.parse().unwrap()), "{ip}");
         }
-        assert!(public_ip("8.8.8.8".parse().unwrap()));
+        assert!(crate::net::is_public("8.8.8.8".parse().unwrap()));
     }
 
     /// Webfinger lives at the apex, but plenty of sites — Ghost ones among

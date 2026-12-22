@@ -216,7 +216,7 @@ pub async fn settings_page(
                 "share",
                 "red",
                 "Believe forwarded client addresses",
-                "Read the client's address from X-Forwarded-For and X-Real-IP instead of from the connection.",
+                "Read the client's address from X-Forwarded-For and X-Real-IP when the connection comes from a proxy on this machine or its private network. Name any other proxy in the config's server.trustedProxies.",
                 flag("security_trust_proxy"),
             ),
             ua_max = vuuut_core::firewall::USER_AGENTS_MAX,

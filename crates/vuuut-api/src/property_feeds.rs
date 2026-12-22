@@ -29,7 +29,7 @@ pub fn settings(state: &AppState) -> (Settings, idx::IdxSettings) {
 }
 
 fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+    crate::net::guarded(0)
         .timeout(std::time::Duration::from_secs(90))
         .connect_timeout(std::time::Duration::from_secs(15))
         .user_agent(vuuut_core::user_agent("property feed"))

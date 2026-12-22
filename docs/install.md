@@ -640,6 +640,20 @@ server {
 }
 ```
 
+Rate limits and the firewall go by the visitor's address, which the proxy
+passes on in `X-Forwarded-For`. The server believes that header only from a
+proxy on the same machine or private network, and takes the address the proxy
+itself added, never one the visitor sent. If your proxy connects from a public
+address, or Cloudflare is in front of it, name it:
+
+```json
+{ "server": { "trustedProxies": ["cloudflare", "203.0.113.10"] } }
+```
+
+Entries are addresses, CIDR ranges, or the word `cloudflare`. Without this,
+everybody who comes through that proxy shares one rate limit. Only add
+`cloudflare` when your server accepts connections from Cloudflare alone.
+
 ### Proxying a subdirectory
 
 Both nginx conventions work, so you do not have to know which one you wrote —

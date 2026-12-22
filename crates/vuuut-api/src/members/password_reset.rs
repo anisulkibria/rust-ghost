@@ -33,6 +33,13 @@ fn too_many(blocked: &crate::brute::Blocked) -> Response {
     response
 }
 
+/// Who may set a new password by email. `locked` is what "Reset all
+/// authentication" leaves every account as, and this is the way back in from
+/// it; a suspended account (`inactive`) stays shut.
+fn can_reset(status: Option<&str>) -> bool {
+    matches!(status, Some("active") | Some(crate::reset_auth::LOCKED))
+}
+
 async fn request(
     State(state): State<AppState>,
     crate::brute::ClientAddr(peer): crate::brute::ClientAddr,
@@ -56,11 +63,8 @@ async fn request(
         }
     }
 
-    let user = repos::users::find_by_email(&state.db, &email)
-        .await
-        .ok()
-        .flatten()
-        .filter(|u| u.status.as_deref() == Some("active"));
+    let user =
+        repos::users::find_by_email(&state.db, &email).await.ok().flatten().filter(|u| can_reset(u.status.as_deref()));
     if let Some(user) = user {
         let recent: bool = sqlx::query_scalar::<_, i64>(vuuut_db::dialect::sql("SELECT EXISTS(SELECT 1 FROM staff_password_resets WHERE user_id=? AND datetime(created_at)>datetime('now','-1 minute'))")).bind(&user.id).fetch_one(&state.db).await.unwrap_or(1) != 0;
         if !recent {
@@ -90,9 +94,14 @@ async fn request(
                     html,
                     text: format!("Reset your password: {link}\nThis link expires in 30 minutes."),
                 };
-                if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
-                    tracing::warn!("Password recovery email failed: {}", e.message());
-                }
+                // Off the request: an SMTP handshake takes long enough that
+                // waiting for it here told a caller, by the clock, which
+                // addresses belong to staff.
+                tokio::spawn(async move {
+                    if let Err(e) = vuuut_mail::send(&cfg, &msg).await {
+                        tracing::warn!("Password recovery email failed: {}", e.message());
+                    }
+                });
             }
         }
     }
@@ -103,16 +112,28 @@ async fn reset(State(state): State<AppState>, Json(body): Json<Value>) -> Respon
     let data = body.pointer("/password_reset/0").unwrap_or(&body);
     let token = data["token"].as_str().unwrap_or("");
     let password = data["newPassword"].as_str().or_else(|| data["password"].as_str()).unwrap_or("");
-    if password.chars().count() < 10 || password.len() > 72 {
-        return error("Use a password of at least 10 characters and at most 72 bytes.");
+    let least = crate::security_settings::min_password_length(&state);
+    if password.chars().count() < least || password.len() > 72 {
+        return error(&format!("Use a password of at least {least} characters and at most 72 bytes."));
     }
     if token.len() != 64 {
         return error("This reset link is invalid or expired.");
     }
     let hash = hex::encode(Sha256::digest(token.as_bytes()));
-    let password = match bcrypt::hash(password, bcrypt::DEFAULT_COST) {
-        Ok(hash) => hash,
-        Err(_) => return error("Could not set password"),
+    // Looked up before hashing: bcrypt is expensive on purpose, and this
+    // endpoint is open to anybody who can make up 64 characters.
+    let known: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM staff_password_resets WHERE token_hash=?")
+        .bind(&hash)
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+    if known == 0 {
+        return error("This reset link is invalid or expired.");
+    }
+    let password = password.to_string();
+    let password = match tokio::task::spawn_blocking(move || bcrypt::hash(password, bcrypt::DEFAULT_COST)).await {
+        Ok(Ok(hash)) => hash,
+        _ => return error("Could not set password"),
     };
     let mut tx = match state.db.begin().await {
         Ok(tx) => tx,
@@ -146,12 +167,14 @@ async fn reset(State(state): State<AppState>, Json(body): Json<Value>) -> Respon
     let Some(user) = user else {
         return error("This reset link is invalid or expired.");
     };
-    let updated = sqlx::query("UPDATE users SET password=?,updated_at=? WHERE id=? AND status='active'")
-        .bind(password)
-        .bind(dates::now_db())
-        .bind(&user)
-        .execute(&mut *tx)
-        .await;
+    let updated = sqlx::query(
+        "UPDATE users SET password=?,status='active',updated_at=? WHERE id=? AND status IN ('active','locked')",
+    )
+    .bind(password)
+    .bind(dates::now_db())
+    .bind(&user)
+    .execute(&mut *tx)
+    .await;
     if !updated.is_ok_and(|r| r.rows_affected() == 1) {
         return error("This reset link is invalid or expired.");
     }

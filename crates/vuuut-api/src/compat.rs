@@ -130,8 +130,11 @@ async fn accept_invitation(State(state): State<AppState>, Json(body): Json<Value
     };
     let name = data["name"].as_str().unwrap_or("").trim();
     let password = data["password"].as_str().unwrap_or("");
-    if name.is_empty() || name.len() > 191 || password.len() < 10 || password.len() > 72 {
-        return bad("Name and a password of 10–72 bytes are required");
+    if name.is_empty() || name.len() > 191 || password.len() > 72 {
+        return bad("Name and a password of at most 72 bytes are required");
+    }
+    if password.chars().count() < crate::security_settings::min_password_length(&state) {
+        return bad(&crate::security_settings::password_too_short(&state));
     }
     let password = password.to_owned();
     let hash = match tokio::task::spawn_blocking(move || bcrypt::hash(password, 12)).await {

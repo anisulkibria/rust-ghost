@@ -21,12 +21,13 @@
 //! The search is read-only and public, so it takes no origin check and no
 //! session. What bounds its cost is the query (100 characters, 8 words) and
 //! the corpus (bodies cut at 20,000 characters), not a rate limit: a search
-//! is a scan of memory the size of the site.
+//! is a scan of memory the size of the site. Only what one address can add to
+//! the search log is limited.
 
 use crate::AppState;
 use axum::{
     extract::{Query, State},
-    http::{header, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::get,
     Json, Router,
@@ -196,7 +197,12 @@ pub async fn build(state: &AppState, s: &Settings) -> Vec<Doc> {
 // the endpoint
 // ---------------------------------------------------------------------------
 
-async fn search(State(state): State<AppState>, Query(q): Query<HashMap<String, String>>) -> Response {
+async fn search(
+    State(state): State<AppState>,
+    crate::brute::ClientAddr(peer): crate::brute::ClientAddr,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
     let s = settings(&state);
     if s.engine != Engine::Vuuut {
         return no_store(json!({ "results": [], "tags": [], "authors": [], "facets": [] }));
@@ -212,7 +218,11 @@ async fn search(State(state): State<AppState>, Query(q): Query<HashMap<String, S
     let tag = q.get("tag").map(|t| rules::parse_slugs(t)).and_then(|v| v.into_iter().next());
     let body = answer(&state, &s, query, kind, tag.as_deref()).await;
     if q.get("log").is_some_and(|v| v == "1") && s.log {
+        let ip = crate::brute::client_ip_for(&state, &headers, peer);
         if let Some(form) = rules::log_form(query) {
+            if !crate::brute::may_log_search(&state.db, &ip).await {
+                return no_store(body);
+            }
             let n = body["total"].as_i64().unwrap_or(0);
             let _ = repos::site_search::record(&state.db, &form, n).await;
             if rand::random::<u8>() < 3 {

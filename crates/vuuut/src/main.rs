@@ -701,6 +701,7 @@ fn mount(
         move |axum::extract::State(state): axum::extract::State<AppState>,
               mut req: Request,
               next: axum::middleware::Next| async move {
+            one_cookie_header(req.headers_mut());
             if !subdir.is_empty() {
                 let path = req.uri().path();
 
@@ -725,6 +726,40 @@ fn mount(
         },
     )
     .layer(app)
+}
+
+/// HTTP/2 lets a browser send each cookie as a header of its own, and asks
+/// that they be joined before anything written for HTTP/1 reads them (RFC 9113
+/// §8.2.3). Half of this app reads the first `Cookie` header and half reads
+/// them all; joined, the page cache, the login checks and the pages agree on
+/// who is asking.
+fn one_cookie_header(headers: &mut axum::http::HeaderMap) {
+    use axum::http::header::COOKIE;
+    if headers.get_all(COOKIE).iter().nth(1).is_none() {
+        return;
+    }
+    let joined = headers.get_all(COOKIE).iter().map(|v| v.as_bytes()).collect::<Vec<_>>().join(&b"; "[..]);
+    headers.remove(COOKIE);
+    if let Ok(value) = axum::http::HeaderValue::from_bytes(&joined) {
+        headers.insert(COOKIE, value);
+    }
+}
+
+#[cfg(test)]
+mod cookie_tests {
+    use axum::http::{header::COOKIE, HeaderMap};
+
+    #[test]
+    fn cookies_sent_apart_are_read_together() {
+        let mut headers = HeaderMap::new();
+        headers.append(COOKIE, "a=1".parse().unwrap());
+        super::one_cookie_header(&mut headers);
+        assert_eq!(headers.get(COOKIE).unwrap(), "a=1");
+        headers.append(COOKIE, "vuuut-members-ssr=x".parse().unwrap());
+        super::one_cookie_header(&mut headers);
+        assert_eq!(headers.get_all(COOKIE).iter().count(), 1);
+        assert_eq!(headers.get(COOKIE).unwrap(), "a=1; vuuut-members-ssr=x");
+    }
 }
 
 fn build_app(state: AppState) -> axum::Router {
@@ -758,6 +793,7 @@ fn build_app(state: AppState) -> axum::Router {
         // so the role hierarchy cannot distinguish it from one. Ghost gives
         // integrations a permission matrix of their own; this applies it.
         .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::integration_permissions::enforce))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::firewall::api_guard))
         .with_state(state.clone());
 
     // The invisible iframe the comments widget talks to when a moderator is
@@ -789,6 +825,7 @@ fn build_app(state: AppState) -> axum::Router {
     let open_endpoints = vuuut_api::mentions::public_router()
         .merge(vuuut_api::identity::public_router())
         .merge(vuuut_api::automations::tracking::public_router())
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::firewall::members_guard))
         .with_state(state.clone());
 
     let members = vuuut_api::members::members_router()
@@ -799,6 +836,7 @@ fn build_app(state: AppState) -> axum::Router {
         .merge(vuuut_api::payments::router())
         // A write that rides a member's login must come from this site.
         .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::members::member_same_origin_guard))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::firewall::members_guard))
         .with_state(state.clone());
 
     // `nest` binds the admin UI's own `/` route at `/vuuut` but not at

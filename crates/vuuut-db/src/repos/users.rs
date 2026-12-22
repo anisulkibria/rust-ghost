@@ -307,21 +307,25 @@ pub async fn set_accessibility(pool: &Db, id: &str, accessibility: &str) -> Resu
 }
 
 pub async fn verify_password(pool: &Db, email: &str, password: &str) -> Result<Option<User>> {
-    let Some(user) = find_by_email(pool, email).await? else { return Ok(None) };
-    if user.status.as_deref() != Some("active") {
-        return Ok(None);
-    }
-    let hash = user.password.clone().unwrap_or_default();
+    let user = find_by_email(pool, email).await?.filter(|u| u.status.as_deref() == Some("active"));
+    // An address with no account costs the same bcrypt round as one with an
+    // account. Answering it at once would let anybody ask which addresses
+    // belong to staff by timing the refusal.
+    let hash = user
+        .as_ref()
+        .and_then(|u| u.password.clone())
+        .filter(|h| !h.is_empty())
+        .unwrap_or_else(|| NO_ACCOUNT_HASH.clone());
     let password = password.to_string();
     let ok = tokio::task::spawn_blocking(move || bcrypt::verify(&password, &hash).unwrap_or(false))
         .await
         .map_err(|e| VuuutError::Internal(e.to_string()))?;
-    if ok {
-        Ok(Some(user))
-    } else {
-        Ok(None)
-    }
+    Ok(user.filter(|_| ok))
 }
+
+/// The hash of a password nobody knows, at the cost real ones are stored at.
+static NO_ACCOUNT_HASH: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| bcrypt::hash(vuuut_core::ids::random_hex(24), 12).unwrap_or_default());
 
 #[cfg(test)]
 mod tests {

@@ -37,6 +37,7 @@ pub mod locales;
 pub mod management;
 pub mod members;
 pub mod mentions;
+pub mod net;
 pub mod notifications;
 pub mod oembed;
 pub mod permissions;

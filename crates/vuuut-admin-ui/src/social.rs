@@ -193,7 +193,13 @@ pub fn note_card(
         actions = actions,
         source = format_args!(
             r#"<a class="sw-btn" href="{url}" target="_blank" rel="noopener noreferrer">{icon} Open</a>"#,
-            url = esc(&note.url),
+            // Checked again on the way out: rows kept before the inbox
+            // started checking may still hold anything.
+            url = esc(if note.url.starts_with("https://") || note.url.starts_with("http://") {
+                &note.url
+            } else {
+                &note.id
+            }),
             icon = svg("open"),
         ),
     )

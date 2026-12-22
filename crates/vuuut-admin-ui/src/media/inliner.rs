@@ -28,15 +28,10 @@ pub(crate) async fn inline_remote_media(
             .await
             .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(20))
-        // Every hop re-checked, not just the URL in the post: these addresses
-        // come out of imported content, so they are a stranger's choice twice
-        // over, and a plain redirect limit would let one reach this host's
-        // own network.
-        .redirect(vuuut_api::mentions::guarded_redirect(3))
-        .build()
-        .unwrap_or_default();
+    // Every hop and every name re-checked, not just the URL in the post:
+    // these addresses come out of imported content, so they are a stranger's
+    // choice twice over.
+    let client = vuuut_api::net::guarded(3).timeout(std::time::Duration::from_secs(20)).build().unwrap_or_default();
     // One fetch per distinct URL however many posts carry it, and the map is
     // also what makes the rewrite consistent across html and lexical.
     let mut rehosted: HashMap<String, String> = HashMap::new();
@@ -172,10 +167,17 @@ pub(crate) async fn fetch_and_store_image(
         other => return Err(vuuut_core::VuuutError::BadRequest(format!("unsupported type {other}"))),
     };
     const MAX_BYTES: usize = 25 * 1024 * 1024;
-    let bytes = response.bytes().await.map_err(|e| vuuut_core::VuuutError::BadRequest(e.to_string()))?;
-    if bytes.len() > MAX_BYTES {
-        return Err(vuuut_core::VuuutError::BadRequest("larger than the upload limit".into()));
-    }
+    let Some(bytes) = vuuut_api::net::read_capped(response, MAX_BYTES).await else {
+        return Err(vuuut_core::VuuutError::BadRequest("unreadable, or larger than the upload limit".into()));
+    };
+    // What an upload would have been put through.
+    let bytes = if extension == "svg" {
+        vuuut_core::svg::sanitize(&bytes)
+            .map(|c| c.bytes)
+            .map_err(|r| vuuut_core::VuuutError::BadRequest(r.message().into()))?
+    } else {
+        bytes
+    };
 
     // Same layout as an upload: `content/images/YYYY/MM/name.ext`.
     let stamp = vuuut_core::dates::now_db();

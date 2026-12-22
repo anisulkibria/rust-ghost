@@ -4107,3 +4107,207 @@ async fn a_login_cookie_only_changes_things_from_this_sites_own_pages() {
         StatusCode::OK
     );
 }
+
+// ---------------------------------------------------------------------------
+// attacks, from the 2026-12-22 security review
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn a_key_cannot_turn_itself_into_a_person() {
+    let f = Fixture::new().await;
+    let token = Fixture::jwt(&f.integration().await, None);
+    let owner: String = sqlx::query_scalar("SELECT id FROM users WHERE email='owner@example.test'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    // The key resolves to the owner, so "your own token" was the owner's.
+    for method in ["GET", "PUT"] {
+        let (status, body) = f.request(method, &format!("/admin/users/{owner}/token/"), json!({}), Some(&token)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{method} {body}");
+        assert!(body["apiKey"].is_null());
+    }
+    let (status, _) = f
+        .request(
+            "POST",
+            "/admin/invites/",
+            json!({"invites": [{"email": "mallory@example.test", "roles": [{"name": "Administrator"}]}]}),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let invites: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM invites").fetch_one(&f.state.db).await.unwrap();
+    assert_eq!(invites, 0);
+}
+
+#[tokio::test]
+async fn a_public_filter_does_not_answer_questions_about_private_fields() {
+    let f = Fixture::new().await;
+    let (status, body) = f
+        .request(
+            "POST",
+            "/admin/posts/",
+            json!({"posts": [{"title": "Paid", "slug": "paid", "status": "published", "visibility": "paid",
+                "html": "<p>The answer is heliotrope.</p>"}]}),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let ask = async |filter: &str| {
+        let query = form_urlencoded::Serializer::new(String::new())
+            .append_pair("key", &f.content_key)
+            .append_pair("filter", filter)
+            .finish();
+        f.request("GET", &format!("/content/posts/?{query}"), Value::Null, None).await
+    };
+    let (status, body) = ask("slug:paid").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["posts"].as_array().unwrap().len(), 1, "the post itself is listed");
+    assert!(!body.to_string().contains("heliotrope"));
+    // One right guess and one wrong one have to look the same.
+    for filter in
+        ["plaintext:~'heliotrope'", "plaintext:~'marigold'", "slug:paid+html:~'heliotrope'", "(slug:x,plaintext:~'h')"]
+    {
+        let (status, body) = ask(filter).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{filter} {body}");
+        assert!(body["posts"].is_null());
+    }
+}
+
+#[tokio::test]
+async fn a_link_in_a_sign_in_email_only_leads_back_here() {
+    let f = Fixture::new().await;
+    for (n, (target, stays)) in [
+        ("https://example.test/a-post/", true),
+        ("https://example.test.evil.example/", false),
+        ("https://example.test@evil.example/", false),
+        ("https://evil.example/", false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let link =
+            vuuut_api::members::magic_link_for(&f.state, &format!("r{n}@example.test"), "signup", "/").await.unwrap();
+        let token = link.split("token=").nth(1).unwrap().split('&').next().unwrap();
+        let query = form_urlencoded::Serializer::new(String::new())
+            .append_pair("token", token)
+            .append_pair("r", target)
+            .finish();
+        let response = f
+            .app
+            .clone()
+            .oneshot(Request::builder().uri(format!("/members/?{query}")).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let to = response.headers().get("location").unwrap().to_str().unwrap();
+        assert!(
+            to.starts_with(if stays { "https://example.test/a-post/" } else { "https://example.test/?" }),
+            "{target} led to {to}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn codes_guessed_all_at_once_run_out_like_codes_guessed_in_turn() {
+    let f = Fixture::new().await;
+    // A member's code.
+    let link = vuuut_api::members::magic_link_for(&f.state, "reader@example.test", "signin", "/").await.unwrap();
+    let raw = link.split("token=").nth(1).unwrap().split('&').next().unwrap().to_string();
+    let reference: String =
+        sqlx::query_scalar("SELECT id FROM tokens WHERE token=?").bind(&raw).fetch_one(&f.state.db).await.unwrap();
+    let response = f
+        .app
+        .clone()
+        .oneshot(Request::builder().uri("/members/api/integrity-token").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let integrity = String::from_utf8(to_bytes(response.into_body(), 10_000).await.unwrap().to_vec()).unwrap();
+    let mut guesses = tokio::task::JoinSet::new();
+    for n in 0..40 {
+        let body = json!({"otcRef": reference, "otc": format!("{n:06}"), "integrityToken": integrity});
+        let app = f.app.clone();
+        guesses.spawn(async move {
+            app.oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/members/api/verify-otc")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+            .status()
+        });
+    }
+    guesses.join_all().await;
+    let spent: i64 = sqlx::query_scalar("SELECT otc_used_count FROM tokens WHERE id=?")
+        .bind(&reference)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    assert_eq!(spent, 5, "every guess is counted, and none past the fifth is looked at");
+
+    // A staff member's: the sixth is refused even when it is the right one.
+    let owner: String = sqlx::query_scalar("SELECT id FROM users WHERE email='owner@example.test'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    let sid = repos::sessions::create_unverified(&f.state.db, &owner).await.unwrap();
+    repos::sessions::set_auth_code(&f.state.db, &sid, "123456").await.unwrap();
+    let mut guesses = tokio::task::JoinSet::new();
+    for n in 0..40 {
+        let (db, sid) = (f.state.db.clone(), sid.clone());
+        guesses.spawn(async move { repos::sessions::verify_auth_code(&db, &sid, &format!("{n:06}")).await.unwrap() });
+    }
+    guesses.join_all().await;
+    for _ in 0..5 {
+        repos::sessions::verify_auth_code(&f.state.db, &sid, "000000").await.unwrap();
+    }
+    assert_eq!(
+        repos::sessions::verify_auth_code(&f.state.db, &sid, "123456").await.unwrap(),
+        repos::sessions::CodeCheck::Expired
+    );
+}
+
+#[tokio::test]
+async fn a_stolen_password_does_not_buy_endless_guesses_at_the_code() {
+    let mut f = Fixture::new().await;
+    f.state.settings = Arc::new(f.state.settings.with_overrides([("require_email_mfa".into(), json!(true))]));
+    let app = Router::new().nest("/admin", vuuut_api::admin::admin_router()).with_state(f.state.clone());
+    let hash = bcrypt::hash("the stolen password", 4).unwrap();
+    sqlx::query("UPDATE users SET password=?, last_seen='2026-01-01 00:00:00' WHERE email='owner@example.test'")
+        .bind(hash)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
+    let owner: String = sqlx::query_scalar("SELECT id FROM users WHERE email='owner@example.test'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    let mut refused = 0;
+    for n in 0..30 {
+        // A fresh sign-in and a fresh code each time, from a fresh address:
+        // everything the attacker controls is changed.
+        let sid = repos::sessions::create_unverified(&f.state.db, &owner).await.unwrap();
+        repos::sessions::set_auth_code(&f.state.db, &sid, "777777").await.unwrap();
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/admin/session")
+                    .header("content-type", "application/json")
+                    .header("x-forwarded-for", format!("198.51.100.{n}"))
+                    .header("cookie", format!("vuuut-admin-session={sid}"))
+                    .body(Body::from(
+                        json!({"email": "owner@example.test", "password": "the stolen password", "token": format!("{n:06}")})
+                            .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        refused += i32::from(response.status() == StatusCode::TOO_MANY_REQUESTS);
+    }
+    assert_eq!(refused, 20, "ten guesses at one account, then a wait");
+}

@@ -310,6 +310,23 @@ fn absolute_images(value: &mut Value, site: &str) {
 // posts / pages
 // ---------------------------------------------------------------------------
 
+/// Post fields the Content API never shows, or shows only to readers who may
+/// read the post, and so does not answer questions about. The key is public:
+/// it is in the source of every page.
+fn may_filter_on(key: &str) -> bool {
+    !matches!(
+        key,
+        "html"
+            | "plaintext"
+            | "codeinjection_head"
+            | "codeinjection_foot"
+            | "published_by"
+            | "email_recipient_filter"
+            | "newsletter_id"
+            | "posts_meta.email_subject"
+    )
+}
+
 async fn browse_posts_impl(state: AppState, params: HashMap<String, String>, post_type: &'static str) -> Response {
     if let Err(resp) = authenticate(&state, &params).await {
         return resp;
@@ -319,6 +336,9 @@ async fn browse_posts_impl(state: AppState, params: HashMap<String, String>, pos
         Ok(f) => f,
         Err(e) => return error_from(e),
     };
+    if let Some(Err(e)) = filter.as_ref().map(|f| vuuut_nql::only_keys(f, may_filter_on)) {
+        return error_from(e);
+    }
 
     let result = repos::posts::browse(
         &state.db,

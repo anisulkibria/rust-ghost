@@ -35,5 +35,8 @@ form_urlencoded = { workspace = true }
 zip = { workspace = true }
 reqwest = { workspace = true }
 
+[dev-dependencies]
+jsonwebtoken = { workspace = true }
+
 [lints]
 workspace = true

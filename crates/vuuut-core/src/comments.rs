@@ -415,9 +415,9 @@ fn open_tag(name: &str, attrs: &str) -> String {
     if name != "a" {
         return format!("<{name}>");
     }
-    let href = attributes(attrs).into_iter().find(|(k, _)| k == "href").map(|(_, v)| v).filter(|v| scheme_allowed(v));
+    let href = attributes(attrs).into_iter().find(|(k, _)| k == "href").and_then(|(_, v)| safe_href(&v));
     match href {
-        Some(href) => format!(r#"<a href="{}" target="_blank" rel="{LINK_REL}">"#, escape_text(href.trim(), true)),
+        Some(href) => format!(r#"<a href="{href}" target="_blank" rel="{LINK_REL}">"#),
         None => format!(r#"<a target="_blank" rel="{LINK_REL}">"#),
     }
 }
@@ -431,18 +431,38 @@ fn rich_open_tag(name: &str, attrs: &str) -> String {
     }
     let attrs = attributes(attrs);
     let blank = attrs.iter().any(|(k, v)| k == "target" && v == "_blank");
-    let href = attrs.iter().find(|(k, _)| k == "href").map(|(_, v)| v.clone()).filter(|v| scheme_allowed(v));
+    let href = attrs.iter().find(|(k, _)| k == "href").and_then(|(_, v)| safe_href(v));
     let target = if blank { r#" target="_blank" rel="noopener""# } else { "" };
     match href {
-        Some(href) => format!(r#"<a href="{}"{target}>"#, escape_text(href.trim(), true)),
+        Some(href) => format!(r#"<a href="{href}"{target}>"#),
         None => "<a>".into(),
     }
+}
+
+/// The address to write for a link, or `None` when it may not be one.
+///
+/// What is written is the *decoded* address, escaped again from scratch, so
+/// the browser reads exactly the text that was checked. Passing the original
+/// through trusted this module to know every entity a browser knows:
+/// `javascript&colon;alert(1)` has no `:` in it as far as [`decode_entities`]
+/// could tell, and was a working `javascript:` link once the page was parsed.
+fn safe_href(raw: &str) -> Option<String> {
+    let decoded = decode_entities(raw.trim());
+    let clean: String = decoded.chars().filter(|c| !c.is_control() && *c != '\u{feff}').collect();
+    let clean = clean.trim();
+    scheme_allowed(clean).then(|| {
+        clean
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&#39;")
+    })
 }
 
 /// `sanitize-html`'s URL check: a relative or protocol-relative URL is fine,
 /// an absolute one must use an allowed scheme.
 fn scheme_allowed(url: &str) -> bool {
-    let url = decode_entities(url.trim());
     // control characters are how `java\nscript:` smuggles a scheme past a
     // naive prefix test
     let stripped: String = url.chars().filter(|c| !c.is_control() && *c != '\u{feff}').collect();
@@ -797,6 +817,41 @@ mod tests {
         assert_eq!(sanitize_html("<p>hi</p>"), "<p>hi</p>");
         assert_eq!(sanitize_html("<blockquote><p>q</p></blockquote>"), "<blockquote><p>q</p></blockquote>");
         assert_eq!(sanitize_html("a<br>b"), "a<br />b");
+    }
+
+    /// A browser knows some two thousand entities. Whatever is written has to
+    /// be safe with every one of them decoded, known here or not.
+    #[test]
+    fn an_entity_cannot_hide_a_scheme() {
+        for href in [
+            "javascript&colon;alert(1)",
+            "javascript&#58this;alert(1)",
+            "javascript&#x3a;alert(1)",
+            "java&Tab;script&colon;alert(1)",
+            "java&NewLine;script:alert(1)",
+            "&#106;avascript:alert(1)",
+            "&jscr;avascript&colon;alert(1)",
+        ] {
+            for out in [
+                sanitize_html(&format!(r#"<a href="{href}">x</a>"#)),
+                sanitize_rich_html(&format!(r#"<a href="{href}">x</a>"#)),
+            ] {
+                // Every `&` left in the attribute opens one of the five
+                // escapes this module writes, so nothing is left to decode.
+                let value = out.split_once("href=\"").map(|(_, r)| r.split('"').next().unwrap()).unwrap_or("");
+                for tail in value.split('&').skip(1) {
+                    assert!(
+                        ["amp;", "lt;", "gt;", "quot;", "#39;"].iter().any(|e| tail.starts_with(e)),
+                        "{href} became {out}"
+                    );
+                }
+                assert!(!value.to_ascii_lowercase().starts_with("javascript:"), "{href} became {out}");
+            }
+        }
+        assert_eq!(
+            sanitize_html(r#"<a href="https://x.test/?a=1&amp;b=2">x</a>"#),
+            format!(r#"<a href="https://x.test/?a=1&amp;b=2" target="_blank" rel="{LINK_REL}">x</a>"#)
+        );
     }
 
     #[test]

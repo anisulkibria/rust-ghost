@@ -594,37 +594,6 @@ pub(crate) fn table_from_rows(mut rows: Vec<Vec<String>>, header: bool) -> Table
     t
 }
 
-fn public_ip(ip: std::net::IpAddr) -> bool {
-    use std::net::IpAddr;
-    match ip {
-        IpAddr::V4(ip) => {
-            let [a, b, ..] = ip.octets();
-            !ip.is_private()
-                && !ip.is_loopback()
-                && !ip.is_link_local()
-                && !ip.is_unspecified()
-                && !ip.is_multicast()
-                && !ip.is_broadcast()
-                && !ip.is_documentation()
-                && a != 0
-                && a < 224
-                && !(a == 100 && (64..128).contains(&b))
-        }
-        IpAddr::V6(ip) => match ip.to_ipv4_mapped() {
-            Some(v4) => public_ip(IpAddr::V4(v4)),
-            None => {
-                !ip.is_loopback()
-                    && !ip.is_unspecified()
-                    && !ip.is_multicast()
-                    && !ip.is_unique_local()
-                    && !ip.is_unicast_link_local()
-                    && ip.segments()[0] != 0
-                    && !(ip.segments()[0] == 0x2001 && ip.segments()[1] == 0xdb8)
-            }
-        },
-    }
-}
-
 /// A Google Sheets address as the CSV of that sheet: an editing or viewing
 /// link becomes its export link (the sheet must be shared with anyone who
 /// has the link, or published). Other addresses are left as they are.
@@ -673,7 +642,7 @@ pub(crate) async fn fetch(url: &str) -> Result<(String, Vec<u8>), String> {
                 .map_err(|_| "Looking up that address took too long.".to_string())?
                 .map_err(|_| "That address could not be found.".to_string())?
                 .collect();
-        if addrs.is_empty() || addrs.iter().any(|a| !public_ip(a.ip())) {
+        if addrs.is_empty() || addrs.iter().any(|a| !vuuut_api::net::is_public(a.ip())) {
             return Err("That address is not on the public internet.".into());
         }
         let client = reqwest::Client::builder()
@@ -1135,9 +1104,9 @@ mod tests {
             "fc00::1",
             "::ffff:127.0.0.1",
         ] {
-            assert!(!public_ip(ip.parse().unwrap()), "{ip}");
+            assert!(!vuuut_api::net::is_public(ip.parse().unwrap()), "{ip}");
         }
-        assert!(public_ip("1.1.1.1".parse().unwrap()));
+        assert!(vuuut_api::net::is_public("1.1.1.1".parse().unwrap()));
     }
 
     #[tokio::test]

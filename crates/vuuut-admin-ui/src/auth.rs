@@ -306,6 +306,13 @@ pub(crate) async fn login_submit(
     // With it on, the password only names the user: the session is created
     // unverified, so none of the admin guards will resolve it until the code
     // that just went out by email comes back.
+    //
+    // Every code sent is five guesses, and the right password has just
+    // cleared the login budget, so how many codes one account can be sent is
+    // what bounds the guessing.
+    if vuuut_api::brute::check_code_send(&state.db, &user.id).await.is_err() {
+        return Redirect::to("/vuuut/signin/?throttled=1").into_response();
+    }
     let Ok(sid) = repos::sessions::create_unverified(&state.db, &user.id).await else {
         return Redirect::to("/vuuut/signin/?invalid=1").into_response();
     };
@@ -447,7 +454,7 @@ pub(crate) struct VerifyForm {
 
 /// Finish a sign-in with the emailed code.
 ///
-/// Rate-limited per address against `USER_VERIFICATION`, on the same argument
+/// Rate-limited per address and per account, on the same argument
 /// [`login_submit`] makes about the password: this HTML form is a second door
 /// onto the same check as `PUT /session/verify`, so budgeting only the JSON
 /// endpoint moves the guessing here rather than stopping it. The key is
@@ -470,8 +477,10 @@ pub(crate) async fn verify_submit(
         return Redirect::to("/vuuut/signin/").into_response();
     };
     let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
-    let verify_key = format!("user_verification:{ip}");
-    if vuuut_api::brute::check(&state.db, &verify_key, &vuuut_api::brute::USER_VERIFICATION).await.is_err() {
+    let Ok(Some(account)) = repos::sessions::get_pending_user(&state.db, &sid).await else {
+        return Redirect::to("/vuuut/signin/").into_response();
+    };
+    if vuuut_api::brute::check_code_guess(&state.db, &ip, &account).await.is_err() {
         return Redirect::to("/vuuut/signin/verify/?error=throttled").into_response();
     }
     match repos::sessions::verify_auth_code(&state.db, &sid, &form.code).await {
@@ -479,7 +488,7 @@ pub(crate) async fn verify_submit(
             // The right code is not a guess, so it does not count against the
             // budget: somebody who mistyped twice first is not then locked
             // out of their own admin.
-            vuuut_api::brute::reset(&state.db, &verify_key).await;
+            vuuut_api::brute::clear_code_guesses(&state.db, &ip, &account).await;
             if let Ok(Some(user_id)) = repos::sessions::get_user(&state.db, &sid).await {
                 let _ = repos::users::update_last_seen(&state.db, &user_id).await;
             }
@@ -523,6 +532,9 @@ pub(crate) async fn verify_resend(
     let Ok(Some(user_id)) = repos::sessions::get_pending_user(&state.db, &sid).await else {
         return Redirect::to("/vuuut/signin/").into_response();
     };
+    if vuuut_api::brute::check_code_send(&state.db, &user_id).await.is_err() {
+        return Redirect::to("/vuuut/signin/verify/?error=throttled").into_response();
+    }
     let Ok(Some(user)) = repos::users::find_by_id(&state.db, &user_id).await else {
         return Redirect::to("/vuuut/signin/").into_response();
     };

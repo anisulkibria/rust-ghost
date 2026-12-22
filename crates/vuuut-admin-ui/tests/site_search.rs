@@ -345,6 +345,22 @@ async fn a_members_only_body_cannot_be_found_whatever_the_settings() {
     assert!(titles(&public(&f.state, "/search/api/?q=premium").await).is_empty());
 }
 
+/// The log takes a request with no login, so one address can only add so much.
+#[tokio::test]
+async fn one_visitor_cannot_fill_the_search_log() {
+    let f = fixture().await;
+    f.post("rust", "Rust macros", "", "post", "public", &[]).await;
+    let cookie = f.session().await;
+    post(&f.state, "/search/", &cookie, VUUUT).await;
+    for n in 0..80 {
+        public(&f.state, &format!("/search/api/?q=word{n}&log=1")).await;
+    }
+    let kept: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM search_queries").fetch_one(&f.state.db).await.unwrap();
+    assert_eq!(kept, 61);
+    // Searching itself still answers.
+    assert_eq!(titles(&public(&f.state, "/search/api/?q=rust&log=1").await), ["Rust macros"]);
+}
+
 #[tokio::test]
 async fn a_settled_search_is_counted_and_a_miss_shows_in_insights() {
     let f = fixture().await;

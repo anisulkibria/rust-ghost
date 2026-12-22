@@ -1150,6 +1150,7 @@ async fn read_parts(mut m: Multipart) -> Result<Parts, String> {
 
 async fn apply(
     State(state): State<AppState>,
+    vuuut_api::brute::ClientAddr(peer): vuuut_api::brute::ClientAddr,
     headers: HeaderMap,
     Path(slug): Path<String>,
     multipart: Multipart,
@@ -1161,6 +1162,14 @@ async fn apply(
     }
     if !vuuut_api::forms::same_origin(&headers, &state.site_url()) {
         return (StatusCode::FORBIDDEN, "This did not come from the site.").into_response();
+    }
+    // Each application stores a file and sends a copy to an address the sender
+    // typed. The limits below are per address, which a script makes up afresh.
+    const PER_IP: vuuut_api::brute::Budget =
+        vuuut_api::brute::Budget { free_retries: 20, min_wait: 600_000, max_wait: 3_600_000, lifetime: 3600 };
+    let ip = vuuut_api::brute::client_ip_for(&state, &headers, peer);
+    if vuuut_api::brute::check(&state.db, &format!("jobs:apply_ip:{ip}"), &PER_IP).await.is_err() {
+        return back_to(&back, "error", "Please wait a little before sending another application.");
     }
     let today = today();
     let Some(j) =

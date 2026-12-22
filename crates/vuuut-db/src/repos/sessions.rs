@@ -121,6 +121,8 @@ struct SessionRow {
     user_id: String,
     verified: bool,
     data: Value,
+    /// The column as stored, so a write can require it unchanged.
+    raw: String,
     created_at: String,
     /// Written only when the session data changes — accepting an emailed
     /// code, and nothing else — so an ordinary session has none for its whole
@@ -141,12 +143,17 @@ async fn load(pool: &Db, session_id: &str) -> Result<Option<SessionRow>> {
         // They predate the requirement, so they stay signed in rather than
         // every open tab being logged out the moment the setting is added.
         let verified = data.get("verified").and_then(Value::as_bool).unwrap_or(true);
-        SessionRow { user_id, verified, data, created_at, updated_at }
+        SessionRow { user_id, verified, data, raw, created_at, updated_at }
     }))
 }
 
 /// Codes are short enough to brute-force if they ever leaked, so only their
 /// digest is stored — the readable code lives in the email and nowhere else.
+/// Compared without an early exit.
+fn same(a: &str, b: &str) -> bool {
+    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
 fn digest(code: &str) -> String {
     hex::encode(Sha256::digest(code.trim().as_bytes()))
 }
@@ -195,9 +202,25 @@ pub async fn verify_auth_code(pool: &Db, session_id: &str, code: &str) -> Result
 
     // Compared as digests, so the check never depends on the plaintext code
     // still being around.
-    if digest(code) != expected {
-        data["auth_code_tries"] = json!(tries + 1);
-        save(pool, session_id, &data).await?;
+    // The try is spent before the code is looked at, and only by whoever
+    // finds the session exactly as they read it. Counting after comparing let
+    // any number of guesses sent together all read "no tries yet" and all be
+    // compared, which is the five-try limit gone.
+    data["auth_code_tries"] = json!(tries + 1);
+    let spent = data.to_string();
+    let claimed =
+        sqlx::query("UPDATE sessions SET session_data = ?, updated_at = ? WHERE session_id = ? AND session_data = ?")
+            .bind(&spent)
+            .bind(dates::now_db())
+            .bind(session_id)
+            .bind(&session.raw)
+            .execute(pool)
+            .await
+            .map_err(super::dberr)?;
+    if claimed.rows_affected() == 0 {
+        return Ok(CodeCheck::Incorrect);
+    }
+    if !same(&digest(code), &expected) {
         return Ok(CodeCheck::Incorrect);
     }
 

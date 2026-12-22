@@ -1162,6 +1162,25 @@ fn resolve_within(base: &std::path::Path, rel: &str) -> Option<std::path::PathBu
     }
 }
 
+/// Whether a browser shown this type directly can do nothing but display,
+/// play or download it.
+fn is_inert(kind: &str, subtype: &str, essence: &str) -> bool {
+    match kind {
+        "image" => subtype != "svg",
+        "audio" | "video" | "font" => true,
+        "text" => matches!(subtype, "plain" | "css" | "csv" | "javascript"),
+        _ => matches!(
+            essence,
+            // Chrome's PDF viewer does not open in a sandboxed page.
+            "application/pdf"
+                | "application/javascript"
+                | "application/json"
+                | "application/zip"
+                | "application/octet-stream"
+        ),
+    }
+}
+
 fn serve_file(base: &std::path::Path, rel: &str, cache: Option<&str>) -> Response {
     let Some(file_path) = resolve_within(base, rel) else {
         return (StatusCode::NOT_FOUND, "not found").into_response();
@@ -1174,15 +1193,20 @@ fn serve_file(base: &std::path::Path, rel: &str, cache: Option<&str>) -> Respons
             let mime = mime_guess::from_path(&file_path).first_or_octet_stream();
             let mut builder = Response::builder().status(StatusCode::OK).header(header::CONTENT_TYPE, mime.as_ref());
             // An SVG is a document, not a picture: it may carry <script>, and
+            // so may the .html, .xhtml or .xml that the file card accepts, and
             // uploading one only takes a Contributor. Opened directly it would
             // run that script on this site's origin, which is enough to drive
             // the admin API as whoever followed the link. `sandbox` puts the
             // response in an opaque origin, so the script has nothing to act
             // on. Nothing legitimate is lost — an SVG referenced as an <img>
             // never ran script in the first place.
-            if mime.as_ref() == "image/svg+xml" {
-                builder =
-                    builder.header("content-security-policy", "sandbox").header("x-content-type-options", "nosniff");
+            //
+            // By what is known to be inert, not by what is known to run: the
+            // list of types some browser treats as a document is not ours to
+            // keep up with.
+            builder = builder.header("x-content-type-options", "nosniff");
+            if !is_inert(mime.type_().as_str(), mime.subtype().as_str(), mime.essence_str()) {
+                builder = builder.header("content-security-policy", "sandbox");
             }
             if let Some(cache) = cache {
                 builder = builder.header(header::CACHE_CONTROL, cache);
@@ -1230,16 +1254,12 @@ pub async fn favicon(State(state): State<AppState>) -> Response {
         // on it is reduced to the stored form first.
         let cleaned = vuuut_core::url::strip(&icon).trim_start_matches('/').to_string();
         let cleaned = cleaned.strip_prefix("content/").unwrap_or(&cleaned);
-        let base = state.config.content_path();
-        let file_path = base.join(cleaned);
-        if file_path.is_file() {
-            if let Ok(bytes) = std::fs::read(&file_path) {
-                let mime = mime_guess::from_path(&file_path).first_or_octet_stream();
-                return Response::builder()
-                    .status(StatusCode::OK)
-                    .header(header::CONTENT_TYPE, mime.as_ref())
-                    .body(axum::body::Body::from(bytes))
-                    .unwrap();
+        // Only out of the image library. The setting is a path somebody typed
+        // (or an integration sent), and `content/` also holds the database.
+        if let Some(rel) = cleaned.strip_prefix("images/") {
+            let response = serve_file(&state.config.images_dir(), rel, None);
+            if response.status() == StatusCode::OK {
+                return response;
             }
         }
     }

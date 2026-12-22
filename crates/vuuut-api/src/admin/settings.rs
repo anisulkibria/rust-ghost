@@ -463,8 +463,12 @@ pub(crate) async fn change_password(
     if data.get("ne2Password").and_then(Value::as_str).is_some_and(|confirm| confirm != pw) {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "Passwords do not match", "ValidationError");
     }
-    if pw.len() < 10 || pw.len() > 72 {
-        return err(StatusCode::UNPROCESSABLE_ENTITY, "Password must be at least 10 characters", "ValidationError");
+    if pw.chars().count() < crate::security_settings::min_password_length(&state) || pw.len() > 72 {
+        return err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            &crate::security_settings::password_too_short(&state),
+            "ValidationError",
+        );
     }
     let pw = pw.to_string();
     let hash = match tokio::task::spawn_blocking(move || bcrypt::hash(&pw, 12)).await {
@@ -478,7 +482,14 @@ pub(crate) async fn change_password(
     )
     .await
     {
-        Ok(_) => (StatusCode::NO_CONTENT, "").into_response(),
+        Ok(_) => {
+            // Whoever else was signed in with the old password is not any more.
+            if crate::security_settings::revoke_on_password_change(&state) {
+                let keep = session_id_from(&headers);
+                let _ = repos::sessions::destroy_for_user(&state.db, &user.id, keep.as_deref()).await;
+            }
+            (StatusCode::NO_CONTENT, "").into_response()
+        }
         Err(e) => from_ghost(e),
     }
 }
@@ -499,6 +510,8 @@ pub fn is_secret_setting(key: &str) -> bool {
         || key.ends_with("_private_key")
         || key.ends_with("_signing_key")
         || key.ends_with("_secret_key")
+        || key.ends_with("_access_key")
+        || key.ends_with("_token")
 }
 
 pub(crate) async fn admin_browse_settings(State(state): State<AppState>, headers: HeaderMap) -> Response {

@@ -469,6 +469,9 @@ async fn read_staff_token(State(state): State<AppState>, headers: HeaderMap, Pat
     if user.id != id {
         return error(StatusCode::FORBIDDEN, "You can only read your own token.");
     }
+    if headers.contains_key(axum::http::header::AUTHORIZATION) {
+        return error(StatusCode::FORBIDDEN, "Sign in to the admin to manage your token.");
+    }
     match staff_token(&state, &id).await {
         Some(token) => private(json!({"apiKey": {"id": id, "secret": token}})),
         None => StatusCode::NOT_FOUND.into_response(),
@@ -482,6 +485,9 @@ async fn regenerate_staff_token(State(state): State<AppState>, headers: HeaderMa
     };
     if user.id != id {
         return error(StatusCode::FORBIDDEN, "You can only regenerate your own token.");
+    }
+    if headers.contains_key(axum::http::header::AUTHORIZATION) {
+        return error(StatusCode::FORBIDDEN, "Sign in to the admin to manage your token.");
     }
     let secret = ids::random_hex(32);
     let now = dates::now_db();
@@ -835,14 +841,7 @@ async fn check_recommendation(State(state): State<AppState>, headers: HeaderMap,
     let Some(parsed) = crate::mentions::fetchable(url) else {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "A public HTTP or HTTPS URL is required.");
     };
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        // Every hop re-checked, not just the URL the admin typed: a plain
-        // redirect limit would let a public URL hand this fetch an address
-        // inside the host's own network.
-        .redirect(crate::mentions::guarded_redirect(3))
-        .build()
-        .unwrap_or_default();
+    let client = crate::net::guarded(3).timeout(std::time::Duration::from_secs(10)).build().unwrap_or_default();
     let Ok(response) = client.get(parsed.clone()).send().await else {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "That site could not be reached.");
     };

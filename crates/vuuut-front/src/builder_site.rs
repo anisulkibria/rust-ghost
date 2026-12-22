@@ -317,7 +317,7 @@ async fn draw(
                     r#"<script type="application/ld+json">{}</script>"#,
                     json!({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": list})
                         .to_string()
-                        .replace("</", "<\\/")
+                        .replace('<', "\\u003c")
                 )
             } else {
                 String::new()
