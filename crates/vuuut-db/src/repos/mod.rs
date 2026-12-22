@@ -19,6 +19,7 @@ pub mod custom_fields;
 pub mod dashboard;
 pub mod demos;
 pub mod directory;
+pub mod docs;
 pub mod ecom;
 pub mod enquiries;
 pub mod events;

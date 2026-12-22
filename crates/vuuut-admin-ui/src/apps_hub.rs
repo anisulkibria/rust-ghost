@@ -24,6 +24,15 @@ fn on_site(state: &AppState, key: &str) -> Option<(&'static str, bool, String)> 
         "booking" => app!(crate::booking::booking_settings(state), "booking_enabled", "/book/"),
         "communities" => app!(vuuut_api::community::settings(state), "community_enabled", "/community/"),
         "directories" => app!(crate::directory::dir_settings(state), "directory_enabled", "/directory/"),
+        // each space has its own address; the card opens the first shown one
+        "docs" => {
+            let s = vuuut_api::docs::settings(state);
+            Some((
+                vuuut_core::docs::SETTING_ENABLED,
+                s.enabled,
+                vuuut_api::docs::first_address(state).unwrap_or_else(|| vuuut_core::url::base("/docs/")),
+            ))
+        }
         // the store keeps its addresses apart from its settings
         "ecom" => Some((
             "ecom_enabled",
@@ -209,6 +218,26 @@ fn scene(key: &str) -> String {
                 g(["right", "left", "right"][i as usize], &row)
             })
             .collect(),
+        // a page beside its contents, and an update that has just come out
+        "docs" => g("left", &[
+            r("p", 52, 26, 58, 118, 11),
+            r("a", 62, 38, 36, 6, 3),
+            r("l", 62, 54, 28, 6, 3),
+            r("l", 62, 68, 34, 6, 3),
+            r("l", 62, 82, 24, 6, 3),
+            r("l", 62, 96, 32, 6, 3),
+        ]) + &*g("up", &[
+            r("p", 118, 26, 112, 118, 11),
+            r("a", 130, 40, 62, 9, 4),
+            r("l", 130, 60, 88, 6, 3),
+            r("l", 130, 73, 80, 6, 3),
+            r("s", 130, 88, 88, 30, 6),
+        ]) + &*g("pop", &[
+            r("p", 204, 78, 74, 46, 11),
+            o("a", 219, 94, 5),
+            r("l", 230, 91, 36, 6, 3),
+            r("s", 214, 107, 46, 6, 3),
+        ]),
         // a shelf of products
         "ecom" => (0..3)
             .map(|i| {

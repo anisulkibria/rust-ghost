@@ -90,6 +90,9 @@ const RESOURCES: &[&str] = &[
     "notices",
     "notice_categories",
     "notice_boards",
+    "doc_articles",
+    "doc_sections",
+    "doc_spaces",
     "reviews",
     "review_summary",
     "calendars",
@@ -612,6 +615,9 @@ async fn run_get(
         }
         "notices" | "notice_categories" | "notice_boards" => {
             browse_notices(deps, resource, filter_expr.as_ref(), limit, page).await
+        }
+        "doc_articles" | "doc_sections" | "doc_spaces" => {
+            browse_docs(deps, resource, filter_expr.as_ref(), order, limit, page).await
         }
         "forum_topics" | "forum_boards" | "forum_categories" | "forum_members" | "forum_tags" => {
             browse_forums(deps, resource, filter_expr.as_ref(), order, limit, page, member_status).await

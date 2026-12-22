@@ -85,6 +85,7 @@ pub mod affiliates;
 pub mod booking;
 pub mod community;
 pub mod directory;
+pub mod docs;
 pub mod events;
 mod flash;
 pub mod forums;
@@ -619,6 +620,27 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/support/articles/{id}/delete/", post(support::article_delete))
         .route("/support/settings/", get(support::sp_settings_page).post(support::sp_settings_save))
         // Tools → Job Boards & Recruitment. Static segments before {id}.
+        // Apps → Docs & Updates. `{kind}` is documentation, helpdesk or
+        // updates; the static screens win over it.
+        .route("/docs/", get(docs::docs_page))
+        .route("/docs/sample/", post(docs::sample_load))
+        .route("/docs/feedback/", get(docs::feedback_page))
+        .route("/docs/feedback/{id}/", post(docs::feedback_save))
+        .route("/docs/searches/", get(docs::searches_page))
+        .route("/docs/searches/clear/", post(docs::searches_clear))
+        .route("/docs/spaces/", get(docs::spaces_page).post(docs::space_save))
+        .route("/docs/spaces/{id}/delete/", post(docs::space_delete))
+        .route("/docs/spaces/import/", get(docs::import_page).post(docs::import_save).layer(axum::extract::DefaultBodyLimit::max(docs::IMPORT_BYTES)))
+        .route("/docs/spaces/import/export.zip", get(docs::export_zip))
+        .route("/docs/settings/", get(docs::docs_settings_page).post(docs::docs_settings_save))
+        .route("/docs/{kind}/", get(docs::articles_page))
+        .route("/docs/{kind}/order/", post(docs::articles_order))
+        .route("/docs/{kind}/bulk/", post(docs::articles_bulk))
+        .route("/docs/{kind}/sections/", post(docs::section_save))
+        .route("/docs/{kind}/sections/{id}/delete/", post(docs::section_delete))
+        .route("/docs/{kind}/new/", get(docs::article_new).post(docs::article_create).layer(axum::extract::DefaultBodyLimit::max(docs::FORM_BYTES)))
+        .route("/docs/{kind}/{id}/", get(docs::article_edit).post(docs::article_save).layer(axum::extract::DefaultBodyLimit::max(docs::FORM_BYTES)))
+        .route("/docs/{kind}/{id}/delete/", post(docs::article_delete))
         .route("/jobs/", get(jobs::jobs_page))
         .route("/jobs", get(|| async { Redirect::permanent("/vuuut/jobs/") }))
         .route("/jobs/sample/", post(jobs::sample_load))
@@ -1081,6 +1103,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/booking/active/", post(apps_hub::app_active_save))
         .route("/directories/sidebar/", post(tools::app_sidebar_save))
         .route("/directories/active/", post(apps_hub::app_active_save))
+        .route("/docs/sidebar/", post(tools::app_sidebar_save))
+        .route("/docs/active/", post(apps_hub::app_active_save))
         .route("/ecom/sidebar/", post(tools::app_sidebar_save))
         .route("/ecom/active/", post(apps_hub::app_active_save))
         .route("/events/sidebar/", post(tools::app_sidebar_save))

@@ -264,6 +264,7 @@ pub const TOOL_GROUPS: &[(&str, &str, &str, &[&str])] = &[
         "Notices, their categories and their downloads (the files stay in content/files)",
         &["notices", "notice_"],
     ),
+    ("docs", "Docs & updates", "Documentation, help articles, updates and what readers said", &["docs_"]),
     ("directory", "Directory", "Listings and categories", &["directory_"]),
     ("properties", "Properties", "Listings, agents, types, enquiries and saved searches", &["properties", "property_"]),
     ("podcast", "Podcast", "Shows, episodes, people and sponsors", &["podcast_"]),
@@ -326,6 +327,7 @@ pub const TOOL_SETTINGS: &[(&str, &[&str])] = &[
     ("events", &["events"]),
     ("jobs", &["jobs"]),
     ("ims", &["ims"]),
+    ("docs", &["docs"]),
     ("directory", &["directory"]),
     ("properties", &["properties"]),
     ("podcast", &["podcast"]),
@@ -346,6 +348,7 @@ pub const TOOL_SETTINGS: &[(&str, &[&str])] = &[
 /// [`TOOL_GROUPS`] entry, so a tool can never export another tool's rows.)
 pub const SHARED_ROWS: &[(&str, &str, &str, &str)] = &[
     ("booking", "categories", "app", "booking"),
+    ("docs", "categories", "app", "docs"),
     ("directory", "categories", "app", "directory"),
     ("jobs", "categories", "app", "jobs"),
     ("courses", "categories", "app", "lms"),

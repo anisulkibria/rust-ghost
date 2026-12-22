@@ -950,6 +950,85 @@ pub(crate) async fn browse_notices(
     Ok(page_of(items, filter, limit, page))
 }
 
+/// Docs & Updates for themes. Nothing while the app is off, and only spaces
+/// everybody can read.
+///
+/// * `doc_articles` — published pages as `vuuut_db::repos::docs::article_json`:
+///   `title`, `url`, `summary`, `section.name`, `space.slug`, `space.kind`,
+///   `featured`, and for updates `date`, `date_label`, `version`, `labels`.
+///   In reading order; `order="new"` puts the newest first and
+///   `order="popular"` the most read. Filter with NQL, e.g.
+///   `filter="space.slug:docs+section.slug:start"` or
+///   `filter="space.kind:updates"`.
+/// * `doc_sections` — sections that have pages, with `count` and `articles`.
+/// * `doc_spaces` — the spaces with `name`, `url`, `kind`, `intro`, `count`.
+pub(crate) async fn browse_docs(
+    deps: &HelperDeps,
+    resource: &str,
+    filter: Option<&vuuut_nql::Expr>,
+    order: Option<&str>,
+    limit: i64,
+    page: i64,
+) -> vuuut_core::Result<(Value, Value)> {
+    use vuuut_db::repos::docs as repo;
+    let stored: std::collections::HashMap<String, String> =
+        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let on = vuuut_core::docs::Settings::read(|k| stored.get(k).cloned().map(Value::String)).enabled;
+    if !on {
+        return Ok(page_of(Vec::new(), filter, limit, page));
+    }
+    let spaces: Vec<_> =
+        repo::spaces(&deps.pool).await.into_iter().filter(|s| s.visible && s.access == "public").collect();
+    let sections = repo::sections(&deps.pool, None).await;
+    let all: Vec<repo::Article> =
+        repo::articles(&deps.pool, None).await.into_iter().filter(|a| a.is_published()).collect();
+    let of = |s: &vuuut_core::docs::Space, x: Option<&repo::Section>| -> Vec<Value> {
+        let id = x.map(|x| x.id.as_str()).unwrap_or("");
+        all.iter().filter(|a| a.space_id == s.id && a.section_id == id).map(|a| repo::article_json(s, a, x)).collect()
+    };
+    let mut items: Vec<Value> = Vec::new();
+    for s in &spaces {
+        let mine = sections.iter().filter(|x| x.board_id == s.id);
+        match resource {
+            "doc_spaces" => {
+                let n = all.iter().filter(|a| a.space_id == s.id).count();
+                items.push(repo::space_json(s, Some(n as i64)));
+            }
+            "doc_sections" => items.extend(mine.filter_map(|x| {
+                let pages = of(s, Some(x));
+                (!pages.is_empty()).then(|| repo::section_json(s, x, pages))
+            })),
+            _ if s.is_updates() || matches!(order, Some("new" | "popular")) => {
+                let list = repo::by_date(all.iter().filter(|a| a.space_id == s.id).cloned().collect());
+                items.extend(list.iter().map(|a| {
+                    let mut j = repo::article_json(s, a, sections.iter().find(|x| x.id == a.section_id));
+                    j["views"] = serde_json::json!(a.views);
+                    j
+                }));
+            }
+            _ => {
+                items.extend(of(s, None));
+                for x in mine {
+                    items.extend(of(s, Some(x)));
+                }
+            }
+        }
+    }
+    if resource == "doc_articles" {
+        match order {
+            Some("popular") => items.sort_by_key(|j| -j["views"].as_i64().unwrap_or(0)),
+            Some("new") => items.sort_by(|a, b| b["published_at"].as_str().cmp(&a["published_at"].as_str())),
+            _ => {}
+        }
+        for j in &mut items {
+            if let Some(o) = j.as_object_mut() {
+                o.remove("views");
+            }
+        }
+    }
+    Ok(page_of(items, filter, limit, page))
+}
+
 /// The events calendar for themes. Nothing while events are off.
 ///
 /// * `events` — upcoming sessions (a repeating event appears once per

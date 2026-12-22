@@ -25,6 +25,10 @@ pub enum Command {
     SeedCommunity,
     SeedForums,
     SeedJobs,
+    SeedDocs,
+    /// `import-docs FOLDER --space ADDRESS`: a folder of Markdown files into
+    /// a space of Apps → Docs & Updates.
+    ImportDocs(Args),
     /// `seed-ims [--kind school|college|university]`: a sample institute.
     SeedIms(String),
     SeedAffiliates,
@@ -100,6 +104,14 @@ pub fn parse() -> Command {
         "seed-community" => Command::SeedCommunity,
         "seed-forums" => Command::SeedForums,
         "seed-jobs" => Command::SeedJobs,
+        "seed-docs" => Command::SeedDocs,
+        "import-docs" => {
+            let mut a = args;
+            if let Some(folder) = rest.first().filter(|r| !r.starts_with("--")) {
+                a.0.insert("folder".into(), folder.clone());
+            }
+            Command::ImportDocs(a)
+        }
         "seed-ims" => Command::SeedIms(args.get("kind").map(|k| k.to_string()).unwrap_or_default()),
         "seed-affiliates" => Command::SeedAffiliates,
         "seed-support" => Command::SeedSupport,
@@ -143,12 +155,18 @@ COMMANDS
     seed-affiliates  Add the sample affiliate programme (affiliates, referrals, payouts, links), then exit
     seed-support     Add a sample live-chat inbox (conversations, canned replies, help articles), then exit
     seed-jobs        Add the sample job board (categories, companies, jobs, applications), then exit
+    seed-docs        Add the sample documentation, helpdesk and updates, then exit
     seed-ims         Add a sample institute (--kind school|college|university), then exit
     seed-properties  Add the sample real-estate agency (types, agents, listings, enquiries), then exit
     seed-podcast     Add the sample show (hosts, guests, episodes, downloads), then exit
     seed-portfolio   Add a sample portfolio (--studio for a design studio), then exit
     seed-theme-demo  --theme NAME: install a theme's demo/ folder as removable demo content
     seed-languages   Add the Arabic, English and French sample courses, then exit
+    import-docs FOLDER --space ADDRESS
+                     Import a folder of Markdown files into a space of Docs & Updates, then exit.
+                     --kind guide|help|updates makes the space when there is none at that address
+                     (--name and --intro describe it); --prune deletes pages that are not in the
+                     folder; --publish turns the app on
     import-content FILE  Import a Ghost export (e.g. a theme's demo/*.json); --with-settings also loads its menus
     version          Print the version
 
@@ -984,6 +1002,59 @@ WantedBy=multi-user.target
     println!("  sudo systemctl enable --now {name}");
     println!("  sudo systemctl status {name}");
     Ok(())
+}
+
+/// `vuuut import-docs FOLDER --space ADDRESS`: what the import made, or why
+/// not.
+pub async fn import_docs(db: &vuuut_db::Db, args: &Args) -> Result<String, String> {
+    use vuuut_core::docs as rules;
+    use vuuut_db::repos::docs as repo;
+    let usage = "usage: vuuut import-docs FOLDER --space ADDRESS [--kind guide|help|updates] [--name NAME] [--intro TEXT] [--prune] [--publish]";
+    let folder = args.get("folder").ok_or(usage)?;
+    let wanted = args.get("space").ok_or(usage)?;
+    let path = rules::clean_path(wanted).ok_or(format!("a space cannot have the address {wanted}"))?;
+    let root = std::path::Path::new(folder);
+    let mut files = Vec::new();
+    let mut waiting = vec![root.to_path_buf()];
+    while let Some(dir) = waiting.pop() {
+        for entry in std::fs::read_dir(&dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?.flatten() {
+            let p = entry.path();
+            let kind = entry.file_type().map_err(|e| e.to_string())?;
+            if kind.is_dir() {
+                waiting.push(p);
+            } else if kind.is_file() && p.extension().is_some_and(|x| x == "md" || x == "markdown") {
+                let text = std::fs::read_to_string(&p).map_err(|e| format!("cannot read {}: {e}", p.display()))?;
+                let name = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().replace('\\', "/");
+                files.push((name, text));
+            }
+        }
+    }
+    // The space first, but only once there is something to put in it.
+    rules::read_import(&files, |s| s.to_string())?;
+    let mut space = match repo::spaces(db).await.into_iter().find(|s| s.path == path) {
+        Some(s) => s,
+        None => {
+            let kind = args.get("kind").ok_or(format!("there is no space at /{path}/; add --kind to make it"))?;
+            rules::Space { path, ..rules::first_space(kind) }
+        }
+    };
+    if let Some(name) = args.get("name") {
+        space.name = vuuut_core::directory::clean(name, 120);
+    }
+    if let Some(intro) = args.get("intro") {
+        space.intro = vuuut_core::directory::clean(intro, 600);
+    }
+    space.id = repo::save_space(db, &space).await.map_err(|e| e.message())?;
+    let import = rules::read_import(&files, |slug| space.link(&format!("{slug}/")))?;
+    let d = vuuut_api::docs::import(db, &space, &import, args.flag("prune")).await.map_err(|e| e.message())?;
+    if args.flag("publish") {
+        let settings = vuuut_db::SettingsCache::load(db).await.map_err(|e| e.message())?;
+        settings.set(db, rules::SETTING_ENABLED, &serde_json::json!(true)).await.map_err(|e| e.message())?;
+    }
+    Ok(format!(
+        "/{}/: {} sections; pages: {} added, {} updated, {} already the same, {} deleted",
+        space.path, d.sections, d.added, d.updated, d.unchanged, d.removed
+    ))
 }
 
 #[cfg(test)]

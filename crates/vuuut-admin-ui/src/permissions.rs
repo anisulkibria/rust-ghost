@@ -113,7 +113,7 @@ pub(crate) const TOOL_CATEGORIES: &[(&str, &str, &[&str])] = &[
     ("marketing", "Marketing & growth", &["crm", "enquiries", "popups", "forms", "announcement", "ads", "affiliates"]),
     ("commerce", "Selling & bookings", &["ecom", "booking", "events", "lms"]),
     ("education", "Education", &["ims"]),
-    ("community", "Community & support", &["comments", "moderation", "communities", "forums", "support"]),
+    ("community", "Community & support", &["comments", "docs", "moderation", "communities", "forums", "support"]),
     ("listings", "Listings", &["directories", "jobs", "properties"]),
     ("site", "Site & administration", &["navigations", "routes", "maintenance", "backups"]),
 ];

@@ -91,6 +91,9 @@ struct IndexEntry {
 }
 
 const RESOURCES: [&str; 4] = ["posts", "pages", "tags", "authors"];
+/// Apps → Docs & Updates: the pages of its public spaces. In the index only
+/// when there are any.
+const DOCS: &str = "docs";
 
 pub(crate) fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
@@ -441,8 +444,11 @@ pub async fn sitemap_index(State(state): State<AppState>, headers: HeaderMap) ->
     // sub-sitemap's `lastmod`, the page for its counts.
     let mut entries: Vec<IndexEntry> = Vec::new();
     let mut counts: Vec<(&str, usize)> = Vec::new();
-    for resource in RESOURCES {
+    for resource in RESOURCES.into_iter().chain([DOCS]) {
         let listed = collect(&state, resource).await.unwrap_or_default();
+        if resource == DOCS && listed.is_empty() {
+            continue;
+        }
         counts.push((resource, listed.len()));
         entries.push(IndexEntry {
             loc: format!("{root}/sitemap-{resource}.xml"),
@@ -533,6 +539,26 @@ async fn collect(state: &AppState, resource: &str) -> Option<Vec<Entry>> {
                     })
                     .collect(),
             )
+        }
+        DOCS => {
+            let mut out = Vec::new();
+            for s in vuuut_api::docs::shown(state).await.iter().filter(|s| s.access == "public") {
+                let index = vuuut_api::docs::index(state, s).await;
+                let newest = index.articles.iter().map(|a| a.updated_at.as_str()).max();
+                out.push(Entry {
+                    loc: absolute(&s.link("")),
+                    lastmod: when(newest),
+                    title: Some(s.name.clone()),
+                    image: None,
+                });
+                out.extend(index.articles.iter().map(|a| Entry {
+                    loc: absolute(&s.link(&format!("{}/", a.slug))),
+                    lastmod: when(Some(&a.updated_at)),
+                    title: Some(a.title.clone()),
+                    image: None,
+                }));
+            }
+            Some(out)
         }
         _ => None,
     }

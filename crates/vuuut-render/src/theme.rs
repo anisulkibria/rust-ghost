@@ -408,6 +408,7 @@ pub fn load_and_activate(
         "community",
         "builder",
         "notices",
+        "docs",
     ] {
         let shop_dir = theme_dir.join(app);
         if shop_dir.is_dir() {

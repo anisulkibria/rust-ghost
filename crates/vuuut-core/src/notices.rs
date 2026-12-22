@@ -165,6 +165,7 @@ const TAKEN_ROOTS: &[&str] = &[
     "podcast",
     "portfolio",
     "jobs",
+    "doc-spaces",
     "institute",
     "affiliates",
     "tag",

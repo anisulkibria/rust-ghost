@@ -11,6 +11,8 @@ mod affiliates;
 mod booking;
 mod community;
 mod directory;
+// Apps → Docs & Updates: documentation, helpdesk and product updates.
+mod docs;
 mod events;
 mod forums;
 mod ims;
@@ -84,6 +86,8 @@ pub fn site_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(state.clone(), ims::addresses))
         // Tools → Notice board: /notices/ moved to /circulars/ and the like.
         .layer(axum::middleware::from_fn_with_state(state.clone(), notices::addresses))
+        // Apps → Docs & Updates: /docs/, /helpdesk/ and the like.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), docs::addresses))
         // Tools → Affiliates: cloaked links, ?ref= visits, the portal's address.
         .layer(axum::middleware::from_fn_with_state(state.clone(), affiliates::track))
         .layer(axum::middleware::from_fn_with_state(state.clone(), properties::addresses))
@@ -129,6 +133,8 @@ fn site_routes(state: AppState) -> Router {
         .merge(ims::router())
         // Tools → Notice board: the board at /notices/.
         .merge(notices::router())
+        // Apps → Docs & Updates: the spaces.
+        .merge(docs::router())
         // Tools → Affiliate Marketing: the portal at /affiliates/.
         .merge(affiliates::router())
         // Tools → Real Estate & Property: the catalogue at /properties/.

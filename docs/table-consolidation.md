@@ -98,3 +98,8 @@ entries in all three places.
 - 2026-12-18: tables shared by the community and forum apps use the
   `network_*` prefix (user's choice over `member_*`): `network_profiles`,
   `network_likes`, `network_reports`, `network_notifications`.
+- 2026-12-22: Docs & Updates (1052) added four tables, 266 → 270. Its
+  sections are rows of `categories`. `docs_spaces` and `docs_articles` hold
+  things no other table does: articles need a body, an order and reader
+  counts, and posts are Ghost's table (rule 1). `docs_feedback` and
+  `docs_searches` are logs with their own lifetimes.

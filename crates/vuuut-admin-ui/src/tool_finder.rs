@@ -395,6 +395,35 @@ pub(crate) const CONTENT: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "docs",
+        &[
+            "Docs",
+            "Docs & Help",
+            "Documentation",
+            "Knowledge base",
+            "Helpdesk",
+            "Help center",
+            "Help centre",
+            "FAQ",
+            "Questions",
+            "Support articles",
+            "Product updates",
+            "Changelog",
+            "Release notes",
+            "What's new",
+            "Sections",
+            "Spaces",
+            "Was this helpful",
+            "Feedback",
+            "Searches",
+            "Markdown import",
+            "Export",
+            "GitBook",
+            "Zendesk",
+            "Intercom",
+        ],
+    ),
+    (
         "jobs",
         &[
             "Jobs",
@@ -1399,6 +1428,8 @@ pub(crate) async fn former_module_states(state: &AppState) -> Vec<(&'static str,
             },
         ),
     ));
+
+    out.push(("docs", crate::docs::hub_state(state).await));
 
     let ims = vuuut_api::ims::settings(state);
     let pupils = count("SELECT COUNT(*) FROM ims_students WHERE status = 'active'").await;
