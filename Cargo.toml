@@ -105,4 +105,4 @@ css-inline = { version = "0.23", default-features = false }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 
-hmac = "0.12"
+hmac = "0.13"
