@@ -774,23 +774,6 @@ fn one_cookie_header(headers: &mut axum::http::HeaderMap) {
     }
 }
 
-#[cfg(test)]
-mod cookie_tests {
-    use axum::http::{header::COOKIE, HeaderMap};
-
-    #[test]
-    fn cookies_sent_apart_are_read_together() {
-        let mut headers = HeaderMap::new();
-        headers.append(COOKIE, "a=1".parse().unwrap());
-        super::one_cookie_header(&mut headers);
-        assert_eq!(headers.get(COOKIE).unwrap(), "a=1");
-        headers.append(COOKIE, "vuuut-members-ssr=x".parse().unwrap());
-        super::one_cookie_header(&mut headers);
-        assert_eq!(headers.get_all(COOKIE).iter().count(), 1);
-        assert_eq!(headers.get(COOKIE).unwrap(), "a=1; vuuut-members-ssr=x");
-    }
-}
-
 fn build_app(state: AppState) -> axum::Router {
     let site = vuuut_front::site_router(state.clone());
 
@@ -880,4 +863,21 @@ fn build_app(state: AppState) -> axum::Router {
         .merge(admin_ui)
         .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::admin::same_origin_guard));
     site.nest("/vuuut", admin_backend).merge(admin_root).merge(members).merge(open_endpoints)
+}
+
+#[cfg(test)]
+mod cookie_tests {
+    use axum::http::{header::COOKIE, HeaderMap};
+
+    #[test]
+    fn cookies_sent_apart_are_read_together() {
+        let mut headers = HeaderMap::new();
+        headers.append(COOKIE, "a=1".parse().unwrap());
+        super::one_cookie_header(&mut headers);
+        assert_eq!(headers.get(COOKIE).unwrap(), "a=1");
+        headers.append(COOKIE, "vuuut-members-ssr=x".parse().unwrap());
+        super::one_cookie_header(&mut headers);
+        assert_eq!(headers.get_all(COOKIE).iter().count(), 1);
+        assert_eq!(headers.get(COOKIE).unwrap(), "a=1; vuuut-members-ssr=x");
+    }
 }
