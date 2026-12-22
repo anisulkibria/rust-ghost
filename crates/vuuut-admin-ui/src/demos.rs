@@ -137,7 +137,7 @@ const TOOL_CARDS: &[ToolCard] = &[
         tint: "amber",
         hint: "Complete courses with lessons, quizzes, students and reviews.",
         photos: false,
-        variants: &[],
+        variants: &[("courses", "Academy"), ("courses-languages", "Language school")],
     },
     ToolCard {
         key: "booking",
@@ -575,6 +575,7 @@ fn sample_label(key: &str) -> String {
         "events-ngo" => "Events (charity calendar)".to_string(),
         "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
         "photo-studio" => "Photographer (portfolio and booking)".to_string(),
+        "courses-languages" => "Courses (language school)".to_string(),
         "podcast-crime" => "Podcast (true crime show)".to_string(),
         "podcast-network" => "Podcast (network of three shows)".to_string(),
         "agency-studio" => "Digital agency (portfolio: case studies, services, team)".to_string(),
@@ -833,6 +834,12 @@ async fn run_sample(
         "podcast" => {
             (crate::podcast::seed_sample_podcast(db, settings).await, "Open Workshop", "episodes", "a podcast show")
         }
+        "courses-languages" => (
+            crate::lms::seed_language_academy(db, settings).await,
+            "the language school",
+            "courses",
+            "the language courses",
+        ),
         "podcast-network" => (
             crate::podcast::seed_podcast_network(db, settings).await,
             "the Good Company network",

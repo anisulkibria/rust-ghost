@@ -76,6 +76,7 @@ pub(super) const TOOL_KEYS: &[&str] = &[
     "store",
     "directory",
     "courses",
+    "courses-languages",
     "booking",
     "podcast",
     "podcast-crime",

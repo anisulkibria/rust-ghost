@@ -79,6 +79,7 @@ class Export:
         self._tag_ids = {}
         self.n = 0
         self.settings, self.products = [], []
+        self.vuuut = None  # the header Tools → Demo content reads
 
     def setting(self, key, value, group='site', kind='string'):
         self.settings.append({"id": oid(self.theme, 'setting', key), "group": group, "key": key,
@@ -149,6 +150,8 @@ class Export:
             "users": self.users, "tags": self.tags, "posts": self.posts, "posts_tags": self.posts_tags,
             "posts_authors": self.posts_authors, "posts_meta": self.posts_meta,
             "settings": self.settings, "products": self.products}}]}
+        if self.vuuut:
+            out = {'vuuut': self.vuuut, **out}
         d = os.path.join(ROOT, self.theme, 'demo')
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, f'{self.theme}-demo.json')
@@ -767,6 +770,14 @@ def lingua_atlas():
     ], 'about-lingua-atlas', 'How to use the sample Lingua Atlas school and journal.', [editor])
     e.menu('navigation', [('Journal', '/tag/language-journal/'), ('About', '/about-lingua-atlas/')])
     e.menu('secondary_navigation', [('About Lingua Atlas', '/about-lingua-atlas/'), ('Language Journal', '/tag/language-journal/')])
+    # The nine courses come from the LMS sample `courses-languages`
+    # (crates/vuuut-admin-ui/src/lms/language_demo.rs).
+    e.vuuut = {
+        'theme': 'lingua-atlas', 'title': 'Language school',
+        'description': 'A school with nine Arabic, English and French courses and a language journal.',
+        'tools': ['courses-languages'],
+        'theme_settings': {'show_journal': True, 'journal_tag': 'language-journal'},
+    }
     e.write()
 
 

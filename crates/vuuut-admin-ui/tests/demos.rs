@@ -824,16 +824,16 @@ fn app_for(sample: &str) -> Option<(&'static str, String)> {
     let card = match sample {
         "booking" | "booking-dental" | "booking-legal" => "booking",
         "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" => "portfolio",
+        "courses" | "courses-languages" => "courses",
         "podcast" | "podcast-crime" | "podcast-network" => "podcast",
         "events" | "events-university" | "events-school" | "events-city" | "events-ngo" => "events",
         "jobs" | "jobs-university" => "jobs",
         "ims" | "ims-school" | "ims-university" => "ims",
-        "store" | "directory" | "courses" | "properties" | "forums" | "community" => {
+        "store" | "directory" | "properties" | "forums" | "community" => {
             return Some((
                 match sample {
                     "store" => "store",
                     "directory" => "directory",
-                    "courses" => "courses",
                     "properties" => "properties",
                     "forums" => "forums",
                     _ => "community",
