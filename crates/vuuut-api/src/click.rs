@@ -331,7 +331,7 @@ pub async fn drain_once(state: &AppState) -> Result<usize> {
             )));
         }
         let payload = serde_json::to_vec(&body).map_err(|_| fail("Could not encode CMS event"))?;
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         let time = chrono::Utc::now().timestamp();
         let mut mac = Hmac::<Sha256>::new_from_slice(c.integration_key.as_bytes()).expect("HMAC key");
         mac.update(format!("{time}.").as_bytes());

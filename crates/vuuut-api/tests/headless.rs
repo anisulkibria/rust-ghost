@@ -3849,7 +3849,7 @@ async fn native_payment_webhooks_are_durable_idempotent_and_do_not_double_count_
 
 #[tokio::test]
 async fn native_newsletter_editions_require_signed_recipient_links_and_keep_uncaptured_legacy_clicks_unassigned() {
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     use sha2::Sha256;
     let f = Fixture::new().await;
     let mut state = f.state.clone();
@@ -3960,7 +3960,7 @@ async fn native_newsletter_editions_require_signed_recipient_links_and_keep_unca
 #[tokio::test]
 async fn verified_polar_payment_settles_an_order_once() {
     use base64::{engine::general_purpose::STANDARD, Engine};
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     use sha2::Sha256;
     use vuuut_api::payments;
     use vuuut_core::ecom::Totals;

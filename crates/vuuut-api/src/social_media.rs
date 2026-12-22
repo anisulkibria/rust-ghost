@@ -28,7 +28,7 @@
 //! health. [`send_due`] is called by the scheduler for scheduled shares.
 
 use crate::AppState;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{json, Map, Value};
 use std::time::Duration;
 use vuuut_core::social_media::{self as rules, Network};

@@ -53,7 +53,7 @@ fn version() -> &'static str {
         let mut h = Sha256::new();
         h.update(CSS.as_bytes());
         h.update(JS.as_bytes());
-        format!("{:x}", h.finalize())[..12].to_string()
+        hex::encode(h.finalize())[..12].to_string()
     });
     &V
 }
@@ -153,7 +153,7 @@ fn keyed(secret: &str, parts: &[&str]) -> String {
         h.update(b"|");
         h.update(p.as_bytes());
     }
-    format!("{:x}", h.finalize())[..40].to_string()
+    hex::encode(h.finalize())[..40].to_string()
 }
 
 fn cookie(headers: &HeaderMap) -> Option<String> {

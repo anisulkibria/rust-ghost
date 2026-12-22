@@ -187,7 +187,7 @@ async fn current_fingerprint(pool: &Db, kind: Kind, id: &str) -> Result<Option<S
         }
         Kind::Navigation => None,
     };
-    Ok(value.map(|value| format!("v1:{:x}", Sha256::digest(value.to_string()))))
+    Ok(value.map(|value| format!("v1:{}", hex::encode(Sha256::digest(value.to_string())))))
 }
 
 // ---------------------------------------------------------------------------

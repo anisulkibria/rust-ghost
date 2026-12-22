@@ -136,7 +136,7 @@ fn now_ms() -> i64 {
 }
 
 fn sign(secret: &str, form_id: &str, issued_ms: i64, nonce: &str) -> String {
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     let mut mac = Hmac::<sha2::Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC accepts any key length");
     // The purpose tag and the form id are inside the signature, so a token
     // is good for one form and for nothing else this server signs.

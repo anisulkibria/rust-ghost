@@ -44,7 +44,7 @@ fn version() -> &'static str {
         let mut h = Sha256::new();
         h.update(CSS.as_bytes());
         h.update(JS.as_bytes());
-        format!("{:x}", h.finalize())[..12].to_string()
+        hex::encode(h.finalize())[..12].to_string()
     });
     &V
 }
@@ -181,7 +181,7 @@ async fn ip_hash(state: &AppState, ip: &str) -> String {
     h.update(secret.as_bytes());
     h.update(b"|reviews|");
     h.update(ip.as_bytes());
-    format!("{:x}", h.finalize())[..32].to_string()
+    hex::encode(h.finalize())[..32].to_string()
 }
 
 fn wants_json(headers: &HeaderMap) -> bool {

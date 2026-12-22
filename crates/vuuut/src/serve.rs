@@ -316,6 +316,9 @@ async fn bind(addr: &str) -> io::Result<TcpListener> {
 /// built. Both TLS paths here use ring, so install it once and ignore a second
 /// call.
 fn install_crypto_provider() {
+    // ring lacks post-quantum key exchange, which is all the deprecation says;
+    // every TLS user here (ACME, mail, HTTP) is built on it.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
@@ -346,7 +349,12 @@ fn load_cert_and_key(cert: &Path, key: &Path) -> io::Result<rustls::ServerConfig
         e => pem_error("ssl.key", key, e),
     })?;
 
-    let mut config = rustls::ServerConfig::builder()
+    let provider = rustls::crypto::CryptoProvider::get_default()
+        .cloned()
+        .ok_or_else(|| io::Error::other("no TLS crypto provider is installed"))?;
+    let mut config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| io::Error::other(format!("TLS protocol versions: {e}")))?
         .with_no_client_auth()
         .with_single_cert(certs, key_der)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("certificate and key do not match: {e}")))?;

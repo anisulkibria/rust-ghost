@@ -41,7 +41,7 @@ fn version() -> &'static str {
         let mut h = Sha256::new();
         h.update(CSS.as_bytes());
         h.update(JS.as_bytes());
-        let hex = format!("{:x}", h.finalize());
+        let hex = hex::encode(h.finalize());
         hex[..12].to_string()
     });
     &V

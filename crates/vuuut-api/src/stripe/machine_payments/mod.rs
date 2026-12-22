@@ -88,6 +88,9 @@ fn tempo_method(
 }
 fn install_crypto() {
     if rustls::crypto::CryptoProvider::get_default().is_none() {
+        // ring lacks post-quantum key exchange, which is all the deprecation says;
+        // every TLS user here (ACME, mail, HTTP) is built on it.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
     }
 }
