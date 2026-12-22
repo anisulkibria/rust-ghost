@@ -814,7 +814,7 @@ async fn products(
 ) -> Result<i64> {
     let currency = vuuut_core::ecom::Settings::read(|k| settings.get_str(k)).currency;
     let parsed = vuuut_core::shopify_csv::parse(text, &currency).map_err(VuuutError::BadRequest)?;
-    let mut n = 0;
+    let mut made = Vec::new();
     for p in parsed.products {
         if repos::ecom::product_by_handle(db, &p.handle).await?.is_some() {
             continue;
@@ -858,8 +858,10 @@ async fn products(
             .collect();
         let id = repos::ecom::save_product(db, None, &input, &variants, &[]).await?;
         repo::record(db, batch, Kind::Products, &id).await?;
-        n += 1;
+        made.push(id);
     }
+    repos::ecom::published_together(db, &made).await?;
+    let n = made.len() as i64;
     // A theme that ships products shows them through `{{#get "products"}}`,
     // which is empty while the store is off; open it, as the portfolio and
     // other tool samples switch their tool on.

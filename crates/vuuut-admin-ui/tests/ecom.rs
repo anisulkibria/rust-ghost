@@ -1800,3 +1800,40 @@ fn wayletter_with_a_cart_badge() -> std::path::PathBuf {
     })
     .clone()
 }
+
+/// An import that runs past a second must not put its later products first
+/// under "newest": the products keep the file's order.
+#[tokio::test]
+async fn products_imported_together_keep_their_order() {
+    use vuuut_db::repos::ecom::{browse_products, published_together, save_product, ProductBrowse, ProductInput};
+
+    let f = fixture().await;
+    let mut ids = Vec::new();
+    for (n, status) in ["active", "active", "draft", "active"].into_iter().enumerate() {
+        let p = ProductInput {
+            handle: format!("row-{n}"),
+            title: format!("Row {n}"),
+            status: status.into(),
+            ..Default::default()
+        };
+        let id = save_product(&f.state.db, None, &p, &[], &[]).await.unwrap();
+        // Each row a second after the one before it.
+        sqlx::query("UPDATE ecom_products SET published_at = ? WHERE id = ? AND published_at IS NOT NULL")
+            .bind(format!("2026-01-01 10:00:0{n}"))
+            .bind(&id)
+            .execute(&f.state.db)
+            .await
+            .unwrap();
+        ids.push(id);
+    }
+    published_together(&f.state.db, &ids).await.unwrap();
+    let browse = ProductBrowse { status: Some("active"), sort: "newest", limit: 10, ..Default::default() };
+    let (found, _) = browse_products(&f.state.db, &browse).await.unwrap();
+    assert_eq!(found.iter().map(|p| p.title.as_str()).collect::<Vec<_>>(), ["Row 0", "Row 1", "Row 3"]);
+    let draft: Option<String> = sqlx::query_scalar("SELECT published_at FROM ecom_products WHERE id = ?")
+        .bind(&ids[2])
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    assert!(draft.is_none(), "a draft stays unpublished");
+}

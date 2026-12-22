@@ -425,6 +425,29 @@ pub async fn set_product_status(pool: &Db, id: &str, status: &str) -> Result<()>
     Ok(())
 }
 
+/// Gives products that were imported together one published time. "Newest"
+/// breaks ties by id, so they keep the file's order; stamped one by one, an
+/// import that runs past a second would put its later products first.
+/// Drafts have no published time and stay that way.
+pub async fn published_together(pool: &Db, ids: &[String]) -> Result<()> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    crate::content::touch();
+    let now = dates::now_db();
+    for chunk in ids.chunks(200) {
+        let marks = vec!["?"; chunk.len()].join(",");
+        let sql =
+            format!("UPDATE ecom_products SET published_at = ? WHERE published_at IS NOT NULL AND id IN ({marks})");
+        let mut q = sqlx::query(&sql).bind(now.clone());
+        for id in chunk {
+            q = q.bind(id.clone());
+        }
+        q.execute(pool).await.map_err(dberr)?;
+    }
+    Ok(())
+}
+
 /// Deletes the product, its variants and its files' rows. Returns the
 /// stored names of its files, for the caller to remove from disk.
 pub async fn delete_product(pool: &Db, id: &str) -> Result<Vec<String>> {

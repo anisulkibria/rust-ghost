@@ -751,12 +751,16 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
 
 /// Every table's row count, for comparing a site before and after.
 async fn table_counts(db: &vuuut_db::Db) -> std::collections::BTreeMap<String, i64> {
-    let tables: Vec<String> = sqlx::query_scalar(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'",
-    )
-    .fetch_all(db)
-    .await
-    .unwrap();
+    let sql = match vuuut_db::pool::engine() {
+        vuuut_core::database::Engine::Sqlite => {
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'"
+        }
+        vuuut_core::database::Engine::MySql => {
+            "SELECT table_name AS name FROM information_schema.tables \
+             WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name NOT LIKE '%\\_fts%'"
+        }
+    };
+    let tables: Vec<String> = sqlx::query_scalar(sql).fetch_all(db).await.unwrap();
     let mut out = std::collections::BTreeMap::new();
     for t in tables {
         // Bookkeeping that is allowed to grow: logs, sessions and the
@@ -764,7 +768,7 @@ async fn table_counts(db: &vuuut_db::Db) -> std::collections::BTreeMap<String, i
         if t.starts_with("dummy_") || t.contains("log") || t.contains("session") || t == "actions" || t == "settings" {
             continue;
         }
-        let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM \"{t}\"")).fetch_one(db).await.unwrap();
+        let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM `{t}`")).fetch_one(db).await.unwrap();
         out.insert(t, n);
     }
     out

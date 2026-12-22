@@ -156,6 +156,7 @@ pub(crate) async fn products_import(
         Err(e) => return flash_to(IMPORT, "error", &e),
     };
     let mut problems = parsed.problems;
+    let mut made: Vec<String> = Vec::new();
     let (mut created, mut updated, mut skipped) = (0, 0, 0);
     let mut copied: HashMap<String, String> = HashMap::new();
     for mut p in parsed.products {
@@ -232,9 +233,15 @@ pub(crate) async fn products_import(
             .await
         {
             Ok(_) if existing.is_some() => updated += 1,
-            Ok(_) => created += 1,
+            Ok(id) => {
+                created += 1;
+                made.push(id);
+            }
             Err(e) => problems.push(format!("{}: {e}", p.handle)),
         }
+    }
+    if let Err(e) = repo::published_together(&state.db, &made).await {
+        problems.push(format!("The new products' order: {e}"));
     }
     tracing::info!(
         "ecom: CSV import by {}: {created} created, {updated} updated, {skipped} skipped",
