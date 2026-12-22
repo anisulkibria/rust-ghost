@@ -55,6 +55,8 @@ async fn main() {
         | cli::Command::SeedPortfolio(_)
         | cli::Command::SeedThemeDemo(_)
         | cli::Command::ImportContent(_)
+        | cli::Command::ImportDocs(_)
+        | cli::Command::SeedDocs
         | cli::Command::Start => {}
     }
 
@@ -174,6 +176,19 @@ async fn main() {
     // (a theme's demo content) through Universal import's own path, then
     // exit. Site settings in the file (menus, title) are skipped unless
     // --with-settings is given, so a demo never rewrites a site's menus.
+    if let cli::Command::ImportDocs(args) = &command {
+        std::process::exit(match cli::import_docs(&db, args).await {
+            Ok(line) => {
+                println!("{line}");
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        });
+    }
+
     if let cli::Command::ImportContent(args) = &command {
         let Some(path) = args.get("file") else {
             eprintln!("usage: vuuut import-content <export.json> [--with-settings]");
@@ -241,6 +256,7 @@ async fn main() {
             | cli::Command::SeedSupport
             | cli::Command::SeedAffiliates
             | cli::Command::SeedJobs
+            | cli::Command::SeedDocs
             | cli::Command::SeedIms(_)
             | cli::Command::SeedProperties
             | cli::Command::SeedForums
@@ -317,6 +333,19 @@ async fn main() {
                 Ok(l) => tracing::info!("sample jobs seeded: {} jobs, {} companies", l.jobs, l.companies),
                 Err(e) => {
                     tracing::error!("job seeding failed: {}", e.message());
+                    std::process::exit(1);
+                }
+            }
+            break 'seed;
+        }
+
+        // `vuuut seed-docs`: the sample for Apps → Docs & Updates.
+        if matches!(command, cli::Command::SeedDocs) {
+            let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+            match vuuut_admin_ui::docs::seed_sample_docs(&db, &settings).await {
+                Ok(n) => tracing::info!("sample documentation seeded: {n} pages"),
+                Err(e) => {
+                    tracing::error!("documentation seeding failed: {}", e.message());
                     std::process::exit(1);
                 }
             }

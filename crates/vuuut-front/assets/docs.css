@@ -1,0 +1,188 @@
+/* Apps → Docs & Updates — the pages as drawn without theme templates (dh-).
+   They sit inside any theme, so they take its font and the site's accent
+   colour and set nothing outside .dh. */
+.dh {
+  --dh-accent: var(--ghost-accent-color, #2457d6);
+  --dh-soft: color-mix(in srgb, currentColor 64%, transparent);
+  --dh-line: color-mix(in srgb, currentColor 14%, transparent);
+  --dh-fill: color-mix(in srgb, currentColor 5%, transparent);
+  box-sizing: border-box; width: 100%; max-width: 1160px; margin: 0 auto; padding: clamp(16px, 2.5vw, 32px) clamp(16px, 4vw, 32px) 80px;
+  grid-column: 1 / -1; font-size: 16px; line-height: 1.6;
+}
+/* Themes put a page in a column made for reading. These need more, so they
+   reach out of it evenly, up to 1160px or the window. */
+.dh:is(.dh-guide, .dh-help, .dh-updates, .dh-doc) { width: auto; max-width: none; margin-inline: calc(50% - min(580px, 50vw - 10px)); }
+.dh *, .dh *::before, .dh *::after { box-sizing: border-box; }
+/* Themes underline and colour every link in their post body, where apps sit. */
+.dh a { color: inherit; text-decoration: none; }
+.dh .dh-prose a { color: var(--dh-accent); text-decoration: underline; text-underline-offset: 3px; }
+.dh svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.dh :is(h1, h2, h3, p, ol, ul, fieldset) { margin: 0; }
+.dh a:focus-visible, .dh button:focus-visible, .dh summary:focus-visible { outline: 2px solid var(--dh-accent); outline-offset: 2px; border-radius: 6px; }
+
+.dh-head { max-width: 680px; margin-bottom: 44px; }
+.dh h1 { font-size: clamp(30px, 4.6vw, 44px); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.dh-head > p { margin-top: 12px; color: var(--dh-soft); font-size: 18px; }
+.dh-help .dh-head { margin-inline: auto; text-align: center; }
+
+.dh-search { position: relative; display: flex; align-items: center; margin-top: 24px; border: 1px solid var(--dh-line); border-radius: 12px; background: var(--dh-fill); }
+.dh-search:focus-within { border-color: var(--dh-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dh-accent) 22%, transparent); }
+.dh-search > svg { flex: none; width: 20px; height: 20px; margin-left: 16px; color: var(--dh-soft); }
+.dh .dh-search input { flex: 1; min-width: 0; width: 100%; height: 52px; margin: 0; padding: 0 16px 0 12px; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 17px; appearance: none; }
+.dh .dh-search input::-webkit-search-cancel-button { appearance: none; width: 16px; height: 16px; margin-left: 8px; background: var(--dh-soft); cursor: pointer;
+  mask: linear-gradient(45deg, #0000 45%, #000 45% 55%, #0000 55%), linear-gradient(-45deg, #0000 45%, #000 45% 55%, #0000 55%); }
+.dh .dh-search-sm { margin: 0 0 16px; border-radius: 9px; }
+.dh .dh-search-sm > svg { width: 16px; height: 16px; margin-left: 11px; }
+.dh .dh-search-sm input { height: 38px; padding: 0 10px 0 8px; font-size: 15px; }
+.dh-one > .dh-search-sm { max-width: 340px; margin-bottom: 28px; }
+.dh-quick { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; min-width: min(320px, 86vw); max-height: 60vh; overflow: auto; padding: 6px; border: 1px solid var(--dh-line); border-radius: 12px; background: Canvas; color: CanvasText; box-shadow: 0 16px 40px rgb(0 0 0 / .16); text-align: left; }
+.dh-quick a { display: block; padding: 9px 12px; border-radius: 8px; line-height: 1.4; }
+.dh-quick a:hover, .dh-quick a.on { background: color-mix(in srgb, CanvasText 7%, transparent); }
+.dh-quick b { display: block; font-size: 15px; }
+.dh-quick span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: color-mix(in srgb, CanvasText 62%, transparent); font-size: 13.5px; }
+.dh-quick p { padding: 10px 12px; font-size: 14.5px; }
+
+/* The contents scroll on their own and would cut a floating list off. */
+.dh-side .dh-search { flex-wrap: wrap; }
+.dh-side .dh-quick { position: static; flex: 1 0 100%; min-width: 0; max-height: none; border: 0; border-top: 1px solid var(--dh-line); border-radius: 0; background: none; color: inherit; box-shadow: none; }
+.dh-side .dh-quick a { padding: 7px 8px; color: inherit; }
+.dh-side .dh-quick b { font-size: 14.5px; font-weight: 600; }
+.dh-side .dh-quick span { display: none; }
+
+.dh-sec { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: 20px 48px; padding: 32px 0; border-top: 1px solid var(--dh-line); scroll-margin-top: 80px; }
+.dh-sec header h2, .dh-related h2 { font-size: 21px; line-height: 1.3; letter-spacing: -.01em; }
+.dh-sec header p { margin-top: 6px; color: var(--dh-soft); font-size: 15px; }
+.dh-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 4px 24px; }
+.dh-sec .dh-links { margin-top: -10px; }
+.dh-loose { padding-bottom: 32px; }
+.dh-link { display: block; margin: 0 -12px; padding: 10px 12px; border-radius: 10px; }
+.dh-link:hover { background: var(--dh-fill); }
+.dh-link b { display: block; font-weight: 600; line-height: 1.4; }
+.dh-link:hover b { color: var(--dh-accent); }
+.dh-link span { display: block; margin-top: 2px; color: var(--dh-soft); font-size: 14.5px; line-height: 1.45; }
+.dh-empty { padding: 32px 0; color: var(--dh-soft); }
+
+.dh-results > p { color: var(--dh-soft); }
+.dh-results > p a { color: var(--dh-accent); text-decoration: underline; text-underline-offset: 3px; }
+.dh-results ol { margin-top: 12px; padding: 0; list-style: none; }
+.dh-results li { margin: 0; padding: 0; border-top: 1px solid var(--dh-line); }
+.dh-results li a { display: block; max-width: 760px; padding: 16px 0; }
+.dh-results b { font-size: 18px; }
+.dh-results li a:hover b { color: var(--dh-accent); }
+.dh-results small { margin-left: 10px; color: var(--dh-soft); font-size: 13.5px; }
+.dh-results li span { display: block; color: var(--dh-soft); font-size: 15px; }
+
+.dh-doc { display: grid; grid-template-columns: 240px minmax(0, 1fr) 190px; gap: 0 48px; align-items: start; }
+.dh-side-in, .dh-toc { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; scrollbar-width: thin; font-size: 14.5px; line-height: 1.4; }
+.dh-side-in { padding: 4px 6px 24px 4px; }
+.dh-side-home { display: block; margin-bottom: 12px; font-weight: 700; }
+.dh-side-in a:not(.dh-side-home, .dh-quick a) { display: block; padding: 5px 10px; border-radius: 7px; color: var(--dh-soft); }
+.dh .dh-side-in a:hover { color: inherit; }
+.dh .dh-side-in a[aria-current] { background: color-mix(in srgb, var(--dh-accent) 12%, transparent); color: var(--dh-accent); font-weight: 600; }
+.dh-side details { margin: 2px 0; }
+.dh-side summary { padding: 6px 4px; cursor: pointer; font-weight: 600; }
+.dh-side details[open] { padding-bottom: 10px; }
+.dh-menu { display: none; }
+.dh-toc p { margin-bottom: 8px; font-weight: 600; }
+.dh-toc a { display: block; padding: 4px 0 4px 12px; border-left: 2px solid var(--dh-line); color: var(--dh-soft); }
+.dh-toc a.dh-h3 { padding-left: 24px; }
+.dh-toc a:hover { color: inherit; }
+.dh-toc a.on { border-color: var(--dh-accent); color: var(--dh-accent); }
+
+.dh-crumbs { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 14px; color: var(--dh-soft); font-size: 14.5px; }
+.dh-crumbs a:hover, .dh-back:hover { text-decoration: underline; }
+.dh-ahead { margin-bottom: 28px; }
+.dh-ahead h1 { font-size: clamp(28px, 4vw, 38px); }
+.dh .dh-lede { margin-top: 10px; color: var(--dh-soft); font-size: 18px; }
+.dh-one { max-width: 780px; }
+.dh-back { display: inline-block; margin-bottom: 20px; color: var(--dh-soft); }
+.dh .dh-updated { margin: 32px 0 0; color: var(--dh-soft); font-size: 14px; }
+
+.dh-prose > * + * { margin-top: 1.1em; }
+.dh-prose > :first-child, .dh-prose > :first-child > :first-child { margin-top: 0; }
+.dh-prose :is(p, ul, ol, blockquote, pre, table, figure) + :is(p, ul, ol, blockquote, pre, table, figure) { margin-top: 1.1em; }
+.dh-prose :is(h2, h3, h4) { margin-top: 1.7em; margin-bottom: .5em; line-height: 1.3; letter-spacing: -.01em; scroll-margin-top: 80px; }
+.dh-prose h2 { font-size: 25px; } .dh-prose h3 { font-size: 20px; } .dh-prose h4 { font-size: 17px; }
+.dh-prose :is(ul, ol) { padding-left: 1.4em; }
+.dh-prose li + li { margin-top: .35em; }
+.dh-prose img { max-width: 100%; height: auto; border-radius: 10px; }
+.dh-prose :not(pre) > code { padding: .12em .38em; border-radius: 5px; background: var(--dh-fill); font-size: .88em; overflow-wrap: anywhere; }
+.dh-prose pre { overflow: auto; padding: 16px 18px; border-radius: 10px; background: #16181d; color: #e8eaf0; font-size: 14px; line-height: 1.6; }
+.dh-prose pre code { padding: 0; background: none; color: inherit; font-size: inherit; }
+.dh-prose table { display: block; overflow-x: auto; width: 100%; border-collapse: collapse; font-size: 15px; }
+.dh-prose :is(th, td) { padding: 9px 16px 9px 0; border-bottom: 1px solid var(--dh-line); text-align: left; vertical-align: top; }
+.dh-prose blockquote { margin-inline: 0; padding-left: 18px; border-left: 3px solid var(--dh-line); color: var(--dh-soft); }
+
+.dh-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px; }
+.dh-steps:empty { display: none; }
+.dh-steps a { padding: 14px 16px; border: 1px solid var(--dh-line); border-radius: 12px; line-height: 1.4; }
+.dh-steps a:hover { border-color: var(--dh-accent); }
+.dh-steps small { display: block; color: var(--dh-soft); font-size: 13.5px; }
+.dh-steps .dh-next { grid-column: 2; text-align: right; }
+.dh-related { margin-top: 44px; }
+.dh-related .dh-links { margin-top: 10px; grid-template-columns: 1fr; }
+
+.dh-btn { display: inline-block; padding: 9px 18px; border: 1px solid var(--dh-accent); border-radius: 9px; background: var(--dh-accent); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.dh .dh-btn { color: #fff; }
+.dh .dh-btn-2 { border-color: var(--dh-line); background: none; color: inherit; }
+.dh .dh-btn + .dh-btn { margin-left: 8px; }
+.dh-btn:hover { filter: brightness(.94); }
+
+.dh-feedback { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--dh-line); scroll-margin-top: 80px; }
+.dh-feedback fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; }
+.dh-feedback legend { float: left; margin-right: 8px; padding: 0; font-weight: 600; }
+.dh-feedback fieldset label { position: relative; cursor: pointer; }
+.dh-feedback fieldset input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dh-feedback fieldset span { display: block; padding: 5px 18px; border: 1px solid var(--dh-line); border-radius: 9px; }
+.dh-feedback fieldset label:hover span { border-color: currentColor; }
+.dh-feedback fieldset input:checked + span { border-color: var(--dh-accent); background: color-mix(in srgb, var(--dh-accent) 12%, transparent); }
+.dh-feedback fieldset input:focus-visible + span { outline: 2px solid var(--dh-accent); outline-offset: 2px; }
+.dh-more { max-width: 520px; margin-top: 16px; }
+.dh-js .dh-more:not(.on) { display: none; }
+.dh-more label { display: block; margin-bottom: 12px; font-size: 15px; }
+.dh-more small { color: var(--dh-soft); }
+.dh .dh-more :is(textarea, input) { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; border: 1px solid var(--dh-line); border-radius: 9px; background: none; color: inherit; font: inherit; }
+.dh .dh-trap { position: absolute; left: -9999px; }
+.dh .dh-said { margin-top: 12px; }
+.dh .dh-said:empty { display: none; }
+.dh-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 44px; padding: 22px 24px; border-radius: 14px; background: var(--dh-fill); }
+.dh-contact p { flex: 1 1 280px; }
+
+.dh-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.dh-chip { padding: 5px 14px; border: 1px solid var(--dh-line); border-radius: 9px; font-size: 14.5px; }
+.dh-chip:hover { border-color: currentColor; }
+.dh .dh-chip[aria-current] { border-color: var(--dh-accent); color: var(--dh-accent); }
+.dh-update { display: grid; grid-template-columns: 170px minmax(0, 720px); gap: 10px 40px; padding: 36px 0; border-top: 1px solid var(--dh-line); }
+.dh-update h2 { font-size: 26px; line-height: 1.25; letter-spacing: -.01em; }
+.dh-update h2 a:hover { color: var(--dh-accent); }
+.dh-update .dh-prose { margin-top: 14px; }
+.dh-update .dh-when { padding-top: 5px; }
+.dh-when { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px 12px; color: var(--dh-soft); font-size: 15px; }
+.dh-ahead .dh-when { margin-bottom: 12px; }
+.dh-version { padding: 0 8px; border: 1px solid var(--dh-line); border-radius: 6px; font-size: 13.5px; }
+.dh .dh-labels { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.dh .dh-labels:empty { display: none; }
+.dh-label { color: var(--dh-c, var(--dh-soft)); font-size: 14px; font-weight: 600; }
+.dh-l-new { --dh-c: color-mix(in srgb, #0a9a52 62%, currentColor); } .dh-l-improved { --dh-c: color-mix(in srgb, #2f6fed 68%, currentColor); }
+.dh-l-fixed { --dh-c: color-mix(in srgb, #c07510 62%, currentColor); } .dh-l-security { --dh-c: color-mix(in srgb, #d6382e 68%, currentColor); }
+.dh-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.dh .dh-rss { margin-top: 28px; font-size: 14.5px; }
+.dh-rss a { color: var(--dh-soft); text-decoration: underline; text-underline-offset: 3px; }
+.dh-closed { max-width: 560px; }
+.dh-closed p + p { margin-top: 18px; }
+.dh-closed p { margin-top: 14px; }
+
+@media (max-width: 1100px) {
+  .dh-doc { grid-template-columns: 220px minmax(0, 1fr); gap: 0 36px; }
+  .dh-toc { display: none; }
+}
+@media (max-width: 780px) {
+  .dh-sec, .dh-update { grid-template-columns: minmax(0, 1fr); }
+  .dh-doc { display: block; }
+  .dh-side { margin-bottom: 24px; }
+  .dh-side-in { position: static; max-height: none; }
+  .dh-js .dh-menu { display: block; width: 100%; padding: 10px 14px; border: 1px solid var(--dh-line); border-radius: 9px; background: none; color: inherit; cursor: pointer; font: inherit; font-weight: 600; text-align: left; }
+  .dh-js .dh-side-in { display: none; padding-top: 14px; }
+  .dh-js .dh-side.on .dh-side-in { display: block; }
+}
+@media print { .dh-side, .dh-toc, .dh-steps, .dh-feedback, .dh-search, .dh-contact { display: none; } .dh-doc { display: block; } }

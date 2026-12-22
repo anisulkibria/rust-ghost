@@ -3,7 +3,7 @@
 //! An app is a small admin of its own, so it carries a bar of its own: which
 //! app this is, whether it is on the site, and every section it has, on every
 //! one of its screens — the lists, the editors and the settings alike. One
-//! component draws it for all twelve; an app only lists its sections in
+//! component draws it for all of them; an app only lists its sections in
 //! [`items`]. A tool's bar comes from the same place ([`tool_items`]) and
 //! works the same way, but is drawn as one slim line rather than a card with
 //! two storeys, so a glance says which of the two you are in; a settings page
@@ -219,6 +219,20 @@ async fn items(state: &AppState, key: &str, admin: bool, counting: bool) -> Vec<
             out.push(item("Exams & results", "/vuuut/ims/exams/", "notes", 0));
             out.push(item("Fees", "/vuuut/ims/fees/", "receipt", 0));
             out.push(item("Calendar", "/vuuut/ims/calendar/", "calendar", 0));
+        }
+        "docs" => {
+            // The bar's link to the site is drawn from what this reads.
+            vuuut_api::docs::spaces(state).await;
+            let said = if counting { vuuut_db::repos::docs::feedback_count(&state.db).await } else { 0 };
+            out.push(item("Overview", "/vuuut/docs/", "dashboard", 0));
+            out.push(item("Documentation", "/vuuut/docs/documentation/", "book", 0));
+            out.push(item("Helpdesk", "/vuuut/docs/helpdesk/", "support", 0));
+            out.push(item("Updates", "/vuuut/docs/updates/", "history", 0));
+            out.push(item("Feedback", "/vuuut/docs/feedback/", "comment", said));
+            out.push(item("Searches", "/vuuut/docs/searches/", "search", 0));
+            if admin {
+                out.push(item("Spaces", "/vuuut/docs/spaces/", "folder", 0));
+            }
         }
         "jobs" => {
             let new_apps = if counting {

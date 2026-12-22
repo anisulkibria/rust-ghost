@@ -190,6 +190,25 @@ pub async fn build(state: &AppState, s: &Settings) -> Vec<Doc> {
             ));
         }
     }
+    // Apps → Docs & Updates: the pages of the spaces everybody can read.
+    for space in crate::docs::shown(state).await.iter().filter(|x| s.include_pages && x.access == "public") {
+        let index = crate::docs::index(state, space).await;
+        for (a, e) in index.articles.iter().zip(&index.entries) {
+            out.push(Doc::new(
+                a.id.clone(),
+                Kind::Page,
+                a.title.clone(),
+                a.summary.clone(),
+                &e.body,
+                Vec::new(),
+                e.url.clone(),
+                None,
+                a.published_at.clone(),
+                a.featured != 0,
+                "public".into(),
+            ));
+        }
+    }
     out
 }
 

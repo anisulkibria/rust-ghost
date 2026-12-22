@@ -22,6 +22,7 @@ pub mod demos;
 pub mod dev_assets;
 pub mod dialect;
 pub mod directory;
+pub mod docs;
 pub mod ecom;
 pub mod ecom_docs;
 pub mod error;

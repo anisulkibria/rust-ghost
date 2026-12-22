@@ -6,6 +6,14 @@ and versions follow the policy below.
 
 ## [Unreleased]
 
+### Added
+
+- Docs & Updates, a thirteenth app: documentation, a helpdesk and product
+  updates, each at its own address, with search, "Was this helpful?",
+  members' and paid spaces, Markdown import and export (also
+  `vuuut import-docs`), theme templates in `docs/` and the `doc_articles`,
+  `doc_sections` and `doc_spaces` resources.
+
 ## [7.0.0] - unreleased
 
 The first public release of Vuuut. Numbered 7.0.0 because it follows Ghost

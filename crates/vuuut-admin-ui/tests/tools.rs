@@ -1103,6 +1103,7 @@ async fn every_app_card_can_switch_its_app_on_and_off() {
         ("booking", "/booking/", "booking_enabled"),
         ("communities", "/networks/", "community_enabled"),
         ("directories", "/directories/", "directory_enabled"),
+        ("docs", "/docs/", "docs_enabled"),
         ("ecom", "/ecom/", "ecom_enabled"),
         ("events", "/events/", "events_enabled"),
         ("forums", "/forums/", "forums_enabled"),
@@ -1265,6 +1266,7 @@ async fn every_app_settings_page_can_pin_its_main_list_to_the_sidebar() {
     const PINS: &[(&str, &str, &str)] = &[
         ("/booking/", "/vuuut/booking/bookings/", "Bookings"),
         ("/directories/", "/vuuut/directories/listings/", "Listings"),
+        ("/docs/", "/vuuut/docs/", "Docs &amp; Updates"),
         ("/ecom/", "/vuuut/ecom/products/", "Products"),
         ("/events/", "/vuuut/events/all/", "Events"),
         ("/forums/", "/vuuut/forums/", "Forums"),

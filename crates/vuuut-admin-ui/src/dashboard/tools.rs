@@ -243,6 +243,7 @@ pub(super) fn short_name(key: &str) -> &'static str {
         "ecom" => "Shop",
         "booking" => "Bookings",
         "events" => "Events",
+        "docs" => "Docs",
         "jobs" => "Jobs",
         "ims" => "Institute",
         "lms" => "Courses",

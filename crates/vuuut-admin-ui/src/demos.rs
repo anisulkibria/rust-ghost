@@ -3,7 +3,7 @@
 //!
 //! One screen, `/vuuut/demos/`, organised by where the content belongs:
 //!
-//! * **App samples** — each of the 12 apps gets its sample, linked to the
+//! * **App samples** — each of the apps gets its sample, linked to the
 //!   Apps page (`/vuuut/apps/`): store products, directory listings, courses, a
 //!   booking business, a podcast, a portfolio, an events programme, a job
 //!   board, an estate agency, forums and a community.
@@ -213,6 +213,17 @@ const TOOL_CARDS: &[ToolCard] = &[
         hint: "Jobs from several employers, with salaries and applications.",
         photos: false,
         variants: &[("jobs", "Job board"), ("jobs-university", "University careers")],
+    },
+    ToolCard {
+        key: "docs",
+        name: "Docs and updates",
+        tool: "Docs & Updates",
+        href: "/vuuut/docs/",
+        icon: "book",
+        tint: "blue",
+        hint: "Documentation, a helpdesk and updates for a made-up product.",
+        photos: false,
+        variants: &[],
     },
     ToolCard {
         key: "ims",
@@ -883,6 +894,9 @@ async fn run_sample(
             "portfolio projects",
         ),
         "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
+        "docs" => {
+            (crate::docs::seed_sample_docs(db, settings).await, "the Orchard documentation", "pages", "documentation")
+        }
         "jobs" => (
             crate::jobs::seed_sample_jobs(db, settings).await.map(|l| l.jobs),
             "the sample job board",

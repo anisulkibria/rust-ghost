@@ -15,6 +15,7 @@ pub mod comments_mail;
 pub mod community;
 pub mod content;
 pub mod crm;
+pub mod docs;
 pub mod ecom;
 pub mod ecom_pdf;
 pub mod events;

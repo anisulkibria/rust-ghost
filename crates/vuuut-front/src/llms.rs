@@ -138,6 +138,29 @@ pub async fn llms_txt(State(state): State<AppState>) -> Response {
         }
     };
 
+    // Apps → Docs & Updates: each public space under its own heading, within
+    // half the file, so the posts below keep their share.
+    let docs_section = {
+        let mut out = String::new();
+        for s in vuuut_api::docs::shown(&state).await.iter().filter(|s| s.access == "public") {
+            let index = vuuut_api::docs::index(&state, s).await;
+            if index.articles.is_empty() {
+                continue;
+            }
+            out.push_str(&format!("\n\n## {}", one_line(&s.name)));
+            for a in &index.articles {
+                let url = vuuut_core::url::absolute(&site_url, &s.link(&format!("{}/", a.slug)));
+                let line = index_line(&a.title, &url, &one_line(&a.summary));
+                if out.len() + line.len() > BUDGET_BYTES / 2 {
+                    break;
+                }
+                out.push('\n');
+                out.push_str(&line);
+            }
+        }
+        out
+    };
+
     let optional = {
         let mut links = vec![format!("- [RSS Feed]({origin}/rss/)")];
         links.push(format!("- [Sitemap]({origin}/sitemap.xml)"));
@@ -146,7 +169,7 @@ pub async fn llms_txt(State(state): State<AppState>) -> Response {
 
     let scaffold = |posts_section: &str| {
         format!(
-            "{header_block}\n{INTRO}\n{MARKDOWN_DISCOVERABILITY}\n\n## Pages\n{pages_section}\n\n## Posts\n{posts_section}\n\n## Optional\n{optional}"
+            "{header_block}\n{INTRO}\n{MARKDOWN_DISCOVERABILITY}\n\n## Pages\n{pages_section}{docs_section}\n\n## Posts\n{posts_section}\n\n## Optional\n{optional}"
         )
     };
 

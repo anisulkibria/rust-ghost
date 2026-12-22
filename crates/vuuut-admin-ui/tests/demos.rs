@@ -762,6 +762,7 @@ async fn every_app_sample_adds_no_menu_links_and_removes_completely() {
         "portfolio",
         "events",
         "jobs",
+        "docs",
         "ims",
         "properties",
         "forums",
