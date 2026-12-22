@@ -18,7 +18,7 @@
 //! ```
 //!
 //! `tools` names tool samples to load with it (`store`, `directory`,
-//! `courses`, `booking`, `booking-dental`, `booking-legal`, `ims-university`, `events-university`, `jobs-university`, `ims-school`, `events-school`, `events-city`, `notices-ngo`, `events-ngo`, `podcast`, `portfolio`, `portfolio-studio`, `interior-studio`, `photo-studio`,
+//! `courses`, `booking`, `booking-dental`, `booking-legal`, `booking-hvac`, `booking-plumber`, `ims-university`, `events-university`, `jobs-university`, `ims-school`, `events-school`, `events-city`, `notices-ngo`, `events-ngo`, `events-tours`, `podcast`, `portfolio`, `portfolio-studio`, `interior-studio`, `photo-studio`,
 //! `events`, `jobs`, `properties`, `forums`, `community`), and
 //! `theme_settings` fills the theme's custom settings where they are empty.
 //!
@@ -45,7 +45,16 @@
 //!   day, so a demo never shows a stale year;
 //! * `reviews`: Tools → Reviews, reviews of the business `{author, role,
 //!   company, rating, title, body, source, featured, days_ago}` — added only
-//!   when the site has none yet.
+//!   when the site has none yet;
+//! * `forms`: Tools → Forms, `{name, fields: [{kind, label, required,
+//!   placeholder, help, options}], submit_label, success_message}` — what a
+//!   theme finds by name with `{{#get "forms" filter="name:'…'"}}`;
+//! * `docs`: Apps → Docs & Updates, one entry a space, `{folder, kind, path,
+//!   name, intro, search_hint, contact_text, contact_label, contact_url}`.
+//!   `folder` is a folder beside the export with the pages as Markdown, laid
+//!   out as the app's own import and export have them; `days_ago: 6` in a
+//!   file's front matter dates the page from the day of the install. A space
+//!   that has pages already is left as it is.
 //!
 //! Each is made only when nothing with that handle exists, and, like field
 //! groups and theme settings, they are not dummies: removing the demo leaves
@@ -69,7 +78,7 @@ use vuuut_core::{Result, VuuutError};
 const MAX_FILE: u64 = 10 * 1024 * 1024;
 
 /// The site fixtures a manifest may carry (see the module docs).
-const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus", "maps", "calendars", "reviews"];
+const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus", "maps", "calendars", "reviews", "forms"];
 
 /// Tool samples a theme file may ask for.
 pub(super) const TOOL_KEYS: &[&str] = &[
@@ -85,9 +94,12 @@ pub(super) const TOOL_KEYS: &[&str] = &[
     "portfolio-studio",
     "booking-dental",
     "booking-legal",
+    "booking-hvac",
+    "booking-plumber",
     "interior-studio",
     "photo-studio",
     "agency-studio",
+    "factory",
     "events",
     "jobs",
     "docs",
@@ -103,6 +115,7 @@ pub(super) const TOOL_KEYS: &[&str] = &[
     "events-city",
     "notices-ngo",
     "events-ngo",
+    "events-tours",
     "properties",
     "forums",
     "community",
@@ -135,16 +148,42 @@ pub(crate) struct ThemeDemo {
     pub field_groups: usize,
     /// `collections`, `sliders`, `mega_menus` and `menus` from the manifest.
     pub fixtures: Map<String, Value>,
+    /// Spaces for Docs & Updates, with the files of each.
+    pub docs: Vec<DocsSet>,
     pub posts: usize,
     pub pages: usize,
     pub tags: usize,
     pub products: usize,
 }
 
+/// One space of Docs & Updates a theme ships.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct DocsSet {
+    pub space: vuuut_core::docs::Space,
+    /// `(path, text)`, as an import reads them.
+    pub files: Vec<(String, String)>,
+}
+
+impl DocsSet {
+    /// Its pages: the files that are not a section's own.
+    fn pages(&self) -> usize {
+        self.files.iter().filter(|(p, _)| p.rsplit('/').next() != Some("_index.md")).count()
+    }
+}
+
+/// "28 documentation pages", for the card and for what an install says.
+pub(super) fn docs_pages(n: usize) -> String {
+    format!("{n} documentation page{}", if n == 1 { "" } else { "s" })
+}
+
 impl ThemeDemo {
     /// "16 posts, 1 page, 6 tags and 12 products", for the card.
     pub fn contents(&self) -> String {
         let mut parts = Vec::new();
+        let docs: usize = self.docs.iter().map(DocsSet::pages).sum();
+        if docs > 0 {
+            parts.push(docs_pages(docs));
+        }
         for (n, one, many) in [
             (self.posts, "post", "posts"),
             (self.pages, "page", "pages"),
@@ -235,6 +274,9 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                             demo.theme_settings.entry(k.clone()).or_insert_with(|| v.clone());
                         }
                     }
+                    for set in meta.get("docs").and_then(Value::as_array).into_iter().flatten() {
+                        demo.docs.extend(docs_set(&dir, set));
+                    }
                     for key in FIXTURES {
                         if let Some(Value::Array(list)) = meta.get(*key) {
                             let Value::Array(have) =
@@ -272,6 +314,103 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
     Some(demo)
 }
 
+/// One entry of the manifest's `docs`. `None` when it names no folder here,
+/// no address a space may have, or no pages.
+fn docs_set(demo: &Path, set: &Value) -> Option<DocsSet> {
+    use vuuut_core::docs as rules;
+    let folder = text(set, "folder");
+    // A name, never a path out of the demo folder.
+    if folder.is_empty() || !folder.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        return None;
+    }
+    let mut files = Vec::new();
+    markdown_files(&demo.join(&folder), "", &mut files);
+    files.sort();
+    let form = |key: &str| match key {
+        "visible" => "1".to_string(),
+        "sort_order" => rules::first_space(&text(set, "kind")).sort_order.to_string(),
+        key => text(set, key),
+    };
+    let set = DocsSet { space: rules::space_from_form(form).ok()?, files };
+    (set.pages() > 0).then_some(set)
+}
+
+/// The Markdown files in `dir` and the folders in it, as `(path, text)`.
+fn markdown_files(dir: &Path, prefix: &str, out: &mut Vec<(String, String)>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let (Ok(kind), Some(name)) = (e.file_type(), e.file_name().to_str().map(str::to_string)) else { continue };
+        let path = format!("{prefix}{name}");
+        if kind.is_dir() && prefix.matches('/').count() < 3 {
+            markdown_files(&e.path(), &format!("{path}/"), out);
+        } else if kind.is_file()
+            && name.ends_with(".md")
+            && out.len() < vuuut_core::docs::MAX_IMPORT_FILES
+            && e.metadata().is_ok_and(|m| m.len() <= MAX_FILE)
+        {
+            if let Ok(text) = std::fs::read_to_string(e.path()) {
+                out.push((path, text));
+            }
+        }
+    }
+}
+
+/// `days_ago: 6` in front matter → the `published` and `updated` days an
+/// import reads.
+fn dated(text: &str, today: chrono::NaiveDate) -> String {
+    let Some((head, body)) = text.strip_prefix("---\n").and_then(|r| r.split_once("\n---\n")) else {
+        return text.to_string();
+    };
+    let head: Vec<String> = head
+        .lines()
+        .map(|l| match l.strip_prefix("days_ago:").and_then(|n| n.trim().parse::<i64>().ok()) {
+            Some(n) => {
+                let day = today - chrono::Duration::days(n.clamp(0, 3650));
+                format!("published: \"{day}\"\nupdated: \"{day}\"")
+            }
+            None => l.to_string(),
+        })
+        .collect();
+    format!("---\n{}\n---\n{body}", head.join("\n"))
+}
+
+/// The theme's spaces of Docs & Updates and their pages; returns how many
+/// pages were made. The caller records the new rows.
+async fn docs(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache, sets: &[DocsSet]) -> Result<usize> {
+    use repos::docs as repo;
+    use vuuut_core::docs as rules;
+    let today = chrono::Utc::now().date_naive();
+    let mut made = 0;
+    for set in sets {
+        let mut space = set.space.clone();
+        if let Some(there) = repo::spaces(db).await.into_iter().find(|s| s.path == space.path) {
+            let empty = there.kind == space.kind
+                && repo::articles(db, Some(&there.id)).await.is_empty()
+                && repo::sections(db, Some(&there.id)).await.is_empty();
+            if !empty {
+                continue;
+            }
+            // The one the app made when it was first opened, never touched:
+            // the theme's takes its place, and leaves with the demo.
+            if (rules::Space { id: String::new(), ..there.clone() }) == rules::first_space(&there.kind) {
+                repo::delete_space(db, &there.id).await?;
+            } else {
+                space = there;
+            }
+        }
+        let files: Vec<(String, String)> = set.files.iter().map(|(p, t)| (p.clone(), dated(t, today))).collect();
+        let import =
+            rules::read_import(&files, |slug| space.link(&format!("{slug}/"))).map_err(VuuutError::BadRequest)?;
+        if space.id.is_empty() {
+            space.id = repo::save_space(db, &space).await?;
+        }
+        made += vuuut_api::docs::import(db, &space, &import, false).await?.added;
+    }
+    if made > 0 && !rules::Settings::read(|k| settings.get(k)).enabled {
+        settings.set(db, rules::SETTING_ENABLED, &serde_json::json!(true)).await?;
+    }
+    Ok(made)
+}
+
 /// Install `demo`'s files into `batch`, adding its menu links to `menu`.
 /// Tool samples are the caller's: they belong to the plan.
 pub(super) async fn install(
@@ -282,7 +421,7 @@ pub(super) async fn install(
     demo: &ThemeDemo,
     images: bool,
     menu: &mut Vec<(Menu, String, String, serde_json::Value)>,
-) -> Result<Vec<(Kind, i64)>> {
+) -> Result<(Vec<(Kind, i64)>, usize)> {
     let mut made: HashMap<Kind, i64> = HashMap::new();
     // The fields first, so the posts' values have definitions to be read by.
     // Field groups, and below the collections, sliders, mega menus, maps,
@@ -313,10 +452,29 @@ pub(super) async fn install(
     fill_theme_settings(db, settings, &demo.theme, &demo.theme_settings).await?;
     let before = repo::tool_rows_before(db).await?;
     fixtures(db, settings, &demo.fixtures, images).await?;
+    let pages = docs(db, settings, &demo.docs).await?;
     repo::record_tool_rows(db, batch, &before).await?;
     let mut out: Vec<(Kind, i64)> = made.into_iter().collect();
     out.sort_by_key(|(k, _)| *k);
-    Ok(out)
+    Ok((out, pages))
+}
+
+/// A theme's documentation alone, as an app sample, recorded in `batch`.
+pub(super) async fn install_docs(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    batch: &str,
+    demo: &ThemeDemo,
+) -> Result<usize> {
+    let before = repo::tool_rows_before(db).await?;
+    let made = docs(db, settings, &demo.docs).await?;
+    repo::record_tool_rows(db, batch, &before).await?;
+    Ok(made)
+}
+
+/// Themes whose demo ships documentation, by folder name.
+pub(super) fn docs_sets(themes_dir: &Path) -> Vec<String> {
+    discover(themes_dir).into_iter().filter(|d| !d.docs.is_empty()).map(|d| d.theme).collect()
 }
 
 /// A theme's store content alone, as an app sample: its product CSVs and the
@@ -908,6 +1066,34 @@ async fn fixtures(
                 repos::reviews::insert(db, &input).await?;
             }
         }
+    }
+    let wanted: Vec<&Value> = list(fixtures, "forms").collect();
+    let mut taken: Vec<String> = match wanted.is_empty() {
+        true => Vec::new(),
+        false => repos::forms::list(db).await?.into_iter().map(|f| f.name).collect(),
+    };
+    for f in wanted {
+        let name = text(f, "name");
+        if name.is_empty() || taken.contains(&name) {
+            continue;
+        }
+        let Ok(fields) = vuuut_core::forms::normalize_fields(&f["fields"].to_string()) else { continue };
+        repos::forms::create(
+            db,
+            &repos::forms::FormInput {
+                name: &name,
+                status: "active",
+                fields: &fields,
+                submit_label: &text(f, "submit_label"),
+                success_message: &text(f, "success_message"),
+                notify_emails: "",
+                success_action: "message",
+                success_url: "",
+                success_link_label: "",
+            },
+        )
+        .await?;
+        taken.push(name);
     }
     let mut extra = vuuut_core::menus::nav::extra_menus(settings.get("navigation_extra").as_ref());
     let before = extra.len();

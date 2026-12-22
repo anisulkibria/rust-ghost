@@ -28,8 +28,8 @@ mod settings;
 mod staff;
 pub(crate) use sample::sample_load;
 pub use sample::{
-    load_business, seed_dental_practice, seed_interior_consultations, seed_law_firm, seed_photo_sessions,
-    seed_sample_business, Loaded,
+    load_business, seed_dental_practice, seed_hvac_company, seed_interior_consultations, seed_law_firm,
+    seed_photo_sessions, seed_plumber, seed_sample_business, Loaded,
 };
 pub(crate) use services::*;
 pub(crate) use settings::*;

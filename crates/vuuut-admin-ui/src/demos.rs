@@ -152,6 +152,8 @@ const TOOL_CARDS: &[ToolCard] = &[
             ("booking", "Wellness studio"),
             ("booking-dental", "Dental practice"),
             ("booking-legal", "Law firm"),
+            ("booking-hvac", "Heating and cooling company"),
+            ("booking-plumber", "Plumber"),
         ],
     },
     ToolCard {
@@ -182,6 +184,7 @@ const TOOL_CARDS: &[ToolCard] = &[
             ("portfolio", "Designer"),
             ("portfolio-studio", "Design studio"),
             ("agency-studio", "Digital agency"),
+            ("factory", "Factory"),
             ("interior-studio", "Interior studio"),
             ("photo-studio", "Photographer"),
         ],
@@ -201,6 +204,7 @@ const TOOL_CARDS: &[ToolCard] = &[
             ("events-school", "School"),
             ("events-city", "Public meetings"),
             ("events-ngo", "Charity"),
+            ("events-tours", "Tour departures"),
         ],
     },
     ToolCard {
@@ -283,6 +287,9 @@ fn batch_name(label: &str) -> String {
     if let Some(key) = label.strip_prefix("tool:") {
         if let Some(theme) = key.strip_prefix("store-") {
             return format!("Store: {} products", title_case(theme));
+        }
+        if let Some(theme) = key.strip_prefix("docs-") {
+            return format!("Docs and updates: {} pages", title_case(theme));
         }
         for c in TOOL_CARDS {
             if let Some((_, variant)) = c.variants.iter().find(|(k, _)| *k == key) {
@@ -410,11 +417,21 @@ pub(crate) async fn demos_page(
                 .map(|(theme, _)| (format!("store-{theme}"), format!("{} products", title_case(&theme)))),
         )
         .collect();
+    // The same for documentation: the made-up product's, and each theme's.
+    let mut docs_sets: Vec<(String, String)> = theme_files::docs_sets(&state.config.themes_dir())
+        .into_iter()
+        .map(|theme| (format!("docs-{theme}"), format!("{} pages", title_case(&theme))))
+        .collect();
+    if !docs_sets.is_empty() {
+        docs_sets.insert(0, ("docs".to_string(), "Orchard, a planner".to_string()));
+    }
     let tool_cards: String = TOOL_CARDS
         .iter()
         .map(|c| {
             let variants: Vec<(String, String)> = if c.key == "store" {
                 store_sets.clone()
+            } else if c.key == "docs" {
+                docs_sets.clone()
             } else {
                 c.variants.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect()
             };
@@ -573,6 +590,8 @@ fn sample_label(key: &str) -> String {
         "portfolio-studio" => "Portfolio (studio)".to_string(),
         "booking-dental" => "Booking (dental practice)".to_string(),
         "booking-legal" => "Booking (law firm)".to_string(),
+        "booking-hvac" => "Booking (heating and cooling company)".to_string(),
+        "booking-plumber" => "Booking (plumber)".to_string(),
         "ims-university" => "Institute (university)".to_string(),
         "events-university" => "Events (university programme)".to_string(),
         "jobs-university" => "Jobs (university careers)".to_string(),
@@ -584,12 +603,14 @@ fn sample_label(key: &str) -> String {
         "events-city" => "Events (public meetings)".to_string(),
         "notices-ngo" => "Notice board (charity reports)".to_string(),
         "events-ngo" => "Events (charity calendar)".to_string(),
+        "events-tours" => "Events (tour departures)".to_string(),
         "interior-studio" => "Interior studio (portfolio, booking, brief form, popup)".to_string(),
         "photo-studio" => "Photographer (portfolio and booking)".to_string(),
         "courses-languages" => "Courses (language school)".to_string(),
         "podcast-crime" => "Podcast (true crime show)".to_string(),
         "podcast-network" => "Podcast (network of three shows)".to_string(),
         "agency-studio" => "Digital agency (portfolio: case studies, services, team)".to_string(),
+        "factory" => "Factory (portfolio: projects, services, clients, team)".to_string(),
         "reviews" => "Reviews".to_string(),
         "reviews-dental" => "Reviews (dental practice)".to_string(),
         "reviews-law" => "Reviews (law firm)".to_string(),
@@ -741,7 +762,9 @@ pub(crate) async fn generate_tool(
     let chosen = form.variant.trim();
     let key: String = match TOOL_CARDS.iter().find(|c| c.key == form.tool) {
         Some(c) if chosen.is_empty() || chosen == c.key => c.key.to_string(),
-        Some(c) if c.key == "store" && chosen.starts_with("store-") => chosen.to_string(),
+        Some(c) if matches!(c.key, "store" | "docs") && chosen.starts_with(&format!("{}-", c.key)) => {
+            chosen.to_string()
+        }
         Some(c) if c.variants.iter().any(|(k, _)| *k == chosen) => chosen.to_string(),
         Some(c) if c.key == "portfolio" && chosen == "studio" => "portfolio-studio".to_string(),
         Some(c) if c.key == "portfolio" && chosen == "personal" => "portfolio".to_string(),
@@ -752,6 +775,13 @@ pub(crate) async fn generate_tool(
     if let Some(theme) = key.strip_prefix("store-") {
         let _guard = DUMMY_WRITES.lock().await;
         return match load_store_set(&state, &actor.user.id, theme, images).await {
+            Ok(message) => flash_to("ok", &message),
+            Err(message) => flash_to("error", &message),
+        };
+    }
+    if let Some(theme) = key.strip_prefix("docs-") {
+        let _guard = DUMMY_WRITES.lock().await;
+        return match load_docs_set(&state, &actor.user.id, theme).await {
             Ok(message) => flash_to("ok", &message),
             Err(message) => flash_to("error", &message),
         };
@@ -787,6 +817,31 @@ async fn load_store_set(state: &AppState, user_id: &str, theme: &str, images: bo
         Ok(_) => {
             let _ = repo::remove(db, settings, Some(&batch)).await;
             Err(format!("This site already has the {} products, so nothing was added.", title_case(theme)))
+        }
+        Err(e) => Err(failed(e)),
+    }
+}
+
+/// A theme's documentation as the Docs & Updates sample, one batch
+/// (`tool:docs-<theme>`): the same pages the theme's own demo installs.
+async fn load_docs_set(state: &AppState, user_id: &str, theme: &str) -> Result<String, String> {
+    let Some(demo) = theme_files::find(&state.config.themes_dir(), theme).filter(|d| !d.docs.is_empty()) else {
+        return Err("That theme ships no documentation.".into());
+    };
+    let (db, settings) = (&state.db, &state.settings);
+    let failed = |e: vuuut_core::VuuutError| {
+        tracing::error!("demo content: {theme} documentation failed: {e}");
+        "The pages could not be loaded.".to_string()
+    };
+    let settings_before = repo::settings_before(db).await.map_err(failed)?;
+    let batch = repo::create_batch(db, &format!("tool:docs-{theme}"), "", user_id).await.map_err(failed)?;
+    let made = theme_files::install_docs(db, settings, &batch, &demo).await;
+    let _ = repo::record_settings(db, &batch, &settings_before).await;
+    match made {
+        Ok(n) if n > 0 => Ok(format!("Loaded {} from {}.", theme_files::docs_pages(n), title_case(theme))),
+        Ok(_) => {
+            let _ = repo::remove(db, settings, Some(&batch)).await;
+            Err("This site already has pages at those addresses, so nothing was added.".into())
         }
         Err(e) => Err(failed(e)),
     }
@@ -875,6 +930,18 @@ async fn run_sample(
             "consultations",
             "the law firm's consultations",
         ),
+        "booking-hvac" => (
+            crate::booking::seed_hvac_company(db, settings).await,
+            "the Merritt heating and cooling company",
+            "visits",
+            "the company's visits",
+        ),
+        "booking-plumber" => (
+            crate::booking::seed_plumber(db, settings).await,
+            "the Marlow plumbing company",
+            "visits",
+            "the plumber's visits",
+        ),
         "interior-studio" => (
             crate::portfolio::seed_interior_studio(db, settings).await,
             "the Atelier Vale interior studio",
@@ -891,6 +958,12 @@ async fn run_sample(
             crate::portfolio::seed_agency_studio(db, settings).await,
             "the Brightside digital agency",
             "case studies",
+            "portfolio projects",
+        ),
+        "factory" => (
+            crate::portfolio::seed_factory(db, settings).await,
+            "the Calder Works factory",
+            "projects",
             "portfolio projects",
         ),
         "events" => (crate::events::seed_sample_events(db, settings).await, "the sample programme", "events", "events"),
@@ -987,6 +1060,9 @@ async fn run_sample(
         ),
         "events-ngo" => {
             (crate::events::seed_ngo_events(db, settings).await, "the charity's events calendar", "events", "events")
+        }
+        "events-tours" => {
+            (crate::events::seed_tour_departures(db, settings).await, "the tour departures", "tours", "events")
         }
         "properties" => (
             crate::properties::seed_sample_properties(db, settings).await.map(|l| l.properties),
@@ -1150,7 +1226,7 @@ pub async fn seed_theme_demo(
     install(db, settings, &files_dir, &owner, &demo, true).await
 }
 
-fn title_case(s: &str) -> String {
+pub(crate) fn title_case(s: &str) -> String {
     s.split(['-', '_'])
         .filter(|w| !w.is_empty())
         .map(|w| {
@@ -1409,8 +1485,11 @@ pub(crate) async fn generate(
     }
 
     // A theme's own demo files: its content, menus and settings.
+    let mut docs = 0;
     if let Some(demo) = theme {
-        for (kind, n) in theme_files::install(db, settings, &batch, user_id, demo, plan.images, &mut menu).await? {
+        let kinds;
+        (kinds, docs) = theme_files::install(db, settings, &batch, user_id, demo, plan.images, &mut menu).await?;
+        for (kind, n) in kinds {
             note(kind, n);
         }
     }
@@ -1467,11 +1546,12 @@ pub(crate) async fn generate(
     }
 
     let changed = repo::record_settings(db, &batch, &settings_before).await?;
-    if made.is_empty() && changed == 0 {
+    if made.is_empty() && docs == 0 && changed == 0 {
         // Nothing to track: leave no empty batch behind.
         let _ = repo::remove(db, settings, Some(&batch)).await;
     }
-    Ok(made.into_iter().map(|(k, n)| rules::counted(n, k)).collect())
+    let pages = (docs > 0).then(|| theme_files::docs_pages(docs));
+    Ok(pages.into_iter().chain(made.into_iter().map(|(k, n)| rules::counted(n, k))).collect())
 }
 
 /// A post or page, ready for `repos::posts::insert`, with its HTML rendered

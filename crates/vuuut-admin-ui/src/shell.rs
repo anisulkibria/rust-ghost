@@ -427,14 +427,35 @@ pub(crate) const BOOST_JS: &str = include_str!("../assets/admin-boost.js");
 
 pub(crate) const JS: &str = r#"
 (function () {
-  // On a phone the nav rail is a horizontal strip too narrow to hold every
-  // section, and it opens scrolled to the start — so on /vuuut/settings/ the
-  // one item that says where you are is the one off the right-hand edge.
-  // Bring it into view. Instant, not smooth: this runs at load, and a strip
-  // that animates sideways on arrival reads as a glitch.
-  // Same for the analytics range pills, where the chosen period is just as
-  // likely to be the one past the edge.
-  ['.rail .nav-scroll .nav-item.active', '.range-tabs a.active'].forEach(function (sel) {
+  // On a phone the rail is one bar, and the menu button opens the rest of it
+  // over the page. Escape, a link to the page you are already on, and a
+  // window grown past the phone size all close it again.
+  var rail = document.querySelector('.rail');
+  var railToggle = document.querySelector('[data-rail-toggle]');
+  function railOpen(open) {
+    rail.classList.toggle('is-open', open);
+    railToggle.setAttribute('aria-expanded', String(open));
+    railToggle.setAttribute('aria-label', open ? 'Close the menu' : 'Menu');
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+  }
+  if (rail && railToggle) {
+    railToggle.addEventListener('click', function () { railOpen(!rail.classList.contains('is-open')); });
+    rail.addEventListener('click', function (e) {
+      if (e.target.closest('a, [data-omni-open]') && rail.classList.contains('is-open')) railOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && rail.classList.contains('is-open')) { railOpen(false); railToggle.focus(); }
+    });
+    window.matchMedia('(min-width: 651px)').addEventListener('change', function () { railOpen(false); });
+    // Back from another page: the browser may restore this one as it was left.
+    window.addEventListener('pageshow', function (e) { if (e.persisted) railOpen(false); });
+  }
+
+  // The analytics range pills scroll sideways on a phone, and the chosen
+  // period can be the one past the edge. Bring it into view. Instant, not
+  // smooth: this runs at load, and a strip that animates sideways on arrival
+  // reads as a glitch.
+  ['.range-tabs a.active'].forEach(function (sel) {
     var active = document.querySelector(sel);
     if (!active) return;
     var strip = active.parentElement;
@@ -447,7 +468,7 @@ pub(crate) const JS: &str = r#"
   // …then mark which edge of each strip still has items past it, so the CSS
   // above fades that side and only that side. Re-read on scroll and on
   // resize: a strip that fits at one width hides items at another.
-  document.querySelectorAll('.rail .nav-scroll, .range-tabs').forEach(function (strip) {
+  document.querySelectorAll('.range-tabs').forEach(function (strip) {
     function edge() {
       var max = strip.scrollWidth - strip.clientWidth;
       if (max <= 1) { strip.removeAttribute('data-edge'); return; }
@@ -1502,7 +1523,8 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         r#"<aside class="rail">
 <a class="brand" href="{home}" title="{site_name}">{brand_mark}</a>
 {omni_trigger}
-<div class="nav-scroll">{links}</div>
+<button type="button" class="rail-toggle" data-rail-toggle aria-expanded="false" aria-controls="rail-nav" aria-label="Menu">{menu}{close}</button>
+<div class="nav-scroll" id="rail-nav">{links}</div>
 <div class="rail-foot">
 <div class="who">{who}
 {appearance}
@@ -1515,6 +1537,9 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
         // Between the brand and the first nav item, so the one control that
         // reaches every screen sits above the list of screens.
         omni_trigger = crate::search::rail_trigger(),
+        // Phones only: the rail is one bar there and this opens the rest.
+        menu = svg("menu"),
+        close = svg("close"),
         links = links,
         who = who,
         appearance = appearance,

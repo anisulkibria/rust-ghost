@@ -426,6 +426,76 @@ const NGO: Programme = Programme {
     intro: "Volunteer days, fundraisers and briefings. Come along, bring friends, and see where your support goes.",
 };
 
+/// `events-tours` in a theme demo (Milepost): a tour operator's departures.
+/// Each tour is one event that repeats every few weeks, with a price for a
+/// shared and a single room and a small group's worth of places.
+pub async fn seed_tour_departures(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    if !repo::events(db, false).await.is_empty() {
+        return Ok(0);
+    }
+    let tz = settings.get_str("timezone").unwrap_or_default();
+    load_programme(db, settings, &tz, &TOURS).await
+}
+
+const TOURS: Programme = Programme {
+    cals: &[
+        ("Europe", "green", "Walking, food and wide open roads, close to home."),
+        ("Africa", "amber", "Safaris, mountain villages and old cities."),
+        ("Asia", "red", "Temples, trains and the highest paths in the world."),
+        ("South America", "blue", "The Andes, on foot and by train."),
+    ],
+    venues: &[],
+    events: &[
+        Ev { title: "Inca Trail and Machu Picchu", cal: 3, venue: None, image: "1526392060635-9d6019884377", day: 9, at: (9, 0), minutes: 60 * (24 * 7 + 8), all_day_days: 0, repeat: Some(("weekly", 3, 10)),
+            mode: "in_person", registration: "tickets", capacity: 12, waitlist: true, approval: false, visibility: "public", status: "published", featured: true,
+            tickets: &[("Shared room", 149000, 0, "Per person, sharing a twin room or tent"), ("Single room", 178000, 0, "A room and tent to yourself")],
+            summary: "Four days on foot to the Sun Gate, with a day in Cusco before and after.", organizer: "Lucía Quispe", attendees: &[(3, 2, "confirmed"), (2, 1, "confirmed")],
+            body: &[P("The price covers the guide, porters, permits, camping equipment, hotels in Cusco and all meals on the trail. Flights to Cusco are not included.")] },
+        Ev { title: "Serengeti and Ngorongoro safari", cal: 1, venue: None, image: "1516426122078-c23e76319801", day: 16, at: (9, 0), minutes: 60 * (24 * 6 + 8), all_day_days: 0, repeat: Some(("weekly", 3, 10)),
+            mode: "in_person", registration: "tickets", capacity: 6, waitlist: true, approval: false, visibility: "public", status: "published", featured: true,
+            tickets: &[("Shared tent", 265000, 0, "Per person, sharing a twin tent"), ("Single tent", 312000, 0, "A tent to yourself")],
+            summary: "Six guests, one open vehicle and a week in the best of northern Tanzania.", organizer: "Joseph Mollel", attendees: &[(1, 2, "confirmed"), (1, 1, "confirmed")],
+            body: &[P("The price covers park fees, the vehicle, your driver-guide, tented camps and all meals. Flights to Kilimanjaro are not included.")] },
+        Ev { title: "Kyoto, Nara and Mount Fuji", cal: 2, venue: None, image: "1493976040374-85c8e12f0c0e", day: 23, at: (9, 0), minutes: 60 * (24 * 9 + 8), all_day_days: 0, repeat: Some(("weekly", 4, 10)),
+            mode: "in_person", registration: "tickets", capacity: 12, waitlist: true, approval: false, visibility: "public", status: "published", featured: true,
+            tickets: &[("Shared room", 298000, 0, "Per person, sharing a twin room"), ("Single room", 349000, 0, "A room to yourself")],
+            summary: "Temples, tea and quiet mountain towns, traveling by train with a local guide.", organizer: "Haruka Mori", attendees: &[(3, 2, "confirmed")],
+            body: &[P("The price covers nine nights in small hotels and one traditional inn, all trains, breakfasts and four dinners.")] },
+        Ev { title: "Marrakech and the Atlas Mountains", cal: 1, venue: None, image: "1597212618440-806262de4f6b", day: 5, at: (9, 0), minutes: 60 * (24 * 5 + 8), all_day_days: 0, repeat: Some(("weekly", 2, 10)),
+            mode: "in_person", registration: "tickets", capacity: 12, waitlist: true, approval: false, visibility: "public", status: "published", featured: true,
+            tickets: &[("Shared room", 89000, 0, "Per person, sharing a twin room"), ("Single room", 107000, 0, "A room to yourself")],
+            summary: "Two days in the old city, then three walking between Berber villages.", organizer: "Youssef Amrani", attendees: &[(4, 2, "confirmed")],
+            body: &[P("The price covers riads and village guesthouses, transport, mules for the bags, breakfasts and all meals in the mountains.")] },
+        Ev { title: "Iceland, the complete ring road", cal: 0, venue: None, image: "1476610182048-b716b8518aae", day: 30, at: (9, 0), minutes: 60 * (24 * 7 + 8), all_day_days: 0, repeat: Some(("weekly", 3, 10)),
+            mode: "in_person", registration: "tickets", capacity: 12, waitlist: true, approval: false, visibility: "public", status: "published", featured: true,
+            tickets: &[("Shared room", 239000, 0, "Per person, sharing a twin room"), ("Single room", 289000, 0, "A room to yourself")],
+            summary: "Waterfalls, glaciers and black beaches, once around the whole island.", organizer: "Sigrún Jónsdóttir", attendees: &[(4, 2, "confirmed"), (1, 1, "confirmed")],
+            body: &[P("The price covers seven nights in country hotels, the minibus, breakfasts and a glacier walk with all equipment.")] },
+        Ev { title: "Dolomites, hut to hut", cal: 0, venue: None, image: "1476514525535-07fb3b4ae5f1", day: 12, at: (9, 0), minutes: 60 * (24 * 6 + 8), all_day_days: 0, repeat: Some(("weekly", 2, 10)),
+            mode: "in_person", registration: "tickets", capacity: 10, waitlist: true, approval: false, visibility: "public", status: "published", featured: true,
+            tickets: &[("Shared room", 138000, 0, "Per person, in a room or dormitory")],
+            summary: "Six days of high paths and mountain huts, with your bag carried for you.", organizer: "Marco Bellini", attendees: &[(3, 2, "confirmed")],
+            body: &[P("The price covers huts and hotels, luggage transfers, breakfasts and dinners. You carry only a day pack.")] },
+        Ev { title: "Everest Base Camp trek", cal: 2, venue: None, image: "1544735716-392fe2489ffa", day: 40, at: (9, 0), minutes: 60 * (24 * 13 + 8), all_day_days: 0, repeat: Some(("weekly", 4, 10)),
+            mode: "in_person", registration: "tickets", capacity: 12, waitlist: true, approval: false, visibility: "public", status: "published", featured: false,
+            tickets: &[("Shared room", 185000, 0, "Per person, sharing a twin room"), ("Single room", 214000, 0, "A room to yourself where the lodge has one")],
+            summary: "Two weeks through Sherpa country at a pace that lets you enjoy it.", organizer: "Pemba Sherpa", attendees: &[(2, 2, "confirmed"), (3, 1, "confirmed")],
+            body: &[P("The price covers lodges, permits, porters, the flight from Kathmandu to Lukla and all meals on the trek.")] },
+        Ev { title: "Rajasthan and the Taj Mahal", cal: 2, venue: None, image: "1477587458883-47145ed94245", day: 19, at: (9, 0), minutes: 60 * (24 * 11 + 8), all_day_days: 0, repeat: Some(("weekly", 4, 10)),
+            mode: "in_person", registration: "tickets", capacity: 12, waitlist: true, approval: false, visibility: "public", status: "published", featured: false,
+            tickets: &[("Shared room", 169000, 0, "Per person, sharing a twin room"), ("Single room", 208000, 0, "A room to yourself")],
+            summary: "Forts, markets and desert towns from Delhi to Udaipur.", organizer: "Arjun Rathore", attendees: &[(3, 2, "confirmed")],
+            body: &[P("The price covers heritage hotels, trains, a private bus, breakfasts, five dinners and entrance fees.")] },
+        Ev { title: "Venice and the Cinque Terre", cal: 0, venue: None, image: "1516483638261-f4dbaf036963", day: 26, at: (9, 0), minutes: 60 * (24 * 5 + 8), all_day_days: 0, repeat: Some(("weekly", 2, 10)),
+            mode: "in_person", registration: "tickets", capacity: 12, waitlist: true, approval: false, visibility: "public", status: "published", featured: false,
+            tickets: &[("Shared room", 129000, 0, "Per person, sharing a twin room"), ("Single room", 156000, 0, "A room to yourself")],
+            summary: "Canals, cliff paths and long lunches by the sea.", organizer: "Marco Bellini", attendees: &[(2, 2, "confirmed"), (2, 1, "confirmed")],
+            body: &[P("The price covers five nights in small hotels, trains, breakfasts, a cooking lesson and two dinners.")] },
+    ],
+    title: "Tour dates",
+    intro: "Every departure for the next twelve months, with the price and the places left. Book online and your place is held straight away.",
+};
+
 async fn load_programme(
     db: &vuuut_db::Db,
     settings: &vuuut_db::SettingsCache,

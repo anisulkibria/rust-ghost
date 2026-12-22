@@ -14,6 +14,9 @@ use vuuut_core::demos::{document, Block, Block::*};
 const IMG: &str = "https://images.unsplash.com/photo-";
 const ADDRESS: &str = "14 Willow Lane, Bath BA1 2QT";
 
+/// Minutes after a visit to a customer's home, for driving to the next one.
+const TRAVEL: i64 = 40;
+
 struct Svc {
     name: &'static str,
     cat: usize,
@@ -263,7 +266,8 @@ async fn load(
             duration_minutes: v.minutes,
             buffer_before: 0,
             buffer_after: v.after,
-            slot_interval: if v.capacity > 1 { 60 } else { 15 },
+            // On the hour for classes, and for visits with a drive between them.
+            slot_interval: if v.capacity > 1 || v.after >= TRAVEL { 60 } else { 15 },
             capacity: v.capacity,
             price_cents: v.price,
             payment: v.payment.into(),
@@ -762,4 +766,185 @@ pub async fn seed_interior_consultations(
     settings: &vuuut_db::SettingsCache,
 ) -> vuuut_core::Result<usize> {
     Ok(load(db, settings, &INTERIOR, usize::MAX).await?.services.len())
+}
+
+// ---------------------------------------------------------------------------
+// The heating and cooling company (Plenum's demo)
+// ---------------------------------------------------------------------------
+
+fn hvac_questions(cat: usize) -> Vec<rules::Question> {
+    let address = question("The address we're coming to", "text", true);
+    let system = question("What kind of system is it, and roughly how old?", "text", false);
+    match cat {
+        0 => vec![address, system, question("Is there a dog we should know about?", "yesno", false)],
+        1 => vec![address, question("What is it doing, or not doing?", "long", true), system],
+        2 => vec![address, question("What would you like to change?", "long", false)],
+        _ => vec![question("What would you like to ask?", "long", true)],
+    }
+}
+
+const HVAC: Business = Business {
+    cats: HVAC_CATS,
+    staff: HVAC_STAFF,
+    services: HVAC_SERVICES,
+    customers: CUSTOMERS,
+    address: "2140 Larimer Street, Denver, CO 80205",
+    title: "Book a visit",
+    intro: "Pick the visit you need and a time that suits you. We confirm it straight away, and you can move it or cancel it online.",
+    video_cats: &[3],
+    any_cats: &[1],
+    urgent_cats: &[1],
+    questions: hvac_questions,
+    hours: Some(r#"{"mon":"07:00-20:00","tue":"07:00-20:00","wed":"07:00-20:00","thu":"07:00-20:00","fri":"07:00-20:00","sat":"07:00-20:00","sun":"closed"}"#),
+};
+
+const HVAC_CATS: &[(&str, &str, &str)] = &[
+    ("Tune-ups", "blue", "Once a year for each system, before the season it has to work in."),
+    ("Repairs", "red", "The fee covers the visit and finding the fault, and comes off the repair."),
+    ("Quotes", "green", "Free, measured and written down. Nobody will ask you to decide on the day."),
+    ("By video", "purple", "Show us the noise, the leak or the label on the side of the unit."),
+];
+
+const HVAC_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
+    ("Theo Banks", "Lead technician", "1522529599102-193c0d76b5b6", "blue", r#"{"mon":"07:00-15:00","tue":"07:00-15:00","wed":"07:00-15:00","thu":"07:00-15:00","fri":"07:00-15:00","sat":"closed","sun":"closed"}"#,
+        "Theo has been fixing furnaces for sixteen years and air conditioners for fourteen. He owns four thermometers and trusts one."),
+    ("Marta Kowal", "Heating and boiler specialist", "1580489944761-15a19d654956", "red", r#"{"mon":"closed","tue":"10:00-20:00","wed":"10:00-20:00","thu":"10:00-20:00","fri":"10:00-20:00","sat":"08:00-16:00","sun":"closed"}"#,
+        "Marta looks after most of the radiators in Capitol Hill. If your boiler is older than you are, ask for her."),
+    ("Sam Ortega", "System design and quotes", "1531427186611-ecfd6d936c79", "green", r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"09:00-17:00","thu":"11:00-19:00","fri":"09:00-15:00","sat":"closed","sun":"closed"}"#,
+        "Sam measures houses. He will tell you what size system you need, what it will cost to run and when it is worth waiting."),
+];
+
+const HVAC_SERVICES: &[Svc] = &[
+    Svc { name: "Cooling tune-up", cat: 0, image: "1600210492486-724fe5c67fb0", tint: "blue", minutes: 90, after: TRAVEL, price: 12900, payment: "onsite", capacity: 1, location: "At your home", featured: true, staff: &[0, 1],
+        summary: "Coils cleaned, refrigerant checked and the drain cleared, before the first hot week.",
+        body: &[P("One system, looked at from the thermostat to the unit outside. We clean what needs cleaning, measure the rest and leave you the readings."), H("What helps"), L(&["Clear a couple of feet around the outdoor unit.", "Know where the breaker panel is.", "Leave the system as you normally run it."])] },
+    Svc { name: "Heating tune-up", cat: 0, image: "1476703993599-0035a21b17a9", tint: "blue", minutes: 90, after: TRAVEL, price: 12900, payment: "onsite", capacity: 1, location: "At your home", featured: true, staff: &[0, 1],
+        summary: "Burner, heat exchanger and flue, with a combustion test you get a copy of.",
+        body: &[P("The visit that finds the small problem in October and saves you the big one in January. It includes a carbon monoxide check in every room.")] },
+    Svc { name: "Boiler service", cat: 0, image: "1599028274511-e02a767949a3", tint: "blue", minutes: 120, after: TRAVEL, price: 14900, payment: "onsite", capacity: 1, location: "At your home", featured: false, staff: &[1],
+        summary: "The boiler cleaned and tested, and the radiators bled and balanced.",
+        body: &[P("For hot-water and steam systems of any age. We also check the pressure, the expansion tank and every valve we can reach.")] },
+    Svc { name: "Urgent repair", cat: 1, image: "1621905251918-48416bd8575a", tint: "red", minutes: 120, after: TRAVEL, price: 8900, payment: "onsite", capacity: 1, location: "At your home", featured: true, staff: &[0, 1],
+        summary: "No heat, no cooling or water where it should not be. The next free time today.",
+        body: &[P("Book the first time you see and keep your phone near you; we ring when we are half an hour away. If it cannot wait at all, call us instead and we will send whoever is closest."), H("If you smell gas"), P("Leave the house, call your gas company from outside, and then call us.")] },
+    Svc { name: "Repair visit", cat: 1, image: "1621905251189-08b45d6a269e", tint: "red", minutes: 120, after: TRAVEL, price: 8900, payment: "onsite", capacity: 1, location: "At your home", featured: false, staff: &[0, 1],
+        summary: "It works, but it is noisy, uneven or costing too much.",
+        body: &[P("We find out what is wrong, show you, and give you the price in writing. If you go ahead, the visit fee comes off the bill.")] },
+    Svc { name: "New system quote", cat: 2, image: "1513584684374-8bab748fbf90", tint: "green", minutes: 60, after: TRAVEL, price: 0, payment: "none", capacity: 1, location: "At your home", featured: true, staff: &[2],
+        summary: "We measure the house and leave you two or three options, with the running costs.",
+        body: &[P("A room-by-room load calculation, a look at the ducts and the electrical panel, and a written quote that holds for thirty days. It includes the rebates you can claim.")] },
+    Svc { name: "Ask a technician", cat: 3, image: "1545259741-2ea3ebf61fa3", tint: "purple", minutes: 20, after: 10, price: 0, payment: "none", capacity: 1, location: "", featured: false, staff: &[0, 2],
+        summary: "Twenty minutes on a video call. Quite often that is all it takes.",
+        body: &[P("Point your phone at the thermostat, the unit or the puddle and we will tell you what we think. If it needs a visit, we book it while we talk.")] },
+];
+
+/// The heating and cooling company behind the Plenum theme's demo (theme
+/// demo tool `booking-hvac`; `vuuut seed-theme-demo --theme plenum`).
+/// Services already on the site are skipped.
+pub async fn seed_hvac_company(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    Ok(load(db, settings, &HVAC, usize::MAX).await?.services.len())
+}
+
+// ---------------------------------------------------------------------------
+// The plumber (Ferrule's demo)
+// ---------------------------------------------------------------------------
+
+fn plumber_questions(cat: usize) -> Vec<rules::Question> {
+    let address = question("Address for the visit", "text", true);
+    match cat {
+        0 => vec![
+            address,
+            question("What is the problem?", "long", true),
+            question("Is the water turned off?", "yesno", false),
+        ],
+        1 => vec![address, question("Anything we should look at?", "long", false)],
+        _ => vec![address, question("What would you like installed?", "long", true)],
+    }
+}
+
+const PLUMBER: Business = Business {
+    cats: PLUMBER_CATS,
+    staff: PLUMBER_STAFF,
+    services: PLUMBER_SERVICES,
+    customers: CUSTOMERS,
+    address: "218 Glenwood Avenue, Raleigh, NC 27603",
+    title: "Book a plumber",
+    intro: "Choose a service, a day and a time. You will get a confirmation by email and can change or cancel the visit online.",
+    video_cats: &[],
+    any_cats: &[],
+    urgent_cats: &[0],
+    questions: plumber_questions,
+    hours: Some(r#"{"mon":"07:00-19:00","tue":"07:00-19:00","wed":"07:00-19:00","thu":"07:00-19:00","fri":"07:00-19:00","sat":"08:00-16:00","sun":"closed"}"#),
+};
+
+const PLUMBER_CATS: &[(&str, &str, &str)] = &[
+    ("Plumbing repairs", "red", "The visit fee covers the diagnosis and is deducted if you go ahead with the repair."),
+    ("Maintenance visits", "blue", "Regular checks that prevent leaks, blockages and high water bills."),
+    ("Free estimates", "green", "We visit, measure and send you a fixed price in writing."),
+];
+
+const PLUMBER_STAFF: &[(&str, &str, &str, &str, &str, &str)] = &[
+    (
+        "Owen Marlow",
+        "Master plumber",
+        "1607990281513-2c110a25bd8c",
+        "blue",
+        r#"{"mon":"07:00-15:00","tue":"07:00-15:00","wed":"07:00-15:00","thu":"07:00-15:00","fri":"07:00-15:00","sat":"closed","sun":"closed"}"#,
+        "Owen founded Marlow Plumbing in 2004 and has been a licensed master plumber for more than twenty years.",
+    ),
+    (
+        "Grace Whitman",
+        "Bathroom and kitchen plumber",
+        "1508214751196-bcfd4ca60f91",
+        "teal",
+        r#"{"mon":"09:00-17:00","tue":"09:00-17:00","wed":"09:00-17:00","thu":"09:00-17:00","fri":"09:00-15:00","sat":"closed","sun":"closed"}"#,
+        "Grace plans and installs bathrooms and kitchens, from the first drawing to the final connection.",
+    ),
+    (
+        "Malik Johnson",
+        "Drain and sewer plumber",
+        "1522529599102-193c0d76b5b6",
+        "amber",
+        r#"{"mon":"11:00-19:00","tue":"11:00-19:00","wed":"11:00-19:00","thu":"11:00-19:00","fri":"11:00-19:00","sat":"08:00-16:00","sun":"closed"}"#,
+        "Malik clears blocked drains and inspects sewer lines with a camera, so the cause is found the first time.",
+    ),
+    (
+        "Daniel Reyes",
+        "Water heater plumber",
+        "1507003211169-0a1dd7228f2d",
+        "purple",
+        r#"{"mon":"closed","tue":"08:00-16:00","wed":"08:00-16:00","thu":"08:00-16:00","fri":"08:00-16:00","sat":"08:00-16:00","sun":"closed"}"#,
+        "Daniel repairs and installs tank and tankless water heaters and is certified by all major manufacturers.",
+    ),
+];
+
+const PLUMBER_SERVICES: &[Svc] = &[
+    Svc { name: "Emergency repair", cat: 0, image: "1542013936693-884638332954", tint: "red", minutes: 90, after: TRAVEL, price: 9900, payment: "onsite", capacity: 1, location: "At your home", featured: true, staff: &[0, 2],
+        summary: "Burst pipes, major leaks and overflowing drains, at the next available time today.",
+        body: &[P("Choose the first available time and we will call you to confirm. If water is still running, turn off the main valve and call us directly."), H("Before we arrive"), L(&["Turn off the water at the main valve.", "Switch off electricity near the leak if it is safe to do so.", "Move furniture and valuables away from the water."])] },
+    Svc { name: "Leak repair", cat: 0, image: "1676210134190-3f2c0d5cf58d", tint: "red", minutes: 90, after: TRAVEL, price: 7900, payment: "onsite", capacity: 1, location: "At your home", featured: true, staff: &[0, 1],
+        summary: "Dripping faucets, leaking pipes and running toilets.",
+        body: &[P("We find the source of the leak, give you a fixed price and complete most repairs during the same visit.")] },
+    Svc { name: "Drain cleaning", cat: 0, image: "1521207418485-99c705420785", tint: "red", minutes: 60, after: TRAVEL, price: 12900, payment: "onsite", capacity: 1, location: "At your home", featured: true, staff: &[2],
+        summary: "Blocked sinks, showers, toilets and main lines.",
+        body: &[P("We clear the blockage and check the line with a camera to make sure it stays clear.")] },
+    Svc { name: "Water heater service", cat: 1, image: "1620653713380-7a34b773fef8", tint: "blue", minutes: 60, after: TRAVEL, price: 11900, payment: "onsite", capacity: 1, location: "At your home", featured: false, staff: &[3],
+        summary: "An annual flush and safety check for tank and tankless heaters.",
+        body: &[P("Regular service extends the life of your water heater and keeps your energy costs down.")] },
+    Svc { name: "Annual plumbing check", cat: 1, image: "1676210133055-eab6ef033ce3", tint: "blue", minutes: 90, after: TRAVEL, price: 14900, payment: "onsite", capacity: 1, location: "At your home", featured: false, staff: &[0, 3],
+        summary: "Every faucet, valve and visible pipe inspected, with a written report.",
+        body: &[P("The report lists anything that needs attention, how urgent it is and what it will cost.")] },
+    Svc { name: "Bathroom or kitchen estimate", cat: 2, image: "1584622650111-993a426fbf0a", tint: "green", minutes: 60, after: TRAVEL, price: 0, payment: "none", capacity: 1, location: "At your home", featured: false, staff: &[1],
+        summary: "A free visit to measure the room and discuss your ideas.",
+        body: &[P("You will receive a fixed price in writing within three working days.")] },
+    Svc { name: "Water heater estimate", cat: 2, image: "1620653713380-7a34b773fef8", tint: "green", minutes: 45, after: TRAVEL, price: 0, payment: "none", capacity: 1, location: "At your home", featured: false, staff: &[3],
+        summary: "Find the right size and type of heater for your home.",
+        body: &[P("We compare tank and tankless options and show you the running cost of each.")] },
+];
+
+/// The plumber behind the Ferrule theme's demo (theme demo tool
+/// `booking-plumber`; `vuuut seed-theme-demo --theme ferrule`). Services
+/// already on the site are skipped.
+pub async fn seed_plumber(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    Ok(load(db, settings, &PLUMBER, usize::MAX).await?.services.len())
 }

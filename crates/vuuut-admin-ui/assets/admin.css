@@ -403,6 +403,8 @@ html.dark .ic { box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
 .theme-menu > summary .t-moon { display: none; }
 html.dark .theme-menu > summary .t-moon { display: block; }
 html.dark .theme-menu > summary .t-sun { display: none; }
+.theme-menu .menu-item:not(.on) .ck { visibility: hidden; }
+.theme-menu .menu-item .ck { margin-left: auto; }
 /* the popover anchors to the rail foot — the whole row, not the 32px button —
    so it spans the rail's width and opens upward from its foot; the icon rail
    gives it a fixed width instead, since 80px holds no menu */
@@ -456,7 +458,14 @@ a.tool-card:hover h2 { color: var(--primary); }
 @media (max-width: 1300px) { .tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 1100px) { .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .tool-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+/* Phones keep two to a row; the icon moves above the name to make room. */
+@media (max-width: 560px) {
+  .tool-grid { gap: 10px; }
+  .tool-card { padding: 13px 12px 12px; }
+  .tool-card .tool-top { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .tool-card h2 { overflow-wrap: anywhere; hyphens: auto; }
+  .tool-card:not(.app-card) .tool-state { align-items: baseline; white-space: normal; overflow: visible; line-height: 1.35; }
+}
 
 /* ---- Settings: a directory, not a pile of cards. Two columns of short
    lists, each under what it is about, so a page is found by reading five
@@ -763,9 +772,9 @@ select.rx-in { appearance: none; cursor: pointer; padding-right: 10px; }
      gutter and the padding, never on a glyph. Chrome and Safari spell the
      compositing differently; both keywords mean "keep where the two overlap". */
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent),
-    linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    linear-gradient(90deg, transparent, #000 var(--head-fade, 28px), #000 calc(100% - var(--head-fade, 28px)), transparent);
   mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent),
-    linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    linear-gradient(90deg, transparent, #000 var(--head-fade, 28px), #000 calc(100% - var(--head-fade, 28px)), transparent);
   -webkit-mask-composite: source-in; mask-composite: intersect; }
 .page-head h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0; }
 .page-head .sub { margin: 2px 0 0; font-size: 13.5px; color: var(--on-surface-variant); }
@@ -2944,37 +2953,53 @@ dialog .d-actions { display: flex; justify-content: flex-end; gap: 8px; }
      foot, as on the full rail, but at its own width over the content. */
   .theme-menu .pop { left: 0; right: auto; width: 220px; }
 }
-/* Top strip. */
+/* Phones: one bar with the brand, the search and a menu button. The button
+   opens the rail over the whole screen: every section in two columns, then
+   the account. Only the dashboard keeps the bar in view while scrolling: on
+   the other screens the page's own title and Save button hold the top. */
+.rail-toggle { display: none; }
 @media (max-width: 650px) {
-  .shell { flex-direction: column; }
-  .rail { width: 100%; height: auto; position: static; flex-direction: column; overflow: visible;
-    padding: 0; border-right: none;
-    border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent); }
-  /* The rail is the full page width here, so centring the mark would strand
-     it in the middle of the strip. It sits at the start instead. */
-  .brand { padding: 14px 10px 10px; margin: 0 6px; justify-content: flex-start; min-height: 0; }
-  /* The strip is a column, so the search takes its own line under the brand
-     and keeps its label — on a phone a full-width search bar is the shape
-     people expect, and the icon-only pill of the 80px rail would be a 44px
-     target floating in a 100%-wide row. The key hint goes: there is no
-     keyboard to press it on. */
-  .rail-search { width: auto; margin: 0 12px 10px; }
-  .rail-search-key { display: none; }
-  .rail .nav-scroll { display: flex; flex: none; gap: 4px; margin: 0; overflow-x: auto; overflow-y: hidden;
-    padding: 4px 12px 12px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
-  .rail .nav-scroll::-webkit-scrollbar { display: none; }
-  .nav-item { flex: none; margin: 0; padding: 8px 14px 8px 10px; gap: 8px; scroll-snap-align: start; }
-  .nav-item .ic { display: none; }
-  .rail-foot { margin: 0; padding: 0 12px 10px; }
-  .who { padding: 6px 0; }
-  /* The appearance menu opens upward, which is right when the rail is a tall
-     column and its foot sits at the bottom of the screen. As a top strip the
-     same rule threw the popup off the top of the page — it opened at y=-61
-     with Light and half of Dark above the viewport and no way to scroll to
-     them. Anchored below the strip it opens over the content instead. */
-  .theme-menu .pop { top: calc(100% + 10px); bottom: auto; }
+  .shell { --bar-h: 60px; flex-direction: column; }
+  .rail { width: 100%; height: auto; position: relative; flex-flow: row wrap; align-items: center; align-content: flex-start;
+    gap: 0 2px; min-height: var(--bar-h); padding: 0 8px 0 14px; overflow: visible; border-right: none;
+    background: linear-gradient(100deg, var(--rail-1), var(--rail-2) 62%, var(--rail-3)); }
+  .shell:has(.dash) .rail { position: sticky; }
+  .rail::after { display: none; }
+  .brand { flex: 1 1 0; min-width: 0; min-height: 0; margin: 0; padding: 6px 4px 6px 0; justify-content: flex-start; }
+  .brand:hover { background: none; box-shadow: none; }
+  .brand .brand-logo img { max-height: 36px; }
+  .brand-mark { width: 34px; height: 36px; font-size: 31px; border-radius: 11px 11px 11px 4px; }
+  .brand-mark span { font-size: 13px; }
+  .brand b { font-size: 21px; }
+  .brand .tag { margin-top: 3px; font-size: 8.5px; letter-spacing: 2.4px; line-height: 1.3; }
+  .rail-search, .rail-toggle { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0;
+    border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--on-surface); cursor: pointer; }
+  .rail-search svg.i, .rail-toggle svg.i { width: 23px; height: 23px; }
+  .rail-search:hover, .rail-toggle:hover { background: none; }
+  .rail-search:active, .rail-toggle:active { background: var(--glass-hover); }
+  .rail-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .rail-search-label, .rail-search-key, .rail-toggle svg.i + svg.i, .rail.is-open .rail-toggle svg.i { display: none; }
+  .rail.is-open .rail-toggle svg.i + svg.i { display: block; }
+  .rail .nav-scroll, .rail-foot { display: none; }
+
+  .shell .rail.is-open { position: fixed; inset: 0; z-index: 60; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, var(--rail-1), var(--rail-2) 54%, var(--rail-3)); }
+  .rail .rail-search, .rail .rail-toggle { margin-block: 8px; }
+  .shell:has(.rail.is-open) .main { margin-top: var(--bar-h); }
+  .rail.is-open .nav-scroll, .no-js .rail .nav-scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    flex: 1 0 100%; margin: 12px 0 18px; padding: 0 6px 0 0; overflow: visible; }
+  .rail .nav-item { min-width: 0; min-height: 54px; margin: 0; padding: 10px 12px; gap: 12px; border-radius: 18px; font-size: 15px;
+    background: var(--glass-film); }
+  .rail .nav-item .ic { width: 32px; height: 32px; border-radius: 11px; } .rail .nav-item .ic svg { width: 18px; height: 18px; }
+  .rail.is-open .rail-foot, .no-js .rail .rail-foot { display: block; flex: none; width: calc(100% - 6px); margin: 0; padding: 8px; }
+  .avatar { width: 38px; height: 38px; font-size: 15px; }
+  .who b { font-size: 15px; } .who span:not(.avatar) { font-size: 12.5px; }
+  .rail .who .icon-btn { width: 44px; height: 44px; } .rail .who .icon-btn svg.i { width: 21px; height: 21px; }
+  .no-js .rail-toggle { display: none; }
 }
 @media (max-width: 919px) {
+  .page-head { --head-fade: 14px; }
   .content { --gutter: 16px; padding-bottom: 48px; }
   .page-head { flex-wrap: wrap; }
   .grid2 { grid-template-columns: 1fr; }
@@ -3493,6 +3518,8 @@ textarea.lg-nav { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mo
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
   .dash-side { order: -1; }
 }
+/* Four figures: a row of four, or two of two. Never three and one. */
+@media (max-width: 1080px) { .dash-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 599px) {
   .dash-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .dash-figures .tile { padding: 14px; }
@@ -3504,6 +3531,15 @@ textarea.lg-nav { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mo
   .dash .rows .row .trailing { flex: none; width: auto; margin: 0; }
   .dash .rows .row .title, .dash .rows .row .detail { white-space: normal; }
   .dash-head { flex-wrap: wrap; gap: 0 12px; }
+  /* The greeting scrolls away under the bar; its two buttons share a row. */
+  .dash .page-head { position: static; background: none; -webkit-mask: none; mask: none; gap: 14px; padding: 20px calc(var(--gutter, 16px) + 2px) 14px; }
+  .dash .page-head h1 { font-size: 27px; }
+  .dash .page-head .actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; margin: 0; }
+  .dash .page-head .btn { height: 46px; justify-content: center; }
+  .dash-card { border-radius: 22px; }
+  .dash-note { flex-basis: 100%; margin: 0; padding: 0; text-align: left; }
+  .dash .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-tiles .tile .label { white-space: normal; }
 }
 
 /* A row whose title is itself the link. `.rows .row` clears the underline
@@ -7354,7 +7390,10 @@ button[aria-busy="true"] { opacity: .7; }
 html.dark .app-visit:hover { color: color-mix(in srgb, var(--app) 60%, #fff); }
 @media (max-width: 1240px) { .tool-grid.app-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1000px) { .tool-grid.app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 660px) { .tool-grid.app-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) { .tool-grid.app-grid { grid-template-columns: minmax(0, 1fr); } }
+/* A wide card needs a taller drawing: at the drawing's own shape nothing is
+   cut off its top and bottom. */
+@media (max-width: 1000px) { .app-scene { height: auto; aspect-ratio: 320 / 150; } }
 
 /* ---------------------------------------------------------------------------
    Inside an app (app_nav.rs): one bar for all of them. The first line says

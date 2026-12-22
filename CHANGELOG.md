@@ -13,6 +13,19 @@ and versions follow the policy below.
   members' and paid spaces, Markdown import and export (also
   `vuuut import-docs`), theme templates in `docs/` and the `doc_articles`,
   `doc_sections` and `doc_spaces` resources.
+- A theme's demo content can bring documentation, a helpdesk and updates as
+  folders of Markdown (`docs` in the manifest), also offered as a version of
+  the Docs & Updates sample. `{{#get "doc_articles" order="updated"}}` lists
+  the pages changed last.
+- A theme's demo content can bring the forms it uses (`forms` in the
+  manifest), found by name with `{{#get "forms"}}`.
+- Booking: a heating and cooling company and a plumber, two more versions of
+  the sample.
+  Visits with a drive between them start on the hour.
+- Events: tour departures, another version of the sample.
+- Themes page: a changed screenshot shows at once.
+- Portfolio: a factory, another version of the sample, with projects,
+  services, clients and a team.
 
 ## [7.0.0] - unreleased
 

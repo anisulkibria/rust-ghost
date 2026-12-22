@@ -313,60 +313,96 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
 }
 
 #[tokio::test]
-async fn handbook_demo_renders_reuses_existing_content_and_can_be_removed() {
+async fn handbook_demo_fills_docs_and_updates_and_can_be_removed() {
     use serde_json::json;
-    use vuuut_core::demos::Kind;
-    use vuuut_db::repos::{demos, posts, tags};
+    use vuuut_core::docs::{first_space, Space};
+    use vuuut_db::repos::{demos, docs, posts};
 
     let f = fixture_with_theme("handbook").await;
     let db = &f.state.db;
     let cookie = f.session().await;
+    let page = |path: &'static str| {
+        let site = vuuut_front::site_router(f.state.clone());
+        async move {
+            let r = site.oneshot(Request::get(path).body(Body::empty()).unwrap()).await.unwrap();
+            let status = r.status();
+            let body = to_bytes(r.into_body(), 1_000_000).await.unwrap();
+            (status, String::from_utf8(body.to_vec()).unwrap())
+        }
+    };
 
     let nav = json!([{"label":"Home","url":"/"}]);
     f.state.settings.set(db, "navigation", &nav).await.unwrap();
     f.state.settings.set(db, "custom_theme_settings", &json!({"handbook":{"hero_heading":"Welcome"}})).await.unwrap();
-    let publishing = tags::insert(db, &tags::NewTag { name: "Publishing".into(), ..Default::default() }).await.unwrap();
+    // What opening the app makes on a new site: the theme's space replaces
+    // the untouched one. The helpdesk has the owner's name and keeps it.
+    docs::save_space(db, &first_space("guide")).await.unwrap();
+    let help = Space { name: "Our answers".into(), ..first_space("help") };
+    let help = docs::save_space(db, &help).await.unwrap();
 
     let demo = &[("theme", "handbook")];
-    let generated = submit(&f, &cookie, "theme", demo).await;
-    assert_eq!(generated.flash(), "Installed 5 tags, 1 author, 15 posts, 1 page and 2 menu links.");
+    let installed = submit(&f, &cookie, "theme", demo).await;
+    assert_eq!(installed.flash(), "Installed 28 documentation pages, 1 author, 1 page and 5 menu links.");
     let batches = demos::batches(db).await;
     assert_eq!(batches.len(), 1);
     assert_eq!(batches[0].label, "theme:handbook");
-    assert!(batches[0].remaining.contains(&(Kind::Posts, 15)));
+    let spaces = docs::spaces(db).await;
+    let names: Vec<&str> = spaces.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["Documentation", "Our answers", "Updates"]);
+    assert!(!spaces[0].intro.is_empty() && spaces[1].id == help);
     let custom = f.state.settings.get("custom_theme_settings").unwrap();
     assert_eq!(custom["handbook"]["hero_heading"], "Welcome");
-    assert_eq!(
-        custom["handbook"]["sections"],
-        "getting-started,publishing,customization,reference,support,troubleshooting"
-    );
 
-    let public = vuuut_front::site_router(f.state.clone())
-        .oneshot(Request::get("/").body(Body::empty()).unwrap())
-        .await
-        .unwrap();
-    assert_eq!(public.status(), StatusCode::OK);
-    let body = to_bytes(public.into_body(), 1_000_000).await.unwrap();
-    let html = std::str::from_utf8(&body).unwrap();
-    assert!(html.contains("Browse by section"));
-    assert!(html.contains(r#"data-section="getting-started""#));
+    let (status, html) = page("/").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(html.contains("Browse by section") && html.contains("/docs/#getting-started"));
     assert!(html.find("Create your publication").unwrap() < html.find("Plan your handbook").unwrap());
+    assert!(html.contains("Common questions") && html.contains("Latest updates"));
     assert!(html.contains("/about-handbook/"));
+    let (_, html) = page("/docs/publish-your-first-guide/").await;
+    assert!(html.contains(r#"<p class="doc-num">1.3</p>"#), "{html}");
+    assert!(html.contains(r#"aria-current="page"><span class="num">1.3</span>"#));
+    assert!(html.contains("/docs/publish-your-first-guide/feedback/"));
+    let (_, html) = page("/docs/plan-your-handbook/").await;
+    assert!(html.contains("<table"), "the Markdown was read");
+    let (_, html) = page("/docs/?q=publish").await;
+    assert!(html.contains("pages match") && html.contains(r#"value="publish""#), "the box keeps the words");
+    let (_, html) = page("/helpdesk/").await;
+    assert!(html.contains("Our answers") && html.contains("How do I find page 2.3?"));
+    let (_, html) = page("/updates/").await;
+    assert!(html.contains("entry-label-new") && html.contains("2.4"));
+    let day = (chrono::Utc::now() - chrono::Duration::days(5)).format("%Y-%m-%d").to_string();
+    assert!(html.contains(&format!(r#"datetime="{day}""#)), "an update is dated from the install");
 
     assert!(submit(&f, &cookie, "theme", demo).await.flash().contains("Nothing new"));
     assert_eq!(demos::batches(db).await.len(), 1);
-    sqlx::query("UPDATE posts SET title = 'My own publishing guide' WHERE slug = 'write-a-step-by-step-guide'")
-        .execute(db)
-        .await
-        .unwrap();
     let removed = submit(&f, &cookie, "remove", &[("batch", &batches[0].id)]).await;
-    // Removing a demo removes all of it, the edited guide and its author too.
     assert!(!removed.flash().contains("Kept"), "{}", removed.flash());
     assert!(demos::batches(db).await.is_empty());
-    assert!(posts::find_by_slug(db, "create-your-publication", "post", true).await.unwrap().is_none());
-    assert!(posts::find_by_slug(db, "write-a-step-by-step-guide", "post", true).await.unwrap().is_none());
-    assert_eq!(tags::find_by_slug(db, "publishing").await.unwrap().unwrap().id, publishing.id);
+    assert!(docs::articles(db, None).await.is_empty() && docs::sections(db, None).await.is_empty());
+    let left: Vec<String> = docs::spaces(db).await.into_iter().map(|s| s.id).collect();
+    assert_eq!(left, [help], "the owner's own space stays");
+    assert!(posts::find_by_slug(db, "about-handbook", "page", true).await.unwrap().is_none());
     assert_eq!(f.state.settings.get("navigation"), Some(nav));
+    let (_, html) = page("/").await;
+    assert!(!html.contains("Browse by section"), "without documentation the homepage lists posts");
+}
+
+/// The Docs & Updates card offers each theme's pages, and the theme's demo
+/// reuses them.
+#[tokio::test]
+async fn a_themes_documentation_is_a_version_of_the_docs_sample() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
+    assert!(page.body.contains(r#"value="docs-handbook""#));
+    let loaded = submit(&f, &cookie, "tool", &[("tool", "docs"), ("variant", "docs-handbook")]).await;
+    assert_eq!(loaded.flash(), "Loaded 28 documentation pages from Handbook.");
+    let before = vuuut_db::repos::docs::articles(&f.state.db, None).await.len();
+    submit(&f, &cookie, "theme", &[("theme", "handbook")]).await;
+    assert_eq!(vuuut_db::repos::docs::articles(&f.state.db, None).await.len(), before);
+    let none = submit(&f, &cookie, "tool", &[("tool", "docs"), ("variant", "docs-wayletter")]).await;
+    assert!(none.flash().contains("ships no documentation"), "{}", none.flash());
 }
 
 #[tokio::test]
@@ -823,11 +859,13 @@ async fn every_theme_demo_removes_completely() {
 /// loads. Notice boards come with the version that pairs with them.
 fn app_for(sample: &str) -> Option<(&'static str, String)> {
     let card = match sample {
-        "booking" | "booking-dental" | "booking-legal" => "booking",
-        "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" => "portfolio",
+        "booking" | "booking-dental" | "booking-legal" | "booking-hvac" | "booking-plumber" => "booking",
+        "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" | "factory" => {
+            "portfolio"
+        }
         "courses" | "courses-languages" => "courses",
         "podcast" | "podcast-crime" | "podcast-network" => "podcast",
-        "events" | "events-university" | "events-school" | "events-city" | "events-ngo" => "events",
+        "events" | "events-university" | "events-school" | "events-city" | "events-ngo" | "events-tours" => "events",
         "jobs" | "jobs-university" => "jobs",
         "ims" | "ims-school" | "ims-university" => "ims",
         "store" | "directory" | "properties" | "forums" | "community" => {

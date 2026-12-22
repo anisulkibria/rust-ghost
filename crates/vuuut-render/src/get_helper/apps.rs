@@ -956,8 +956,9 @@ pub(crate) async fn browse_notices(
 /// * `doc_articles` — published pages as `vuuut_db::repos::docs::article_json`:
 ///   `title`, `url`, `summary`, `section.name`, `space.slug`, `space.kind`,
 ///   `featured`, and for updates `date`, `date_label`, `version`, `labels`.
-///   In reading order; `order="new"` puts the newest first and
-///   `order="popular"` the most read. Filter with NQL, e.g.
+///   In reading order; `order="new"` puts the newest first,
+///   `order="updated"` the last changed and `order="popular"` the most read.
+///   Filter with NQL, e.g.
 ///   `filter="space.slug:docs+section.slug:start"` or
 ///   `filter="space.kind:updates"`.
 /// * `doc_sections` — sections that have pages, with `count` and `articles`.
@@ -998,7 +999,7 @@ pub(crate) async fn browse_docs(
                 let pages = of(s, Some(x));
                 (!pages.is_empty()).then(|| repo::section_json(s, x, pages))
             })),
-            _ if s.is_updates() || matches!(order, Some("new" | "popular")) => {
+            _ if s.is_updates() || matches!(order, Some("new" | "updated" | "popular")) => {
                 let list = repo::by_date(all.iter().filter(|a| a.space_id == s.id).cloned().collect());
                 items.extend(list.iter().map(|a| {
                     let mut j = repo::article_json(s, a, sections.iter().find(|x| x.id == a.section_id));
@@ -1018,6 +1019,7 @@ pub(crate) async fn browse_docs(
         match order {
             Some("popular") => items.sort_by_key(|j| -j["views"].as_i64().unwrap_or(0)),
             Some("new") => items.sort_by(|a, b| b["published_at"].as_str().cmp(&a["published_at"].as_str())),
+            Some("updated") => items.sort_by(|a, b| b["updated_at"].as_str().cmp(&a["updated_at"].as_str())),
             _ => {}
         }
         for j in &mut items {

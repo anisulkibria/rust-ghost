@@ -601,102 +601,42 @@ def wayletter():
 
 # ================================================================ Handbook
 def handbook():
+    """The About page and the menus. The documentation, helpdesk and updates
+    are Markdown beside the export, in demo/docs, demo/helpdesk and
+    demo/updates, laid out as Docs & Updates imports and exports them."""
     e = Export('handbook')
+    e.vuuut = {
+        'theme': 'handbook',
+        'title': 'Documentation',
+        'description': 'A numbered handbook, a helpdesk and product updates.',
+        'tools': [],
+        'docs': [
+            {'folder': 'docs', 'kind': 'guide', 'path': 'docs', 'name': 'Documentation',
+             'intro': 'Everything about writing, arranging and keeping up a handbook, in reading order.',
+             'search_hint': 'Search the documentation',
+             'contact_text': 'Tell us what you were trying to do. A person reads every message.',
+             'contact_label': 'Contact support', 'contact_url': 'mailto:help@example.com'},
+            {'folder': 'helpdesk', 'kind': 'help', 'path': 'helpdesk', 'name': 'Helpdesk',
+             'intro': 'Short answers to what readers ask us most.',
+             'search_hint': 'Search the answers',
+             'contact_text': 'Tell us what you were trying to do. A person reads every message.',
+             'contact_label': 'Contact support', 'contact_url': 'mailto:help@example.com'},
+            {'folder': 'updates', 'kind': 'updates', 'path': 'updates', 'name': 'Updates',
+             'intro': 'What changed in the handbook, newest first.',
+             'search_hint': 'Search the updates'},
+        ],
+    }
     editor = e.user('Handbook editors', 'The team behind the sample guides in Handbook.')
-    sections = [
-        ('Getting started', 'Set up your publication and get your first issue out the door.', [
-            ('Create your publication', 'Set the title, audience, and identity for your new publication.',
-             'Choose a publication name', 'Use the name readers will recognize on the site and in their inbox. Add a one-sentence description that says what you publish and who it is for.',
-             'Check your address', 'Open the public URL in a private window. Use that address wherever you link to the publication.',
-             'Create your first draft', 'Outline one useful idea. Give it a descriptive title, add a short introduction, and split the body into sections a reader can scan.'),
-            ('Plan your handbook', 'Turn recurring reader questions into a short list of guides.',
-             'Start with reader tasks', 'Collect recent questions and group them by the task a reader is trying to finish.',
-             'Name the sections', 'Choose familiar labels. A label such as Publishing is easier to recognize than a label based on how your team is organized.',
-             'Write a short introduction', 'Explain who the handbook is for and link to the first guide most readers need.'),
-            ('Publish your first guide', 'Prepare a small, useful article and verify the public version.',
-             'Write a clear outcome', 'Tell readers what they will be able to do by the end of the guide.',
-             'Assign its section', 'Use the guide’s main topic as the primary tag. Handbook uses that tag to place it in the contents tree.',
-             'Review the public view', 'Check headings, numbered steps, and links in preview. Open the public URL after publishing.'),
-            ('Set your article order', 'Put prerequisites before the guides that depend on them.',
-             'Outline the sequence', 'List the articles in the order a new reader should follow.',
-             'Set publication dates', 'Handbook reads each section from its oldest article to its newest. The first guide in the sequence needs the earliest date.',
-             'Check the contents tree', 'Open two consecutive articles and confirm their addresses and previous and next links agree.'),
-        ]),
-        ('Publishing', 'Write, review, and maintain guides readers can follow.', [
-            ('Write a step-by-step guide', 'Structure instructions around the task a reader wants to complete.',
-             'State what readers need', 'List any access, materials, or earlier steps a reader needs before starting.',
-             'Write one action per step', 'Start with a verb, name the control or location, and describe the result when it helps readers verify their progress.',
-             'Describe the result', 'End by showing what success looks like and where the reader can go next.'),
-            ('Make screenshots easier to follow', 'Choose screenshots that clarify an unfamiliar step.',
-             'Capture the relevant area', 'Keep enough context to identify the screen and crop unrelated content.',
-             'Add a useful caption', 'Tell readers which control to find or what state they should see.',
-             'Check the mobile view', 'Open the guide on a narrow screen. Make sure the instruction can be followed from the surrounding text when the image is small.'),
-            ('Update an existing guide', 'Keep a guide current while preserving its public address.',
-             'Confirm the new workflow', 'Repeat the task and note which labels, steps, and prerequisites changed.',
-             'Revise the affected steps', 'Update screenshots and examples alongside the instructions they support.',
-             'Verify incoming links', 'Keep the article slug and existing heading anchors in place when possible. Check links from related guides.'),
-        ]),
-        ('Customization', 'Make the handbook fit your publication’s identity.', [
-            ('Customize the homepage', 'Set a concise heading, a helpful description, and a cover image.',
-             'Write the homepage heading', 'Set Hero heading in the theme settings. Use a short line that gives visitors a clear sense of where they are.',
-             'Choose a cover image', 'Upload a landscape image in Hero image. Place important details near the center so they survive the mobile crop.',
-             'Preview both color schemes', 'Use the color scheme button to check contrast, image tone, and wrapping.'),
-            ('Organize the section index', 'Decide which topics appear and set their reading order.',
-             'Choose a primary tag', 'Make each guide’s main topic its primary public tag. Add a short tag description for the section card.',
-             'Set the section sequence', 'Enter the tag slugs in the Sections setting, separated by commas. List the first section you want readers to see first.',
-             'Check the section cards', 'Open the homepage and confirm each card points to the expected section and starter guides.'),
-        ]),
-        ('Reference', 'Find the conventions used throughout the handbook.', [
-            ('Link to a specific heading', 'Send a reader straight to the relevant part of a guide.',
-             'Find the heading', 'Open the guide and use the page outline to locate the right section.',
-             'Copy the heading address', 'Focus or hover over the heading to reveal its link. Copy that address for your message or related guide.',
-             'Verify the link', 'Open the copied address in a new tab and check that it lands on the intended heading.'),
-            ('Use section and article numbers', 'Refer to guides with the same addresses readers see in the contents tree.',
-             'Read an article number', 'An address such as 2.3 means the third guide in the second section.',
-             'Pair numbers with titles', 'Use the article title or link alongside its number so readers can find it quickly.',
-             'Check after reordering', 'Section and article numbers follow the current reading order. Update references in any material that quotes the old numbers.'),
-            ('Format names and examples', 'Make a guide easier to scan with consistent presentation.',
-             'Match interface labels', 'Spell control names exactly as they appear on screen.',
-             'Mark literal values', 'Use inline code for filenames, settings keys, and other values readers should enter as written.',
-             'Introduce longer examples', 'Use a code block when readers need to copy multiple lines. Explain where it belongs and what it should produce.'),
-        ]),
-        ('Support', 'Give readers a clear way to ask for help or report an issue.', [
-            ('Write a helpful issue report', 'Share enough context for someone else to follow what happened.',
-             'Summarize the problem', 'Name the page or task and describe the result you expected.',
-             'List what you tried', 'Write the steps in order and include the exact message you saw. Remove private data from any screenshots.',
-             'Share the guide address', 'Copy the article or heading link so the person responding can find the same instructions.'),
-            ('Set up a support link', 'Give readers a destination when a guide does not answer their question.',
-             'Choose a contact destination', 'Use a contact page that explains how to get help or an email address your team checks.',
-             'Set the Support URL', 'Add the destination in the theme settings. Handbook uses it in the header, on the homepage, and after a negative feedback answer.',
-             'Test the destination', 'Open the support link as a reader and confirm it reaches the intended page or email address.'),
-        ]),
-        ('Troubleshooting', 'Check the usual causes of missing articles and navigation.', [
-            ('Find a guide missing from the index', 'Check publication status, tags, and the theme’s section list.',
-             'Confirm the guide is public', 'Open its public address in a private browser window and confirm it is available to the intended audience.',
-             'Check the primary tag', 'Make sure the first tag is the public section you want the guide to appear under.',
-             'Review the Sections setting', 'If the list is configured, confirm it includes the exact slug of the guide’s primary tag.'),
-        ]),
-    ]
-    for section_index, (name, description, articles) in enumerate(sections):
-        e.tag(name, description)
-        for position, (title, excerpt, h2, first, h3, second, closing, third) in enumerate(articles):
-            blocks = [('p', excerpt), ('h2', h2), ('p', first), ('h3', h3), ('p', second),
-                      ('h2', closing), ('p', third)]
-            if title == 'Create your publication':
-                blocks.extend([
-                    ('ul', ['Use a title you can say aloud.', 'Describe what readers will learn.', 'Open your publication on a small screen.']),
-                    ('h2', 'Review and publish'),
-                    ('p', 'Read the draft aloud, check its links, and preview it at the width your readers are likely to use.'),
-                    ('quote', 'Send the public link to one trusted reader and ask them to follow the guide from start to finish.'),
-                ])
-            e.post(title, blocks, [name], [editor], excerpt, days_ago=24 - 2 * position - 3 * section_index)
-
-    e.page('About the handbook', [('p', 'This sample publication demonstrates the Handbook theme.'),
-                                  ('h2', 'Using this reference'),
-                                  ('p', 'Start at the documentation index or use search to find a guide. Every article has an address based on its place in the handbook.')],
-           'about-handbook', 'An introduction to the sample documentation.', [editor])
-    e.menu('navigation', [('Documentation', '/'), ('About', '/about-handbook/')])
-    e.menu('secondary_navigation', [('Support guides', '/tag/support/')])
+    e.page('About the handbook', [
+        ('p', 'This sample site demonstrates the Handbook theme.'),
+        ('h2', 'What is here'),
+        ('p', 'The documentation is written to be read in order. The helpdesk answers one question at a time. Updates say what changed and when.'),
+        ('h2', 'Using this reference'),
+        ('p', 'Start at the documentation contents or press / to search. Every page has a number based on its place in the handbook, so you can tell somebody to see 2.3.'),
+    ], 'about-handbook', 'An introduction to the sample documentation.', [editor])
+    e.menu('navigation', [('Documentation', '/docs/'), ('Helpdesk', '/helpdesk/'), ('Updates', '/updates/'),
+                          ('About', '/about-handbook/')])
+    e.menu('secondary_navigation', [('Report a mistake', '/helpdesk/report-a-mistake/')])
     e.write()
 
 

@@ -157,13 +157,13 @@ pub(crate) async fn themes_page(
 }
 
 /// The name a theme goes by: ours from the catalogue, Ghost's from its list,
-/// and any other its folder's name.
+/// and any other its folder's name, written as a name: `city-guide` is
+/// "City Guide".
 fn display_name(folder: &str) -> String {
     crate::theme_catalog::theme(folder)
         .map(|t| t.name)
         .or_else(|| vuuut_api::themes::OFFICIAL_THEMES.iter().find(|t| t.slug == folder).map(|t| t.name))
-        .unwrap_or(folder)
-        .to_string()
+        .map_or_else(|| crate::demos::title_case(folder), str::to_string)
 }
 
 /// The screenshot a theme carries: where ours keep theirs, then the one its
@@ -228,8 +228,11 @@ pub(crate) async fn theme_screenshot(
 /// A theme's picture for its card, over its initial, which is what shows
 /// when it has none.
 fn theme_shot(folder: &str, themes_dir: &std::path::Path) -> String {
-    let src = if local_screenshot(&themes_dir.join(folder)).is_some() {
-        Some(format!("/vuuut/themes/{folder}/screenshot/"))
+    let src = if let Some(path) = local_screenshot(&themes_dir.join(folder)) {
+        // The day it was taken is in the address: a new one shows at once.
+        let taken = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+        let taken = taken.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+        Some(format!("/vuuut/themes/{folder}/screenshot/?v={taken}"))
     } else if vuuut_api::themes::OFFICIAL_THEMES.iter().any(|t| t.slug == folder) {
         Some(format!("/vuuut/themes/official/{folder}/thumbnail.png"))
     } else {
