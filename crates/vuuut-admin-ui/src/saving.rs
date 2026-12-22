@@ -1871,8 +1871,8 @@ pub(crate) async fn page_delete(State(state): State<AppState>, Path(id): Path<St
 /// arrangement the member editor's newsletter checkboxes use.
 #[derive(Debug, Default)]
 pub(crate) struct BulkPostsForm {
-    action: String,
-    ids: Vec<String>,
+    pub(crate) action: String,
+    pub(crate) ids: Vec<String>,
     /// The access popover's choice. Only read by `visibility`.
     visibility: String,
     /// The tag picker's ticked chips. Only read by `tags`, where an empty

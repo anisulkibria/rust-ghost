@@ -75,7 +75,7 @@ pub(crate) async fn exams_page(
     );
     let body = format!(
         r#"{head}{banner}<div class="card ec-table-card rise" style="--i:2">{table}<div class="ims-inline-wrap">{form}</div></div>"#,
-        head = head(&state, &actor, "exams", None, "").await,
+        head = head(None, ""),
         banner = flash_banner(&q),
         table = if rows.is_empty() {
             r#"<p class="muted" style="padding:16px;margin:0">No exams yet.</p>"#.to_string()

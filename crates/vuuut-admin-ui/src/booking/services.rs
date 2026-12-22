@@ -92,9 +92,8 @@ pub(crate) async fn services_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead" style="margin-top:16px">{count}. Customers see bookable services in this order.</p><div class="rise" style="--i:3">{body}</div>"#,
+            r#"{head}{banner}<p class="muted dr-lead" style="margin-top:16px">{count}. Customers see bookable services in this order.</p><div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("booking", BASE, None, &format!(r#"<a class="btn" href="{SERVICES}new/">{} New service</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "services", &actor).await,
             banner = flash_banner(&q),
             count = esc(&countable(list.len() as i64, "service")),
             body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">No services yet.</p><a class="btn" href="{SERVICES}new/">{} New service</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },
@@ -369,7 +368,7 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
         .unwrap_or_default();
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{name}{summary}
-<div class="ec-sublabel">Description</div><div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
+<div class="ec-sublabel">Description</div><div class="ec-koenig"><div id="veditor-mount" data-config="{config}"></div></div>
 <input type="hidden" name="description_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback"><label class="field"><textarea name="description" rows="6" placeholder=" " maxlength="20000">{plain}</textarea><span>Description (plain text)</span></label></div></section>
 {sched}{media}{place}{qs}{ext}{seo}"#,
@@ -415,7 +414,7 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
 {banner}{del}
 <form id="bk-service" class="ec-edit" method="post" action="{action}"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{side}</aside></form>
 <script src="{ASSETS}/react.js" defer></script><script src="{ASSETS}/react-jsx.js" defer></script><script src="{ASSETS}/react-dom.js" defer></script>
-<script src="{ASSETS}/koenig-lexical.js" defer></script><script src="{ASSETS}/koenig-integrations.js" defer></script>
+<script src="{ASSETS}/koenig-lexical.js" defer></script><script src="{ASSETS}/veditor-integrations.js" defer></script>
 <script src="{ASSETS}/ecom-editor.js" defer></script><script src="{ASSETS}/booking-editor.js" defer></script>"#,
         back = svg("chevron"),
         h = esc(&heading),

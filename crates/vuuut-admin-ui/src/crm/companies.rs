@@ -34,7 +34,7 @@ pub(crate) async fn companies_page(
         )).collect::<String>())
     };
     let body = format!(
-        r#"<form class="dr-filter rise" style="--i:2" method="get" action="{COMPANIES}"><label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Company name or domain</span></label><button class="btn tonal" type="submit">{s} Search</button></form>
+        r#"<form class="dr-filter rise list-form" style="--i:2" method="get" action="{COMPANIES}"><label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Company name or domain</span></label><button class="btn tonal" type="submit">{s} Search</button></form>
 <p class="muted dr-lead">{count}</p><div class="rise" style="--i:3">{rows}</div>"#,
         qv = esc(&search),
         s = svg("search"),
@@ -50,7 +50,7 @@ pub(crate) async fn companies_page(
             add = svg("add"),
         ),
     );
-    crm_page(&actor, "Companies", head, tabs_for(&state, "companies", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "Companies", head, flash_banner(&q), body)
 }
 
 fn company_form(c: &repo::Company, staff: &[(String, String)], action: &str, submit: &str) -> String {
@@ -111,14 +111,7 @@ pub(crate) async fn company_new(
         r#"<div class="crm-narrow rise" style="--i:2">{}</div>"#,
         company_form(&blank, &staff, &format!("{COMPANIES}new/"), "Create company")
     );
-    crm_page(
-        &actor,
-        "New company",
-        crate::tools::tool_head_back("crm", COMPANIES, None, ""),
-        tabs_for(&state, "companies", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, "New company", crate::tools::tool_head_back("crm", COMPANIES, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn company_create(
@@ -220,14 +213,7 @@ pub(crate) async fn company_page(
         form = company_form(&c, &staff, &base, "Save"),
         del = svg("delete"),
     );
-    crm_page(
-        &actor,
-        &c.name,
-        crate::tools::tool_head_back("crm", COMPANIES, None, ""),
-        tabs_for(&state, "companies", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, &c.name, crate::tools::tool_head_back("crm", COMPANIES, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn company_save(

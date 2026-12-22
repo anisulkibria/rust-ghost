@@ -1,7 +1,7 @@
 /* The Poll card: puts one of the site's polls (Tools → Polls) into a post
  * or page.
  *
- * Built exactly like the Table card (koenig-tables.js): a node class added
+ * Built exactly like the Table card (veditor-tables.js): a node class added
  * through KoenigComposer's `nodes` prop, found in the + and / menus through
  * its static kgMenu, with its base class taken from a built-in card's
  * prototype chain because the bundle exports no Lexical classes.

@@ -1450,5 +1450,5 @@ pub(crate) async fn checkout_design_page(State(state): State<AppState>, headers:
         Ok(actor) => actor,
         Err(response) => return response,
     };
-    page_for_role(actor.role,"Checkout design","tools",Some(&actor.user),&format!(r#"<header class="page-head"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/settings/" title="Back to membership settings">{back}</a><div><h1>Checkout design</h1><p class="sub">Style the payment page for paid memberships</p></div></header><div id="checkout-design"><div class="card padded"><p role="status">Loading checkout design…</p></div></div><script src="{assets}/checkout-design.js" defer></script>"#, assets = ASSETS, back = svg("chevron")),true).into_response()
+    page_for_role(actor.role,"Checkout design","tools",Some(&actor.user),&format!(r#"<header class="page-head"><div><h1>Checkout design</h1><p class="sub">Style the payment page for paid memberships</p></div></header><div id="checkout-design"><div class="card padded"><p role="status">Loading checkout design…</p></div></div><script src="{assets}/checkout-design.js" defer></script>"#, assets = ASSETS, ),true).into_response()
 }

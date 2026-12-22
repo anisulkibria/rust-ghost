@@ -83,33 +83,6 @@ fn today() -> String {
     chrono::Utc::now().format("%Y-%m-%d").to_string()
 }
 
-fn tabs(active: &str, admin: bool, new_apps: i64, pending: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}{}{}{}</div>"#,
-        tab("overview", "Overview", BASE, 0),
-        tab("listings", "Jobs", LISTINGS, pending),
-        tab("applications", "Applications", APPLICATIONS, new_apps),
-        tab("companies", "Companies", COMPANIES, 0),
-        tab("alerts", "Alerts", "/vuuut/jobs/alerts/", 0),
-        if admin { tab("categories", "Categories", "/vuuut/jobs/categories/", 0) } else { String::new() },
-        if admin { tab("settings", "Settings", "/vuuut/jobs/settings/", 0) } else { String::new() },
-    )
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let new_apps = repo::application_counts(&state.db, None).await.get("new").copied().unwrap_or(0);
-    let pending = repo::counts(&state.db).await.get("status:pending").copied().unwrap_or(0);
-    tabs(active, actor.role.is_admin(), new_apps, pending)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -153,6 +126,13 @@ fn company_mark(c: Option<&repo::Company>) -> String {
     }
 }
 
+/// `2027-01-21` as a person writes it.
+fn short_day(day: &str) -> String {
+    chrono::NaiveDate::parse_from_str(day.get(..10).unwrap_or(day), "%Y-%m-%d")
+        .map(|d| d.format("%-d %b %Y").to_string())
+        .unwrap_or_else(|_| day.to_string())
+}
+
 fn job_row(
     s: &Settings,
     j: &repo::Job,
@@ -170,7 +150,7 @@ fn job_row(
         Some(j.salary_short(&s.currency)).filter(|x| !x.is_empty()),
         cat,
         (!j.expires_at.is_empty())
-            .then(|| format!("{} {}", if j.is_expired(today) { "expired" } else { "until" }, j.expires_at)),
+            .then(|| format!("{} {}", if j.is_expired(today) { "expired" } else { "until" }, short_day(&j.expires_at))),
     ]
     .into_iter()
     .flatten()
@@ -338,7 +318,7 @@ pub(crate) async fn jobs_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}
+            r#"{head}{banner}{live}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Applications</div>{chart}
 <div class="section">Latest applications</div>{recent_list}</div>
@@ -348,7 +328,6 @@ pub(crate) async fn jobs_page(
                 dl = svg("import"),
                 add = svg("add"),
             )),
-            tabs = tabs("overview", actor.role.is_admin(), new_apps, n("status:pending")),
             banner = flash_banner(&q),
             a = tile("Open jobs", &n("open").to_string(), &format!("{} live · {} filled", n("live"), n("filled")), Some(&format!("{LISTINGS}?status=published")), "work", "blue"),
             b = tile("New applications", &new_apps.to_string(), &format!("{in_pipeline} in the pipeline"), Some(&format!("{APPLICATIONS}?status=new")), "group", if new_apps > 0 { "amber" } else { "slate" }),
@@ -515,8 +494,8 @@ pub(crate) async fn listings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
-<form class="dr-filter pr-filter rise" style="--i:2" method="get" action="{LISTINGS}">
+            r#"{head}{banner}
+<form class="dr-filter pr-filter rise list-form" style="--i:2" method="get" action="{LISTINGS}">
 <label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{q}" placeholder=" " maxlength="100"><span>Search title, skills, company, city</span></label>
 <label class="field fixed" style="margin:0"><select name="status">{st}</select><span>Status</span>{caret}</label>
 <label class="field fixed" style="margin:0"><select name="company">{company_opts}</select><span>Company</span>{caret}</label>
@@ -525,7 +504,6 @@ pub(crate) async fn listings_page(
 <p class="muted dr-lead">{count}</p>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("jobs", BASE, None, &format!(r#"<a class="btn" href="{LISTINGS}new/">{} New job</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "listings", &actor).await,
             banner = flash_banner(&q),
             q = esc(&f.query),
             caret = SELECT_CARET,

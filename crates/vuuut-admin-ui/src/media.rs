@@ -330,7 +330,7 @@ impl Filters {
         ]
         .join(" ")
         .to_lowercase();
-        haystack.contains(&needle)
+        crate::search::finds(&needle, &[&haystack])
     }
 }
 
@@ -458,8 +458,7 @@ pub(crate) async fn library_page(
         "media",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
-<div><h1>Media</h1><p class="sub">{summary}</p></div>
+            r#"<header class="page-head rise"><div><h1>Media</h1><p class="sub">{summary}</p></div>
 <div class="actions">{upload_form}</div></header>
 {banner}{note}
 {optimise}
@@ -481,7 +480,6 @@ pub(crate) async fn library_page(
 </div>
 {pager}
 <script src="{assets}/media-library.js?v={script_hash}" defer></script>"#,
-            back = svg("chevron"),
             summary = esc(&summary(&library, total_bytes)),
             upload_form = upload_form(),
             // Settings → Images lives with this module; the card says what
@@ -1298,7 +1296,7 @@ pub(crate) async fn pick_json(
                 m.map(|m| m.alt.as_str()).unwrap_or("")
             )
             .to_lowercase();
-            hay.contains(&needle)
+            crate::search::finds(&needle, &[&hay])
         })
         .collect();
     shown.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.at.rest.cmp(&b.at.rest)));

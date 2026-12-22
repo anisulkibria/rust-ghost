@@ -111,39 +111,13 @@ pub(crate) fn flash_to(path: &str, kind: &str, message: &str) -> Response {
 pub(crate) const EDITIONS_PATH: &str = "/vuuut/newsletters/editions/";
 
 /// The page header, shared by both of this module's screens.
-fn head(active: &str) -> String {
+fn head() -> String {
     format!(
-        r#"<header class="page-head rise"><div><h1>Newsletters</h1>
+        r#"<header class="page-head rise"><div><h1>{title}</h1>
 <p class="sub">What goes out, who gets it, and what stopped it.</p></div>
-<div class="actions"><a class="btn tonal" href="/vuuut/emails/">{mail} Email settings</a>
-<a class="btn" href="/vuuut/newsletters/settings/">{gear} Newsletter settings</a></div></header>
-{tabs}"#,
+<div class="actions"><a class="btn tonal" href="/vuuut/emails/">{mail} Email settings</a></div></header>"#,
         mail = svg("mail"),
-        gear = svg("settings"),
-        tabs = tabs(active),
-    )
-}
-
-/// The module's screens, as the shared segmented bar.
-///
-/// The third tab leaves the module's own URL space, the way the Memberships
-/// module's Members tab does, and for the same reason: the newsletters
-/// themselves are edited where their design editor lives, and a copy of that
-/// list here would be a second place to keep in step.
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            href = href,
-            label = esc(label),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{overview}{editions}{list}</div>"#,
-        overview = tab("overview", "Overview", "/vuuut/newsletters/"),
-        editions = tab("editions", "Editions", EDITIONS_PATH),
-        list = tab("list", "Newsletters", "/vuuut/newsletters/settings/"),
+        title = crate::app_nav::title("Newsletters"),
     )
 }
 
@@ -461,7 +435,7 @@ pub async fn newsletters_page(
 {gaps}
 <div class="nl-two">{delivery}{recent}</div>
 {list}"#,
-            head = head("overview"),
+            head = head(),
             banner = flash_banner(&q),
             verdict = esc(&verdict),
             summary = esc(&summary),
@@ -761,14 +735,6 @@ mod tests {
             fix: None,
         };
         assert!(!gap_row(&gap).contains("<a"));
-    }
-
-    #[test]
-    fn the_tab_bar_marks_one_tab_and_sends_the_list_to_its_long_standing_url() {
-        for active in ["overview", "editions", "list"] {
-            assert_eq!(tabs(active).matches("seg on").count(), 1, "{active}");
-        }
-        assert!(tabs("overview").contains(r#"href="/vuuut/newsletters/settings/""#));
     }
 
     #[test]

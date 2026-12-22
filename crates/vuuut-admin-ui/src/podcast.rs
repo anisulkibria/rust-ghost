@@ -80,36 +80,6 @@ fn zone(state: &AppState) -> chrono_tz::Tz {
         .unwrap_or(chrono_tz::UTC)
 }
 
-fn tabs(active: &str, admin: bool, new_requests: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
-    out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("episodes", "Episodes", EPISODES, 0));
-    out.push_str(&tab("shows", "Shows", SHOWS, 0));
-    out.push_str(&tab("people", "Hosts & guests", "/vuuut/podcast/people/", 0));
-    out.push_str(&tab("sponsors", "Sponsors", "/vuuut/podcast/sponsors/", 0));
-    out.push_str(&tab("requests", "Inbox", "/vuuut/enquiries/?source=podcast", new_requests));
-    // Listener reviews are in Tools → Reviews since 0079.
-    out.push_str(&tab("reviews", "Reviews", "/vuuut/reviews/?about=show", 0));
-    out.push_str(&tab("analytics", "Analytics", "/vuuut/podcast/analytics/", 0));
-    if admin {
-        out.push_str(&tab("settings", "Settings", "/vuuut/podcast/settings/", 0));
-    }
-    out.push_str("</div>");
-    out
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    tabs(active, actor.role.is_admin(), repo::new_requests(&state.db).await)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -384,20 +354,19 @@ pub(crate) async fn podcast_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live_banner}{empty_state}
+            r#"{head}{banner}{live_banner}{empty_state}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Downloads</div>{chart}
 <div class="section">Latest episodes</div>{recent}
 <div class="section">Scheduled</div>{upcoming}</div>
 <div><div class="section">Feed check</div>{checks}<div class="section">Top episodes · 30 days</div>{top}<div class="section">New in the inbox</div>{req}</div></div>"#,
             head = crate::tools::tool_head("podcast", None, &format!(r#"<a class="btn text" href="{SHOWS}new/">{show} New show</a><a class="btn" href="{EPISODES}new/">{add} New episode</a>"#, show = svg("mic"), add = svg("add"))),
-            tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
             a = tile("Downloads", &compact(downloads_30), &format!("{} in the last 7 days", compact(downloads_7)), Some("/vuuut/podcast/analytics/"), "trending", "purple"),
             b = tile("Episodes", &live.to_string(), &format!("{} scheduled", scheduled), Some(EPISODES), "mic", "pink"),
             c = tile("Shows", &shows.len().to_string(), "On this site", Some(SHOWS), "library", "blue"),
             d = tile("Average", &compact(if live > 0 { downloads_30 / live.max(1) } else { 0 }), "Downloads per episode, 30 days", None, "chart", "teal"),
-            e = tile("Inbox", &repo::new_requests(&state.db).await.to_string(), "Guest pitches and questions", Some("/vuuut/enquiries/?source=podcast"), "mail", "amber"),
+            e = tile("Inbox", &repo::new_requests(&state.db).await.to_string(), "Guest pitches and questions", Some("/vuuut/podcast/inbox/"), "mail", "amber"),
             chart = bars(&per, 30, "downloads"),
             recent = if recent.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No episodes yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, recent.iter().map(|e| episode_line(e, &shows, tz)).collect::<String>()) },
             upcoming = if upcoming.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing scheduled. Set a future publish time on an episode to release it automatically.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{}</div>"#, upcoming.iter().map(|e| episode_line(e, &shows, tz)).collect::<String>()) },
@@ -486,8 +455,7 @@ pub(crate) async fn analytics_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}
-<form class="pc-filters rise" style="--i:2" method="get"><label class="field fixed"><select name="show" onchange="this.form.submit()">{show_opts}</select><span>Show</span>{caret}</label>
+            r#"{head}<form class="pc-filters rise list-form" style="--i:2" method="get"><label class="field fixed"><select name="show" onchange="this.form.submit()">{show_opts}</select><span>Show</span>{caret}</label>
 <label class="field fixed"><select name="days" onchange="this.form.submit()">{day_opts}</select><span>Period</span>{caret}</label><noscript><button class="btn tonal" type="submit">Apply</button></noscript></form>
 <div class="rise" style="--i:3">{chart}</div>
 <div class="dr-split dr-split-even rise" style="--i:4"><div><div class="section">Listening apps</div>{apps}</div><div><div class="section">Countries</div>{countries}</div></div>
@@ -495,7 +463,6 @@ pub(crate) async fn analytics_page(
 <div class="section">Episodes</div><div class="card pc-table-card"><table class="pc-table"><thead><tr><th>Episode</th><th class="num">In period</th><th class="num">First 7 days</th><th class="num">All time</th></tr></thead><tbody>{top}</tbody></table></div>
 <p class="muted ec-hint">One download is one listener, one episode, one day — repeat requests from the same app on the same day count once, and known bots and crawlers never count. Countries need a geolocation header from your proxy or the bundled database.</p>"#,
             head = crate::tools::tool_head_back("podcast", BASE, None, ""),
-            tabs = tabs_for(&state, "analytics", &actor).await,
             caret = SELECT_CARET,
             chart = bars(&per, days.min(90), "downloads"),
             apps = breakdown(&apps, "No downloads in this period."),
@@ -525,12 +492,5 @@ mod tests {
         let html = check_html(&[(rules::Level::Blocking, "<b>x</b>".into())]);
         assert!(html.contains("Blocks listing") && html.contains("&lt;b&gt;x&lt;/b&gt;"));
         assert!(check_html(&[]).contains("Ready"));
-    }
-
-    #[test]
-    fn the_inbox_tab_carries_a_count_only_when_there_is_one() {
-        assert!(tabs("overview", true, 3).contains(r#"<span class="lm-badge">3</span>"#));
-        assert!(!tabs("overview", false, 0).contains("lm-badge"));
-        assert!(!tabs("overview", false, 0).contains("Settings"));
     }
 }

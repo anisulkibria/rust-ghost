@@ -59,7 +59,7 @@ pub(crate) async fn products_import_page(
         max = csv_fmt::MAX_PRODUCTS,
         cur = esc(&s.currency),
     );
-    ecom_page(&actor, "Import and export products", "products", &q, "", Some(PRODUCTS), &body)
+    ecom_page(&actor, "Import and export products", &q, "", Some(PRODUCTS), &body)
 }
 
 pub(crate) async fn products_export(State(state): State<AppState>, headers: HeaderMap) -> Response {

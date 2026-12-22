@@ -50,23 +50,6 @@ pub(crate) fn dir_settings(state: &AppState) -> Settings {
     Settings::read(|k| state.settings.get_str(k))
 }
 
-fn tabs(active: &str, admin: bool) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label)
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}{d}</div>"#,
-        a = tab("overview", "Overview", BASE),
-        b = tab("listings", "Listings", LISTINGS),
-        c = if admin { tab("categories", "Categories", "/vuuut/directories/categories/") } else { String::new() },
-        d = if admin { tab("settings", "Settings", "/vuuut/directories/settings/") } else { String::new() },
-    )
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -122,11 +105,7 @@ fn row(l: &repo::Listing, cats: &HashMap<String, String>, now: &str, moderate: b
 <span class="detail">{kind}{cat}{loc}{price} · {who} · {views} · {clicks}</span></div>
 <div class="trailing dr-actions">{actions}<a class="icon-btn" href="{LISTINGS}{id}/" title="Edit">{edit}</a></div></div>"#,
         thumb = if l.image.is_empty() {
-            format!(
-                r#"<span class="ic tint-{}">{}</span>"#,
-                if l.kind == "classified" { "amber" } else { "teal" },
-                svg(if l.kind == "classified" { "tags" } else { "library" })
-            )
+            crate::posts::initial_tile(&l.id, &l.title)
         } else {
             format!(r#"<img class="dr-thumb" src="{}" alt="" loading="lazy">"#, esc(&l.image))
         },
@@ -229,7 +208,7 @@ pub(crate) async fn directories_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{off}
+            r#"{head}{banner}{off}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}</div>
 <div class="section">Waiting for review</div><div class="rise" style="--i:4">{queue}</div>
 <div class="section">Latest live listings</div><div class="rise" style="--i:5">{latest}</div>"#,
@@ -238,7 +217,6 @@ pub(crate) async fn directories_page(
                 dl = svg("import"),
                 add = svg("add"),
             )),
-            tabs = tabs("overview", actor.role.is_admin()),
             banner = flash_banner(&q),
             a = tile("Live", &n("published").to_string(), "Published listings", Some(&format!("{LISTINGS}?status=published")), "eye", "green"),
             b = tile("To review", &n("pending").to_string(), if s.moderate { "Sent from the public form" } else { "Moderation is off" }, Some(&format!("{LISTINGS}?status=pending")), "check", if n("pending") > 0 { "amber" } else { "slate" }),
@@ -314,8 +292,8 @@ pub(crate) async fn listings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
-<form class="dr-filter rise" style="--i:2" method="get" action="{LISTINGS}">
+            r#"{head}{banner}
+<form class="dr-filter rise list-form" style="--i:2" method="get" action="{LISTINGS}">
 <label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{q}" placeholder=" " maxlength="100"><span>Search</span></label>
 <label class="field fixed" style="margin:0"><select name="status">{st}</select><span>Status</span>{caret}</label>
 <label class="field fixed" style="margin:0"><select name="kind">{kd}</select><span>Kind</span>{caret}</label>
@@ -324,7 +302,6 @@ pub(crate) async fn listings_page(
 <p class="muted dr-lead">{count}</p>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("directories", BASE, None, &format!(r#"<a class="btn" href="{LISTINGS}new/">{} New listing</a>"#, svg("add"))),
-            tabs = tabs("listings", actor.role.is_admin()),
             banner = flash_banner(&q),
             q = esc(&query),
             st = opts(&[("", "Any status"), ("published", "Live"), ("pending", "Waiting for review"), ("draft", "Draft"), ("rejected", "Rejected")], status),
@@ -808,7 +785,7 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}{summary}
 <div class="ec-sublabel">Description</div>
-<div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
+<div class="ec-koenig"><div id="veditor-mount" data-config="{config}"></div></div>
 <input type="hidden" name="description_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback"><label class="field"><textarea name="description" rows="8" placeholder=" " maxlength="{md}">{plain}</textarea><span>Description (plain text)</span></label></div>
 </section>
@@ -856,7 +833,7 @@ async fn editor(state: &AppState, actor: &Actor, l: Option<repo::Listing>, q: &H
 <script src="{ASSETS}/react-jsx.js" defer></script>
 <script src="{ASSETS}/react-dom.js" defer></script>
 <script src="{ASSETS}/koenig-lexical.js" defer></script>
-<script src="{ASSETS}/koenig-integrations.js" defer></script>
+<script src="{ASSETS}/veditor-integrations.js" defer></script>
 <script src="{ASSETS}/ecom-editor.js" defer></script>
 <script src="{ASSETS}/directory-editor.js" defer></script>"#,
         back = svg("chevron"),

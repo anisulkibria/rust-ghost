@@ -205,39 +205,19 @@ pub async fn comments_page(
         "comments",
         Some(&user),
         &format!(
-            r#"{head}{banner}{status}{tiles}{tabs}{focus_notice}{member_notice}
+            r#"{head}{banner}{status}{tiles}{focus_notice}{member_notice}
 <nav class="seg-bar rise" style="--i:2" aria-label="Show">{segs}</nav>
 {list}
 {pager}"#,
             head = crate::tools::tool_head("comments", None, ""),
             banner = flash_banner(&q),
             status = status_strip(&state).await,
-            tabs = tabs("moderation", visible + hidden + deleted),
             list = list,
             pager = pager(selected.0, page, result.total),
         ),
         true,
     )
     .into_response()
-}
-
-/// The tool's two tabs.
-fn tabs(active: &str, total: i64) -> String {
-    let tab = |key: &str, icon: &str, label: &str, href: &str, count: Option<i64>| {
-        let on = key == active;
-        format!(
-            r#"<a class="tt-tab{on}" href="{href}"{cur}>{ic}<span>{label}</span>{count}</a>"#,
-            on = if on { " on" } else { "" },
-            cur = if on { r#" aria-current="page""# } else { "" },
-            ic = svg(icon),
-            count = count.map(|n| format!(r#"<span class="tt-count">{n}</span>"#)).unwrap_or_default(),
-        )
-    };
-    format!(
-        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Comments">{}{}</nav>"#,
-        tab("moderation", "comment", "Moderation", "/vuuut/comments/", Some(total)),
-        tab("settings", "settings", "Settings", "/vuuut/comments/settings/", None),
-    )
 }
 
 /// One line saying who can comment, who can read, and how new comments
@@ -310,12 +290,7 @@ pub async fn settings_page(
             .fetch_all(&state.db)
             .await
             .unwrap_or_default();
-    let (visible, hidden, reported) = repo::moderation_totals(&state.db).await.unwrap_or((0, 0, 0));
-    let deleted: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comments WHERE status = 'deleted'")
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
-    let _ = reported;
+    let (visible, _, _) = repo::moderation_totals(&state.db).await.unwrap_or((0, 0, 0));
 
     let choice = |name: &str, value: &str, current: &str, icon: &str, tint: &str, title: &str, detail: &str| {
         format!(
@@ -344,7 +319,7 @@ pub async fn settings_page(
     };
 
     let body = format!(
-        r#"{head}{banner}{status}{tabs}
+        r#"{head}{banner}{status}
 <form method="post" action="/vuuut/comments/settings/" id="comments-settings" class="cs-form">
 <div class="card rows rise cs-master" style="--i:2">
 <div class="row"><span class="ic tint-purple">{comment}</span>
@@ -376,7 +351,6 @@ pub async fn settings_page(
         head = crate::tools::tool_head("comments", Some("comments-settings"), ""),
         banner = flash_banner(&q),
         status = status_strip(&state).await,
-        tabs = tabs("settings", visible + hidden + deleted),
         comment = svg("comment"),
         existing = if visible > 0 { format!(" ({visible} visible)") } else { String::new() },
         on = if enabled != "off" { "checked" } else { "" },

@@ -118,14 +118,11 @@ fn head(active: &str) -> String {
         _ => format!(r#"<a class="btn" href="/vuuut/members/new/">{add} New member</a>"#, add = svg("add"),),
     };
     format!(
-        r#"<header class="page-head rise"><div><h1>Memberships</h1>
+        r#"<header class="page-head rise"><div><h1>{title}</h1>
 <p class="sub">Who reads this site, who pays for it, and what is stopping the next person doing either.</p></div>
-<div class="actions"><a class="btn tonal" href="/vuuut/memberships/settings/">{gear} Membership settings</a>
-{action}</div></header>
-{tabs}"#,
-        gear = svg("settings"),
+<div class="actions">{action}</div></header>"#,
+        title = crate::app_nav::title("Memberships"),
         action = action,
-        tabs = tabs(active),
     )
 }
 
@@ -141,32 +138,6 @@ fn create_button(path: &str, label: &str) -> String {
         path = path,
         add = svg("add"),
         label = esc(label),
-    )
-}
-
-/// The module's screens, as the shared segmented bar — the same `.seg-bar` /
-/// `.seg` primitive the SEO report and the Security module use. Rule 6: reuse
-/// the primitives rather than restyling them.
-///
-/// The Members tab leaves the module's own URL space, which is the one thing
-/// about this bar worth knowing. It is a tab rather than a link in the header
-/// because, to somebody using the admin, the list *is* one of this module's
-/// screens; where its handler happens to be routed is not their problem.
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            href = href,
-            label = esc(label),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{overview}{members}{tiers}{offers}</div>"#,
-        overview = tab("overview", "Overview", "/vuuut/memberships/"),
-        members = tab("members", "Members", "/vuuut/members/"),
-        tiers = tab("tiers", "Tiers", "/vuuut/memberships/tiers/"),
-        offers = tab("offers", "Offers", "/vuuut/memberships/offers/"),
     )
 }
 
@@ -923,15 +894,6 @@ mod tests {
     fn a_forged_window_marks_the_default_tab_rather_than_none() {
         let days = rules::window_days(Some("4000"));
         assert_eq!(window_bar("/vuuut/memberships/", days).matches("seg on").count(), 1);
-    }
-
-    #[test]
-    fn the_tab_bar_marks_one_tab_and_sends_members_to_its_long_standing_url() {
-        for active in ["overview", "members", "tiers", "offers"] {
-            let bar = tabs(active);
-            assert_eq!(bar.matches("seg on").count(), 1, "{active}");
-        }
-        assert!(tabs("overview").contains(r#"href="/vuuut/members/""#));
     }
 
     #[test]

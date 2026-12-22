@@ -57,14 +57,13 @@ pub(crate) async fn types_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="dr-split dr-split-even">
 <div><div class="section">Types</div><div class="card padded rise" style="--i:2">{list}</div></div>
 <div><div class="section">Add a type</div><form class="card padded rise" style="--i:3" method="post" action="{TYPES}">{new_fields}
 <div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add type</button></div></form></div>
 </div>"#,
             head = crate::tools::tool_head_back("properties", BASE, None, ""),
-            tabs = tabs_for(&state, "types", &actor).await,
             banner = flash_banner(&q),
             list = if types.is_empty() { r#"<p class="muted" style="margin:0">None yet. Most sites start with House, Apartment, Townhouse, Land and Commercial.</p>"#.to_string() } else { rows },
             new_fields = fields(None, &tint_opts("blue")),

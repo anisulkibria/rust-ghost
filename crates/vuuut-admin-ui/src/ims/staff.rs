@@ -25,7 +25,7 @@ pub(crate) async fn ims_staff_page(
         .iter()
         .filter(|p| kind.is_empty() || p.kind == kind)
         .filter(|p| dept.is_empty() || p.department_id.as_deref() == Some(dept.as_str()))
-        .filter(|p| term.is_empty() || p.name.to_lowercase().contains(&term) || p.designation.to_lowercase().contains(&term) || p.email.to_lowercase().contains(&term))
+        .filter(|p| crate::search::finds(&term, &[&p.name, &p.designation, &p.email]))
         .map(|p| {
             let d = p.department_id.as_deref().and_then(|id| departments.iter().find(|d| d.id == id)).map(|d| d.name.as_str()).unwrap_or("");
             format!(
@@ -44,16 +44,37 @@ pub(crate) async fn ims_staff_page(
         .collect();
     let body = format!(
         r#"{head}{banner}
-<form class="ims-filters rise" style="--i:2" method="get" action="{STAFF}">{kinds}{depts}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Name, role or email</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
+<form class="ims-filters rise list-form" style="--i:2" method="get" action="{STAFF}">{kinds}{depts}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Name, role or email</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
 <div class="card ec-table-card rise" style="--i:3"><table class="ec-table"><thead><tr><th>Name</th><th>{dept_l}</th><th>Kind</th><th>Contact</th><th></th></tr></thead><tbody>{rows}</tbody></table>{empty}</div>"#,
-        head = head(&state, &actor, "staff", None, &format!(r#"<a class="btn text" href="{STAFF}export.csv">{} Export CSV</a><a class="btn" href="{STAFF}new/">{} Add {}</a>"#, svg("import"), svg("add"), esc(&t.staff.to_lowercase()))).await,
+        head = head(
+            None,
+            &format!(
+                r#"<a class="btn text" href="{STAFF}export.csv">{} Export CSV</a><a class="btn" href="{STAFF}new/">{} Add {}</a>"#,
+                svg("import"),
+                svg("add"),
+                esc(&t.staff.to_lowercase())
+            )
+        ),
         banner = flash_banner(&q),
-        kinds = select("kind", "Kind", &list_options(rules::STAFF_KINDS), &kind, Some("All"), false),
-        depts = select("department", t.department, &departments.iter().map(|d| (d.id.clone(), d.name.clone())).collect::<Vec<_>>(), &dept, Some("All"), false),
+        kinds = select("kind", "Kind", &list_options(rules::STAFF_KINDS), &kind, Some("Every role"), false),
+        depts = select(
+            "department",
+            t.department,
+            &departments.iter().map(|d| (d.id.clone(), d.name.clone())).collect::<Vec<_>>(),
+            &dept,
+            Some("Every department"),
+            false
+        ),
         qv = esc(&term),
         ic = svg("search"),
         dept_l = esc(t.department),
-        empty = if rows.is_empty() { format!(r#"<p class="muted" style="padding:18px">Nobody here yet. <a href="{STAFF}new/">Add someone</a>.</p>"#) } else { String::new() },
+        empty = if rows.is_empty() {
+            format!(
+                r#"<p class="muted" style="padding:18px">Nobody here yet. <a href="{STAFF}new/">Add someone</a>.</p>"#
+            )
+        } else {
+            String::new()
+        },
     );
     screen(&actor, t.staff_plural, body)
 }

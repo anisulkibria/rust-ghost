@@ -48,30 +48,6 @@ fn thousands(n: usize) -> String {
     out
 }
 
-fn tabs(active: &str) -> String {
-    let running = migration::progress().is_some_and(|p| p.running);
-    let tab = |key: &str, label: &str, href: &str, icon: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{ic}{label}{dot}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            ic = svg(icon),
-            label = esc(label),
-            dot = if key == "migrate" && running {
-                r#" <span class="bm-live" title="A migration is running"></span>"#
-            } else {
-                ""
-            },
-        )
-    };
-    format!(
-        r#"<div class="seg-bar bm-tabs rise" style="--i:1">{a}{b}{c}{d}</div>"#,
-        a = tab("backups", "Backups", BASE, "history"),
-        b = tab("migrate", "Migrate a site", MIGRATE, "bolt"),
-        c = tab("import", "Import a file", IMPORT, "upload"),
-        d = tab("export", "Export", EXPORTS, "import"),
-    )
-}
-
 async fn guard(
     state: &AppState,
     headers: &HeaderMap,
@@ -84,24 +60,13 @@ async fn guard(
     Ok((a.user, a.role))
 }
 
-fn page(
-    role: Role,
-    user: &vuuut_core::models::User,
-    active: &str,
-    q: &HashMap<String, String>,
-    body: &str,
-) -> Response {
+fn page(role: Role, user: &vuuut_core::models::User, q: &HashMap<String, String>, body: &str) -> Response {
     page_for_role(
         role,
         "Backup & Migration",
         "tools",
         Some(user),
-        &format!(
-            "{head}{tabs}{banner}{body}",
-            head = crate::tools::tool_head("backups", None, ""),
-            tabs = tabs(active),
-            banner = flash_banner(q)
-        ),
+        &format!("{head}{banner}{body}", head = crate::tools::tool_head("backups", None, ""), banner = flash_banner(q)),
         true,
     )
     .into_response()
@@ -173,6 +138,11 @@ fn tile(label: &str, value: &str, delta: &str) -> String {
         esc(value),
         esc(delta)
     )
+}
+
+/// Whether a migration is running, for the tool's navigation.
+pub(crate) fn migrating() -> bool {
+    migration::progress().is_some_and(|p| p.running)
 }
 
 pub(crate) async fn backups_page(
@@ -304,7 +274,7 @@ Backups hold passwords and keys — keep downloaded copies somewhere safe.</p>
         .map(|h| format!(r#"<span class="chip">{}</span>"#, esc(h)))
         .collect::<String>(),
     );
-    page(role, &user, "backups", &q, &body)
+    page(role, &user, &q, &body)
 }
 
 #[derive(Deserialize)]
@@ -617,7 +587,7 @@ Everything is credited to you; keys are used for this one run and never stored.<
             bolt = svg("bolt"),
         )
     };
-    page(role, &user, "migrate", &q, &format!("{status}{form}"))
+    page(role, &user, &q, &format!("{status}{form}"))
 }
 
 #[derive(Deserialize)]
@@ -736,7 +706,7 @@ Nothing else is removed. To put the whole site back as it was instead, restore a
         upload = svg("upload"),
         people = svg("person"),
     );
-    page(role, &user, "import", &q, &body)
+    page(role, &user, &q, &body)
 }
 
 // ---------------------------------------------------------------------------
@@ -842,7 +812,7 @@ b.closest('form').querySelectorAll('input[type=checkbox][name^="'+p+'"]').forEac
         f_analytics = file("chart", "Post analytics", "Sends, opens, views and feedback, one row per post · CSV", "/vuuut/backups/export/analytics/"),
         f_themes = file("themes", "Themes", &format!("{themes} installed, including anything edited in the browser · ZIP"), "/vuuut/backups/export/themes/"),
     );
-    page(role, &user, "export", &q, &body)
+    page(role, &user, &q, &body)
 }
 
 /// `GET /vuuut/backups/export/wordpress/` — a WXR file for WordPress.

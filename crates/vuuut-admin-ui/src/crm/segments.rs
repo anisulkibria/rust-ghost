@@ -100,7 +100,7 @@ pub(crate) async fn segments_page(
         None,
         &format!(r#"<a class="btn" href="{SEGMENTS}new/">{} New segment</a>"#, svg("add")),
     );
-    crm_page(&actor, "Segments", head, tabs_for(&state, "segments", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "Segments", head, flash_banner(&q), body)
 }
 
 async fn editor(
@@ -169,14 +169,7 @@ async fn editor(
         hash = contacts::script_hash(),
     ) + &*saved.as_ref().map(|s| format!(r#"<form id="crm-seg-del" method="post" action="{SEGMENTS}{}/delete/" data-confirm="Delete this segment?|Journeys limited to it will stop starting."></form>"#, esc(&s.id))).unwrap_or_default();
     let title = if saved.is_some() { s.name.clone() } else { "New segment".into() };
-    crm_page(
-        actor,
-        &title,
-        crate::tools::tool_head_back("crm", SEGMENTS, None, ""),
-        tabs_for(state, "segments", actor).await,
-        flash_banner(q),
-        body,
-    )
+    crm_page(actor, &title, crate::tools::tool_head_back("crm", SEGMENTS, None, ""), flash_banner(q), body)
 }
 
 pub(crate) async fn segment_new(

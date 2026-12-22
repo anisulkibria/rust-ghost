@@ -152,7 +152,7 @@ pub(crate) async fn ims_settings_page(
 <div class="section">Works with</div><div class="card rows">{integrations}</div>
 <p class="muted" style="margin-top:12px">Themes show the institute with <code>{{{{#get "ims_programs"}}}}</code>, <code>ims_departments</code>, <code>ims_staff</code> and <code>ims_calendar</code>, and templates in an <code>ims/</code> folder. Notices come from Tools → Notice board: <code>{{{{#get "notices"}}}}</code>.</p>"#,
         app_sidebar = crate::tools::sidebar_card("ims"),
-        head = head(&state, &actor, "settings", Some("ims-settings"), "").await,
+        head = head(Some("ims-settings"), ""),
         banner = flash_banner(&q),
         kind = select(rules::SETTING_TYPE, "Kind of institute", &kinds, s.kind.key(), None, true),
         n_key = rules::SETTING_NAME,

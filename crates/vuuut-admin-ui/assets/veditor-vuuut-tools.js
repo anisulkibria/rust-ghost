@@ -2,7 +2,7 @@
  * Reviews), a calendar (Tools → Calendars) or a saved map (Tools → Maps)
  * into a post or page.
  *
- * Built like the Poll card (koenig-polls.js): node classes added through
+ * Built like the Poll card (veditor-polls.js): node classes added through
  * KoenigComposer's `nodes` prop, found in the + and / menus through their
  * static kgMenu, with the base class taken from a built-in card's prototype
  * chain because the bundle exports no Lexical classes.

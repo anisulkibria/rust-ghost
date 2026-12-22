@@ -152,8 +152,10 @@ pub async fn dashboard_page(State(state): State<AppState>, headers: HeaderMap) -
     let business = tools::business_section(&state, role, now).await;
     let modules = if role.is_admin() { health_card(&audits) } else { String::new() };
     let work = work_card(&queue, &timezone, role);
-    let figures =
-        if role.is_admin() { figures_section(&state, &snapshot, &window, &previous).await } else { String::new() };
+    let (figures, visitors) = match role.is_admin() {
+        true => figures_section(&state, &snapshot, &window, &previous).await,
+        false => Default::default(),
+    };
     let published = published_card(&state, &recent, &timezone, &since_30, role).await;
 
     // `--i` staggers the rise animation down the page; the numbers only have
@@ -164,9 +166,25 @@ pub async fn dashboard_page(State(state): State<AppState>, headers: HeaderMap) -
     // else — the module-pattern rule is that a module never edits a shared
     // rule to suit itself, and a class to scope by is how it keeps that.
     page_for_role(role, "Dashboard", "dashboard", Some(&actor.user), &format!(
-        r#"<div class="dash">{head}{checklist}{attention}{modules}{agenda}{work}{figures}{business}{published}</div>"#
+        // The figures across the top; then the work on the left and, beside
+        // it, what is waiting on somebody. On a phone what is waiting comes
+        // first (the stylesheet's `order`).
+        r#"<div class="dash">{head}{figures}<div class="dash-grid"><div class="dash-main">{visitors}{work}{published}{business}</div><div class="dash-side">{attention}{modules}{agenda}{checklist}</div></div></div>"#
     ), true)
     .into_response()
+}
+
+/// One block of the page: a card with its name on it, and what is to the right
+/// of the name.
+pub(super) fn panel(title: &str, aside: &str, body: &str, i: u8) -> String {
+    format!(
+        r#"<section class="dash-card rise" style="--i:{i}"><header class="dash-head"><h2>{title}</h2>{aside}</header>{body}</section>"#,
+        title = esc(title),
+    )
+}
+
+fn door(label: &str, href: &str) -> String {
+    format!(r#"<a class="dash-more" href="{href}">{label} {}</a>"#, svg("chevron"))
 }
 
 // ---------------------------------------------------------------------------
@@ -252,10 +270,7 @@ async fn setup_card(state: &AppState, snapshot: &repo::Snapshot, audits: &Audits
     }
 
     let rows: String = steps.iter().map(|step| setup_row(*step)).collect();
-    format!(
-        r#"<div class="section">Finish setting up</div>
-<div class="card rows dash-rows rise" style="--i:1">{rows}</div>"#,
-    )
+    panel("Finish setting up", "", &format!(r#"<div class="rows dash-rows">{rows}</div>"#), 5)
 }
 
 /// One checklist row: what is missing, why it matters, and where to fix it.
@@ -353,10 +368,7 @@ fn needs_you(snapshot: Option<&repo::Snapshot>, tool_queues: &[tools::Queue]) ->
     if rows.is_empty() {
         return String::new();
     }
-    format!(
-        r#"<div class="section">Needs you</div>
-<div class="card rows dash-rows rise" style="--i:2">{rows}</div>"#,
-    )
+    panel("Needs you", "", &format!(r#"<div class="rows dash-rows">{rows}</div>"#), 2)
 }
 
 fn site_queues(snapshot: &repo::Snapshot) -> Vec<Pending> {
@@ -508,10 +520,11 @@ fn health_card(audits: &Audits) -> String {
         return String::new();
     }
     let rows: String = items.iter().map(|item| health_row(*item)).collect();
-    format!(
-        r#"<div class="section dash-head">Your tools report<a class="dash-more" href="/vuuut/tools/">All tools {chev}</a></div>
-<div class="card rows dash-rows rise" style="--i:3">{rows}</div>"#,
-        chev = svg("chevron"),
+    panel(
+        "Your tools report",
+        &door("All tools", "/vuuut/tools/"),
+        &format!(r#"<div class="rows dash-rows">{rows}</div>"#),
+        3,
     )
 }
 
@@ -637,10 +650,11 @@ fn work_card(entries: &[repo::Entry], timezone: &str, role: Role) -> String {
     } else {
         rows
     };
-    format!(
-        r#"<div class="section dash-head">Pick up where you left off<a class="dash-more" href="/vuuut/posts/?filter=draft">All drafts {chev}</a></div>
-<div class="card rows dash-rows rise" style="--i:4">{body}</div>"#,
-        chev = svg("chevron"),
+    panel(
+        "Pick up where you left off",
+        &door("All drafts", "/vuuut/posts/?filter=draft"),
+        &format!(r#"<div class="rows dash-rows">{body}</div>"#),
+        3,
     )
 }
 
@@ -711,24 +725,29 @@ fn work_row(entry: &repo::Entry, timezone: &str) -> String {
 // section 6: the headline figures
 // ---------------------------------------------------------------------------
 
-/// The four tiles and the sparkline, with a link to the full report.
+/// The four figures and, for the column below them, the week's visitors.
 ///
-/// On a site connected to Vuuut Click this shows a pointer to Click's report
-/// and no local figures at all. That is the same rule the Analytics screen
-/// keeps: a connected site has **one** reporting source, and quietly
-/// substituting local `page_views` counts here would put two different numbers
-/// for the same week on two screens of the same admin.
+/// On a site connected to Vuuut Click there is a pointer to Click's report and
+/// no local traffic at all. That is the same rule the Analytics screen keeps:
+/// a connected site has **one** reporting source, and quietly substituting
+/// local `page_views` counts here would put two different numbers for the same
+/// week on two screens of the same admin.
 async fn figures_section(
     state: &AppState,
     snapshot: &repo::Snapshot,
     window: &analytics::Window,
     previous: &Option<analytics::Window>,
-) -> String {
-    let members_tile = analytics::tile(
-        "Members",
-        &compact(snapshot.members),
-        analytics::Change { now: snapshot.members, before: Some(snapshot.members_before) },
-        "previous 30 days",
+) -> (String, String) {
+    let members_tile = figure(
+        "/vuuut/members/",
+        "group",
+        "purple",
+        &analytics::tile(
+            "Members",
+            &compact(snapshot.members),
+            analytics::Change { now: snapshot.members, before: Some(snapshot.members_before) },
+            "previous 30 days",
+        ),
     );
     let mrr = repo::mrr_minor(&state.db).await;
     // MRR and the content count have no previous window to compare against —
@@ -736,39 +755,45 @@ async fn figures_section(
     // both are written out rather than passed through `tile`, which would
     // print "nothing to compare" under a figure where a comparison is not a
     // missing fact but a meaningless one.
-    let mrr_tile = format!(
-        r#"<div class="tile"><div class="label">MRR</div><div class="value">{mrr}</div>
+    let mrr_tile = figure(
+        "/vuuut/memberships/",
+        "card",
+        "green",
+        &format!(
+            r#"<div class="tile"><div class="label">Monthly revenue</div><div class="value">{mrr}</div>
 <div class="delta">from {paid}</div></div>"#,
-        mrr = esc(&money_minor(mrr)),
-        paid = esc(&countable(snapshot.paid_members, "paid member")),
+            mrr = esc(&money_minor(mrr)),
+            paid = esc(&countable(snapshot.paid_members, "paid member")),
+        ),
     );
-    let content_tile = format!(
-        r#"<div class="tile"><div class="label">Published</div><div class="value">{posts}</div>
+    let content_tile = figure(
+        "/vuuut/posts/?filter=published",
+        "posts",
+        "blue",
+        &format!(
+            r#"<div class="tile"><div class="label">Published posts</div><div class="value">{posts}</div>
 <div class="delta">{pages} · {drafts}</div></div>"#,
-        posts = esc(&compact(snapshot.published)),
-        pages = esc(&countable(snapshot.pages, "page")),
-        drafts = esc(&countable(snapshot.drafts, "draft")),
+            posts = esc(&compact(snapshot.published)),
+            pages = esc(&countable(snapshot.pages, "page")),
+            drafts = esc(&countable(snapshot.drafts, "draft")),
+        ),
     );
-    // The absolute figure behind the Members tile's percentage, and the way to
-    // the list. `.live-note` is the Analytics overview's line under its own
-    // tiles — the same kind of statement in the same place, so it is reused
-    // rather than restyled.
-    let members_note = format!(
-        r#"<p class="live-note rise" style="--i:5">{joined} in the last 30 days · <a href="/vuuut/members/">Manage members</a></p>"#,
-        // "new member" rather than "member joined": `countable` pluralises by
-        // adding an `s` to what it is given, which would make "3 member joineds".
-        joined = esc(&countable(snapshot.new_members, "new member")),
-    );
+    let tiles = |first: &str| {
+        format!(
+            r#"<section class="tiles dash-figures rise" style="--i:1" aria-label="Your publication">{first}{members_tile}{mrr_tile}{content_tile}</section>"#
+        )
+    };
 
     match vuuut_api::click::connection(state).await {
         // Connected: Click is the authority, and it is the only thing offered.
-        Ok(Some(_)) => format!(
-            r#"<div class="section">Your publication</div>
-<div class="tiles rise" style="--i:5">{members_tile}{mrr_tile}{content_tile}</div>
-{members_note}
-<div class="card padded rise" style="--i:6"><p class="muted" style="margin:0">
-Web traffic for this site is reported by Vuuut Click.
-<a href="/vuuut/analytics/">Open the report</a></p></div>"#,
+        Ok(Some(_)) => (
+            tiles(""),
+            panel(
+                "Visitors",
+                &door("Open the report", "/vuuut/analytics/"),
+                r#"<p class="dash-say">Web traffic for this site is reported by Vuuut Click.</p>"#,
+                2,
+            ),
         ),
         // Not connected, or Click could not be reached. Either way the local
         // `page_views` table is this site's own record and is what is shown;
@@ -780,40 +805,75 @@ Web traffic for this site is reported by Vuuut Click.
                 Some(w) => Some(analytics::traffic(&state.db, w, "all").await.0),
                 None => None,
             };
-            let visitors_tile = analytics::tile(
-                "Unique visitors",
-                &compact(visitors),
-                analytics::Change { now: visitors, before },
-                &format!("previous {WINDOW_DAYS} days"),
+            let visitors_tile = figure(
+                "/vuuut/analytics/",
+                "eye",
+                "teal",
+                &analytics::tile(
+                    "Unique visitors",
+                    &compact(visitors),
+                    analytics::Change { now: visitors, before },
+                    &format!("previous {WINDOW_DAYS} days"),
+                ),
             );
-            let chart = sparkline(&state.db, &window.from).await;
-            format!(
-                r#"<div class="section dash-head">Your publication<a class="dash-more" href="/vuuut/analytics/">Full report {chev}</a></div>
-<div class="tiles rise" style="--i:5">{visitors_tile}{members_tile}{mrr_tile}{content_tile}</div>
-{members_note}
-<div class="card padded rise" style="--i:6">{chart}</div>"#,
-                chev = svg("chevron"),
-            )
+            let chart = week_chart(&state.db, &window.from).await;
+            (tiles(&visitors_tile), panel("Visitors this week", &door("Full report", "/vuuut/analytics/"), &chart, 2))
         }
     }
 }
 
-/// Unique visitors per day across the window, as the shared column chart.
+/// A figure as a door to the screen it comes from, with that screen's icon.
+fn figure(href: &str, icon: &str, tint: &str, tile: &str) -> String {
+    format!(
+        r#"<a class="dash-tile" href="{href}"><span class="dash-tile-ic ic tint-{tint}">{}</span>{tile}</a>"#,
+        svg(icon)
+    )
+}
+
+/// Unique visitors per day across the window, a column a day.
 ///
 /// Gaps are filled with zeroes here rather than in the query, because only
 /// this side knows how many days the chart is meant to be wide: a day with no
 /// visits is a column of height zero, not a missing column that would squeeze
-/// the rest.
-async fn sparkline(db: &vuuut_db::Db, from: &str) -> String {
+/// the rest. The busiest day and today carry their number; the rest show it
+/// on hover, and every day says it in words to a screen reader.
+async fn week_chart(db: &vuuut_db::Db, from: &str) -> String {
     let counted: std::collections::HashMap<String, i64> = repo::daily_visitors(db, from).await.into_iter().collect();
-    let days: Vec<DayViews> = (0..WINDOW_DAYS)
+    let days: Vec<(chrono::NaiveDate, i64)> = (0..WINDOW_DAYS)
         .rev()
         .map(|back| {
-            let day = (chrono::Utc::now() - chrono::Duration::days(back)).format("%Y-%m-%d").to_string();
-            DayViews { views: counted.get(&day).copied().unwrap_or(0), day }
+            let day = (chrono::Utc::now() - chrono::Duration::days(back)).date_naive();
+            (day, counted.get(&day.format("%Y-%m-%d").to_string()).copied().unwrap_or(0))
         })
         .collect();
-    format!(r#"<p class="dash-chart-title">Unique visitors per day</p>{}"#, views_chart(&days))
+    columns(&days)
+}
+
+fn columns(days: &[(chrono::NaiveDate, i64)]) -> String {
+    let peak = days.iter().map(|(_, n)| *n).max().unwrap_or(0);
+    if peak == 0 {
+        return r#"<p class="dash-say">Nobody has visited in the last seven days. Each day gets a column here once somebody does.</p>"#
+            .to_string();
+    }
+    let busiest = days.iter().position(|(_, n)| *n == peak);
+    let cols: String = days
+        .iter()
+        .enumerate()
+        .map(|(i, (day, n))| {
+            let today = i + 1 == days.len();
+            format!(
+                r#"<li class="{cls}" style="--h:{height}"><span class="dash-col" aria-hidden="true"><b{shown}>{short}</b><i></i></span><span class="dash-day" aria-hidden="true">{label}</span><span class="sr-only">{full}: {words}</span><span class="dash-tip" aria-hidden="true"><b>{words}</b>{full}</span></li>"#,
+                cls = if today { "today" } else { "" },
+                height = (*n as f64 / peak as f64 * 1000.0).round() / 1000.0,
+                shown = if today || busiest == Some(i) { "" } else { " hidden" },
+                short = esc(&compact(*n)),
+                label = if today { "Today".to_string() } else { day.format("%a").to_string() },
+                full = day.format("%A %-d %B"),
+                words = esc(&countable(*n, "visitor")),
+            )
+        })
+        .collect();
+    format!(r#"<ul class="dash-week" aria-label="Unique visitors per day">{cols}</ul>"#)
 }
 
 // ---------------------------------------------------------------------------
@@ -886,9 +946,11 @@ async fn published_card(state: &AppState, entries: &[repo::Entry], timezone: &st
         })
         .collect();
 
-    format!(
-        r#"<div class="section dash-head">Recently published<span class="dash-note">readers in the last 30 days</span></div>
-<div class="card rows dash-rows rise" style="--i:7">{rows}</div>"#,
+    panel(
+        "Recently published",
+        r#"<span class="dash-note">readers in the last 30 days</span>"#,
+        &format!(r#"<div class="rows dash-rows">{rows}</div>"#),
+        4,
     )
 }
 
@@ -1052,6 +1114,18 @@ mod tests {
         // A failed send goes to the editions list, which is the only screen
         // that says why it failed and offers to try again.
         assert!(pending_row(Pending::FailedEmails(1)).contains("/vuuut/newsletters/editions/"));
+    }
+
+    /// The tallest column is the busiest day, only it and today are labelled,
+    /// and every day's number is there in words.
+    #[test]
+    fn the_week_is_drawn_against_its_busiest_day() {
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+        let html = columns(&[(day(20), 2), (day(21), 8), (day(22), 0)]);
+        assert!(html.contains("--h:0.25") && html.contains("--h:1\"") && html.contains("--h:0\""), "{html}");
+        assert_eq!(html.matches("<b hidden>").count(), 1, "{html}");
+        assert!(html.contains("Monday 21 December: 8 visitors"), "{html}");
+        assert!(columns(&[(day(22), 0)]).contains("Nobody has visited"));
     }
 
     /// Nothing wrong means no module card at all — and an unmeasured site

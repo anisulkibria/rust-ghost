@@ -806,9 +806,8 @@ pub async fn languages_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{banner}<header class="page-head rise"><div><h1>Languages</h1>
-<p class="sub">Publishing this site in more than one language.</p></div>
-<div class="actions"><a class="btn tonal" href="/vuuut/languages/settings/">{gear} Language settings</a></div></header>
+            r#"{banner}<header class="page-head rise"><div><h1>{title}</h1>
+<p class="sub">Publishing this site in more than one language.</p></div></header>
 <div class="tiles rise" style="--i:1">{tiles}</div>
 <div class="section">Languages</div>
 <div class="card rows rise" style="--i:2">{rows}</div>
@@ -819,7 +818,7 @@ pub async fn languages_page(
 {warning}
 <p class="muted rise" style="--i:6;margin:16px 0 0">Nothing here is stored: every count is read from your content as this page loads.</p>"#,
             banner = flash_banner(&q),
-            gear = svg("settings"),
+            title = crate::app_nav::title("Languages"),
         ),
         true,
     )

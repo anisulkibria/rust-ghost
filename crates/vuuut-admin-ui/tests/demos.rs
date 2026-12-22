@@ -515,7 +515,8 @@ async fn removal_keeps_tags_in_use_by_other_batches_but_not_edits() {
     sqlx::query("UPDATE posts SET title = 'An edit' WHERE id = ?").bind(&edited).execute(db).await.unwrap();
     let result = submit(&f, &cookie, "remove", &[("batch", &posts_batch)]).await;
     assert!(!result.flash().contains("Kept"), "{}", result.flash());
-    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE id = ?").bind(&edited).fetch_one(db).await.unwrap();
+    let left: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE id = ?").bind(&edited).fetch_one(db).await.unwrap();
     assert_eq!(left, 0);
 }
 
@@ -752,9 +753,20 @@ async fn every_app_sample_adds_no_menu_links_and_removes_completely() {
     let cookie = f.session().await;
     let nav = |f: &Fixture| f.state.settings.get("navigation").map(|v| v.to_string()).unwrap_or_default();
     let mut problems = Vec::new();
-    for key in
-        ["store", "directory", "courses", "booking", "podcast", "portfolio", "events", "jobs", "ims", "properties", "forums", "community"]
-    {
+    for key in [
+        "store",
+        "directory",
+        "courses",
+        "booking",
+        "podcast",
+        "portfolio",
+        "events",
+        "jobs",
+        "ims",
+        "properties",
+        "forums",
+        "community",
+    ] {
         let before = table_counts(&f.state.db).await;
         let nav_before = nav(&f);
         let loaded = submit(&f, &cookie, "tool", &[("tool", key), ("images", "1")]).await;
@@ -816,15 +828,18 @@ fn app_for(sample: &str) -> Option<(&'static str, String)> {
         "jobs" | "jobs-university" => "jobs",
         "ims" | "ims-school" | "ims-university" => "ims",
         "store" | "directory" | "courses" | "podcast" | "properties" | "forums" | "community" => {
-            return Some((match sample {
-                "store" => "store",
-                "directory" => "directory",
-                "courses" => "courses",
-                "podcast" => "podcast",
-                "properties" => "properties",
-                "forums" => "forums",
-                _ => "community",
-            }, String::new()))
+            return Some((
+                match sample {
+                    "store" => "store",
+                    "directory" => "directory",
+                    "courses" => "courses",
+                    "podcast" => "podcast",
+                    "properties" => "properties",
+                    "forums" => "forums",
+                    _ => "community",
+                },
+                String::new(),
+            ))
         }
         _ => return None,
     };
@@ -906,9 +921,24 @@ async fn app_samples_cover_every_theme_demos_app_content() {
         counts
             .iter()
             .filter(|(t, _)| {
-                ["ecom_", "booking_", "portfolio_", "events", "jobs_", "ims_", "notice", "properties", "forum", "community_", "podcast_", "lms_", "directory_", "people"]
-                    .iter()
-                    .any(|p| t.starts_with(p))
+                [
+                    "ecom_",
+                    "booking_",
+                    "portfolio_",
+                    "events",
+                    "jobs_",
+                    "ims_",
+                    "notice",
+                    "properties",
+                    "forum",
+                    "community_",
+                    "podcast_",
+                    "lms_",
+                    "directory_",
+                    "people",
+                ]
+                .iter()
+                .any(|p| t.starts_with(p))
             })
             .map(|(t, n)| (t.clone(), *n))
             .collect()
@@ -925,7 +955,13 @@ async fn app_samples_cover_every_theme_demos_app_content() {
             assert!(r.location.starts_with("/vuuut/demos/?ok="), "{theme} {t}: {}", r.flash());
         }
         if csv {
-            let r = submit(&f, &cookie, "tool", &[("tool", "store"), ("variant", &format!("store-{theme}")), ("images", "1")]).await;
+            let r = submit(
+                &f,
+                &cookie,
+                "tool",
+                &[("tool", "store"), ("variant", &format!("store-{theme}")), ("images", "1")],
+            )
+            .await;
             assert!(r.location.starts_with("/vuuut/demos/?ok="), "{theme} products: {}", r.flash());
         }
         let apps = app_tables(&table_counts(&f.state.db).await);
@@ -940,7 +976,8 @@ async fn app_samples_cover_every_theme_demos_app_content() {
             .map(|(t, n)| format!("{t} {} -> {n}", apps.get(t).copied().unwrap_or(0)))
             .collect();
         if !grew.is_empty() {
-            problems.push(format!("{theme}: the demo added app records the app samples did not have: {}", grew.join(", ")));
+            problems
+                .push(format!("{theme}: the demo added app records the app samples did not have: {}", grew.join(", ")));
         }
     }
     submit(&f, &cookie, "remove", &[("batch", "all")]).await;

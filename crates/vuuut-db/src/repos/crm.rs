@@ -266,8 +266,8 @@ fn push_rule(qb: &mut QueryBuilder<'static, Any>, r: &rules::Rule) {
 
 fn push_contact_filters(qb: &mut QueryBuilder<'static, Any>, q: &ContactQuery) {
     qb.push(" WHERE 1 = 1");
-    if !q.search.trim().is_empty() {
-        let p = format!("%{}%", like_escape(q.search.trim()));
+    for word in q.search.split_whitespace().take(8) {
+        let p = format!("%{}%", like_escape(word));
         qb.push(" AND (c.email LIKE ")
             .push_bind(p.clone())
             .push(" ESCAPE '!' OR c.name LIKE ")
@@ -1263,22 +1263,17 @@ CAST((SELECT COALESCE(SUM(d.value_cents), 0) FROM crm_deals d WHERE d.company_id
 co.created_at FROM crm_companies co";
 
 pub async fn companies(pool: &Db, search: &str) -> Vec<Company> {
-    if search.trim().is_empty() {
-        sqlx::query_as::<_, Company>(&format!("{COMPANY_SELECT} ORDER BY LOWER(co.name)"))
-            .fetch_all(pool)
-            .await
-            .unwrap_or_default()
-    } else {
-        let p = format!("%{}%", like_escape(search.trim()));
-        sqlx::query_as::<_, Company>(&format!(
-            "{COMPANY_SELECT} WHERE co.name LIKE ? ESCAPE '!' OR co.domain LIKE ? ESCAPE '!' ORDER BY LOWER(co.name)"
-        ))
-        .bind(p.clone())
-        .bind(p)
-        .fetch_all(pool)
-        .await
-        .unwrap_or_default()
+    let words: Vec<String> = search.split_whitespace().take(8).map(|word| format!("%{}%", like_escape(word))).collect();
+    let mut sql = format!("{COMPANY_SELECT} WHERE 1 = 1");
+    for _ in &words {
+        sql.push_str(" AND (co.name LIKE ? ESCAPE '!' OR co.domain LIKE ? ESCAPE '!')");
     }
+    sql.push_str(" ORDER BY LOWER(co.name)");
+    let mut query = sqlx::query_as::<_, Company>(&sql);
+    for word in words {
+        query = query.bind(word.clone()).bind(word);
+    }
+    query.fetch_all(pool).await.unwrap_or_default()
 }
 
 pub async fn find_company(pool: &Db, id: &str) -> Option<Company> {

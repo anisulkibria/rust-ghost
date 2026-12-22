@@ -105,25 +105,8 @@ fn screen(actor: &Actor, title: &str, body: String) -> Response {
     page_for_role(actor.role, title, "notices", Some(&actor.user), &body, true).into_response()
 }
 
-fn tabs(active: &str, admin: bool) -> String {
-    let tab = |k: &str, label: &str, href: &str| {
-        let on = k == active;
-        format!(
-            r#"<a class="seg{}" href="{href}"{}>{label}<span style="width:8px"></span></a>"#,
-            if on { " on" } else { "" },
-            if on { r#" aria-current="page""# } else { "" }
-        )
-    };
-    format!(
-        r#"<nav class="seg-bar rise" style="--i:1" aria-label="Notice board">{}{}{}</nav>"#,
-        tab("notices", "Notices", BASE),
-        tab("categories", "Categories", &format!("{BASE}categories/")),
-        if admin { tab("boards", "Boards", &format!("{BASE}boards/")) } else { String::new() },
-    )
-}
-
-fn head(actor: &Actor, active: &str, form_id: Option<&str>, actions: &str) -> String {
-    format!("{}{}", crate::tools::tool_head("notices", form_id, actions), tabs(active, actor.role.is_admin()))
+fn head(form_id: Option<&str>, actions: &str) -> String {
+    crate::tools::tool_head("notices", form_id, actions)
 }
 
 fn select(name: &str, label: &str, options: &[(String, String)], current: &str) -> String {
@@ -232,10 +215,7 @@ pub(crate) async fn notices_page(
         .iter()
         .filter(|n| phase.is_none_or(|p| n.phase() == p))
         .filter(|n| cat.as_ref().is_none_or(|c| &n.category_id == c))
-        .filter(|n| {
-            needle.is_empty()
-                || [&n.title, &n.reference, &n.summary, &n.issued_by].iter().any(|v| v.to_lowercase().contains(&needle))
-        })
+        .filter(|n| crate::search::finds(&needle, &[&n.title, &n.reference, &n.summary, &n.issued_by]))
         .collect();
 
     let board_q = board.map(|b| format!("board={}", b.id)).unwrap_or_default();
@@ -255,7 +235,7 @@ pub(crate) async fn notices_page(
     let c = |k: &str| counts.get(k).copied().unwrap_or(0);
     let filters = format!(
         r#"<nav class="seg-bar rise" style="--i:3" aria-label="Show">{}{}{}{}{}</nav>
-<form class="nb-filters rise" style="--i:3" method="get" action="{BASE}">{phase_in}<label class="field nb-search"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search title, reference, issuer</span></label>{boardsel}{catsel}<button class="btn tonal" type="submit">Filter</button></form>"#,
+<form class="nb-filters rise list-form" style="--i:3" method="get" action="{BASE}">{phase_in}<label class="field nb-search"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search title, reference, issuer</span></label>{boardsel}{catsel}<button class="btn tonal" type="submit">Filter</button></form>"#,
         seg("", "All", total),
         seg("live", "Live", c("live")),
         seg("scheduled", "Scheduled", c("scheduled")),
@@ -342,12 +322,7 @@ pub(crate) async fn notices_page(
     let body = format!(
         r#"{head}{banner}{off}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{filters}
 <div class="card ec-table-card rise" style="--i:4">{table}</div>"#,
-        head = head(
-            &actor,
-            "notices",
-            None,
-            &format!(r#"{view}<a class="btn" href="{}">{} New notice</a>"#, esc(&new_href), svg("add"))
-        ),
+        head = head(None, &format!(r#"{view}<a class="btn" href="{}">{} New notice</a>"#, esc(&new_href), svg("add"))),
         banner = flash_banner(&q),
         a = tile("Live", &c("live").to_string(), "on the board now", "campaign", "green"),
         b = tile("Scheduled", &c("scheduled").to_string(), "waiting for their time", "calendar", "blue"),
@@ -886,7 +861,7 @@ pub(crate) async fn categories_page(
     let body = format!(
         r#"{head}{banner}{picker}<div class="section">{title} · {board}</div><div class="card padded rise" style="--i:2">{form}</div>
 <div class="section">Categories on {board}</div><div class="card ec-table-card rise" style="--i:3">{table}</div>"#,
-        head = head(&actor, "categories", None, ""),
+        head = head(None, ""),
         banner = flash_banner(&q),
         title = if edit.id.is_empty() { "New category" } else { "Edit category" },
         board = esc(&b.name),
@@ -1046,8 +1021,6 @@ pub(crate) async fn boards_page(
 <div class="section">Sample boards</div><div class="card padded nb-samples">{samples}</div>
 <p class="muted" style="margin-top:12px">Themes list notices with <code>{{{{#get "notices" limit="5"}}}}</code> — each with its <code>files</code>, so the downloads can sit right on a homepage; narrow to one board with <code>filter="board.slug:tenders"</code>. <code>notice_boards</code> and <code>notice_categories</code> list the rest. A theme takes over a board with <code>notices/index.hbs</code> and <code>notices/notice.hbs</code>, or one board with <code>notices/tenders.hbs</code> and <code>notices/tenders-notice.hbs</code>.</p>"#,
         head = head(
-            &actor,
-            "boards",
             if form.is_empty() { None } else { Some("nb-board") },
             &format!(r#"<a class="btn" href="{BASE}boards/?edit=new">{} New board</a>"#, svg("add"))
         ),

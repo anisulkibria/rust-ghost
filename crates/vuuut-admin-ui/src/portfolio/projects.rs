@@ -59,12 +59,11 @@ pub(crate) async fn projects_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
-<form class="pc-filters rise" style="--i:2" method="get">{st}{cat}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Search</span></label><button class="btn tonal" type="submit">Filter</button></form>
+            r#"{head}{banner}
+<form class="pc-filters rise list-form" style="--i:2" method="get">{st}{cat}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Search</span></label><button class="btn tonal" type="submit">Filter</button></form>
 <p class="muted dr-lead">{count}. Featured projects come first on the site, then by their order number.{view}</p>
 <div class="pf-grid rise" style="--i:3">{cards}</div>"#,
             head = crate::tools::tool_head_back("portfolio", BASE, None, &format!(r#"<a class="btn" href="{PROJECTS}new/">{} New project</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "projects", &actor).await,
             banner = flash_banner(&q),
             st = select("status", "Status", &status_opts, status.unwrap_or("")),
             cat = select("category", "Discipline", &cat_opts, cat.as_deref().unwrap_or("")),
@@ -327,7 +326,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     );
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}{subtitle}{summary}
-<div class="ec-sublabel">The story</div><div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
+<div class="ec-sublabel">The story</div><div class="ec-koenig"><div id="veditor-mount" data-config="{config}"></div></div>
 <input type="hidden" name="body_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback">{plain}</div></section>
 {media}{facts}{links}{results}{credits}{seo}"#,
@@ -372,7 +371,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
             "comment",
             "amber",
             &format!(
-                r#"{}<p class="muted ec-hint"><a href="/vuuut/reviews/new/">Add a testimonial in Reviews</a></p>"#,
+                r#"{}<p class="muted ec-hint"><a href="/vuuut/portfolio/testimonials/new/">Add a testimonial in Reviews</a></p>"#,
                 select(
                     "testimonial_id",
                     "Quote shown with this project",
@@ -402,7 +401,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
 {banner}{extra_forms}
 <form id="pf-project" class="ec-edit" method="post" action="{action}"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{side}</aside></form>
 <script src="{ASSETS}/react.js" defer></script><script src="{ASSETS}/react-jsx.js" defer></script><script src="{ASSETS}/react-dom.js" defer></script>
-<script src="{ASSETS}/koenig-lexical.js" defer></script><script src="{ASSETS}/koenig-integrations.js" defer></script>
+<script src="{ASSETS}/koenig-lexical.js" defer></script><script src="{ASSETS}/veditor-integrations.js" defer></script>
 <script src="{ASSETS}/ecom-editor.js" defer></script><script src="{ASSETS}/portfolio-editor.js?v={hash}" defer></script>"#,
         back = svg("chevron"),
         h = esc(&heading),

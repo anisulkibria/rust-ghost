@@ -41,6 +41,29 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
   }
 
+  /* signup forms: Portal says how it went by a class on the form. Name the
+     address the link went to, and offer the way back for a typo. */
+  $$('form.ms-sub').forEach(function (form) {
+    var input = $('[data-members-email]', form), to = $('[data-ms-sub-to]', form), again = $('[data-ms-sub-again]', form);
+    if (!input || !window.MutationObserver) return;
+    var was = '';
+    new MutationObserver(function () {
+      var now = form.classList.contains('success') ? 'success' : form.classList.contains('error') ? 'error' : '';
+      if (now === was) return;
+      was = now;
+      if (now === 'success' && to) to.textContent = input.value.trim();
+      if (now === 'error') {
+        // Portal says why when it knows; its catch-all is not for readers
+        var why = $('[data-members-error]', form);
+        if (why && /magic link/i.test(why.textContent)) why.textContent = 'We could not send the email. Check the address and try again.';
+        input.focus();
+      }
+      input.setAttribute('aria-invalid', String(now === 'error'));
+    }).observe(form, { attributes: true, attributeFilter: ['class'] });
+    input.addEventListener('input', function () { form.classList.remove('error'); });
+    if (again) again.addEventListener('click', function () { form.classList.remove('success'); input.value = ''; input.focus(); });
+  });
+
   /* Load more: fetch the next page and append its rows */
   $$('[data-ms-load]').forEach(function (btn) {
     btn.addEventListener('click', function (e) {

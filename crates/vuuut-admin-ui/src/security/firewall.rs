@@ -193,7 +193,7 @@ pub async fn firewall_page(
 <div class="section">Rules{count}</div>
 {list}
 <p class="muted" style="margin:10px 0 0">Rules are held in memory and reloaded when you save one here. A rule written straight into the database takes effect at the next restart.{clear}</p>"#,
-            head = head("firewall"),
+            head = head(),
             banner = flash_banner(&q),
             path = FIREWALL_PATH,
             shield = svg(if enabled { "lock" } else { "hide" }),

@@ -116,13 +116,7 @@ impl MailConfig {
                 SmtpSecurity::StartTls if port == 465 => SmtpSecurity::Tls,
                 other => other,
             };
-            Transport::Smtp {
-                host,
-                port,
-                security,
-                user: s("mail_smtp_user"),
-                pass: s("mail_smtp_pass"),
-            }
+            Transport::Smtp { host, port, security, user: s("mail_smtp_user"), pass: s("mail_smtp_pass") }
         } else {
             Transport::Direct
         };

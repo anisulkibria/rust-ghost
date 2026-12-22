@@ -80,7 +80,7 @@
         var file = logoFile.files[0];
         if (!file) { return; }
         var base = '';
-        try { base = JSON.parse($('koenig-mount').dataset.config || '{}').basePath || ''; } catch (e) { base = ''; }
+        try { base = JSON.parse($('veditor-mount').dataset.config || '{}').basePath || ''; } catch (e) { base = ''; }
         var data = new FormData();
         data.append('file', file, file.name);
         data.append('purpose', 'image');

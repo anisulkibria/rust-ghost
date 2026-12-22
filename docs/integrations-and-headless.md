@@ -111,7 +111,7 @@ are recorded in the integration screen and transient failures are retried.
 Configure Slack's incoming webhook, Unsplash, FirstPromoter, Pintura, and
 Transistor in their individual settings screens. FirstPromoter's account id is
 passed to Portal when enabled. Pintura requires your licensed JavaScript and
-stylesheet URLs; those assets are loaded before Koenig and passed to its image
+stylesheet URLs; those assets are loaded before the Veditor and passed to its image
 cards. Transistor requires a private-feed URL template and member provisioning
 in the external service.
 
@@ -172,7 +172,7 @@ webhooks to reach the application.
 ```sh
 cargo test -p vuuut-api --test headless
 cargo test -p vuuut-api -p vuuut-admin-ui -p vuuut-render --lib
-node --test crates/vuuut-admin-ui/tests/koenig-saving.cjs
+node --test crates/vuuut-admin-ui/tests/veditor-saving.cjs
 ```
 
 The webhook test opens an isolated localhost HTTP listener. All API tests use

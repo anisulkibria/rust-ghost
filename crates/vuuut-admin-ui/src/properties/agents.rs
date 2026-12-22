@@ -42,11 +42,10 @@ pub(crate) async fn agents_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <p class="muted dr-lead">Each agent has a page at {path} listing their properties, and receives the enquiries about them by email.</p>
 <div class="pr-agents rise" style="--i:2">{body}</div>"#,
             head = crate::tools::tool_head_back("properties", BASE, None, &format!(r#"<a class="btn" href="{AGENTS}new/">{} New agent</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "agents", &actor).await,
             banner = flash_banner(&q),
             path = esc(&s.paths.public_path("/properties/agent/name/")),
             body = if agents.is_empty() {

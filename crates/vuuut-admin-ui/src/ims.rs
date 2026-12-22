@@ -19,7 +19,7 @@
 //! | Attendance | `ims/attendance.rs` | Editor |
 //! | Exams | `ims/exams.rs` — exams, marks, results | Editor |
 //! | Fees | `ims/fees.rs` — plans, invoices, payments, receipts | Editor (plans: Administrator) |
-//! | Calendar | `ims/calendar.rs` — opens the academic calendar in Tools → Calendars (notices: Tools → Notice board) | Editor |
+//! | Calendar | the academic calendar, served here by `app_nav.rs` from Tools → Calendars (notices: Tools → Notice board) | Editor |
 //! | Settings | `ims/settings.rs` — the institute, the site, grades, integrations | Administrator |
 //!
 //! The role is a ceiling; the Permissions matrix grants the app itself per
@@ -30,13 +30,12 @@
 //! are a university's "Programme" and "Batch".
 
 use super::*;
-use vuuut_core::ims::{self as rules, Settings, Terms};
+use vuuut_core::ims::{self as rules, Settings};
 use vuuut_db::repos::ims as repo;
 
 mod academics;
 mod admissions;
 mod attendance;
-mod calendar;
 mod exams;
 mod fees;
 mod sample;
@@ -47,7 +46,6 @@ mod timetable;
 pub(crate) use academics::*;
 pub(crate) use admissions::*;
 pub(crate) use attendance::*;
-pub(crate) use calendar::*;
 pub(crate) use exams::*;
 pub(crate) use fees::*;
 pub(crate) use sample::sample_load;
@@ -103,44 +101,9 @@ fn date(d: &str) -> String {
     esc(&rules::human_date(d))
 }
 
-/// The tab bar every IMS screen carries — the same wrapping `seg-bar` the
-/// other apps (Shop, Courses, Booking) use, so eleven tabs never scroll.
-fn tabs(active: &str, admin: bool, t: &Terms, new_apps: i64) -> String {
-    let tab = |k: &str, label: &str, href: &str, badge: i64| {
-        let on = k == active;
-        format!(
-            r#"<a class="seg{on}" href="{href}"{cur}>{label}{b}<span style="width:8px"></span></a>"#,
-            on = if on { " on" } else { "" },
-            cur = if on { r#" aria-current="page""# } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    format!(
-        r#"<nav class="seg-bar rise" style="--i:1" aria-label="Institute Management System">{}{}{}{}{}{}{}{}{}{}{}</nav>"#,
-        tab("overview", "Overview", BASE, 0),
-        tab("admissions", "Admissions", "/vuuut/ims/admissions/", new_apps),
-        tab("students", t.students, "/vuuut/ims/students/", 0),
-        tab("staff", t.staff_plural, "/vuuut/ims/staff/", 0),
-        if admin { tab("academics", "Academics", "/vuuut/ims/academics/", 0) } else { String::new() },
-        tab("timetable", "Timetable", "/vuuut/ims/timetable/", 0),
-        tab("attendance", "Attendance", "/vuuut/ims/attendance/", 0),
-        tab("exams", "Exams & results", "/vuuut/ims/exams/", 0),
-        tab("fees", "Fees", "/vuuut/ims/fees/", 0),
-        tab("calendar", "Calendar", "/vuuut/ims/calendar/", 0),
-        if admin { tab("settings", "Settings", "/vuuut/ims/settings/", 0) } else { String::new() },
-    )
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let s = ims_settings(state);
-    let new_apps = repo::application_counts(&state.db).await.get("new").copied().unwrap_or(0);
-    tabs(active, actor.role.is_admin(), &s.terms(), new_apps)
-}
-
-/// The header (back to Apps, title, actions) and tabs.
-async fn head(state: &AppState, actor: &Actor, active: &str, form_id: Option<&str>, actions: &str) -> String {
-    format!("{}{}", crate::tools::tool_head("ims", form_id, actions), tabs_for(state, active, actor).await)
+/// The section's header, with its actions.
+fn head(form_id: Option<&str>, actions: &str) -> String {
+    crate::tools::tool_head("ims", form_id, actions)
 }
 
 /// A screen of the app, in the admin shell.
@@ -405,7 +368,7 @@ pub(crate) async fn ims_page(
             r#"{head}{banner}<div class="card padded lm-empty rise" style="--i:2"><span class="ic tint-blue">{ic}</span><h3>Set up your institute</h3>
 <p class="muted">Tell us whether you run a school, a college or a university, then add your {programs}, {sections} and {subjects} — or start from a complete sample institute you can edit or delete: departments, staff, students with guardians, a timetable, attendance, exams with marks, fees and notices.</p>
 <div class="lm-empty-actions"><a class="btn" href="/vuuut/ims/settings/">{set} Institute settings</a><a class="btn tonal" href="/vuuut/ims/academics/">{sch} Academics</a></div>{sample}</div>"#,
-            head = head(&state, &actor, "overview", None, "").await,
+            head = head(None, ""),
             banner = flash_banner(&q),
             ic = svg("school"),
             programs = t.programs.to_lowercase(),
@@ -552,17 +515,13 @@ pub(crate) async fn ims_page(
 <a class="row" href="/vuuut/ims/students/new/"><span class="ic tint-blue">{ic_st}</span><div class="body"><span class="title">Admit a {student}</span><span class="detail">Or enrol one from an application</span></div></a>
 </div></div></div>"#,
         head = head(
-            &state,
-            &actor,
-            "overview",
             None,
             &format!(
                 r#"<a class="btn tonal" href="/vuuut/ims/students/new/">{} New {}</a>"#,
                 svg("add"),
                 esc(&t.student.to_lowercase())
             )
-        )
-        .await,
+        ),
         banner = flash_banner(&q),
         a = tile(
             t.students,

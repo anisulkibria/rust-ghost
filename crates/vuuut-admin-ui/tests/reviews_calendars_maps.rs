@@ -323,15 +323,22 @@ async fn reviews_are_added_collected_moderated_and_shown() {
     .await;
     assert_eq!(foreign.status, StatusCode::FORBIDDEN);
 
-    // The sample, and the apps' old addresses lead here.
+    // The sample; and each app shows its own reviews inside itself, with every
+    // link and form staying there.
     assert!(post(&f.state, "/reviews/sample/", &cookie, &[("kind", "dental")]).await.flash().contains("already"));
-    for (old, new) in [
-        ("/lms/reviews/", "/vuuut/reviews/?about=course"),
-        ("/podcast/reviews/", "/vuuut/reviews/?about=show"),
-        ("/portfolio/testimonials/", "/vuuut/reviews/"),
-    ] {
-        assert_eq!(get(&f.state, old, &cookie).await.location, new, "{old}");
+    for uri in ["/lms/reviews/", "/podcast/reviews/", "/portfolio/testimonials/"] {
+        let own = get(&f.state, uri, &cookie).await;
+        assert_eq!(own.status, StatusCode::OK, "{uri}");
+        assert!(own.body.contains(r#"class="app-nav""#) && !own.body.contains(r#""/vuuut/reviews/"#), "{uri}");
     }
+    let saved = post(
+        &f.state,
+        "/portfolio/testimonials/new/",
+        &cookie,
+        &[("author", "Nadia"), ("rating", "5"), ("body", "Lovely work."), ("status", "published")],
+    )
+    .await;
+    assert!(saved.location.starts_with("/vuuut/portfolio/testimonials/"), "{}", saved.location);
 }
 
 #[tokio::test]
@@ -497,7 +504,7 @@ async fn the_editor_offers_the_three_cards() {
     post(&f.state, "/maps/new/", &cookie, &[("name", "Find us"), ("source", "places")]).await;
     let editor = get(&f.state, "/posts/new/", &cookie).await;
     assert_eq!(editor.status, StatusCode::OK);
-    assert!(editor.body.contains("koenig-vuuut-tools.js"));
+    assert!(editor.body.contains("veditor-vuuut-tools.js"));
     assert!(
         editor.body.contains("reviewTargets") && editor.body.contains("Term dates") && editor.body.contains("Find us")
     );
@@ -610,10 +617,12 @@ async fn apps_file_their_events_and_bookings_in_calendars_and_all_calendars_show
     assert!(week.body.contains("bk-ev") && week.body.contains("Grace Hopper"));
     let other = get(&f.state, &format!("/calendars/all/?calendar={}&app=events", clinic.id), &cookie).await;
     assert!(!other.body.contains("Grace Hopper"), "the Events filter leaves bookings out");
-    assert_eq!(
-        get(&f.state, "/booking/calendar/?week=2030-01-07", &cookie).await.location,
-        "/vuuut/calendars/all/?view=week&app=booking&week=2030-01-07"
-    );
+    // Booking's own Calendar is this one, inside the app: its week, its
+    // bookings, and links that open them there.
+    let own = get(&f.state, &format!("/booking/calendar/?week={day}"), &cookie).await;
+    assert!(own.body.contains("bk-ev") && own.body.contains("Grace Hopper"), "{}", own.location);
+    assert!(own.body.contains(&format!("/vuuut/booking/bookings/{booking_id}/")));
+    assert!(own.body.contains(r#"class="app-nav""#) && !own.body.contains("/vuuut/calendars/"));
     assert_eq!(get(&f.state, "/events/calendars/", &cookie).await.location, "/vuuut/calendars/?app=events");
 
     // The calendar's own page lists what the apps filed in it, with a way in.

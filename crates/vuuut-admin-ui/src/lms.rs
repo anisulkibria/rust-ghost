@@ -74,31 +74,6 @@ fn public_href(s: &Settings, path: &str) -> String {
     vuuut_core::url::base(&s.paths.public_path(path))
 }
 
-fn tabs(active: &str, admin: bool, waiting: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}{}{}{}</div>"#,
-        tab("overview", "Overview", BASE, 0),
-        tab("courses", "Courses", COURSES, 0),
-        tab("students", "Students", STUDENTS, 0),
-        tab("grading", "Grading", "/vuuut/lms/grading/", waiting),
-        tab("reviews", "Reviews", "/vuuut/reviews/?about=course", 0),
-        if admin { tab("categories", "Categories", "/vuuut/lms/categories/", 0) } else { String::new() },
-        if admin { tab("settings", "Settings", "/vuuut/lms/settings/", 0) } else { String::new() },
-    )
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    tabs(active, actor.role.is_admin(), repo::waiting_submissions(&state.db).await)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -301,7 +276,7 @@ pub(crate) async fn lms_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}
+            r#"{head}{banner}{live}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Enrolments</div>{chart}
 <div class="section">Latest enrolments</div>{recent_list}</div>
@@ -311,17 +286,12 @@ pub(crate) async fn lms_page(
                 dl = svg("import"),
                 add = svg("add"),
             )),
-            tabs = tabs(
-                "overview",
-                actor.role.is_admin(),
-                waiting,
-            ),
             banner = flash_banner(&q),
             a = tile("Live courses", &n("published").to_string(), &format!("{total_courses} in all · {} drafts", n("draft")), Some(&format!("{COURSES}?status=published")), "school", "purple"),
             b = tile("Students", &students.to_string(), &format!("{active} learning now"), Some(STUDENTS), "group", "blue"),
             c = tile("New enrolments", &recent.to_string(), "In the last 30 days", Some(STUDENTS), "trending", "green"),
             d = tile("Completion", &format!("{rate}%"), &format!("{done} finished a course"), Some(&format!("{STUDENTS}?status=completed")), "check", "teal"),
-            e = tile("To grade", &waiting.to_string(), &format!("Assignments · {pending_reviews} reviews to approve"), Some(if waiting == 0 && pending_reviews > 0 { "/vuuut/reviews/?status=pending&about=course" } else { "/vuuut/lms/grading/" }), "edit", if waiting > 0 { "amber" } else { "slate" }),
+            e = tile("To grade", &waiting.to_string(), &format!("Assignments · {pending_reviews} reviews to approve"), Some(if waiting == 0 && pending_reviews > 0 { "/vuuut/lms/reviews/?status=pending" } else { "/vuuut/lms/grading/" }), "edit", if waiting > 0 { "amber" } else { "slate" }),
         ),
         true,
     )
@@ -415,8 +385,8 @@ pub(crate) async fn courses_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
-<form class="dr-filter rise" style="--i:2" method="get" action="{COURSES}">
+            r#"{head}{banner}
+<form class="dr-filter rise list-form" style="--i:2" method="get" action="{COURSES}">
 <label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{q}" placeholder=" " maxlength="100"><span>Search</span></label>
 <label class="field fixed" style="margin:0"><select name="status">{st}</select><span>Status</span>{caret}</label>
 <label class="field fixed" style="margin:0"><select name="category">{cat_opts}</select><span>Category</span>{caret}</label>
@@ -424,7 +394,6 @@ pub(crate) async fn courses_page(
 <p class="muted dr-lead">{count}</p>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("lms", BASE, None, &format!(r#"<a class="btn" href="{COURSES}new/">{} New course</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "courses", &actor).await,
             banner = flash_banner(&q),
             q = esc(&query),
             st = opts(&[("", "Any status"), ("published", "Live"), ("draft", "Draft"), ("archived", "Archived")], status),

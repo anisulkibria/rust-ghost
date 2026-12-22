@@ -70,9 +70,31 @@ button, input { font: inherit; color: inherit; }
 .ms-inline-form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), 0 18px 40px -26px rgba(20,20,20,.35); }
 .ms-inline-form input { flex: 1; min-width: 0; height: 40px; padding: 0 16px; border: 0; background: none; outline: none; font-size: 15px; }
 .ms-inline-form .ms-btn-pill { height: 40px; padding: 0 20px; }
-.ms-form-ok, .ms-form-err { display: none !important; position: absolute; left: 0; right: 0; top: calc(100% + 10px); margin: 0; font-size: 13px; text-align: center; }
-.ms-inline-form.success .ms-form-ok { display: block !important; color: #1C8A4F; }
-.ms-inline-form.error .ms-form-err { display: block !important; color: #C23B22; }
+/* a signup form and what it answers with. Portal puts loading, success or
+   error on the form; the answer has room of its own, so it never lands on the
+   line below. */
+.ms-sub { width: 100%; max-width: 440px; margin: 0; }
+.ms-sub .ms-btn-pill { position: relative; }
+.ms-sub.loading .ms-inline-form { pointer-events: none; }
+.ms-sub.loading input { color: var(--muted); }
+.ms-sub.loading .ms-btn-pill { color: transparent; }
+.ms-sub.loading .ms-btn-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: ms-spin .7s linear infinite; }
+.ms-sub-ok, .ms-sub-err { display: none; }
+.ms-sub.success .ms-inline-form { display: none; }
+.ms-sub.success .ms-sub-ok { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: start; padding: 16px 18px; border: 1px solid #BFE3CD; border-radius: 20px; background: #F1FAF4; color: #14613A; text-align: left; animation: ms-rise .45s var(--ease) both; }
+.ms-sub-ok svg { margin-top: 1px; }
+.ms-sub .ms-sub-ok p { margin: 0; max-width: none; color: inherit; }
+.ms-sub-ok b { display: block; font: 800 15px/1.4 var(--font); }
+.ms-sub-ok span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: #2F5C45; }
+.ms-sub-ok em { font-style: normal; font-weight: 700; overflow-wrap: anywhere; }
+.ms-sub-again { grid-column: 2; justify-self: start; margin-top: 8px; padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: inherit; font: 700 13px var(--font); cursor: pointer; }
+.ms-sub.error .ms-inline-form { border-color: #D9493A; }
+.ms-sub.error .ms-sub-err { display: block; margin: 12px 0 0; padding: 10px 16px; max-width: none; border-radius: 14px; background: #FDEFEC; color: #A32A18; font: 600 14px/1.45 var(--font); text-align: left; animation: ms-rise .35s var(--ease) both; }
+.ms-sub-err:empty::before { content: "That did not work. Check the address and try again."; }
+.ms-sub-dark { justify-self: end; }
+.ms-sub-dark.success .ms-sub-ok { border-color: rgba(126,214,165,.35); background: rgba(126,214,165,.12); color: #BDEBD0; }
+.ms-sub-dark .ms-sub-ok span { color: #CFE6D9; }
+.ms-sub-dark.error .ms-sub-err { background: rgba(255,120,96,.16); color: #FFC4B8; }
 .ms-section-title { margin: 0; font: 400 30px/1.1 var(--serif); letter-spacing: -.005em; color: var(--ink); }
 
 /* ---------- header ---------- */
@@ -113,7 +135,7 @@ button, input { font: inherit; color: inherit; }
 .ms-hero-ring::before { content: ""; position: absolute; top: 8px; right: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--bg); }
 .ms-hero-title { max-width: 22ch; margin: 0; font: 400 clamp(38px, 5vw, 60px)/1.02 var(--serif); letter-spacing: -.02em; color: var(--ink); text-wrap: balance; animation: ms-rise .9s .08s var(--ease) both; }
 .ms-hero-text { max-width: 540px; margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: var(--text); animation: ms-rise .9s .16s var(--ease) both; }
-.ms-hero .ms-inline-form { margin-top: 22px; animation: ms-rise .9s .24s var(--ease) both; }
+.ms-hero .ms-sub { margin-top: 22px; animation: ms-rise .9s .24s var(--ease) both; }
 .ms-hero-proof { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 14px 0 0; font-size: 13px; color: var(--muted); animation: ms-rise .9s .3s var(--ease) both; }
 .ms-hero-proof span:not(:last-child)::before { content: "✓"; margin-right: 6px; color: var(--accent); font-weight: 800; }
 .ms-hero-proof a { color: var(--ink); font-weight: 700; border-bottom: 1px solid var(--line); }
@@ -187,10 +209,9 @@ button, input { font: inherit; color: inherit; }
 .ms-band-in { position: relative; display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 72px; }
 .ms-band-title { margin: 0 0 14px; font: 400 clamp(38px, 4.6vw, 60px)/1.02 var(--serif); letter-spacing: -.015em; color: #fff; }
 .ms-band p { margin: 0; max-width: 46ch; color: #B9B2A8; font-size: 16px; }
-.ms-inline-dark { justify-self: end; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); box-shadow: none; }
+.ms-inline-dark { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); box-shadow: none; }
 .ms-inline-dark input { color: #fff; }
 .ms-inline-dark input::placeholder { color: #8E877D; }
-.ms-band .ms-form-ok, .ms-band .ms-form-err { text-align: left; padding-left: 18px; }
 
 /* ---------- listing heads ---------- */
 .ms-page-head { display: grid; justify-items: center; text-align: center; gap: 12px; padding-top: 56px; max-width: var(--feed); margin-inline: auto; }
@@ -265,13 +286,8 @@ button, input { font: inherit; color: inherit; }
 .ms-tags a:hover { color: var(--accent); }
 .ms-cta { max-width: 720px; margin: 64px auto 0; padding: 40px 32px; text-align: center; background: var(--soft); border-radius: 4px; display: grid; justify-items: center; gap: 10px; }
 .ms-cta-title { margin: 0; font: 800 22px var(--font); color: var(--ink); }
-.ms-cta p { margin: 0; color: var(--muted); max-width: 440px; }
-.ms-cta-form { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; width: 100%; max-width: 420px; }
-.ms-cta-form input { flex: 1; min-width: 200px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 20px; background: #fff; outline: none; }
-.ms-cta-form input:focus { border-color: var(--accent); }
-.ms-cta-form .ms-btn-pill { height: 40px; border-radius: 20px; padding: 0 20px; }
-.ms-cta-ok, .ms-cta-err { display: none !important; width: 100%; font-size: 13px; }
-.ms-cta-form.success .ms-cta-ok, .ms-cta-form.error .ms-cta-err { display: block !important; }
+.ms-cta > p { margin: 0; color: var(--muted); max-width: 440px; }
+.ms-cta .ms-sub { margin-top: 10px; }
 .ms-related { max-width: calc(var(--feed) + 2 * var(--pad)); margin-top: 64px; }
 .ms-related .ms-featured-title { padding-bottom: 9px; border-bottom: 2px solid var(--line); margin-bottom: 4px; }
 
@@ -286,7 +302,6 @@ button, input { font: inherit; color: inherit; }
 .ms-cta { border-radius: var(--r) !important; background: var(--night) !important; color: #EFE9E1; }
 .ms-cta-title { font: 400 36px var(--serif) !important; color: #fff !important; }
 .ms-cta p { color: #B9B2A8 !important; }
-.ms-cta-form input { background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.16) !important; color: #fff; }
 .ms-related .ms-section-title { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .ms-comments { max-width: calc(720px + 2 * var(--pad)); margin: 56px auto 0; padding-inline: var(--pad); }
 .ms-comments:empty { display: none; }
@@ -320,7 +335,7 @@ button, input { font: inherit; color: inherit; }
   .ms-lead { grid-template-columns: 1fr; gap: 24px; }
   .ms-featured-grid { grid-template-columns: 1fr 1fr; }
   .ms-band-in { grid-template-columns: 1fr; }
-  .ms-inline-dark { justify-self: start; }
+  .ms-sub-dark { justify-self: start; }
   .ms-foot-in { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .ms-foot-power { text-align: center; }
   .ms-foot-mid { order: -1; }
@@ -335,3 +350,7 @@ button, input { font: inherit; color: inherit; }
   .ms-feed-excerpt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .ms-featured-grid { grid-template-columns: 1fr; }
 }
+
+/* the Portfolio app inside the theme */
+.ms-content .vf { --vf-display: var(--serif); --vf-display-weight: 400; --vf-accent: var(--accent); width: min(1200px, calc(100vw - 2 * var(--pad))); }
+.ms-content .vf h1 { letter-spacing: -.02em; line-height: 1.02; }

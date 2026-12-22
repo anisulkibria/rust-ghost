@@ -109,14 +109,7 @@ pub(crate) async fn tasks_page(
         owners = staff_options(&staff, &actor.user.id, "Nobody"),
         add = svg("add"),
     );
-    crm_page(
-        &actor,
-        "Tasks",
-        crate::tools::tool_head_back("crm", BASE, None, ""),
-        tabs_for(&state, "tasks", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, "Tasks", crate::tools::tool_head_back("crm", BASE, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn task_create(

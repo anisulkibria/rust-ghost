@@ -103,22 +103,6 @@ pub(crate) fn owns(actor: &Actor, e: &repo::Entry, authors: &[String]) -> bool {
     e.assignee_id.as_deref() == Some(actor.user.id.as_str()) || authors.iter().any(|a| a == &actor.user.id)
 }
 
-fn tabs(active: &str, editor: bool) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
-        a = tab("board", "Board", PATH),
-        b = tab("calendar", "Calendar", "/vuuut/workflows/calendar/"),
-        c = if editor { tab("settings", "Settings", "/vuuut/workflows/settings/") } else { String::new() },
-    )
-}
-
 /// The column an entry is drawn in: a stage for drafts, its status for the
 /// rest.
 fn column_of<'a>(s: &'a Settings, e: &'a repo::Entry) -> &'a str {
@@ -299,7 +283,7 @@ pub(crate) async fn board_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="wf-bar rise" style="--i:2">
 <div class="wf-chips">{all}{mine}{unassigned}{overdue_chip}<span class="wf-sep"></span>{k_all}{k_post}{k_page}</div>
 {person}
@@ -313,7 +297,6 @@ pub(crate) async fn board_page(
                 cal = svg("calendar"),
                 add = svg("add"),
             )),
-            tabs = tabs("board", editor),
             banner = flash_banner(&q),
             all = chip("all", "Everything", None),
             mine = chip("mine", "Mine", Some(mine_count)),
@@ -666,7 +649,7 @@ pub(crate) async fn calendar_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}
+            r#"{head}
 <div class="wf-cal-bar rise" style="--i:2">
 <a class="icon-btn" style="transform:rotate(180deg)" href="{PATH}calendar/?m={prev}" title="Previous month">{chev}</a>
 <h2>{month}</h2>
@@ -679,7 +662,6 @@ pub(crate) async fn calendar_page(
 {cells}
 </div>"#,
             head = crate::tools::tool_head("workflows", None, ""),
-            tabs = tabs("calendar", editor),
             prev = month_link(-1),
             next = month_link(1),
             chev = svg("chevron"),

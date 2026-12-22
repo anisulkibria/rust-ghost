@@ -23,7 +23,7 @@ pub(crate) async fn timetable_page(
         .filter(|id| sections.iter().any(|x| &x.id == id))
         .or_else(|| sections.first().map(|x| x.id.clone()));
     let picker = format!(
-        r#"<form class="ims-filters rise" style="--i:2" method="get" action="{TIMETABLE}">{}<button class="btn tonal" type="submit">Show</button>{print}</form>"#,
+        r#"<form class="ims-filters rise list-form" style="--i:2" method="get" action="{TIMETABLE}">{}<button class="btn tonal" type="submit">Show</button>{print}</form>"#,
         select(
             "section",
             t.section,
@@ -44,7 +44,7 @@ pub(crate) async fn timetable_page(
     let Some(section) = section else {
         let body = format!(
             r#"{}{}<div class="card padded"><p class="muted" style="margin:0">Add {} in <a href="/vuuut/ims/academics/#sections">Academics</a> first.</p></div>"#,
-            head(&state, &actor, "timetable", None, "").await,
+            head(None, ""),
             flash_banner(&q),
             esc(&t.sections.to_lowercase())
         );
@@ -80,7 +80,7 @@ pub(crate) async fn timetable_page(
 <div class="card padded rise" style="--i:3">{grid}</div>
 <div class="section">Add a period</div><div class="card padded"><form method="post" action="{TIMETABLE}add/" class="ims-inline"><input type="hidden" name="section" value="{sid}">{day}{starts}{ends}{subject}{teacher}{room}<button class="btn tonal" type="submit">{add} Add</button></form>
 <p class="muted" style="margin:8px 0 0">The teacher defaults to the {subject_l}'s; the room to the {section_l}'s.</p></div>"#,
-        head = head(&state, &actor, "timetable", None, "").await,
+        head = head(None, ""),
         banner = flash_banner(&q),
         sid = esc(&section),
         day = select(

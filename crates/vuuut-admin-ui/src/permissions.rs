@@ -259,7 +259,22 @@ pub(crate) fn grants_for(state: &AppState, role: Role) -> Grants {
 /// What a built-in role is allowed, ignoring anybody's custom role or
 /// overrides.
 pub(crate) fn role_grants(state: &AppState, role: Role) -> Grants {
-    rules::for_role(state.settings.get(rules::SETTING_KEY).as_ref(), role.label())
+    let grants = rules::for_role(state.settings.get(rules::SETTING_KEY).as_ref(), role.label());
+    enhanced_editor(state, role, grants)
+}
+
+/// Settings → Features → Enhanced Editor role: Editors also manage members
+/// and comments. It fills in what the matrix leaves to the default; where the
+/// Owner has set either for Editors by hand, that stands.
+fn enhanced_editor(state: &AppState, role: Role, mut grants: Grants) -> Grants {
+    if role == Role::Editor && state.settings.get("labs").is_some_and(|labs| labs["superEditors"] == true) {
+        for (rules, key) in [(&mut grants.settings, "memberships"), (&mut grants.tools, "comments")] {
+            if !rules.by_key.contains_key(key) {
+                rules.set(key, Access::Edit);
+            }
+        }
+    }
+    grants
 }
 
 /// One person's effective grants and where they come from — what the
@@ -272,6 +287,8 @@ pub(crate) async fn effective_for(
     let (custom, overrides) = vuuut_db::repos::staff_roles::access_for(&state.db, user_id).await;
     let (g, src) =
         rules::effective(state.settings.get(rules::SETTING_KEY).as_ref(), role.label(), custom.as_ref(), &overrides);
+    // A custom role is its own description of what somebody may do.
+    let g = if custom.is_none() { enhanced_editor(state, role, g) } else { g };
     (g, src, overrides)
 }
 
@@ -848,7 +865,7 @@ pub(crate) async fn permissions_page(
 {tools}
 {settings}
 </form>"#,
-        nav = nav("roles"),
+        nav = nav(),
         check = svg("check"),
         undo = svg("history"),
         lock = svg("lock"),
@@ -869,36 +886,9 @@ pub(crate) async fn permissions_page(
     page_for_role(actor.role, "Roles", "permissions", Some(&actor.user), &body, true).into_response()
 }
 
-/// The tabs of Staffs, Roles & Permissions. The permission screens are the
-/// Owner's alone, so anyone else sees no tab bar at all — a bar with one
-/// tab is not navigation.
-pub(crate) fn tabs(active: &str, owner: bool) -> String {
-    if !owner {
-        return String::new();
-    }
-    let tab = |k: &str, icon: &str, label: &str, href: &str| {
-        let on = k == active;
-        format!(
-            r#"<a class="tt-tab{on}" href="{href}"{current}>{ic}<span>{label}</span></a>"#,
-            on = if on { " on" } else { "" },
-            current = if on { r#" aria-current="page""# } else { "" },
-            ic = svg(icon),
-        )
-    };
-    format!(
-        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Staffs">{}{}{}{}{}{}</nav>"#,
-        tab("people", "group", "People", "/vuuut/staffs/"),
-        tab("roles", "lock", "Roles", "/vuuut/permissions/"),
-        tab("users", "person", "Access by person", "/vuuut/permissions/users/"),
-        tab("compare", "table", "Compare", "/vuuut/permissions/compare/"),
-        tab("activity", "history", "Activity", "/vuuut/permissions/activity/"),
-        tab("backup", "archive", "Backup", "/vuuut/permissions/backup/"),
-    )
-}
-
-/// The header and tabs every permission screen carries.
-pub(crate) fn nav(active: &str) -> String {
-    format!("{}{}", crate::settings_head("staff", None, ""), tabs(active, true))
+/// The header every permission screen carries.
+pub(crate) fn nav() -> String {
+    crate::settings_head("staff", None, "")
 }
 
 /// Rebuild one role's grants from the editor form, from the catalogue rather

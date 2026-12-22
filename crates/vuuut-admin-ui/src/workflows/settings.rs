@@ -87,7 +87,7 @@ pub(crate) async fn wf_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{SETTINGS}" id="wf-settings">
 <input type="hidden" name="count" value="{count}">
 <div class="section">Stages</div>
@@ -115,7 +115,6 @@ pub(crate) async fn wf_settings_page(
 </div>
 </form>"#,
             head = crate::tools::tool_head("workflows", Some("wf-settings"), ""),
-            tabs = tabs("settings", true),
             banner = flash_banner(&q),
             count = s.stages.len(),
             max = rules::MAX_LABEL,

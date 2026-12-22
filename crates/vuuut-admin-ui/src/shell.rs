@@ -246,6 +246,8 @@ pub(crate) fn icon(name: &str) -> &'static str {
         "list" => {
             r#"<path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/>"#
         }
+        // Material Symbols "filter_list": the Filter button on the post lists.
+        "filter" => r#"<path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/>"#,
         "store" => r#"<path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/>"#,
         "bag" => {
             r#"<path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2v12z"/>"#
@@ -629,91 +631,127 @@ pub(crate) const JS: &str = r#"
   // what happened instead of leaving a blank card, and the batch select-all
   // resyncs — "all" after a filter means "all the rows still shown".
   var batchSyncs = [];
-  var q = document.querySelector('[data-filter]');
-  if (q) {
+  // What every box that filters in the page asks of a row: all the words, in
+  // any order, accents and case aside.
+  function fold(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function finder(typed) {
+    var words = fold(typed).split(/\s+/).filter(Boolean);
+    return function (text) {
+      text = fold(text);
+      return words.every(function (w) { return text.indexOf(w) !== -1; });
+    };
+  }
+  // Listened for on the document and looked up each time: a save in place can
+  // redraw the search box itself as well as the rows under it.
+  document.addEventListener('input', function (e) {
+    var q = e.target;
+    if (!q.matches || !q.matches('input[data-filter]')) return;
     var rows = Array.from(document.querySelectorAll('[data-filterable]'));
     var empty = document.querySelector('[data-filter-empty]');
     var emptyQuery = empty ? empty.querySelector('[data-query]') : null;
-    q.addEventListener('input', function () {
-      var v = q.value.toLowerCase();
-      var shown = 0;
-      rows.forEach(function (r) {
-        var on = r.textContent.toLowerCase().includes(v);
-        r.style.display = on ? '' : 'none';
-        if (on) shown++;
-      });
-      if (empty) {
-        empty.classList.toggle('on', shown === 0);
-        if (emptyQuery) emptyQuery.textContent = q.value;
-      }
-      batchSyncs.forEach(function (sync) { sync(); });
+    var found = finder(q.value);
+    var shown = 0;
+    rows.forEach(function (r) {
+      var on = found(r.textContent);
+      r.style.display = on ? '' : 'none';
+      if (on) shown++;
     });
-    var clear = document.querySelector('[data-filter-clear]');
-    if (clear) clear.addEventListener('click', function () {
-      q.value = '';
-      q.dispatchEvent(new Event('input'));
-      q.focus();
-    });
-  }
+    if (empty) {
+      empty.classList.toggle('on', shown === 0);
+      if (emptyQuery) emptyQuery.textContent = q.value;
+    }
+    batchSyncs.forEach(function (sync) { sync(); });
+  });
+  document.addEventListener('click', function (e) {
+    var q = document.querySelector('input[data-filter]');
+    if (!q || !e.target.closest || !e.target.closest('[data-filter-clear]')) return;
+    q.value = '';
+    q.dispatchEvent(new Event('input', { bubbles: true }));
+    q.focus();
+  });
 
   // ---- batch selection ----
   // Whether the bar is on screen is CSS (`body:has(… :checked)`), so selection
   // needs no script at all. The script keeps the page honest: the count in
   // the bar, the select-all box's indeterminate state, the number inside the
   // delete confirm, and shift-click ranges across rows.
-  document.querySelectorAll('[data-batch]').forEach(function (root) {
-    var form = root.querySelector('form.batch');
-    var boxes = Array.from(root.querySelectorAll('.row-check input[name="ids"]'));
-    if (!form || !boxes.length) return;
-    var heads = Array.from(root.querySelectorAll('[data-select-all]'));
-    var count = form.querySelector('[data-count]');
-    var del = form.querySelector('[data-confirm-many]');
-    var word = form.getAttribute('data-word') || 'item';
-    var last = null;
-
-    function visible(b) {
-      var row = b.closest('[data-filterable]');
-      return !row || row.style.display !== 'none';
+  // Listened for on the document and looked up each time, like the filter: a
+  // delete redraws the list in place, and its new rows count too.
+  function batchOf(root) {
+    var form = root && root.querySelector('form.batch');
+    return form && {
+      form: form,
+      boxes: Array.from(root.querySelectorAll('.row-check input[name="ids"]')),
+      heads: Array.from(root.querySelectorAll('[data-select-all]'))
+    };
+  }
+  function batchVisible(b) {
+    var row = b.closest('[data-filterable]');
+    return !row || row.style.display !== 'none';
+  }
+  function batchSync(root) {
+    var at = batchOf(root);
+    if (!at) return;
+    var word = at.form.getAttribute('data-word') || 'item';
+    var count = at.form.querySelector('[data-count]');
+    var del = at.form.querySelector('[data-confirm-many]');
+    var n = at.boxes.filter(function (b) { return b.checked; }).length;
+    // the bar already says "selected" beside this slot, so the slot is
+    // only ever the number and its noun
+    if (count) count.textContent = n + ' ' + (n === 1 ? word : word + 's');
+    at.heads.forEach(function (h) {
+      var vis = at.boxes.filter(batchVisible);
+      var on = vis.filter(function (b) { return b.checked; }).length;
+      h.checked = vis.length > 0 && on === vis.length;
+      h.indeterminate = on > 0 && on < vis.length;
+    });
+    if (del) {
+      var many = del.getAttribute('data-confirm-many') || '';
+      var one = del.getAttribute('data-confirm-one') || many;
+      del.dataset.confirm = (n === 1 ? one : many).split('{n}').join(String(n));
     }
-    function sync() {
-      var n = boxes.filter(function (b) { return b.checked; }).length;
-      // the bar already says "selected" beside this slot, so the slot is
-      // only ever the number and its noun
-      if (count) count.textContent = n + ' ' + (n === 1 ? word : word + 's');
-      heads.forEach(function (h) {
-        var vis = boxes.filter(visible);
-        var on = vis.filter(function (b) { return b.checked; }).length;
-        h.checked = vis.length > 0 && on === vis.length;
-        h.indeterminate = on > 0 && on < vis.length;
-      });
-      if (del) {
-        var many = del.getAttribute('data-confirm-many') || '';
-        var one = del.getAttribute('data-confirm-one') || many;
-        del.dataset.confirm = (n === 1 ? one : many).split('{n}').join(String(n));
+  }
+  var batchLast = null;
+  document.addEventListener('click', function (e) {
+    var b = e.target;
+    if (!b.matches || !b.matches('[data-batch] .row-check input')) return;
+    var root = b.closest('[data-batch]');
+    var at = batchOf(root);
+    if (!at) return;
+    if (b.matches('[data-select-all]')) {
+      var on = b.checked; // already flipped by the time a click fires
+      at.boxes.forEach(function (r) { if (batchVisible(r)) r.checked = on; });
+    } else if (b.name === 'ids') {
+      var from = batchLast ? at.boxes.indexOf(batchLast) : -1;
+      if (e.shiftKey && from !== -1) {
+        var to = at.boxes.indexOf(b), want = b.checked;
+        // after the click has settled, or the browser puts this one back
+        setTimeout(function () {
+          at.boxes.slice(Math.min(from, to), Math.max(from, to) + 1)
+            .forEach(function (r) { if (batchVisible(r)) r.checked = want; });
+          batchSync(root);
+        }, 0);
       }
+      batchLast = b;
     }
-    boxes.forEach(function (b) {
-      b.addEventListener('click', function (e) {
-        if (e.shiftKey && last) {
-          e.preventDefault();
-          var from = boxes.indexOf(last), to = boxes.indexOf(b);
-          var on = !b.checked; // the state a plain click would land on
-          boxes.slice(Math.min(from, to), Math.max(from, to) + 1)
-            .forEach(function (r) { if (visible(r)) r.checked = on; });
-        }
-        last = b;
-        sync();
-      });
-    });
-    heads.forEach(function (h) {
-      h.addEventListener('click', function () {
-        var on = h.checked; // already flipped by the time a click fires
-        boxes.forEach(function (b) { if (visible(b)) b.checked = on; });
-        sync();
-      });
-    });
-    batchSyncs.push(sync);
-    sync();
+    batchSync(root);
+  });
+  batchSyncs.push(function () { document.querySelectorAll('[data-batch]').forEach(batchSync); });
+  batchSyncs[0]();
+
+  // a list's filters apply as they are chosen; the button is for a browser
+  // without script (the stylesheet hides it from the rest)
+  document.addEventListener('change', function (e) {
+    var t = e.target, f = t.form;
+    if (!f || !f.classList.contains('list-form') || t.hasAttribute('onchange') || t.hasAttribute('data-autosubmit')) return;
+    if (t.matches('select, input[type="checkbox"], input[type="date"]')) f.requestSubmit();
+  });
+
+  // an app's or a tool's sections scroll sideways on a phone; start with the
+  // current one in sight
+  document.querySelectorAll('.app-nav-items .on, .tool-nav-items .on').forEach(function (on) {
+    var strip = on.parentElement;
+    if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
   });
 
   // popovers in the batch bar, page head and sort menu close on outside
@@ -743,10 +781,10 @@ pub(crate) const JS: &str = r#"
     var emptyRow = document.getElementById('settings-empty');
     var hits = Array.from(document.querySelectorAll('#settings-hits [data-search]'));
     hub.addEventListener('input', function () {
-      var v = hub.value.trim().toLowerCase();
+      var v = hub.value.trim(), found = finder(v);
       var shown = 0;
       hits.forEach(function (h) {
-        var on = !!v && h.dataset.search.toLowerCase().indexOf(v) !== -1;
+        var on = !!v && found(h.dataset.search);
         h.style.display = on ? '' : 'none';
         if (on) shown++;
       });
@@ -755,7 +793,13 @@ pub(crate) const JS: &str = r#"
       pages.style.display = v ? 'none' : '';
       hitsCard.style.display = v ? '' : 'none';
       emptyRow.style.display = v && !shown ? '' : 'none';
+      // in the address, so Back returns to the same results
+      var url = new URL(location.href);
+      if (v) url.searchParams.set('q', v); else url.searchParams.delete('q');
+      history.replaceState(null, '', url.pathname + url.search);
     });
+    var asked = new URLSearchParams(location.search).get('q');
+    if (asked) { hub.value = asked; hub.dispatchEvent(new Event('input', { bubbles: true })); }
   }
 
   // admin-wide search: the rail's box opens a dialog whose rows are rendered
@@ -1267,6 +1311,17 @@ pub(crate) fn rail(active: &str, user: Option<&vuuut_core::models::User>, role: 
     };
     let members_in_rail = crate::ADMIN_SETTINGS.try_with(|s| s.get_bool("members_in_sidebar")).unwrap_or(false);
     let active = if active == "members" && !members_in_rail { "settings" } else { active };
+    // A settings page lights Settings, whatever key it passes: several kept
+    // "tools" from when they were.
+    let on_settings_page = crate::REQUEST_PATH
+        .try_with(|path| match crate::permissions::resource_for_path(path) {
+            Some(crate::permissions::Resource::One(crate::permissions::Family::Settings, key)) => {
+                crate::settings::SETTINGS_GROUPS.iter().any(|g| g.slug == key && g.tool.is_none())
+            }
+            _ => false,
+        })
+        .unwrap_or(false);
+    let active = if active == "tools" && on_settings_page { "settings" } else { active };
     // Apps' screens mostly pass "tools" (they were Tools until 2026-12-10);
     // the address decides which of the two lights.
     let active = if active == "apps" || crate::tools::is_app(active) || (active == "tools" && crate::on_app_page()) {
@@ -1506,7 +1561,9 @@ pub(crate) fn page_for(
         // z-index 30, and nesting the backdrop inside it is how a modal ends
         // up dimming everything except the column next to it.
         format!(
-            r#"<div class="shell">{rail}<main class="main"><div class="content">{body}</div></main></div>{omni}"#,
+            r#"<div class="shell">{rail}<main class="main"><div class="content">{apps}{body}</div></main></div>{omni}"#,
+            // An app's own navigation, on every one of its screens.
+            apps = crate::app_nav::bar(),
             rail = rail(active, user, role),
             omni = crate::search::modal(),
         )
@@ -1550,11 +1607,20 @@ pub(crate) fn page_for(
     ))
 }
 
+/// More than one of a thing: "properties", "addresses", "days".
+fn plural_of(singular: &str) -> String {
+    let before_y = singular.strip_suffix('y').and_then(|stem| stem.chars().last().map(|last| (stem, last)));
+    match before_y {
+        Some((stem, last)) if !"aeiou".contains(last.to_ascii_lowercase()) => format!("{stem}ies"),
+        _ if ["s", "x", "ch", "sh"].iter().any(|end| singular.ends_with(end)) => format!("{singular}es"),
+        _ => format!("{singular}s"),
+    }
+}
+
 /// `3 visitors` / `1 visitor` — a count with its noun agreeing.
 pub(crate) fn countable(n: i64, singular: &str) -> String {
-    if n == 1 {
-        format!("1 {singular}")
-    } else {
-        format!("{} {singular}s", compact(n))
+    match n {
+        1 => format!("1 {singular}"),
+        n => format!("{} {}", compact(n), plural_of(singular)),
     }
 }

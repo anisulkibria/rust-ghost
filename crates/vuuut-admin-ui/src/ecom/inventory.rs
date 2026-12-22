@@ -54,7 +54,7 @@ pub(crate) async fn inventory_page(
         .collect();
     let body = format!(
         r#"<div class="ec-tiles rise" style="--i:2">{a}{b}{c}</div>
-<form class="ec-filter rise" style="--i:3" method="get" action="{INVENTORY}">
+<form class="ec-filter rise list-form" style="--i:3" method="get" action="{INVENTORY}">
 <label class="field" style="margin:0;flex:1"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Search product, variant or SKU</span></label>
 <label class="ec-check"><input type="checkbox" name="low" value="1"{lowon}> Low and out of stock only</label>
 <button class="btn tonal" type="submit">{search} Filter</button></form>
@@ -88,7 +88,7 @@ pub(crate) async fn inventory_page(
             )
         },
     );
-    ecom_page(&actor, "Inventory", "inventory", &q, "", Some(BASE), &body)
+    ecom_page(&actor, "Inventory", &q, "", Some(BASE), &body)
 }
 
 #[derive(Deserialize, Default)]

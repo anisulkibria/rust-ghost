@@ -272,7 +272,7 @@ async fn the_members_list_keeps_its_url_and_leads_back_up_to_the_module() {
     assert!(r.body.contains(r#"href="/vuuut/memberships/""#), "no way back up to the module");
     // And the module's tab bar points at it rather than at a copy.
     let overview = admin(&state, "/memberships/", Some(&cookie)).await;
-    assert!(overview.body.contains(r#"class="seg" href="/vuuut/members/""#));
+    assert!(overview.body.contains(r#"class="tool-nav-item" href="/vuuut/members/""#));
 }
 
 // ---------------------------------------------------------------------------

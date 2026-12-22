@@ -91,7 +91,7 @@ pub(crate) async fn sp_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{SETTINGS}" id="sp-settings">
 <div class="sp-settings-grid"><div>
 <div class="section">The widget</div>
@@ -145,7 +145,6 @@ pub(crate) async fn sp_settings_page(
 <script src="{ASSETS}/support-inbox.js?v={hash}" defer></script>"#,
             hash = crate::asset_hash(include_str!("../../assets/support-inbox.js")),
             head = crate::tools::tool_head_back("support", BASE, Some("sp-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("support", if s.enabled { "green" } else { "slate" }, "Show the chat widget", "A chat button on every page of the site.", &switch(r::SETTING_ENABLED, s.enabled)),
             title = text(r::SETTING_TITLE, &stored(r::SETTING_TITLE), "Title", 60, r::DEFAULT_TITLE),

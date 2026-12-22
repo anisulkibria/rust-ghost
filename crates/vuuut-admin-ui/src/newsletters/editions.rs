@@ -97,7 +97,7 @@ pub async fn editions_page(
 <div class="section">Editions</div>
 <p class="muted" style="margin:0 0 14px 16px">{verdict}</p>
 {body}"#,
-            head = head("editions"),
+            head = head(),
             banner = flash_banner(&q),
             verdict = esc(&verdict),
             body = body,

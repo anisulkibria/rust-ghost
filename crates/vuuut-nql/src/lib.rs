@@ -64,6 +64,77 @@ pub enum Expr {
 }
 
 // ---------------------------------------------------------------------------
+// Writing a filter back out
+// ---------------------------------------------------------------------------
+
+/// Whether a string value reads back as itself without quotes. Anything the
+/// lexer would take for a number (`2024`, but also `nan` and `infinity`) or a
+/// keyword has to be quoted, or a tag with that slug stops matching.
+fn is_bare_word(s: &str) -> bool {
+    s.starts_with(|c: char| c.is_ascii_alphabetic())
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        && !matches!(s, "true" | "false" | "null")
+        && s.parse::<f64>().is_err()
+}
+
+impl std::fmt::Display for NqlValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            NqlValue::Str(s) if is_bare_word(s) => f.write_str(s),
+            NqlValue::Str(s) => {
+                let escaped = s.replace('\\', "\\\\").replace('\'', "\\'").replace('\n', "\\n").replace('\t', "\\t");
+                write!(f, "'{escaped}'")
+            }
+            NqlValue::Num(n) => write!(f, "{n}"),
+            NqlValue::Bool(b) => write!(f, "{b}"),
+            NqlValue::Null => f.write_str("null"),
+            NqlValue::List(items) => {
+                f.write_str("[")?;
+                for (i, item) in items.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str(",")?;
+                    }
+                    write!(f, "{item}")?;
+                }
+                f.write_str("]")
+            }
+        }
+    }
+}
+
+/// The filter as NQL text that parses back to the same expression.
+impl std::fmt::Display for Expr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (parts, joiner) = match self {
+            Expr::Cond(c) => {
+                let op = match c.cmp {
+                    Cmp::Eq => "",
+                    Cmp::Ne => "-",
+                    Cmp::Gt => ">",
+                    Cmp::Gte => ">=",
+                    Cmp::Lt => "<",
+                    Cmp::Lte => "<=",
+                    Cmp::Like => "~",
+                };
+                return write!(f, "{}:{op}{}", c.key, c.value);
+            }
+            Expr::And(parts) => (parts, "+"),
+            Expr::Or(parts) => (parts, ","),
+        };
+        for (i, part) in parts.iter().enumerate() {
+            if i > 0 {
+                f.write_str(joiner)?;
+            }
+            match part {
+                Expr::Cond(_) => write!(f, "{part}")?,
+                group => write!(f, "({group})")?,
+            }
+        }
+        Ok(())
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Lexer
 // ---------------------------------------------------------------------------
 
@@ -958,6 +1029,32 @@ mod tests {
         let author = compile(&parse("primary_author:jane").unwrap(), "posts").unwrap();
         assert!(author.clause.contains("pa.sort_order = 0"), "{}", author.clause);
         assert!(author.clause.contains("u.visibility = 'public'"), "{}", author.clause);
+    }
+
+    /// The admin's filter chips rewrite a filter one piece at a time, so text
+    /// → expression → text has to settle and mean the same thing.
+    #[test]
+    fn a_filter_written_back_out_reads_the_same() {
+        for (from, to) in [
+            ("status:[draft,published]+featured:true", "status:[draft,published]+featured:true"),
+            ("(tag:news,tag:ideas)+authors:jane", "(tag:news,tag:ideas)+authors:jane"),
+            ("tag:-news", "tag:-news"),
+            ("tag:-[a,b]", "tag:-[a,b]"),
+            ("primary_tag:null", "primary_tag:null"),
+            ("published_at:>='2026-01-01'", "published_at:>='2026-01-01'"),
+            (r"title:~'it\'s here'", r"title:~'it\'s here'"),
+            ("reading_time:>5", "reading_time:>5"),
+            // slugs the lexer would otherwise read as a number or a keyword
+            ("tag:'2024'", "tag:'2024'"),
+            ("tag:'nan'", "tag:'nan'"),
+            ("tag:'true'", "tag:'true'"),
+        ] {
+            let expr = parse(from).unwrap();
+            assert_eq!(expr.to_string(), to);
+            let again = parse(&expr.to_string()).unwrap();
+            let (a, b) = (compile(&expr, "posts").unwrap(), compile(&again, "posts").unwrap());
+            assert_eq!((a.clause, a.binds), (b.clause, b.binds), "{from}");
+        }
     }
 
     #[test]

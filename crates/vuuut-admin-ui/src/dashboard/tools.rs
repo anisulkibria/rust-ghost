@@ -134,7 +134,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
         false,
         vec![(q.property_enquiries, counted(q.property_enquiries, "new property enquiry", "new property enquiries"))],
         "Somebody asked about a listing.",
-        "/vuuut/enquiries/?source=properties",
+        "/vuuut/properties/inbox/",
     );
     push(
         "portfolio",
@@ -151,7 +151,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
         false,
         vec![(q.podcast_requests, counted(q.podcast_requests, "new listener request", "new listener requests"))],
         "Questions, topic ideas and guest pitches from listeners.",
-        "/vuuut/enquiries/?source=podcast",
+        "/vuuut/podcast/inbox/",
     );
     push(
         "directories",
@@ -178,11 +178,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.community_pending, counted(q.community_pending, "post to moderate", "posts to moderate")),
         ],
         "Members flagged something, or posted into a group that holds posts for review.",
-        if q.community_reports > 0 {
-            "/vuuut/moderation/?source=networks"
-        } else {
-            "/vuuut/networks/activity/?status=pending"
-        },
+        if q.community_reports > 0 { "/vuuut/networks/reports/" } else { "/vuuut/networks/activity/?status=pending" },
     );
     push(
         "forums",
@@ -192,7 +188,7 @@ pub(super) fn queues(q: &ToolQueues, out_of_stock: i64) -> Vec<Queue> {
             (q.forum_pending, counted(q.forum_pending, "forum post to moderate", "forum posts to moderate")),
         ],
         "Flagged or held posts are not seen by anyone until they are dealt with.",
-        if q.forum_reports > 0 { "/vuuut/moderation/?source=forums" } else { "/vuuut/forums/queue/" },
+        if q.forum_reports > 0 { "/vuuut/forums/reports/" } else { "/vuuut/forums/queue/" },
     );
 
     // Stable: equal counts keep the order above, which is roughly how much
@@ -406,19 +402,13 @@ pub(super) fn agenda_card(entries: &[Agenda], role: Role) -> String {
         })
         .collect();
     let more = match (may(role, "booking"), may(role, "events")) {
-        (true, _) => format!(
-            r#"<a class="dash-more" href="/vuuut/calendars/all/?view=week&amp;app=booking">Calendar {}</a>"#,
-            svg("chevron")
-        ),
+        (true, _) => format!(r#"<a class="dash-more" href="/vuuut/booking/calendar/">Calendar {}</a>"#, svg("chevron")),
         (false, true) => {
-            format!(r#"<a class="dash-more" href="/vuuut/calendars/all/?app=events">Calendar {}</a>"#, svg("chevron"))
+            format!(r#"<a class="dash-more" href="/vuuut/events/calendar/">Calendar {}</a>"#, svg("chevron"))
         }
         _ => String::new(),
     };
-    format!(
-        r#"<div class="section dash-head">Coming up{more}</div>
-<div class="card rows dash-rows rise" style="--i:4">{rows}</div>"#,
-    )
+    super::panel("Coming up", &more, &format!(r#"<div class="rows dash-rows">{rows}</div>"#), 4)
 }
 
 // ---------------------------------------------------------------------------
@@ -586,10 +576,11 @@ pub(super) fn business_card(shown: &[Figure]) -> String {
             )
         })
         .collect();
-    format!(
-        r#"<div class="section dash-head">Your business<span class="dash-note">last {days} days</span></div>
-<div class="tiles dash-tiles rise" style="--i:6">{tiles}</div>"#,
-        days = super::WINDOW_DAYS,
+    super::panel(
+        "Your business",
+        &format!(r#"<span class="dash-note">last {} days</span>"#, super::WINDOW_DAYS),
+        &format!(r#"<div class="tiles dash-tiles">{tiles}</div>"#),
+        5,
     )
 }
 

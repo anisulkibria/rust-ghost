@@ -78,6 +78,10 @@
   function build() {
     root = h('div', { id: 'vuuut-chat-root' });
     root.style.cssText = 'position:fixed;z-index:2147483000;bottom:0;' + (cfg.position === 'left' ? 'left:0' : 'right:0');
+    // Portal's account button lives in the same corner; the chat sits above it.
+    if (cfg.position !== 'left') {
+      document.head.appendChild(h('style', {}, ['body:has(iframe.gh-portal-triggerbtn-iframe) #vuuut-chat-root{bottom:76px!important}']));
+    }
     shadow = root.attachShadow ? root.attachShadow({ mode: 'open' }) : root;
     if (cssUrl) shadow.appendChild(h('link', { rel: 'stylesheet', href: cssUrl }));
     var wrap = h('div', { class: 'vsc ' + (cfg.position === 'left' ? 'left' : 'right') });

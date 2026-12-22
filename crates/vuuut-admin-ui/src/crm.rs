@@ -202,42 +202,9 @@ pub(crate) fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, i
     }
 }
 
-pub(crate) async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let (_, overdue, today) = repo::task_counts(&state.db, Some(&actor.user.id)).await;
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    let mut out = String::from(r#"<div class="seg-bar rise crm-tabs" style="--i:1">"#);
-    out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("contacts", "Contacts", CONTACTS, 0));
-    out.push_str(&tab("companies", "Companies", COMPANIES, 0));
-    out.push_str(&tab("deals", "Deals", DEALS, 0));
-    out.push_str(&tab("tasks", "Tasks", TASKS, overdue + today));
-    out.push_str(&tab("segments", "Segments", SEGMENTS, 0));
-    out.push_str(&tab("automations", "Automations", AUTOMATIONS, 0));
-    if actor.role.is_admin() {
-        out.push_str(&tab("settings", "Settings", "/vuuut/crm/settings/", 0));
-    }
-    out.push_str("</div>");
-    out
-}
-
 /// The page shell every CRM screen shares.
-pub(crate) fn crm_page(
-    actor: &Actor,
-    title: &str,
-    head: String,
-    tabs: String,
-    banner: String,
-    body: String,
-) -> Response {
-    page_for_role(actor.role, title, "tools", Some(&actor.user), &format!("{head}{tabs}{banner}{body}"), true)
-        .into_response()
+pub(crate) fn crm_page(actor: &Actor, title: &str, head: String, banner: String, body: String) -> Response {
+    page_for_role(actor.role, title, "tools", Some(&actor.user), &format!("{head}{banner}{body}"), true).into_response()
 }
 
 // ---------------------------------------------------------------------------
@@ -442,7 +409,7 @@ pub(crate) async fn crm_overview(
             add = svg("add"),
         ),
     );
-    crm_page(&actor, "CRM & Automations", head, tabs_for(&state, "overview", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "CRM & Automations", head, flash_banner(&q), body)
 }
 
 pub(crate) async fn crm_sync(State(state): State<AppState>, headers: HeaderMap) -> Response {

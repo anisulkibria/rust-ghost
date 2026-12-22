@@ -40,22 +40,6 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
     crate::tools::tool_flash(path, kind, message)
 }
 
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label)
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
-        a = tab("overview", "Overview", BASE),
-        b = tab("pages", "Cached pages", "/vuuut/caching/pages/"),
-        c = tab("settings", "Settings", "/vuuut/caching/settings/"),
-    )
-}
-
 fn tile(label: &str, value: &str, detail: &str, icon: &str, tint: &str) -> String {
     format!(
         r#"<div class="card padded cp-tile"><span class="ic tint-{tint}">{ic}</span><span class="cp-tile-value">{value}</span>
@@ -196,7 +180,7 @@ pub(crate) async fn caching_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="cp-tiles rise" style="--i:2">{a}{b}{c}{d}{e}</div>
 <div class="section">What to do</div>
 <div class="card rows rise" style="--i:3">{findings}</div>
@@ -213,7 +197,6 @@ pub(crate) async fn caching_page(
                 p = svg("delete"),
                 cdn_note = if cdn.as_ref().is_some_and(|c| c.connected()) { ", here and on Cloudflare" } else { "" },
             )),
-            tabs = tabs("overview"),
             banner = flash_banner(&q),
             a = tile("Page cache", if s.page_cache { "On" } else { "Off" }, &if s.page_cache {
                 format!("{} pages · {} · {} lifetime", snap.pages.len(), kb(snap.bytes), ago(s.ttl as u64))
@@ -318,10 +301,9 @@ pub(crate) async fn pages_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted cp-lead rise" style="--i:2">{count} in memory, {size}. Every page is dropped automatically when a post, tag or setting changes.</p>
+            r#"{head}{banner}<p class="muted cp-lead rise" style="--i:2">{count} in memory, {size}. Every page is dropped automatically when a post, tag or setting changes.</p>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::settings_head("caching", None, ""),
-            tabs = tabs("pages"),
             banner = flash_banner(&q),
             count = countable(snap.pages.len() as i64, "page"),
             size = kb(snap.bytes),
@@ -436,7 +418,7 @@ pub(crate) async fn cp_settings_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{BASE}settings/" id="cp-settings">
 <div class="section">Page cache</div>
 <p class="muted cp-lead">Finished pages for readers who are not signed in, kept in this server's memory. Members, staff, previews, pages with forms and private sites are always rendered fresh, and every stored page is dropped the moment a post, tag or setting changes.</p>
@@ -475,7 +457,6 @@ pub(crate) async fn cp_settings_page(
 </form>
 {disconnect_form}"#,
             head = crate::settings_head("caching", Some("cp-settings"), ""),
-            tabs = tabs("settings"),
             banner = flash_banner(&q),
             cache = row("library", "green", "Cache pages", "Serve anonymous readers from memory.", &switch(rules::SETTING_PAGE_CACHE, s.page_cache)),
             ttl = row("history", "blue", "Keep pages for", "The longest a page is served before it is rendered again, even with no change.", &select(rules::SETTING_TTL, "Lifetime", &ttls, s.ttl)),

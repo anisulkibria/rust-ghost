@@ -322,7 +322,7 @@ pub(crate) async fn documents_page(
         check = svg("check"),
         mp = crate::asset_hash(include_str!("../../assets/media-picker.js")),
     );
-    ecom_page(&actor, "Invoices & packing slips", "settings", &q, "", Some("/vuuut/ecom/settings/"), &body)
+    ecom_page(&actor, "Invoices & packing slips", &q, "", Some("/vuuut/ecom/settings/"), &body)
 }
 
 pub(crate) async fn documents_save(

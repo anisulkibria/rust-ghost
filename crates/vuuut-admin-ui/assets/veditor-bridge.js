@@ -24,7 +24,7 @@
  * markup matches what Ghost would have written.
  */
 (function () {
-  var mount = document.getElementById('koenig-mount');
+  var mount = document.getElementById('veditor-mount');
   if (!mount) { return; }
 
   var Koenig = window['@tryghost/koenig-lexical'];
@@ -291,7 +291,7 @@
 
   var integrations = window.GhostKoenig.create(config, banner);
 
-  // The Form card (koenig-forms.js). Null when that script is absent or the
+  // The Form card (veditor-forms.js). Null when that script is absent or the
   // bundle's shape is not one it recognises, in which case the editor runs
   // with the built-in cards only.
   var formCard = null;
@@ -302,7 +302,7 @@
     formCard = null;
   }
 
-  // The Slider card (koenig-sliders.js), on the same terms as the Form card.
+  // The Slider card (veditor-sliders.js), on the same terms as the Form card.
   var sliderCard = null;
   try {
     sliderCard = window.GhostKoenigSliders ? window.GhostKoenigSliders.create(Koenig, React, config) : null;
@@ -310,7 +310,7 @@
     console.error(error);
     sliderCard = null;
   }
-  // The Table card (koenig-tables.js), likewise.
+  // The Table card (veditor-tables.js), likewise.
   var tableCard = null;
   try {
     tableCard = window.GhostKoenigTables ? window.GhostKoenigTables.create(Koenig, React, config) : null;
@@ -318,7 +318,7 @@
     console.error(error);
     tableCard = null;
   }
-  // The Poll card (koenig-polls.js), likewise.
+  // The Poll card (veditor-polls.js), likewise.
   var pollCard = null;
   try {
     pollCard = window.GhostKoenigPolls ? window.GhostKoenigPolls.create(Koenig, React, config) : null;
@@ -326,7 +326,7 @@
     console.error(error);
     pollCard = null;
   }
-  // The Reviews, Calendar and Map cards (koenig-vuuut-tools.js), likewise.
+  // The Reviews, Calendar and Map cards (veditor-vuuut-tools.js), likewise.
   var toolCards = null;
   try {
     toolCards = window.GhostKoenigVuuutTools ? window.GhostKoenigVuuutTools.create(Koenig, React, config) : null;
@@ -792,6 +792,10 @@
   if (!isNew) { setState('All changes saved', 'saved'); }
   var markdownField = form.querySelector('textarea[name="markdown"]');
   if (markdownField) { markdownField.addEventListener('input', contentEdited); }
+
+  // The excerpt, when Settings → Features puts it under the title.
+  var excerpt = document.getElementById('field-excerpt');
+  if (excerpt) { excerpt.addEventListener('input', function () { otherEdits = true; contentEdited(); }); }
 
   var title = document.getElementById('field-title');
   if (title) {

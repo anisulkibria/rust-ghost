@@ -179,7 +179,7 @@ pub(crate) async fn role_new_page(
 <div class="pr-form-actions"><button class="btn" type="submit">{add} Create role</button></div></form>
 <div class="rise" style="--i:3"><div class="section" style="margin-top:0">Start from a ready-made role</div><div class="card rows pm-presets">{ideas}</div>
 <p class="muted ec-hint" style="margin:10px 4px 0">Each one is created with the tools listed, on top of its base role. Adjust anything afterwards.</p></div></div>"#,
-        nav = nav("roles"),
+        nav = nav(),
         banner = flash_banner(&q),
         name = esc(q.get("name").map(String::as_str).unwrap_or("")),
         car = SELECT_CARET,
@@ -428,7 +428,7 @@ pub(crate) async fn users_page(
     let body = format!(
         r#"{nav}{banner}<p class="muted dr-lead">{count}. Open someone to change their role, give them personal exceptions, or see exactly what they can reach and why.</p>
 <div class="card rows rise" style="--i:2">{rows}</div>"#,
-        nav = nav("users"),
+        nav = nav(),
         banner = flash_banner(&q),
         count = esc(&countable(staff.len() as i64, "staff member")),
     );
@@ -637,7 +637,7 @@ pub(crate) async fn user_page(
         r#"{nav}{banner}
 <div class="dr-split"><div class="card padded rise pm-person" style="--i:1"><span class="lm-avatar lm-avatar-lg">{initial}</span><div><h2>{name}</h2><p class="muted">{email}</p><p>{source_line}</p>{ovn}</div></div>{assign}</div>
 {overrides_form}"#,
-        nav = nav("users"),
+        nav = nav(),
         banner = flash_banner(&q),
         initial = esc(&name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default()),
         name = esc(&name),
@@ -830,7 +830,7 @@ pub(crate) async fn compare_page(State(state): State<AppState>, headers: HeaderM
 <tr class="pm-group"><th colspan="{span}">Settings</th></tr>{settings}
 </tbody></table></div>
 <script src="{ASSETS}/permissions-admin.js?v={hash}" defer></script>"#,
-        nav = nav("compare"),
+        nav = nav(),
         span = cols.len() + 1,
         posts = content_row("Posts", &|g| g.posts.label().to_string()),
         pages = content_row("Pages", &|g| g.pages.label().to_string()),
@@ -902,7 +902,7 @@ pub(crate) async fn activity_page(
     };
     let body = format!(
         r#"{nav}<p class="muted dr-lead">{count}</p><div class="rise" style="--i:2">{list}</div>{pager}"#,
-        nav = nav("activity"),
+        nav = nav(),
         count = esc(&countable(total, "change")),
         list = if rows.is_empty() {
             r#"<div class="card padded"><p class="muted" style="margin:0">No changes yet. Every change to a role, someone's role or their exceptions is recorded here.</p></div>"#.to_string()
@@ -942,7 +942,7 @@ pub(crate) async fn backup_page(
 <label class="ec-check"><input type="checkbox" name="confirm" value="1" required> Replace the built-in roles' access and update custom roles with the backup's</label>
 <p class="muted ec-hint">Custom roles not in the backup are kept. Assignments and exceptions are applied to staff whose email matches; the Owner is never changed.</p>
 <button class="btn tonal" type="submit">{up} Restore</button></form></div>"#,
-        nav = nav("backup"),
+        nav = nav(),
         banner = flash_banner(&q),
         dl = svg("import"),
         up = svg("upload"),

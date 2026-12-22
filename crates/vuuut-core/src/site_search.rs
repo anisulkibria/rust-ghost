@@ -3,9 +3,9 @@
 //! The site has two search engines, and this module is the one place that
 //! decides how either of them behaves:
 //!
-//! * **Sodo Search** — Ghost's own overlay, loaded from a CDN, which builds a
-//!   FlexSearch index *in the visitor's browser* out of three feeds this
-//!   server publishes (`/vuuut/api/content/search-index/*`). It cannot be
+//! * **Basic search** — Ghost's own overlay (Sodo Search), served from this
+//!   site, which builds a FlexSearch index *in the visitor's browser* out of
+//!   three feeds this server publishes (`/vuuut/api/content/search-index/*`). It cannot be
 //!   configured, so everything that can be changed about it is *what goes
 //!   into those feeds*: [`Settings::admits`] and [`sodo_excerpt`].
 //! * **Vuuut search** — Vuuut's own engine. Ranking happens on the
@@ -58,7 +58,7 @@ impl Engine {
     }
     pub fn label(self) -> &'static str {
         match self {
-            Engine::Sodo => "Sodo search",
+            Engine::Sodo => "Basic search",
             Engine::Vuuut => "Vuuut search",
             Engine::Off => "No search",
         }

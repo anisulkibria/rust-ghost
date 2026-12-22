@@ -215,6 +215,7 @@ fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, 
 /// that is no longer there panics, so the module carries its own.
 fn head(back: Option<&str>, title: &str, sub: &str, actions: &str) -> String {
     let back = back
+        .filter(|_| !crate::app_nav::at_section())
         .map(|href| {
             format!(
                 r#"<a class="icon-btn" style="transform:rotate(180deg)" href="{href}" title="Back to popups">{chev}</a>"#,

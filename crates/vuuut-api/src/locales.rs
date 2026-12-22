@@ -27,21 +27,34 @@ use crate::AppState;
 /// because a permalink may use the primary tag or author. The language
 /// settings are read now, so a change of default language is followed.
 pub async fn entry_path(state: &AppState, post: &vuuut_core::models::Post) -> String {
-    let rel = vuuut_db::repos::posts::load_relations(&state.db, std::slice::from_ref(post)).await.unwrap_or_default();
-    let data = vuuut_core::models::post_to_json(post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
-    let path = {
-        let router = state.router.read().await;
-        router
-            .permalink_for(&data)
-            .map(|(_, permalink)| vuuut_routing::tree::build_permalink(&permalink, &data))
-            .unwrap_or_else(|| format!("/{}/", post.slug.as_deref().unwrap_or_default()))
-    };
+    let posts = std::slice::from_ref(post);
+    let rel = vuuut_db::repos::posts::load_relations(&state.db, posts).await.unwrap_or_default();
+    entry_paths(state, posts, &rel).await.remove(0)
+}
+
+/// [`entry_path`] for a whole list whose relations are already loaded, in the
+/// order given.
+pub async fn entry_paths(
+    state: &AppState,
+    posts: &[vuuut_core::models::Post],
+    rel: &vuuut_db::repos::PostRelations,
+) -> Vec<String> {
     let locales = Locales::from_settings(
         state.settings.get_str("locale").as_deref(),
         state.settings.get("locales_enabled").as_ref(),
     );
-    let locale = locales.resolve(post.locale.as_deref());
-    locales.localise(&path, &locale)
+    let router = state.router.read().await;
+    posts
+        .iter()
+        .map(|post| {
+            let data = vuuut_core::models::post_to_json(post, &rel.authors_for(&post.id), &rel.tags_for(&post.id), "");
+            let path = router
+                .permalink_for(&data)
+                .map(|(_, permalink)| vuuut_routing::tree::build_permalink(&permalink, &data))
+                .unwrap_or_else(|| format!("/{}/", post.slug.as_deref().unwrap_or_default()));
+            locales.localise(&path, &locales.resolve(post.locale.as_deref()))
+        })
+        .collect()
 }
 
 /// [`entry_path`] as an absolute URL.

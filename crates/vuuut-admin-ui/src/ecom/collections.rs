@@ -54,7 +54,6 @@ pub(crate) async fn collections_page(
     ecom_page(
         &actor,
         "Collections",
-        "collections",
         &q,
         &format!(r#"<a class="btn" href="{COLLS}new/">{} Create collection</a>"#, svg("add")),
         Some(BASE),

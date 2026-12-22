@@ -669,11 +669,10 @@ pub async fn browse_students(pool: &Db, b: &StudentQuery<'_>) -> (Vec<Student>, 
         sql.push_str(" AND status = ?");
         binds.push(s.into());
     }
-    let q = b.q.trim().to_lowercase();
-    if !q.is_empty() {
+    for q in b.q.to_lowercase().split_whitespace().take(8) {
         sql.push_str(" AND (LOWER(name) LIKE ? OR LOWER(admission_no) LIKE ? OR LOWER(email) LIKE ? OR LOWER(guardian_name) LIKE ? OR roll_no = ?)");
         let like = format!("%{}%", q.replace(['%', '_'], ""));
-        binds.extend([like.clone(), like.clone(), like.clone(), like, b.q.trim().to_string()]);
+        binds.extend([like.clone(), like.clone(), like.clone(), like, q.to_string()]);
     }
     let count_sql = format!("SELECT COUNT(*) FROM ims_students{sql}");
     let mut count = sqlx::query_scalar::<_, i64>(&count_sql);
@@ -909,8 +908,7 @@ pub async fn browse_applications(
         sql.push_str(" AND program_id = ?");
         binds.push(p.into());
     }
-    let q = q.trim().to_lowercase();
-    if !q.is_empty() {
+    for q in q.to_lowercase().split_whitespace().take(8) {
         sql.push_str(" AND (LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR LOWER(ref) LIKE ?)");
         let like = format!("%{}%", q.replace(['%', '_'], ""));
         binds.extend([like.clone(), like.clone(), like]);
@@ -1558,8 +1556,7 @@ pub async fn browse_invoices(pool: &Db, b: &InvoiceQuery<'_>) -> (Vec<Invoice>, 
         sql.push_str(" AND i.status IN ('unpaid', 'partial') AND i.due_on <> '' AND i.due_on < ?");
         binds.push(d.into());
     }
-    let q = b.q.trim().to_lowercase();
-    if !q.is_empty() {
+    for q in b.q.to_lowercase().split_whitespace().take(8) {
         sql.push_str(" AND (LOWER(i.number) LIKE ? OR LOWER(i.title) LIKE ? OR LOWER(s.name) LIKE ? OR LOWER(s.admission_no) LIKE ?)");
         let like = format!("%{}%", q.replace(['%', '_'], ""));
         binds.extend([like.clone(), like.clone(), like.clone(), like]);

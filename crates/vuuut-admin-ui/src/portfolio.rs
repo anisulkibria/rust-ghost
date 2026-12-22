@@ -73,43 +73,6 @@ fn public_href(s: &Settings, path: &str) -> String {
     vuuut_core::url::base(&s.paths.public_path(path))
 }
 
-fn tabs(active: &str, admin: bool, studio: bool, new_enquiries: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
-    out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("projects", "Projects", PROJECTS, 0));
-    out.push_str(&tab("services", "Services", "/vuuut/portfolio/services/", 0));
-    out.push_str(&tab("disciplines", "Disciplines", "/vuuut/portfolio/disciplines/", 0));
-    out.push_str(&tab("clients", "Clients", "/vuuut/portfolio/clients/", 0));
-    // Testimonials are reviews in Tools → Reviews since 0079.
-    out.push_str(&tab("testimonials", "Testimonials", "/vuuut/reviews/", 0));
-    if studio {
-        out.push_str(&tab("team", "Team", "/vuuut/portfolio/team/", 0));
-        out.push_str(&tab("resume", "Awards & press", "/vuuut/portfolio/resume/", 0));
-    } else {
-        out.push_str(&tab("resume", "Résumé", "/vuuut/portfolio/resume/", 0));
-        out.push_str(&tab("team", "Collaborators", "/vuuut/portfolio/team/", 0));
-    }
-    out.push_str(&tab("enquiries", "Enquiries", "/vuuut/enquiries/?source=portfolio", new_enquiries));
-    if admin {
-        out.push_str(&tab("settings", "Settings", "/vuuut/portfolio/settings/", 0));
-    }
-    out.push_str("</div>");
-    out
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let n = repo::enquiry_counts(&state.db).await.get("new").copied().unwrap_or(0);
-    tabs(active, actor.role.is_admin(), portfolio_settings(state).studio(), n)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -219,7 +182,7 @@ pub(crate) async fn portfolio_page(
                     "services" => "/vuuut/portfolio/services/",
                     "clients" => "/vuuut/portfolio/clients/",
                     "team" => "/vuuut/portfolio/team/",
-                    "testimonials" => "/vuuut/reviews/",
+                    "testimonials" => "/vuuut/portfolio/testimonials/",
                     _ => "/vuuut/portfolio/resume/",
                 };
                 format!(
@@ -303,18 +266,17 @@ pub(crate) async fn portfolio_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}{empty_state}
+            r#"{head}{banner}{live}{empty_state}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Getting it right</div>{checklist}<div class="section">Enquiries</div>{chart}{enquiry_rows}</div>
 <div><div class="section">Most viewed</div>{popular_rows}</div></div>"#,
             head = crate::tools::tool_head("portfolio", None, &format!(r#"<a class="btn" href="{PROJECTS}new/">{} New project</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
             a = tile("Projects", &(counts.get("published").copied().unwrap_or(0) + counts.get("protected").copied().unwrap_or(0)).to_string(), &format!("{} drafts", counts.get("draft").copied().unwrap_or(0)), Some(PROJECTS), "work", "blue"),
             b = tile("Views", &views.to_string(), "Case study page views", None, "eye", "teal"),
-            c = tile("New enquiries", &new_enq.to_string(), "Waiting for a reply", Some("/vuuut/enquiries/?source=portfolio"), "mail", if new_enq > 0 { "amber" } else { "slate" }),
-            d = tile("Won", &won.to_string(), "Enquiries that became work", Some("/vuuut/enquiries/?stage=closed&source=portfolio"), "check", "green"),
-            e = tile("Testimonials", &f.testimonials.to_string(), "Kind words on the site", Some("/vuuut/reviews/"), "star", "pink"),
+            c = tile("New enquiries", &new_enq.to_string(), "Waiting for a reply", Some("/vuuut/portfolio/inbox/"), "mail", if new_enq > 0 { "amber" } else { "slate" }),
+            d = tile("Won", &won.to_string(), "Enquiries that became work", Some("/vuuut/portfolio/inbox/?stage=closed"), "check", "green"),
+            e = tile("Testimonials", &f.testimonials.to_string(), "Kind words on the site", Some("/vuuut/portfolio/testimonials/"), "star", "pink"),
         ),
         true,
     )
@@ -324,15 +286,6 @@ pub(crate) async fn portfolio_page(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn studios_and_people_get_their_own_tabs() {
-        let p = tabs("overview", true, false, 0);
-        assert!(p.contains("Résumé") && p.contains("Collaborators") && p.contains("Settings"));
-        let s = tabs("overview", false, true, 2);
-        assert!(s.contains("Awards &amp; press") && s.contains(r#">Team<"#) && !s.contains("Settings"));
-        assert!(s.contains(r#"<span class="lm-badge">2</span>"#));
-    }
 
     #[test]
     fn every_status_has_a_chip() {

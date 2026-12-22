@@ -413,7 +413,7 @@ fn topic_where(q: &TopicQuery<'_>) -> Option<(String, Vec<String>)> {
         wh.push("t.tags LIKE ?".into());
         binds.push(format!("%,{t},%"));
     }
-    if let Some(s) = q.search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in q.search.unwrap_or("").split_whitespace().take(8) {
         if q.search_posts {
             wh.push("(LOWER(t.title) LIKE ? OR t.id IN (SELECT p.topic_id FROM forum_posts p WHERE p.status = 'published' AND LOWER(p.body) LIKE ?))".into());
             binds.push(like_term(s));
@@ -897,7 +897,7 @@ pub async fn admin_posts(
         wh.push("status = ?");
         binds.push(s.into());
     }
-    if let Some(s) = search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in search.unwrap_or("").split_whitespace().take(8) {
         wh.push("LOWER(body) LIKE ?");
         binds.push(like_term(s));
     }
@@ -1209,7 +1209,7 @@ pub struct Browse<'a> {
 pub async fn profiles(pool: &Db, b: &Browse<'_>) -> (Vec<Profile>, i64) {
     let mut wh: Vec<&str> = Vec::new();
     let mut binds: Vec<String> = Vec::new();
-    if let Some(s) = b.search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in b.search.unwrap_or("").split_whitespace().take(8) {
         wh.push("(LOWER(display_name) LIKE ? OR handle LIKE ?)");
         let like = like_term(s.trim_start_matches('@'));
         binds.push(like.clone());

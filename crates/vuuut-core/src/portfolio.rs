@@ -297,6 +297,34 @@ impl Settings {
     pub fn studio(&self) -> bool {
         self.mode == Mode::Studio
     }
+
+    /// Whether there is room for work, said the way a person would say it.
+    ///
+    /// The note finishes the sentence when it starts small ("from March",
+    /// "until June") and stands as a sentence of its own when it starts with
+    /// a capital. "Booking new projects from March" already says there is
+    /// room, so nothing is put in front of it.
+    pub fn availability_line(&self) -> Option<String> {
+        let note = self.availability_note.trim().trim_end_matches('.').trim();
+        let joins = note.chars().next().is_some_and(char::is_lowercase);
+        let status = match (self.availability, self.studio()) {
+            (Availability::Hidden, _) => return None,
+            (Availability::Available, true) => "We're taking on new projects",
+            (Availability::Available, false) => "I'm taking on new work",
+            (Availability::Limited, true) => "We have room for one or two more projects",
+            (Availability::Limited, false) => "I have room for one more project",
+            (Availability::Booked, true) => "We're fully booked",
+            (Availability::Booked, false) => "I'm fully booked",
+        };
+        let stop = |s: String| if s.ends_with(['!', '?']) { s } else { format!("{s}.") };
+        Some(match (note.is_empty(), joins) {
+            (true, _) if self.availability == Availability::Booked => format!("{status} at the moment."),
+            (true, _) => format!("{status}."),
+            (false, true) => stop(format!("{status} {note}")),
+            (false, false) if self.availability == Availability::Available => stop(note.to_string()),
+            (false, false) => stop(format!("{status}. {note}")),
+        })
+    }
 }
 
 pub fn socials_from_form(form: &[(String, String)]) -> Result<Vec<(String, String)>, String> {
@@ -982,6 +1010,30 @@ mod tests {
 
     fn form(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn availability_is_said_as_a_sentence() {
+        let say = |mode: &str, status: &str, note: &str| {
+            Settings::read(|k| match k {
+                SETTING_MODE => Some(mode.to_string()),
+                SETTING_AVAILABILITY => Some(status.to_string()),
+                SETTING_AVAILABILITY_NOTE => Some(note.to_string()),
+                _ => None,
+            })
+            .availability_line()
+            .unwrap_or_default()
+        };
+        assert_eq!(say("studio", "available", "Booking new projects from March"), "Booking new projects from March.");
+        assert_eq!(say("studio", "available", "from March"), "We're taking on new projects from March.");
+        assert_eq!(say("personal", "available", ""), "I'm taking on new work.");
+        assert_eq!(say("studio", "booked", "until June."), "We're fully booked until June.");
+        assert_eq!(say("personal", "booked", ""), "I'm fully booked at the moment.");
+        assert_eq!(
+            say("studio", "limited", "Short projects only"),
+            "We have room for one or two more projects. Short projects only."
+        );
+        assert_eq!(say("studio", "hidden", "from March"), "");
     }
 
     #[test]

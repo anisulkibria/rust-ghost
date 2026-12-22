@@ -290,7 +290,126 @@
     });
   }
 
-  // Saved views. The control itself — the "Filter" menu in each list's
+  // Which version of a post visitors see: this text or the builder's layout.
+  // Switched in the background, so nothing typed and unsaved is lost.
+  var versionForm=document.getElementById('version-form');
+  if(versionForm)versionForm.addEventListener('submit',async function(e){
+    e.preventDefault();
+    var strip=document.getElementById('ed-version'),pressed=e.submitter;
+    if(!pressed||pressed.getAttribute('aria-pressed')==='true')return;
+    var buttons=strip.querySelectorAll('button');
+    buttons.forEach(function(b){b.disabled=true;});
+    try{
+      var response=await fetch(versionForm.action,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body:new URLSearchParams({active:pressed.value})});
+      var answer=await response.json().catch(function(){return {};});
+      if(!response.ok)throw new Error(answer.error||'That could not be changed.');
+      strip.classList.toggle('built',answer.active);
+      buttons.forEach(function(b){b.setAttribute('aria-pressed',String((b.value==='1')===answer.active));});
+      var link=document.getElementById('editor-builder');
+      if(link){link.classList.toggle('tonal',answer.active);link.classList.toggle('text',!answer.active);}
+      notice(answer.active?'Visitors now see the page builder layout':'Visitors now see the basic editor\u2019s content');
+    }catch(error){notice(error.message);}
+    finally{buttons.forEach(function(b){b.disabled=false;});}
+  });
+
+  // The posts and pages filter. Every choice in it is a link the server drew,
+  // so this only adds what a link cannot do: searching the options, moving
+  // through them with the arrow keys, F to open it, and saving a view.
+  var KEEP='vuuut-filter-open';
+  function filterOptions(menu){return Array.prototype.filter.call(menu.querySelectorAll('.menu-item'),function(item){return item.offsetParent!==null;});}
+  document.querySelectorAll('.add-filter, .filter-row .sort-menu').forEach(function(menu){
+    var pop=menu.querySelector('.pop');
+    function focusFirst(within){
+      var target=within.querySelector('[data-filter-search], input[name="name"]');
+      if(!target||target.offsetParent===null)target=filterOptions(within)[0];
+      if(target)target.focus({preventScroll:true});
+    }
+    menu.addEventListener('toggle',function(){
+      menu.classList.remove('flip');
+      if(!menu.open){
+        // next time it opens on the list of fields, unsearched
+        menu.querySelectorAll('.nqo-field[open]').forEach(function(field){field.open=false;});
+        menu.querySelectorAll('[data-filter-search]').forEach(function(box){box.value='';box.dispatchEvent(new Event('input'));});
+        return;
+      }
+      if(pop.getBoundingClientRect().right>document.documentElement.clientWidth-8)menu.classList.add('flip');
+      focusFirst(pop);
+    });
+    menu.querySelectorAll('.nqo-field').forEach(function(field){
+      field.addEventListener('toggle',function(){if(field.open)focusFirst(field.querySelector('.nqo-panel'));});
+    });
+    menu.querySelectorAll('[data-filter-search]').forEach(function(box){
+      var list=box.closest('.nqo-search').nextElementSibling;
+      var none=list.querySelector('.nqo-none');
+      box.addEventListener('input',function(){
+        var wanted=box.value.trim().toLowerCase(),shown=0;
+        list.querySelectorAll('[data-filter-option]').forEach(function(option){
+          var hit=(option.textContent+' '+option.title).toLowerCase().indexOf(wanted)!==-1;
+          option.style.display=hit?'':'none';if(hit)shown++;
+        });
+        none.hidden=shown>0;
+      });
+      box.addEventListener('keydown',function(e){
+        if(e.key!=='Enter')return;
+        e.preventDefault();
+        var first=filterOptions(list)[0];if(first&&box.value.trim())first.click();
+      });
+    });
+    menu.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus();return;}
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+      var items=filterOptions(pop);if(!items.length)return;
+      e.preventDefault();
+      var at=items.indexOf(document.activeElement);
+      items[e.key==='ArrowDown'?(at+1)%items.length:(at<=0?items.length:at)-1].focus();
+    });
+    // A field that takes several values stays open while they are picked: the
+    // link reloads the list, and the reloaded page opens it again.
+    if(menu.hasAttribute('data-keep-open')){
+      menu.addEventListener('click',function(e){
+        if(!e.target.closest('[data-filter-option]')||e.metaKey||e.ctrlKey||e.shiftKey)return;
+        try{sessionStorage.setItem(KEEP,location.pathname);}catch(ignored){}
+      });
+      var kept=null;
+      try{kept=sessionStorage.getItem(KEEP);sessionStorage.removeItem(KEEP);}catch(ignored){}
+      if(kept===location.pathname)menu.open=true;
+    }
+  });
+  var addFilter=document.querySelector('[data-add-filter]');
+  if(addFilter)document.addEventListener('keydown',function(e){
+    if((e.key||'').toLowerCase()!=='f'||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]'))return;
+    if(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    e.preventDefault();addFilter.open=!addFilter.open;
+  });
+
+  // Naming a filter, and renaming or deleting the view it already is. The
+  // page is drawn again afterwards, because the views are tabs above the list.
+  document.querySelectorAll('[data-save-view]').forEach(function(menu){
+    var form=menu.querySelector('form'),error=menu.querySelector('.sv-error'),id=menu.dataset.id;
+    function say(message){error.textContent=message;error.hidden=!message;}
+    async function run(work,after){
+      say('');
+      var buttons=form.querySelectorAll('button');
+      buttons.forEach(function(b){b.disabled=true;});
+      try{await work();after();}
+      catch(problem){say(problem.message);buttons.forEach(function(b){b.disabled=false;});}
+    }
+    form.addEventListener('submit',function(e){
+      e.preventDefault();
+      var name=form.elements.name.value.trim();
+      if(!name){say('Please enter a name');return;}
+      if(JSON.parse(menu.dataset.taken).some(function(other){return other.toLowerCase()===name.toLowerCase();})){say('A view with this name already exists');return;}
+      if(id&&name===menu.dataset.name){menu.open=false;return;}
+      run(async function(){
+        var saved=await request('views/','POST',{resource:menu.dataset.resource,name:name,filter:menu.dataset.viewFilter});
+        if(id&&saved.views[0].id!==id)await request('views/'+id+'/','DELETE');
+      },function(){location.reload();});
+    });
+    var drop=menu.querySelector('[data-delete-view]');
+    if(drop)drop.addEventListener('click',function(){run(function(){return request('views/'+id+'/','DELETE');},function(){location.href=location.pathname;});});
+  });
+
+  // Saved views on the members list. The control itself — the "Filter" menu in its
   // toolbar, its NQL field and its Apply button — is server-rendered and
   // works without script; this only fills in the part that needs the API:
   // the list of views this user has saved, and the button that saves one.

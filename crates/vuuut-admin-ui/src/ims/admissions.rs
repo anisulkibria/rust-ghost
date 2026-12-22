@@ -114,16 +114,12 @@ pub(crate) async fn admissions_page(
     };
     let body = format!(
         r#"{head}{banner}<div class="seg-bar rise" style="--i:2">{segs}</div>
-<form class="ims-filters rise" style="--i:2" method="get" action="{ADMISSIONS}">{status_keep}{prog}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Name, email or application number</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
+<form class="ims-filters rise list-form" style="--i:2" method="get" action="{ADMISSIONS}">{status_keep}{prog}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Name, email or application number</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
 <div class="card ec-table-card rise" style="--i:3"><table class="ec-table"><thead><tr><th>Applicant</th><th>Number</th><th>{t_program}</th><th>Born</th><th>Status</th><th>Sent</th></tr></thead><tbody>{rows}</tbody></table>{empty}</div>{pager}{public}"#,
         head = head(
-            &state,
-            &actor,
-            "admissions",
             None,
             &format!(r#"<a class="btn text" href="{ADMISSIONS}export.csv">{} Export CSV</a>"#, svg("import"))
-        )
-        .await,
+        ),
         banner = flash_banner(&q),
         status_keep = status.map(|v| format!(r#"<input type="hidden" name="status" value="{v}">"#)).unwrap_or_default(),
         prog = select(
@@ -131,7 +127,7 @@ pub(crate) async fn admissions_page(
             s.terms().program,
             &program_options(&programs),
             program.as_deref().unwrap_or(""),
-            Some("Any"),
+            Some("Every programme"),
             false
         ),
         qv = esc(&term),

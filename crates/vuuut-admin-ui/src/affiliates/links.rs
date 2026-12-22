@@ -61,14 +61,13 @@ pub(crate) async fn links_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{off}
+            r#"{head}{banner}{off}
 <div class="card padded lm-chart-card rise" style="--i:2"><div class="lm-chart-head"><b>{total}</b><span class="muted">clicks on cloaked links in the last 30 days</span></div>{chart}</div>
 <div class="pr-chips rise" style="--i:3;margin-top:14px">{chips}</div>
 <p class="muted dr-lead">{count} · links look like {site}/{prefix}/<i>name</i></p>
 <div class="rise" style="--i:4">{body}</div>
 <script src="{ASSETS}/affiliates-admin.js?v={hash}" defer></script>"#,
             head = crate::tools::tool_head_back("affiliates", BASE, None, &format!(r#"<a class="btn" href="{LINKS}new/">{} New link</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "links", &actor).await,
             banner = flash_banner(&q),
             off = if s.links { String::new() } else { r#"<div class="banner warn rise" style="--i:1">Cloaked links are switched off in Settings — they answer “not found” until switched back on.</div>"#.to_string() },
             total = all_clicks.iter().map(|x| x.1).sum::<i64>(),

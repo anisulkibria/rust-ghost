@@ -64,9 +64,8 @@ pub(crate) async fn articles_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{off}<div class="rise" style="--i:2">{body}</div>"#,
+            r#"{head}{banner}{off}<div class="rise" style="--i:2">{body}</div>"#,
             head = crate::tools::tool_head_back("support", BASE, None, &format!(r#"<a class="btn" href="{ARTICLES}new/">{} New article</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "articles", &actor).await,
             banner = flash_banner(&q),
             off = if s.articles { String::new() } else { r#"<div class="card padded rise" style="--i:2;margin-bottom:12px"><p class="muted" style="margin:0">Help articles are hidden from the widget — switch them on in Settings.</p></div>"#.to_string() },
         ),
@@ -75,13 +74,7 @@ pub(crate) async fn articles_page(
     .into_response()
 }
 
-fn editor_page(
-    actor: &Actor,
-    a: Option<&repo::Article>,
-    tabs: String,
-    q: &HashMap<String, String>,
-    cats: &[String],
-) -> Response {
+fn editor_page(actor: &Actor, a: Option<&repo::Article>, q: &HashMap<String, String>, cats: &[String]) -> Response {
     let action = a.map(|a| format!("{ARTICLES}{}/", a.id)).unwrap_or_else(|| format!("{ARTICLES}new/"));
     let published = a.map(|a| a.is_published()).unwrap_or(true);
     page_for_role(
@@ -90,7 +83,7 @@ fn editor_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{action}" id="sp-article" class="rise" style="--i:2">
 <div class="card padded">
 <label class="field" style="margin:0"><input name="title" value="{t}" maxlength="160" placeholder=" " required><span>Question or title</span></label>
@@ -139,9 +132,8 @@ pub(crate) async fn article_new(
         Ok(a) => a,
         Err(r) => return r,
     };
-    let tabs = tabs_for(&state, "articles", &actor).await;
     let cats = categories(&state).await;
-    editor_page(&actor, None, tabs, &q, &cats)
+    editor_page(&actor, None, &q, &cats)
 }
 
 pub(crate) async fn article_edit(
@@ -157,9 +149,8 @@ pub(crate) async fn article_edit(
     let Some(a) = (if valid_id(&id) { repo::find_article(&state.db, &id).await } else { None }) else {
         return flash_to(ARTICLES, "error", "That article no longer exists.");
     };
-    let tabs = tabs_for(&state, "articles", &actor).await;
     let cats = categories(&state).await;
-    editor_page(&actor, Some(&a), tabs, &q, &cats)
+    editor_page(&actor, Some(&a), &q, &cats)
 }
 
 pub(crate) async fn article_create(

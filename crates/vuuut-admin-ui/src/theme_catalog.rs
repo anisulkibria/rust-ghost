@@ -168,38 +168,15 @@ pub(crate) fn theme(slug: &str) -> Option<&'static VuuutTheme> {
     THEMES.iter().find(|t| t.slug == slug)
 }
 
-/// Where a theme keeps its own screenshots, taken of its homepage with its
-/// own demo content: `desktop.webp` (600x750) for the theme card and
-/// `mobile.webp` (a phone, 180 wide) for the category card. They travel
-/// with the theme, so a theme that is not installed has none to show.
-/// For now: the paid themes' screenshots are to be served from
-/// vuuut.com/themes/{slug}/ instead, and then only [`shot_url`] changes.
-const SHOTS_DIR: &str = "assets/screenshots";
+/// A theme's screenshots, as vuuut.com's theme store serves them:
+/// `{slug}-desktop.webp` (600x750) for the theme card and `{slug}-mobile.webp`
+/// (a phone, 180 wide) for the category card. They are taken of each
+/// theme's homepage with its own demo content and kept in the theme at
+/// [`SHOTS_DIR`]; the store is seeded from there.
+pub(crate) const SHOTS_DIR: &str = "assets/screenshots";
 
 fn shot_url(slug: &str, phone: bool) -> String {
-    format!("/vuuut/themes/catalog/{slug}/{}.webp", if phone { "mobile" } else { "desktop" })
-}
-
-/// `GET /vuuut/themes/catalog/{slug}/{file}`: a theme's own screenshot. Only
-/// a slug from [`THEMES`] and one of the two file names are ever joined onto
-/// the themes folder.
-pub(crate) async fn theme_catalog_shot(
-    State(state): State<AppState>,
-    Path((slug, file)): Path<(String, String)>,
-    headers: HeaderMap,
-) -> Response {
-    if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
-        return r;
-    }
-    let (Some(t), true) = (theme(&slug), matches!(file.as_str(), "desktop.webp" | "mobile.webp")) else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let path = state.config.themes_dir().join(t.slug).join(SHOTS_DIR).join(&file);
-    match tokio::fs::read(&path).await {
-        Ok(bytes) => ([(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, "private, max-age=3600")], bytes)
-            .into_response(),
-        Err(_) => StatusCode::NOT_FOUND.into_response(),
-    }
+    format!("https://vuuut.com/content/images/themes/{slug}-{}.webp", if phone { "mobile" } else { "desktop" })
 }
 
 fn store_url(slug: &str) -> String {

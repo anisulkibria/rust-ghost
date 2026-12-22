@@ -40,10 +40,9 @@ pub(crate) async fn groups_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<form class="ev-search rise" style="--i:2;margin:16px 0 12px;max-width:360px" method="get" action="{GROUPS}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search groups</span></label></form>
+            r#"{head}{banner}<form class="ev-search rise list-form" style="--i:2;margin:16px 0 12px;max-width:360px" method="get" action="{GROUPS}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search groups</span></label></form>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("communities", BASE, None, &format!(r#"<a class="btn" href="{GROUPS}new/">{} New group</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "groups", &actor).await,
             banner = flash_banner(&q),
             qv = esc(&search),
             body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">No groups yet.</p><a class="btn" href="{GROUPS}new/">{} New group</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },

@@ -68,34 +68,6 @@ fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
-fn tabs(active: &str, admin: bool, unread: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 {
-                format!(r#" <span class="lm-badge" data-sp-unread>{badge}</span>"#)
-            } else {
-                String::new()
-            },
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}{}</div>"#,
-        tab("overview", "Overview", BASE, 0),
-        tab("inbox", "Inbox", INBOX, unread),
-        tab("canned", "Canned replies", CANNED, 0),
-        tab("articles", "Help articles", ARTICLES, 0),
-        if admin { tab("settings", "Settings", "/vuuut/support/settings/", 0) } else { String::new() },
-    )
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let c = repo::counts(&state.db, &actor.user.id).await;
-    tabs(active, actor.role.is_admin(), c.unread)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -292,12 +264,11 @@ pub(crate) async fn support_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}
+            r#"{head}{banner}{live}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Conversations</div>{chart}<div class="section">Busy hours</div>{hours_chart}</div>
 <div><div class="section">Latest conversations</div>{latest}<div class="section">Team, 30 days</div>{team}</div></div>"#,
             head = crate::tools::tool_head("support", None, &format!(r#"<a class="btn" href="{INBOX}">{} Open inbox</a>"#, svg("inbox"))),
-            tabs = tabs("overview", actor.role.is_admin(), counts.unread),
             banner = flash_banner(&q),
             a = tile("Open", &counts.open.to_string(), &format!("{} unassigned · {} yours", counts.unassigned, counts.mine), Some(INBOX), "inbox", "blue"),
             b = tile("Waiting for a reply", &counts.unread.to_string(), "Unread visitor messages", Some(&format!("{INBOX}?status=open")), "support", if counts.unread > 0 { "red" } else { "slate" }),

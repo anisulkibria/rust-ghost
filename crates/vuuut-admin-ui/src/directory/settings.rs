@@ -74,7 +74,7 @@ pub(crate) async fn dir_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="dr-settings">
 <div class="section">The public directory</div>
 <div class="card rows rise" style="--i:2">
@@ -102,7 +102,6 @@ pub(crate) async fn dir_settings_page(
 </form>"#,
             app_sidebar = crate::tools::sidebar_card("directories"),
             head = crate::tools::tool_head_back("directories", BASE, Some("dr-settings"), ""),
-            tabs = tabs("settings", true),
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Show the directory on the site",
                 &format!("Public address {home}"), &switch(d::SETTING_ENABLED, s.enabled)),

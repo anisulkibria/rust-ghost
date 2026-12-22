@@ -784,6 +784,8 @@ async fn stripe_sync_repairs_missing_tier_ids_and_reuses_unchanged_prices() {
         publishable_key: String::new(),
         webhook_secret: String::new(),
         checkout_design: None,
+        automatic_tax: false,
+        more_payment_methods: false,
     };
     for _ in 0..2 {
         vuuut_api::stripe::tiers::sync_tier(&f.state, &cfg, &tier, "Fixture", "USD", Some(500), Some(5000))

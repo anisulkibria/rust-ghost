@@ -310,6 +310,8 @@ pub async fn adopt_keys(state: &AppState, secret_key: &str, publishable_key: &st
         publishable_key: String::new(),
         webhook_secret: String::new(),
         checkout_design: None,
+        automatic_tax: false,
+        more_payment_methods: false,
     };
     let mut notes = Vec::new();
     if let Err(error) = crate::stripe::tiers::sync_active_tiers(state, &cfg).await {

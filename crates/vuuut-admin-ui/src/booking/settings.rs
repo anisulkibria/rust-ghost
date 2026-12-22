@@ -72,7 +72,7 @@ pub(crate) async fn booking_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="bk-settings" class="bk-settings">
 <div class="section">Online booking</div>
 <div class="card rows rise" style="--i:2">
@@ -105,7 +105,6 @@ pub(crate) async fn booking_settings_page(
 <script src="{ASSETS}/booking-editor.js" defer></script>"#,
             app_sidebar = crate::tools::sidebar_card("booking"),
             head = crate::tools::tool_head_back("booking", BASE, Some("bk-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Take bookings on the site", &format!("Public address {}", s.paths.public_path("/book/")), &switch(b::SETTING_ENABLED, s.enabled)),
             t_key = b::SETTING_TITLE,

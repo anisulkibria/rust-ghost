@@ -103,9 +103,9 @@ impl Filter {
             parts.push(if r == 0 { "rating = 0 AND ? = '0'" } else { "rating = ?" });
             binds.push(r.to_string());
         }
-        if let Some(q) = self.q.as_ref().filter(|q| !q.trim().is_empty()) {
+        for q in self.q.as_deref().unwrap_or("").split_whitespace().take(8) {
             parts.push("(LOWER(author) LIKE ? OR LOWER(title) LIKE ? OR LOWER(body) LIKE ? OR LOWER(email) LIKE ?)");
-            let like = format!("%{}%", q.trim().to_lowercase().replace(['%', '_'], ""));
+            let like = format!("%{}%", q.to_lowercase().replace(['%', '_'], ""));
             for _ in 0..4 {
                 binds.push(like.clone());
             }

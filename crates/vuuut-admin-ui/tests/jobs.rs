@@ -333,7 +333,7 @@ async fn staff_screens_are_closed_and_categories_and_settings_are_for_administra
     let one = repo::by_slug(&f.state.db, "senior-rust-engineer").await.unwrap();
     let edit = get(&f.state, &format!("/jobs/listings/{}/", one.id), &cookie).await;
     assert_eq!(edit.status, StatusCode::OK);
-    assert!(edit.body.contains("koenig-mount") && edit.body.contains("jobs-editor.js"));
+    assert!(edit.body.contains("veditor-mount") && edit.body.contains("jobs-editor.js"));
     // A write from another site is refused.
     let forged = admin(
         &f.state,

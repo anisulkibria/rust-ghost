@@ -376,7 +376,8 @@ fn members_nql_strips_syntax_and_parses() {
     let nql = super::members_nql("free", "O'Brien (VIP)", "").unwrap();
     assert!(vuuut_nql::parse(&nql).is_ok(), "{nql}");
     assert!(nql.contains("status:free"), "{nql}");
-    assert!(!nql.contains('\'') || nql.matches('\'').count() == 6, "{nql}");
+    // two words, each looked for in the name, the email and the note
+    assert_eq!(nql.matches('\'').count(), 12, "{nql}");
 
     let both = super::members_nql("paid", "ak", "").unwrap();
     assert!(vuuut_nql::parse(&both).is_ok(), "{both}");
@@ -893,6 +894,9 @@ fn countable_agrees_with_its_noun() {
     assert_eq!(countable(0, "visitor"), "0 visitors");
     assert_eq!(countable(2, "view"), "2 views");
     assert_eq!(countable(2500, "member"), "2.5K members");
+    assert_eq!(countable(12, "property"), "12 properties");
+    assert_eq!(countable(3, "address"), "3 addresses");
+    assert_eq!(countable(2, "day"), "2 days");
 }
 
 #[test]
@@ -1033,18 +1037,14 @@ fn every_settings_page_has_fields_in_the_search_index() {
 /// field used to come back as two identical rows.
 #[test]
 fn the_settings_index_is_shared_and_free_of_duplicates() {
-    let entries = crate::settings::settings_entries(true, None);
+    let entries = crate::settings::settings_entries(None);
     let mut seen = std::collections::HashSet::new();
     for e in &entries {
         assert!(seen.insert((e.url.clone(), e.title.to_lowercase())), "duplicate search row: {} → {}", e.title, e.url);
         assert!(!e.haystack.is_empty(), "{} has nothing to match on", e.title);
         assert!(e.url.starts_with("/vuuut/"), "{} points outside the admin", e.title);
     }
-    // The flags are only rendered on a development site, so they are only
-    // indexed there.
-    let prod = crate::settings::settings_entries(false, None);
-    assert!(entries.len() > prod.len(), "private flags leaked into the production index");
-    assert!(prod.iter().any(|e| e.title == "Delete site"), "danger zone missing from the index");
+    assert!(entries.iter().any(|e| e.title == "Delete site"), "danger zone missing from the index");
 }
 
 #[test]
@@ -1376,26 +1376,31 @@ fn no_ga_flag_is_offered_as_a_switch() {
     // Ghost forces its GA flags true and drops them from the writable
     // allowlist, so a toggle for one would be a control that does
     // nothing — and that reads as a broken setting, not a no-op.
-    let offered: Vec<&str> = BETA_FLAGS.iter().chain(PRIVATE_FLAGS.iter()).map(|(k, _, _)| *k).collect();
+    let offered: Vec<&str> = BETA_FLAGS.iter().map(|(k, _, _)| *k).collect();
     for ga in vuuut_core::LABS_GA_FLAGS {
         assert!(!offered.contains(ga), "{ga} went GA and must not be a switch");
     }
 }
 
+/// A switch that nothing reads is a broken switch. Each flag offered on the
+/// Features page has to be asked about somewhere outside the page itself.
 #[test]
-fn labs_flags_match_ghost_6_73() {
-    // Ghost 6.73's PUBLIC_BETA_FEATURES, in its order.
-    let beta: Vec<&str> = BETA_FLAGS.iter().map(|(k, _, _)| *k).collect();
-    assert_eq!(beta, ["superEditors", "editorExcerpt", "additionalPaymentMethods", "navigationIcons"]);
-    // `automations` moved out of the beta tab and into the private one.
-    assert!(PRIVATE_FLAGS.iter().any(|(k, _, _)| *k == "automations"));
-    assert!(!beta.contains(&"automations"));
-    // No flag is offered twice across the two tabs.
-    let mut all: Vec<&str> = BETA_FLAGS.iter().chain(PRIVATE_FLAGS.iter()).map(|(k, _, _)| *k).collect();
-    let total = all.len();
-    all.sort_unstable();
-    all.dedup();
-    assert_eq!(all.len(), total, "a flag is listed in both tabs");
+fn every_feature_switch_is_read_by_something() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut code = String::new();
+    for file in [
+        "vuuut-admin-ui/src/permissions.rs",
+        "vuuut-admin-ui/src/editor.rs",
+        "vuuut-payments/src/lib.rs",
+        "vuuut-api/src/stripe/machine_payments/mod.rs",
+        "vuuut-api/src/compat.rs",
+        "vuuut-api/src/apps.rs",
+    ] {
+        code.push_str(&std::fs::read_to_string(crates.join(file)).unwrap());
+    }
+    for (key, title, _) in BETA_FLAGS {
+        assert!(code.contains(&format!("\"{key}\"")), "{title} ({key}) changes nothing");
+    }
 }
 
 fn embed(layout: &str, labels: &[&str]) -> String {

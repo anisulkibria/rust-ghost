@@ -56,7 +56,7 @@ pub(crate) async fn portfolio_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="pf-settings">
 <div class="section">The portfolio</div>
 <div class="card rows rise" style="--i:2">
@@ -88,7 +88,6 @@ pub(crate) async fn portfolio_settings_page(
 <script src="{ASSETS}/ecom-editor.js" defer></script>"#,
             app_sidebar = crate::tools::sidebar_card("portfolio"),
             head = crate::tools::tool_head_back("portfolio", BASE, Some("pf-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Publish the portfolio", &format!("Public address {}", s.paths.public_path("/portfolio/")), &switch(p::SETTING_ENABLED, s.enabled)),
             personal = format_args!(r#"<label class="pf-mode"><input type="radio" name="{k}" value="personal"{c}><span><b>Personal</b><small>A designer, developer, photographer, writer, architect… Leads with you, your résumé and skills; “Hire me”.</small></span></label>"#, k = p::SETTING_MODE, c = if s.studio() { "" } else { " checked" }),

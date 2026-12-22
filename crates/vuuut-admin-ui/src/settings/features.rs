@@ -63,7 +63,6 @@ pub(crate) async fn analytics_settings_page(
             r#"{head}{banner}
 <form method="post" action="/vuuut/analytics/settings/" id="analytics-form">
 <div class="section">Analytics</div>
-<p><a class="btn tonal" href="/vuuut/analytics/click/">Vuuut Click connection &amp; measurement settings</a></p>
 <div class="card rows rise" style="--i:1">
 {web}{opens}{clicks}{sources}{outbound}
 </div>
@@ -146,29 +145,6 @@ pub(crate) async fn features_page(
     let flags = labs_flags(&state);
     let beta_rows = labs_flag_rows(&flags, BETA_FLAGS, "features-form");
 
-    // Said plainly, once: a switch here sets the same flag Ghost would set,
-    // and your theme can read it — but none of Vuuut's own features are
-    // gated on one yet, so turning a flag on will not by itself change how
-    // the admin or the site behaves. Better stated than implied.
-    let honoured_note = "Each switch sets the flag Ghost stores under the same name, and your theme can read any of \
-         them as <code>{{#if labs.flagName}}</code>. None of this port's own features are gated on a \
-         flag yet, so turning one on changes what your theme sees rather than how the admin behaves.";
-
-    // Ghost keeps these behind `enableDeveloperExperiments`; the equivalent
-    // here is running in development, so a production site is not offered
-    // switches whose features are unfinished by Ghost's own account.
-    let private_section = if state.config.env == "development" {
-        format!(
-            r#"<div class="section">Private features</div>
-<div class="card rows rise" style="--i:4">{rows}</div>
-<p class="muted" style="margin:10px 2px 0">Ghost hides these unless developer experiments are switched on, and shows them here
-because this site is running in development.</p>"#,
-            rows = labs_flag_rows(&flags, PRIVATE_FLAGS, "features-form"),
-        )
-    } else {
-        String::new()
-    };
-
     page_for_role(actor_role,
         "Features",
         "settings",
@@ -188,11 +164,9 @@ because this site is running in development.</p>"#,
 {automations_toggle}
 </div>
 </form>
-<div class="section">Beta features</div>
+<div class="section">Optional features</div>
 <div class="card rows rise" style="--i:3">{beta_rows}</div>
-<p class="muted" style="margin:10px 2px 0">A testing ground for new or experimental features. They may change, break or
-inexplicably disappear at any time. {honoured}</p>
-{private_section}"#,
+<p class="muted" style="margin:10px 2px 0">Off until you want them. Your theme can ask about any of these as <code>{{{{#if labs.flagName}}}}</code>.</p>"#,
             head = group_head(group, Some("features-form")),
             banner = flash_banner(&q),
             comment = svg("comment"),
@@ -208,8 +182,6 @@ inexplicably disappear at any time. {honoured}</p>
                 automations_on,
             ),
             beta_rows = beta_rows,
-            honoured = honoured_note,
-            private_section = private_section,
         ),
         true,
     )
@@ -236,8 +208,8 @@ pub(crate) async fn features_save(
     let saved_automations =
         state.settings.set(&state.db, "automations_enabled", &serde_json::Value::Bool(automations_on)).await;
 
-    // Only the flags this page actually rendered are touched: on a production
-    // site the private ones are never shown, and reading their absence as
+    // Only the flags this page actually rendered are touched. A site moved from
+    // Ghost may carry others its theme reads, and reading their absence as
     // "off" would clear flags the publisher never saw.
     let shown: Vec<&str> = pairs.iter().filter(|(k, _)| k == "shown").map(|(_, v)| v.as_str()).collect();
     let mut flags = labs_flags(&state);

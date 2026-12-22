@@ -109,7 +109,7 @@ pub(crate) async fn resume_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">{lead}{preview}</p>
+            r#"{head}{banner}<p class="muted dr-lead">{lead}{preview}</p>
 <div class="dr-split"><div class="rise" style="--i:3">{groups}</div>
 <div class="rise" style="--i:3"><div class="section">Add an entry</div><div class="card padded">{new}</div>
 <div class="section">Skills</div><div class="card padded"><div class="pf-skills">{skills}</div>
@@ -117,7 +117,6 @@ pub(crate) async fn resume_page(
 <p class="muted ec-hint">Group skills (Design, Engineering, Languages…). A level from 1–100 draws a bar; leave it blank for a simple tag.</p></div></div></div>
 <datalist id="pf-skill-groups">{datalist}</datalist>"#,
             head = crate::tools::tool_head_back("portfolio", BASE, None, ""),
-            tabs = tabs_for(&state, "resume", &actor).await,
             banner = flash_banner(&q),
             lead = if s.studio() { "Awards, press coverage and talks appear on the About page." } else { "Everything here appears on your About page and the printable résumé." },
             groups = if groups.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing yet. Start with your current role.</p></div>"#.to_string() } else { groups },

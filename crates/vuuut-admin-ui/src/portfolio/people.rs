@@ -41,9 +41,8 @@ pub(crate) async fn team_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">{lead}</p><div class="pf-grid pf-grid-people rise" style="--i:3">{cards}</div>"#,
+            r#"{head}{banner}<p class="muted dr-lead">{lead}</p><div class="pf-grid pf-grid-people rise" style="--i:3">{cards}</div>"#,
             head = crate::tools::tool_head_back("portfolio", BASE, None, &format!(r#"<a class="btn" href="{TEAM}new/">{} Add a person</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "team", &actor).await,
             banner = flash_banner(&q),
             lead = if s.studio() { "The people of the studio, on the About page, each with their own page and the projects that credit them." } else { "People you work with often — shown on your About page." },
             cards = if cards.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">Nobody yet.</p><a class="btn" href="{TEAM}new/">{} Add a person</a></div>"#, svg("add")) } else { cards },

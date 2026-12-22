@@ -215,7 +215,6 @@ pub(crate) fn page_html(form: &ExtraForm, banner: &str) -> String {
     };
     format!(
         r#"{head}
-{tabs}
 {banner}
 <p class="muted rise nav-help" style="--i:1">Extra menus work like the primary menu — sub-items, CSS classes, drag to reorder — and are the same in every language.</p>
 <form method="post" action="{PATH}" id="nav-form">
@@ -232,7 +231,6 @@ pub(crate) fn page_html(form: &ExtraForm, banner: &str) -> String {
                 svg("check")
             ),
         ),
-        tabs = crate::menus::mega::tabs("extra"),
         assets = ASSETS,
         hash = crate::asset_hash(include_str!("../../assets/nav-editor.js")),
     )

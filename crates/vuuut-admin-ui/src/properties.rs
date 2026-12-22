@@ -76,32 +76,6 @@ fn public_href(s: &Settings, path: &str) -> String {
     vuuut_core::url::base(&s.paths.public_path(path))
 }
 
-fn tabs(active: &str, admin: bool, new_enquiries: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}{}{}{}</div>"#,
-        tab("overview", "Overview", BASE, 0),
-        tab("listings", "Properties", LISTINGS, 0),
-        tab("enquiries", "Enquiries", "/vuuut/enquiries/?source=properties", new_enquiries),
-        tab("agents", "Agents", AGENTS, 0),
-        if admin { tab("idx", "IDX & MLS", "/vuuut/properties/idx/", 0) } else { String::new() },
-        if admin { tab("types", "Types", "/vuuut/properties/types/", 0) } else { String::new() },
-        if admin { tab("settings", "Settings", "/vuuut/properties/settings/", 0) } else { String::new() },
-    )
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let n = repo::enquiry_counts(&state.db).await.get("new").copied().unwrap_or(0);
-    tabs(active, actor.role.is_admin(), n)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -318,7 +292,7 @@ pub(crate) async fn properties_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}
+            r#"{head}{banner}{live}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Enquiries</div>{chart}
 <div class="section">Latest enquiries</div>{recent_list}</div>
@@ -328,12 +302,11 @@ pub(crate) async fn properties_page(
                 dl = svg("import"),
                 add = svg("add"),
             )),
-            tabs = tabs("overview", actor.role.is_admin(), new_enquiries),
             banner = flash_banner(&q),
             a = tile("For sale", &n("live:sale").to_string(), &if med > 0 { format!("Median asking {}", rules::amount(med, &s.currency)) } else { "On the site now".into() }, Some(&format!("{LISTINGS}?purpose=sale&status=published")), "house", "blue"),
             b = tile("To rent", &n("live:rent").to_string(), "On the site now", Some(&format!("{LISTINGS}?purpose=rent&status=published")), "key", "teal"),
             c = tile("Sold & let", &closed.to_string(), &if closed_value > 0 { format!("{} in sales · 30 days", rules::amount(closed_value, &s.currency)) } else { "In the last 30 days".into() }, Some(&format!("{LISTINGS}?market=sold")), "check", "green"),
-            d = tile("New enquiries", &new_enquiries.to_string(), &format!("{} in all", enquiry_counts.iter().filter(|(k, _)| k.as_str() != "spam").map(|(_, v)| v).sum::<i64>()), Some("/vuuut/enquiries/?source=properties"), "mail", if new_enquiries > 0 { "amber" } else { "slate" }),
+            d = tile("New enquiries", &new_enquiries.to_string(), &format!("{} in all", enquiry_counts.iter().filter(|(k, _)| k.as_str() != "spam").map(|(_, v)| v).sum::<i64>()), Some("/vuuut/properties/inbox/"), "mail", if new_enquiries > 0 { "amber" } else { "slate" }),
             e = tile("Property views", &views.to_string(), &format!("{} · {} drafts", countable(total, "property"), n("status:draft")), Some(LISTINGS), "eye", "purple"),
         ),
         true,
@@ -458,8 +431,8 @@ pub(crate) async fn listings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
-<form class="dr-filter pr-filter rise" style="--i:2" method="get" action="{LISTINGS}">
+            r#"{head}{banner}
+<form class="dr-filter pr-filter rise list-form" style="--i:2" method="get" action="{LISTINGS}">
 <label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{q}" placeholder=" " maxlength="100"><span>Search title, town, postcode, reference</span></label>
 <label class="field fixed" style="margin:0"><select name="purpose">{pu}</select><span>Sale or rent</span>{caret}</label>
 <label class="field fixed" style="margin:0"><select name="market">{mk}</select><span>Market</span>{caret}</label>
@@ -470,11 +443,10 @@ pub(crate) async fn listings_page(
 <p class="muted dr-lead">{count}</p>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("properties", BASE, None, &format!(r#"<a class="btn" href="{LISTINGS}new/">{} New property</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "listings", &actor).await,
             banner = flash_banner(&q),
             q = esc(&f.query),
-            pu = opts(&[("", "Both"), ("sale", "For sale"), ("rent", "To rent")], f.purpose),
-            mk = opts(&[("", "Any"), ("available", "Available"), ("under_offer", "Under offer"), ("sold", "Sold"), ("let", "Let")], f.market),
+            pu = opts(&[("", "Sale and rent"), ("sale", "For sale"), ("rent", "To rent")], f.purpose),
+            mk = opts(&[("", "Any market"), ("available", "Available"), ("under_offer", "Under offer"), ("sold", "Sold"), ("let", "Let")], f.market),
             st = opts(&[("", "Any status"), ("published", "Live"), ("draft", "Draft"), ("archived", "Archived")], f.status),
             caret = SELECT_CARET,
             search = svg("search"),

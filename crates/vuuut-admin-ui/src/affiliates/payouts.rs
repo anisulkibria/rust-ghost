@@ -67,12 +67,11 @@ pub(crate) async fn payouts_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="card padded af-paybar rise" style="--i:2"><div><b>{ready_total}</b><span class="muted">ready to pay to {ready_who} (balances of {min} or more)</span></div>{payall}</div>
 <div class="dr-split"><div class="rise" style="--i:3"><div class="section" style="margin-top:0">Owed now</div>{owed}</div>
 <div class="rise" style="--i:4"><div class="section" style="margin-top:0">Paid</div>{history}</div></div>"#,
             head = crate::tools::tool_head_back("affiliates", BASE, None, &format!(r#"<a class="btn text" href="{PAYOUTS}owed.csv">{} Export what's owed (PayPal)</a>"#, svg("import"))),
-            tabs = tabs_for(&state, "payouts", &actor).await,
             banner = flash_banner(&q),
             ready_total = esc(&rules::amount(ready_total, &s.currency)),
             ready_who = countable(ready_n as i64, "affiliate"),

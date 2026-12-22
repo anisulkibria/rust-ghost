@@ -923,7 +923,6 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
 
     format!(
         r#"{head}
-{tabs}
 {banner}
 {intro}
 <p class="muted rise nav-help" style="--i:1">Use the <b>sub-item</b> buttons to put a link under the one above it — themes draw these as dropdowns — and give any item a <b>CSS class</b> to style it on its own. For full-width panels with columns, posts and images, build a <a href="/vuuut/navigations/mega/">mega menu</a>.</p>
@@ -940,7 +939,6 @@ pub(crate) fn navigation_form_html(form: &NavForm, locales: &Locales, banner: &s
                 svg("check")
             ),
         ),
-        tabs = crate::menus::mega::tabs("menus"),
         banner = banner,
         intro = intro,
         body = body,

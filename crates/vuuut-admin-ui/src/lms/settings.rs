@@ -42,7 +42,7 @@ pub(crate) async fn lms_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="lm-settings">
 <div class="section">The catalogue</div>
 <div class="card rows rise" style="--i:2">
@@ -69,7 +69,6 @@ pub(crate) async fn lms_settings_page(
 </form>"#,
             app_sidebar = crate::tools::sidebar_card("lms"),
             head = crate::tools::tool_head_back("lms", BASE, Some("lm-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Show the catalogue on the site", &format!("Public address {}", s.paths.public_path("/courses/")), &switch(l::SETTING_ENABLED, s.enabled)),
             t_key = l::SETTING_TITLE,
@@ -87,7 +86,7 @@ pub(crate) async fn lms_settings_page(
             base = esc(&s.paths.base),
             site = esc(site.trim_end_matches('/')),
             reviews = row("star", "amber", "Course reviews", "Enrolled students can rate a course and write a review. They arrive in Tools → Reviews.", &switch(l::SETTING_REVIEWS, s.reviews)),
-            moderate = row("check", "green", "Approving reviews", if s.moderate_reviews { "New course reviews wait for an editor." } else { "Students' reviews publish at once." }, r#"<a class="btn text" href="/vuuut/reviews/settings/">Reviews settings</a>"#),
+            moderate = row("check", "green", "Approving reviews", if s.moderate_reviews { "New course reviews wait for an editor." } else { "Students' reviews publish at once." }, r#"<a class="btn text" href="/vuuut/lms/reviews/settings/">Reviews settings</a>"#),
             certs = row("flag", "teal", "Certificates", "Finishing a course issues a certificate with a public verification address.", &switch(l::SETTING_CERTIFICATES, s.certificates)),
             s_key = l::SETTING_SIGNER,
             signer = esc(&s.signer),

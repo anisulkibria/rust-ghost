@@ -135,7 +135,7 @@
   /* -------------------------------------------------------------- the editor */
 
   function basePath() {
-    var mount = document.getElementById('koenig-mount');
+    var mount = document.getElementById('veditor-mount');
     try { return JSON.parse((mount && mount.dataset.config) || '{}').basePath || ''; } catch (e) { return ''; }
   }
 

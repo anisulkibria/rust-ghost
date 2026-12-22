@@ -288,7 +288,7 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="sp-inbox rise" style="--i:2" data-live="{INBOX}live.json" data-conversation="{cid}" data-after="{after}" data-query="{query}" data-me="{me_name}" data-sound="{sound}">
 <aside class="sp-list-pane">
 <div class="sp-list-head">
@@ -310,7 +310,6 @@ async fn inbox(state: AppState, headers: HeaderMap, q: HashMap<String, String>, 
 <script type="application/json" id="sp-canned">{canned_json}</script>
 <script src="{ASSETS}/support-inbox.js?v={hash}" defer></script>"#,
             head = crate::tools::tool_head_back("support", BASE, None, &format!(r#"<a class="btn text" href="{CANNED}">{} Canned replies</a>"#, svg("bolt"))),
-            tabs = tabs("inbox", actor.role.is_admin(), counts.unread),
             banner = flash_banner(&q),
             cid = conversation.as_ref().map(|c| esc(&c.id)).unwrap_or_default(),
             query = esc(&f.query()),

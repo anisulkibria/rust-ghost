@@ -317,7 +317,7 @@ pub async fn list(pool: &Db, f: &Filter<'_>, limit: i64) -> Vec<Conversation> {
         sql.push_str(" AND (c.labels = ? OR c.labels LIKE ? OR c.labels LIKE ? OR c.labels LIKE ?)");
         binds.extend([l.to_string(), format!("{l},%"), format!("%,{l}"), format!("%,{l},%")]);
     }
-    if let Some(q) = f.q.map(str::trim).filter(|q| !q.is_empty()) {
+    for q in f.q.unwrap_or("").split_whitespace().take(8) {
         let like = format!("%{}%", q.replace(['%', '_'], ""));
         sql.push_str(" AND (v.name LIKE ? OR v.email LIKE ? OR c.last_preview LIKE ? OR EXISTS (SELECT 1 FROM support_messages m WHERE m.conversation_id = c.id AND m.body LIKE ?)");
         binds.extend([like.clone(), like.clone(), like.clone(), like]);

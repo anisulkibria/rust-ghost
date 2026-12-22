@@ -250,11 +250,10 @@ async fn an_event_is_built_sold_out_waitlisted_checked_in_and_exported() {
     {
         assert_eq!(get(&f.state, uri, &cookie).await.status, StatusCode::OK, "{uri}");
     }
-    // The month is Calendars & Schedules' All calendars since 0084.
-    assert_eq!(
-        get(&f.state, "/events/calendar/?month=2030-01", &cookie).await.location,
-        "/vuuut/calendars/all/?app=events&month=2030-01"
-    );
+    // The month is Calendars & Schedules' All calendars, shown inside the app.
+    let month = get(&f.state, "/events/calendar/?month=2030-01", &cookie).await;
+    assert_eq!(month.status, StatusCode::OK);
+    assert!(month.body.contains("January 2030") && month.body.contains(r#"class="app-nav""#));
     // The app's calendars are Calendars & Schedules' since 0084.
     assert_eq!(get(&f.state, "/events/calendars/", &cookie).await.location, "/vuuut/calendars/?app=events");
 
@@ -464,7 +463,7 @@ async fn an_event_is_built_sold_out_waitlisted_checked_in_and_exported() {
     // Overview, calendar, registrations and one registration all render.
     for uri in [
         "/events/".to_string(),
-        "/calendars/all/?app=events".to_string(),
+        "/events/calendar/".to_string(),
         "/events/registrations/".to_string(),
         format!("/events/registrations/{}/", cat.id),
     ] {

@@ -236,7 +236,7 @@ went to Analytics, so "home" was two screens depending on how you arrived.
 | Public | [crates/vuuut-api/src/forms.rs](../crates/vuuut-api/src/forms.rs) | The internet-facing half: render into a page, accept a response, rate limits, tokens. |
 | Public assets | `crates/vuuut-api/assets/forms.{js,css}` | Shipped to visitors' browsers. |
 | Admin | [crates/vuuut-admin-ui/src/forms.rs](../crates/vuuut-admin-ui/src/forms.rs) | Every admin screen, handler and its page HTML. 1,120 lines. |
-| Admin assets | `crates/vuuut-admin-ui/assets/forms-builder.js`, `koenig-forms.js` | The builder UI and the editor card. |
+| Admin assets | `crates/vuuut-admin-ui/assets/forms-builder.js`, `veditor-forms.js` | The builder UI and the editor card. |
 | Tests | `crates/vuuut-admin-ui/tests/forms.rs`, `crates/vuuut-db/tests/forms.rs`, `#[cfg(test)]` in each file above | End-to-end, repo-level, and unit. |
 
 Not every module needs all eight rows. A module with no public surface skips
@@ -525,7 +525,7 @@ Name tests as sentences describing the guarantee, not the function under test.
 Run with `CARGO_INCREMENTAL=0` — the dev machine's disk is tight. Known
 pre-existing failures that are not your regression:
 `admin_branding_uses_the_current_site_name_and_escapes_html`, and 13 of 14 in
-`tests/koenig-saving.cjs`.
+`tests/veditor-saving.cjs`.
 
 ### 13. Write the module doc before the code
 

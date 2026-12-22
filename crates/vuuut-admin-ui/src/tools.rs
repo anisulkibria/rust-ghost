@@ -178,6 +178,21 @@ pub(crate) fn tool_head_back(key: &str, back_href: &str, form_id: Option<&str>, 
             )
         })
         .unwrap_or_default();
+    // The bar above (`app_nav`) names the app or the tool and leads out of it,
+    // so the head names the section — and needs an arrow only on a screen
+    // one level deeper than the section itself.
+    if let Some((section, home)) = crate::app_nav::section() {
+        let hub = back_href == "/vuuut/apps/" || back_href == "/vuuut/tools/";
+        let top = crate::app_nav::at_section() || hub || (is_app(key) && back_href == t.href);
+        return format!(
+            r#"<header class="page-head app-head rise">{arrow}<div><h1>{section}</h1>{sub}</div>
+<div class="actions">{extra}{save}</div></header>"#,
+            arrow =
+                if top { String::new() } else { back_arrow(back_href, &format!("Back to {}", section.to_lowercase())) },
+            section = esc(&section),
+            sub = if home { format!(r#"<p class="sub">{}</p>"#, esc(t.description)) } else { String::new() },
+        );
+    }
     format!(
         r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="{back_title}">{back}</a>
 <div><h1>{title}</h1><p class="sub">{sub}</p></div>
@@ -191,6 +206,15 @@ pub(crate) fn tool_head_back(key: &str, back_href: &str, form_id: Option<&str>, 
         back = svg("chevron"),
         title = esc(t.title),
         sub = esc(t.description),
+    )
+}
+
+fn back_arrow(href: &str, title: &str) -> String {
+    format!(
+        r#"<a class="icon-btn" style="transform:rotate(180deg)" href="{}" title="{}">{}</a>"#,
+        esc(href),
+        esc(title),
+        svg("chevron")
     )
 }
 
@@ -216,6 +240,13 @@ pub(crate) fn item_head(
             )
         })
         .unwrap_or_default();
+    if let (true, Some((section, _))) = (crate::app_nav::at_mount_root(), crate::app_nav::section()) {
+        return format!(
+            r#"<header class="page-head app-head rise"><div><h1>{}</h1></div>
+<div class="actions">{extra}{save}</div></header>"#,
+            esc(&section)
+        );
+    }
     format!(
         r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="Back to {tool}">{back}</a>
 <div><h1>{title}</h1><p class="sub">{sub}</p></div>
@@ -408,6 +439,22 @@ pub(crate) const APP_PINS: &[(&str, &str, &str)] = &[
     ("communities", "Social Networking", "/vuuut/networks/"),
 ];
 
+/// Each app's settings page.
+pub(crate) const APP_SETTINGS: &[(&str, &str)] = &[
+    ("booking", "/vuuut/booking/settings/"),
+    ("communities", "/vuuut/networks/settings/"),
+    ("directories", "/vuuut/directories/settings/"),
+    ("ecom", "/vuuut/ecom/settings/"),
+    ("events", "/vuuut/events/settings/"),
+    ("forums", "/vuuut/forums/settings/"),
+    ("ims", "/vuuut/ims/settings/"),
+    ("jobs", "/vuuut/jobs/settings/"),
+    ("lms", "/vuuut/lms/settings/"),
+    ("podcast", "/vuuut/podcast/settings/"),
+    ("portfolio", "/vuuut/portfolio/settings/"),
+    ("properties", "/vuuut/properties/settings/"),
+];
+
 /// The setting behind an app's "Show in sidebar" switch.
 pub(crate) fn sidebar_setting(app: &str) -> String {
     format!("{app}_in_sidebar")
@@ -468,17 +515,49 @@ pub(crate) async fn app_sidebar_save(
     Redirect::to(&format!("{}settings/", tool(key).href)).into_response()
 }
 
-pub(crate) async fn apps_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    catalogue(&state, &headers, true).await
+pub(crate) async fn apps_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
+    catalogue(&state, &headers, true, &q).await
 }
 
-pub(crate) async fn tools_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    catalogue(&state, &headers, false).await
+pub(crate) async fn tools_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<HashMap<String, String>>,
+) -> Response {
+    catalogue(&state, &headers, false, &q).await
 }
 
-/// The Tools hub and the Apps hub: the same cards and search, split by
-/// [`APPS`]. Apps get larger cards, four to a row.
-async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Response {
+type Tabs = &'static [(&'static str, &'static str, Option<&'static str>)];
+
+/// The Tools hub's tabs: what a tool is for.
+const TOOL_TABS: Tabs = &[
+    ("all", "All tools", None),
+    ("content", "Content", Some("content")),
+    ("audience", "Audience", Some("audience")),
+    ("site", "Site", Some("site")),
+    ("team", "Team", Some("team")),
+];
+
+/// Which tab a tool is under.
+fn tool_group(key: &str) -> &'static str {
+    match key {
+        "ads" | "affiliates" | "announcement" | "comments" | "crm" | "enquiries" | "popups" | "reviews" | "support" => {
+            "audience"
+        }
+        "backups" | "builder" | "dummies" | "maintenance" | "navigations" | "routes" => "site",
+        "moderation" | "people" | "workflows" => "team",
+        _ => "content",
+    }
+}
+
+/// The Tools hub and the Apps hub: the same search and tabs over different
+/// cards, split by [`APPS`]. An app's card (`apps_hub.rs`) is a picture with a
+/// switch; a tool's is a small one that leads with how the tool stands.
+async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool, query: &HashMap<String, String>) -> Response {
     let actor = match require_role(state, headers, Role::Administrator).await {
         Ok(actor) => actor,
         Err(response) => return response,
@@ -502,6 +581,25 @@ async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Respons
             grants.tools.access(t.key).may_read()
         })
         .collect();
+    const APP_TABS: Tabs = &[("all", "All apps", None), ("on", "On", Some("on")), ("off", "Off", Some("off"))];
+    let tabs = if apps { APP_TABS } else { TOOL_TABS };
+    let show = query
+        .get("filter")
+        .and_then(|asked| tabs.iter().find(|(key, _, _)| key == asked))
+        .map_or("all", |(key, _, _)| *key);
+    let mut counts: HashMap<String, i64> = HashMap::new();
+    let visible: Vec<&Tool> = visible
+        .into_iter()
+        .filter(|t| {
+            let tab = match apps {
+                true if crate::apps_hub::is_on(state, t.key) => "on",
+                true => "off",
+                false => tool_group(t.key),
+            };
+            *counts.entry(tab.to_string()).or_insert(0) += 1;
+            show == "all" || show == tab
+        })
+        .collect();
     let cards: String = visible
         .iter()
         .map(|t| {
@@ -510,9 +608,10 @@ async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Respons
             // and fields, then what staff made in it. Escaped JSON in an
             // attribute, read by `tools-finder.js` and placed with
             // textContent.
-            let mut phrases: Vec<String> = crate::tool_finder::content_of(t.key).iter().map(|p| p.to_string()).collect();
+            let mut phrases: Vec<String> =
+                crate::tool_finder::content_of(t.key).iter().map(|p| p.to_string()).collect();
             phrases.extend(
-                crate::settings::settings_entries(false, Some(t.key))
+                crate::settings::settings_entries(Some(t.key))
                     .into_iter()
                     .filter(|entry| grants.settings.access(entry.group).may_read())
                     .map(|entry| entry.title),
@@ -520,29 +619,34 @@ async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Respons
             if let Some(made) = inside.get(t.key) {
                 phrases.extend(made.iter().cloned());
             }
+            if apps {
+                let find = serde_json::Value::from(phrases).to_string();
+                let may_write = grants.tools.access(t.key).may_write();
+                return crate::apps_hub::card(state, t, &esc(&find), &line, may_write, show);
+            }
             format!(
-                r#"<a class="tool-card{app}" href="{href}" data-tool="{key}" data-find="{find}">
-<div class="tool-top"><span class="ic tint-{tint}">{icon}</span><span class="tool-go" aria-hidden="true">{arrow}</span></div>
-<div class="tool-text"><h2>{title}</h2><p>{description}</p></div>
+                r#"<a class="tool-card" href="{href}" data-tool="{key}" data-find="{find}">
+<div class="tool-top"><span class="ic tint-{tint}">{icon}</span><h2>{title}</h2></div>
+<div class="tool-text"><p title="{description}">{description}</p></div>
 <span class="tool-found" hidden></span>
-<span class="tool-state{cls}"><i></i>{line}</span>
-</a>"#,
-                app = if apps { " app-card" } else { "" },
+{state}</a>"#,
                 href = t.href,
                 key = esc(t.key),
                 find = esc(&serde_json::Value::from(phrases).to_string()),
                 tint = t.tint,
                 icon = svg(t.icon),
-                arrow = svg("chevron"),
                 title = esc(t.title),
                 description = esc(t.description),
-                cls = if on { " on" } else { "" },
-                line = esc(&line),
+                state = if line.is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<span class="tool-state{}"><i></i>{}</span>"#, if on { " on" } else { "" }, esc(&line))
+                },
             )
         })
         .collect();
     let (title, key, sub, noun) = if apps {
-        ("Apps", "apps", "Complete applications that run inside your site — a shop, courses, bookings, events, listings and communities, each with its own content, pages and settings.", "apps")
+        ("Apps", "apps", "Complete applications that run inside your site. Switch one on and its pages join the site; switch it off and they leave, with everything in it kept.", "apps")
     } else {
         (
             "Tools",
@@ -554,11 +658,13 @@ async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Respons
     page_for_role(actor.role, title, key, Some(&actor.user), &format!(
         r#"<header class="page-head rise"><div><h1>{title}</h1>
 <p class="sub">{sub}</p></div></header>
+{banner}
 <div class="tool-finder rise" style="--i:1" role="search">
 <span class="tool-finder-ic" aria-hidden="true">{search}</span>
-<input type="search" id="tool-find" placeholder="Search {n} {noun} and everything in them" aria-label="Search {noun}" autocomplete="off" spellcheck="false" aria-controls="tool-grid">
+<input type="search" id="tool-find" placeholder="Search {n} {noun} and everything in them" aria-label="Search {noun}" autocomplete="off" spellcheck="false" aria-controls="tool-grid" data-one="{one}" data-many="{noun}">
 <span class="tool-finder-count" id="tool-find-count" role="status" aria-live="polite"></span>
 </div>
+{tabs}
 <div class="tool-grid{grid} rise" style="--i:2" id="tool-grid">{cards}</div>
 <div class="card padded tool-none rise" id="tool-none" hidden>
 <p><b>No {one} matches “<span id="tool-none-q"></span>”.</b></p>
@@ -572,6 +678,8 @@ async fn catalogue(state: &AppState, headers: &HeaderMap, apps: bool) -> Respons
         sub = sub,
         noun = noun,
         one = if apps { "app" } else { "tool" },
+        banner = flash_banner(query),
+        tabs = seg_filter_bar(tabs, if apps { "/vuuut/apps/" } else { "/vuuut/tools/" }, show, "", &counts),
         grid = if apps { " app-grid" } else { "" },
         n = visible.len(),
         assets = ASSETS,
@@ -636,29 +744,17 @@ fn row_tools(what: &str) -> String {
     )
 }
 
-/// The two tabs of Routes & Redirects and a line of figures under them.
-async fn rr_nav(state: &AppState, active: &str) -> String {
+/// The line of figures over both screens of Routes & Redirects.
+async fn rr_stats(state: &AppState) -> String {
     let rules = state.redirects.read().await.rules().to_vec();
     let permanent = rules.iter().filter(|r| r.permanent).count();
     let (collections, custom) = match load_route_settings(state).await.0 {
         Ok(s) => (s.collections.len(), s.routes.len()),
         Err(_) => (0, 0),
     };
-    let tab = |k: &str, icon: &str, label: &str, href: &str, count: usize| {
-        let on = k == active;
-        format!(
-            r#"<a class="tt-tab{on}" href="{href}"{current}>{ic}<span>{label}</span><span class="tt-count">{count}</span></a>"#,
-            on = if on { " on" } else { "" },
-            current = if on { r#" aria-current="page""# } else { "" },
-            ic = svg(icon),
-        )
-    };
     let stat = |value: String, label: &str| format!(r#"<span class="rr-stat"><b>{value}</b> {}</span>"#, esc(label));
     format!(
-        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="Routes &amp; Redirects">{a}{b}</nav>
-<p class="rr-stats rise" style="--i:1">{s1}{s2}{s3}{s4}<span class="rr-order" title="The order the site answers an address in">Redirects → custom routes → collections → pages → archives</span></p>"#,
-        a = tab("routes", "layout", "Routes", "/vuuut/routes/", collections + custom),
-        b = tab("redirects", "link", "Redirects", "/vuuut/routes/redirects/", rules.len()),
+        r#"<p class="rr-stats rise" style="--i:1">{s1}{s2}{s3}{s4}<span class="rr-order" title="The order the site answers an address in">Redirects → custom routes → collections → pages → archives</span></p>"#,
         s1 = stat(collections.to_string(), if collections == 1 { "collection" } else { "collections" }),
         s2 = stat(custom.to_string(), if custom == 1 { "custom route" } else { "custom routes" }),
         s3 = stat(permanent.to_string(), "permanent redirects"),
@@ -666,7 +762,7 @@ async fn rr_nav(state: &AppState, active: &str) -> String {
     )
 }
 
-/// Put the tabs straight under the page header.
+/// Put a line straight under the page header.
 fn with_nav(html: &str, nav: &str) -> String {
     match html.find("</header>") {
         Some(i) => format!("{}{nav}{}", &html[..i + "</header>".len()], &html[i + "</header>".len()..]),
@@ -823,7 +919,7 @@ pub(crate) async fn redirects_page(
     let file = redirects_file_text(&state).await;
     let html = redirects_html(&rules, &flash_banner(&q), &test, file.as_deref(), hit);
     let html = test_value_input(html, tested.unwrap_or(""));
-    let html = with_nav(&html, &rr_nav(&state, "redirects").await);
+    let html = with_nav(&html, &rr_stats(&state).await);
     page_for_role(actor.role, "Redirects", "tools", Some(&actor.user), &html, true).into_response()
 }
 
@@ -907,7 +1003,7 @@ pub(crate) async fn redirects_save(
             );
             let file = redirects_file_text(&state).await;
             let html = test_value_input(redirects_html(&rows, &banner, "", file.as_deref(), None), "");
-            let html = with_nav(&html, &rr_nav(&state, "redirects").await);
+            let html = with_nav(&html, &rr_stats(&state).await);
             (
                 StatusCode::UNPROCESSABLE_ENTITY,
                 page_for_role(actor.role, "Redirects", "tools", Some(&actor.user), &html, true),
@@ -1424,7 +1520,7 @@ pub(crate) async fn routes_page(
         on_disk,
         landing: Some(&landing),
     });
-    let html = with_nav(&html, &rr_nav(&state, "routes").await);
+    let html = with_nav(&html, &rr_stats(&state).await);
     page_for_role(actor.role, "Routes", "tools", Some(&actor.user), &html, true).into_response()
 }
 
@@ -1600,7 +1696,7 @@ pub(crate) async fn routes_save(
                 on_disk,
                 landing: None,
             });
-            let html = with_nav(&html, &rr_nav(&state, "routes").await);
+            let html = with_nav(&html, &rr_stats(&state).await);
             (
                 StatusCode::UNPROCESSABLE_ENTITY,
                 page_for_role(actor.role, "Routes", "tools", Some(&actor.user), &html, true),

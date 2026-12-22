@@ -41,11 +41,10 @@ pub(crate) async fn creatives_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="dr-split"><div class="rise" style="--i:2"><p class="muted dr-lead">Shown in every affiliate's dashboard with copy-ready HTML that already carries their code.</p><div class="af-creatives">{cards}</div></div>
 <form class="card padded rise" style="--i:3" method="post" action="{CREATIVES}"><div class="section" style="margin-top:0">Add a creative</div>{new}<button class="btn" type="submit">{add} Add creative</button></form></div>"#,
             head = crate::tools::tool_head_back("affiliates", BASE, None, ""),
-            tabs = tabs_for(&state, "creatives", &actor).await,
             banner = flash_banner(&q),
             cards = if list.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No creatives yet. Add a banner or two in the sizes affiliates ask for (300×250, 728×90) and a few text links.</p></div>"#.to_string() } else { cards },
             new = fields(None),

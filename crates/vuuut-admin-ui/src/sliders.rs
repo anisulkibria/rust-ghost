@@ -17,7 +17,7 @@
 //!
 //! A slider reaches a page three ways, all through one placeholder
 //! (`vuuut_core::sliders::placeholder`): the post and page editor's Slider
-//! card (`assets/koenig-sliders.js`), `{{slider "slug"}}` in a theme, and the
+//! card (`assets/veditor-sliders.js`), `{{slider "slug"}}` in a theme, and the
 //! page builder's Slider widget.
 //!
 //! ## The security contract

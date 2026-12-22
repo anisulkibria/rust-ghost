@@ -131,7 +131,7 @@ pub(crate) async fn deals_page(
         None,
         &format!(r#"<a class="btn" href="{DEALS}new/">{} New deal</a>"#, svg("add")),
     );
-    crm_page(&actor, "Deals", head, tabs_for(&state, "deals", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "Deals", head, flash_banner(&q), body)
 }
 
 async fn deal_form(state: &AppState, d: &repo::Deal, cfg: &rules::Config, action: &str, submit: &str) -> String {
@@ -227,14 +227,7 @@ pub(crate) async fn deal_new(
         r#"<div class="crm-narrow rise" style="--i:2">{}</div>"#,
         deal_form(&state, &d, &cfg, &format!("{DEALS}new/"), "Create deal").await
     );
-    crm_page(
-        &actor,
-        "New deal",
-        crate::tools::tool_head_back("crm", DEALS, None, ""),
-        tabs_for(&state, "deals", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, "New deal", crate::tools::tool_head_back("crm", DEALS, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn deal_create(
@@ -339,14 +332,7 @@ pub(crate) async fn deal_page(
         form = deal_form(&state, &d, &cfg, &base, "Save").await,
         del = svg("delete"),
     );
-    crm_page(
-        &actor,
-        &d.title,
-        crate::tools::tool_head_back("crm", DEALS, None, ""),
-        tabs_for(&state, "deals", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, &d.title, crate::tools::tool_head_back("crm", DEALS, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn deal_save(

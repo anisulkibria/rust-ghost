@@ -5,7 +5,7 @@ use super::*;
 // The groups behind the hub, one module each. They are re-exported here
 // so the router keeps naming them `settings::<handler>`.
 mod advanced;
-mod backups;
+pub(crate) mod backups;
 mod danger;
 pub(crate) mod email;
 mod features;
@@ -545,7 +545,7 @@ pub(crate) const SETTINGS_INDEX: &[(&str, &str, &str)] = &[
     ("code-injection", "Code injection", "Google Analytics snippet"),
     ("search", "Engine", "Search engine"),
     ("search", "Engine", "Vuuut search"),
-    ("search", "Engine", "Sodo search"),
+    ("search", "Engine", "Basic search sodo"),
     ("search", "Engine", "Keyboard shortcut"),
     ("search", "Engine", "Placeholder"),
     ("search", "What can be found", "Include pages"),
@@ -773,11 +773,7 @@ pub(crate) struct SearchEntry {
 
 /// Search entries for the settings hub or a single tool, including fields,
 /// social accounts, and feature flags.
-///
-/// `dev` gates the private feature flags: they are only *rendered* on a
-/// development site, so indexing them elsewhere leads to a row that is not
-/// there.
-pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry> {
+pub(crate) fn settings_entries(tool: Option<&str>) -> Vec<SearchEntry> {
     let mut out: Vec<SearchEntry> = Vec::new();
     let mut push = |url: String, title: &str, detail: &str, haystack: &str, g: &SettingsGroup| {
         out.push(SearchEntry {
@@ -823,11 +819,14 @@ pub(crate) fn settings_entries(dev: bool, tool: Option<&str>) -> Vec<SearchEntry
     // lists cannot drift, and the flag key joins the haystack because that is
     // what a developer reading a theme has in front of them.
     if let Some(g) = groups().find(|g| g.slug == "features") {
-        let private: &[(&str, &str, &str)] = if dev { PRIVATE_FLAGS } else { &[] };
-        for (section, set) in [("Beta features", BETA_FLAGS), ("Private features", private)] {
-            for (key, title, _) in set {
-                push(g.path(), title, &format!("{} · {}", g.title, section), &format!("{section} {title} {key}"), g);
-            }
+        for (key, title, _) in BETA_FLAGS {
+            push(
+                g.path(),
+                title,
+                &format!("{} · Optional features", g.title),
+                &format!("Optional beta features {title} {key}"),
+                g,
+            );
         }
     }
     // A thing named both as a group's sub-page and as a field in
@@ -866,53 +865,57 @@ pub(crate) const SOCIAL_ACCOUNTS: &[(&str, &str)] = &[
 /// copies is what let them drift from 5.98 and 6.39 apart.
 pub use vuuut_core::GHOST_VERSION;
 
-/// Ghost's beta feature flags, as its Beta features tab lists them
-/// (Ghost 6.73's `PUBLIC_BETA_FEATURES`). Flag, title, description.
+/// The optional features, each a switch on Settings → Features.
 ///
-/// Stored the way Ghost stores them: keys on the `labs` settings object.
+/// They are stored the way Ghost stores its feature flags, under Ghost's own
+/// names, so a theme reads them as `{{#if labs.<flag>}}` and a site moved from
+/// Ghost keeps its choices. Only the flags something in Vuuut answers to are
+/// offered: Ghost has a dozen more, for parts of its own admin or for things
+/// Vuuut always does or does another way, and a switch that changes nothing
+/// reads as a broken one. What reads each: the comment above it.
 pub(crate) const BETA_FLAGS: &[(&str, &str, &str)] = &[
+    // permissions::enhanced_editor
     (
         "superEditors",
-        "Enhanced Editor role (beta)",
-        "Allows newly-assigned editors to manage members and comments in addition to regular roles.",
+        "Enhanced Editor role",
+        "Editors can also manage members and comments. Anything set for Editors under Roles & Permissions still wins.",
     ),
-    ("editorExcerpt", "Show post excerpt inline", "Adds the excerpt input below the post title in the editor."),
+    // editor::editor_html
+    (
+        "editorExcerpt",
+        "Show the excerpt in the editor",
+        "Puts the excerpt under the post title, where you write, instead of in the settings column.",
+    ),
+    // vuuut_payments::apply_checkout_options
     (
         "additionalPaymentMethods",
         "Additional payment methods",
-        "Enable support for CashApp, iDEAL, Bancontact, and others.",
+        "Membership checkout offers every method switched on in your Stripe account, such as iDEAL, Bancontact or Link, not only cards.",
     ),
+    // vuuut_payments::apply_checkout_options
     (
-        "navigationIcons",
-        "Navigation icons & visibility",
-        "Add icons and member-visibility controls to navigation menu items. Requires theme support to render icons.",
+        "stripeAutomaticTax",
+        "Stripe Automatic Tax",
+        "Stripe works out and adds tax at membership checkout. Switch Stripe Tax on in your Stripe account first, or checkout will not open.",
     ),
-];
-
-/// Ghost's private feature flags — its Private features tab, which Ghost shows
-/// only when `enableDeveloperExperiments` is configured.
-///
-/// Titles and descriptions are Ghost's own, so a flag reads here as it does
-/// there. `automations` sat with the beta flags until 6.73 moved it here —
-/// Vuuut's own Automations system is switched on in Settings → Features
-/// and has never been gated on the flag, so the move is cosmetic parity.
-pub(crate) const PRIVATE_FLAGS: &[(&str, &str, &str)] = &[
-    ("automations", "Automations", "Build flows that react to what members do."),
-    ("automationsLifecycleTriggers", "Automations lifecycle triggers", "Triggers for upgrades and downgrades."),
-    ("stripeAutomaticTax", "Stripe Automatic Tax (private beta)", "Use Stripe Automatic Tax at Stripe Checkout. Needs to be enabled in Stripe"),
-    ("importMemberTier", "Import Member Tier", "Enables tier to be specified when importing members"),
-    ("csvContentImporter", "CSV Content Importer", "Enables importing posts from CSV files in the Universal Importer"),
-    ("admin7Design", "Admin 7 · Design", "Preview the floating Admin 7 sidebar and its navigation layout."),
-    ("admin7CustomizeFromViewSite", "Admin 7 · Customize from View site", "Customize the site design from View site, with a live preview. Needs Admin 7 · Design."),
-    ("emailUniqueid", "Email Unique ID", "Enables {uniqueid} variable in emails for unique image URLs to bypass ESP image caching"),
-    ("themeTranslation", "Updated theme translation (beta)", "Enable theme translation using i18next instead of the old translation package."),
-    ("pictureImageFormats", "Picture Element", "Use the HTML picture element to serve modern image formats (AVIF, WebP) with automatic fallbacks"),
-    ("getHelperDeduplication", "Get helper deduplication", "Deduplicate identical {{#get}} helper queries within a single request to avoid redundant database calls"),
-    ("membersCustomFields", "Member custom fields", "Let admins create and manage custom field definitions for members, and choose which field each Stripe checkout answer is stored in"),
-    ("stripeCheckoutCollection", "Stripe checkout collection", "Let admins turn on shipping address, phone number and tax number collection for a tier, asked by Stripe checkout and stored against the member"),
-    ("paywallImprovements", "Paywall improvements", "Enables paywall usability, discoverability and email customization improvements"),
-    ("machinePayments", "Machine payments", "Let AI agents pay for access to paid-members markdown (.md) URLs via Stripe Machine Payments Protocol"),
-    ("apps", "Apps", "Install and manage third-party apps that run on their own servers. Early and incomplete."),
+    // vuuut_api::stripe::machine_payments::serve
+    (
+        "machinePayments",
+        "Machine payments",
+        "Lets AI agents pay to read the markdown (.md) version of a paid post. Needs Stripe, and an amount set through the Admin API.",
+    ),
+    // vuuut_api::compat::import_posts
+    (
+        "csvContentImporter",
+        "CSV content importer",
+        "Opens the Admin API's CSV import for posts, for tools that send spreadsheets rather than a Ghost export.",
+    ),
+    // vuuut_api::apps::gated
+    (
+        "apps",
+        "Third-party apps",
+        "Opens the Admin API for apps that run on their own servers. The Apps in the sidebar do not need this.",
+    ),
 ];
 
 /// Whether structured data for LLMs is published.
@@ -1273,20 +1276,46 @@ fn group_head_with(g: &SettingsGroup, form_id: Option<&str>, extra: &str) -> Str
         ),
         None => ("/vuuut/settings/".into(), "Back to settings".into(), g.title.into()),
     };
+    // Under a bar of its own (`app_nav`) the page is one of the bar's
+    // sections and is headed by that; a screen inside a section leads back to
+    // it, and only a page with no bar leads back to the hub.
+    let sub = esc(&g.items.join(" · "));
+    let (back, title, sub) = match crate::app_nav::place() {
+        Some(at) => (
+            if at.exact { None } else { Some((at.href.to_string(), format!("Back to {}", at.section.to_lowercase()))) },
+            esc(&at.section),
+            if at.home || at.section == "Settings" { sub } else { String::new() },
+        ),
+        None => (Some((back_href, back_title)), esc(&title), sub),
+    };
+    let back = back
+        .map(|(href, says)| {
+            format!(
+                r#"<a class="icon-btn" style="transform:rotate(180deg)" href="{}" title="{}">{}</a>"#,
+                esc(&href),
+                esc(&says),
+                svg("chevron")
+            )
+        })
+        .unwrap_or_default();
     format!(
-        r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back_href}" title="{back_title}">{back}</a>
+        r#"<header class="page-head rise">{back}
 <div><h1>{title}</h1><p class="sub">{sub}</p></div>
 <div class="actions">{extra}{save}</div></header>"#,
-        back = svg("chevron"),
-        back_title = esc(&back_title),
-        title = esc(&title),
-        sub = esc(&g.items.join(" · ")),
-        save = save,
     )
 }
 
 // A settings row that isn't built yet (kept visible so the hub shows
 // Ghost's full structure while pages are completed one by one).
+
+/// The hub's sections, in the order they are read.
+const SETTINGS_SECTIONS: &[(&str, &[&str])] = &[
+    ("Your site", &["general", "languages", "seo", "search", "social"]),
+    ("Readers & revenue", &["memberships", "newsletters", "emails", "payments"]),
+    ("Safety & speed", &["security", "cookies", "caching", "history"]),
+    ("Team & reports", &["staff", "analytics"]),
+    ("Under the hood", &["integrations", "code-injection", "features"]),
+];
 
 pub(crate) async fn settings_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let (user, actor_role) = match require_role(&state, &headers, Role::Administrator).await {
@@ -1297,26 +1326,42 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
     // any one of them is; the rows it lists are each checked again when they
     // are followed.
     let grants = crate::permissions::grants_for(&state, actor_role);
-    let rows: String = SETTINGS_GROUPS
+    let row = |g: &SettingsGroup| {
+        let detail = esc(&g.items.join(" · "));
+        format!(
+            r#"<a class="set-row" href="{path}"><span class="ic tint-{tint}">{icon}</span>
+<span class="set-text"><b>{title}</b><span title="{detail}">{detail}</span></span>{chev}</a>"#,
+            path = g.path(),
+            tint = g.tint,
+            icon = svg(g.icon),
+            title = esc(g.title),
+            chev = svg("chevron"),
+        )
+    };
+    let open: Vec<&SettingsGroup> =
+        SETTINGS_GROUPS.iter().filter(|g| g.tool.is_none() && grants.settings.access(g.slug).may_read()).collect();
+    // Each page is under what it is about. One no section names lands in the
+    // last, so a new page is never missing from the hub.
+    let named = |slug: &str| SETTINGS_SECTIONS.iter().any(|(_, slugs)| slugs.contains(&slug));
+    let sections: String = SETTINGS_SECTIONS
         .iter()
-        .filter(|g| g.tool.is_none() && grants.settings.access(g.slug).may_read())
-        .map(|g| {
-            let head = format!(
-                r#"<span class="ic tint-{tint}">{ic}</span>
-<div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div>"#,
-                tint = g.tint,
-                ic = svg(g.icon),
-                title = esc(g.title),
-                detail = esc(&g.items.join(" · ")),
-            );
-            format!(
-                r#"<a class="row" href="{path}">{head}
-<div class="trailing">{chev}</div></a>"#,
-                path = g.path(),
-                head = head,
-                chev = svg("chevron"),
-            )
+        .enumerate()
+        .map(|(n, (title, slugs))| {
+            let mut rows: String =
+                slugs.iter().filter_map(|slug| open.iter().find(|g| g.slug == *slug)).map(|g| row(g)).collect();
+            if n + 1 == SETTINGS_SECTIONS.len() {
+                rows.extend(open.iter().filter(|g| g.slug != "danger" && !named(g.slug)).map(|g| row(g)));
+            }
+            match rows.is_empty() {
+                true => String::new(),
+                false => format!(r#"<section class="set-group"><h2>{}</h2>{rows}</section>"#, esc(title)),
+            }
         })
+        .collect();
+    let danger: String = open
+        .iter()
+        .filter(|g| g.slug == "danger")
+        .map(|g| format!(r#"<section class="set-group danger">{}</section>"#, row(g)))
         .collect();
     // The searchable index, four kinds deep: the pages themselves, the
     // sub-page each group lists, the nested places and headings, and the
@@ -1324,7 +1369,7 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
     // but everything below it matches only its own text — so a broad query
     // ("advanced") lands on the page, and a narrow one ("port", "zapier",
     // "built-in") lands on the thing itself without flooding the page in.
-    let hits = settings_entries(state.config.env == "development", None)
+    let hits = settings_entries(None)
         .iter()
         .filter(|e| grants.settings.access(e.group).may_read())
         .map(|e| {
@@ -1349,14 +1394,13 @@ pub(crate) async fn settings_page(State(state): State<AppState>, headers: Header
         "settings",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><div><h1>Settings</h1><p class="sub">Site configuration</p></div></header>
-<div class="search rise" style="--i:1">{search}<input id="settings-search" type="search" placeholder="Search all settings" aria-label="Search all settings"></div>
-<div class="card rows rise" style="--i:2" id="settings-groups">{rows}</div>
+            r#"<header class="page-head rise"><div><h1>Settings</h1><p class="sub">How this site looks, sends, sells and looks after itself.</p></div></header>
+<div class="tool-finder rise" style="--i:1" role="search"><span class="tool-finder-ic" aria-hidden="true">{search}</span><input id="settings-search" type="search" placeholder="Search every page and field in Settings" aria-label="Search all settings" autocomplete="off" spellcheck="false"></div>
+<div class="rise" style="--i:2" id="settings-groups"><div class="set-groups">{sections}</div>{danger}</div>
 <div class="card rows" id="settings-hits" style="display:none">{hits}
 <div class="row" id="settings-empty" style="display:none"><div class="body"><span class="title">Nothing matches</span><span class="detail">Try another word, or clear the search to browse the pages.</span></div></div>
 </div>"#,
             search = svg("search"),
-            rows = rows,
             hits = hits,
         ),
         true,

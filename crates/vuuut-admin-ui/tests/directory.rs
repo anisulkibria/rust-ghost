@@ -479,7 +479,7 @@ async fn a_listing_goes_from_draft_to_the_public_directory_and_visitors_are_mode
     assert_eq!(vuuut_db::repos::directory::find(&f.state.db, &cafe).await.unwrap().unwrap().status, "published");
     // The editor opens it in Koenig with every field filled in.
     let editor = get(&f.state, &format!("/directories/listings/{cafe}/"), &cookie).await.body;
-    assert!(editor.contains("koenig-mount") && editor.contains("directory-editor.js"), "{editor}");
+    assert!(editor.contains("veditor-mount") && editor.contains("directory-editor.js"), "{editor}");
 
     // Search and category pages.
     assert!(site(&f.state, "GET", "/directory/?q=coffee", None).await.body.contains("Corner &lt;Café&gt;"));

@@ -72,24 +72,6 @@ fn retention_label(days: i64) -> String {
     }
 }
 
-/// The Activity and Settings tabs, the `tool-tabs` bar Staffs uses.
-fn tabs(active: &str) -> String {
-    let tab = |k: &str, icon: &str, label: &str, href: &str| {
-        let on = k == active;
-        format!(
-            r#"<a class="tt-tab{on}" href="{href}"{current}>{ic}<span>{label}</span></a>"#,
-            on = if on { " on" } else { "" },
-            current = if on { r#" aria-current="page""# } else { "" },
-            ic = svg(icon),
-        )
-    };
-    format!(
-        r#"<nav class="tool-tabs rise" style="--i:1" aria-label="History">{}{}</nav>"#,
-        tab("activity", "history", "Activity", BASE),
-        tab("settings", "tune", "Settings", SETTINGS_PATH),
-    )
-}
-
 // ---------------------------------------------------------------------------
 // the filtered query, shared by the screen and the export
 // ---------------------------------------------------------------------------
@@ -359,7 +341,7 @@ pub(crate) async fn history_page(
         "settings",
         Some(&user),
         &format!(
-            r#"{head}{tabs}
+            r#"{head}
 <div class="section">Filter</div>
 {filter_bar}
 <div class="section">Site activity</div>
@@ -367,7 +349,6 @@ pub(crate) async fn history_page(
 {pager}
 <p class="muted" style="margin:8px 0 0 16px">{kept}{system_note} <a href="{SETTINGS_PATH}">Change</a></p>"#,
             head = crate::settings_head("history", None, &export),
-            tabs = tabs("activity"),
         ),
         true,
     )
@@ -491,7 +472,7 @@ pub(crate) async fn history_settings_page(
         "settings",
         Some(&user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{SETTINGS_PATH}" id="history-settings">
 <div class="settings">
 <div class="section">Retention</div>
@@ -502,7 +483,6 @@ pub(crate) async fn history_settings_page(
 </div>
 </form>"#,
             head = crate::settings_head("history", Some("history-settings"), ""),
-            tabs = tabs("settings"),
             banner = flash_banner(&q),
             stored = esc(&stored),
         ),

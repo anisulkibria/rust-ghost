@@ -50,7 +50,7 @@
 
   /* ------------------------------------------------------------- Koenig */
   function mountKoenig(markDirty) {
-    var mount = $('koenig-mount');
+    var mount = $('veditor-mount');
     var input = $('ec-lexical');
     var fallback = $('ec-desc-fallback');
     if (!mount || !input) { return; }
@@ -112,7 +112,7 @@
     if (!box) { return; }
     var addTile = box.querySelector('.ec-media-add');
     var base = '';
-    var mount = $('koenig-mount');
+    var mount = $('veditor-mount');
     try { base = JSON.parse(mount.dataset.config || '{}').basePath || ''; } catch (e) { base = ''; }
 
     function item(url) {
@@ -392,7 +392,7 @@
     var price = $('ec-price'), cost = $('ec-cost'), p = $('ec-profit'), m = $('ec-margin');
     if (!price || !cost || !p || !m) { return; }
     var cfg = {};
-    try { cfg = JSON.parse($('koenig-mount').dataset.config || '{}'); } catch (e) { cfg = {}; }
+    try { cfg = JSON.parse($('veditor-mount').dataset.config || '{}'); } catch (e) { cfg = {}; }
     var sym = cfg.symbol || '';
     function num(v) { var n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; }
     function paint() {

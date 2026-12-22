@@ -57,7 +57,7 @@ pub(crate) async fn property_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="pr-settings">
 <div class="section">The catalogue</div>
 <div class="card rows rise" style="--i:2">
@@ -89,7 +89,6 @@ pub(crate) async fn property_settings_page(
 </form>"#,
             app_sidebar = crate::tools::sidebar_card("properties"),
             head = crate::tools::tool_head_back("properties", BASE, Some("pr-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Show the catalogue on the site", &format!("Public address {}", s.paths.public_path("/properties/")), &switch(p::SETTING_ENABLED, s.enabled)),
             t_key = p::SETTING_TITLE,

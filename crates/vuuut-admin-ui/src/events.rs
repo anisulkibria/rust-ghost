@@ -69,38 +69,6 @@ fn public_href(s: &Settings, path: &str) -> String {
     vuuut_core::url::base(&s.paths.public_path(path))
 }
 
-fn tabs(active: &str, admin: bool, pending: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
-    out.push_str(&tab("overview", "Overview", BASE, 0));
-    // Both lead to Calendars & Schedules: the calendar of everything dated,
-    // showing events, and the calendars events are filed in.
-    out.push_str(&tab("calendar", "Calendar", "/vuuut/calendars/all/?app=events", 0));
-    out.push_str(&tab("events", "Events", ALL, 0));
-    out.push_str(&tab("registrations", "Registrations", REGS, pending));
-    out.push_str(&tab("venues", "Venues", "/vuuut/events/venues/", 0));
-    if admin {
-        out.push_str(&tab("settings", "Settings", "/vuuut/events/settings/", 0));
-    }
-    out.push_str("</div>");
-    out
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM event_registrations WHERE status = 'pending'")
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
-    tabs(active, actor.role.is_admin(), pending)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -385,7 +353,7 @@ pub(crate) async fn events_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}{empty_state}
+            r#"{head}{banner}{live}{empty_state}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Coming up</div>{next_list}</div>
 <div><div class="section">Needs approval</div>{pending}<div class="section">Latest sign-ups</div>{recent}<div class="section">Sign-ups</div>{chart}</div></div>"#,
@@ -394,9 +362,8 @@ pub(crate) async fn events_page(
                 dl = svg("import"),
                 add = svg("add"),
             )),
-            tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
-            a = tile("Next 30 days", &next30.len().to_string(), &format!("Sessions scheduled · {} draft{}", drafts, if drafts == 1 { "" } else { "s" }), Some("/vuuut/calendars/all/?app=events"), "event", "red"),
+            a = tile("Next 30 days", &next30.len().to_string(), &format!("Sessions scheduled · {} draft{}", drafts, if drafts == 1 { "" } else { "s" }), Some("/vuuut/events/calendar/"), "event", "red"),
             b = tile("Sign-ups", &st.registrations_30d.to_string(), &format!("{} places in 30 days", st.places_30d), Some(REGS), "ticket", "blue"),
             c = tile("To approve", &st.pending.to_string(), "Sign-ups waiting for you", Some(&format!("{REGS}?status=pending")), "check", if st.pending > 0 { "amber" } else { "slate" }),
             d = tile("Ticket sales", &rules::format_price(st.revenue_30d, &s.currency).replace("Free", "0"), "Paid online in 30 days", None, "chart", "green"),
@@ -446,9 +413,7 @@ pub(crate) async fn all_events_page(
     let mut rows: Vec<(&repo::Event, Option<rules::Occurrence>)> = n
         .events
         .iter()
-        .filter(|e| {
-            search.is_empty() || e.title.to_lowercase().contains(&search) || e.summary.to_lowercase().contains(&search)
-        })
+        .filter(|e| crate::search::finds(&search, &[&e.title, &e.summary]))
         .map(|e| (e, e.next_session(tz, now)))
         .filter(|(e, next)| match show {
             "upcoming" => next.is_some() && matches!(e.status.as_str(), "published" | "postponed"),
@@ -505,12 +470,11 @@ pub(crate) async fn all_events_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="ev-toolbar rise" style="--i:2"><div class="seg-bar">{a}{b}{c}{d}{e}</div>
-<form class="ev-search" method="get" action="{ALL}"><input type="hidden" name="show" value="{show}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search events</span></label></form></div>
+<form class="ev-search list-form" method="get" action="{ALL}"><input type="hidden" name="show" value="{show}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search events</span></label></form></div>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("events", BASE, None, &format!(r#"<a class="btn" href="{BASE}new/">{} New event</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "events", &actor).await,
             banner = flash_banner(&q),
             a = seg("upcoming", "Upcoming", Some(count("upcoming"))),
             b = seg("past", "Past", None),

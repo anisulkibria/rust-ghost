@@ -88,104 +88,281 @@ pub(crate) async fn themes_page(
     let installed = vuuut_api::themes::list(&state);
     let gallery = crate::theme_catalog::browser(&installed);
 
-    let rows: String = installed
-        .iter()
-        .map(|t| {
-            let meta = [
-                t.version.as_ref().map(|v| format!("v{}", esc(v))),
-                t.description.as_ref().filter(|d| !d.is_empty()).map(|d| esc(d)),
-            ]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · ");
-
-            let status = if t.active {
-                r#"<span class="chip published">Active</span>"#.to_string()
-            } else if let Some(e) = &t.error {
-                format!(r#"<span class="chip error" title="{}">Invalid</span>"#, esc(e))
-            } else {
-                String::new()
-            };
-
-            // The active theme's "edit" is its settings, which live on the
-            // Design page — there is nowhere else to customise it from.
-            let customise = if t.active {
-                r#"<a class="btn tonal small" href="/vuuut/customizations/">Customize</a>"#.to_string()
-            } else {
-                String::new()
-            };
-            let activate = if t.active || t.error.is_some() {
-                String::new()
-            } else {
+    let themes_dir = state.config.themes_dir();
+    let active = installed.iter().find(|t| t.active);
+    let mut others: Vec<_> = installed.iter().filter(|t| !t.active).collect();
+    others.sort_by_key(|t| display_name(&t.name).to_lowercase());
+    let cards: String = others.iter().map(|t| installed_card(t, &themes_dir)).collect();
+    // Two rows, then a button for the rest: a site with many themes should
+    // not have to scroll past all of them to reach the theme browser.
+    const FIRST: usize = 8;
+    let more = if others.len() > FIRST {
+        format!(
+            r#"<label class="btn tonal thm-more"><input type="checkbox" id="thm-all" class="sr-only"><span class="when-few">Show all {n}</span><span class="when-all">Show fewer</span></label>"#,
+            n = others.len(),
+        )
+    } else {
+        String::new()
+    };
+    let library = if others.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<div class="thm-head rise" style="--i:3"><div><div class="section big">Installed</div><p class="muted">{n} more {word} ready to switch to. Your content stays as it is.</p></div>{search}</div>
+<div class="thm-grid rise" style="--i:3" id="thm-grid">{cards}</div>
+<p class="thm-none" id="thm-none" hidden>No installed theme matches that.</p>
+{more}"#,
+            n = others.len(),
+            word = if others.len() == 1 { "theme" } else { "themes" },
+            search = if others.len() > 4 {
                 format!(
-                    r#"<form method="post" action="/vuuut/themes/{name}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
-                    name = esc(&t.name)
+                    r#"<div class="search">{}<input type="search" id="thm-search" placeholder="Search installed themes" aria-label="Search installed themes"></div>"#,
+                    svg("search")
                 )
-            };
-            let edit = format!(
-                r#"<a class="btn tonal small" href="/vuuut/themes/{name}/edit/">Edit code</a>"#,
-                name = esc(&t.name),
-            );
-            let delete = if t.active {
-                String::new()
             } else {
-                format!(
-                    r#"<form method="post" action="/vuuut/themes/{name}/delete/" data-confirm="Delete theme|The {name} theme will be removed."><button class="icon-btn danger" title="Delete" aria-label="Delete">{del}</button></form>"#,
-                    name = esc(&t.name),
-                    del = svg("delete"),
-                )
-            };
+                String::new()
+            },
+        )
+    };
 
-            // What VScan makes of it. Folded away unless there is something
-            // to say, so a clean theme stays a one-line row.
-            let validation = theme_validation_summary(&state.config.themes_dir().join(&t.name));
-
-            format!(
-                r#"<div class="row" data-filterable>
-<span class="ic tint-purple">{ic}</span>
-<div class="body"><span class="title">{name}</span><span class="detail">{meta}</span>{validation}</div>
-<div class="trailing">{status}{customise}{edit}{activate}{delete}</div>
-</div>"#,
-                ic = svg("themes"),
-                name = esc(&t.name),
-                meta = meta,
-                validation = validation,
-                status = status,
-                customise = customise,
-                activate = activate,
-                edit = edit,
-                delete = delete,
-            )
-        })
-        .collect();
-
-    page_for_role(actor_role,
+    page_for_role(
+        actor_role,
         "Themes",
         "themes",
         Some(&user),
         &format!(
             r#"<header class="page-head rise"><div><h1>Themes</h1><p class="sub">Design of the public site</p></div></header>
 {banner}
-<div class="section">Install</div>
-<div class="card padded rise" style="--i:2"><form method="post" action="/vuuut/themes/upload/" enctype="multipart/form-data" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-<input type="file" name="file" accept=".zip,application/zip" required class="filefield">
-<button class="btn tonal" type="submit">{up} Upload theme</button>
-</form><p class="muted" style="margin:10px 0 0">A Ghost theme zip. Uploading a theme that is already installed replaces it.</p></div>
-<div class="section">Installed</div>
-<div class="card rows rise" style="--i:3">{rows}</div>
+<div class="thm-top">{active}
+<form method="post" action="/vuuut/themes/upload/" enctype="multipart/form-data" class="card thm-install rise" style="--i:2" id="thm-install">
+<label class="thm-drop"><input type="file" name="file" accept=".zip,application/zip" required class="sr-only">
+<span class="thm-up" aria-hidden="true">{up}</span>
+<b data-thm-file>Install a theme</b>
+<span class="muted" data-thm-hint>Drop a theme .zip here, or click to choose one</span></label>
+<button class="btn" type="submit">{up} Upload theme</button>
+<p class="muted">Ghost themes work too. A theme that is already installed is replaced by the new copy.</p>
+</form></div>
+{library}
 {gallery}
-{preview_dialog}"#,
-            banner = banner,
+{preview_dialog}
+<script>{js}</script>"#,
+            active = active.map(|t| active_card(t, &themes_dir, &state.site_url())).unwrap_or_default(),
             up = svg("upload"),
-            rows = rows,
-            gallery = gallery,
-            preview_dialog = theme_preview_dialog()
+            preview_dialog = theme_preview_dialog(),
+            js = THEMES_PAGE_JS,
         ),
         true,
     )
     .into_response()
 }
+
+/// The name a theme goes by: ours from the catalogue, Ghost's from its list,
+/// and any other its folder's name.
+fn display_name(folder: &str) -> String {
+    crate::theme_catalog::theme(folder)
+        .map(|t| t.name)
+        .or_else(|| vuuut_api::themes::OFFICIAL_THEMES.iter().find(|t| t.slug == folder).map(|t| t.name))
+        .unwrap_or(folder)
+        .to_string()
+}
+
+/// The screenshot a theme carries: where ours keep theirs, then the one its
+/// `package.json` names, which is where Ghost themes put it. The named path
+/// comes from an uploaded zip, so it may only be a picture inside the theme.
+fn local_screenshot(dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    let named = std::fs::read_to_string(dir.join("package.json"))
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .and_then(|pkg| pkg["screenshots"]["desktop"].as_str().map(str::to_string));
+    [format!("{}/desktop.webp", crate::theme_catalog::SHOTS_DIR)]
+        .into_iter()
+        .chain(named)
+        .filter(|rel| {
+            std::path::Path::new(rel).components().all(|c| matches!(c, std::path::Component::Normal(_)))
+                && screenshot_type(std::path::Path::new(rel)).is_some()
+        })
+        .map(|rel| dir.join(rel))
+        .find(|path| path.is_file())
+}
+
+fn screenshot_type(path: &std::path::Path) -> Option<&'static str> {
+    match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "webp" => Some("image/webp"),
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "gif" => Some("image/gif"),
+        _ => None,
+    }
+}
+
+/// `GET /vuuut/themes/{name}/screenshot/`: an installed theme's own picture.
+pub(crate) async fn theme_screenshot(
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
+        return r;
+    }
+    // Looked up among the installed themes rather than joined onto the
+    // folder, so the name in the address cannot lead anywhere else.
+    let themes = vuuut_render::list_themes(&state.config.themes_dir());
+    let Some(path) = themes.into_iter().find(|(n, _)| *n == name).and_then(|(_, dir)| local_screenshot(&dir)) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let kind = screenshot_type(&path).unwrap_or("application/octet-stream");
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => (
+            [
+                (header::CONTENT_TYPE, kind),
+                (header::CACHE_CONTROL, "private, max-age=3600"),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// A theme's picture for its card, over its initial, which is what shows
+/// when it has none.
+fn theme_shot(folder: &str, themes_dir: &std::path::Path) -> String {
+    let src = if local_screenshot(&themes_dir.join(folder)).is_some() {
+        Some(format!("/vuuut/themes/{folder}/screenshot/"))
+    } else if vuuut_api::themes::OFFICIAL_THEMES.iter().any(|t| t.slug == folder) {
+        Some(format!("/vuuut/themes/official/{folder}/thumbnail.png"))
+    } else {
+        None
+    };
+    let initial = display_name(folder).chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
+    format!(
+        r#"<span class="thm-shot" aria-hidden="true"><i>{initial}</i>{img}</span>"#,
+        initial = esc(&initial),
+        img = src
+            .map(|src| format!(
+                r#"<img src="{}" alt="" loading="lazy" decoding="async" onerror="this.remove()">"#,
+                esc(&src)
+            ))
+            .unwrap_or_default(),
+    )
+}
+
+/// `v1.2.0 · Digital agency`
+fn theme_meta(t: &vuuut_api::themes::InstalledTheme) -> String {
+    let kind = crate::theme_catalog::theme(&t.name)
+        .map(|c| c.kind)
+        .or_else(|| vuuut_api::themes::OFFICIAL_THEMES.iter().find(|o| o.slug == t.name).map(|o| o.category));
+    [t.version.as_ref().map(|v| format!("v{v}")), kind.map(str::to_string)]
+        .into_iter()
+        .flatten()
+        .map(|part| esc(&part))
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
+/// The theme the site is wearing, given the room to say so.
+fn active_card(t: &vuuut_api::themes::InstalledTheme, themes_dir: &std::path::Path, site: &str) -> String {
+    format!(
+        r#"<section class="card thm-active rise" style="--i:1" aria-label="Active theme">{shot}
+<div class="thm-info"><span class="chip published">Active</span>
+<h2>{name}</h2><p class="muted thm-meta">{meta}</p>{description}{validation}
+<div class="thm-acts"><a class="btn" href="/vuuut/customizations/">{brush} Customize</a>
+<a class="btn tonal" href="/vuuut/themes/{folder}/edit/">{code} Edit code</a>
+<a class="btn text" href="{site}" target="_blank" rel="noopener">{open} View site</a></div></div></section>"#,
+        shot = theme_shot(&t.name, themes_dir),
+        name = esc(&display_name(&t.name)),
+        meta = theme_meta(t),
+        description = match t.description.as_deref().filter(|d| !d.is_empty()) {
+            Some(d) => format!("<p>{}</p>", esc(d)),
+            None => String::new(),
+        },
+        validation = theme_validation_summary(&themes_dir.join(&t.name)),
+        folder = esc(&t.name),
+        site = esc(site),
+        brush = svg("themes"),
+        code = svg("code"),
+        open = svg("open"),
+    )
+}
+
+/// One of the other installed themes.
+fn installed_card(t: &vuuut_api::themes::InstalledTheme, themes_dir: &std::path::Path) -> String {
+    let name = display_name(&t.name);
+    let action = match &t.error {
+        // Why, in words on the card: a tooltip is no use on a phone.
+        Some(_) => r#"<span class="chip error">Can't be activated</span>"#.to_string(),
+        None => format!(
+            r#"<form method="post" action="/vuuut/themes/{folder}/activate/"><button class="btn tonal small" type="submit">Activate</button></form>"#,
+            folder = esc(&t.name),
+        ),
+    };
+    let description = t.description.as_deref().unwrap_or("");
+    format!(
+        r#"<article class="card thm-card" data-search="{search}">{shot}
+<div class="thm-body"><h3>{name}</h3><p class="muted thm-meta">{meta}</p>
+<p class="thm-desc" title="{description}">{description}</p>{validation}
+<div class="thm-acts">{action}<a class="icon-btn" href="/vuuut/themes/{folder}/edit/" title="Edit code" aria-label="Edit the code of {name}">{code}</a>
+<form method="post" action="/vuuut/themes/{folder}/delete/" data-confirm="Delete theme|The {name} theme will be removed."><button class="icon-btn danger" title="Delete" aria-label="Delete {name}">{del}</button></form></div></div></article>"#,
+        search = esc(&format!("{name} {} {} {description}", t.name, theme_meta(t)).to_lowercase()),
+        shot = theme_shot(&t.name, themes_dir),
+        name = esc(&name),
+        meta = theme_meta(t),
+        description = esc(description),
+        validation = match &t.error {
+            Some(why) if theme_validation_summary(&themes_dir.join(&t.name)).is_empty() =>
+                format!(r#"<p class="thm-why">{}</p>"#, esc(why)),
+            _ => theme_validation_summary(&themes_dir.join(&t.name)),
+        },
+        folder = esc(&t.name),
+        code = svg("code"),
+        del = svg("delete"),
+    )
+}
+
+/// Searching the installed themes, and dropping a zip on the install card.
+/// Without it the list is all there and the file box is an ordinary one.
+const THEMES_PAGE_JS: &str = r#"
+(function () {
+  var box = document.getElementById('thm-search');
+  var grid = document.getElementById('thm-grid');
+  if (box && grid) box.addEventListener('input', function () {
+    var wanted = box.value.trim().toLowerCase(), shown = 0;
+    grid.classList.toggle('searching', !!wanted);
+    grid.querySelectorAll('.thm-card').forEach(function (card) {
+      var hit = card.dataset.search.indexOf(wanted) !== -1;
+      card.classList.toggle('miss', !hit);
+      if (hit) shown++;
+    });
+    document.getElementById('thm-none').hidden = shown > 0;
+  });
+
+  var form = document.getElementById('thm-install');
+  var file = form.querySelector('input[type=file]');
+  var name = form.querySelector('[data-thm-file]'), hint = form.querySelector('[data-thm-hint]');
+  var before = [name.textContent, hint.textContent];
+  function paint() {
+    var picked = file.files[0];
+    form.classList.toggle('picked', !!picked);
+    name.textContent = picked ? picked.name : before[0];
+    hint.textContent = picked ? (picked.size / 1048576).toFixed(1) + ' MB. Click to choose another' : before[1];
+  }
+  file.addEventListener('change', paint);
+  ['dragenter', 'dragover'].forEach(function (type) {
+    form.addEventListener(type, function (e) { e.preventDefault(); form.classList.add('over'); });
+  });
+  form.addEventListener('dragleave', function (e) { if (!form.contains(e.relatedTarget)) form.classList.remove('over'); });
+  form.addEventListener('drop', function (e) {
+    e.preventDefault();
+    form.classList.remove('over');
+    if (!e.dataTransfer.files.length) return;
+    file.files = e.dataTransfer.files;
+    paint();
+  });
+  // uploaded in place: back to an empty box
+  document.addEventListener('vuuut:patched', function () { file.value = ''; paint(); });
+})();
+"#;
 
 /// The modal a gallery card's Preview opens: the theme's live demo in a
 /// frame, with a width toggle, a way out to a real tab, and the card's own

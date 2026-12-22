@@ -47,11 +47,10 @@ pub(crate) async fn companies_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <p class="muted dr-lead">Each company has a page at {path} listing its open jobs, and receives applications for them at its email address.</p>
 <div class="jb-companies rise" style="--i:2">{body}</div>"#,
             head = crate::tools::tool_head_back("jobs", BASE, None, &format!(r#"<a class="btn" href="{COMPANIES}new/">{} New company</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "companies", &actor).await,
             banner = flash_banner(&q),
             path = esc(&s.paths.public_path("/jobs/company/name/")),
             body = if companies.is_empty() {

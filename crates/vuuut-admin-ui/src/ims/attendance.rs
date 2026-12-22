@@ -29,7 +29,7 @@ pub(crate) async fn attendance_page(
     let sizes = repo::section_sizes(&state.db).await;
 
     let picker = format!(
-        r#"<form class="ims-filters rise" style="--i:2" method="get" action="{ATTENDANCE}">{sec}{day}<button class="btn tonal" type="submit">Open register</button></form>"#,
+        r#"<form class="ims-filters rise list-form" style="--i:2" method="get" action="{ATTENDANCE}">{sec}{day}<button class="btn tonal" type="submit">Open register</button></form>"#,
         sec = select(
             "section",
             t.section,
@@ -148,7 +148,7 @@ pub(crate) async fn attendance_page(
             }
         }
     };
-    let body = format!("{}{}{picker}{main}", head(&state, &actor, "attendance", None, "").await, flash_banner(&q));
+    let body = format!("{}{}{picker}{main}", head(None, ""), flash_banner(&q));
     screen(&actor, "Attendance", body)
 }
 

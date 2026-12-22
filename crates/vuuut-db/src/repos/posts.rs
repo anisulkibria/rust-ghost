@@ -43,7 +43,7 @@ pub struct PostsPage {
 
 /// Admin list constraints are applied before counting, sorting and paging.
 /// Keeping this separate avoids changing Content API ordering semantics.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct AdminBrowsePosts {
     pub filter: Option<Expr>,
     pub post_type: String,
@@ -83,23 +83,31 @@ fn admin_query(sql: String, join: &str, q: &AdminBrowsePosts) -> Result<QueryBui
         // the query dies with a syntax error. `!` means nothing to either
         // engine's lexer. The pattern is a bound parameter, not literal SQL,
         // so escaping it with `!` travels as plain data.
-        let escaped = q.search.trim().replace('!', "!!").replace('%', "!%").replace('_', "!_");
-        let pattern = format!("%{escaped}%");
-        query.push(" AND (posts.title LIKE ").push_bind(pattern.clone()).push(" ESCAPE '!'")
-            .push(" OR posts.custom_excerpt LIKE ").push_bind(pattern.clone()).push(" ESCAPE '!'")
-            .push(" OR posts.plaintext LIKE ").push_bind(pattern.clone()).push(" ESCAPE '!'")
-            .push(" OR EXISTS (SELECT 1 FROM posts_authors pa JOIN users u ON u.id = pa.author_id WHERE pa.post_id = posts.id AND (u.name LIKE ")
-            .push_bind(pattern.clone()).push(" ESCAPE '!' OR u.slug LIKE ").push_bind(pattern)
-            .push(" ESCAPE '!'))) ");
+        // Every word has to be there somewhere, in any order.
+        for word in q.search.split_whitespace().take(8) {
+            let escaped = word.replace('!', "!!").replace('%', "!%").replace('_', "!_");
+            let pattern = format!("%{escaped}%");
+            query.push(" AND (posts.title LIKE ").push_bind(pattern.clone()).push(" ESCAPE '!'")
+                .push(" OR posts.custom_excerpt LIKE ").push_bind(pattern.clone()).push(" ESCAPE '!'")
+                .push(" OR posts.plaintext LIKE ").push_bind(pattern.clone()).push(" ESCAPE '!'")
+                .push(" OR EXISTS (SELECT 1 FROM posts_authors pa JOIN users u ON u.id = pa.author_id WHERE pa.post_id = posts.id AND (u.name LIKE ")
+                .push_bind(pattern.clone()).push(" ESCAPE '!' OR u.slug LIKE ").push_bind(pattern)
+                .push(" ESCAPE '!'))) ");
+        }
     }
     Ok(query)
 }
 
-pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsPage> {
+/// How many entries match, by status. The status, order and page asked for
+/// play no part in it.
+pub async fn count_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<std::collections::HashMap<String, i64>> {
     let mut grouped = admin_query("SELECT posts.status, COUNT(*)".into(), "", q)?;
     grouped.push(" GROUP BY posts.status");
-    let counts: std::collections::HashMap<String, i64> =
-        grouped.build_query_as::<(String, i64)>().fetch_all(pool).await.map_err(dberr)?.into_iter().collect();
+    Ok(grouped.build_query_as::<(String, i64)>().fetch_all(pool).await.map_err(dberr)?.into_iter().collect())
+}
+
+pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsPage> {
+    let counts = count_admin(pool, q).await?;
     let total = q
         .status
         .as_ref()

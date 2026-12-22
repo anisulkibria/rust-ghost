@@ -95,9 +95,9 @@ pub(crate) async fn students_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="dr-split"><div>
-<form class="dr-filter rise" style="--i:2" method="get" action="{STUDENTS}">
+<form class="dr-filter rise list-form" style="--i:2" method="get" action="{STUDENTS}">
 <label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{q}" placeholder=" " maxlength="100"><span>Name, email or course</span></label>
 <label class="field fixed" style="margin:0"><select name="course">{course_opts}</select><span>Course</span>{caret}</label>
 <label class="field fixed" style="margin:0"><select name="status">{status_opts}</select><span>Status</span>{caret}</label>
@@ -113,7 +113,6 @@ pub(crate) async fn students_page(
 <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" type="submit">{add} Enrol</button></div>
 <p class="muted ec-hint">Someone without an account becomes a free member. Staff enrolments ignore price, seats and enrolment dates.</p></form></div></div>"#,
             head = crate::tools::tool_head_back("lms", BASE, None, &format!(r#"<a class="btn text" href="{BASE}export.csv">{} Export CSV</a>"#, svg("import"))),
-            tabs = tabs_for(&state, "students", &actor).await,
             banner = flash_banner(&q),
             q = esc(&query),
             caret = SELECT_CARET,
@@ -298,11 +297,10 @@ pub(crate) async fn student_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="card padded lm-student rise" style="--i:2"><span class="lm-avatar lm-avatar-lg">{initial}</span><div><h2>{who}</h2><p class="muted"><a href="mailto:{email}">{email}</a> · {status} member · <a href="/vuuut/members/{id}/">Member profile</a></p></div></div>
 <div class="section">Courses</div><div class="rise" style="--i:3">{cards}</div>"#,
             head = crate::tools::tool_head_back("lms", STUDENTS, None, ""),
-            tabs = tabs_for(&state, "students", &actor).await,
             banner = flash_banner(&q),
             initial = esc(&who.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default()),
             who = esc(&who),

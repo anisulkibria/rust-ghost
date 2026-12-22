@@ -181,7 +181,7 @@ fn portfolio_json(state: &AppState, s: &Settings) -> Value {
         "location": s.location, "mode": s.mode.key(), "studio": s.studio(), "personal": !s.studio(),
         "availability": s.availability.key(), "available": s.availability == rules::Availability::Available,
         "availability_label": if s.availability == rules::Availability::Hidden { Value::Null } else { json!(s.availability.label()) },
-        "availability_note": s.availability_note,
+        "availability_note": s.availability_note, "availability_line": s.availability_line(),
         "email": if s.email.is_empty() { Value::Null } else { json!(s.email) }, "phone": if s.phone.is_empty() { Value::Null } else { json!(s.phone) },
         "resume_url": if s.resume_url.is_empty() { Value::Null } else { json!(s.resume_url) }, "founded": if s.founded > 0 { json!(s.founded) } else { Value::Null },
         "socials": s.socials.iter().map(|(k, u)| json!({ "key": k, "label": rules::social_label(k), "url": u })).collect::<Vec<_>>(),
@@ -221,16 +221,9 @@ async fn unlocked_ids(state: &AppState, headers: &HeaderMap) -> Vec<String> {
     rules::unlocked(&secret, &cookie, |id| hashes.get(id).cloned())
 }
 
-fn availability_badge(s: &Settings) -> String {
-    if s.availability == rules::Availability::Hidden {
-        return String::new();
-    }
-    format!(
-        r#"<span class="vf-avail vf-avail-{k}"><i></i>{l}{n}</span>"#,
-        k = s.availability.key(),
-        l = esc(s.availability.label()),
-        n = if s.availability_note.is_empty() { String::new() } else { format!(" · {}", esc(&s.availability_note)) },
-    )
+/// Whether there is room for work, as a line of text among the others.
+fn availability_line(s: &Settings) -> String {
+    s.availability_line().map(|line| format!(r#"<p class="vf-avail">{}</p>"#, esc(&line))).unwrap_or_default()
 }
 
 fn socials(s: &Settings) -> String {
@@ -558,13 +551,13 @@ async fn render_grid(state: &AppState, headers: HeaderMap, category: Option<repo
         )
     } else {
         format!(
-            r#"<header class="vf-hero">{portrait}<div class="vf-hero-text">{avail}<h1>{headline}</h1>{intro}<div class="vf-hero-actions">{contact}<a class="vf-btn vf-btn-ghost" href="{about}">{about_label}</a></div>{socials}</div></header>"#,
+            r#"<header class="vf-hero">{portrait}<div class="vf-hero-text"><h1>{headline}</h1>{intro}<div class="vf-hero-actions">{contact}<a class="vf-btn vf-btn-ghost" href="{about}">{about_label}</a></div>{avail}{socials}</div></header>"#,
             portrait = if s.portrait.is_empty() {
                 String::new()
             } else {
                 format!(r#"<img class="vf-portrait" src="{}" alt="{}">"#, esc(&s.portrait), esc(&name))
             },
-            avail = availability_badge(&s),
+            avail = availability_line(&s),
             headline = esc(if s.headline.is_empty() { &name } else { &s.headline }),
             intro =
                 if s.intro.is_empty() { String::new() } else { format!(r#"<p class="vf-lede">{}</p>"#, esc(&s.intro)) },
@@ -1379,7 +1372,7 @@ async fn about_page(State(state): State<AppState>, headers: HeaderMap) -> Respon
     let work: Vec<repo::Entry> =
         entries.iter().filter(|e| matches!(e.kind.as_str(), "work" | "education")).cloned().collect();
     let body = format!(
-        r#"{assets}<div class="vf"><header class="vf-about-head">{portrait}<div>{avail}<h1>{title}</h1>{headline}{loc}{socials}</div></header>
+        r#"{assets}<div class="vf"><header class="vf-about-head">{portrait}<div><h1>{title}</h1>{headline}{loc}{avail}{socials}</div></header>
 {about}{stats}{team}{cv}{skills}{recognition}{clients}{quotes}{resume}{cta}</div>"#,
         assets = assets(),
         portrait = if s.portrait.is_empty() {
@@ -1387,7 +1380,7 @@ async fn about_page(State(state): State<AppState>, headers: HeaderMap) -> Respon
         } else {
             format!(r#"<img class="vf-portrait vf-portrait-lg" src="{}" alt="{}">"#, esc(&s.portrait), esc(&name))
         },
-        avail = availability_badge(&s),
+        avail = availability_line(&s),
         title = esc(&if s.studio() { name.clone() } else { format!("Hi, I'm {name}") }),
         headline = if s.headline.is_empty() {
             String::new()
@@ -1670,14 +1663,17 @@ fn contact_form(s: &Settings, services: &[repo::Service], project: &str) -> Stri
     format!(
         r#"<form class="vf-form" method="post" action="{action}" data-vf-contact><input type="hidden" name="t" value="{t}"><input type="hidden" name="services" value="" data-vf-services>
 <div class="vf-hp" aria-hidden="true"><label>Leave this empty <input name="website_url" tabindex="-1" autocomplete="off"></label></div>
-<div class="vf-form-2"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Email<input type="email" name="email" required maxlength="191" autocomplete="email"></label></div>
-<div class="vf-form-2"><label>Company <small>(optional)</small><input name="company" maxlength="120" autocomplete="organization"></label><label>Phone <small>(optional)</small><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label></div>
+<div class="vf-form-2"><label><span>Your name</span><input name="name" required maxlength="120" autocomplete="name"></label><label><span>Email</span><input type="email" name="email" required maxlength="191" autocomplete="email"></label></div>
+<div class="vf-form-2"><label><span>Company <small>optional</small></span><input name="company" maxlength="120" autocomplete="organization"></label><label><span>Phone <small>optional</small></span><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label></div>
 {svc}{budget}
-<label>Timeline <small>(optional)</small><input name="timeline" maxlength="80" placeholder="e.g. launch in March"></label>
-<label>About the project<textarea name="message" rows="7" required minlength="10" maxlength="6000" placeholder="What are you making, who is it for, and what does success look like?"></textarea></label>
-{proj}<button class="vf-btn" type="submit">Send</button></form>"#,
+<label><span>{about}</span><textarea name="message" rows="6" required minlength="10" maxlength="6000" placeholder="{hint}"></textarea></label>
+<label><span>When do you need it? <small>optional</small></span><input name="timeline" maxlength="80" placeholder="Early March, or no rush"></label>
+{proj}<div class="vf-send"><button class="vf-btn" type="submit">Send</button><p>{reply}</p></div></form>"#,
         action = esc(&link("/portfolio/contact/")),
         t = now_ms(),
+        about = if s.studio() { "About the project" } else { "Your message" },
+        hint = if s.studio() { "What it is, who it is for, and anything already decided" } else { "" },
+        reply = if s.studio() { "We answer within two working days." } else { "I answer within a couple of days." },
         svc = if svc.is_empty() {
             String::new()
         } else {
@@ -1746,31 +1742,32 @@ async fn contact_page(
         )
         .await;
     }
-    let direct: Vec<String> = [
-        (!s.email.is_empty()).then(|| format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(&s.email))),
-        (!s.phone.is_empty())
-            .then(|| format!(r#"<a href="tel:{}">{}</a>"#, esc(&s.phone.replace(' ', "")), esc(&s.phone))),
-        (!s.location.is_empty()).then(|| esc(&s.location)),
+    // The other ways in, each beside what it is: a list to look something up
+    // in, so the reader who only wants the phone number finds it.
+    let facts: String = [
+        ("Email", (!s.email.is_empty()).then(|| format!(r#"<a href="mailto:{0}">{0}</a>"#, esc(&s.email)))),
+        (
+            "Phone",
+            (!s.phone.is_empty())
+                .then(|| format!(r#"<a href="tel:{}">{}</a>"#, esc(&s.phone.replace(' ', "")), esc(&s.phone))),
+        ),
+        (if s.studio() { "Studio" } else { "Based in" }, (!s.location.is_empty()).then(|| esc(&s.location))),
+        ("New work", s.availability_line().map(|line| esc(&line))),
+        ("Elsewhere", (!s.socials.is_empty()).then(|| socials(&s))),
     ]
     .into_iter()
-    .flatten()
+    .filter_map(|(label, value)| value.map(|v| format!("<div><dt>{label}</dt><dd>{v}</dd></div>")))
     .collect();
     let body = format!(
-        r#"{assets}<div class="vf vf-contact"><div class="vf-contact-side">{avail}<h1>{h}</h1><p class="vf-lede">{p}</p>{direct}{socials}</div><div class="vf-contact-main">{banner}{form}</div></div>"#,
+        r#"{assets}<div class="vf vf-contact"><div class="vf-contact-side"><h1>{h}</h1><p class="vf-lede">{p}</p>{direct}</div><div class="vf-contact-main">{banner}{form}</div></div>"#,
         assets = assets(),
-        avail = availability_badge(&s),
-        h = if s.studio() { "Start a project" } else { "Let's talk" },
+        h = if s.studio() { "Start a project" } else { "Write to me" },
         p = if s.studio() {
-            "Tell us a little about what you're planning. The more we know, the better our first reply."
+            "Fill in what you know. A rough idea is enough to start with."
         } else {
-            "Got a project, a role or a question? Send me a note."
+            "About a project, a job, or something you read here."
         },
-        direct = if direct.is_empty() {
-            String::new()
-        } else {
-            format!(r#"<p class="vf-direct">{}</p>"#, direct.join("<br>"))
-        },
-        socials = socials(&s),
+        direct = if facts.is_empty() { String::new() } else { format!(r#"<dl class="vf-ways">{facts}</dl>"#) },
     );
     render_virtual_page_as(
         &state,

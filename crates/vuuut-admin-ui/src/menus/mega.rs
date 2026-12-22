@@ -56,24 +56,6 @@ fn editor_hash() -> &'static str {
     &HASH
 }
 
-/// The two tabs of Navigations & Menus.
-pub(crate) fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, icon: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{ic} {label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            ic = svg(icon),
-            label = esc(label),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar mme-tabs rise" style="--i:1">{a}{b}{c}</div>"#,
-        a = tab("menus", "Menus", "menu", "/vuuut/navigations/"),
-        b = tab("mega", "Mega menus", "megamenu", BASE),
-        c = tab("extra", "Extra menus", "list", "/vuuut/navigations/extra/"),
-    )
-}
-
 /// The menu in use as the primary menu, if any.
 pub(crate) async fn primary(state: &AppState) -> Option<repo::MegaMenuRow> {
     let handle = state.settings.get_str("mega_menu_primary").filter(|h| rules::is_handle(h))?;
@@ -230,12 +212,11 @@ pub(crate) async fn list_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="sle-intro rise" style="--i:1"><div>{status}</div>
 <div class="sle-how"><span>{i1} Replaces <code>{{{{navigation}}}}</code> in any theme</span><span>{i2} Or place one: <code>{{{{mega_menu "slug"}}}}</code></span><span>{i3} Page builder: the Nav menu widget</span></div></div>
 {body}{script}"#,
             head = crate::tools::tool_head("navigations", None, &format!(r#"<a class="btn" href="{BASE}new/">{} New mega menu</a>"#, svg("add"))),
-            tabs = tabs("mega"),
             banner = flash_banner(&q),
             i1 = svg("menu"),
             i2 = svg("code"),

@@ -18,6 +18,15 @@
 //!   every admin page, or a second endpoint and a cache; matching it here
 //!   costs a string compare per row on a list that is a few hundred long.
 //!
+//! ## How a row is found and placed
+//!
+//! Every word typed has to be found, in any order, accents and case aside: a
+//! word matches the start of any word ("adv" finds Advertisement, and "ads"
+//! does not find "downloads"), or the middle of one in a title. [`rank`] puts
+//! what a thing is *called* above what is merely said about it, and the kinds
+//! of result are listed by their best row, so typing a screen's name leads
+//! with that screen and typing a headline leads with the post.
+//!
 //! ## Who sees what
 //!
 //! The handler is open to any signed-in role, and each *source* is gated by
@@ -42,6 +51,8 @@ const PER_KIND: usize = 5;
 
 /// A matched row, ready to render.
 struct Hit {
+    /// How well it answers, from [`rank`].
+    rank: u32,
     url: String,
     title: String,
     detail: String,
@@ -49,10 +60,70 @@ struct Hit {
     tint: &'static str,
 }
 
-/// Case-insensitive substring match, which is what a jump-to box needs: the
-/// query is a few characters of a name somebody already knows.
-fn matches(haystack: &str, needle: &str) -> bool {
-    haystack.to_lowercase().contains(needle)
+/// Whether a list's own search box finds a row: every word typed is somewhere
+/// in what the row says, in any order, accents and case aside. Nothing typed
+/// finds everything.
+pub(crate) fn finds(typed: &str, fields: &[&str]) -> bool {
+    use vuuut_core::site_search::normalize;
+    let typed = normalize(typed);
+    let mut words = typed.split_whitespace().peekable();
+    if words.peek().is_none() {
+        return true;
+    }
+    let row = normalize(&fields.join("\n"));
+    words.all(|w| row.contains(w))
+}
+
+/// "bookings" is also asking for Booking, and "theme" for Themes.
+fn stem(word: &str) -> String {
+    match word.strip_suffix('s') {
+        Some(one) if one.chars().count() > 2 => one.to_string(),
+        _ => word.to_string(),
+    }
+}
+
+/// How well a row called `title` answers, or `None` if a word is missing from
+/// it altogether. `about` is everything else it may be found by.
+fn rank(words: &[String], title: &str, about: &[&str]) -> Option<u32> {
+    use vuuut_core::site_search::normalize;
+    let split = |s: &str| -> Vec<String> {
+        normalize(s).split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_string).collect()
+    };
+    let named = split(title);
+    let mut told: Option<Vec<String>> = None;
+    let mut total = 0;
+    for word in words {
+        let stem = stem(word);
+        total += if named.iter().any(|w| self::stem(w) == stem) {
+            40
+        } else if named.iter().any(|w| w.starts_with(&stem)) {
+            30
+        } else if stem.chars().count() > 3 && named.iter().any(|w| w.contains(&stem)) {
+            14
+        } else if told
+            .get_or_insert_with(|| about.iter().flat_map(|a| split(a)).collect())
+            .iter()
+            .any(|w| w.starts_with(&stem))
+        {
+            8
+        } else {
+            return None;
+        };
+    }
+    let average = total / words.len().max(1) as u32;
+    let whole = match (named.join(" "), words.join(" ")) {
+        (name, asked) if name == asked => 60,
+        (name, asked) if name.starts_with(&asked) => 20,
+        _ => 0,
+    };
+    Some(average + whole)
+}
+
+/// The best few, best first. Ties keep the order they were gathered in.
+fn best(mut hits: Vec<Hit>, few: usize) -> Vec<Hit> {
+    hits.sort_by_key(|h| std::cmp::Reverse(h.rank));
+    hits.truncate(few);
+    hits
 }
 
 fn row(h: &Hit, kind: &str) -> String {
@@ -109,47 +180,179 @@ pub(crate) async fn search_results(
     if term.chars().count() < 2 {
         return html_fragment(String::new());
     }
-    let needle = term.to_lowercase();
+    let words = vuuut_core::site_search::terms(term);
+    if words.is_empty() {
+        return html_fragment(format!(r#"<p class="omni-empty">Nothing matches <b>{}</b>.</p>"#, esc(term)));
+    }
+    let query_value = url_value(term);
 
-    let mut out = String::new();
+    // Each kind of result with its best rank; they are listed by it.
+    let mut groups: Vec<(u32, String)> = Vec::new();
+    let mut put = |label: &str, hits: &[Hit], more: Option<(&str, &str)>| {
+        if let Some(top) = hits.iter().map(|h| h.rank).max() {
+            groups.push((top, section(label, hits, more)));
+        }
+    };
 
     // ---- the static half: apps, tools and settings ----
     // Only what this viewer may actually open, as the Permissions module has
     // it. A search result is a door: offering one that answers "Not allowed"
     // is the same mistake as a rail item that does.
     let grants = crate::permissions::grants_for(&state, role);
+    let may_open = |t: &crate::tools::Tool| match crate::permissions::UNGRANTABLE.contains(&t.key) {
+        // Owner-only and outside the matrix — see
+        // `crate::permissions::UNGRANTABLE`.
+        true => role == Role::Owner,
+        false => grants.tools.access(t.key).may_read(),
+    };
+
+    // ---- screens, and the things people start ----
+    {
+        let mut hits: Vec<Hit> = Vec::new();
+        for (may, title, url, about, icon, tint) in [
+            (true, "Dashboard", ADMIN_HOME, "Home, what needs you today", "dashboard", "purple"),
+            (
+                grants.posts.may_read(),
+                "Posts",
+                "/vuuut/posts/",
+                "Every post, draft and scheduled entry",
+                "posts",
+                "blue",
+            ),
+            (grants.posts.may_read(), "New post", "/vuuut/posts/new/", "Write, add or create a post", "add", "blue"),
+            (
+                grants.posts.may_read(),
+                "Drafts",
+                "/vuuut/posts/?filter=draft",
+                "Posts not published yet",
+                "posts",
+                "slate",
+            ),
+            (
+                grants.pages.may_read(),
+                "Pages",
+                "/vuuut/pages/",
+                "About, contact and other standing pages",
+                "pages",
+                "green",
+            ),
+            (grants.pages.may_read(), "New page", "/vuuut/pages/new/", "Add or create a page", "add", "green"),
+            (grants.tags.may_read(), "Tags", "/vuuut/tags/", "Every tag and how many posts it has", "tags", "amber"),
+            (grants.tags.may_write(), "New tag", "/vuuut/tags/new/", "Add or create a tag", "add", "amber"),
+            (
+                role.is_admin(),
+                "Themes",
+                "/vuuut/themes/",
+                "Install, activate or edit a theme, design",
+                "themes",
+                "slate",
+            ),
+            (role.is_admin(), "Members", "/vuuut/members/", "Readers, subscribers and paid members", "group", "purple"),
+            (role.is_admin(), "New member", "/vuuut/members/new/", "Add or invite a member", "add", "purple"),
+            (
+                grants.settings.access("analytics").may_read(),
+                "Analytics",
+                "/vuuut/analytics/",
+                "Visitors, views, sources and newsletters, the traffic report",
+                "chart",
+                "green",
+            ),
+            (
+                grants.settings.access("staff").may_read(),
+                "Staffs",
+                "/vuuut/staffs/",
+                "People who work here, invitations, users and roles",
+                "person",
+                "teal",
+            ),
+        ] {
+            if let (true, Some(rank)) = (may, rank(&words, title, &[about])) {
+                hits.push(Hit { rank, url: url.into(), title: title.into(), detail: about.into(), icon, tint });
+            }
+        }
+        // A person's own account, by any name they might give it.
+        if let Some(slug) = actor.user.slug.as_deref() {
+            if let Some(rank) = rank(&words, "Your profile", &["my account password photo sign in security"]) {
+                hits.push(Hit {
+                    rank,
+                    url: format!("/vuuut/staffs/{slug}/"),
+                    title: "Your profile".into(),
+                    detail: "Your name, photo, password and notifications".into(),
+                    icon: "person",
+                    tint: "slate",
+                });
+            }
+        }
+        // The sections of every app and tool: "Contacts" in CRM. Found by the
+        // section's own name, with the tool's to narrow it.
+        for t in crate::tools::TOOLS.iter().filter(|t| may_open(t)) {
+            for (label, href) in crate::app_nav::sections(&state, t.key, &actor).await {
+                if href == t.href || !words.iter().any(|w| rank(std::slice::from_ref(w), &label, &[]).is_some()) {
+                    continue;
+                }
+                if let Some(rank) = rank(&words, &label, &[t.title]) {
+                    hits.push(Hit {
+                        // After a page of the same name, not before it.
+                        rank: if words.len() == 1 { rank.saturating_sub(5) } else { rank },
+                        url: href.to_string(),
+                        title: label,
+                        detail: t.title.to_string(),
+                        icon: t.icon,
+                        tint: t.tint,
+                    });
+                }
+            }
+        }
+        for (g, label, href) in crate::app_nav::settings_sections(&state, &actor) {
+            if !words.iter().any(|w| rank(std::slice::from_ref(w), &label, &[]).is_some()) {
+                continue;
+            }
+            // "Settings" of a page is the page, which the Settings half finds.
+            if let (Some(rank), true) = (rank(&words, &label, &[g.title]), label != "Settings") {
+                if !hits.iter().any(|h| h.url == href) {
+                    hits.push(Hit {
+                        rank: if words.len() == 1 { rank.saturating_sub(5) } else { rank },
+                        url: href.to_string(),
+                        title: label,
+                        detail: g.title.to_string(),
+                        icon: g.icon,
+                        tint: g.tint,
+                    });
+                }
+            }
+        }
+        put("Go to", &best(hits, PER_KIND + 1), None);
+    }
+
     {
         // Every tool this viewer may open and the query names — by title,
-        // description, or what is on its screens (the same phrases the hubs'
-        // own boxes search, `crate::tool_finder`, which also carries the
-        // names of the tools merged away in 2026-12: "migrations",
-        // "redirects", "automations", "growth", "permissions").
-        let found: Vec<&crate::tools::Tool> = crate::tools::TOOLS
-            .iter()
-            .filter(|t| {
-                // Owner-only and outside the matrix — see
-                // `crate::permissions::UNGRANTABLE`.
-                if crate::permissions::UNGRANTABLE.contains(&t.key) {
-                    return role == Role::Owner;
-                }
-                grants.tools.access(t.key).may_read()
-            })
-            .filter(|t| {
-                matches(t.title, &needle)
-                    || matches(t.description, &needle)
-                    || crate::tool_finder::content_of(t.key).iter().any(|p| matches(p, &needle))
-            })
-            .collect();
-        let hit = |t: &&crate::tools::Tool| Hit {
-            url: t.href.to_string(),
-            title: t.title.to_string(),
-            detail: t.description.to_string(),
-            icon: t.icon,
-            tint: t.tint,
-        };
-        // A hub is found by its own name, ahead of what is in it.
+        // description, what is on its screens or what staff made in it (the
+        // same phrases the hubs' own boxes search, `crate::tool_finder`,
+        // which also carries the names of the tools merged away in 2026-12:
+        // "migrations", "redirects", "automations", "growth", "permissions").
+        let inside = crate::tool_finder::things_inside(&state).await;
+        let (mut app_hits, mut tool_hits): (Vec<Hit>, Vec<Hit>) = Default::default();
+        for t in crate::tools::TOOLS.iter().filter(|t| may_open(t)) {
+            let made = inside.get(t.key).map(Vec::as_slice).unwrap_or_default();
+            let content = crate::tool_finder::content_of(t.key);
+            let mut about: Vec<&str> = vec![t.description];
+            about.extend(content.iter().copied());
+            // One phrase has to answer the whole query, or "red contact" finds
+            // every tool with either word somewhere on its screens.
+            let found = rank(&words, t.title, &[t.description])
+                .or_else(|| about.iter().find_map(|p| rank(&words, p, &[t.title]).map(|_| 8)))
+                .map(|rank| (rank, t.description.to_string()))
+                .or_else(|| {
+                    made.iter().find_map(|m| rank(&words, m, &[]).map(|r| (r.min(38), format!("Inside: {m}"))))
+                });
+            if let Some((rank, detail)) = found {
+                let hit = Hit { rank, url: t.href.into(), title: t.title.into(), detail, icon: t.icon, tint: t.tint };
+                if crate::tools::is_app(t.key) { &mut app_hits } else { &mut tool_hits }.push(hit);
+            }
+        }
         let hub = |name: &str, url: &str, detail: &str, icon: &'static str, tint: &'static str| {
-            matches(name, &needle).then(|| Hit {
+            rank(&words, name, &[]).map(|rank| Hit {
+                rank,
                 url: url.to_string(),
                 title: name.to_string(),
                 detail: detail.to_string(),
@@ -157,15 +360,11 @@ pub(crate) async fn search_results(
                 tint,
             })
         };
-        let (app_hits, tool_hits): (Vec<&crate::tools::Tool>, Vec<&crate::tools::Tool>) =
-            found.into_iter().partition(|t| crate::tools::is_app(t.key));
 
         // Apps (`/vuuut/apps/`): whole applications, listed apart from Tools
         // since 2026-12-10, in the same order as the rail.
-        let may_apps = crate::tools::APPS.iter().any(|k| grants.tools.access(k).may_read());
-        let mut apps: Vec<Hit> = Vec::new();
-        if may_apps {
-            apps.extend(hub(
+        if crate::tools::APPS.iter().any(|k| grants.tools.access(k).may_read()) {
+            app_hits.extend(hub(
                 "Apps",
                 "/vuuut/apps/",
                 "Every app: shop, courses, bookings, events, forums and more",
@@ -173,77 +372,94 @@ pub(crate) async fn search_results(
                 "purple",
             ));
         }
-        apps.extend(app_hits.iter().take(PER_KIND).map(hit));
-        let more = (app_hits.len() > PER_KIND).then_some(("See all apps", "/vuuut/apps/"));
-        out.push_str(&section("Apps", &apps, more));
+        let all = format!("/vuuut/apps/?q={query_value}");
+        let more = (app_hits.len() > PER_KIND).then_some(("See all matching apps", all.as_str()));
+        put("Apps", &best(app_hits, PER_KIND), more);
 
-        let may_tools =
-            crate::permissions::any_readable(&grants, crate::permissions::Family::Tool) || role == Role::Owner;
-        let mut tools: Vec<Hit> = Vec::new();
-        if may_tools {
-            tools.extend(hub("Tools", "/vuuut/tools/", "Every tool for building and running the site", "tune", "teal"));
+        if crate::permissions::any_readable(&grants, crate::permissions::Family::Tool) || role == Role::Owner {
+            tool_hits.extend(hub(
+                "Tools",
+                "/vuuut/tools/",
+                "Every tool for building and running the site",
+                "tune",
+                "teal",
+            ));
         }
-        tools.extend(tool_hits.iter().take(PER_KIND).map(hit));
         // The permission screens are no longer a card of their own (they sit
         // inside Staffs, Roles & Permissions) but keep their Owner-only
         // address, so the Owner is offered the door directly.
-        if role == Role::Owner
-            && ["permissions", "user roles", "custom roles", "capabilities"]
-                .iter()
-                .any(|w| matches(w, &needle) || needle.contains(w))
-        {
-            tools.push(Hit {
-                url: "/vuuut/permissions/".to_string(),
-                title: "User roles & permissions".to_string(),
-                detail: "What each role — or one person — may reach across every tool and setting".to_string(),
-                icon: "person",
-                tint: "slate",
-            });
+        if role == Role::Owner {
+            if let Some(rank) = rank(&words, "User roles & permissions", &["custom capabilities access"]) {
+                tool_hits.push(Hit {
+                    rank,
+                    url: "/vuuut/permissions/".to_string(),
+                    title: "User roles & permissions".to_string(),
+                    detail: "What each role — or one person — may reach across every tool and setting".to_string(),
+                    icon: "person",
+                    tint: "slate",
+                });
+            }
         }
-        tools.extend(
-            crate::settings::SETTINGS_GROUPS
-                .iter()
-                .filter(|g| g.tool.is_some() && grants.settings.access(g.slug).may_read())
-                .filter(|g| {
-                    matches(&format!("{} settings", g.title), &needle)
-                        || crate::settings::settings_entries(false, g.tool)
-                            .iter()
-                            .any(|entry| matches(&entry.haystack, &needle))
-                })
-                .map(|g| Hit {
+        for g in crate::settings::SETTINGS_GROUPS
+            .iter()
+            .filter(|g| g.tool.is_some() && grants.settings.access(g.slug).may_read())
+        {
+            let title = format!("{} settings", g.title);
+            let found = rank(&words, &title, &[]).or_else(|| {
+                crate::settings::settings_entries(g.tool)
+                    .iter()
+                    .find_map(|e| rank(&words, &e.title, &[&e.haystack]).map(|r| r.min(30)))
+            });
+            if let Some(rank) = found {
+                tool_hits.push(Hit {
+                    rank,
                     url: g.path(),
-                    title: format!("{} settings", g.title),
+                    title,
                     detail: g.items.join(" · "),
                     icon: g.icon,
                     tint: g.tint,
-                }),
-        );
-        let more = (tool_hits.len() > PER_KIND).then_some(("See all tools", "/vuuut/tools/"));
-        out.push_str(&section("Tools", &tools, more));
+                });
+            }
+        }
+        let all = format!("/vuuut/tools/?q={query_value}");
+        let more = (tool_hits.len() > PER_KIND).then_some(("See all matching tools", all.as_str()));
+        put("Tools", &best(tool_hits, PER_KIND), more);
 
         // The settings index, matched on the same haystack the settings hub's
         // own box matches — see `settings::settings_entries`.
-        let entries = crate::settings::settings_entries(state.config.env == "development", None);
-        let matched: Vec<&crate::settings::SearchEntry> = entries
-            .iter()
+        let settings: Vec<Hit> = crate::settings::settings_entries(None)
+            .into_iter()
             .filter(|e| grants.settings.access(e.group).may_read())
-            .filter(|e| matches(&e.haystack, &needle))
-            .collect();
-        let settings: Vec<Hit> = matched
-            .iter()
-            .take(PER_KIND)
-            .map(|e| Hit {
-                url: e.url.clone(),
-                title: e.title.clone(),
-                detail: e.detail.clone(),
-                icon: e.icon,
-                tint: e.tint,
+            .filter_map(|e| {
+                let rank = rank(&words, &e.title, &[&e.haystack])?;
+                Some(Hit { rank, url: e.url, title: e.title, detail: e.detail, icon: e.icon, tint: e.tint })
             })
             .collect();
         // Only when there is actually more to see: a "see all" under three
         // results is an invitation to a page that shows the same three.
-        let more = (matched.len() > settings.len()).then_some(("Search all settings", "/vuuut/settings/"));
-        out.push_str(&section("Settings", &settings, more));
+        let all = format!("/vuuut/settings/?q={query_value}");
+        let more = (settings.len() > PER_KIND).then_some(("See all matching settings", all.as_str()));
+        put("Settings", &best(settings, PER_KIND), more);
+    }
+
+    // Installed themes, by name.
+    if role.is_admin() {
+        let active = vuuut_api::themes::active_theme_name(&state);
+        let hits: Vec<Hit> = vuuut_render::list_themes(&state.config.themes_dir())
+            .into_iter()
+            .filter_map(|(name, _)| {
+                let rank = rank(&words, &name, &[])?;
+                Some(Hit {
+                    rank,
+                    url: "/vuuut/themes/".to_string(),
+                    detail: if name == active { "Theme · active" } else { "Theme · installed" }.to_string(),
+                    title: name,
+                    icon: "themes",
+                    tint: "slate",
+                })
+            })
+            .collect();
+        put("Themes", &best(hits, PER_KIND), None);
     }
 
     // ---- the content half ----
@@ -263,7 +479,9 @@ pub(crate) async fn search_results(
             status: None,
             sort: String::new(),
             page: 1,
-            limit: PER_KIND as i64,
+            // More than are shown: a title that says it beats a newer post
+            // that only mentions it, and only this side can tell them apart.
+            limit: 40,
         };
         // A failed read costs that section, not the search: the rest of the
         // results are still worth showing.
@@ -276,6 +494,8 @@ pub(crate) async fn search_results(
             .posts
             .iter()
             .map(|p| Hit {
+                // Found by its text or its author, when not by its title.
+                rank: rank(&words, p.title.as_deref().unwrap_or(""), &[]).unwrap_or(6),
                 url: format!("/vuuut/{post_type}s/{}/", p.id),
                 // An entry with no title is a real draft somebody started and
                 // has to be able to find again, so it gets a stand-in rather
@@ -289,8 +509,10 @@ pub(crate) async fn search_results(
                 tint: if post_type == "post" { "blue" } else { "green" },
             })
             .collect();
-        let more = (total > hits.len() as i64).then(|| (format!("See all {total} {}", label.to_lowercase()), list_url));
-        out.push_str(&section(label, &hits, more.as_ref().map(|(t, u)| (t.as_str(), *u))));
+        let hits = best(hits, PER_KIND);
+        let more = (total > hits.len() as i64)
+            .then(|| (format!("See all {total} {}", label.to_lowercase()), format!("{list_url}?search={query_value}")));
+        put(label, &hits, more.as_ref().map(|(t, u)| (t.as_str(), u.as_str())));
     }
 
     // Tags are an Editor's screen and there are rarely many, so they are read
@@ -299,11 +521,16 @@ pub(crate) async fn search_results(
         let tags = repos::tags::all(&state.db).await.unwrap_or_default();
         let hits: Vec<Hit> = tags
             .iter()
-            .filter(|t| {
-                matches(t.name.as_deref().unwrap_or(""), &needle) || matches(t.slug.as_deref().unwrap_or(""), &needle)
+            .filter_map(|t| {
+                let rank = rank(
+                    &words,
+                    t.name.as_deref().unwrap_or(""),
+                    &[t.slug.as_deref().unwrap_or(""), t.description.as_deref().unwrap_or("")],
+                )?;
+                Some((rank, t))
             })
-            .take(PER_KIND)
-            .map(|t| Hit {
+            .map(|(rank, t)| Hit {
+                rank,
                 url: format!("/vuuut/tags/{}/", t.id),
                 title: match t.name.as_deref().map(str::trim) {
                     Some(n) if !n.is_empty() => n.to_string(),
@@ -317,7 +544,7 @@ pub(crate) async fn search_results(
                 tint: "amber",
             })
             .collect();
-        out.push_str(&section("Tags", &hits, None));
+        put("Tags", &best(hits, PER_KIND), None);
     }
 
     if role.is_admin() {
@@ -327,6 +554,7 @@ pub(crate) async fn search_results(
         let hits: Vec<Hit> = members
             .iter()
             .map(|m| Hit {
+                rank: rank(&words, m.name.as_deref().unwrap_or(""), &[&m.email]).unwrap_or(6),
                 url: format!("/vuuut/members/{}/", m.id),
                 title: match m.name.as_deref().map(str::trim) {
                     Some(name) if !name.is_empty() => name.to_string(),
@@ -337,10 +565,14 @@ pub(crate) async fn search_results(
                 tint: "purple",
             })
             .collect();
-        let more = (total > hits.len() as i64).then(|| (format!("See all {total} members"), "/vuuut/members/"));
-        out.push_str(&section("Members", &hits, more.as_ref().map(|(t, u)| (t.as_str(), *u))));
+        let more = (total > hits.len() as i64)
+            .then(|| (format!("See all {total} members"), format!("/vuuut/members/?search={query_value}")));
+        put("Members", &hits, more.as_ref().map(|(t, u)| (t.as_str(), u.as_str())));
     }
 
+    // Best kind first; equals keep the order above.
+    groups.sort_by_key(|(top, _)| std::cmp::Reverse(*top));
+    let mut out: String = groups.into_iter().map(|(_, html)| html).collect();
     if out.is_empty() {
         out = format!(r#"<p class="omni-empty">Nothing matches <b>{}</b>.</p>"#, esc(term));
     }
@@ -393,4 +625,32 @@ pub(crate) fn modal() -> String {
 </dialog>"#,
         ic = svg("search"),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn asked(q: &str, title: &str, about: &[&str]) -> Option<u32> {
+        rank(&vuuut_core::site_search::terms(q), title, about)
+    }
+
+    #[test]
+    fn a_name_beats_a_mention_and_every_word_must_be_found() {
+        let named = asked("ads", "Ads", &[]).unwrap();
+        assert!(named > asked("ads", "Advertisement", &["banners ads"]).unwrap());
+        // the middle of a word nobody was asking about
+        assert_eq!(asked("ads", "E-commerce", &["digital downloads"]), None);
+        assert_eq!(asked("rust", "Moderation", &["members you trust"]), None);
+        // words in any order, across the name and what it is about
+        assert!(asked("crm contacts", "Contacts", &["CRM & Automations"]).is_some());
+        assert!(asked("bookings settings", "Settings", &["Booking & Appointment"]).is_some());
+        assert_eq!(asked("crm invoices", "Contacts", &["CRM & Automations"]), None);
+        assert_eq!(asked("theme", "Themes", &[]), asked("themes", "Themes", &[]).map(|r| r - 40));
+        assert!(finds("mehta ARJUN", &["Arjun Mehta", "a@example.com"]) && finds("  ", &["x"]));
+        assert!(!finds("mehta kara", &["Arjun Mehta"]));
+        // accents and case aside, and the middle of a word in a title
+        assert!(asked("CAFE", "Café Culture", &[]).is_some());
+        assert!(asked("script", "Transcripts", &[]).is_some());
+    }
 }

@@ -36,9 +36,8 @@ pub(crate) async fn services_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">{count}. Each has its own page with the projects tagged with it, and visitors can pick them on the contact form.</p><div class="rise" style="--i:3">{body}</div>"#,
+            r#"{head}{banner}<p class="muted dr-lead">{count}. Each has its own page with the projects tagged with it, and visitors can pick them on the contact form.</p><div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("portfolio", BASE, None, &format!(r#"<a class="btn" href="{SERVICES}new/">{} New service</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "services", &actor).await,
             banner = flash_banner(&q),
             count = esc(&countable(list.len() as i64, "service")),
             body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">No services yet — Brand identity, Web design, Photography…</p><a class="btn" href="{SERVICES}new/">{} New service</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },
@@ -216,11 +215,10 @@ pub(crate) async fn disciplines_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">The filters above the grid, each with its own page. Branding, Web, Product, Photography, Motion…</p>
+            r#"{head}{banner}<p class="muted dr-lead">The filters above the grid, each with its own page. Branding, Web, Product, Photography, Motion…</p>
 <div class="dr-split dr-split-even"><div class="card padded rise" style="--i:3">{rows}</div>
 <form class="card padded rise" style="--i:3" method="post" action="{DISCIPLINES}"><div class="ec-grid2">{nf}{tint}</div>{df}<div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add discipline</button></div></form></div>"#,
             head = crate::tools::tool_head_back("portfolio", BASE, None, ""),
-            tabs = tabs_for(&state, "disciplines", &actor).await,
             banner = flash_banner(&q),
             rows = if rows.is_empty() { r#"<p class="muted" style="margin:0">None yet.</p>"#.to_string() } else { rows },
             nf = field("name", "New discipline", "", "text", r#" required maxlength="80""#),
@@ -373,11 +371,10 @@ pub(crate) async fn clients_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">Clients ticked for the logo wall appear on the portfolio home and the About page; projects can name their client.</p>
+            r#"{head}{banner}<p class="muted dr-lead">Clients ticked for the logo wall appear on the portfolio home and the About page; projects can name their client.</p>
 <div class="dr-split dr-split-even"><div class="card padded rise" style="--i:3">{rows}</div>
 <form class="card padded rise" style="--i:3" method="post" action="{CLIENTS}"><h3 style="margin-top:0">Add a client</h3>{fields}<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" type="submit">{add} Add client</button></div></form></div>"#,
             head = crate::tools::tool_head_back("portfolio", BASE, None, ""),
-            tabs = tabs_for(&state, "clients", &actor).await,
             banner = flash_banner(&q),
             rows = if rows.is_empty() { r#"<p class="muted" style="margin:0">No clients yet.</p>"#.to_string() } else { rows },
             fields = client_fields(None),

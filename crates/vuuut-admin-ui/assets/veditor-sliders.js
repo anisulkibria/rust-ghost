@@ -1,7 +1,7 @@
 /* The Slider card: puts one of the site's sliders (Tools → Slider &
  * Carousel) into a post or page.
  *
- * Built exactly like the Form card (koenig-forms.js): a node class added
+ * Built exactly like the Form card (veditor-forms.js): a node class added
  * through KoenigComposer's `nodes` prop, found in the + and / menus through
  * its static kgMenu, with its base class taken from a built-in card's
  * prototype chain because the bundle exports no Lexical classes.

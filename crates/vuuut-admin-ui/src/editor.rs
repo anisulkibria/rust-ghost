@@ -84,9 +84,12 @@ pub(crate) struct Editor<'a> {
     /// empty for one that does not exist yet.
     view_url: String,
     /// Tools → Page Builder: the visual editor's address for this entry, and
-    /// whether a layout is live on it. `None` hides the button (new entry,
-    /// builder off, or this person may not use it).
-    builder: Option<(String, bool)>,
+    /// whether its layout is what visitors see (`None`: it has no layout).
+    /// `None` altogether hides the button (new entry, builder off, or this
+    /// person may not use it).
+    builder: Option<(String, Option<bool>)>,
+    /// Settings → Features → "Show the excerpt in the editor".
+    inline_excerpt: bool,
     /// Whether this person may create tags (Editor and above), which puts a
     /// "Find or add a tag" field in the Tags panel.
     can_add_tags: bool,
@@ -331,8 +334,9 @@ pub(crate) fn chip_set(name: &str, options: &[(String, String)], selected: &[Str
     format!(r#"<div class="chips">{chips}</div>"#)
 }
 
-/// The NQL filter control the three list pages share, sitting in the toolbar
-/// beside search as a peer of the sort menu.
+/// The NQL filter control on the members list, sitting in the toolbar beside
+/// search as a peer of the sort menu. (Posts and pages have the chip filter
+/// in `posts/filters.rs`.)
 ///
 /// It used to be a script-injected button that opened a `<dialog>` of bare
 /// browser widgets; everything it can do is here instead, in the admin's own
@@ -513,9 +517,9 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
     });
 
     let content = format!(
-        r#"<div class="editor-main">
-<textarea class="editor-title" id="field-title" name="title" rows="1" placeholder="{singular_title} title">{title}</textarea>
-<div id="koenig-mount" data-config="{config}"></div>
+        r#"<div class="editor-main">{version}
+<textarea class="editor-title" id="field-title" name="title" rows="1" placeholder="{singular_title} title">{title}</textarea>{excerpt}
+<div id="veditor-mount" data-config="{config}"></div>
 <input type="hidden" name="lexical" id="field-lexical" value="">
 <input type="hidden" name="html" id="field-html" value="">
 <input type="hidden" name="updated_at" id="field-updated-at" value="{updated_at}">
@@ -525,8 +529,37 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
 </div>
 <span class="wc-pill" id="word-count" aria-live="polite"></span>
 </div>"#,
+        // Two versions of one entry: what is written here, and a layout made
+        // in the page builder. Which one the site shows is said, and changed,
+        // on the sheet itself — otherwise this text looks live when it is not.
+        version = match &ed.builder {
+            Some((href, Some(on))) => format!(
+                r#"<div class="ed-version{cls}" id="ed-version"><span class="ed-version-label">Visitors see</span>
+<div class="ed-version-pick" role="group" aria-label="What visitors see">
+<button type="submit" form="version-form" name="active" value="0" aria-pressed="{basic}">{notes} Basic editor</button>
+<button type="submit" form="version-form" name="active" value="1" aria-pressed="{built}">{layout} Page builder</button></div>
+<span class="ed-version-note when-basic">This text is live. The page builder layout is kept.</span>
+<span class="ed-version-note when-built">The layout is live. This text is kept, and shows again when you switch back. <a href="{href}">Edit the layout</a></span></div>"#,
+                cls = if *on { " built" } else { "" },
+                basic = !on,
+                built = on,
+                notes = svg("notes"),
+                layout = svg("layout"),
+                href = esc(href),
+            ),
+            _ => String::new(),
+        },
         singular_title = if singular == "page" { "Page" } else { "Post" },
         title = esc(title),
+        excerpt = if ed.inline_excerpt {
+            format!(
+                r#"<div class="editor-excerpt" id="ed-excerpt"><div class="ed-ex-head"><label for="field-excerpt">Excerpt</label><span class="ed-ex-note" id="ed-ex-note">Shown in lists, search and shares, not in the text below</span><span class="ed-ex-count" id="ed-ex-count" aria-hidden="true"></span></div>
+<textarea id="field-excerpt" name="custom_excerpt" rows="1" placeholder="Sum it up in a sentence or two" aria-describedby="ed-ex-note">{}</textarea></div>"#,
+                esc(ed.field(|p| p.custom_excerpt.as_deref())),
+            )
+        } else {
+            String::new()
+        },
         config = esc(&config.to_string()),
         singular = singular,
         markdown_field = textarea_field("markdown", "Content · Markdown", markdown, 20, true),
@@ -601,7 +634,7 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         &format!(
             r#"{slug_field}<p class="hint" id="slug-preview">{preview}</p>
 <label class="field fixed"><input type="datetime-local" name="published_at" value="{published_at}"><span>Publish date · UTC</span></label>
-{excerpt}<p class="hint">Shown in post lists and feeds in place of the opening lines.</p>"#,
+{excerpt}"#,
             slug_field = text_field_id("slug", "field-slug", "URL slug", slug),
             // Only worth showing once there is a slug: the bare origin with
             // two slashes after it is not a URL anyone needs to see.
@@ -611,7 +644,15 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
                 format!("{}/<b>{}</b>/", esc(&ed.slug_base()), esc(slug))
             },
             published_at = esc(&to_datetime_local(ed.field(|p| p.published_at.as_deref()))),
-            excerpt = textarea_field("custom_excerpt", "Excerpt", ed.field(|p| p.custom_excerpt.as_deref()), 3, false),
+            // Under the title instead, when Settings → Features says so.
+            excerpt = if ed.inline_excerpt {
+                String::new()
+            } else {
+                format!(
+                    r#"{}<p class="hint">Shown in post lists and feeds in place of the opening lines.</p>"#,
+                    textarea_field("custom_excerpt", "Excerpt", ed.field(|p| p.custom_excerpt.as_deref()), 3, false)
+                )
+            },
         ),
         true,
     ));
@@ -910,7 +951,7 @@ pub(crate) fn editor_html(ed: &Editor<'_>) -> String {
         builder = match &ed.builder {
             Some((href, active)) => format!(
                 r#"<a class="btn {kind}" id="editor-builder" href="{href}" title="Page builder — design this {singular} visually">{icon}<span class="lbl"> Page builder</span></a>"#,
-                kind = if *active { "tonal" } else { "text" },
+                kind = if *active == Some(true) { "tonal" } else { "text" },
                 icon = svg("layout"),
             ),
             None => String::new(),
@@ -986,7 +1027,7 @@ html {{ font-size: 62.5%; }}
 <label class="icon-btn side-btn" for="side-toggle" title="Show or hide settings">
 <span class="when-shown">{hide}</span><span class="when-hidden">{show}</span></label>
 <button class="btn" id="editor-save" type="submit" form="editor-form">{save} <span data-save-label>{save_label}</span></button></div></header>
-{delete}{language_forms}{language_script}
+{delete}{version_form}{language_forms}{language_script}
 <form method="post" action="{action}" id="editor-form" class="editor-shell">
 {content}
 <aside class="editor-side">{side}</aside>
@@ -997,13 +1038,13 @@ html {{ font-size: 62.5%; }}
 <script src="{assets}/react-dom.js" defer></script>
 <script src="{assets}/koenig-lexical.js" defer></script>
 <script src="{assets}/unsplash-picker.js" defer></script>
-<script src="{assets}/koenig-integrations.js" defer></script>
-<script src="{assets}/koenig-forms.js" defer></script>
-<script src="{assets}/koenig-sliders.js" defer></script>
-<script src="{assets}/koenig-tables.js" defer></script>
-<script src="{assets}/koenig-polls.js" defer></script>
-<script src="{assets}/koenig-vuuut-tools.js" defer></script>
-<script src="{assets}/koenig-bridge.js" defer></script>
+<script src="{assets}/veditor-integrations.js" defer></script>
+<script src="{assets}/veditor-forms.js" defer></script>
+<script src="{assets}/veditor-sliders.js" defer></script>
+<script src="{assets}/veditor-tables.js" defer></script>
+<script src="{assets}/veditor-polls.js" defer></script>
+<script src="{assets}/veditor-vuuut-tools.js" defer></script>
+<script src="{assets}/veditor-bridge.js" defer></script>
 {fields_script}
 <script>
 /* Hide the Markdown fallback before anything is painted, and disable it so a
@@ -1015,11 +1056,26 @@ html {{ font-size: 62.5%; }}
   fallback.hidden = true;
   fallback.querySelector('textarea').disabled = true;
   /* The title is a textarea so it can wrap; it grows with its content. */
-  var title = document.getElementById('field-title');
-  var grow = function () {{ title.style.height = 'auto'; title.style.height = title.scrollHeight + 'px'; }};
-  title.addEventListener('input', grow);
-  title.addEventListener('keydown', function (e) {{ if (e.key === 'Enter') {{ e.preventDefault(); }} }});
-  grow();
+  ['field-title', 'field-excerpt'].forEach(function (id) {{
+    var line = document.getElementById(id);
+    if (!line) {{ return; }}
+    var grow = function () {{ line.style.height = 'auto'; line.style.height = line.scrollHeight + 'px'; }};
+    line.addEventListener('input', grow);
+    window.addEventListener('resize', grow);
+    line.addEventListener('keydown', function (e) {{ if (e.key === 'Enter') {{ e.preventDefault(); }} }});
+    grow();
+  }});
+
+  /* How long the excerpt is, while there is one. */
+  var excerpt = document.getElementById('field-excerpt'), length = document.getElementById('ed-ex-count');
+  if (excerpt && length) {{
+    var tally = function () {{
+      var n = excerpt.value.trim().length;
+      length.textContent = n ? n + (n === 1 ? ' character' : ' characters') : '';
+    }};
+    excerpt.addEventListener('input', tally);
+    tally();
+  }}
 
   /* The settings rail hides and shows through a checkbox and CSS alone, so
      it still works with this script absent — all the script adds is
@@ -1045,6 +1101,14 @@ html {{ font-size: 62.5%; }}
         save_label =
             if ed.id().is_none() && ed.can_publish { "Publish".to_string() } else { format!("Save {singular}") },
         delete = delete,
+        // Beside the editor's form, not in it: forms cannot nest.
+        version_form = match (&ed.builder, ed.id()) {
+            (Some((_, Some(_))), Some(id)) => format!(
+                r#"<form method="post" action="/vuuut/posts/{}/builder/active/" id="version-form" data-no-boost></form>"#,
+                esc(id)
+            ),
+            _ => String::new(),
+        },
         language_forms = language_forms,
         language_script = crate::languages::editor_script(&ed.locales),
         action = action,
@@ -1171,6 +1235,7 @@ pub(crate) async fn editor_context<'a>(
             None => String::new(),
         },
         builder: None,
+        inline_excerpt: state.settings.get("labs").is_some_and(|labs| labs["editorExcerpt"] == true),
         can_add_tags: false,
     }
 }

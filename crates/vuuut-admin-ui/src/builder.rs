@@ -68,19 +68,20 @@ pub(crate) fn role_may_build(s: &Settings, role: Role) -> bool {
     }
 }
 
-/// What the post editor shows for the builder: the link, and whether a
-/// layout is live on this post. `None` when the builder is off, does not
+/// What the post editor shows for the builder: the link, and whether this
+/// post's layout is the one visitors see (`None` when it has no layout).
+/// `None` altogether when the builder is off, does not
 /// allow this kind of post, or this person may not use it.
 pub(crate) async fn editor_link(
     state: &AppState,
     role: Role,
     post: &vuuut_core::models::Post,
-) -> Option<(String, bool)> {
+) -> Option<(String, Option<bool>)> {
     let s = builder_settings(state);
     if !s.allows(&post.post_type) || !role_may_build(&s, role) {
         return None;
     }
-    let active = repo::get(&state.db, &post.id).await.ok().flatten().map(|l| l.active).unwrap_or(false);
+    let active = repo::get(&state.db, &post.id).await.ok().flatten().map(|l| l.active);
     Some((editor_href(&post.id), active))
 }
 
@@ -88,23 +89,6 @@ pub(crate) async fn editor_link(
 /// link, so a hand-typed path cannot reach either.
 fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-}
-
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label)
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}</div>"#,
-        tab("overview", "Overview", BASE),
-        tab("theme", "Theme Builder", THEME),
-        tab("templates", "Templates", TEMPLATES),
-        tab("settings", "Settings", SETTINGS),
-    )
 }
 
 fn tile(label: &str, value: &str, detail: &str, icon: &str, tint: &str) -> String {
@@ -227,7 +211,7 @@ pub(crate) async fn builder_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{off}
+            r#"{head}{banner}{off}
 <div class="vb-tiles rise" style="--i:2">{t1}{t2}{t3}{t4}</div>
 <div class="vb-start rise" style="--i:3">
 <form class="card padded vb-start-card" method="post" action="{BASE}new/"><span class="ic tint-pink">{add}</span><div class="vb-start-body"><b>Design a new page</b><p class="muted">Starts as a draft, with a blank canvas.</p>
@@ -257,7 +241,6 @@ pub(crate) async fn builder_page(
 <div class="section">Designed with the builder</div><div class="rise" style="--i:6">{list}</div>
 <p class="muted rise" style="--i:7;margin:14px 4px 0">A layout replaces only the content area: the theme still draws the header, footer and navigation. Switch a layout off and the page shows what was written in the editor again.</p>"#,
             head = crate::tools::tool_head("builder", None, ""),
-            tabs = tabs("overview"),
             banner = flash_banner(&q),
             theme_layouts = theme_layout_cards(&state),
             t1 = tile("Pages with a layout", &layouts.len().to_string(), "posts and pages", "layout", "pink"),
@@ -1032,12 +1015,11 @@ pub(crate) async fn templates_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="vb-start rise" style="--i:2">{new}</div>
 <div class="section">Saved sections, pages and global widgets</div><div class="rise" style="--i:3">{body}</div>
 <p class="muted rise" style="--i:4;margin:14px 4px 0">A <b>global widget</b> is edited here once and every page that uses it changes with it. The editor also has 17 ready-made sections under Add → Templates.</p>"#,
             head = crate::tools::tool_head_back("builder", BASE, None, ""),
-            tabs = tabs("templates"),
             banner = flash_banner(&q),
             new = new_form(&[("section", "Section"), ("page", "Page"), ("widget", "Global widget")], "New template"),
         ),
@@ -1088,14 +1070,13 @@ pub(crate) async fn theme_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{maint}
+            r#"{head}{banner}{maint}
 <div class="vb-start rise" style="--i:2">{new}</div>
 <div class="rise" style="--i:3">
 {h}{f}{single}{pop}
 </div>
 <p class="muted rise" style="--i:4;margin:14px 4px 0">A switched-on header or footer replaces the theme's own (hidden with the selectors under Settings). When two apply to a page, the higher priority wins. Popups can also be opened from any link to <code>#popup-&lt;id&gt;</code>.</p>"#,
             head = crate::tools::tool_head_back("builder", BASE, None, ""),
-            tabs = tabs("theme"),
             banner = flash_banner(&q),
             new = new_form(&[("header", "Header"), ("footer", "Footer"), ("single", "Single post template"), ("popup", "Popup")], "New Theme Builder part"),
             h = group("header", "Headers", "No header yet: the theme draws its own."),
@@ -1339,7 +1320,7 @@ pub(crate) async fn settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{SETTINGS}" id="vb-settings">
 <div class="section">The builder</div>
 <div class="card rows rise" style="--i:2">{enabled}{types}{who}</div>
@@ -1359,7 +1340,6 @@ pub(crate) async fn settings_page(
 </form>
 <script>document.querySelectorAll('[data-vb-swatch]').forEach(function(i){{i.addEventListener('input',function(){{var h=i.parentNode.querySelector('[data-vb-hex]');h.textContent=i.value;var f=i.parentNode.querySelector('[name=palette_accent]');if(f)f.checked=false;}});}});</script>"#,
             head = crate::tools::tool_head_back("builder", BASE, Some("vb-settings"), ""),
-            tabs = tabs("settings"),
             banner = flash_banner(&q),
             enabled = setting_row("layout", if s.enabled { "green" } else { "slate" }, "Use the page builder", if s.enabled { "Layouts and Theme Builder parts are live." } else { "Off: every page shows its own content. Layouts are kept." }, &switch(rules::SETTING_ENABLED, s.enabled)),
             types = setting_row("pages", "blue", "Available on", "Which entries can be designed with the builder.", &select(rules::SETTING_POST_TYPES, "Available on", &[("all".into(), "Posts and pages".into()), ("pages".into(), "Pages only".into())], if s.post_types == rules::PostTypes::Pages { "pages" } else { "all" })),
@@ -2165,6 +2145,36 @@ pub(crate) async fn editor_save(
         serde_json::json!({"ok": true, "savedAt": vuuut_core::dates::now_db(), "layout": layout, "active": active}),
     )
     .into_response()
+}
+
+/// POST `/posts/{id}/builder/active/`: which of its two versions a post shows,
+/// the builder's layout (`active=1`) or what was written in the basic editor.
+/// Both are kept whichever is chosen, so it can be changed back and forth.
+pub(crate) async fn editor_active(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(form): Form<ActiveForm>,
+) -> Response {
+    let (_actor, post) = match editor_guard(&state, &headers, &id, true).await {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    let on = form.active == "1";
+    let back = format!("/vuuut/{}/{}/", if post.post_type == "page" { "pages" } else { "posts" }, post.id);
+    match repo::set_active(&state.db, &post.id, on).await {
+        Ok(true) => {}
+        _ => return json_error(StatusCode::NOT_FOUND, "There is no page builder layout to show yet."),
+    }
+    if wants_json(&headers) {
+        fire_site_changed(&state);
+        return axum::Json(serde_json::json!({"ok": true, "active": on})).into_response();
+    }
+    crate::tools::tool_saved(
+        &state,
+        &back,
+        if on { "Visitors now see the page builder layout." } else { "Visitors now see the basic editor's content." },
+    )
 }
 
 /// Save a template from its own editor. Body adds `name`, `options`.

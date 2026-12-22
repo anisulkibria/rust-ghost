@@ -17,7 +17,7 @@
 //!   from, written answers, a CSV of every ballot, and reset.
 //!
 //! A poll reaches a page three ways, all through one placeholder: the post
-//! editor's Poll card (`assets/koenig-polls.js`), `{{poll "slug"}}` in a
+//! editor's Poll card (`assets/veditor-polls.js`), `{{poll "slug"}}` in a
 //! theme, and the page builder's Poll widget.
 //!
 //! ## The security contract

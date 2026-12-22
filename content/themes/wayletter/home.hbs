@@ -10,11 +10,13 @@
 <h1 class="ms-hero-title" data-ms-accent>{{#if @custom.hero_title}}{{@custom.hero_title}}{{else}}{{@site.title}}{{/if}}</h1>
 {{#if @site.description}}<p class="ms-hero-text">{{@site.description}}</p>{{/if}}
 {{#if @site.members_enabled}}{{#unless @member}}
-<form class="ms-inline-form" data-members-form="subscribe">
+<form class="ms-sub" data-members-form="subscribe">
+<div class="ms-inline-form">
 <label class="ms-sr" for="ms-hero-email">Your email address</label>
 <input id="ms-hero-email" data-members-email type="email" placeholder="you@example.com" required autocomplete="email">
 <button class="ms-btn-pill" type="submit">{{@custom.subscribe_label}}</button>
-<p class="ms-form-ok">Check your inbox to confirm. ✓</p><p class="ms-form-err">Something went wrong. Try again.</p>
+</div>
+{{> "subscribe-notes"}}
 </form>
 <p class="ms-hero-proof"><span>Free</span><span>Weekly</span><span>Unsubscribe any time</span><span>Already a reader? <a href="#/portal/signin">Log in</a></span></p>
 {{/unless}}{{/if}}

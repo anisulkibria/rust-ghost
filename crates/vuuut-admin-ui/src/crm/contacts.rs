@@ -264,7 +264,7 @@ pub(crate) async fn contacts_page(
             add = svg("add"),
         ),
     );
-    crm_page(&actor, "Contacts", head, tabs_for(&state, "contacts", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "Contacts", head, flash_banner(&q), body)
 }
 
 /// "5 min ago" for the past; a time in the future (a booking made for
@@ -459,14 +459,7 @@ pub(crate) async fn contacts_import_page(
         assets = crate::ASSETS,
         hash = script_hash(),
     );
-    crm_page(
-        &actor,
-        "Import contacts",
-        crate::tools::tool_head_back("crm", CONTACTS, None, ""),
-        tabs_for(&state, "contacts", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, "Import contacts", crate::tools::tool_head_back("crm", CONTACTS, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn contacts_import(
@@ -643,14 +636,7 @@ pub(crate) async fn contact_new(
         fields = contact_form_fields(&blank, &companies, &staff),
         add = svg("add"),
     );
-    crm_page(
-        &actor,
-        "New contact",
-        crate::tools::tool_head_back("crm", CONTACTS, None, ""),
-        tabs_for(&state, "contacts", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, "New contact", crate::tools::tool_head_back("crm", CONTACTS, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn contact_create(
@@ -924,14 +910,7 @@ pub(crate) async fn contact_page(
         source = esc(repo::source_label(&c.source)),
         active = c.last_activity_at.as_deref().map(|a| format!(" · active {}", esc(&ago(a)))).unwrap_or_default(),
     );
-    crm_page(
-        &actor,
-        c.display_name(),
-        crate::tools::tool_head_back("crm", CONTACTS, None, ""),
-        tabs_for(&state, "contacts", &actor).await,
-        flash_banner(&q),
-        body,
-    )
+    crm_page(&actor, c.display_name(), crate::tools::tool_head_back("crm", CONTACTS, None, ""), flash_banner(&q), body)
 }
 
 pub(crate) async fn contact_save(

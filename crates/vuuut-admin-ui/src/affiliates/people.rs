@@ -50,10 +50,9 @@ pub(crate) async fn people_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<div class="pr-chips rise" style="--i:2">{all}{segs}</div>
+            r#"{head}{banner}<div class="pr-chips rise" style="--i:2">{all}{segs}</div>
 <p class="muted dr-lead">{count}</p><div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("affiliates", BASE, None, &format!(r#"<a class="btn" href="{PEOPLE}new/">{} New affiliate</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "people", &actor).await,
             banner = flash_banner(&q),
             all = seg(None, "All"),
             segs = rules::STATUSES.iter().map(|(k, l)| seg(Some(k), if *k == "pending" { "To review" } else { l })).collect::<String>(),

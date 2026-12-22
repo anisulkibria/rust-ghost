@@ -388,7 +388,7 @@ async fn a_product_is_made_bought_and_worked_through() {
     );
     let editor = get(&f.state, &format!("/ecom/products/{pid}/"), &owner).await;
     assert!(editor.body.contains("Blue &lt;Tee&gt;") && !editor.body.contains("Blue <Tee>"), "titles are escaped");
-    assert!(editor.body.contains("koenig-mount"), "the description is edited in Koenig");
+    assert!(editor.body.contains("veditor-mount"), "the description is edited in Koenig");
 
     // A smart collection gathers it by tag; a manual one by hand.
     let smart = post(

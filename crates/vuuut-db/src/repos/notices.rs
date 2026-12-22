@@ -317,9 +317,9 @@ pub async fn public_page(pool: &Db, b: &Board, f: &Filters, category_id: Option<
         sql.push_str(" AND published_at LIKE ?");
         binds.push(format!("{}%", f.year));
     }
-    if !f.q.is_empty() {
+    for word in f.q.split_whitespace().take(8) {
         sql.push_str(" AND (title LIKE ? OR summary LIKE ? OR reference LIKE ? OR issued_by LIKE ? OR body LIKE ?)");
-        let like = format!("%{}%", f.q.replace(['%', '_'], ""));
+        let like = format!("%{}%", word.replace(['%', '_'], ""));
         for _ in 0..5 {
             binds.push(like.clone());
         }

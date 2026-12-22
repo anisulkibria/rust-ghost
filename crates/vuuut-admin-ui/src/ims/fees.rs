@@ -106,22 +106,61 @@ pub(crate) async fn fees_page(
     let body = format!(
         r#"{head}{banner}
 <div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{tabs}
-<form class="ims-filters" method="get" action="{INVOICES}">{stat}<label class="ims-check"><input type="checkbox" name="overdue" value="1"{od}> Overdue only</label><label class="field"><input name="q" value="{qv}" placeholder=" "><span>Invoice no., title or student</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
+<form class="ims-filters list-form" method="get" action="{INVOICES}">{stat}<label class="ims-check"><input type="checkbox" name="overdue" value="1"{od}> Overdue only</label><label class="field"><input name="q" value="{qv}" placeholder=" "><span>Invoice no., title or student</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
 <div class="card ec-table-card"><table class="ec-table"><thead><tr><th>Invoice</th><th>Student</th><th>Due</th><th class="ec-num">Amount</th><th class="ec-num">Balance</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table>{empty}</div>{pager}"#,
-        head = head(&state, &actor, "fees", None, &format!(
-            r#"<a class="btn text" href="{INVOICES}export.csv">{dl} Export CSV</a><a class="btn text" href="{INVOICES}bulk/">{grp} Bill a {sec}</a><a class="btn" href="{INVOICES}new/">{add} New invoice</a>"#,
-            dl = svg("import"), grp = svg("group"), add = svg("add"), sec = esc(&s.terms().section.to_lowercase()))).await,
+        head = head(
+            None,
+            &format!(
+                r#"<a class="btn text" href="{INVOICES}export.csv">{dl} Export CSV</a><a class="btn text" href="{INVOICES}bulk/">{grp} Bill a {sec}</a><a class="btn" href="{INVOICES}new/">{add} New invoice</a>"#,
+                dl = svg("import"),
+                grp = svg("group"),
+                add = svg("add"),
+                sec = esc(&s.terms().section.to_lowercase())
+            )
+        ),
         banner = flash_banner(&q),
         a = tile("Billed", &money(&s, totals.billed), "all open and paid invoices", None, "receipt", "blue"),
-        b = tile("Collected", &money(&s, totals.collected), "payments received", Some(&format!("{FEES}payments/")), "check", "green"),
-        c = tile("Outstanding", &money(&s, totals.outstanding), &format!("{} open invoices", totals.open_count), Some(&format!("{INVOICES}?status=unpaid")), "inbox", "amber"),
-        d = tile("Overdue", &money(&s, totals.overdue), &format!("{} invoices", totals.overdue_count), Some(&format!("{INVOICES}?overdue=1")), "calendar", "red"),
+        b = tile(
+            "Collected",
+            &money(&s, totals.collected),
+            "payments received",
+            Some(&format!("{FEES}payments/")),
+            "check",
+            "green"
+        ),
+        c = tile(
+            "Outstanding",
+            &money(&s, totals.outstanding),
+            &format!("{} open invoices", totals.open_count),
+            Some(&format!("{INVOICES}?status=unpaid")),
+            "inbox",
+            "amber"
+        ),
+        d = tile(
+            "Overdue",
+            &money(&s, totals.overdue),
+            &format!("{} invoices", totals.overdue_count),
+            Some(&format!("{INVOICES}?overdue=1")),
+            "calendar",
+            "red"
+        ),
         tabs = fee_tabs("invoices", actor.role.is_admin()),
-        stat = select("status", "Status", &list_options(rules::INVOICE_STATUSES), status.unwrap_or(""), Some("Any"), false),
+        stat = select(
+            "status",
+            "Status",
+            &list_options(rules::INVOICE_STATUSES),
+            status.unwrap_or(""),
+            Some("Any status"),
+            false
+        ),
         od = if overdue { " checked" } else { "" },
         qv = esc(&term),
         ic = svg("search"),
-        empty = if list.is_empty() { r#"<p class="muted" style="padding:16px;margin:0">No invoices match.</p>"#.to_string() } else { String::new() },
+        empty = if list.is_empty() {
+            r#"<p class="muted" style="padding:16px;margin:0">No invoices match.</p>"#.to_string()
+        } else {
+            String::new()
+        },
     );
     screen(&actor, "Fees", body)
 }
@@ -160,7 +199,7 @@ pub(crate) async fn payments_page(
     let body = format!(
         r#"{head}{banner}<div class="dr-tiles">{a}{b}</div>{tabs}
 <div class="card ec-table-card"><table class="ec-table"><thead><tr><th>Paid</th><th>Invoice</th><th>Student</th><th>Method</th><th>Reference</th><th class="ec-num">Amount</th><th></th></tr></thead><tbody>{rows}</tbody></table>{empty}</div>"#,
-        head = head(&state, &actor, "fees", None, "").await,
+        head = head(None, ""),
         banner = flash_banner(&q),
         a = tile(
             "Last 30 days",
@@ -262,7 +301,7 @@ pub(crate) async fn plans_page(
     );
     let body = format!(
         r#"{head}{banner}{tabs}<div class="card ec-table-card">{table}<div class="ims-inline-wrap">{form}</div></div>"#,
-        head = head(&state, &actor, "fees", None, "").await,
+        head = head(None, ""),
         banner = flash_banner(&q),
         tabs = fee_tabs("plans", true),
         table = if rows.is_empty() {

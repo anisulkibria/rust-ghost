@@ -3,9 +3,9 @@
 //! own dates, the Events app's sessions and the Booking app's bookings — in a
 //! month or a week view.
 //!
-//! It replaced the apps' own Calendar tabs (Events' month, Booking's week,
-//! the Institute's academic calendar): their old addresses redirect here
-//! with `?app=` set, so each still opens on its own things.
+//! It is also each app's Calendar screen — Events' month, Booking's week, the
+//! Institute's academic calendar — served inside the app and showing only its
+//! own things (`app_nav::mount`).
 //!
 //! Staff only, so a booking shows who booked; the public calendars never do
 //! (`vuuut_front::calendars::app_items`). An app's things are shown only to
@@ -79,6 +79,13 @@ pub(crate) async fn all_page(
     let today = Utc::now().with_timezone(&tz).date_naive();
     let week_view = q.get("view").map(String::as_str) == Some("week");
     let source = Source::parse(q.get("app").map(String::as_str).unwrap_or(""));
+    let in_app = crate::app_nav::mounted().is_some();
+    // The Institute's calendar is made the first time anybody opens it.
+    if source == Source::Institute && in_app {
+        if let Err(e) = vuuut_db::repos::ims::academic_calendar(&state.db).await {
+            tracing::error!("calendars: the academic calendar could not be made: {}", e.message());
+        }
+    }
     let cals = cal_repo::list(&state.db).await.unwrap_or_default();
     let cal_filter = q.get("calendar").filter(|c| cals.iter().any(|x| &x.id == *c)).cloned();
     let staff_list = vuuut_db::repos::booking::staff(&state.db, false).await;
@@ -185,7 +192,7 @@ pub(crate) async fn all_page(
                 title: e.title.clone(),
                 sub: cal.map(|c| c.name.clone()).unwrap_or_else(|| "Events".into()),
                 tint: cal.map(|c| c.tint.clone()).unwrap_or_else(|| "red".into()),
-                href: match &e.calendar_id {
+                href: match e.calendar_id.as_ref().filter(|_| !in_app) {
                     Some(c) => format!("{}{}/?event={}#cl-entry", crate::calendars::BASE, c, e.id),
                     None => format!("/vuuut/events/{}/", e.id),
                 },
@@ -231,7 +238,7 @@ pub(crate) async fn all_page(
                 title: b.name.clone(),
                 sub: format!("{}{who}", svc.map(|s| s.name.as_str()).unwrap_or("Booking")),
                 tint: svc.map(|s| s.tint.clone()).unwrap_or_else(|| "teal".into()),
-                href: match filed.get(&b.id) {
+                href: match filed.get(&b.id).filter(|_| !in_app) {
                     Some(c) => format!("{}{}/?booking={}#cl-entry", crate::calendars::BASE, c, b.id),
                     None => format!("/vuuut/booking/bookings/{}/", b.id),
                 },
@@ -251,7 +258,7 @@ pub(crate) async fn all_page(
         };
         let get =
             |k: &str, dflt: String| over.iter().find(|(key, _)| *key == k).map(|(_, v)| v.to_string()).unwrap_or(dflt);
-        put("view", get("view", if week_view { "week".into() } else { String::new() }));
+        put("view", get("view", if week_view { "week".into() } else { "month".into() }));
         put("app", get("app", source.key().to_string()));
         put("calendar", get("calendar", cal_filter.clone().unwrap_or_default()));
         put("staff", get("staff", staff_filter.clone().unwrap_or_default()));
@@ -292,7 +299,7 @@ pub(crate) async fn all_page(
         m = if week_view { "" } else { " on" },
         w = if week_view { " on" } else { "" },
         hm = link(&[
-            ("view", ""),
+            ("view", "month"),
             ("week", ""),
             ("month", &first.max(today.with_day(1).unwrap_or(today)).format("%Y-%m").to_string())
         ]),
@@ -302,12 +309,15 @@ pub(crate) async fn all_page(
             ("week", &if week_view { anchor.clone() } else { today.format("%Y-%m-%d").to_string() })
         ]),
     );
+    // An app's calendar is not one of the Institute's, so it is not offered in
+    // Booking or Events.
+    let own_cals: Vec<_> = cals.iter().filter(|c| c.app != "ims" || (!in_app && may_read("ims"))).collect();
     let legend: String = std::iter::once(format!(
         r#"<a class="chip{}" href="{}">All calendars</a>"#,
         if cal_filter.is_none() { " on" } else { "" },
         link(&[("calendar", "")])
     ))
-    .chain(cals.iter().filter(|c| c.app != "ims" || may_read("ims")).map(|c| {
+    .chain(own_cals.iter().map(|c| {
         format!(
             r#"<a class="chip ev-legend tint-{t}{on}" href="{h}"><i></i>{name}{p}</a>"#,
             t = esc(&c.tint),
@@ -331,7 +341,11 @@ pub(crate) async fn all_page(
             .collect();
         format!(
             r#"<form method="get" action="{ALL}" class="bk-cal-filter" data-no-boost><input type="hidden" name="app" value="booking">{view}<input type="hidden" name="{ak}" value="{av}"><label class="field fixed" style="margin:0"><select name="staff" data-submit-on-change>{opts}</select><span>Staff</span>{SELECT_CARET}</label></form>"#,
-            view = if week_view { r#"<input type="hidden" name="view" value="week">"# } else { "" },
+            view = if week_view {
+                r#"<input type="hidden" name="view" value="week">"#
+            } else {
+                r#"<input type="hidden" name="view" value="month">"#
+            },
             ak = anchor_key,
             av = esc(&anchor),
         )
@@ -440,10 +454,10 @@ pub(crate) async fn all_page(
     }
     let body = format!(
         r#"{head}{banner}
-<nav class="seg-bar rise" style="--i:1" aria-label="Show">{source_segs}</nav>
+{sources}
 <div class="ev-cal-head rise" style="--i:2"><a class="icon-btn" href="{p}" title="Previous" style="transform:rotate(180deg)">{chev}</a><h2>{label}</h2><a class="icon-btn" href="{nx}" title="Next">{chev}</a>
 <a class="btn text small" href="{t}">Today</a><nav class="seg-bar ca-views" aria-label="View">{view_segs}</nav>{staff_select}</div>
-<div class="ev-legend-row ca-legend rise" style="--i:3">{legend}</div>
+{legend}
 {grid}
 <p class="muted ev-hint">Times in {tz}. {count}. Drafts are dashed. Click anything to open it; click a day for its week.</p>"#,
         head = crate::tools::item_head(
@@ -455,6 +469,18 @@ pub(crate) async fn all_page(
             &new_buttons
         ),
         banner = flash_banner(&q),
+        // Inside an app there is nothing else to choose, and the Institute
+        // has the one calendar.
+        sources = if in_app {
+            String::new()
+        } else {
+            format!(r#"<nav class="seg-bar rise" style="--i:1" aria-label="Show">{source_segs}</nav>"#)
+        },
+        legend = if in_app && own_cals.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="ev-legend-row ca-legend rise" style="--i:3">{legend}</div>"#)
+        },
         p = link(&[(anchor_key, &fmt_anchor(prev))]),
         nx = link(&[(anchor_key, &fmt_anchor(next))]),
         t = link(&[(anchor_key, &fmt_anchor(if week_view { today } else { today.with_day(1).unwrap_or(today) }))]),
@@ -502,38 +528,6 @@ fn lanes(day: &[&Slot]) -> Vec<(usize, usize)> {
         i = j;
     }
     out
-}
-
-/// `/vuuut/events/calendar/` — the Events app's month, now All calendars
-/// showing events.
-pub(crate) async fn from_events(Query(q): Query<HashMap<String, String>>) -> Response {
-    let mut p: Vec<(&str, String)> = vec![("app", "events".into())];
-    if let Some(m) = q.get("month") {
-        p.push(("month", m.clone()));
-    }
-    if let Some(c) = q.get("calendar") {
-        p.push(("calendar", c.clone()));
-    }
-    to_all(&p)
-}
-
-/// `/vuuut/booking/calendar/` — Booking's week, now All calendars' week
-/// showing bookings.
-pub(crate) async fn from_booking(Query(q): Query<HashMap<String, String>>) -> Response {
-    let mut p: Vec<(&str, String)> = vec![("view", "week".into()), ("app", "booking".into())];
-    if let Some(w) = q.get("week") {
-        p.push(("week", w.clone()));
-    }
-    if let Some(s) = q.get("staff") {
-        p.push(("staff", s.clone()));
-    }
-    to_all(&p)
-}
-
-fn to_all(p: &[(&str, String)]) -> Response {
-    let qs: String =
-        form_urlencoded::Serializer::new(String::new()).extend_pairs(p.iter().map(|(k, v)| (*k, v.as_str()))).finish();
-    Redirect::permanent(&format!("{ALL}?{qs}")).into_response()
 }
 
 #[cfg(test)]

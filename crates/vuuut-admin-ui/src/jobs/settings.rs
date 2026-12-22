@@ -76,7 +76,7 @@ pub(crate) async fn job_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="jb-settings">
 <div class="section">The board</div>
 <div class="card rows rise" style="--i:2">
@@ -113,7 +113,6 @@ pub(crate) async fn job_settings_page(
 </form>"#,
             app_sidebar = crate::tools::sidebar_card("jobs"),
             head = crate::tools::tool_head_back("jobs", BASE, Some("jb-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Show the job board on the site", &format!("Public address {}", s.paths.public_path("/jobs/")), &switch(j::SETTING_ENABLED, s.enabled)),
             t_key = j::SETTING_TITLE,

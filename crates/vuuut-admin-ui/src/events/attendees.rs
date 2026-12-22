@@ -92,12 +92,7 @@ pub(crate) async fn event_attendees(
             "checked_in" => r.checked_in > 0,
             f => r.status == f,
         })
-        .filter(|r| {
-            search.is_empty()
-                || r.name.to_lowercase().contains(&search)
-                || r.email.to_lowercase().contains(&search)
-                || r.r#ref.to_lowercase().contains(&search)
-        })
+        .filter(|r| crate::search::finds(&search, &[&r.name, &r.email, &r.r#ref]))
         .collect();
     let tickets = repo::tickets(&state.db, &e.id).await;
     // The series' session picker: the next dozen, the chosen one, and a few past.
@@ -257,12 +252,12 @@ pub(crate) async fn event_attendees(
         &format!(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{BASE}{id}/" title="Back to the event">{back}</a>
 <div><h1>{title}</h1><p class="sub">{when}{place}</p></div><div class="actions"><button class="btn text" type="button" onclick="window.print()">{print} Print list</button><a class="btn text" href="{BASE}{id}/attendees.csv{at_q}">{dl} CSV</a><a class="btn tonal" href="{BASE}{id}/">{edit} Edit event</a></div></header>
-{tabs}{banner}{session_picker}
+{banner}{session_picker}
 <div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>
 <form class="card padded ev-door rise" style="--i:3" method="post" action="{BASE}{id}/checkin/"><input type="hidden" name="at" value="{ts}"><span class="ic tint-green">{ci}</span>
 <label class="field" style="margin:0;flex:1"><input name="code" placeholder=" " required maxlength="120" autocomplete="off" autofocus><span>Check in by reference (EV-…), email or full name</span></label><button class="btn" type="submit">{ok} Check in</button></form>
 <div class="ev-toolbar rise" style="--i:3"><div class="seg-bar">{s1}{s2}{s3}{s4}{s5}{s6}</div>
-<form class="ev-search" method="get" action="{BASE}{id}/attendees/"><input type="hidden" name="status" value="{filter}">{at_hidden}<label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search attendees</span></label></form></div>
+<form class="ev-search list-form" method="get" action="{BASE}{id}/attendees/"><input type="hidden" name="status" value="{filter}">{at_hidden}<label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search attendees</span></label></form></div>
 <div class="rise ev-print" style="--i:4">{list}</div>
 <div class="ev-panels">{add_form}{message_form}{cancel_session}</div>"#,
             id = esc(&e.id),
@@ -273,7 +268,6 @@ pub(crate) async fn event_attendees(
             print = svg("file"),
             dl = svg("import"),
             edit = svg("edit"),
-            tabs = tabs_for(&state, "events", &actor).await,
             banner = flash_banner(&q),
             a = tile("Going", &t.total.to_string(), &match left { Some(l) => format!("{l} of {} places left", e.capacity), None => "No limit on places".into() }, None, "group", "blue"),
             b = tile("Checked in", &t.checked_in.to_string(), &format!("{checked_pct}% of those going"), None, "checkin", "green"),
@@ -571,12 +565,11 @@ pub(crate) async fn registrations_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="ev-toolbar rise" style="--i:2"><div class="seg-bar">{a}{b}{c}{d}{e}{f}</div>
-<form class="ev-search" method="get" action="{REGS}"><input type="hidden" name="status" value="{filter}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Name, email or reference</span></label></form></div>
+<form class="ev-search list-form" method="get" action="{REGS}"><input type="hidden" name="status" value="{filter}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Name, email or reference</span></label></form></div>
 <p class="muted dr-lead">{count}</p><div class="rise" style="--i:3">{list}</div>{pager}"#,
             head = crate::tools::tool_head_back("events", BASE, None, &format!(r#"<a class="btn text" href="{BASE}export.csv">{} Export CSV</a>"#, svg("import"))),
-            tabs = tabs_for(&state, "registrations", &actor).await,
             banner = flash_banner(&q),
             a = seg("", "All"),
             b = seg("confirmed", "Going"),
@@ -711,7 +704,7 @@ pub(crate) async fn registration_detail(
             r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="{back}" title="Back">{chev}</a>
 <div><h1>{name} <span class="chip {chip}">{label}</span></h1><p class="sub">{rf} · <a href="mailto:{email}">{email}</a></p></div>
 <div class="actions"><a class="btn text" href="{page_link}" target="_blank" rel="noopener">{open} Their page</a></div></header>
-{tabs}{banner}<div class="ev-reg-actions rise" style="--i:2">{actions}</div>
+{banner}<div class="ev-reg-actions rise" style="--i:2">{actions}</div>
 <div class="dr-split rise" style="--i:3"><div><div class="section">Registration</div><div class="card rows">{facts_html}</div>
 {answers_block}</div>
 <div><div class="section">Contact</div><form class="card padded" method="post" action="{REGS}{id}/"><label class="field"><input name="name" value="{name}" required maxlength="120" placeholder=" "><span>Name</span></label>
@@ -727,7 +720,6 @@ pub(crate) async fn registration_detail(
             email = esc(&r.email),
             page_link = esc(&page_link),
             open = svg("open"),
-            tabs = tabs_for(&state, "registrations", &actor).await,
             banner = flash_banner(&q),
             actions = actions.join(""),
             answers_block = if answers.is_empty() { String::new() } else { format!(r#"<div class="section">Answers</div><div class="card rows">{answers}</div>"#) },

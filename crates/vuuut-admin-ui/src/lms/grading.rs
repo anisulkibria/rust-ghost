@@ -84,12 +84,11 @@ pub(crate) async fn grading_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="dr-split"><div><div class="section">Assignments</div><div class="lm-chips rise" style="--i:2">{filter}</div>
 <div class="rise" style="--i:3">{subs}</div></div>
 <div><div class="section">Latest quiz results</div><div class="rise" style="--i:3">{attempts}</div></div></div>"#,
             head = crate::tools::tool_head_back("lms", BASE, None, ""),
-            tabs = tabs_for(&state, "grading", &actor).await,
             banner = flash_banner(&q),
             subs = if sub_cards.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">Nothing here. Handed-in assignments wait here for a grade.</p></div>"#.to_string() } else { sub_cards },
             attempts = if attempt_rows.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No quiz tries yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{attempt_rows}</div>"#) },

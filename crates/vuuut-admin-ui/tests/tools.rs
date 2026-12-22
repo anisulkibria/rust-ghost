@@ -201,6 +201,13 @@ async fn the_hub_lists_every_tool_with_its_state() {
     assert!(page.body.contains(r#"href="/vuuut/tools/""#), "rail links to Tools");
 }
 
+/// Whether a screen leads back to its hub: by the first link of the bar over
+/// it, or by the arrow in its head where it has no bar.
+fn leads_back_to(body: &str, hub: &str) -> bool {
+    body.contains(&format!(r#"class="tool-nav-all" href="/vuuut/{hub}/""#))
+        || body.contains(&format!(r#"title="Back to {hub}""#))
+}
+
 #[tokio::test]
 async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
     let f = fixture().await;
@@ -218,10 +225,7 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
         assert_eq!(r.location, new);
         let page = get(&f.state, new.trim_start_matches("/vuuut"), &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{new}");
-        assert!(
-            page.body.contains(r#"title="Back to tools""#) || new == "/vuuut/tools/",
-            "{new} goes back up the Tools tree"
-        );
+        assert!(leads_back_to(&page.body, "tools") || new == "/vuuut/tools/", "{new} goes back up the Tools tree");
         assert!(
             page.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#),
             "{new} lights Tools in the rail"
@@ -234,7 +238,7 @@ async fn the_moved_pages_open_at_their_new_urls_and_the_old_ones_redirect() {
     assert_eq!(r.location, "/vuuut/history/");
     let page = get(&f.state, "/history/", &cookie).await;
     assert_eq!(page.status, StatusCode::OK);
-    assert!(page.body.contains(r#"title="Back to settings""#), "History goes back to the settings hub");
+    assert!(leads_back_to(&page.body, "settings"), "History goes back to the settings hub");
     assert!(page.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#), "History lights Settings");
     assert!(page.body.contains(r#"href="/vuuut/history/settings/""#), "History has a Settings tab");
     // Machine payments was a tool until 2026-12-10; both of its old addresses
@@ -300,7 +304,11 @@ async fn integrations_code_injection_search_and_staff_are_settings() {
     ] {
         let page = get(&f.state, path, &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{path}");
-        assert!(page.body.contains(&format!(r#"title="{back}""#)), "{path} goes back to {back}");
+        assert!(
+            page.body.contains(&format!(r#"title="{back}""#))
+                || (back == "Back to settings" && leads_back_to(&page.body, "settings")),
+            "{path} goes back to {back}"
+        );
         assert!(
             page.body.contains(r#"class="nav-item active" href="/vuuut/settings/""#),
             "{path} lights Settings in the rail"
@@ -437,7 +445,7 @@ async fn redirects_are_edited_saved_and_tested_on_screen() {
             && !hub.body.contains(r#"class="tool-card" href="/vuuut/redirects/""#)
     );
     assert!(
-        page.body.contains(r#"class="tt-tab on" href="/vuuut/routes/redirects/""#)
+        page.body.contains(r#"class="tool-nav-item on" href="/vuuut/routes/redirects/""#)
             && page.body.contains(r#"href="/vuuut/routes/""#)
     );
     assert_eq!(get(&f.state, "/redirects/?test=/old/", &cookie).await.location, "/vuuut/routes/redirects/?test=/old/");
@@ -873,7 +881,7 @@ async fn tool_settings_open_from_their_tools_and_old_links_redirect() {
         assert!(settings.body.contains(&format!(r#"href="{href}""#)), "{group} is on the settings hub");
         let page = get(&f.state, &format!("/{group}/settings/"), &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{group} settings page");
-        assert!(page.body.contains(r#"title="Back to settings""#), "{group} goes back to the hub");
+        assert!(leads_back_to(&page.body, "settings"), "{group} goes back to the hub");
         let bookmark = get(&f.state, &format!("/settings/{group}/?tab=more"), &cookie).await;
         assert_eq!(bookmark.status, StatusCode::PERMANENT_REDIRECT, "/settings/{group}/");
         assert_eq!(bookmark.location, format!("{href}?tab=more"));
@@ -1085,6 +1093,43 @@ async fn comments_has_a_settings_tab_for_who_can_comment_and_read() {
     assert!(page.body.contains(r#"name="write" value="tiers" checked"#));
 }
 
+/// Each card's switch is the app's own setting, so what the card says and
+/// what the site serves move together.
+#[tokio::test]
+async fn every_app_card_can_switch_its_app_on_and_off() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    for (key, home, setting) in [
+        ("booking", "/booking/", "booking_enabled"),
+        ("communities", "/networks/", "community_enabled"),
+        ("directories", "/directories/", "directory_enabled"),
+        ("ecom", "/ecom/", "ecom_enabled"),
+        ("events", "/events/", "events_enabled"),
+        ("forums", "/forums/", "forums_enabled"),
+        ("ims", "/ims/", "ims_enabled"),
+        ("jobs", "/jobs/", "jobs_enabled"),
+        ("lms", "/lms/", "lms_enabled"),
+        ("podcast", "/podcast/", "podcast_enabled"),
+        ("portfolio", "/portfolio/", "portfolio_enabled"),
+        ("properties", "/properties/", "properties_enabled"),
+    ] {
+        let off = post(&f.state, &format!("{home}active/"), &cookie, &[("show", "all")]).await;
+        assert_eq!(off.status, StatusCode::SEE_OTHER, "{key}");
+        assert!(!f.state.settings.get_bool(setting), "{key} stayed on");
+        let hub = get(&f.state, "/apps/", &cookie).await;
+        assert!(hub.body.contains(&format!(r#"class="tool-card app-card" id="app-{key}""#)), "{key} is not drawn off");
+        assert!(hub.body.contains(&format!(r#"action="/vuuut{home}active/""#)), "{key} has no switch");
+
+        post(&f.state, &format!("{home}active/"), &cookie, &[("on", "1"), ("show", "all")]).await;
+        assert!(f.state.settings.get_bool(setting), "{key} stayed off");
+        let hub = get(&f.state, "/apps/?filter=on", &cookie).await;
+        assert!(hub.body.contains(&format!(r#"class="tool-card app-card is-on" id="app-{key}""#)), "{key} is not on");
+        let hub = get(&f.state, "/apps/?filter=off", &cookie).await;
+        assert!(!hub.body.contains(&format!(r#"id="app-{key}""#)), "{key} is listed as off");
+        post(&f.state, &format!("{home}active/"), &cookie, &[]).await;
+    }
+}
+
 #[tokio::test]
 async fn apps_have_their_own_hub_and_rail_item_and_keep_their_urls() {
     let f = fixture().await;
@@ -1098,7 +1143,7 @@ async fn apps_have_their_own_hub_and_rail_item_and_keep_their_urls() {
             assert!(!tools.body.contains(&format!(r#"class="tool-card" {card}"#)), "{href} is on both hubs");
         }
     }
-    assert!(apps.body.contains(r#"class="tool-card app-card""#) && apps.body.contains("app-grid"));
+    assert!(apps.body.contains(r#"class="tool-card app-card"#) && apps.body.contains("app-grid"));
     assert!(tools.body.contains(r#"class="tool-card" href="/vuuut/routes/""#), "tools keep the rest");
     assert!(!apps.body.contains(r#"href="/vuuut/routes/" data-tool"#));
     // The rail has Apps, and it lights on an app's own screen.
@@ -1106,7 +1151,7 @@ async fn apps_have_their_own_hub_and_rail_item_and_keep_their_urls() {
     let shop = get(&f.state, "/booking/", &cookie).await;
     assert_eq!(shop.status, StatusCode::OK);
     assert!(shop.body.contains(r#"class="nav-item active" href="/vuuut/apps/""#), "booking lights Apps");
-    assert!(shop.body.contains(r#"title="Back to apps""#));
+    assert!(shop.body.contains(r#"class="app-nav-all" href="/vuuut/apps/""#), "the app bar leads back to Apps");
     assert!(tools.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#));
 }
 

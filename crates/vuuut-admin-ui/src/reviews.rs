@@ -148,14 +148,6 @@ fn screen(actor: &Actor, title: &str, body: String) -> Response {
     page_for_role(actor.role, title, "reviews", Some(&actor.user), &body, true).into_response()
 }
 
-fn tabs(active: &str) -> String {
-    seg_tabs(
-        "Reviews",
-        &[("reviews", "Reviews", BASE.to_string()), ("settings", "Settings", format!("{BASE}settings/"))],
-        active,
-    )
-}
-
 fn is_id(v: &str) -> bool {
     vuuut_core::ids::is_objectid(v)
 }
@@ -269,8 +261,6 @@ pub(crate) async fn reviews_page(
         Err(r) => return r,
     };
     let counts = repo::status_counts(&state.db).await;
-    let c = |k: &str| counts.get(k).copied().unwrap_or(0);
-    let site = repo::summary(&state.db, None, None).await;
     let status = q.get("status").filter(|s| rules::is_status(s)).cloned();
     let (subject, subject_id) = match q.get("about").map(String::as_str).unwrap_or("") {
         "" => (None, None),
@@ -288,6 +278,23 @@ pub(crate) async fn reviews_page(
         rating,
         q: q.get("q").cloned().filter(|v| !v.trim().is_empty()),
     };
+    // Inside an app the numbers are that app's reviews, not the whole site's.
+    let own = crate::app_nav::mounted().is_some() && subject.is_some();
+    let mut counts = counts;
+    if own {
+        for (key, n) in counts.iter_mut() {
+            let f = Filter {
+                subject: subject.clone(),
+                subject_id: subject_id.clone(),
+                status: Some(key.to_string()),
+                ..Default::default()
+            };
+            *n = repo::count(&state.db, &f).await;
+        }
+    }
+    let c = |k: &str| counts.get(k).copied().unwrap_or(0);
+    let site =
+        repo::summary(&state.db, subject.as_deref().filter(|_| own), subject_id.as_deref().filter(|_| own)).await;
     let page = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).max(1);
     let total = repo::count(&state.db, &filter).await;
     let list = repo::list(&state.db, &filter, PER_PAGE, (page - 1) * PER_PAGE).await.unwrap_or_default();
@@ -347,7 +354,7 @@ pub(crate) async fn reviews_page(
         .collect();
     let filters = format!(
         r#"<nav class="seg-bar rise" style="--i:3" aria-label="Show">{}{}{}{}{}</nav>
-<form class="rv-filters rise" style="--i:3" method="get" action="{BASE}">{status_in}<label class="field rv-search"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search name, words, email</span></label><label class="field fixed"><select name="about">{about_kinds}</select><span>About</span>{SELECT_CARET}</label>{rating}<button class="btn tonal" type="submit">Filter</button></form>"#,
+<form class="rv-filters rise list-form" style="--i:3" method="get" action="{BASE}">{status_in}<label class="field rv-search"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search name, words, email</span></label>{about_pick}{rating}<button class="btn tonal" type="submit">Filter</button></form>"#,
         seg("", "All", all_n),
         seg("pending", "Waiting", c("pending")),
         seg("published", "Published", c("published")),
@@ -358,6 +365,13 @@ pub(crate) async fn reviews_page(
             .map(|s| format!(r#"<input type="hidden" name="status" value="{}">"#, esc(s)))
             .unwrap_or_default(),
         qv = esc(q.get("q").map(String::as_str).unwrap_or("")),
+        about_pick = if own {
+            format!(r#"<input type="hidden" name="about" value="{}">"#, esc(&about_now))
+        } else {
+            format!(
+                r#"<label class="field fixed"><select name="about">{about_kinds}</select><span>About</span>{SELECT_CARET}</label>"#
+            )
+        },
         rating = select("rating", "Stars", &rating_opts, &rating.map(|r| r.to_string()).unwrap_or_default()),
     );
 
@@ -469,14 +483,13 @@ pub(crate) async fn reviews_page(
         r#"<div class="rv-empty"><p class="muted">Nothing matches.</p></div>"#.to_string()
     };
     let body = format!(
-        r#"{head}{tabs}{banner}{choosing}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{filters}
+        r#"{head}{banner}{choosing}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>{filters}
 <div class="card ec-table-card rise" style="--i:4">{table}</div>{pager}{script}"#,
         head = crate::tools::tool_head(
             "reviews",
             None,
             &format!(r#"<a class="btn" href="{BASE}new/">{} Add a review</a>"#, svg("add"))
         ),
-        tabs = tabs("reviews"),
         banner = flash_banner(&q),
         choosing = choosing.unwrap_or_default(),
         a = tile(
@@ -843,11 +856,10 @@ pub(crate) async fn settings_page(
     ];
     let lms = vuuut_core::lms::Settings::read(|k| state.settings.get_str(k)).enabled;
     let body = format!(
-        r#"{head}{tabs}{banner}<form id="rv-settings" method="post" action="{BASE}settings/" class="rise" style="--i:2">
+        r#"{head}{banner}<form id="rv-settings" method="post" action="{BASE}settings/" class="rise" style="--i:2">
 <div class="section">Writing a review</div><div class="card padded">{collect}{moderate}<p class="muted rv-hint">A reviews block shows a form only when it's about one thing — the business, or one product, listing, service or event. Every form has a hidden trap field and a timer for bots, and one address can send three a day.</p></div>
 {courses}</form>{usage}"#,
         head = crate::tools::tool_head("reviews", Some("rv-settings"), ""),
-        tabs = tabs("settings"),
         banner = flash_banner(&q),
         collect = select(rules::SETTING_COLLECT, "Who may write one", &pairs(&collect), &s.collect),
         moderate = select(rules::SETTING_MODERATE, "Approval", &pairs(&moderate), &s.moderate),

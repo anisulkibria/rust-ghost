@@ -81,37 +81,10 @@ pub(crate) fn valid_id(id: &str) -> bool {
     vuuut_core::ids::is_objectid(id)
 }
 
-/// The tool's tabs. Discounts and Settings only for Administrators.
-pub(crate) fn tabs(active: &str, admin: bool) -> String {
-    let items: [(&str, &str, &str, bool); 9] = [
-        ("home", "Home", "/vuuut/ecom/", true),
-        ("orders", "Orders", "/vuuut/ecom/orders/", true),
-        ("products", "Products", "/vuuut/ecom/products/", true),
-        ("collections", "Collections", "/vuuut/ecom/collections/", true),
-        ("inventory", "Inventory", "/vuuut/ecom/inventory/", true),
-        ("customers", "Customers", "/vuuut/ecom/customers/", true),
-        ("discounts", "Discounts", "/vuuut/ecom/discounts/", admin),
-        ("analytics", "Analytics", "/vuuut/ecom/analytics/", true),
-        ("settings", "Settings", "/vuuut/ecom/settings/", admin),
-    ];
-    format!(
-        r#"<div class="seg-bar ec-tabs rise" style="--i:1">{}</div>"#,
-        items
-            .iter()
-            .filter(|i| i.3)
-            .map(|(k, l, h, _)| format!(
-                r#"<a class="seg{on}" href="{h}">{l}</a>"#,
-                on = if *k == active { " on" } else { "" }
-            ))
-            .collect::<String>()
-    )
-}
-
 /// A page of the tool, with its header, tabs and flash banner.
 pub(crate) fn ecom_page(
     actor: &Actor,
     title: &str,
-    tab: &str,
     q: &HashMap<String, String>,
     extra_actions: &str,
     back: Option<&str>,
@@ -126,11 +99,7 @@ pub(crate) fn ecom_page(
         title,
         "tools",
         Some(&actor.user),
-        &format!(
-            r#"<div class="ec">{head}{tabs}{banner}{body}</div>"#,
-            tabs = tabs(tab, actor.role.is_admin()),
-            banner = flash_banner(q)
-        ),
+        &format!(r#"<div class="ec">{head}{banner}{body}</div>"#, banner = flash_banner(q)),
         true,
     )
     .into_response()
@@ -489,7 +458,6 @@ pub(crate) async fn ecom_home(
     ecom_page(
         &actor,
         "E-commerce & Online Stores",
-        "home",
         &q,
         &format!(
             r#"<a class="btn text" href="/vuuut/ecom/orders/new/">{} Create order</a><a class="btn" href="/vuuut/ecom/products/new/">{} Add product</a>"#,
@@ -597,5 +565,5 @@ pub(crate) async fn ecom_analytics(
             )
         },
     );
-    ecom_page(&actor, "Store analytics", "analytics", &q, "", Some(BASE), &body)
+    ecom_page(&actor, "Store analytics", &q, "", Some(BASE), &body)
 }

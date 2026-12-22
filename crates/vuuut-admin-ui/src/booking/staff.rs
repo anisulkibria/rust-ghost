@@ -105,9 +105,8 @@ pub(crate) async fn team_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead" style="margin-top:16px">{count}. Staff can be people, or rooms, chairs, courts — anything booked by the hour. With nobody here, bookings use the business hours.</p><div class="rise" style="--i:3">{body}</div>"#,
+            r#"{head}{banner}<p class="muted dr-lead" style="margin-top:16px">{count}. Staff can be people, or rooms, chairs, courts — anything booked by the hour. With nobody here, bookings use the business hours.</p><div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("booking", BASE, None, &format!(r#"<a class="btn" href="{STAFF}new/">{} Add staff</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "staff", &actor).await,
             banner = flash_banner(&q),
             count = esc(&countable(list.len() as i64, "member")),
             body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">Nobody yet.</p><a class="btn" href="{STAFF}new/">{} Add staff</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },
@@ -339,7 +338,7 @@ pub(crate) async fn time_off_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="dr-split"><div><div class="section">Coming up</div><div class="rise" style="--i:2">{body}</div></div>
 <div><div class="section">Add time off</div><form class="card padded rise" style="--i:3" method="post" action="{OFF}">
 <label class="field fixed"><select name="staff_id">{staff_opts}</select><span>Who</span>{SELECT_CARET}</label>
@@ -349,7 +348,6 @@ pub(crate) async fn time_off_page(
 <div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add</button></div>
 <p class="muted ec-hint">Times in {tzn}. Existing bookings in that time stay; check them in the Calendar.</p></form></div></div>"#,
             head = crate::tools::tool_head_back("booking", BASE, None, ""),
-            tabs = tabs_for(&state, "time-off", &actor).await,
             banner = flash_banner(&q),
             body = if rows.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No time off planned.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{rows}</div>"#) },
             add = svg("add"),

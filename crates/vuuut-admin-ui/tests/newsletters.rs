@@ -333,7 +333,7 @@ async fn the_third_tab_points_at_the_settings_screen_that_owns_the_newsletters()
     let (_db, state, owner) = fixture().await;
     let cookie = owner_cookie(&state, &owner).await;
     let r = get(&state, "/newsletters/", &cookie).await;
-    assert!(r.body.contains(r#"class="seg" href="/vuuut/newsletters/settings/""#));
+    assert!(r.body.contains(r#"class="tool-nav-item" href="/vuuut/newsletters/settings/""#));
     // …and that screen still works, with its subscriber counts intact after
     // the move to one query.
     member_on_the_newsletter(&state, "reader@example.test").await;

@@ -53,7 +53,7 @@ pub(crate) async fn advertisers_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="ad-split ad-split-even">
 <div><div class="section">Advertisers</div><div class="rise" style="--i:2">{list}</div></div>
 <div><div class="section">Add an advertiser</div>
@@ -61,7 +61,6 @@ pub(crate) async fn advertisers_page(
 <div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add advertiser</button></div></form></div>
 </div>"#,
             head = head(""),
-            tabs = tabs("advertisers"),
             banner = flash_banner(&q),
             fields = advertiser_fields(None),
             add = svg("add"),

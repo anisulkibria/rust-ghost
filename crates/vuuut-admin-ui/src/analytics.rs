@@ -1,4 +1,4 @@
-//! Locations, campaigns and period-over-period comparison for Analytics.
+//! Campaigns and period-over-period comparison for Analytics.
 //!
 //! Ghost's analytics screen is backed by Tinybird, which answers these as
 //! pre-aggregated pipes. There is no Tinybird here: the same questions are
@@ -13,20 +13,6 @@
 use crate::*;
 
 pub use vuuut_core::countries::country_name;
-
-/// The flag emoji for a country code.
-///
-/// Computed rather than tabulated: a flag is just its two letters as regional
-/// indicator symbols, so every present and future code works without a table
-/// to maintain. Anything that is not two ASCII letters gets a globe instead,
-/// because half a flag renders as stray letters.
-pub fn country_flag(code: &str) -> String {
-    let bytes = code.as_bytes();
-    if bytes.len() != 2 || !bytes.iter().all(|b| b.is_ascii_alphabetic()) {
-        return "\u{1f310}".to_string();
-    }
-    bytes.iter().filter_map(|b| char::from_u32(0x1F1E6 + (b.to_ascii_uppercase() - b'A') as u32)).collect()
-}
 
 // ---------------------------------------------------------------------------
 // reporting windows
@@ -130,22 +116,6 @@ pub async fn traffic(db: &vuuut_db::Db, w: &Window, audience: &str) -> (i64, i64
     sqlx::query_as(&sql).bind(&w.from).bind(&w.to).fetch_one(db).await.unwrap_or((0, 0))
 }
 
-/// Visitors and views per country, most-visited first.
-///
-/// Rows with no country are kept and reported as unknown rather than dropped:
-/// on a site behind no geolocating proxy that is *every* row, and a locations
-/// table that silently showed nothing would look broken rather than
-/// unconfigured.
-pub async fn locations(db: &vuuut_db::Db, w: &Window, audience: &str, limit: i64) -> Vec<(Option<String>, i64, i64)> {
-    let sql = format!(
-        "SELECT NULLIF(country, ''), COUNT(DISTINCT viewer), COUNT(*) FROM page_views \
-         WHERE created_at >= ? AND created_at < ?{} \
-         GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT ?",
-        audience_clause(audience)
-    );
-    sqlx::query_as(&sql).bind(&w.from).bind(&w.to).bind(limit).fetch_all(db).await.unwrap_or_default()
-}
-
 /// The campaign dimensions, as (query slug, column, label, what it answers).
 ///
 /// Ghost reports all five UTM tags; the collector here already writes all
@@ -190,23 +160,6 @@ pub async fn campaigns(
 /// be asked across the set rather than a single string.
 fn path_placeholders(paths: &[String]) -> String {
     std::iter::repeat_n("?", paths.len()).collect::<Vec<_>>().join(",")
-}
-
-/// Visitors and views per country, for one post's paths.
-pub async fn locations_for_paths(db: &vuuut_db::Db, paths: &[String], limit: i64) -> Vec<(Option<String>, i64, i64)> {
-    if paths.is_empty() {
-        return Vec::new();
-    }
-    let sql = format!(
-        "SELECT NULLIF(country, ''), COUNT(DISTINCT viewer), COUNT(*) FROM page_views \
-         WHERE path IN ({}) GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT ?",
-        path_placeholders(paths)
-    );
-    let mut query = sqlx::query_as(&sql);
-    for path in paths {
-        query = query.bind(path);
-    }
-    query.bind(limit).fetch_all(db).await.unwrap_or_default()
 }
 
 /// Campaign tags on the links that brought readers to one post.
@@ -324,7 +277,7 @@ pub fn tile(label: &str, value: &str, change: Change, previous_label: &str) -> S
 /// The bar is the magnitude channel and the numbers are the exact value, so
 /// the row is readable at a glance and precise on inspection. `share` is the
 /// row's value over the largest in the table, never over the total — a bar
-/// that filled the row only when a country held 100% of traffic would be flat
+/// that filled the row only when one row held 100% of traffic would be flat
 /// on every real report.
 fn breakdown_row(lead: &str, name: &str, detail: &str, share: f64, figures: &str) -> String {
     format!(
@@ -357,127 +310,6 @@ fn breakdown_table(caption: &str, rows: String, empty: &str) -> String {
 <tbody>{rows}</tbody></table>"#,
         caption = esc(caption),
         rows = rows,
-    )
-}
-
-/// How many colour classes the choropleth uses.
-///
-/// Five, because past about seven the adjacent classes stop being tellable
-/// apart and the map becomes decoration. The steps are one hue, light to dark,
-/// mixed from the admin's own accent so the ramp follows the theme — and so
-/// it inverts correctly in dark mode, where "near zero" recedes toward a dark
-/// surface instead of a light one.
-pub const MAP_BINS: usize = 5;
-
-/// Where the colour classes are cut, as a share of the busiest country.
-///
-/// Cut on share rather than on equal counts because traffic is almost always
-/// one dominant country and a long tail: equal-count bins would paint half the
-/// world the darkest step. Shipped to the map script in a data attribute so
-/// there is one definition rather than two that can drift.
-pub const MAP_EDGES: [f64; MAP_BINS] = [0.08, 0.22, 0.42, 0.68, 1.0];
-
-/// Which bin a value falls in, 0-based.
-fn bin_of(value: i64, max: i64) -> usize {
-    if max <= 0 || value <= 0 {
-        return 0;
-    }
-    let share = value as f64 / max as f64;
-    MAP_EDGES.iter().position(|edge| share <= *edge).unwrap_or(MAP_BINS - 1)
-}
-
-/// The Locations card: a choropleth and the table it is drawn from.
-///
-/// The table is server-rendered and always present. The map is painted over
-/// it by `analytics-map.js` from a cached asset, so the page is complete and
-/// readable before — or without — that script: nothing here is reachable only
-/// by hovering a shape.
-pub fn locations_card(rows: &[(Option<String>, i64, i64)], assets: &str, unknown_only: bool) -> String {
-    // Two scales, deliberately. The proportion bar measures a row against the
-    // biggest row in the table, "unknown" included, because that is the table
-    // it sits in. The colour class measures a country against the busiest
-    // *placeable* country, because that is the scale the map is drawn on —
-    // and the map has no "unknown" shape to anchor to. Using the table's max
-    // for both would paint every country a step too light the moment unknown
-    // led the table, and the swatch beside a row would stop matching the
-    // shape it names.
-    let max = rows.iter().map(|(_, visitors, _)| *visitors).max().unwrap_or(0);
-    let scale_max =
-        rows.iter().filter(|(code, _, _)| code.is_some()).map(|(_, visitors, _)| *visitors).max().unwrap_or(0);
-
-    // Only countries we can place go to the map; "unknown" is a real row in
-    // the table but has nowhere to sit on a map.
-    let values: Vec<String> = rows
-        .iter()
-        .filter_map(|(code, visitors, _)| {
-            let code = code.as_deref()?;
-            Some(format!(r#""{}":{}"#, esc(&code.to_ascii_uppercase()), visitors))
-        })
-        .collect();
-
-    let table_rows: String = rows
-        .iter()
-        .map(|(code, visitors, views)| {
-            let (lead, name) = match code.as_deref() {
-                Some(code) => (country_flag(code), country_name(code).unwrap_or(code).to_string()),
-                None => ("\u{1f310}".to_string(), "Unknown".to_string()),
-            };
-            let detail = match code.as_deref() {
-                Some(_) => String::new(),
-                None => "No country reported for these visits".to_string(),
-            };
-            // The same colour class the country is painted on the map, so a
-            // row and a shape can be matched up in either direction. An
-            // unplaceable row gets the no-data swatch, which is what the map
-            // would have shown it as.
-            let swatch = match code.as_deref() {
-                Some(_) => format!(r#"<span class="sw b{}"></span>"#, bin_of(*visitors, scale_max)),
-                None => r#"<span class="sw none"></span>"#.to_string(),
-            };
-            breakdown_row(
-                &format!("{swatch}{lead}"),
-                &name,
-                &detail,
-                if max > 0 { *visitors as f64 / max as f64 } else { 0.0 },
-                &figures(*visitors, *views),
-            )
-        })
-        .collect();
-
-    // The scale legend. A continuous colour encoding is unreadable without
-    // one, and "no data" is a swatch of its own rather than a sixth step of
-    // the ramp — a country nobody visited is a different statement from one
-    // that is merely quiet.
-    let legend: String = (0..MAP_BINS).map(|i| format!(r#"<span class="sw b{i}"></span>"#)).collect();
-
-    let map = if values.is_empty() {
-        // Nothing placeable: the map would be an empty world, which says less
-        // than a sentence does.
-        format!(
-            r#"<p class="bd-empty">No visits in this range carry a country. Localhost and private network visits cannot be located. New public visits use proxy country headers or a country database in <code>content/data/</code> (or <code>hostSettings.analytics.geoipDatabase</code>).{}</p>"#,
-            if unknown_only { " Earlier visits without a country remain unknown." } else { "" },
-        )
-    } else {
-        format!(
-            r#"<figure class="worldmap" data-world-map data-src="{assets}/world-map.json" data-values='{{{values}}}' data-edges="{edges}">
-<div class="map-frame"><p class="map-pending" role="status">Loading the map…</p></div>
-<figcaption class="map-legend"><span class="lg-label">Fewer visitors</span>{legend}<span class="lg-label">More</span>
-<span class="lg-gap"></span><span class="sw none"></span><span class="lg-label">No visitors</span></figcaption>
-</figure>"#,
-            assets = assets,
-            values = values.join(","),
-            // One definition of where the classes are cut, sent to the script
-            // rather than repeated in it.
-            edges = MAP_EDGES.iter().map(|e| e.to_string()).collect::<Vec<_>>().join(","),
-            legend = legend,
-        )
-    };
-
-    format!(
-        r#"<div class="card padded rise locations" style="--i:4">{map}
-<div class="bd-scroll">{table}</div><p class="bd-hint"><a href="https://db-ip.com">DB-IP country database</a></p></div>"#,
-        map = map,
-        table = breakdown_table("Country", table_rows, "No visits recorded in this range yet.",),
     )
 }
 
@@ -836,7 +668,10 @@ pub(crate) fn analytics_row(
 }
 
 pub(crate) fn analytics_settings_button(role: Role) -> String {
-    if !crate::permissions::current_grants(role).settings.access("analytics").may_read() {
+    // The bar over the page (`app_nav`) already leads there.
+    if crate::app_nav::place().is_some()
+        || !crate::permissions::current_grants(role).settings.access("analytics").may_read()
+    {
         return String::new();
     }
     format!(r#"<a class="btn tonal" href="/vuuut/analytics/settings/">{} Settings</a>"#, svg("settings"))
@@ -976,23 +811,23 @@ pub(crate) async fn analytics_page(
         _ => analytics_overview_tab(&state, &range).await,
     };
 
-    page_for_role(actor_role,
+    page_for_role(
+        actor_role,
         "Analytics",
         "analytics",
         Some(&user),
         &format!(
-            r#"<p><a class="btn tonal" href="/vuuut/analytics/click/">Vuuut Click reports &amp; connection</a></p><header class="page-head rise"><div><h1>Analytics</h1><p class="sub">{sub}</p></div>
+            r#"<header class="page-head rise"><div><h1>{title}</h1><p class="sub">{sub}</p></div>
 <div class="actions">{settings}<div class="range-tabs">{ranges}</div></div></header>
 <div class="seg-bar">{tabs}</div>
-{notice}{body}
-<script src="{assets}/analytics-map.js" defer></script>"#,
+{notice}{body}"#,
+            title = crate::app_nav::title("Analytics"),
             sub = esc(&range.label),
             settings = analytics_settings_button(actor_role),
             ranges = ranges,
             tabs = tabs,
             notice = notice,
             body = body,
-            assets = ASSETS,
         ),
         true,
     )
@@ -1012,7 +847,6 @@ pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRa
         days,
         live,
         (before_traffic, before_members),
-        overview_locations,
         top_rows,
         source_rows,
     ) = tokio::join!(
@@ -1044,11 +878,9 @@ pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRa
                 None => (None, None),
             }
         },
-        analytics::locations(&state.db, &window, "all", 10),
         analytics_top_content(&state.db, range, "all", "all", 5),
         analytics_top_sources(&state.db, range, "all", 5),
     );
-    let placed = overview_locations.iter().any(|(code, _, _)| code.is_some());
 
     let top: String = top_rows
         .into_iter()
@@ -1089,9 +921,7 @@ pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRa
 <div class="section">Top content</div>
 <div class="card rows rise" style="--i:3">{top}</div>
 <div class="section">Top sources</div>
-<div class="card rows rise" style="--i:4">{sources}</div>
-<div class="section">Locations</div>
-{locations}"#,
+<div class="card rows rise" style="--i:4">{sources}</div>"#,
         visitors_tile = analytics::tile(
             "Unique visitors",
             &compact(visitors),
@@ -1114,7 +944,6 @@ pub(crate) async fn analytics_overview_tab(state: &AppState, range: &AnalyticsRa
         paid = paid,
         paid_word = if paid == 1 { "member" } else { "members" },
         mrr = money_minor(mrr),
-        locations = analytics::locations_card(&overview_locations, ASSETS, !placed),
         chart = views_chart(&days),
         top = analytics_rows(top, "No content views in this range yet."),
         sources = analytics_rows(sources, "No traffic recorded in this range yet."),
@@ -1138,7 +967,7 @@ pub(crate) async fn analytics_web_tab(
     let (window, previous) = range.windows();
     // Each of these scans the window's page views; they don't depend on one
     // another, so they run side by side (SQLite serves concurrent readers).
-    let ((visitors, views), days, before, location_rows, campaign_rows, tagged, top_rows, source_rows) = tokio::join!(
+    let ((visitors, views), days, before, campaign_rows, tagged, top_rows, source_rows) = tokio::join!(
         analytics_traffic(&state.db, range, audience),
         analytics_daily_views(&state.db, range, audience),
         async {
@@ -1147,7 +976,6 @@ pub(crate) async fn analytics_web_tab(
                 None => None,
             }
         },
-        analytics::locations(&state.db, &window, audience, 50),
         analytics::campaigns(&state.db, &window, campaign, audience, 20),
         analytics::tagged_views(&state.db, &window, audience),
         analytics_top_content(&state.db, range, audience, kind, 10),
@@ -1156,8 +984,6 @@ pub(crate) async fn analytics_web_tab(
     let visitor_change = analytics::Change { now: visitors, before: before.map(|(v, _)| v) };
     let view_change = analytics::Change { now: views, before: before.map(|(_, v)| v) };
     let previous_label = range.previous_label();
-
-    let placed = location_rows.iter().any(|(code, _, _)| code.is_some());
 
     let top: String = top_rows
         .into_iter()
@@ -1199,8 +1025,6 @@ pub(crate) async fn analytics_web_tab(
 <div class="card rows rise" style="--i:3">{top}</div>
 <div class="section">Top sources</div>
 <div class="card rows rise" style="--i:4">{sources}</div>
-<div class="section">Locations</div>
-{locations}
 <div class="section">Campaigns</div>
 {campaigns}"#,
         visitors_tile = analytics::tile("Unique visitors", &compact(visitors), visitor_change, &previous_label,),
@@ -1210,7 +1034,6 @@ pub(crate) async fn analytics_web_tab(
         chart = views_chart(&days),
         top = analytics_rows(top, "No content views in this range yet."),
         sources = analytics_rows(sources, "No traffic recorded in this range yet."),
-        locations = analytics::locations_card(&location_rows, ASSETS, !placed),
         campaigns = analytics::campaigns_card(campaign, &campaign_rows, tagged, campaign_segs),
     )
 }
@@ -1407,19 +1230,6 @@ mod tests {
     use super::*;
     use vuuut_core::countries::COUNTRY_NAMES;
 
-    /// A flag is computed from the code, so a code the name table has never
-    /// heard of still gets a flag — and a code that is not a code does not get
-    /// two stray letters.
-    #[test]
-    fn flags_are_derived_from_the_country_code() {
-        assert_eq!(country_flag("GB"), "\u{1f1ec}\u{1f1e7}");
-        assert_eq!(country_flag("us"), "\u{1f1fa}\u{1f1f8}");
-        // Not a country code: a globe, never half a flag.
-        assert_eq!(country_flag("XXX"), "\u{1f310}");
-        assert_eq!(country_flag("1"), "\u{1f310}");
-        assert_eq!(country_flag(""), "\u{1f310}");
-    }
-
     /// The name table is binary-searched, which is only correct while it is
     /// sorted — a hand-edited insertion in the wrong place would silently
     /// start returning the wrong country.
@@ -1490,65 +1300,6 @@ mod tests {
         let from_zero = tile("Visitors", "50", Change { now: 50, before: Some(0) }, "previous 30 days");
         assert!(from_zero.contains("None in the previous 30 days"), "{from_zero}");
         assert!(!from_zero.contains("to compare"), "{from_zero}");
-    }
-
-    /// The busiest country anchors the ramp, and zero is never painted as the
-    /// darkest step.
-    #[test]
-    fn map_bins_are_cut_on_the_share_of_the_busiest_country() {
-        assert_eq!(bin_of(1000, 1000), MAP_BINS - 1);
-        assert_eq!(bin_of(0, 1000), 0);
-        assert_eq!(bin_of(10, 1000), 0, "1% of the leader is the lightest step");
-        assert_eq!(bin_of(900, 1000), MAP_BINS - 1);
-        // No traffic anywhere must not divide by zero.
-        assert_eq!(bin_of(0, 0), 0);
-        for value in [1, 50, 300, 700, 1000] {
-            assert!(bin_of(value, 1000) < MAP_BINS);
-        }
-    }
-
-    /// Only placeable countries reach the map; "unknown" stays a table row.
-    #[test]
-    fn the_map_is_given_countries_and_the_table_keeps_the_unknowns() {
-        let rows = vec![(Some("US".to_string()), 90i64, 140i64), (None, 20, 30)];
-        let html = locations_card(&rows, "/vuuut/assets/x", false);
-        assert!(html.contains(r#"data-values='{"US":90}'"#), "{html}");
-        // The unknown row is still readable in the table.
-        assert!(html.contains("Unknown"), "{html}");
-        assert!(html.contains("United States of America"), "{html}");
-
-        // Nothing placeable at all: a sentence explaining why, not an empty world.
-        let only_unknown = locations_card(&[(None, 5, 9)], "/vuuut/assets/x", true);
-        assert!(!only_unknown.contains("data-world-map"), "{only_unknown}");
-        assert!(only_unknown.contains("geoipDatabase"), "{only_unknown}");
-    }
-
-    /// The swatch beside a row and the shape it names have to be the same
-    /// step. They are drawn by different code — Rust here, the map script
-    /// there — and the script scales against the countries it was handed, so
-    /// the table has to scale against those too. Anchoring the swatches on
-    /// the table's own biggest row instead silently paints every country a
-    /// step too light whenever "unknown" leads the table, which on a site
-    /// behind no geolocating proxy is always.
-    #[test]
-    fn the_colour_scale_ignores_rows_the_map_cannot_show() {
-        // Unknown leads the table; the busiest placeable country is the US.
-        let rows =
-            vec![(None, 557i64, 1200i64), (Some("US".to_string()), 227, 260), (Some("GB".to_string()), 109, 120)];
-        let html = locations_card(&rows, "/vuuut/assets/x", false);
-        // The US is the top of the scale, so it wears the darkest step — the
-        // same one the map paints it.
-        let us_row = html.split("<tr>").find(|row| row.contains("United States")).expect("a US row");
-        assert!(
-            us_row.contains(&format!("sw b{}", MAP_BINS - 1)),
-            "the busiest placeable country should wear the darkest step: {us_row}"
-        );
-        // Unknown is not on the scale at all.
-        let unknown_row = html.split("<tr>").find(|row| row.contains("Unknown")).unwrap();
-        assert!(unknown_row.contains("sw none"), "{unknown_row}");
-        // …and the bar still measures against the whole table, so unknown's
-        // is the full-width one.
-        assert!(unknown_row.contains("--share:1.0000"), "{unknown_row}");
     }
 
     /// The column interpolated into the campaign SQL can only ever come from

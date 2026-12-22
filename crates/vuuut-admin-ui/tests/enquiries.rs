@@ -222,20 +222,20 @@ async fn one_inbox_for_every_app() {
     .await;
     assert!(away.location.starts_with("/vuuut/enquiries/"), "{}", away.location);
 
-    // The apps' old inboxes point here, a property's filter kept.
+    // The apps' old inboxes point to the Enquiries screen inside each app, a
+    // property's filter kept.
     let old = get(&f.state, &format!("/properties/enquiries/?property={home}"), &cookie).await;
     assert!(
-        old.status.is_redirection() && old.location.contains("source=properties") && old.location.contains(&home),
+        old.status.is_redirection()
+            && old.location.starts_with("/vuuut/properties/inbox/")
+            && old.location.contains(&home),
         "{}",
         old.location
     );
     let filtered = get(&f.state, old.location.trim_start_matches("/vuuut"), &cookie).await;
     assert!(filtered.body.contains("Rosa Buyer") && !filtered.body.contains("Ellen Brooks"));
-    assert!(get(&f.state, "/portfolio/enquiries/", &cookie)
-        .await
-        .location
-        .ends_with("/vuuut/enquiries/?source=portfolio"));
-    assert!(get(&f.state, "/podcast/requests/", &cookie).await.location.ends_with("/vuuut/enquiries/?source=podcast"));
+    assert!(get(&f.state, "/portfolio/enquiries/", &cookie).await.location.ends_with("/vuuut/portfolio/inbox/"));
+    assert!(get(&f.state, "/podcast/requests/", &cookie).await.location.ends_with("/vuuut/podcast/inbox/"));
 
     // Delete.
     let gone = post(

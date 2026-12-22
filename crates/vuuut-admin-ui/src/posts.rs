@@ -22,6 +22,9 @@
 //! All of the page's numbers are gathered in four queries regardless of how
 //! many posts are listed; a card does not fetch its own anything.
 
+mod filters;
+pub use filters::{FilterUi, PostFilters, SavedView};
+
 use crate::*;
 use std::collections::HashMap;
 use vuuut_api::AppState;
@@ -47,6 +50,13 @@ pub struct Card {
     pub opened: i64,
     /// Page views on the site.
     pub views: i64,
+    /// Names of the tags a reader can see, in the post's order.
+    pub tags: Vec<String>,
+    /// The address on the site, language prefix included. A draft has one
+    /// too: it is where the entry will be.
+    pub path: String,
+    /// The same address in full, for whatever a reader can open today.
+    pub url: Option<String>,
 }
 
 /// The status filters along the top. `None` is "everything".
@@ -73,6 +83,8 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
     }
     let timezone = state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into());
     let relations = repos::posts::load_relations(&state.db, &posts).await.unwrap_or_default();
+    let paths = vuuut_api::locales::entry_paths(state, &posts, &relations).await;
+    let site = state.site_url().trim_end_matches('/').to_string();
 
     // Email stats, keyed by post. `emails.post_id` is unique, so one row per
     // post at most.
@@ -111,7 +123,8 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
 
     posts
         .into_iter()
-        .map(|post| {
+        .zip(paths)
+        .map(|(post, path)| {
             let (sent, opened, newsletter) = emails.get(&post.id).cloned().unwrap_or((0, 0, None));
             Card {
                 timezone: timezone.clone(),
@@ -125,6 +138,14 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
                 sent,
                 opened,
                 views: views.get(&post.id).copied().unwrap_or(0),
+                tags: relations
+                    .tags_for(&post.id)
+                    .into_iter()
+                    .filter(|t| t.visibility != "internal")
+                    .filter_map(|t| t.name)
+                    .collect(),
+                url: (post.status == "published").then(|| format!("{site}{path}")),
+                path,
                 post,
             }
         })
@@ -146,7 +167,7 @@ pub fn grid(cards: &[Card], base: &str, tags: &[(String, String)]) -> String {
     let plural = if base.contains("/pages/") { "pages" } else { "posts" };
     let items: String = cards.iter().enumerate().map(|(i, card)| row(card, base, i, emailed)).collect();
     format!(
-        r#"<div class="post-list">
+        r#"<div class="post-list {plural}">
 {head}
 {items}
 <div class="filter-empty" data-filter-empty><p>No {plural} match &#8220;<b data-query></b>&#8221;.</p>
@@ -183,10 +204,12 @@ fn head_row(_base: &str, plural: &str, emailed: bool) -> String {
 <label class="row-check" title="Select all {plural}"><input type="checkbox" data-select-all form="batch-list" aria-label="Select all {plural}"><span class="box">{check}</span></label>
 <span class="lh-spacer" aria-hidden="true"></span>
 <div class="lh-main"><span class="lh-label">Title</span></div>
+<div class="lh-side"><span class="lh-label">{side}</span></div>
 <div class="lh-status"><span class="lh-label">Status</span></div>
 <div class="lh-stats"><div class="lh-stat"><span class="lh-label">Views</span></div>{email_heads}</div>
 </div>"#,
         plural = plural,
+        side = if plural == "pages" { "Address" } else { "Tags" },
         check = svg("check"),
         email_heads = email_heads,
     )
@@ -246,11 +269,8 @@ fn batch_form(base: &str, plural: &str, tags: &[(String, String)]) -> String {
             })
             .collect()
     };
-    format!(
-        r#"<form id="batch-list" class="batch" method="post" action="{base}bulk/" data-word="{word}">
-<div class="batch-bar">
-<span class="bb-count"><b data-count>0 {word}s</b> selected</span>
-<button class="bb-btn" type="submit" formnovalidate name="action" value="publish">{globe} Publish</button>
+    let actions = format!(
+        r#"<button class="bb-btn" type="submit" formnovalidate name="action" value="publish">{globe} Publish</button>
 <button class="bb-btn" type="submit" formnovalidate name="action" value="draft">{hide} Unpublish</button>
 <button class="bb-btn" type="submit" formnovalidate name="action" value="feature">{star} Feature</button>
 <button class="bb-btn" type="submit" formnovalidate name="action" value="unfeature">{star_off} Unfeature</button>
@@ -270,16 +290,7 @@ fn batch_form(base: &str, plural: &str, tags: &[(String, String)]) -> String {
 <button class="btn tonal" type="submit" formnovalidate name="action" value="tags">{check} Replace tags</button>
 <p>Whatever is ticked becomes the complete set of tags; ticking none clears them.</p>
 </div>
-</details>
-<button class="bb-btn danger" type="submit" formnovalidate name="action" value="delete"
- data-confirm="Delete selected {plural}|The selected {plural} will be permanently deleted."
- data-confirm-one="Delete 1 {word}|This {word} will be permanently deleted."
- data-confirm-many="Delete {{n}} {plural}|The {{n}} selected {plural} will be permanently deleted.">{del} Delete</button>
-</div>
-</form>"#,
-        base = base,
-        plural = plural,
-        word = word,
+</details>"#,
         star = svg("star"),
         star_off = svg("star"),
         globe = svg("globe"),
@@ -287,9 +298,33 @@ fn batch_form(base: &str, plural: &str, tags: &[(String, String)]) -> String {
         lock = svg("lock"),
         tags_icon = svg("tags"),
         check = svg("check"),
-        del = svg("delete"),
-        access_chips = access_chips,
-        tag_chips = tag_chips,
+    );
+    batch_bar(base, word, plural, &actions, Some("permanently deleted"))
+}
+
+/// The floating bar itself: the count, whatever `actions` the list offers,
+/// and Delete at the end where the list has one. `fate` finishes the sentence
+/// "These will be …" in the confirm.
+pub(crate) fn batch_bar(base: &str, word: &str, plural: &str, actions: &str, fate: Option<&str>) -> String {
+    let delete = fate
+        .map(|fate| {
+            format!(
+                r#"<button class="bb-btn danger" type="submit" formnovalidate name="action" value="delete"
+ data-confirm="Delete selected {plural}|The selected {plural} will be {fate}."
+ data-confirm-one="Delete 1 {word}|This {word} will be {fate}."
+ data-confirm-many="Delete {{n}} {plural}|The {{n}} selected {plural} will be {fate}.">{del} Delete</button>"#,
+                del = svg("delete"),
+            )
+        })
+        .unwrap_or_default();
+    format!(
+        r#"<form id="batch-list" class="batch" method="post" action="{base}bulk/" data-word="{word}">
+<div class="batch-bar">
+<span class="bb-count"><b data-count>0 {word}s</b> selected</span>
+{actions}
+{delete}
+</div>
+</form>"#,
     )
 }
 
@@ -314,13 +349,14 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
 <a class="post-row-link" href="{base}{id}/">
 {thumb}
 <div class="post-row-main">
-<h2 class="post-row-title">{title}</h2>
+<h2 class="post-row-title"><span>{title}</span>{access}</h2>
 <p class="post-row-meta">{meta}</p>
 </div>
+<div class="post-row-side">{side}</div>
 <div class="post-row-status">{status}</div>
 <div class="post-row-stats">{stats}</div>
 </a>
-<div class="row-end">{analytics}
+<div class="row-end">{view}{analytics}
 <form class="post-row-action" method="post" action="{base}{id}/delete/" data-confirm="Delete {what}|&#8220;{title_attr}&#8221; will be permanently deleted.">
 <button class="icon-btn danger" title="Delete" aria-label="Delete {title_attr}">{del}</button></form>
 </div>
@@ -329,12 +365,19 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
         base = base,
         id = esc(&p.id),
         check = svg("check"),
+        view = match &c.url {
+            Some(url) => format!(
+                r#"<a class="post-row-action icon-btn" href="{url}" target="_blank" rel="noopener" title="View on the site" aria-label="View {title_attr} on the site">{open}</a>"#,
+                url = esc(url),
+                title_attr = esc(title),
+                open = svg("open"),
+            ),
+            None => String::new(),
+        },
         // Only a published post has anything to report on, and only a post —
-        // a page is not emailed and is not attributed to. The slot is held
-        // open either way, so the delete button lands in the same place on
-        // every row rather than sliding left on rows with nothing to analyse.
+        // a page is not emailed and is not attributed to.
         analytics = if is_page || !matches!(p.status.as_str(), "published" | "sent") {
-            r#"<span class="post-row-action" aria-hidden="true"></span>"#.to_string()
+            String::new()
         } else {
             format!(
                 r#"<a class="post-row-action icon-btn" href="{base}{id}/analytics/" title="Analytics" aria-label="Analytics for {title_attr}">{chart}</a>"#,
@@ -344,7 +387,9 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
                 chart = svg("chart"),
             )
         },
-        thumb = thumbnail(p),
+        thumb = thumbnail(p, is_page),
+        access = access_mark(p),
+        side = side_cell(c, is_page),
         title = esc(title),
         title_attr = esc(title),
         meta = meta_line(c),
@@ -358,9 +403,11 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
 /// The feature image at row scale, or a generated stand-in.
 ///
 /// Ghost uses an 80–100px 16:10 tile here; this matches it. A post with no
-/// image gets a gradient keyed to its id rather than a grey rectangle, so
-/// the column still carries some recognition value when scanning.
-fn thumbnail(p: &Post) -> String {
+/// image gets its initial on a tint keyed to its id rather than a grey
+/// rectangle, so the column still carries some recognition value when
+/// scanning. A page seldom has an image at all, and a column of initials says
+/// nothing about one, so it gets a small drawing of a page on the same tint.
+fn thumbnail(p: &Post, is_page: bool) -> String {
     let inner = match p.feature_image.as_deref().filter(|i| !i.trim().is_empty()) {
         Some(src) => format!(
             r#"<img class="post-row-img" src="{src}" alt="" loading="lazy" decoding="async">"#,
@@ -369,11 +416,8 @@ fn thumbnail(p: &Post) -> String {
         None => {
             let initial =
                 p.title.as_deref().and_then(|t| t.trim().chars().next()).unwrap_or('·').to_uppercase().to_string();
-            let (from, to) = gradient_for(&p.id);
-            format!(
-                r#"<span class="post-row-blank" style="--from:{from};--to:{to}" aria-hidden="true"><span>{initial}</span></span>"#,
-                initial = esc(&initial),
-            )
+            let face = if is_page { PAGE_SKETCH.to_string() } else { format!("<span>{}</span>", esc(&initial)) };
+            format!(r#"<span class="post-row-blank" style="--h:{}" aria-hidden="true">{face}</span>"#, hue_for(&p.id))
         }
     };
     let featured = if p.featured {
@@ -384,21 +428,80 @@ fn thumbnail(p: &Post) -> String {
     format!(r#"<span class="post-row-thumb">{inner}{featured}</span>"#)
 }
 
-/// Two hues from the post's id, 140° apart on the colour wheel.
-///
-/// Deterministic so a post keeps the same face between page loads, and
-/// spaced apart so the gradient reads as a gradient rather than a smudge.
-/// Saturation and lightness are fixed low enough that the initial sits on it
-/// comfortably in either colour scheme.
-fn gradient_for(id: &str) -> (String, String) {
-    let hash = id.bytes().fold(2166136261u32, |acc, b| (acc ^ b as u32).wrapping_mul(16777619));
-    let hue = hash % 360;
-    // Lightness is held low enough that the white initial reads on every
-    // hue — at 58% a pale pink or yellow swallowed it.
-    (format!("hsl({hue} 48% 47%)"), format!("hsl({} 52% 34%)", (hue + 140) % 360))
+/// A page in miniature: a heading, a picture and two columns of text.
+const PAGE_SKETCH: &str = r#"<svg viewBox="0 0 96 60" preserveAspectRatio="xMidYMid slice"><rect class="p" x="25" y="9" width="46" height="60" rx="5"/><rect class="a" x="31" y="15" width="20" height="4" rx="2"/><rect class="s" x="31" y="23" width="34" height="14" rx="3"/><rect class="l" x="31" y="42" width="15" height="3" rx="1.5"/><rect class="l" x="50" y="42" width="15" height="3" rx="1.5"/><rect class="l" x="31" y="48" width="12" height="3" rx="1.5"/><rect class="l" x="50" y="48" width="14" height="3" rx="1.5"/><rect class="l" x="31" y="54" width="15" height="3" rx="1.5"/><rect class="l" x="50" y="54" width="10" height="3" rx="1.5"/></svg>"#;
+
+/// A hue from the post's id: the same post keeps the same tint between page
+/// loads. The stylesheet decides how light and how strong it is, so it can
+/// answer to the colour scheme.
+pub(crate) fn hue_for(id: &str) -> u32 {
+    id.bytes().fold(2166136261u32, |acc, b| (acc ^ b as u32).wrapping_mul(16777619)) % 360
 }
 
-/// Ghost's secondary line: `By {authors} in {tag} · {date}`.
+/// The square a row without a picture gets: its initial on a tint of its own.
+pub(crate) fn initial_tile(id: &str, name: &str) -> String {
+    let initial = name.trim().chars().next().unwrap_or('·').to_uppercase().to_string();
+    format!(
+        r#"<span class="row-face" style="--h:{}" aria-hidden="true"><span>{}</span></span>"#,
+        hue_for(id),
+        esc(&initial)
+    )
+}
+
+/// Who can read it, when that is not everybody.
+fn access_mark(p: &Post) -> String {
+    let (label, hint) = match p.visibility.as_str() {
+        "members" => ("Members", "Signed-in members only"),
+        "paid" => ("Paid", "Paid members only"),
+        "tiers" => ("Tiers", "Members on chosen tiers only"),
+        _ => return String::new(),
+    };
+    format!(r#"<span class="post-row-access" title="{hint}">{}{label}</span>"#, svg("lock"))
+}
+
+/// Where it is filed. A post is found by its tags; a page seldom has any and
+/// is known by its address.
+fn side_cell(c: &Card, is_page: bool) -> String {
+    if is_page {
+        return format!(r#"<code title="{path}">{path}</code>"#, path = esc(&c.path));
+    }
+    let Some(first) = c.tags.first() else { return String::new() };
+    let more = match c.tags.len() - 1 {
+        0 => String::new(),
+        n => format!(r#"<span class="more">+{n}</span>"#),
+    };
+    format!(
+        r#"<span class="post-row-tag" title="{all}"><span>{first}</span></span>{more}"#,
+        all = esc(&c.tags.join(", ")),
+        first = esc(first),
+    )
+}
+
+/// The drawing on an empty list: rows waiting to be written, or, when it is
+/// only a filter that came up empty, the same rows under a magnifying glass.
+pub(crate) fn empty_art(first: bool) -> String {
+    let rows: String = [8, 46, 84]
+        .iter()
+        .enumerate()
+        .map(|(i, y)| {
+            format!(
+                r#"<g class="r{i}"><rect class="p" x="30" y="{y}" width="180" height="30" rx="9"/><rect class="s" x="37" y="{}" width="28" height="18" rx="5"/><rect class="l" x="74" y="{}" width="{}" height="5" rx="2.5"/><rect class="l" x="74" y="{}" width="44" height="4" rx="2"/></g>"#,
+                y + 6,
+                y + 8,
+                84 - i * 16,
+                y + 18,
+            )
+        })
+        .collect();
+    let mark = if first {
+        r#"<circle class="a" cx="204" cy="22" r="15"/><path class="k" d="M204 15v14M197 22h14"/>"#
+    } else {
+        r#"<circle class="g" cx="190" cy="62" r="20"/><path class="g" d="m205 77 14 14"/>"#
+    };
+    format!(r#"<svg class="post-empty-art" viewBox="0 0 240 122" aria-hidden="true">{rows}{mark}</svg>"#)
+}
+
+/// The secondary line: `{authors} · {date} · {length}`.
 fn meta_line(c: &Card) -> String {
     let mut parts: Vec<String> = Vec::new();
 
@@ -407,7 +510,7 @@ fn meta_line(c: &Card) -> String {
             1 => esc(&c.authors[0]),
             n => format!("{} +{}", esc(&c.authors[0]), n - 1),
         };
-        parts.push(format!("By {who}"));
+        parts.push(who);
     }
     // Drafts and scheduled posts are dated by when they were last touched;
     // everything else by when it went out. Ghost makes the same split.
@@ -415,15 +518,24 @@ fn meta_line(c: &Card) -> String {
         "draft" | "scheduled" => c.post.updated_at.as_deref(),
         _ => c.post.published_at.as_deref(),
     };
+    let edited = if matches!(c.post.status.as_str(), "draft" | "scheduled") { "Edited " } else { "" };
     if let Some(date) = raw.map(|d| vuuut_core::dates::short_date_in_zone(d, &c.timezone)) {
         if !date.is_empty() {
-            parts.push(esc(&date));
+            parts.push(format!("{edited}{}", esc(&date)));
         }
     }
     if c.post.reading_time > 0 {
         parts.push(format!("{} min read", c.post.reading_time));
     }
-    parts.join(" <span class=\"post-row-dot\">·</span> ")
+    let dot = r#" <span class="post-row-dot">·</span> "#;
+    // The length is the first thing to go where there is no room.
+    match parts.pop_if(|last| last.ends_with(" min read")) {
+        Some(read) if !parts.is_empty() => {
+            format!(r#"{}<span class="post-row-read">{dot}{read}</span>"#, parts.join(dot))
+        }
+        Some(read) => read,
+        None => parts.join(dot),
+    }
 }
 
 /// What happened to this post, and the one detail worth knowing about it.
@@ -435,7 +547,7 @@ fn status_cell(c: &Card, is_page: bool) -> String {
     let (class, label) = match c.post.status.as_str() {
         "scheduled" => ("scheduled", "Scheduled"),
         "sent" => ("sent", "Sent"),
-        "published" if emailed => ("published", "Published and sent"),
+        "published" if emailed => ("published", "Published & sent"),
         "published" => ("published", "Published"),
         _ => ("draft", "Draft"),
     };
@@ -467,8 +579,10 @@ fn status_cell(c: &Card, is_page: bool) -> String {
 /// Only facts that exist get a value; the cell itself is always rendered so
 /// a row with no views does not shunt the next row's numbers sideways.
 fn stats(c: &Card, is_page: bool, show_email: bool) -> String {
-    let views = if c.views > 0 {
-        stat_cell(&compact(c.views), "views", &format!("{} page views", c.views))
+    let live = c.post.status == "published";
+    let views = if c.views > 0 || live {
+        let noun = if c.views == 1 { "view" } else { "views" };
+        stat_cell(&compact(c.views), noun, &format!("{} page {noun}", c.views))
     } else {
         empty_cell()
     };
@@ -496,7 +610,8 @@ fn stats(c: &Card, is_page: bool, show_email: bool) -> String {
 
 fn stat_cell(value: &str, label: &str, title: &str) -> String {
     format!(
-        r#"<span class="post-stat" title="{title}"><b>{value}</b><span>{label}</span></span>"#,
+        r#"<span class="post-stat{none}" title="{title}"><b>{value}</b><span>{label}</span></span>"#,
+        none = if value == "0" { " none" } else { "" },
         title = esc(title),
         value = esc(value),
         label = esc(label),
@@ -574,28 +689,28 @@ fn title_of(c: &Card) -> &str {
 /// looked it. Each order is a plain link (carrying the current filter, as
 /// the select's handler tried to), so it navigates without script; the
 /// open/close is the same `<details>` menu the rest of the admin uses.
-pub fn sort_picker(base: &str, filter: &str, active: &str, nql: &str, tag: &str, search: &str) -> String {
-    let active_label = SORTS.iter().find(|(key, _)| *key == active).map(|(_, label)| *label).unwrap_or("Newest first");
+pub fn sort_picker(base: &str, filter: &str, active: &str, nql: &str, search: &str) -> String {
     // An active NQL filter has to survive a change of order, the same way the
     // tab does — reordering a filtered list silently dropping the filter is
     // how a control loses its user's trust.
     let mut carry = if nql.trim().is_empty() { String::new() } else { format!("&amp;nql={}", crate::url_value(nql)) };
-    if !tag.is_empty() {
-        carry.push_str(&format!("&amp;tag={}", crate::url_value(tag)));
-    }
     if !search.is_empty() {
         carry.push_str(&format!("&amp;search={}", crate::url_value(search)));
     }
-    let items: String = SORTS
+    let plural = if base.contains("/pages/") { "pages" } else { "posts" };
+    sort_menu(plural, SORTS, active, &format!("{base}?filter={}", esc(filter)), &carry)
+}
+
+/// The menu itself, for any list with orders to offer. A choice goes to
+/// `{to}&sort={key}{carry}`.
+pub(crate) fn sort_menu(plural: &str, sorts: &[(&str, &str)], active: &str, to: &str, carry: &str) -> String {
+    let active_label = sorts.iter().find(|(key, _)| *key == active).or(sorts.first()).map_or("", |(_, label)| *label);
+    let items: String = sorts
         .iter()
         .map(|(key, label)| {
             format!(
-                r#"<a class="menu-item{on}" href="{base}?filter={filter}&amp;sort={key}{carry}"><span class="ck">{check}</span>{label}</a>"#,
+                r#"<a class="menu-item{on}" href="{to}&amp;sort={key}{carry}"><span class="ck">{check}</span>{label}</a>"#,
                 on = if *key == active { " on" } else { "" },
-                base = base,
-                filter = esc(filter),
-                key = key,
-                carry = carry,
                 check = if *key == active { svg("check") } else { String::new() },
                 label = esc(label),
             )
@@ -606,7 +721,6 @@ pub fn sort_picker(base: &str, filter: &str, active: &str, nql: &str, tag: &str,
 <summary><span class="sr-only">Sort {plural}: </span>{active_label}{caret}</summary>
 <div class="pop">{items}</div>
 </details>"#,
-        plural = if base.contains("/pages/") { "pages" } else { "posts" },
         active_label = esc(active_label),
         caret = crate::SELECT_CARET,
         items = items,
@@ -614,44 +728,30 @@ pub fn sort_picker(base: &str, filter: &str, active: &str, nql: &str, tag: &str,
 }
 
 /// The status filter bar. The sort and any NQL filter ride along, so moving
-/// between tabs narrows the current view rather than replacing it.
+/// between tabs narrows the current view rather than replacing it. `views` is
+/// the reader's saved views, already drawn, which sit at the end of the bar.
 pub fn filter_bar(
     base: &str,
     active: &str,
     sort: &str,
     nql: &str,
-    tag: &str,
     search: &str,
     counts: &HashMap<String, i64>,
+    views: &str,
 ) -> String {
     let mut suffix = format!("&amp;sort={}", esc(sort));
     if !nql.trim().is_empty() {
         suffix.push_str(&format!("&amp;nql={}", crate::url_value(nql)));
     }
-    if !tag.is_empty() {
-        suffix.push_str(&format!("&amp;tag={}", crate::url_value(tag)));
-    }
     if !search.is_empty() {
         suffix.push_str(&format!("&amp;search={}", crate::url_value(search)));
     }
-    crate::seg_filter_bar(FILTERS, base, active, &suffix, counts)
+    let bar = crate::seg_filter_bar(FILTERS, base, active, &suffix, counts);
+    format!("{}{views}</div>", bar.trim_end_matches("</div>"))
 }
 
-/// The NQL filter menu for this list, with the tab and sort carried as
-/// hidden inputs so applying a filter keeps the rest of the view.
-pub fn filter_menu(base: &str, filter: &str, sort: &str, nql: &str, tag: &str, search: &str) -> String {
-    let carry = format!(
-        r#"<input type="hidden" name="filter" value="{filter}"><input type="hidden" name="sort" value="{sort}"><input type="hidden" name="tag" value="{tag}"><input type="hidden" name="search" value="{search}">"#,
-        filter = esc(filter),
-        sort = esc(sort),
-        tag = esc(tag),
-        search = esc(search),
-    );
-    let resource = if base.contains("/pages/") { "pages" } else { "posts" };
-    crate::filter_menu(base, resource, nql, &carry, "status:draft+featured:true · tag:news · authors:jane")
-}
-
-/// Combine a tag selection with NQL without parsing user input as filter syntax.
+/// Fold a `?tag=` link into the filter without parsing the slug as filter
+/// syntax. The list writes tags into `nql` itself now; older links did not.
 pub fn with_tag_filter(filter: Option<vuuut_nql::Expr>, tag: &str) -> Option<vuuut_nql::Expr> {
     if tag.is_empty() {
         return filter;
@@ -667,61 +767,20 @@ pub fn with_tag_filter(filter: Option<vuuut_nql::Expr>, tag: &str) -> Option<vuu
     })
 }
 
-/// A dedicated tag picker, independent of the advanced NQL filter.
-pub fn tag_picker(
-    base: &str,
-    filter: &str,
-    sort: &str,
-    nql: &str,
-    active: &str,
-    search: &str,
-    tags: &[(String, String)],
-) -> String {
-    let current = tags
-        .iter()
-        .find(|(slug, _)| slug == active)
-        .map(|(_, name)| name.as_str())
-        .unwrap_or(if active.is_empty() { "All tags" } else { active });
-    let mut carry = if nql.is_empty() { String::new() } else { format!("&amp;nql={}", crate::url_value(nql)) };
-    if !search.is_empty() {
-        carry.push_str(&format!("&amp;search={}", crate::url_value(search)));
-    }
-    let items: String = std::iter::once(("", "All tags"))
-        .chain(tags.iter().map(|(slug, name)| (slug.as_str(), name.as_str())))
-        .map(|(slug, name)| format!(
-            r#"<a class="menu-item{on}" href="{base}?filter={filter}&amp;sort={sort}{carry}&amp;tag={tag}"{selected}><span class="ck">{check}</span>{name}</a>"#,
-            on = if slug == active { " on" } else { "" },
-            filter = crate::url_value(filter), sort = crate::url_value(sort), tag = crate::url_value(slug),
-            selected = if slug == active { r#" aria-current="true""# } else { "" },
-            check = if slug == active { svg("check") } else { String::new() }, name = esc(name),
-        )).collect();
-    format!(
-        r#"<details class="sort-menu tag-menu" data-menu><summary><span class="sr-only">Filter by tag: </span>{label}{caret}</summary><div class="pop">{items}</div></details>"#,
-        label = esc(current),
-        caret = crate::SELECT_CARET
-    )
-}
-
 /// Shared URL state for pagination and server-side search. Changing a filter
 /// starts on page one; paging carries every selection unchanged.
+#[derive(Clone, Copy)]
 pub struct ListState<'a> {
     pub filter: &'a str,
     pub sort: &'a str,
     pub nql: &'a str,
-    pub tag: &'a str,
     pub search: &'a str,
 }
 
 impl ListState<'_> {
     pub fn url(&self, base: &str, page: i64) -> String {
         let mut query = form_urlencoded::Serializer::new(String::new());
-        for (key, value) in [
-            ("filter", self.filter),
-            ("sort", self.sort),
-            ("nql", self.nql),
-            ("tag", self.tag),
-            ("search", self.search),
-        ] {
+        for (key, value) in [("filter", self.filter), ("sort", self.sort), ("nql", self.nql), ("search", self.search)] {
             if !value.is_empty() {
                 query.append_pair(key, value);
             }
@@ -778,7 +837,10 @@ pub(crate) async fn posts_list_impl(
         Err(e) => return (StatusCode::UNPROCESSABLE_ENTITY, e.message()).into_response(),
     };
     let selected_tag = flash.get("tag").map(String::as_str).unwrap_or("");
-    let nql = flash.get("nql").map(String::as_str).unwrap_or("");
+    let is_page = post_type == "page";
+    let filters = posts::PostFilters::from_expr(posts::with_tag_filter(filter, selected_tag), is_page);
+    let nql = filters.to_nql();
+    let nql = nql.as_str();
     let search = flash.get("search").map(|s| s.trim()).unwrap_or("");
     if search.chars().count() > 200 {
         return (StatusCode::UNPROCESSABLE_ENTITY, "Search must be 200 characters or fewer.").into_response();
@@ -793,7 +855,7 @@ pub(crate) async fn posts_list_impl(
         .map(|(key, _)| *key)
         .unwrap_or("newest");
     let query = repos::posts::AdminBrowsePosts {
-        filter: posts::with_tag_filter(filter, selected_tag),
+        filter: filters.to_expr(),
         post_type: post_type.into(),
         // Whose entries this viewer sees, as the Permissions module has it.
         // `any_author` rather than the role, so an Owner who gave Authors
@@ -817,7 +879,7 @@ pub(crate) async fn posts_list_impl(
     let base = if post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" };
     let singular = if post_type == "page" { "page" } else { "post" };
     let plural = if post_type == "page" { "pages" } else { "posts" };
-    let list_state = posts::ListState { filter: selected.0, sort, nql, tag: selected_tag, search };
+    let list_state = posts::ListState { filter: selected.0, sort, nql, search };
     let pager = posts::pager(base, &list_state, listing.page, listing.limit, listing.total);
     let first = if listing.total == 0 { 0 } else { (listing.page - 1) * listing.limit + 1 };
     let last = (listing.page * listing.limit).min(listing.total);
@@ -835,26 +897,81 @@ pub(crate) async fn posts_list_impl(
             .fetch_all(&state.db)
             .await
             .unwrap_or_default();
+    // Only offered to someone who sees other people's entries at all.
+    let author_options: Option<Vec<(String, String)>> = if content.any_author() {
+        Some(
+            sqlx::query_as(vuuut_db::dialect::sql("SELECT slug, name FROM users ORDER BY name COLLATE NOCASE"))
+                .fetch_all(&state.db)
+                .await
+                .unwrap_or_default(),
+        )
+    } else {
+        None
+    };
+    let views: Vec<posts::SavedView> =
+        sqlx::query_as("SELECT id, name, filter FROM saved_views WHERE user_id = ? AND resource = ? ORDER BY name")
+            .bind(&user.id)
+            .bind(plural)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
+    // A tab per saved view, with its count. One whose filter no longer makes
+    // sense is left out: following it could only end in an error.
+    let mut view_counts = Vec::new();
+    let mut usable = Vec::new();
+    for view in views {
+        let Some(saved) = posts::PostFilters::from_text(&view.2, is_page) else { continue };
+        let asked = repos::posts::AdminBrowsePosts { filter: saved.to_expr(), ..query.clone() };
+        if let Ok(found) = repos::posts::count_admin(&state.db, &asked).await {
+            view_counts.push(found.values().sum::<i64>());
+            usable.push(view);
+        }
+    }
+    let views = usable;
+    let filter_ui = posts::FilterUi {
+        base,
+        is_page,
+        filters: &filters,
+        state: list_state,
+        authors: author_options.as_deref(),
+        tags: &tag_options,
+        views: &views,
+    };
+    // On a saved view the status tabs lead out of it, back to every post, so
+    // they count every post too. Otherwise "All" would link to where you are.
+    let on_view = filter_ui.active_view().is_some();
+    let counts = if on_view {
+        let all = repos::posts::AdminBrowsePosts { filter: None, ..query.clone() };
+        repos::posts::count_admin(&state.db, &all).await.unwrap_or(counts)
+    } else {
+        counts
+    };
+    let (tab, tab_nql) = if on_view { ("", "") } else { (selected.0, nql) };
 
+    let total_entries: i64 = counts.values().sum();
     let cards = posts::load_cards(state, listing.posts).await;
     let list = if cards.is_empty() {
         // A filter that matched nothing has to offer the way back. Without
         // it the toolbar is gone with the rows, and the only route out of an
         // over-narrow filter is editing the address bar.
-        let (title, detail) = match (nql.trim().is_empty() && selected_tag.is_empty() && search.is_empty(), selected.0)
-        {
+        let first = total_entries == 0 && nql.is_empty() && search.is_empty();
+        let (title, detail) = match (nql.is_empty() && search.is_empty(), selected.0) {
             (false, _) => ("Nothing matches this filter", "Clear it to see the rest."),
-            (true, "all") => ("Nothing here yet", "Everything you write shows up here, newest first."),
+            (true, "all") if is_page => (
+                "Your first page goes here",
+                "Pages are for what stays put: About, Contact, Terms. They have no date and stay out of the feed.",
+            ),
+            (true, "all") => {
+                ("Your first post goes here", "Everything you write shows up on this screen, newest first.")
+            }
             _ => ("Nothing in this view", "Switch tabs to see the rest."),
         };
         format!(
-            r#"<div class="card padded rise" style="--i:1;text-align:center;padding:48px 20px">
-<p style="margin:0 0 4px;font-weight:600;font-size:17px">{title}</p>
-<p class="muted" style="margin:0 0 20px">{detail}</p>
-{action}</div>"#,
+            r#"<div class="card padded post-empty rise" style="--i:1">{art}<h2>{title}</h2><p>{detail}</p>{action}</div>"#,
+            art = empty_art(first),
             title = esc(title),
             detail = esc(detail),
-            action = if nql.trim().is_empty() && selected_tag.is_empty() && search.is_empty() {
+            action = if nql.is_empty() && search.is_empty() {
                 format!(
                     r#"<a class="btn" href="{base}new/">{add} New {singular}</a>"#,
                     base = base,
@@ -875,44 +992,47 @@ pub(crate) async fn posts_list_impl(
         Some(user),
         actor.role,
         &format!(
-            r#"<header class="page-head rise"><div><h1>{label}</h1><p class="sub">{first}–{last} of {total} {total_word}</p></div>
+            r#"<header class="page-head rise"><div><h1>{label}</h1><p class="sub">{summary}</p></div>
 <div class="actions"><a class="btn" href="{base}new/">{add} New {singular}</a></div></header>
 {banner}
-{filters}
 <div data-batch>
-<div class="list-tools rise" style="--i:0">
+<div class="list-bar rise" style="--i:0">
+{filters}
+<div class="list-tools">
 <form class="tool-form" role="search" method="get" action="{base}">
 <input type="hidden" name="filter" value="{status_filter}"><input type="hidden" name="sort" value="{sort}">
-<input type="hidden" name="tag" value="{selected_tag}"><input type="hidden" name="nql" value="{nql}">
-<div class="search">{search_icon}<input name="search" type="search" value="{search_value}" maxlength="200" placeholder="Search {plural} by title, author or excerpt" aria-label="Search {label}">
+<input type="hidden" name="nql" value="{nql}">
+<div class="search">{search_icon}<input name="search" type="search" value="{search_value}" maxlength="200" placeholder="Search {plural}" title="Searches titles, authors and excerpts" aria-label="Search {label}">
 <button class="btn text small" type="submit">Search</button>{clear_search}</div></form>
-{tag_picker}{filter_menu}{sorter}</div>
+{filter_button}{sorter}</div>
+</div>
+{filter_row}
 {list}
 {pager}</div>"#,
             banner = flash_banner(flash),
             label = label,
-            first = first,
-            last = last,
-            total = listing.total,
-            total_word = plural,
+            summary = if listing.total > listing.limit {
+                format!("{first}–{last} of {} {plural}", listing.total)
+            } else {
+                format!("{} {}", listing.total, if listing.total == 1 { singular } else { plural })
+            },
             base = base,
             add = svg("add"),
             singular = singular,
-            filters = posts::filter_bar(base, selected.0, sort, nql, selected_tag, search, &counts),
+            filters = posts::filter_bar(base, tab, sort, tab_nql, search, &counts, &filter_ui.view_tabs(&view_counts)),
             search_icon = svg("search"),
             search_value = esc(search),
             status_filter = esc(selected.0),
             sort = esc(sort),
-            selected_tag = esc(selected_tag),
             nql = esc(nql),
             clear_search = if search.is_empty() { String::new() } else {
                 format!(r#"<a class="btn text small" href="{}" aria-label="Clear search">Clear</a>"#,
                     posts::ListState { search: "", ..list_state }.url(base, 1))
             },
             pager = pager,
-            tag_picker = posts::tag_picker(base, selected.0, sort, nql, selected_tag, search, &tag_options),
-            filter_menu = posts::filter_menu(base, selected.0, sort, nql, selected_tag, search),
-            sorter = posts::sort_picker(base, selected.0, sort, nql, selected_tag, search),
+            filter_button = filter_ui.toolbar_button(),
+            filter_row = filter_ui.row(),
+            sorter = posts::sort_picker(base, selected.0, sort, nql, search),
             list = list,
         ),
         true,
@@ -942,47 +1062,23 @@ mod tests {
 
     #[test]
     fn paging_and_filter_controls_keep_search_and_all_other_constraints() {
-        let state = ListState {
-            filter: "draft",
-            sort: "oldest",
-            nql: "featured:true",
-            tag: "hash-internal",
-            search: "C++ & Rust",
-        };
+        let state =
+            ListState { filter: "draft", sort: "oldest", nql: "featured:true+tag:hash-internal", search: "C++ & Rust" };
         let html = pager("/vuuut/posts/", &state, 2, 25, 85);
         assert!(html.contains("Page 2 of 4"), "{html}");
         assert!(html.contains("page=1") && html.contains("page=3"));
         for value in
-            ["filter=draft", "sort=oldest", "nql=featured%3Atrue", "tag=hash-internal", "search=C%2B%2B+%26+Rust"]
+            ["filter=draft", "sort=oldest", "nql=featured%3Atrue%2Btag%3Ahash-internal", "search=C%2B%2B+%26+Rust"]
         {
             assert!(html.contains(value), "missing {value}: {html}");
         }
         assert!(!pager("/vuuut/pages/", &state, 1, 25, 85).contains("rel=\"prev\""));
         assert!(!pager("/vuuut/pages/", &state, 4, 25, 85).contains("rel=\"next\""));
         assert!(pager("/vuuut/pages/", &state, 1, 25, 0).is_empty());
-        assert!(sort_picker("/vuuut/posts/", "draft", "oldest", "", "", "needle").contains("search=needle"));
+        assert!(sort_picker("/vuuut/posts/", "draft", "oldest", "", "needle").contains("search=needle"));
         assert!(
-            filter_bar("/vuuut/posts/", "draft", "oldest", "", "", "needle", &HashMap::new()).contains("search=needle")
+            filter_bar("/vuuut/posts/", "draft", "oldest", "", "needle", &HashMap::new(), "").contains("search=needle")
         );
-        assert!(filter_menu("/vuuut/posts/", "draft", "oldest", "", "", "needle")
-            .contains(r#"name="search" value="needle""#));
-        assert!(tag_picker("/vuuut/posts/", "draft", "oldest", "", "", "needle", &[]).contains("search=needle"));
-    }
-
-    #[test]
-    fn tag_selection_survives_status_sort_and_advanced_filters() {
-        let tags = vec![("hash-internal".into(), "#Internal & notes".into())];
-        let picker = tag_picker("/vuuut/posts/", "draft", "views", "featured:true", "hash-internal", "", &tags);
-        assert!(picker.contains("#Internal &amp; notes"));
-        assert!(picker.contains("filter=draft&amp;sort=views&amp;nql=featured%3Atrue&amp;tag="));
-        assert!(picker.contains("All tags"));
-        assert!(
-            sort_picker("/vuuut/posts/", "draft", "views", "", "hash-internal", "").contains("&amp;tag=hash-internal")
-        );
-        assert!(filter_bar("/vuuut/posts/", "all", "newest", "", "hash-internal", "", &HashMap::new())
-            .contains("&amp;tag=hash-internal"));
-        assert!(filter_menu("/vuuut/posts/", "all", "newest", "", "hash-internal", "")
-            .contains(r#"name="tag" value="hash-internal""#));
     }
 
     #[test]
@@ -996,19 +1092,41 @@ mod tests {
     }
 
     #[test]
-    fn gradients_are_stable_and_two_toned() {
-        let a = gradient_for("6ad3d5e8968d4e6930000028");
+    fn a_post_keeps_its_hue() {
+        let a = hue_for("6ad3d5e8968d4e6930000028");
         // the same post always gets the same face
-        assert_eq!(a, gradient_for("6ad3d5e8968d4e6930000028"));
-        // and the two stops differ, so it reads as a gradient
-        assert_ne!(a.0, a.1);
-        assert!(a.0.starts_with("hsl("));
+        assert_eq!(a, hue_for("6ad3d5e8968d4e6930000028"));
+        assert!(a < 360);
+    }
+
+    /// A row says who can read it, where it is filed, and links to the site
+    /// only when there is something there to open.
+    #[test]
+    fn a_row_names_its_access_its_tags_and_its_address() {
+        let draft = grid(&[one_card("p1")], "/vuuut/posts/", &[]);
+        assert!(!draft.contains("View on the site") && !draft.contains("post-row-access"), "{draft}");
+
+        let mut live = one_card("p2");
+        live.post.status = "published".into();
+        live.post.visibility = "paid".into();
+        live.tags = vec!["News".into(), "R&D".into(), "Design".into()];
+        live.path = "/a-title/".into();
+        live.url = Some("https://example.com/a-title/".into());
+        let html = grid(&[live], "/vuuut/posts/", &[]);
+        assert!(html.contains(r#"href="https://example.com/a-title/" target="_blank""#), "{html}");
+        assert!(html.contains("</svg>Paid</span>"), "{html}");
+        assert!(html.contains(r#"title="News, R&amp;D, Design""#) && html.contains(">+2<"), "{html}");
+
+        let mut page = one_card("p3");
+        page.path = "/about/".into();
+        let html = grid(&[page], "/vuuut/pages/", &[]);
+        assert!(html.contains(">Address<") && html.contains("/about/"), "{html}");
     }
 
     #[test]
     fn different_posts_usually_get_different_hues() {
         let ids = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
-        let hues: std::collections::HashSet<String> = ids.iter().map(|id| gradient_for(id).0).collect();
+        let hues: std::collections::HashSet<u32> = ids.iter().map(|id| hue_for(id)).collect();
         // FNV over short ids spreads well; anything less than most-distinct
         // would make the grid look repetitive
         assert!(hues.len() >= ids.len() - 1, "only {} distinct hues", hues.len());
@@ -1035,13 +1153,13 @@ mod tests {
     #[test]
     fn the_filter_bar_hides_empty_buckets_but_keeps_the_active_one() {
         let counts: HashMap<String, i64> = [("published".to_string(), 3i64)].into_iter().collect();
-        let bar = filter_bar("/vuuut/posts/", "all", "newest", "", "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "all", "newest", "", "", &counts, "");
         assert!(bar.contains(">Published<"), "{bar}");
         // nothing is scheduled, so that tab is not offered
         assert!(!bar.contains(">Scheduled<"), "{bar}");
 
         // unless it is the one in force, which must stay clickable
-        let bar = filter_bar("/vuuut/posts/", "scheduled", "newest", "", "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "scheduled", "newest", "", "", &counts, "");
         assert!(bar.contains(">Scheduled<"), "{bar}");
         assert!(bar.contains(r#"class="seg on""#), "{bar}");
     }
@@ -1061,6 +1179,9 @@ mod tests {
             sent: 0,
             opened: 0,
             views,
+            tags: vec![],
+            path: String::new(),
+            url: None,
         }
     }
 
@@ -1116,7 +1237,7 @@ mod tests {
 
     #[test]
     fn the_sort_picker_keeps_the_current_filter() {
-        let picker = sort_picker("/vuuut/posts/", "draft", "views", "", "", "");
+        let picker = sort_picker("/vuuut/posts/", "draft", "views", "", "");
         assert!(picker.contains("filter=draft"), "{picker}");
         // the active order is both what the closed menu shows and the one
         // item carrying the check
@@ -1130,7 +1251,7 @@ mod tests {
     #[test]
     fn filter_and_sort_survive_each_other() {
         let counts: HashMap<String, i64> = [("draft".to_string(), 2i64)].into_iter().collect();
-        let bar = filter_bar("/vuuut/posts/", "draft", "views", "", "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "draft", "views", "", "", &counts, "");
         assert!(bar.contains("sort=views"), "{bar}");
     }
 
@@ -1156,6 +1277,9 @@ mod tests {
             sent: 0,
             opened: 0,
             views: 0,
+            tags: vec![],
+            path: String::new(),
+            url: None,
         }
     }
 
@@ -1254,35 +1378,14 @@ mod tests {
     #[test]
     fn the_toolbar_carries_an_active_filter_between_its_controls() {
         let nql = "status:draft+featured:true";
-        let picker = sort_picker("/vuuut/posts/", "all", "newest", nql, "", "");
+        let picker = sort_picker("/vuuut/posts/", "all", "newest", nql, "");
         assert!(picker.contains("nql=status%3Adraft%2Bfeatured%3Atrue"), "{picker}");
 
         let counts: HashMap<String, i64> = [("draft".to_string(), 3i64)].into_iter().collect();
-        let bar = filter_bar("/vuuut/posts/", "all", "newest", nql, "", "", &counts);
+        let bar = filter_bar("/vuuut/posts/", "all", "newest", nql, "", &counts, "");
         assert!(bar.contains("nql=status%3Adraft%2Bfeatured%3Atrue"), "{bar}");
 
         // and with no filter nothing extra is appended
-        assert!(!sort_picker("/vuuut/posts/", "all", "newest", "", "", "").contains("nql="));
-    }
-
-    /// The filter menu reflects its own state: the field is filled, the pill
-    /// is marked active and a way out is offered. An applied filter that
-    /// looks identical to no filter is how people lose rows.
-    #[test]
-    fn the_filter_menu_shows_whether_a_filter_is_on() {
-        let off = filter_menu("/vuuut/posts/", "all", "newest", "", "", "");
-        assert!(!off.contains("fm-dot"), "{off}");
-        assert!(!off.contains(">Clear<"), "{off}");
-
-        let on = filter_menu("/vuuut/posts/", "all", "newest", "tag:news", "", "");
-        assert!(on.contains(r#"class="sort-menu filter-menu on""#), "{on}");
-        assert!(on.contains("fm-dot") && on.contains(">Clear<"), "{on}");
-        assert!(on.contains(r#"value="tag:news""#), "{on}");
-        // the tab and sort ride along, so filtering does not reset the view
-        assert!(on.contains(r#"name="filter" value="all""#), "{on}");
-        assert!(on.contains(r#"name="sort" value="newest""#), "{on}");
-        // and the saved-views slot names what the script should fetch
-        assert!(on.contains(r#"data-views="posts""#), "{on}");
-        assert!(filter_menu("/vuuut/pages/", "all", "newest", "", "", "").contains(r#"data-views="pages""#));
+        assert!(!sort_picker("/vuuut/posts/", "all", "newest", "", "").contains("nql="));
     }
 }

@@ -63,11 +63,10 @@ pub(crate) async fn canned_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="section">{form_title}</div><div class="rise" style="--i:2">{form}</div>
 <div class="section">{n}</div><div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("support", BASE, None, ""),
-            tabs = tabs_for(&state, "canned", &actor).await,
             banner = flash_banner(&q),
             form_title = if editing.is_some() { "Edit canned reply" } else { "New canned reply" },
             form = match editing {

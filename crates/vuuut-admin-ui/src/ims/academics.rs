@@ -208,7 +208,7 @@ pub(crate) async fn academics_page(
 <div class="section" id="programs">{progs} <a class="btn text small" href="{ACADEMICS}programs/new/">{add} Add</a></div><div class="card ec-table-card">{prog_table}</div>
 <div class="section" id="sections">{secs}</div><div class="card ec-table-card">{sec_table}<div class="ims-inline-wrap">{section_form}</div></div>
 <div class="section" id="subjects">{subs}</div><div class="card ec-table-card">{sub_table}<div class="ims-inline-wrap">{subject_form}</div></div>"#,
-        head = head(&state, &actor, "academics", None, "").await,
+        head = head(None, ""),
         banner = flash_banner(&q),
         session_l = esc(t.session),
         session_table = table("<th>Name</th><th>Dates</th><th></th>", &session_rows, "No sessions yet."),

@@ -85,7 +85,7 @@ pub(crate) async fn applications_page(
             .collect()
     };
     let toolbar = format!(
-        r#"<form class="dr-filter pr-filter rise" style="--i:2" method="get" action="{APPLICATIONS}">
+        r#"<form class="dr-filter pr-filter rise list-form" style="--i:2" method="get" action="{APPLICATIONS}">
 <label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{q}" placeholder=" " maxlength="80"><span>Search name or email</span></label>
 <label class="field fixed" style="margin:0;flex:2"><select name="job">{job_opts}</select><span>Job</span>{caret}</label>
 {view}<button class="btn tonal" type="submit">{search} Filter</button>
@@ -174,9 +174,8 @@ pub(crate) async fn applications_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{about}{toolbar}{body}"#,
+            r#"{head}{banner}{about}{toolbar}{body}"#,
             head = crate::tools::tool_head_back("jobs", BASE, None, &format!(r#"<a class="btn text" href="{APPLICATIONS}export.csv">{} Export CSV</a>"#, svg("import"))),
-            tabs = tabs_for(&state, "applications", &actor).await,
             banner = flash_banner(&q),
             about = f.job.as_ref().map(|j| format!(r#"<p class="dr-lead">For <a href="{LISTINGS}{id}/">{t}</a> · <a href="{APPLICATIONS}">all applications</a></p>"#, id = esc(&j.id), t = esc(&j.title))).unwrap_or_default(),
         ),

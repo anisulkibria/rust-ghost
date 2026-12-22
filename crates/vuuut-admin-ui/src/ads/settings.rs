@@ -65,7 +65,7 @@ pub(crate) async fn ads_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{SETTINGS}" id="ads-settings">
 <div class="section">On or off</div>
 <div class="card rows rise" style="--i:2">
@@ -92,7 +92,6 @@ pub(crate) async fn ads_settings_page(
 <p class="muted ad-hint">It works in a theme template, in Code injection, or in an HTML card inside a post. An empty slot stays empty when no ad is eligible.</p>
 </div>"#,
             head = head(&format!(r#"<button class="btn" type="submit" form="ads-settings">{} Save</button>"#, svg("check"))),
-            tabs = tabs("settings"),
             banner = flash_banner(&q),
             enabled = row("campaign", if s.enabled { "green" } else { "slate" }, "Show ads on the site",
                 if s.enabled { "On: live ads appear where they are placed." } else { "Off: no ad, no script and no ads.txt anywhere." },

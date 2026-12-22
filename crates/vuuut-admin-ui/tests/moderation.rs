@@ -286,9 +286,10 @@ async fn one_queue_for_every_report() {
         .contains("Buy cheap watches"));
     assert!(!get(&f.state, "/moderation/?source=comments", &cookie).await.body.contains("Buy cheap watches"));
 
-    // The old screens point here.
-    let old = get(&f.state, "/forums/reports/", &cookie).await;
-    assert!(old.status.is_redirection() && old.location.ends_with("/vuuut/moderation/?source=forums"));
-    let old = get(&f.state, "/networks/reports/", &cookie).await;
-    assert!(old.location.ends_with("/vuuut/moderation/?source=networks"));
+    // Each app shows its own reports, inside itself.
+    for uri in ["/forums/reports/", "/networks/reports/"] {
+        let own = get(&f.state, uri, &cookie).await;
+        assert_eq!(own.status, StatusCode::OK, "{uri}");
+        assert!(own.body.contains(r#"class="app-nav""#) && !own.body.contains(r#"aria-label="Where""#), "{uri}");
+    }
 }

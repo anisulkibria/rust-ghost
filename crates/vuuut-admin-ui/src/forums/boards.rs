@@ -107,7 +107,7 @@ pub(crate) async fn boards_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <p class="muted dr-lead rise" style="--i:2">Categories group forums on the board's front page; a forum can hold subforums. Change the numbers to reorder, then save the order.</p>
 <form id="fo-order" method="post" action="{BOARDS}order/"></form>
 <div class="rise" style="--i:3">{body}</div>"#,
@@ -116,7 +116,6 @@ pub(crate) async fn boards_page(
                 save = if tree.is_empty() { String::new() } else { format!(r#"<button class="btn text" type="submit" form="fo-order">{} Save order</button>"#, svg("check")) },
                 add = svg("add"),
             )),
-            tabs = tabs_for(&state, "boards", &actor).await,
             banner = flash_banner(&q),
             body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">No categories or forums yet.</p><a class="btn" href="{BOARDS}new/?kind=category">{} New category</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows fo-tree">{rows}</div>"#) },
         ),

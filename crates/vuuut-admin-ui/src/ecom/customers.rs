@@ -89,7 +89,7 @@ pub(crate) async fn customers_page(
         String::new()
     };
     let body = format!(
-        r#"<form class="ec-filter rise" style="--i:2" method="get" action="{CUSTOMERS}">
+        r#"<form class="ec-filter rise list-form" style="--i:2" method="get" action="{CUSTOMERS}">
 <label class="field" style="margin:0;flex:1"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Search name, email, phone or tag</span></label>
 <label class="ec-check"><input type="checkbox" name="marketing" value="1"{mk}> Email subscribers only</label>
 <button class="btn tonal" type="submit">{search} Search</button></form>
@@ -113,7 +113,6 @@ pub(crate) async fn customers_page(
     ecom_page(
         &actor,
         "Customers",
-        "customers",
         &q,
         &format!(
             r#"<a class="btn text" href="{CUSTOMERS}export.csv">{} Export</a><a class="btn" href="{CUSTOMERS}new/">{} Add customer</a>"#,
@@ -320,7 +319,7 @@ async fn customer_view(
         r#"<h2 class="ec-subhead">{}</h2><div class="ec-edit"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{form}</aside></div>"#,
         esc(&title)
     );
-    ecom_page(actor, &title, "customers", q, "", Some(CUSTOMERS), &body)
+    ecom_page(actor, &title, q, "", Some(CUSTOMERS), &body)
 }
 
 fn read_customer(f: &HashMap<String, String>) -> Result<repo::CustomerInput, String> {

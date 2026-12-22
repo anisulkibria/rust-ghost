@@ -66,78 +66,18 @@ fn share_settings(state: &AppState) -> ShareSettings {
 // the two halves of Social, side by side
 // ---------------------------------------------------------------------------
 
-/// The header every section of Sharing shares: what each
-/// section is, and which one you are in. `active` is `"web"`, `"media"`,
-/// `"recommendations"`, `"signup"` or `"explore"`. The growth sections are
-/// Administrator screens, so they are only offered to administrators.
-pub(crate) fn section_switch(active: &str, admin: bool) -> String {
-    let card = |key: &str, href: &str, icon: &str, tint: &str, title: &str, what: &str, soon: bool| {
-        let on = key == active;
-        format!(
-            r#"<a class="sm-section{on}" href="{href}"{current}>
-<span class="ic tint-{tint}">{ic}</span>
-<span class="sm-section-text"><b>{title}{soon}</b><span>{what}</span></span></a>"#,
-            on = if on { " on" } else { "" },
-            current = if on { r#" aria-current="page""# } else { "" },
-            ic = svg(icon),
-            title = esc(title),
-            what = esc(what),
-            soon = if soon { r#" <span class="chip tonal sm-soon">Soon</span>"# } else { "" },
-        )
+/// The header of a section of Sharing: which one you are in and what it is.
+/// `active` is `"web"`, `"media"`, `"recommendations"`, `"signup"` or
+/// `"explore"`. The way between them is the bar above (`app_nav`).
+pub(crate) fn section_switch(active: &str) -> String {
+    let (title, what) = match active {
+        "media" => ("Social sharing", "Share posts to X, Bluesky, LinkedIn and more, and add share buttons."),
+        "recommendations" => ("Recommendations", "Recommend publications to your members, and get recommended back."),
+        "signup" => ("Signup forms", "Embed a signup form on any other site to collect members."),
+        "explore" => ("Vuuut Explore", "A directory where readers discover Vuuut publications."),
+        _ => ("Fediverse", "Your site as its own account on Mastodon, Threads and other ActivityPub apps."),
     };
-    let mut nav = String::new();
-    nav.push_str(&card(
-        "web",
-        "/vuuut/sharing/",
-        "globe",
-        "teal",
-        "Fediverse",
-        "Your site as its own account on Mastodon, Threads and other ActivityPub apps.",
-        false,
-    ));
-    nav.push_str(&card(
-        "media",
-        BASE,
-        "share",
-        "pink",
-        "Social sharing",
-        "Share posts to X, Bluesky, LinkedIn and more, and add share buttons.",
-        false,
-    ));
-    if admin {
-        nav.push_str(&card(
-            "recommendations",
-            "/vuuut/sharing/recommendations/",
-            "star",
-            "amber",
-            "Recommendations",
-            "Recommend publications to your members, and get recommended back.",
-            false,
-        ));
-        nav.push_str(&card(
-            "signup",
-            "/vuuut/sharing/signup-forms/",
-            "form",
-            "blue",
-            "Signup forms",
-            "Embed a signup form on any other site to collect members.",
-            false,
-        ));
-        nav.push_str(&card(
-            "explore",
-            "/vuuut/sharing/explore/",
-            "search",
-            "purple",
-            "Vuuut Explore",
-            "A directory where readers discover Vuuut publications.",
-            true,
-        ));
-    }
-    format!(
-        r#"<header class="page-head rise"><div><h1>Sharing</h1>
-<p class="sub">Reach readers on social networks and the fediverse, and grow your audience.</p></div></header>
-<nav class="sm-sections rise" aria-label="Growth and social sections">{nav}</nav>"#,
-    )
+    format!(r#"<header class="page-head rise"><div><h1>{title}</h1><p class="sub">{what}</p></div></header>"#)
 }
 
 fn tabs(active: &str, admin: bool) -> String {
@@ -302,7 +242,7 @@ pub(crate) async fn accounts_page(
 <div class="section">Your accounts</div>
 <div class="rise" style="--i:2">{list}</div>
 {connect}"#,
-            switch = section_switch("media", actor.role.is_admin()),
+            switch = section_switch("media"),
             tabs = tabs("accounts", admin),
             banner = flash_banner(&q),
             accounts = accounts.len(),
@@ -465,7 +405,7 @@ pub(crate) async fn account_page(
 <div class="sm-edit-actions"><button class="btn tonal small danger" type="submit" form="sm-delete">{del} Disconnect</button><button class="btn" type="submit">{check} Save and test</button></div>
 </form>
 <form method="post" action="{BASE}accounts/{id}/delete/" id="sm-delete" data-confirm="Disconnect {name}|Its credentials and its share history are deleted here. Nothing already posted on {network} is touched."></form>"#,
-            switch = section_switch("media", actor.role.is_admin()),
+            switch = section_switch("media"),
             banner = flash_banner(&q),
             back = svg("chevron"),
             badge = badge(Some(network)),
@@ -667,7 +607,7 @@ pub(crate) async fn compose_page(
 <noscript><button class="btn tonal" type="submit">Choose</button></noscript></form>
 {body}
 <script src="{assets}/social-compose.js?v={hash}" defer></script>"#,
-            switch = section_switch("media", actor.role.is_admin()),
+            switch = section_switch("media"),
             tabs = tabs("compose", actor.role.is_admin()),
             banner = flash_banner(&q),
             caret = SELECT_CARET,
@@ -858,7 +798,7 @@ pub(crate) async fn history_page(
             r#"{switch}{tabs}{banner}
 <div class="wf-chips sm-filters rise" style="--i:2">{all}{sent}{scheduled}{failed}</div>
 <div class="rise" style="--i:3">{list}</div>"#,
-            switch = section_switch("media", actor.role.is_admin()),
+            switch = section_switch("media"),
             tabs = tabs("history", actor.role.is_admin()),
             banner = flash_banner(&q),
             all = filter(None, "Everything"),
@@ -977,7 +917,7 @@ pub(crate) async fn sm_settings_page(
 </form>"#,
             check = svg("check"),
             accounts = crate::social_sections(&state),
-            switch_html = section_switch("media", actor.role.is_admin()),
+            switch_html = section_switch("media"),
             tabs = tabs("settings", true),
             banner = flash_banner(&q),
             t_key = rules::SETTING_TEMPLATE,
@@ -1076,19 +1016,5 @@ pub(crate) async fn auto_share(state: &AppState, post: &vuuut_core::models::Post
         {
             vuuut_api::social_media::spawn_send(state, id);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_switch_names_every_section_and_marks_the_current_one() {
-        let html = section_switch("media", true);
-        assert!(html.contains("Fediverse") && html.contains("Social sharing") && html.contains("Vuuut Explore"));
-        assert!(!section_switch("media", false).contains("Recommendations"), "growth sections are for administrators");
-        assert_eq!(html.matches(r#"aria-current="page""#).count(), 1);
-        assert!(html.contains(r#"class="sm-section on" href="/vuuut/sharing/media/""#));
     }
 }

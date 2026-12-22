@@ -61,25 +61,6 @@ fn server_error(e: &vuuut_core::VuuutError) -> Response {
     (StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong — check the logs.").into_response()
 }
 
-/// The two halves of the module, as tabs.
-fn tabs(active: &str, new_count: i64) -> String {
-    let tab = |key: &str, href: &str, label: &str, count: Option<i64>| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{count}</a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            count = count
-                .map(|n| format!(r#"<span class="seg-count">{n}</span>"#))
-                .unwrap_or_else(|| r#"<span style="width:8px"></span>"#.into()),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{forms}{responses}</div>"#,
-        forms = tab("forms", "/vuuut/forms/", "Forms", None),
-        responses = tab("responses", "/vuuut/forms/responses/", "Responses", Some(new_count)),
-    )
-}
-
 fn status_chip(status: &str) -> &'static str {
     match status {
         "active" => r#"<span class="chip published">accepting responses</span>"#,
@@ -104,7 +85,6 @@ pub async fn forms_page(
         Ok(f) => f,
         Err(e) => return server_error(&e),
     };
-    let (new_count, _, _) = repo::totals(&state.db, None).await.unwrap_or((0, 0, 0));
 
     let rows: String = forms
         .iter()
@@ -154,16 +134,11 @@ pub async fn forms_page(
         "forms",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
-<div><h1>Forms</h1><p class="sub">Build forms and read what visitors send you.</p></div>
-<div class="actions"><a class="btn text" href="/vuuut/forms/settings/">{tune} Settings</a>
-<form method="post" action="/vuuut/forms/new/"><button class="btn" type="submit">{add} New form</button></form></div></header>
-{banner}{tabs}{list}"#,
-            back = svg("chevron"),
-            tune = svg("tune"),
+            r#"<header class="page-head rise"><div><h1>Forms</h1><p class="sub">Build forms and read what visitors send you.</p></div>
+<div class="actions"><form method="post" action="/vuuut/forms/new/"><button class="btn" type="submit">{add} New form</button></form></div></header>
+{banner}{list}"#,
             add = svg("add"),
             banner = flash_banner(&q),
-            tabs = tabs("forms", new_count),
         ),
         true,
     )
@@ -492,11 +467,6 @@ pub async fn responses_page(
     };
     let (new_count, read_count, spam_count) =
         repo::totals(&state.db, form_filter.as_deref()).await.unwrap_or((0, 0, 0));
-    let (all_new, _, _) = if form_filter.is_some() {
-        repo::totals(&state.db, None).await.unwrap_or((0, 0, 0))
-    } else {
-        (new_count, read_count, spam_count)
-    };
 
     let status_tabs: String = STATUS_FILTERS
         .iter()
@@ -541,10 +511,9 @@ pub async fn responses_page(
         "forms",
         Some(&actor.user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/tools/" title="Back to tools">{back}</a>
-<div><h1>Forms</h1><p class="sub">{new} new · {read} read · {spam} spam</p></div>
+            r#"<header class="page-head rise"><div><h1>Responses</h1><p class="sub">{new} new · {read} read · {spam} spam</p></div>
 <div class="actions"><a class="btn tonal" href="/vuuut/forms/responses/export/?{export_query}">{import} Export CSV</a></div></header>
-{banner}{tabs}
+{banner}
 <div class="card rows rise" style="--i:2"><div class="row"><span class="ic tint-blue">{form_ic}</span>
 <div class="body"><label class="field fixed" style="margin:0;max-width:320px">
 <select id="fm-form-filter" data-status="{status}">{form_opts}</select><span>Form</span>{car}</label></div></div></div>
@@ -565,14 +534,12 @@ pub async fn responses_page(
   select.dataset.base = location.pathname;
 }})();
 </script>"#,
-            back = svg("chevron"),
             new = new_count,
             read = read_count,
             spam = spam_count,
             export_query = esc(&export_query),
             import = svg("import"),
             banner = flash_banner(&q),
-            tabs = tabs("responses", all_new),
             form_ic = svg("form"),
             status = esc(status),
             form_opts = select_options(&form_options, form_filter.as_deref().unwrap_or("")),
@@ -949,7 +916,6 @@ pub async fn settings_page(
         Some(&actor.user),
         &format!(
             r#"{head}{banner}
-<p class="rise" style="--i:1"><a class="btn tonal" href="/vuuut/forms/">{form_ic} Open the form builder &amp; responses</a></p>
 <form method="post" action="/vuuut/forms/settings/" id="forms-settings">
 <div class="section">Notifications</div>
 <div class="card rows rise" style="--i:2">{notify}</div>
@@ -973,7 +939,6 @@ pub async fn settings_page(
 </form>"#,
             head = crate::group_head(group, Some("forms-settings")),
             banner = flash_banner(&q),
-            form_ic = svg("form"),
             notify = switch(
                 "notify_enabled",
                 "mail",

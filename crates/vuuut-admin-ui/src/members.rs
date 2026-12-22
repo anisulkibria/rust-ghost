@@ -47,7 +47,10 @@ pub(crate) fn members_nql(filter: &str, search: &str, nql: &str) -> Option<Strin
         // `:~` is the comparator form — `key:~'value'` compiles to a
         // LIKE; the bare `~` the tokenizer also accepts still needs its
         // colon first, or the parse stops at the key.
-        parts.push(format!("(name:~'{clean}',email:~'{clean}',note:~'{clean}')"));
+        // One per word: a first and a last name in either order.
+        for word in clean.split_whitespace() {
+            parts.push(format!("(name:~'{word}',email:~'{word}',note:~'{word}')"));
+        }
     }
     if parts.is_empty() {
         None
@@ -302,8 +305,7 @@ pub(crate) async fn members_page(
         "members",
         Some(&user),
         &format!(
-            r#"<header class="page-head rise"><a class="icon-btn" style="transform:rotate(180deg)" href="/vuuut/memberships/" title="Back to Memberships">{up}</a>
-<div><h1>Members</h1><p class="sub">{count} {word}</p></div>
+            r#"<header class="page-head rise"><div><h1>Members</h1><p class="sub">{count} {word}</p></div>
 <div class="actions">
 <details class="head-pop" data-menu>
 <summary class="btn tonal">{upload} Import</summary>
@@ -321,12 +323,6 @@ pub(crate) async fn members_page(
 </div></header>
 {banner}
 {list}"#,
-            // The list is the Memberships module's Members tab, so it leads
-            // back up to the overview the way every other child screen in
-            // this admin does. It does not carry the module's tab bar: it
-            // has a segmented bar of its own for the status filters, and two
-            // stacked bars read as a mistake rather than as navigation.
-            up = svg("chevron"),
             upload = svg("upload"),
             download = svg("open"),
             add = svg("add"),

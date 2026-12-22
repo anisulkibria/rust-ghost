@@ -211,7 +211,6 @@ pub(crate) async fn ecom_settings_page(
     ecom_page(
         &actor,
         "Store settings",
-        "settings",
         &q,
         "",
         Some(BASE),

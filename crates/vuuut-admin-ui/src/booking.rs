@@ -64,38 +64,6 @@ fn public_href(s: &Settings, path: &str) -> String {
     vuuut_core::url::base(&s.paths.public_path(path))
 }
 
-fn tabs(active: &str, admin: bool, pending: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
-    out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("calendar", "Calendar", "/vuuut/calendars/all/?view=week&app=booking", 0));
-    out.push_str(&tab("bookings", "Bookings", BOOKINGS, pending));
-    out.push_str(&tab("services", "Services", "/vuuut/booking/services/", 0));
-    out.push_str(&tab("staff", "Staff", "/vuuut/booking/staff/", 0));
-    out.push_str(&tab("time-off", "Time off", "/vuuut/booking/time-off/", 0));
-    out.push_str(&tab("customers", "Customers", "/vuuut/booking/customers/", 0));
-    if admin {
-        out.push_str(&tab("settings", "Settings", "/vuuut/booking/settings/", 0));
-    }
-    out.push_str("</div>");
-    out
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM booking_bookings WHERE status = 'pending'")
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
-    tabs(active, actor.role.is_admin(), pending)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -326,7 +294,7 @@ pub(crate) async fn booking_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}{empty_state}
+            r#"{head}{banner}{live}{empty_state}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Today · {today_label}</div>{agenda}
 <div class="section">Coming up</div>{upcoming}</div>
@@ -336,10 +304,9 @@ pub(crate) async fn booking_page(
                 dl = svg("import"),
                 add = svg("add"),
             )),
-            tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
             today_label = esc(&Utc::now().with_timezone(&tz).format("%A %-d %B").to_string()),
-            a = tile("Today", &st.today.to_string(), "Appointments today", Some("/vuuut/calendars/all/?view=week&app=booking"), "calendar", "teal"),
+            a = tile("Today", &st.today.to_string(), "Appointments today", Some("/vuuut/booking/calendar/"), "calendar", "teal"),
             b = tile("Next 7 days", &st.week.to_string(), "Confirmed or waiting", Some(BOOKINGS), "trending", "blue"),
             c = tile("To approve", &st.pending.to_string(), "Requests waiting for you", Some(&format!("{BOOKINGS}?status=pending")), "check", if st.pending > 0 { "amber" } else { "slate" }),
             d = tile("Revenue", &rules::format_price(st.revenue_30d, &s.currency), "Booked in the last 30 days", None, "chart", "green"),
@@ -425,8 +392,8 @@ pub(crate) async fn bookings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
-<form class="dr-filter rise" style="--i:2" method="get" action="{BOOKINGS}">
+            r#"{head}{banner}
+<form class="dr-filter rise list-form" style="--i:2" method="get" action="{BOOKINGS}">
 <label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Name, email, phone or reference</span></label>
 <label class="field fixed" style="margin:0"><select name="when">{when_opts}</select><span>When</span>{SELECT_CARET}</label>
 <label class="field fixed" style="margin:0"><select name="status">{status_opts}</select><span>Status</span>{SELECT_CARET}</label>
@@ -436,7 +403,6 @@ pub(crate) async fn bookings_page(
 <p class="muted dr-lead">{count}</p>
 <div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("booking", BASE, None, &format!(r#"<a class="btn text" href="{BASE}export.csv">{dl} Export CSV</a><a class="btn" href="{BOOKINGS}new/">{add} New booking</a>"#, dl = svg("import"), add = svg("add"))),
-            tabs = tabs_for(&state, "bookings", &actor).await,
             banner = flash_banner(&q),
             qv = esc(&query),
             search = svg("search"),
@@ -1086,9 +1052,8 @@ pub(crate) async fn customers_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead" style="margin-top:16px">{count}, from every booking made.</p><div class="rise" style="--i:3">{body}</div>"#,
+            r#"{head}{banner}<p class="muted dr-lead" style="margin-top:16px">{count}, from every booking made.</p><div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("booking", BASE, None, &format!(r#"<a class="btn text" href="{BASE}export.csv">{} Export CSV</a>"#, svg("import"))),
-            tabs = tabs_for(&state, "customers", &actor).await,
             banner = flash_banner(&q),
             count = esc(&countable(list.len() as i64, "customer")),
             body = if rows.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No customers yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{rows}</div>"#) },

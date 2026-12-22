@@ -274,7 +274,7 @@ pub(crate) async fn lesson_edit(
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}{summary}
 <div class="ec-sublabel">{content_label}</div>
-<div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
+<div class="ec-koenig"><div id="veditor-mount" data-config="{config}"></div></div>
 <input type="hidden" name="content_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback"><label class="field"><textarea name="content_plain" rows="10" placeholder=" " readonly>{plain}</textarea><span>Content (the editor could not start)</span></label></div>
 </section>{quiz}{assignment}{video}{atts}"#,
@@ -305,7 +305,7 @@ pub(crate) async fn lesson_edit(
 <script src="{ASSETS}/react-jsx.js" defer></script>
 <script src="{ASSETS}/react-dom.js" defer></script>
 <script src="{ASSETS}/koenig-lexical.js" defer></script>
-<script src="{ASSETS}/koenig-integrations.js" defer></script>
+<script src="{ASSETS}/veditor-integrations.js" defer></script>
 <script src="{ASSETS}/ecom-editor.js" defer></script>
 <script src="{ASSETS}/lms-editor.js" defer></script>"#,
         cid = esc(&c.id),

@@ -214,7 +214,7 @@ pub struct Browse<'a> {
 pub async fn profiles(pool: &Db, b: &Browse<'_>) -> (Vec<Profile>, i64) {
     let mut wh: Vec<&str> = Vec::new();
     let mut binds: Vec<String> = Vec::new();
-    if let Some(s) = b.search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in b.search.unwrap_or("").split_whitespace().take(8) {
         wh.push("(LOWER(display_name) LIKE ? OR handle LIKE ? OR LOWER(headline) LIKE ? OR LOWER(location) LIKE ?)");
         let like = format!("%{}%", s.to_lowercase().trim_start_matches('@').replace(['%', '_'], ""));
         for _ in 0..4 {
@@ -469,7 +469,7 @@ pub async fn groups(pool: &Db, search: Option<&str>, listed_only: bool, member: 
     if listed_only {
         wh.push("privacy <> 'hidden' AND status = 'active'");
     }
-    if let Some(s) = search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in search.unwrap_or("").split_whitespace().take(8) {
         wh.push("(LOWER(name) LIKE ? OR LOWER(description) LIKE ?)");
         let like = format!("%{}%", s.to_lowercase().replace(['%', '_'], ""));
         binds.push(like.clone());
@@ -890,7 +890,7 @@ pub async fn feed(pool: &Db, f: &Feed<'_>) -> Vec<Post> {
         wh.push(format!("member_id NOT IN ({})", marks(f.hide_authors.len())));
         binds.extend(f.hide_authors.iter().cloned());
     }
-    if let Some(s) = f.search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in f.search.unwrap_or("").split_whitespace().take(8) {
         wh.push("LOWER(body) LIKE ?".into());
         binds.push(format!("%{}%", s.to_lowercase().replace(['%', '_'], "")));
     }
@@ -1012,7 +1012,7 @@ pub async fn admin_posts(
         wh.push("status = ?");
         binds.push(s.into());
     }
-    if let Some(s) = search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in search.unwrap_or("").split_whitespace().take(8) {
         wh.push("LOWER(body) LIKE ?");
         binds.push(format!("%{}%", s.to_lowercase().replace(['%', '_'], "")));
     }

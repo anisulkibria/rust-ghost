@@ -25,6 +25,12 @@ pub struct StripeConfig {
     /// incoming webhooks cannot be verified and are refused.
     pub webhook_secret: String,
     pub checkout_design: Option<serde_json::Value>,
+    /// Settings → Features → Stripe Automatic Tax: Stripe works out and adds
+    /// the tax on a membership checkout.
+    pub automatic_tax: bool,
+    /// Settings → Features → Additional payment methods: checkout offers
+    /// whatever is switched on in the Stripe account, not cards alone.
+    pub more_payment_methods: bool,
 }
 
 impl StripeConfig {
@@ -43,7 +49,10 @@ impl StripeConfig {
         if secret.is_empty() {
             return None;
         }
+        let flag = |key: &str| settings.get("labs").is_some_and(|labs| labs[key] == true);
         Some(StripeConfig {
+            automatic_tax: flag("stripeAutomaticTax"),
+            more_payment_methods: flag("additionalPaymentMethods"),
             secret_key: secret,
             publishable_key: publishable,
             webhook_secret: s("members_stripe_webhook_secret"),
@@ -162,6 +171,8 @@ pub async fn verify_account(secret_key: &str) -> Result<AccountInfo> {
         publishable_key: String::new(),
         webhook_secret: String::new(),
         checkout_design: None,
+        automatic_tax: false,
+        more_payment_methods: false,
     };
     let v = get(&cfg, "/account").await?;
     Ok(AccountInfo {
@@ -370,6 +381,7 @@ pub async fn create_checkout_session(
 ) -> Result<String> {
     let mut form =
         subscription_checkout_form(price_id, customer_email, success_url, cancel_url, member_uuid, trial_days, offer);
+    apply_checkout_options(&mut form, cfg);
     if let Some(history) = url_history.filter(|h| !h.is_empty()) {
         form.push(("subscription_data[metadata][vuuut_url_history]".to_string(), history.to_string()));
     }
@@ -378,6 +390,19 @@ pub async fn create_checkout_session(
         .and_then(|x| x.as_str())
         .map(|s| s.to_string())
         .ok_or_else(|| VuuutError::BadRequest("Stripe did not return a checkout URL".into()))
+}
+
+/// The two things Settings → Features can change about a membership checkout.
+fn apply_checkout_options(form: &mut Vec<(String, String)>, cfg: &StripeConfig) {
+    if cfg.more_payment_methods {
+        // Naming none is how Stripe is told to offer all that apply.
+        form.retain(|(key, _)| !key.starts_with("payment_method_types"));
+    }
+    if cfg.automatic_tax {
+        for (_, value) in form.iter_mut().filter(|(key, _)| key == "automatic_tax[enabled]") {
+            *value = "true".into();
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -850,6 +875,31 @@ mod tests {
     }
 
     #[test]
+    fn the_feature_switches_change_the_checkout() {
+        let form = |tax: bool, more: bool| -> std::collections::HashMap<String, String> {
+            let cfg = StripeConfig {
+                secret_key: "sk_test".into(),
+                publishable_key: String::new(),
+                webhook_secret: String::new(),
+                checkout_design: None,
+                automatic_tax: tax,
+                more_payment_methods: more,
+            };
+            let mut form = subscription_checkout_form("price", None, "https://s/ok", "https://s/no", "m", 0, None);
+            apply_checkout_options(&mut form, &cfg);
+            form.into_iter().collect()
+        };
+        let off = form(false, false);
+        assert_eq!(
+            (off["automatic_tax[enabled]"].as_str(), off["payment_method_types[0]"].as_str()),
+            ("false", "card")
+        );
+        let on = form(true, true);
+        assert_eq!(on["automatic_tax[enabled]"], "true");
+        assert!(!on.keys().any(|k| k.starts_with("payment_method_types")));
+    }
+
+    #[test]
     fn a_genuine_signature_verifies() {
         let body = r#"{"id":"evt_1","type":"checkout.session.completed"}"#;
         let now = chrono::Utc::now().timestamp();
@@ -889,6 +939,8 @@ mod tests {
             publishable_key: String::new(),
             webhook_secret: String::new(),
             checkout_design: None,
+            automatic_tax: false,
+            more_payment_methods: false,
         };
         assert!(mk("sk_live_abc").is_live());
         assert!(!mk("sk_test_abc").is_live());

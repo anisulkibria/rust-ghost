@@ -61,7 +61,7 @@ pub(crate) async fn aff_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{SETTINGS}" id="af-settings">
 <div class="section">The programme</div>
 <div class="card rows rise" style="--i:2">
@@ -96,7 +96,6 @@ pub(crate) async fn aff_settings_page(
 </div>
 </form>"#,
             head = crate::tools::tool_head_back("affiliates", BASE, Some("af-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Run the affiliate programme", &format!("Tracks ?{}= visits and opens the portal at {}", s.param, s.paths.public_path("/affiliates/")), &switch(a::SETTING_ENABLED, s.enabled)),
             t_key = a::SETTING_TITLE,

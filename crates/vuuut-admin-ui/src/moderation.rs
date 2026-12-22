@@ -288,17 +288,31 @@ pub(crate) async fn moderation_page(
     }
     let statuses: String = STATUSES.iter().map(|(k, l)| seg(l, 0, qs(source, k), *k == status)).collect();
     let total_open = n_forums + n_nets + n_comments;
+    let in_app = crate::app_nav::mounted().is_some();
     let body = format!(
-        r#"{head}{banner}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}{d}</div>
-<nav class="seg-bar rise" style="--i:3" aria-label="Where">{sources}</nav>
+        r#"{head}{banner}{tiles}
+{sources}
 <nav class="seg-bar md-status rise" style="--i:3" aria-label="Status">{statuses}</nav>
 <div class="cm-reports rise" style="--i:4">{cards}</div>{usage}"#,
         head = crate::tools::tool_head("moderation", None, ""),
         banner = flash_banner(&q),
-        a = tile("Open reports", &total_open.to_string(), if total_open == 0 { "nothing waiting" } else { "waiting for a look" }, "flag", if total_open > 0 { "red" } else { "slate" }),
-        b = tile("Forums", &n_forums.to_string(), "open", "forum", "blue"),
-        c = tile("Social Networking", &n_nets.to_string(), "open", "group", "purple"),
-        d = if admin { tile("Comments", &n_comments.to_string(), "open", "comment", "teal") } else { String::new() },
+        // Inside an app there is one source, and its number is on the bar.
+        tiles = if in_app {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="dr-tiles rise" style="--i:2">{}{}{}{}</div>"#,
+                tile("Open reports", &total_open.to_string(), if total_open == 0 { "nothing waiting" } else { "waiting for a look" }, "flag", if total_open > 0 { "red" } else { "slate" }),
+                tile("Forums", &n_forums.to_string(), "open", "forum", "blue"),
+                tile("Social Networking", &n_nets.to_string(), "open", "group", "purple"),
+                if admin { tile("Comments", &n_comments.to_string(), "open", "comment", "teal") } else { String::new() },
+            )
+        },
+        sources = if in_app {
+            String::new()
+        } else {
+            format!(r#"<nav class="seg-bar rise" style="--i:3" aria-label="Where">{sources}</nav>"#)
+        },
         cards = if cards.is_empty() {
             format!(r#"<div class="card padded md-empty"><p class="muted" style="margin:0">{}</p></div>"#, if status == "open" { "Nothing reported. When a reader flags a forum post, a network post or member, or a comment, it lands here." } else { "Nothing here." })
         } else {

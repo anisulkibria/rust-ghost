@@ -125,7 +125,7 @@ pub(crate) async fn referrals_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<div class="pr-chips rise" style="--i:2">{all}{segs}</div>
+            r#"{head}{banner}<div class="pr-chips rise" style="--i:2">{all}{segs}</div>
 <div class="dr-split"><div class="rise" style="--i:3"><p class="muted dr-lead">{count}</p>{body}{pager}</div>
 <form class="card padded rise" style="--i:4" method="post" action="{REFERRALS}new/"><div class="section" style="margin-top:0">Add a referral by hand</div>
 <label class="field fixed"><select name="affiliate_id" required>{people_opts}</select><span>Affiliate</span>{caret}</label>
@@ -133,7 +133,6 @@ pub(crate) async fn referrals_page(
 <div class="ec-grid2"><label class="field"><input name="amount" inputmode="decimal" placeholder=" "><span>Sale amount ({cur})</span></label><label class="field"><input name="commission" inputmode="decimal" placeholder=" "><span>Commission (blank: their rate)</span></label></div>
 <button class="btn" type="submit">{add} Add referral</button></form></div>"#,
             head = crate::tools::tool_head_back("affiliates", BASE, None, &format!(r#"<a class="btn text" href="{REFERRALS}export.csv">{} Export CSV</a>"#, svg("import"))),
-            tabs = tabs_for(&state, "referrals", &actor).await,
             banner = flash_banner(&q),
             all = seg(None, "All"),
             segs = rules::REFERRAL_STATUSES.iter().map(|(k, l)| seg(Some(k), l)).collect::<String>(),
@@ -349,13 +348,12 @@ pub(crate) async fn visits_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}
-<form class="dr-filter pr-filter rise" style="--i:2" method="get"><label class="field fixed" style="margin:0;min-width:260px"><select name="affiliate">{opts}</select><span>Affiliate</span>{caret}</label><button class="btn tonal" type="submit">{search} Filter</button></form>
+            r#"{head}
+<form class="dr-filter pr-filter rise list-form" style="--i:2" method="get"><label class="field fixed" style="margin:0;min-width:260px"><select name="affiliate">{opts}</select><span>Affiliate</span>{caret}</label><button class="btn tonal" type="submit">{search} Filter</button></form>
 <div class="dr-split"><div class="rise" style="--i:3"><p class="muted dr-lead">{count} · the newest 200. Addresses are stored only as a salted hash.</p>
 <div class="card padded af-table-wrap"><table class="af-table"><thead><tr><th>When</th><th>Affiliate</th><th>Landing page</th><th>From</th><th>Campaign</th><th></th></tr></thead><tbody>{list}</tbody></table>{empty}</div></div>
 <div class="rise" style="--i:4"><div class="section" style="margin-top:0">Top landing pages</div><div class="card padded"><ol class="af-pages">{pages}</ol></div></div></div>"#,
             head = crate::tools::tool_head_back("affiliates", BASE, None, ""),
-            tabs = tabs_for(&state, "visits", &actor).await,
             caret = SELECT_CARET,
             search = svg("search"),
             count = esc(&countable(total, "visit")),

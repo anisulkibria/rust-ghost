@@ -22,7 +22,7 @@
   }
   function changed(form) { if (form) { form.dispatchEvent(new Event('change', {bubbles: true})); } }
   function basePath() {
-    try { return JSON.parse(($('koenig-mount') || {dataset: {}}).dataset.config || '{}').basePath || ''; } catch (e) { return ''; }
+    try { return JSON.parse(($('veditor-mount') || {dataset: {}}).dataset.config || '{}').basePath || ''; } catch (e) { return ''; }
   }
 
   ready(function () {

@@ -288,24 +288,6 @@ fn snapshot(state: &AppState) -> SiteSnapshot {
 // shared rendering
 // ---------------------------------------------------------------------------
 
-fn tabs(active: &str, issues: usize) -> String {
-    let tab = |key: &str, href: &str, label: &str, count: Option<usize>| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{count}</a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            count = count
-                .map(|n| format!(r#"<span class="seg-count">{n}</span>"#))
-                .unwrap_or_else(|| r#"<span style="width:8px"></span>"#.into()),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{overview}{content}</div>"#,
-        overview = tab("overview", "/vuuut/seo/", "Overview", None),
-        content = tab("content", "/vuuut/seo/content/", "Content", Some(issues)),
-    )
-}
-
 /// The page head, with the re-run control.
 ///
 /// There is no "re-run" in the sense of starting a job, because there is no
@@ -316,9 +298,10 @@ fn tabs(active: &str, issues: usize) -> String {
 /// person who opened one.
 fn head(here: &str, actions: &str) -> String {
     format!(
-        r#"<header class="page-head rise"><div><h1>SEO</h1>
+        r#"<header class="page-head rise"><div><h1>{title}</h1>
 <p class="sub">What a search engine sees on this site, and what is stopping it.</p></div>
 <div class="actions"><a class="btn tonal" href="{here}">{refresh} Re-run audit</a>{actions}</div></header>"#,
+        title = crate::app_nav::title("SEO"),
         here = esc(here),
         refresh = svg("repeat"),
     )
@@ -403,7 +386,6 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
     };
 
     let audited = entries.len();
-    let flagged = findings.iter().filter(|f| !f.is_empty()).count();
     let errors: usize = findings.iter().flatten().filter(|f| f.severity == Severity::Error).count();
     let warnings: usize = findings.iter().flatten().filter(|f| f.severity == Severity::Warning).count();
     // The mean of the per-entry scores, which is the only average that means
@@ -492,7 +474,7 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}
+            r#"{head}
 <div class="tiles rise" style="--i:2">{tiles}</div>
 {freshness}
 <div class="section">Site setup</div>
@@ -507,7 +489,6 @@ pub async fn seo_page(State(state): State<AppState>, headers: HeaderMap) -> Resp
                 )
             ),
             freshness = freshness(&state, audited, total),
-            tabs = tabs("overview", flagged),
             tiles = format_args!(
                 "{}{}{}{}",
                 tile(
@@ -573,7 +554,6 @@ pub async fn content_page(
     // rebuilt from the reduced values rather than from the query string as it
     // arrived — a forged parameter must not survive into an href.
     let here = format!("/vuuut/seo/content/?issue={}&type={}&state={}", issue.unwrap_or(""), kind, published);
-    let flagged = findings.iter().filter(|f| !f.is_empty()).count();
 
     let mut rows: Vec<(usize, &Entry, &Vec<Finding>)> = entries
         .iter()
@@ -698,7 +678,7 @@ pub async fn content_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{freshness}{bar}{list}{more}"#,
+            r#"{head}{freshness}{bar}{list}{more}"#,
             head = head(
                 &here,
                 &format!(
@@ -706,7 +686,6 @@ pub async fn content_page(
                     gear = svg("settings")
                 )
             ),
-            tabs = tabs("content", flagged),
         ),
         true,
     )

@@ -273,10 +273,10 @@ async fn both_halves_of_social_say_what_they_are() {
         let page = get(&f.state, uri, &cookie).await;
         assert_eq!(page.status, StatusCode::OK, "{uri}");
         assert!(page.body.contains("Sharing"), "{uri}");
-        for section in ["Fediverse", "Social sharing", "Recommendations", "Signup forms", "Vuuut Explore"] {
+        for section in ["Fediverse", "Social sharing", "Recommendations", "Signup forms", "Explore"] {
             assert!(page.body.contains(section), "{uri}: {section}");
         }
-        assert!(page.body.contains(&format!(r#"class="sm-section on" href="{current}""#)), "{uri}: {}", page.body);
+        assert!(page.body.contains(&format!(r#"class="tool-nav-item on" href="{current}""#)), "{uri}: {}", page.body);
     }
 }
 

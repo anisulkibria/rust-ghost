@@ -966,7 +966,7 @@ pub async fn browse_applications(pool: &Db, q: &ApplicationQuery<'_>) -> (Vec<Ap
         clause.push_str(" AND a.company_id = ?");
         binds.push(Bind::S(c.into()));
     }
-    if let Some(text) = q.q.map(str::trim).filter(|t| !t.is_empty()) {
+    for text in q.q.unwrap_or("").split_whitespace().take(8) {
         let like = format!("%{}%", text.to_lowercase().replace(['%', '_'], ""));
         clause.push_str(" AND (LOWER(a.name) LIKE ? OR LOWER(a.email) LIKE ?)");
         binds.push(Bind::S(like.clone()));

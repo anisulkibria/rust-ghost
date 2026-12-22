@@ -109,6 +109,13 @@
 
   function adopt(server) {
     var node = document.importNode(server, true);
+    // The answer was parsed with scripting off, so what is inside a
+    // <noscript> came back as real elements: a "Save" button beside a switch,
+    // or a style that hides what only a script can use. None of it is for here.
+    if (node.nodeType === 1) {
+      if (node.tagName === 'NOSCRIPT') { node.textContent = ''; }
+      node.querySelectorAll('noscript').forEach(function (n) { n.textContent = ''; });
+    }
     remember(node, server);
     return node;
   }

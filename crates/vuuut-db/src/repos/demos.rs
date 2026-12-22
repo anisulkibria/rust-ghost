@@ -869,12 +869,14 @@ async fn remove_row(pool: &Db, item: &Item) -> Result<Outcome> {
                     .map_err(dberr)?;
             repos::booking::delete_staff(pool, id).await?;
             if let Some(person) = person {
-                sqlx::query("DELETE FROM people WHERE id = ? AND NOT EXISTS (SELECT 1 FROM people_roles WHERE person_id = ?)")
-                    .bind(&person)
-                    .bind(&person)
-                    .execute(pool)
-                    .await
-                    .map_err(dberr)?;
+                sqlx::query(
+                    "DELETE FROM people WHERE id = ? AND NOT EXISTS (SELECT 1 FROM people_roles WHERE person_id = ?)",
+                )
+                .bind(&person)
+                .bind(&person)
+                .execute(pool)
+                .await
+                .map_err(dberr)?;
             }
         }
         Kind::ServiceCategories => repos::booking::delete_category(pool, id).await?,

@@ -99,12 +99,7 @@ pub(crate) async fn people_page(
             "hidden" => !p.is_active(),
             a => in_app(p, a),
         })
-        .filter(|p| {
-            needle.is_empty()
-                || p.name.to_lowercase().contains(&needle)
-                || p.title.to_lowercase().contains(&needle)
-                || p.email.contains(&needle)
-        })
+        .filter(|p| crate::search::finds(&needle, &[&p.name, &p.title, &p.email]))
         .collect();
     let seg = |key: &str, label: &str, n: usize| {
         let on = filter == key;
@@ -153,7 +148,7 @@ pub(crate) async fn people_page(
     let body = format!(
         r#"{head}{banner}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}</div>
 <nav class="seg-bar rise" style="--i:3" aria-label="Show">{segs}</nav>
-<form class="pp-search rise" style="--i:3" method="get" action="{BASE}">{keep}<label class="field"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search name, title, email</span></label><button class="btn tonal" type="submit">Search</button></form>
+<form class="pp-search rise list-form" style="--i:3" method="get" action="{BASE}">{keep}<label class="field"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search name, title, email</span></label><button class="btn tonal" type="submit">Search</button></form>
 <div class="pp-grid rise" style="--i:4">{cards}</div>{usage}"#,
         head = crate::tools::tool_head("people", None, &format!(r#"<a class="btn tonal" href="/vuuut/members/" title="Your site's members — readers and subscribers">{} Members</a><a class="btn" href="{BASE}new/">{} Add a person</a>"#, svg("group"), svg("add"))),
         banner = flash_banner(&q),
@@ -255,7 +250,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<Person>, q: &HashMap<
             &format!(
                 r#"<div class="ec-media lm-cover" id="ec-media">{items}<label class="ec-media-add" title="Upload a photo"><input type="file" accept="image/*" id="ec-upload">{plus}<span>Photo</span></label></div>
 <details class="ec-more"><summary>Add from URL</summary><div class="ec-row"><input class="ec-in" id="ec-media-url" placeholder="https://… or /content/images/…" maxlength="500"><button class="btn tonal small" type="button" id="ec-media-url-add">Add</button></div></details>
-<div id="koenig-mount" hidden data-config="{{}}"></div>"#,
+<div id="veditor-mount" hidden data-config="{{}}"></div>"#,
                 items = if photo.is_empty() { String::new() } else { crate::ecom::media_item(&photo) },
                 plus = svg("add"),
             ),

@@ -1031,7 +1031,7 @@ pub async fn browse(pool: &Db, q: &Query<'_>) -> (Vec<Registration>, i64) {
         }
         _ => {}
     }
-    if let Some(s) = q.search.map(str::trim).filter(|s| !s.is_empty()) {
+    for s in q.search.unwrap_or("").split_whitespace().take(8) {
         wh.push("(LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR ref LIKE ?)".into());
         let like = format!("%{}%", s.to_lowercase().replace(['%', '_'], ""));
         binds.push(like.clone());

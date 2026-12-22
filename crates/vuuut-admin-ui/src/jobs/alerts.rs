@@ -49,11 +49,10 @@ pub(crate) async fn alerts_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{off}
+            r#"{head}{banner}{off}
 <p class="muted dr-lead">{active} active · {pending} waiting for confirmation. Visitors sign up on the board; each confirms by email, and every alert email has a one-click unsubscribe link. Digests go out {schedule}.</p>
 <div class="rise" style="--i:2">{body}</div>"#,
             head = crate::tools::tool_head_back("jobs", BASE, None, &format!(r#"<form method="post" action="{ALERTS}send/"><button class="btn tonal" type="submit">{} Send due alerts now</button></form>"#, svg("mail"))),
-            tabs = tabs_for(&state, "alerts", &actor).await,
             banner = flash_banner(&q),
             off = if s.alerts { String::new() } else { r#"<div class="banner warn rise" style="--i:1">Job alerts are switched off in Settings — nobody can sign up and no digests are sent.</div>"#.to_string() },
             active = counts.get("active").copied().unwrap_or(0),

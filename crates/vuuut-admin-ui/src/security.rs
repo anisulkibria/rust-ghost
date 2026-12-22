@@ -130,37 +130,11 @@ fn ago_ms(stamp: i64) -> String {
     }
 }
 
-fn head(active: &str) -> String {
+fn head() -> String {
     format!(
-        r#"<header class="page-head rise"><div><h1>Security</h1>
-<p class="sub">What is holding this site shut, and what is not.</p></div>
-<div class="actions"><a class="btn tonal" href="/vuuut/security/settings/">{gear} Security settings</a></div></header>
-{tabs}"#,
-        gear = svg("settings"),
-        tabs = tabs(active),
-    )
-}
-
-/// The two screens, as the shared segmented bar — `.seg-bar` / `.seg`, the
-/// same primitive the SEO report's tabs use. Rule 6: reuse the existing
-/// primitives rather than restyling them.
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str, count: Option<i64>| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{count}</a>"#,
-            on = if key == active { " on" } else { "" },
-            href = href,
-            label = esc(label),
-            count = count
-                .map(|n| format!(r#"<span class="seg-count">{n}</span>"#))
-                .unwrap_or_else(|| r#"<span style="width:8px"></span>"#.into()),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{overview}{sessions}{firewall}</div>"#,
-        overview = tab("overview", "Overview", "/vuuut/security/", None),
-        sessions = tab("sessions", "Sessions & lockouts", "/vuuut/security/sessions/", None),
-        firewall = tab("firewall", "Firewall", "/vuuut/security/firewall/", None),
+        r#"<header class="page-head rise"><div><h1>{title}</h1>
+<p class="sub">What is holding this site shut, and what is not.</p></div></header>"#,
+        title = crate::app_nav::title("Security"),
     )
 }
 
@@ -373,7 +347,7 @@ pub async fn security_page(
 {lockout_tile}
 {private_tile}
 </div>"#,
-            head = head("overview"),
+            head = head(),
             banner = flash_banner(&q),
             ring = score_ring(score, grade, tint),
             summary = esc(&summary),
@@ -585,7 +559,7 @@ pub async fn sessions_page(
 <div class="section" id="activity">Recent access changes</div>
 <p class="muted rise" style="--i:7;margin:0 0 10px">From the site's audit log, narrowed to the events that change who can get in — staff, invitations, API keys, integrations, webhooks and settings. Everything else the log records is under <a href="/vuuut/history/">History</a>.</p>
 {events_card}"#,
-            head = head("sessions"),
+            head = head(),
             banner = flash_banner(&q),
             sessions_card = if sessions.is_empty() {
                 // Only reachable if the reader's own session is somehow not
@@ -899,13 +873,5 @@ mod tests {
         assert_eq!(ago_ms(now - 2 * 86_400_000), "2 days ago");
         // A stamp in the future is clock skew, not a negative age.
         assert_eq!(ago_ms(now + 60_000), "just now");
-    }
-
-    #[test]
-    fn the_overview_and_the_sessions_screen_are_one_nav_item() {
-        // Rule 4: every page of the module lights the one Modules rail item.
-        // Both screens pass the same nav key, which is what `rail()` maps.
-        assert!(tabs("overview").contains(r#"class="seg on" href="/vuuut/security/""#));
-        assert!(tabs("sessions").contains(r#"class="seg on" href="/vuuut/security/sessions/""#));
     }
 }

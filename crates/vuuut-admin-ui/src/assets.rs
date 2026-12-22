@@ -12,12 +12,12 @@ use super::*;
 /// script changes with this admin rather than with Koenig, so the number
 /// moves for either: a browser holding a stale bridge would keep a broken
 /// editor (and a word count that never counts) until its cache expired.
-macro_rules! koenig_version {
+macro_rules! veditor_version {
     () => {
-        "1.8.53"
+        "1.8.54"
     };
 }
-pub(crate) const KOENIG_VERSION: &str = koenig_version!();
+pub(crate) const KOENIG_VERSION: &str = veditor_version!();
 
 /// Where the editor's scripts live, version-stamped.
 ///
@@ -25,7 +25,7 @@ pub(crate) const KOENIG_VERSION: &str = koenig_version!();
 /// were separate literals and had drifted, so bumping the version no longer
 /// changed any URL and a browser kept serving the stale bridge from cache —
 /// which is the one thing the version exists to prevent.
-pub(crate) const ASSETS: &str = concat!("/vuuut/assets/", koenig_version!());
+pub(crate) const ASSETS: &str = concat!("/vuuut/assets/", veditor_version!());
 
 pub(crate) const ECOM_EDITOR_JS: &str = include_str!("../assets/ecom-editor.js");
 pub(crate) const PUBLISHING_WORKFLOWS_JS: &str = include_str!("../assets/publishing-workflows.js");
@@ -96,15 +96,15 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "react-dom.js" => include_str!("../assets/react-dom.production.min.js"),
         // Ships its own stylesheet, which it injects into <head> on load.
         "koenig-lexical.js" => include_str!("../assets/koenig-lexical.umd.js"),
-        "koenig-bridge.js" => include_str!("../assets/koenig-bridge.js"),
-        "koenig-integrations.js" => include_str!("../assets/koenig-integrations.js"),
-        "koenig-forms.js" => include_str!("../assets/koenig-forms.js"),
+        "veditor-bridge.js" => include_str!("../assets/veditor-bridge.js"),
+        "veditor-integrations.js" => include_str!("../assets/veditor-integrations.js"),
+        "veditor-forms.js" => include_str!("../assets/veditor-forms.js"),
         // The Slider card (Tools → Slider & Carousel), beside the Form card.
-        "koenig-sliders.js" => include_str!("../assets/koenig-sliders.js"),
+        "veditor-sliders.js" => include_str!("../assets/veditor-sliders.js"),
         // The Table card (Tools → Tables).
-        "koenig-tables.js" => include_str!("../assets/koenig-tables.js"),
-        "koenig-polls.js" => include_str!("../assets/koenig-polls.js"),
-        "koenig-vuuut-tools.js" => include_str!("../assets/koenig-vuuut-tools.js"),
+        "veditor-tables.js" => include_str!("../assets/veditor-tables.js"),
+        "veditor-polls.js" => include_str!("../assets/veditor-polls.js"),
+        "veditor-vuuut-tools.js" => include_str!("../assets/veditor-vuuut-tools.js"),
         // The signed-out screens' password reveal. Served like the rest, and
         // reachable without a session on purpose — the sign-in page that
         // loads it has no session either.
@@ -131,11 +131,12 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "unsplash-picker.js" => include_str!("../assets/unsplash-picker.js"),
         // The shared "choose from the media library" dialog (sliders, page builder).
         "media-picker.js" => include_str!("../assets/media-picker.js"),
+        // The tag screen: its picture boxes, slug and live previews.
+        "tag-editor.js" => include_str!("../assets/tag-editor.js"),
         "publishing-workflows.js" => PUBLISHING_WORKFLOWS_JS,
         "automation-editor.js" => include_str!("../assets/automation-editor.js"),
         "machine-payments.js" => include_str!("../assets/machine-payments.js"),
         "checkout-design.js" => include_str!("../assets/checkout-design.js"),
-        "analytics-map.js" => include_str!("../assets/analytics-map.js"),
         "tools-editor.js" => include_str!("../assets/tools-editor.js"),
         // Tools → Custom fields: the group editor's rows and the post
         // editor's field panels (tag-only groups, image upload, colours).
@@ -160,12 +161,6 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         // mega menu builder.
         "nav-editor.js" => include_str!("../assets/nav-editor.js"),
         "megamenu-editor.js" => include_str!("../assets/megamenu-editor.js"),
-        // Country outlines for the Locations choropleth: Natural Earth
-        // v5.1.2 (public domain), projected and simplified to the size this
-        // map is drawn at. Big enough to be worth fetching once — which the
-        // immutable cache below makes it — and far too big to inline in every
-        // Analytics page.
-        "world-map.json" => include_str!("../assets/world-map.json"),
         _ => return (StatusCode::NOT_FOUND, "not found").into_response(),
     };
     let body = dev_body(&file, body);
@@ -196,9 +191,7 @@ fn dev_body(file: &str, embedded: &'static str) -> std::borrow::Cow<'static, str
     let here = (file!(), env!("CARGO_MANIFEST_DIR"));
     match file {
         _ if !vuuut_core::dev_assets::enabled() => std::borrow::Cow::Borrowed(embedded),
-        "react.js" | "react-jsx.js" | "react-dom.js" | "koenig-lexical.js" | "world-map.json" => {
-            std::borrow::Cow::Borrowed(embedded)
-        }
+        "react.js" | "react-jsx.js" | "react-dom.js" | "koenig-lexical.js" => std::borrow::Cow::Borrowed(embedded),
         "admin.css" => load(
             embedded,
             here.0,

@@ -106,23 +106,158 @@ fn sample_keys(key: &str) -> Vec<&str> {
 }
 
 const TOOL_CARDS: &[ToolCard] = &[
-    ToolCard { key: "store", name: "Store", tool: "E-commerce", href: "/vuuut/ecom/", icon: "store", tint: "green", hint: "Products with prices and photos, ready to sell.", photos: true, variants: &[] },
-    ToolCard { key: "directory", name: "Directory", tool: "Directory", href: "/vuuut/directories/", icon: "library", tint: "teal", hint: "Places in four cities with hours, maps and contact details.", photos: true, variants: &[] },
-    ToolCard { key: "courses", name: "Courses", tool: "LMS", href: "/vuuut/lms/", icon: "school", tint: "amber", hint: "Complete courses with lessons, quizzes, students and reviews.", photos: false, variants: &[] },
-    ToolCard { key: "booking", name: "Booking", tool: "Booking", href: "/vuuut/booking/", icon: "calendar", tint: "teal", hint: "Services, a team, opening hours and sample bookings.", photos: false,
-        variants: &[("booking", "Wellness studio"), ("booking-dental", "Dental practice"), ("booking-legal", "Law firm")] },
-    ToolCard { key: "podcast", name: "Podcast", tool: "Podcast", href: "/vuuut/podcast/", icon: "mic", tint: "purple", hint: "A show with 11 episodes, hosts, guests and sponsors.", photos: false, variants: &[] },
-    ToolCard { key: "portfolio", name: "Portfolio", tool: "Portfolio", href: "/vuuut/portfolio/", icon: "work", tint: "blue", hint: "Projects with photos and the profile of whoever made them.", photos: false,
-        variants: &[("portfolio", "Designer"), ("portfolio-studio", "Design studio"), ("agency-studio", "Digital agency"), ("interior-studio", "Interior studio"), ("photo-studio", "Photographer")] },
-    ToolCard { key: "events", name: "Events", tool: "Events", href: "/vuuut/events/", icon: "event", tint: "red", hint: "Events in calendars and venues, with tickets and attendees.", photos: false,
-        variants: &[("events", "Workshops and talks"), ("events-university", "University"), ("events-school", "School"), ("events-city", "Public meetings"), ("events-ngo", "Charity")] },
-    ToolCard { key: "jobs", name: "Jobs", tool: "Jobs", href: "/vuuut/jobs/", icon: "badge", tint: "blue", hint: "Jobs from several employers, with salaries and applications.", photos: false,
-        variants: &[("jobs", "Job board"), ("jobs-university", "University careers")] },
-    ToolCard { key: "ims", name: "Institute", tool: "Institute", href: "/vuuut/ims/", icon: "school", tint: "blue", hint: "A school or university with classes, staff, students and a notice board.", photos: false,
-        variants: &[("ims", "Greenfield Model School"), ("ims-school", "Brightwater International School"), ("ims-university", "Northbridge University")] },
-    ToolCard { key: "properties", name: "Properties", tool: "Properties", href: "/vuuut/properties/", icon: "house", tint: "green", hint: "Twelve homes for sale and to rent with photos and agents.", photos: false, variants: &[] },
-    ToolCard { key: "forums", name: "Forums", tool: "Forums", href: "/vuuut/forums/", icon: "forum", tint: "blue", hint: "Ten forums with members, topics, replies and accepted answers.", photos: false, variants: &[] },
-    ToolCard { key: "community", name: "Community", tool: "Community", href: "/vuuut/networks/", icon: "group", tint: "purple", hint: "Member profiles, groups and two weeks of posts and comments.", photos: false, variants: &[] },
+    ToolCard {
+        key: "store",
+        name: "Store",
+        tool: "E-commerce",
+        href: "/vuuut/ecom/",
+        icon: "store",
+        tint: "green",
+        hint: "Products with prices and photos, ready to sell.",
+        photos: true,
+        variants: &[],
+    },
+    ToolCard {
+        key: "directory",
+        name: "Directory",
+        tool: "Directory",
+        href: "/vuuut/directories/",
+        icon: "library",
+        tint: "teal",
+        hint: "Places in four cities with hours, maps and contact details.",
+        photos: true,
+        variants: &[],
+    },
+    ToolCard {
+        key: "courses",
+        name: "Courses",
+        tool: "LMS",
+        href: "/vuuut/lms/",
+        icon: "school",
+        tint: "amber",
+        hint: "Complete courses with lessons, quizzes, students and reviews.",
+        photos: false,
+        variants: &[],
+    },
+    ToolCard {
+        key: "booking",
+        name: "Booking",
+        tool: "Booking",
+        href: "/vuuut/booking/",
+        icon: "calendar",
+        tint: "teal",
+        hint: "Services, a team, opening hours and sample bookings.",
+        photos: false,
+        variants: &[
+            ("booking", "Wellness studio"),
+            ("booking-dental", "Dental practice"),
+            ("booking-legal", "Law firm"),
+        ],
+    },
+    ToolCard {
+        key: "podcast",
+        name: "Podcast",
+        tool: "Podcast",
+        href: "/vuuut/podcast/",
+        icon: "mic",
+        tint: "purple",
+        hint: "A show with 11 episodes, hosts, guests and sponsors.",
+        photos: false,
+        variants: &[],
+    },
+    ToolCard {
+        key: "portfolio",
+        name: "Portfolio",
+        tool: "Portfolio",
+        href: "/vuuut/portfolio/",
+        icon: "work",
+        tint: "blue",
+        hint: "Projects with photos and the profile of whoever made them.",
+        photos: false,
+        variants: &[
+            ("portfolio", "Designer"),
+            ("portfolio-studio", "Design studio"),
+            ("agency-studio", "Digital agency"),
+            ("interior-studio", "Interior studio"),
+            ("photo-studio", "Photographer"),
+        ],
+    },
+    ToolCard {
+        key: "events",
+        name: "Events",
+        tool: "Events",
+        href: "/vuuut/events/",
+        icon: "event",
+        tint: "red",
+        hint: "Events in calendars and venues, with tickets and attendees.",
+        photos: false,
+        variants: &[
+            ("events", "Workshops and talks"),
+            ("events-university", "University"),
+            ("events-school", "School"),
+            ("events-city", "Public meetings"),
+            ("events-ngo", "Charity"),
+        ],
+    },
+    ToolCard {
+        key: "jobs",
+        name: "Jobs",
+        tool: "Jobs",
+        href: "/vuuut/jobs/",
+        icon: "badge",
+        tint: "blue",
+        hint: "Jobs from several employers, with salaries and applications.",
+        photos: false,
+        variants: &[("jobs", "Job board"), ("jobs-university", "University careers")],
+    },
+    ToolCard {
+        key: "ims",
+        name: "Institute",
+        tool: "Institute",
+        href: "/vuuut/ims/",
+        icon: "school",
+        tint: "blue",
+        hint: "A school or university with classes, staff, students and a notice board.",
+        photos: false,
+        variants: &[
+            ("ims", "Greenfield Model School"),
+            ("ims-school", "Brightwater International School"),
+            ("ims-university", "Northbridge University"),
+        ],
+    },
+    ToolCard {
+        key: "properties",
+        name: "Properties",
+        tool: "Properties",
+        href: "/vuuut/properties/",
+        icon: "house",
+        tint: "green",
+        hint: "Twelve homes for sale and to rent with photos and agents.",
+        photos: false,
+        variants: &[],
+    },
+    ToolCard {
+        key: "forums",
+        name: "Forums",
+        tool: "Forums",
+        href: "/vuuut/forums/",
+        icon: "forum",
+        tint: "blue",
+        hint: "Ten forums with members, topics, replies and accepted answers.",
+        photos: false,
+        variants: &[],
+    },
+    ToolCard {
+        key: "community",
+        name: "Community",
+        tool: "Community",
+        href: "/vuuut/networks/",
+        icon: "group",
+        tint: "purple",
+        hint: "Member profiles, groups and two weeks of posts and comments.",
+        photos: false,
+        variants: &[],
+    },
 ];
 
 /// What a batch is called on the screen.
@@ -486,9 +621,14 @@ fn theme_card(d: &ThemeDemo, active_theme: &str, loaded: Option<&str>) -> String
     };
     let active_cls = if active { " is-active" } else { "" };
     let (open, foot) = match loaded {
-        Some(id) => (remove_form_open(id).replacen("dm-tile", &format!("dm-tile{active_cls}"), 1), REMOVE_BUTTON.to_string()),
+        Some(id) => {
+            (remove_form_open(id).replacen("dm-tile", &format!("dm-tile{active_cls}"), 1), REMOVE_BUTTON.to_string())
+        }
         None => (
-            format!(r#"<form method="post" action="{BASE}theme/" class="dm-tile{active_cls}"><input type="hidden" name="theme" value="{}">"#, esc(&d.theme)),
+            format!(
+                r#"<form method="post" action="{BASE}theme/" class="dm-tile{active_cls}"><input type="hidden" name="theme" value="{}">"#,
+                esc(&d.theme)
+            ),
             format!(r#"{photos}<button class="btn tonal small" type="submit">Install</button>"#),
         ),
     };
@@ -729,12 +869,22 @@ async fn run_sample(
             // fees and holidays, each with files to download.
             let school = crate::ims::seed_sample_institute(db, settings, vuuut_core::ims::Kind::School).await;
             if let Some(students) = school.as_ref().ok().map(|l| l.students).filter(|n| *n > 0) {
-                return match crate::notices::seed_sample_notices(db, files_dir, crate::notices::NoticeSample::Greenfield).await {
+                return match crate::notices::seed_sample_notices(
+                    db,
+                    files_dir,
+                    crate::notices::NoticeSample::Greenfield,
+                )
+                .await
+                {
                     Ok(0) => Ok(format!("Loaded Greenfield Model School with {students} students.")),
-                    Ok(notices) => Ok(format!("Loaded Greenfield Model School with {students} students and {notices} notices.")),
+                    Ok(notices) => {
+                        Ok(format!("Loaded Greenfield Model School with {students} students and {notices} notices."))
+                    }
                     Err(error) => {
                         tracing::error!("demo content: Greenfield notices failed: {error}");
-                        Ok(format!("Loaded Greenfield Model School with {students} students; its notices could not be added."))
+                        Ok(format!(
+                            "Loaded Greenfield Model School with {students} students; its notices could not be added."
+                        ))
                     }
                 };
             }
@@ -1505,11 +1655,17 @@ mod tests {
     #[test]
     fn removal_message_says_what_was_kept_and_why() {
         let r = repo::Removal { deleted: 12, kept: 2, gone: 1 };
-        assert_eq!(removal_message(&r), "Removed 12 demo items. Kept 2 that your own content still use; they are now ordinary content.");
+        assert_eq!(
+            removal_message(&r),
+            "Removed 12 demo items. Kept 2 that your own content still use; they are now ordinary content."
+        );
         let r = repo::Removal { deleted: 1, kept: 0, gone: 0 };
         assert_eq!(removal_message(&r), "Removed 1 demo item.");
         let r = repo::Removal { deleted: 0, kept: 1, gone: 0 };
-        assert_eq!(removal_message(&r), "Nothing was removed. Kept 1 that your own content still uses; it is now ordinary content.");
+        assert_eq!(
+            removal_message(&r),
+            "Nothing was removed. Kept 1 that your own content still uses; it is now ordinary content."
+        );
     }
 
     #[test]

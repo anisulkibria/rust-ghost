@@ -75,12 +75,16 @@ pub(crate) async fn products_page(
             let max = v.iter().map(|x| x.price_cents).max().unwrap_or(0);
             let st = ProductStatus::from_key(&p.status);
             format!(
-                r#"<tr><td class="ec-cb"><input type="checkbox" name="id" value="{id}" form="ec-bulk" aria-label="Select {t}"></td>
-<td><a class="ec-prod" href="{PRODUCTS}{id}/">{thumb}<span><b>{t}</b>{feat}</span></a></td>
+                r#"<tr><td class="ec-check"><label class="row-check"><input type="checkbox" name="ids" value="{id}" form="batch-list" aria-label="Select {t}"><span class="box">{tick}</span></label></td>
+<td><a class="ec-prod" href="{PRODUCTS}{id}/">{thumb}<span class="ec-prod-name"><b>{t}</b>{feat}</span></a></td>
 <td><span class="chip {chip}">{st}</span></td><td>{inv}</td><td class="ec-num">{price}</td><td>{ty}</td><td>{ve}</td></tr>"#,
                 id = esc(&p.id),
                 t = esc(&p.title),
-                thumb = thumb(&p.first_image().unwrap_or_default()),
+                tick = svg("check"),
+                thumb = match p.first_image().unwrap_or_default() {
+                    url if url.is_empty() => crate::posts::initial_tile(&p.id, &p.title),
+                    url => thumb(&url),
+                },
                 feat = format_args!("{}{}", if p.featured != 0 { r#" <span class="chip tonal">Featured</span>"# } else { "" }, if digital.contains(&p.id) { r#" <span class="chip">Digital</span>"# } else { "" }),
                 chip = match st { ProductStatus::Active => "published", ProductStatus::Draft => "scheduled", ProductStatus::Archived => "draft" },
                 st = st.label(),
@@ -93,7 +97,10 @@ pub(crate) async fn products_page(
     let status_tab = |key: &str, label: &str, n: i64| {
         let on = status.unwrap_or("") == key;
         let href = if key.is_empty() { PRODUCTS.to_string() } else { format!("{PRODUCTS}?status={key}") };
-        format!(r#"<a class="ec-subtab{}" href="{href}">{label} <span>{n}</span></a>"#, if on { " on" } else { "" })
+        format!(
+            r#"<a class="seg{}" href="{href}">{label}<span class="seg-count">{n}</span></a>"#,
+            if on { " on" } else { "" }
+        )
     };
     let opt = |list: &[String], cur: &Option<String>, all: &str| -> String {
         std::iter::once(format!(r#"<option value="">{all}</option>"#))
@@ -146,18 +153,28 @@ pub(crate) async fn products_page(
     };
     let all: i64 = counts.values().sum();
     let body = format!(
-        r#"<div class="ec-subtabs rise" style="--i:2">{t_all}{t_active}{t_draft}{t_arch}</div>
-<form class="ec-filter rise" style="--i:2" method="get" action="{PRODUCTS}">{keep}
-<label class="field" style="margin:0;flex:2"><input type="search" name="q" value="{q}" placeholder=" " maxlength="100"><span>Search title, SKU, tag, vendor</span></label>
-<label class="field fixed" style="margin:0"><select name="vendor">{vo}</select><span>Vendor</span>{caret}</label>
-<label class="field fixed" style="margin:0"><select name="type">{to}</select><span>Type</span>{caret}</label>
-<label class="field fixed" style="margin:0"><select name="sort">{sorts}</select><span>Sort</span>{caret}</label>
-<button class="btn tonal" type="submit">{search} Filter</button></form>
-<form id="ec-bulk" method="post" action="{PRODUCTS}bulk/" data-confirm-delete="Delete products|The selected products will be permanently deleted. Past orders keep their copies."></form>
-<div class="ec-bulkbar rise" style="--i:3"><span class="muted">{count}</span>
-<select name="action" form="ec-bulk" aria-label="Bulk action"><option value="">With selected…</option><option value="active">Set as active</option><option value="draft">Set as draft</option><option value="archived">Archive</option><option value="delete">Delete</option></select>
-<button class="btn text small" type="submit" form="ec-bulk">Apply</button></div>
-<div class="card ec-table-card rise" style="--i:3">{table}</div>{pager}"#,
+        r#"<div data-batch><div class="list-bar rise" style="--i:2"><div class="seg-bar">{t_all}{t_active}{t_draft}{t_arch}</div>
+<form class="ec-filter list-form" method="get" action="{PRODUCTS}">{keep}
+<label class="field"><input type="search" name="q" value="{q}" placeholder=" " maxlength="100"><span>Search title, SKU, tag, vendor</span></label>
+<label class="field fixed"><select name="vendor">{vo}</select><span>Vendor</span>{caret}</label>
+<label class="field fixed"><select name="type">{to}</select><span>Type</span>{caret}</label>
+<label class="field fixed"><select name="sort">{sorts}</select><span>Sort</span>{caret}</label>
+<button class="btn tonal" type="submit">{search} Filter</button></form></div>
+<div class="card ec-table-card rise" style="--i:3">{table}</div>{bulk}</div>{pager}"#,
+        bulk = crate::posts::batch_bar(
+            PRODUCTS,
+            "product",
+            "products",
+            &[("active", "globe", "Set active"), ("draft", "hide", "Set as draft"), ("archived", "archive", "Archive")]
+                .map(|(action, icon, label)| {
+                    format!(
+                        r#"<button class="bb-btn" type="submit" name="action" value="{action}">{} {label}</button>"#,
+                        svg(icon)
+                    )
+                })
+                .concat(),
+            Some("permanently deleted. Past orders keep their copies"),
+        ),
         t_all = status_tab("", "All", all),
         t_active = status_tab("active", "Active", counts.get("active").copied().unwrap_or(0)),
         t_draft = status_tab("draft", "Draft", counts.get("draft").copied().unwrap_or(0)),
@@ -168,7 +185,6 @@ pub(crate) async fn products_page(
         to = opt(&types, &ptype, "All types"),
         caret = SELECT_CARET,
         search = svg("search"),
-        count = esc(&countable(total, "product")),
         table = if items.is_empty() {
             format!(
                 r#"<div class="ec-empty">{ic}<p><b>{h}</b></p><p class="muted">{d}</p><a class="btn" href="{PRODUCTS}new/">{add} Add product</a></div>"#,
@@ -183,14 +199,14 @@ pub(crate) async fn products_page(
             )
         } else {
             format!(
-                r#"<table class="ec-table ec-list"><thead><tr><th class="ec-cb"><input type="checkbox" data-check-all aria-label="Select all"></th><th>Product</th><th>Status</th><th>Inventory</th><th class="ec-num">Price</th><th>Type</th><th>Vendor</th></tr></thead><tbody>{rows}</tbody></table>"#
+                r#"<table class="ec-table ec-list"><thead><tr><th class="ec-check"><label class="row-check" title="Select all products"><input type="checkbox" data-select-all form="batch-list" aria-label="Select all products"><span class="box">{tick}</span></label></th><th>Product</th><th>Status</th><th>Inventory</th><th class="ec-num">Price</th><th>Type</th><th>Vendor</th></tr></thead><tbody>{rows}</tbody></table>"#,
+                tick = svg("check"),
             )
         },
     );
     ecom_page(
         &actor,
         "Products",
-        "products",
         &q,
         &format!(
             r#"<a class="btn text" href="{PRODUCTS}import/">{} Import</a><a class="btn text" href="{PRODUCTS}export.csv">{} Export</a><a class="btn" href="{PRODUCTS}new/">{} Add product</a>"#,
@@ -213,7 +229,8 @@ pub(crate) async fn products_bulk(
         Err(r) => return r,
     };
     let action = f.iter().find(|(k, _)| k == "action").map(|(_, v)| v.as_str()).unwrap_or("");
-    let ids: Vec<&String> = f.iter().filter(|(k, v)| k == "id" && valid_id(v)).map(|(_, v)| v).collect();
+    let ids: Vec<&String> =
+        f.iter().filter(|(k, v)| (k == "ids" || k == "id") && valid_id(v)).map(|(_, v)| v).collect();
     if ids.is_empty() {
         return flash_to(PRODUCTS, "error", "Select at least one product.");
     }
@@ -700,7 +717,7 @@ async fn product_editor(
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}
 <div class="ec-sublabel">Description</div>
-<div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
+<div class="ec-koenig"><div id="veditor-mount" data-config="{config}"></div></div>
 <input type="hidden" name="description_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback"><label class="field"><textarea name="description_plain" rows="8" placeholder=" ">{plain}</textarea><span>Description (plain text)</span></label></div>
 {excerpt}</section>
@@ -751,7 +768,7 @@ async fn product_editor(
 <script src="{ASSETS}/react-jsx.js" defer></script>
 <script src="{ASSETS}/react-dom.js" defer></script>
 <script src="{ASSETS}/koenig-lexical.js" defer></script>
-<script src="{ASSETS}/koenig-integrations.js" defer></script>
+<script src="{ASSETS}/veditor-integrations.js" defer></script>
 <script src="{ASSETS}/ecom-editor.js" defer></script>"#,
         back = svg("chevron"),
         h = esc(&heading),

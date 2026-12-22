@@ -258,7 +258,7 @@ async fn a_form_is_built_sent_read_exported_and_deleted() {
     // --- the editor is told about the form, and loads the card
     let editor = admin(&state, "GET", "/posts/new/", cookie, None, None).await;
     assert_eq!(editor.status, StatusCode::OK);
-    assert!(editor.body.contains("koenig-forms.js"), "the form card script is not loaded by the editor");
+    assert!(editor.body.contains("veditor-forms.js"), "the form card script is not loaded by the editor");
     assert!(editor.body.contains(&form_id), "the editor was not given the form to offer");
 
     // --- render it into a page

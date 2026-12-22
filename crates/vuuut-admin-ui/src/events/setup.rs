@@ -100,10 +100,9 @@ pub(crate) async fn venues_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead" style="margin-top:16px">Save the places you use, once — each gets a page on the site listing what's on there, with a map link.</p>
+            r#"{head}{banner}<p class="muted dr-lead" style="margin-top:16px">Save the places you use, once — each gets a page on the site listing what's on there, with a map link.</p>
 <div class="dr-split rise" style="--i:3"><div>{list}</div><div>{form}</div></div>"#,
             head = crate::tools::tool_head_back("events", BASE, None, ""),
-            tabs = tabs_for(&state, "venues", &actor).await,
             banner = flash_banner(&q),
             list = if rows.is_empty() { r#"<div class="card padded"><p class="muted" style="margin:0">No venues yet.</p></div>"#.to_string() } else { format!(r#"<div class="card rows">{rows}</div>"#) },
         ),
@@ -301,7 +300,7 @@ pub(crate) async fn events_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="ev-settings">
 <div class="section">The events page</div>
 <div class="card rows rise" style="--i:2">
@@ -328,7 +327,6 @@ pub(crate) async fn events_settings_page(
 </div></form>"#,
             app_sidebar = crate::tools::sidebar_card("events"),
             head = crate::tools::tool_head_back("events", BASE, Some("ev-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Show events on the site", &format!("Public address {} · feed {}feed.ics", s.paths.public_path("/events/"), s.paths.public_path("/events/")), &switch(ev::SETTING_ENABLED, s.enabled)),
             t_key = ev::SETTING_TITLE,

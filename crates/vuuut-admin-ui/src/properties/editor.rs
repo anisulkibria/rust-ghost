@@ -531,7 +531,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}{summary}
 <div class="ec-sublabel">Description</div>
-<div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
+<div class="ec-koenig"><div id="veditor-mount" data-config="{config}"></div></div>
 <input type="hidden" name="description_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback"><label class="field"><textarea name="description" rows="8" placeholder=" " maxlength="20000">{plain}</textarea><span>Description (plain text)</span></label></div>
 </section>
@@ -602,7 +602,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
 <script src="{ASSETS}/react-jsx.js" defer></script>
 <script src="{ASSETS}/react-dom.js" defer></script>
 <script src="{ASSETS}/koenig-lexical.js" defer></script>
-<script src="{ASSETS}/koenig-integrations.js" defer></script>
+<script src="{ASSETS}/veditor-integrations.js" defer></script>
 <script src="{ASSETS}/ecom-editor.js" defer></script>
 <script src="{ASSETS}/properties-editor.js?v={hash}" defer></script>"#,
         back = svg("chevron"),

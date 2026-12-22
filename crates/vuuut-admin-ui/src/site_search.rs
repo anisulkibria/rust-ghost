@@ -42,22 +42,6 @@ async fn guard(state: &AppState, headers: &HeaderMap, writes: bool) -> Result<Ac
     Ok(actor)
 }
 
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
-        a = tab("configure", "Configure", PATH),
-        b = tab("try", "Try it", "/vuuut/search/try/"),
-        c = tab("insights", "Insights", "/vuuut/search/insights/"),
-    )
-}
-
 fn checkbox(name: &str, on: bool) -> String {
     format!(
         r#"<label class="switch"><input type="checkbox" name="{name}" value="1"{on}><span class="track"><span class="thumb"></span></span></label>"#,
@@ -158,9 +142,9 @@ pub(crate) async fn search_page(
             Engine::Sodo,
             "ghost",
             "blue",
-            "Ghost's Sodo overlay, loaded from a CDN.",
+            "Simple and light. Runs in the reader's browser.",
             &[
-                "What every Ghost theme expects",
+                "Works with every Ghost theme",
                 "Titles and excerpts, in the browser",
                 "Follows the “What can be found” rules",
             ]
@@ -204,7 +188,7 @@ pub(crate) async fn search_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form method="post" action="{PATH}" id="search-settings">
 <div class="section">Engine</div>
 <p class="muted ss-lead">Which search opens when a reader presses the theme's search button or a <code>#/search</code> link.</p>
@@ -245,7 +229,6 @@ pub(crate) async fn search_page(
                 r#"<a class="btn text" href="/" target="_blank" rel="noopener">{open} View site</a>"#,
                 open = svg("open"),
             )),
-            tabs = tabs("configure"),
             banner = flash_banner(&q),
             count = esc(&format!(
                 "Right now search covers {}{}{}",
@@ -416,7 +399,7 @@ pub(crate) async fn try_page(
 
     let note = match s.engine {
         Engine::Vuuut => String::new(),
-        Engine::Sodo => r#"<div class="card padded ss-note rise" style="--i:2">This is how <b>Vuuut search</b> would rank it. The site is using Sodo search, which matches titles and excerpts in the reader's browser and does not use weights or synonyms.</div>"#.to_string(),
+        Engine::Sodo => r#"<div class="card padded ss-note rise" style="--i:2">This is how <b>Vuuut search</b> would rank it. The site is using Basic search, which matches titles and excerpts in the reader's browser and does not use weights or synonyms.</div>"#.to_string(),
         Engine::Off => r#"<div class="card padded ss-note rise" style="--i:2">Search is switched off on the site. This is how Vuuut search would answer if it were on.</div>"#.to_string(),
     };
 
@@ -426,13 +409,12 @@ pub(crate) async fn try_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{note}
+            r#"{head}{note}
 <form class="ss-try rise" style="--i:2" method="get" action="{PATH}try/">
 <label class="field" style="margin:0;flex:1"><input type="search" name="q" value="{q}" placeholder=" " maxlength="{max}" autofocus autocomplete="off"><span>Search as a reader would</span></label>
 <button class="btn" type="submit">{ic} Search</button></form>
 {result}"#,
             head = crate::settings_head("search", None, ""),
-            tabs = tabs("try"),
             q = esc(&query),
             max = rules::MAX_QUERY,
             ic = svg("search"),
@@ -505,7 +487,7 @@ pub(crate) async fn insights_page(
     let rate = if total > 0 { format!("{:.0}%", zero as f64 * 100.0 / total as f64) } else { "—".into() };
 
     let off = if s.engine != Engine::Vuuut {
-        r#"<div class="card padded ss-note rise" style="--i:2">Only <b>Vuuut search</b> counts searches — Sodo search runs in the reader's browser and never tells the site what was typed. Switch engines on Configure to start collecting.</div>"#
+        r#"<div class="card padded ss-note rise" style="--i:2">Only <b>Vuuut search</b> counts searches — Basic search runs in the reader's browser and never tells the site what was typed. Switch engines on Configure to start collecting.</div>"#
     } else if !s.log {
         r#"<div class="card padded ss-note rise" style="--i:2">Counting searches is switched off on Configure.</div>"#
     } else {
@@ -518,7 +500,7 @@ pub(crate) async fn insights_page(
         "settings",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{off}
+            r#"{head}{banner}{off}
 <div class="ss-tiles rise" style="--i:3">{a}{b}{c}</div>
 <div class="ss-split">
 <div><div class="section">Most searched</div>{top}</div>
@@ -530,7 +512,6 @@ pub(crate) async fn insights_page(
  data-confirm="Clear search insights|Every counted search is deleted. It cannot be undone.">{del} Clear</button></form>"#,
                 del = svg("delete"),
             )),
-            tabs = tabs("insights"),
             banner = flash_banner(&q),
             a = tile("Searches", total.to_string(), "Last 30 days", "search", "pink"),
             b = tile("Found nothing", zero.to_string(), "Searches with no result", "warning", "amber"),

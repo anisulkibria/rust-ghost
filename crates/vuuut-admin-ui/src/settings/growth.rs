@@ -180,7 +180,7 @@ fn growth_shell(
         title,
         "settings",
         Some(user),
-        &format!("{}{banner}{body}", crate::social_media::section_switch(active, true)),
+        &format!("{}{banner}{body}", crate::social_media::section_switch(active)),
         true,
     )
     .into_response()

@@ -625,7 +625,7 @@ pub(crate) async fn social_identity(state: &AppState) -> (String, String) {
 }
 
 /// The shell every social screen shares: the identity card and the tab bar.
-pub(crate) async fn social_shell(state: &AppState, tab: &str, body: &str, flash: &str, admin: bool) -> String {
+pub(crate) async fn social_shell(state: &AppState, tab: &str, body: &str, flash: &str) -> String {
     let (handle, actor) = social_identity(state).await;
     let (followers, following, posts) = ops::summary(&state.db).await;
     let unread = ops::unread(&state.db).await;
@@ -674,7 +674,7 @@ pub(crate) async fn social_shell(state: &AppState, tab: &str, body: &str, flash:
 {profile}
 <div class="seg-bar">{tabs}</div>
 {body}"#,
-        switch = crate::social_media::section_switch("web", admin),
+        switch = crate::social_media::section_switch("web"),
         flash = flash,
         notice = notice,
         profile = social::publication_header(&handle, &actor, followers, following, posts, enabled),
@@ -849,7 +849,7 @@ pub(crate) async fn social_page(
         // Sharing is a settings group since 2026-12-10.
         "settings",
         Some(&actor.user),
-        &social_shell(&state, tab, &body, &flash_banner(&q), actor.role.is_admin()).await,
+        &social_shell(&state, tab, &body, &flash_banner(&q)).await,
         true,
     )
     .into_response()

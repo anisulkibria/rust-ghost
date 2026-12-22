@@ -49,14 +49,13 @@ pub(crate) async fn shows_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<div class="rise" style="--i:3">{body}</div>
+            r#"{head}{banner}<div class="rise" style="--i:3">{body}</div>
 <div class="section" id="import">Move a show here from another host</div>
 <form class="card padded rise" style="--i:4" method="post" action="{SHOWS}import/"><p class="muted" style="margin-top:0">Paste the show's RSS feed address from Transistor, Buzzsprout, Anchor/Spotify for Creators, Libsyn, Podbean, Captivate, Simplecast — anywhere. Episodes, notes, artwork, seasons and numbers come across; the audio stays where it is hosted, and every episode keeps its ID, so listeners' apps don't download anything twice.</p>
 <div class="ec-row">{url}{into}<button class="btn" type="submit">{imp} Import</button></div>
 <p class="muted ec-hint">After importing, set a redirect at your old host (most call it “redirect feed” or “move podcast”) to this show's feed address so subscribers follow.</p></form>
 <script src="{ASSETS}/podcast-editor.js?v={hash}" defer></script>"#,
             head = crate::tools::tool_head_back("podcast", BASE, None, &format!(r#"<a class="btn" href="{SHOWS}new/">{} New show</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "shows", &actor).await,
             banner = flash_banner(&q),
             body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">No shows yet.</p><a class="btn" href="{SHOWS}new/">{} New show</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },
             url = field("url", "Feed address", "", "url", r#" required maxlength="1000" placeholder="https://feeds.example.com/my-show" style="flex:1""#),

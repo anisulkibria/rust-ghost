@@ -41,7 +41,7 @@ pub(crate) async fn crm_settings(
         from = esc(&cfg.from_name),
     );
     let head = crate::tools::tool_head_back("crm", BASE, Some("crm-settings"), "");
-    crm_page(&actor, "CRM settings", head, tabs_for(&state, "settings", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "CRM settings", head, flash_banner(&q), body)
 }
 
 pub(crate) async fn crm_settings_save(

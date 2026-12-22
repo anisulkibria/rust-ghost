@@ -42,7 +42,9 @@ pub use roles::{Actor, Role};
 pub use saving::{retry_email, send_newsletter_for_test};
 pub use settings::email::SECRET_SETTINGS;
 use social::*;
+mod app_nav;
 mod apps;
+mod apps_hub;
 use apps::*;
 mod assets;
 use assets::*;
@@ -437,8 +439,6 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/portfolio/clients/", get(portfolio::clients_page).post(portfolio::client_create))
         .route("/portfolio/clients/{id}/", post(portfolio::client_save))
         .route("/portfolio/clients/{id}/delete/", post(portfolio::client_delete))
-        // Testimonials moved to Tools → Reviews (0079).
-        .route("/portfolio/testimonials/", get(|| async { axum::response::Redirect::permanent("/vuuut/reviews/") }))
         .route("/portfolio/team/", get(portfolio::team_page))
         .route("/portfolio/team/new/", get(portfolio::team_member_new).post(portfolio::team_member_create))
         .route("/portfolio/team/{id}/", get(portfolio::team_member_edit).post(portfolio::team_member_save))
@@ -479,8 +479,6 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/podcast/requests/", get(enquiries::from_podcast))
         .route("/podcast/requests/{id}/", post(podcast::request_save))
         .route("/podcast/requests/{id}/delete/", post(podcast::request_delete))
-        // Listener reviews moved to Tools → Reviews (0079).
-        .route("/podcast/reviews/", get(|| async { axum::response::Redirect::permanent("/vuuut/reviews/?about=show") }))
         .route("/podcast/settings/", get(podcast::podcast_settings_page).post(podcast::podcast_settings_save))
         .route("/podcast/settings/rotate/", post(podcast::rotate_secret))
         // Tools → CRM & Automations (static segments before {id})
@@ -714,7 +712,6 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/ims/fees/invoices/{id}/delete/", post(ims::invoice_delete))
         .route("/ims/fees/invoices/{id}/print/", get(ims::invoice_print))
         // The academic calendar is in Tools → Calendars (0079); this opens it.
-        .route("/ims/calendar/", get(ims::calendar_page))
         // IMS notices moved to Tools → Notice board (migration 0078)
         .route("/ims/notices/", get(|| async { axum::response::Redirect::permanent("/vuuut/notices/") }))
         .route("/ims/settings/", get(ims::ims_settings_page).post(ims::ims_settings_save))
@@ -731,8 +728,6 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/forums/topics/{id}/", post(forums::topic_action))
         .route("/forums/queue/", get(forums::queue_page))
         .route("/forums/posts/{id}/", post(forums::post_action))
-        // Reports moved to Tools → Moderation & Reports (0081).
-        .route("/forums/reports/", get(|| async { axum::response::Redirect::permanent("/vuuut/moderation/?source=forums") }))
         .route("/forums/members/", get(forums::members_page))
         .route("/forums/members/{id}/", post(forums::member_action))
         .route("/forums/settings/", get(forums::forums_settings_page).post(forums::forums_settings_save))
@@ -758,14 +753,12 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/networks/groups/new/", get(community::group_new).post(community::group_create))
         .route("/networks/groups/{id}/", get(community::group_edit).post(community::group_save))
         .route("/networks/groups/{id}/delete/", post(community::group_delete))
-        .route("/networks/reports/", get(|| async { axum::response::Redirect::permanent("/vuuut/moderation/?source=networks") }))
         .route("/networks/settings/", get(community::community_settings_page).post(community::community_settings_save))
         // Tools → Event Management. Static segments before {id}.
         .route("/events/", get(events::events_page))
         .route("/events", get(|| async { Redirect::permanent("/vuuut/events/") }))
         .route("/events/export.csv", get(events::export_csv))
         .route("/events/sample/", post(events::events_sample_load))
-        .route("/events/calendar/", get(calendars::all::from_events))
         .route("/events/all/", get(events::all_events_page))
         .route("/events/new/", get(events::event_new).post(events::event_create).layer(axum::extract::DefaultBodyLimit::max(ECOM_FORM_BYTES)))
         .route("/events/registrations/", get(events::registrations_page))
@@ -791,7 +784,6 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/booking", get(|| async { Redirect::permanent("/vuuut/booking/") }))
         .route("/booking/export.csv", get(booking::export_csv))
         .route("/booking/sample/", post(booking::sample_load))
-        .route("/booking/calendar/", get(calendars::all::from_booking))
         .route("/booking/bookings/", get(booking::bookings_page))
         .route("/booking/bookings/new/", get(booking::booking_new).post(booking::booking_create))
         .route("/booking/bookings/{id}/", get(booking::booking_detail).post(booking::booking_save))
@@ -837,7 +829,6 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/lms/grading/", get(lms::grading_page))
         .route("/lms/grading/{id}/", post(lms::grade_save))
         // Course reviews moved to Tools → Reviews (0079).
-        .route("/lms/reviews/", get(|| async { axum::response::Redirect::permanent("/vuuut/reviews/?about=course") }))
         .route("/lms/categories/", get(lms::categories_page).post(lms::category_create))
         .route("/lms/categories/{id}/", post(lms::category_save))
         .route("/lms/categories/{id}/delete/", post(lms::category_delete))
@@ -1027,6 +1018,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // what opens it, not a grant on the Page Builder tool.
         .route("/posts/{id}/builder/", get(builder::editor_page))
         .route("/posts/{id}/builder/save/", post(builder::editor_save).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::spec::MAX_LAYOUT_BODY)))
+        .route("/posts/{id}/builder/active/", post(builder::editor_active))
         .route("/posts/{id}/builder/catalogue/", get(builder::editor_catalogue))
         .route("/posts/{id}/builder/import/", post(builder::editor_upload).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::vbuilder::MAX_IMPORT_BODY)))
         .route("/posts/{id}/builder/interchange/", post(builder::editor_interchange).layer(axum::extract::DefaultBodyLimit::max(vuuut_core::builder::vbuilder::MAX_INTERCHANGE_BODY)))
@@ -1060,6 +1052,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/pages/{id}/translations/new/", post(languages::create))
         .route("/pages/{id}/translations/search/", get(languages::search))
         .route("/tags/", get(tags_list).post(tag_create))
+        .route("/tags/bulk/", post(tags_bulk))
+        .route("/tags/new/", get(tag_new_page).post(tag_new_save))
         .route("/tags/{id}/", get(tag_edit_page).post(tag_edit_save))
         .route("/tags/{id}/delete/", post(tag_delete))
         .route("/themes/", get(themes_page))
@@ -1071,10 +1065,10 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // Static ahead of `{name}`, so "official" is never read as a theme name.
         .route("/themes/official/{slug}/install/", post(theme_install_official))
         .route("/themes/official/{slug}/thumbnail.png", get(theme_official_thumbnail))
-        .route("/themes/catalog/{slug}/{file}", get(theme_catalog::theme_catalog_shot))
         .route("/themes/{name}/edit/", get(theme_edit_page).post(theme_file_save))
         .route("/themes/{name}/edit/new/", post(theme_file_new))
         .route("/themes/{name}/edit/delete/", post(theme_file_delete))
+        .route("/themes/{name}/screenshot/", get(theme_screenshot))
         .route("/themes/{name}/activate/", post(theme_activate))
         .route("/themes/{name}/delete/", post(theme_delete))
         // Tools: the site-building screens, each at a top-level URL. Their
@@ -1084,17 +1078,29 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // Each App's homepage "Show in sidebar" switch, under the app's own
         // address so the middleware judges it as a write to that app.
         .route("/booking/sidebar/", post(tools::app_sidebar_save))
+        .route("/booking/active/", post(apps_hub::app_active_save))
         .route("/directories/sidebar/", post(tools::app_sidebar_save))
+        .route("/directories/active/", post(apps_hub::app_active_save))
         .route("/ecom/sidebar/", post(tools::app_sidebar_save))
+        .route("/ecom/active/", post(apps_hub::app_active_save))
         .route("/events/sidebar/", post(tools::app_sidebar_save))
+        .route("/events/active/", post(apps_hub::app_active_save))
         .route("/forums/sidebar/", post(tools::app_sidebar_save))
+        .route("/forums/active/", post(apps_hub::app_active_save))
         .route("/ims/sidebar/", post(tools::app_sidebar_save))
+        .route("/ims/active/", post(apps_hub::app_active_save))
         .route("/jobs/sidebar/", post(tools::app_sidebar_save))
+        .route("/jobs/active/", post(apps_hub::app_active_save))
         .route("/lms/sidebar/", post(tools::app_sidebar_save))
+        .route("/lms/active/", post(apps_hub::app_active_save))
         .route("/podcast/sidebar/", post(tools::app_sidebar_save))
+        .route("/podcast/active/", post(apps_hub::app_active_save))
         .route("/portfolio/sidebar/", post(tools::app_sidebar_save))
+        .route("/portfolio/active/", post(apps_hub::app_active_save))
         .route("/properties/sidebar/", post(tools::app_sidebar_save))
+        .route("/properties/active/", post(apps_hub::app_active_save))
         .route("/networks/sidebar/", post(tools::app_sidebar_save))
+        .route("/networks/active/", post(apps_hub::app_active_save))
         // Popups & lead generation. Static segments before `{id}`, so
         // `/popups/new/` and `/popups/leads/` are never read as an id.
         .route("/popups/settings/", get(popups::popups_settings_page).post(popups::popups_settings_save))
@@ -1125,39 +1131,20 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // agents, podcast hosts and guests, the portfolio team and IMS staff.
         // Moderation & Reports (0081): forum, network and comment reports.
         // Enquiries: Real Estate, Portfolio and Podcast inboxes in one.
-        .route("/enquiries/", get(enquiries::enquiries_page))
-        .route("/enquiries/{source}/{id}/", post(enquiries::enquiry_save))
-        .route("/enquiries/{source}/{id}/delete/", post(enquiries::enquiry_delete))
-        .route("/moderation/", get(moderation::moderation_page))
-        .route("/moderation/comments/{id}/{verb}/", post(moderation::comment_visibility))
-        .route("/moderation/{source}/{id}/", post(moderation::mark))
+        .merge(app_nav::enquiry_routes("/enquiries"))
+        .merge(app_nav::moderation_routes("/moderation"))
         .route("/people/", get(people::people_page))
         .route("/people/new/", get(people::person_new).post(people::person_create))
         .route("/people/{id}/", get(people::person_edit).post(people::person_save))
         .route("/people/{id}/delete/", post(people::person_delete))
-        .route("/reviews/", get(reviews::reviews_page))
-        .route("/reviews/new/", get(reviews::review_new).post(reviews::review_create))
-        .route("/reviews/bulk/", post(reviews::reviews_bulk))
-        .route("/reviews/sample/", post(reviews::reviews_sample))
-        .route("/reviews/settings/", get(reviews::settings_page).post(reviews::settings_save))
-        .route("/reviews/{id}/", get(reviews::review_edit).post(reviews::review_save))
-        .route("/reviews/{id}/feature/", post(reviews::review_feature))
-        // Choosing mode's Add, from an app's editor.
-        .route("/reviews/{id}/attach/", post(reviews::review_attach))
-        .route("/reviews/{id}/delete/", post(reviews::review_delete))
+        .merge(app_nav::review_routes("/reviews"))
         .route("/calendars/", get(calendars::calendars_page))
-        // One calendar of everything dated; the apps' Calendar tabs lead here.
+        // One calendar of everything dated; the apps' Calendar screens are it.
         .route("/calendars/all/", get(calendars::all::all_page))
-        .route("/calendars/new/", post(calendars::calendar_create))
-        .route("/calendars/{id}/", get(calendars::calendar_page))
-        .route("/calendars/{id}/preview/", get(calendars::calendar_preview))
-        .route("/calendars/{id}/settings/", get(calendars::calendar_settings).post(calendars::calendar_settings_save))
-        .route("/calendars/{id}/delete/", post(calendars::calendar_delete))
-        .route("/calendars/{id}/entries/", post(calendars::entry_save))
-        .route("/calendars/{id}/events/new/", post(calendars::apps::event_create))
-        .route("/calendars/{id}/events/{event}/", post(calendars::apps::event_save))
-        .route("/calendars/{id}/events/{event}/unfile/", post(calendars::apps::event_unfile))
-        .route("/calendars/{id}/entries/{entry}/delete/", post(calendars::entry_delete))
+        .merge(app_nav::calendar_routes("/calendars"))
+        // The calendar, enquiries, reviews and reports again, inside each app
+        // that has any.
+        .merge(app_nav::mounted_routes())
         .route("/maps/", get(maps::maps_page))
         .route("/maps/new/", post(maps::map_create))
         .route("/maps/settings/", get(maps::defaults_page).post(maps::defaults_save))
@@ -1509,6 +1496,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         // Innermost: ?ok= / ?error= messages are signed on the way out and
         // dropped on the way in unless the admin itself wrote them.
         .layer(axum::middleware::from_fn_with_state(state.clone(), flash::guard))
+        // Works out an app's own navigation before its screen is drawn.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), app_nav::scope))
         // The rail lights Apps or Tools from the address, so remember it for
         // the length of the request (see `shell::rail`).
         .layer(axum::middleware::from_fn(remember_path))

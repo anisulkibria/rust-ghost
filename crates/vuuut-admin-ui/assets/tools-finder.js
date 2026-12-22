@@ -82,7 +82,7 @@
       none.hidden = !(words.length && shown === 0);
       if (noneQ) noneQ.textContent = raw;
     }
-    if (count) count.textContent = words.length ? (shown === 1 ? '1 tool' : shown + ' tools') : '';
+    if (count) count.textContent = words.length ? (shown === 1 ? '1 ' + input.dataset.one : shown + ' ' + input.dataset.many) : '';
     var url = new URL(location.href);
     if (raw) url.searchParams.set('q', raw); else url.searchParams.delete('q');
     history.replaceState(null, '', url.pathname + url.search);
@@ -94,7 +94,7 @@
     if (e.key === 'Enter') {
       var first = cards.filter(function (c) { return !c.el.hidden; })
         .sort(function (a, b) { return Array.prototype.indexOf.call(grid.children, a.el) - Array.prototype.indexOf.call(grid.children, b.el); })[0];
-      if (first) { e.preventDefault(); location.href = first.el.href; }
+      if (first) { e.preventDefault(); location.href = (first.el.href ? first.el : first.el.querySelector('h2 a')).href; }
     }
   });
   // "Search everything" hands the query to the sidebar's palette.

@@ -211,7 +211,9 @@ fn undeclared<'a>(found: &'a [Found], declared: &[repo::Declaration]) -> Vec<&'a
 // ---------------------------------------------------------------------------
 
 fn head(back: Option<&str>, title: &str, sub: &str, actions: &str) -> String {
+    let title = &crate::app_nav::title(title);
     let back = back
+        .filter(|_| !crate::app_nav::at_section())
         .map(|href| {
             format!(
                 r#"<a class="icon-btn" style="transform:rotate(180deg)" href="{href}" title="Back">{chev}</a>"#,
@@ -223,24 +225,7 @@ fn head(back: Option<&str>, title: &str, sub: &str, actions: &str) -> String {
     format!(
         r#"<header class="page-head rise">{back}<div><h1>{title}</h1><p class="sub">{sub}</p></div>
 <div class="actions">{actions}</div></header>"#,
-        title = esc(title),
         sub = esc(sub),
-    )
-}
-
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}</div>"#,
-        a = tab("overview", "Overview", PATH),
-        b = tab("declarations", "Cookies", "/vuuut/cookies/declarations/"),
-        c = tab("log", "Consent log", "/vuuut/cookies/log/"),
     )
 }
 
@@ -499,7 +484,11 @@ pub(crate) async fn cookies_page(
         format!(
             r#"<div class="card padded rise" style="--i:6"><p class="muted" style="margin:0">No known trackers in site code injection, {posts}, or {templates} of the active theme.
 Something the library does not recognise can still be held back by hand: give its tag <code>data-cookie-category="analytics"</code> and <code>type="text/plain"</code>.</p></div>"#,
-            posts = countable(scan.posts as i64, "published post or page with scripts"),
+            posts = if scan.posts == 1 {
+                "1 published post or page with scripts".to_string()
+            } else {
+                format!("{} published posts and pages with scripts", scan.posts)
+            },
             templates = countable(scan.templates as i64, "template"),
         )
     } else {
@@ -524,7 +513,7 @@ Something the library does not recognise can still be held back by hand: give it
         "cookies",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{hero}{tiles}
+            r#"{head}{banner}{hero}{tiles}
 <div class="section">Compliance check</div>{checks}
 <div class="ck-split"><div><div class="section">Consent by category</div>{by_category}</div>
 <div><div class="section">Ask again</div>{renew}</div></div>
@@ -539,7 +528,6 @@ Something the library does not recognise can still be held back by hand: give it
                     open = svg("open"),
                 ),
             ),
-            tabs = tabs("overview"),
             banner = flash_banner(&q),
         ),
         true,
@@ -712,13 +700,12 @@ pub(crate) async fn declarations_page(
         "cookies",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="card padded ck-embed-hint rise" style="--i:2"><span class="ic tint-blue">{code}</span><div>
 <b>Show this list on your privacy page</b>
 <p class="muted">Add an HTML card containing <code>&lt;div data-cookie-declaration&gt;&lt;/div&gt;</code>. It becomes this table, grouped by category, with a button to change choices. Any link to <code>#cookie-settings</code> opens the choices too.</p></div></div>
 {sections}{add}"#,
             head = head(None, TITLE, "What this site stores on a visitor's device, as visitors read it in the banner.", ""),
-            tabs = tabs("declarations"),
             banner = flash_banner(&q),
             code = svg("code"),
         ),
@@ -931,7 +918,7 @@ pub(crate) async fn log_page(
         "cookies",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <form class="ck-search rise" style="--i:2" method="get" action="{PATH}log/">
 <label class="field" style="margin:0;flex:1"><input type="search" name="q" value="{q}" placeholder=" " maxlength="36" autocomplete="off"><span>Find a consent ID</span></label>
 <button class="btn tonal" type="submit">{search_ic} Find</button></form>
@@ -950,7 +937,6 @@ pub(crate) async fn log_page(
                     dl = svg("import"),
                 ),
             ),
-            tabs = tabs("log"),
             banner = flash_banner(&q),
             q = esc(&search),
             search_ic = svg("search"),

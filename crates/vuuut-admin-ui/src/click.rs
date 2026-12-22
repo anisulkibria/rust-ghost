@@ -14,7 +14,7 @@ pub async fn page(
     };
     let days = q.get("days").and_then(|v| v.parse::<u32>().ok()).unwrap_or(30).clamp(1, 90);
     let view = q.get("view").map(String::as_str).unwrap_or("traffic");
-    let mut body=r#"<header class="page-head"><div><h1>Vuuut Click</h1><p class="sub">Traffic, member activity and revenue</p></div><a class="btn tonal" href="/vuuut/analytics/">Site analytics</a></header>"#.to_string();
+    let mut body=r#"<header class="page-head"><div><h1>Vuuut Click</h1><p class="sub">Traffic, member activity and revenue</p></div></header>"#.to_string();
     body.push_str("<nav class=\"range-tabs\" aria-label=\"Report period\">");
     for range in [7, 30, 90] {
         let mut url = reqwest::Url::parse("http://localhost/").unwrap();
@@ -511,7 +511,8 @@ pub async fn analytics_home(state: &AppState, headers: &HeaderMap, q: &HashMap<S
     let tab = q.get("tab").map(String::as_str).unwrap_or("overview");
     let role = if actor.role == Role::Owner { "Owner" } else { "Administrator" };
     let mut body = format!(
-        r#"<header class="page-head"><div><h1>Analytics</h1><p class="sub">Last {days} days · Vuuut Click</p></div><div class="actions">{settings}<a class="btn tonal" href="/vuuut/analytics/click/">Connection &amp; advanced reports</a></div></header><nav class="range-tabs" aria-label="Report period">"#,
+        r#"<header class="page-head"><div><h1>{title}</h1><p class="sub">Last {days} days · Vuuut Click</p></div><div class="actions">{settings}</div></header><nav class="range-tabs" aria-label="Report period">"#,
+        title = crate::app_nav::title("Analytics"),
         settings = crate::analytics::analytics_settings_button(actor.role),
     );
     for n in [7, 30, 90] {

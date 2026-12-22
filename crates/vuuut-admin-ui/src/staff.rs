@@ -302,7 +302,7 @@ pub(crate) async fn staff_page(
         Some(&user),
         actor_role,
         &format!(
-            r#"{head}{tabs}
+            r#"{head}
 {banner}
 {tiles}
 <div class="st-listhead rise" style="--i:3"><div class="section" style="margin:0">People</div>
@@ -311,7 +311,6 @@ pub(crate) async fn staff_page(
 <div class="row st-empty" data-filter-empty><div class="body"><span class="muted">Nobody matches &#8220;<span data-query></span>&#8221;.</span></div></div></div>
 {invite_card}
 {security_card}"#,
-            tabs = crate::permissions::tabs("people", owner),
             banner = flash_banner(&q),
         ),
         true,

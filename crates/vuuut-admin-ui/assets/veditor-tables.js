@@ -1,7 +1,7 @@
 /* The Table card: puts one of the site's tables (Tools → Tables) into a
  * post or page.
  *
- * Built exactly like the Slider card (koenig-sliders.js): a node class added
+ * Built exactly like the Slider card (veditor-sliders.js): a node class added
  * through KoenigComposer's `nodes` prop, found in the + and / menus through
  * its static kgMenu, with its base class taken from a built-in card's
  * prototype chain because the bundle exports no Lexical classes.

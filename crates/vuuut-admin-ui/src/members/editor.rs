@@ -223,8 +223,6 @@ pub(crate) async fn post_analytics_page(
         post_days.push(DayViews { views: seen.get(&day).copied().unwrap_or(0), day });
     }
 
-    let post_locations = analytics::locations_for_paths(&state.db, &paths, 20).await;
-    let post_placed = post_locations.iter().any(|(code, _, _)| code.is_some());
     let post_campaigns = analytics::campaigns_for_paths(&state.db, &paths, "campaign", 10).await;
     let campaign_rows: Vec<(String, String, i64, i64)> =
         post_campaigns.into_iter().map(|(name, visitors, views)| (String::new(), name, visitors, views)).collect();
@@ -273,13 +271,10 @@ pub(crate) async fn post_analytics_page(
 <div class="card padded rise" style="--i:2">{chart}</div>
 <div class="section">Sources</div>
 <div class="card rows rise" style="--i:3">{referrer_rows}</div>
-<div class="section">Locations</div>
-{locations}
 <div class="section">Campaigns</div>
 {campaigns}
 {email_card}
-<p class="muted" style="margin:18px 0 0">Members are counted where a signup or a subscription was attributed to this post, not where a member happened to be reading when they joined.</p>
-<script src="{assets}/analytics-map.js" defer></script>"#,
+<p class="muted" style="margin:18px 0 0">Members are counted where a signup or a subscription was attributed to this post, not where a member happened to be reading when they joined.</p>"#,
             back = svg("chevron"),
             title = esc(&title),
             status = esc(&post.status),
@@ -291,7 +286,6 @@ pub(crate) async fn post_analytics_page(
             paid_tile = tile("Paid conversions", figure(paid), "attributed to this post"),
             chart = views_chart(&post_days),
             referrer_rows = analytics_rows(referrer_rows, "No traffic recorded for this post yet."),
-            locations = analytics::locations_card(&post_locations, ASSETS, !post_placed),
             campaigns = analytics::breakdown_card(
                 "Campaign",
                 &campaign_rows,
@@ -299,7 +293,6 @@ pub(crate) async fn post_analytics_page(
                 6,
             ),
             email_card = email_card,
-            assets = ASSETS,
         ),
         true,
     )

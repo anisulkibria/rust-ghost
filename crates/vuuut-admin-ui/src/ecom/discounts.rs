@@ -132,7 +132,7 @@ pub(crate) async fn discounts_page(
             )
         },
     );
-    ecom_page(&actor, "Discounts", "discounts", &q, "", Some(BASE), &body)
+    ecom_page(&actor, "Discounts", &q, "", Some(BASE), &body)
 }
 
 fn read_discount(f: &HashMap<String, String>, s: &Settings) -> Result<repo::DiscountInput, String> {

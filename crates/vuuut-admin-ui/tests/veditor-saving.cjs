@@ -1,9 +1,9 @@
-// Run with: node --test crates/vuuut-admin-ui/tests/koenig-saving.cjs
+// Run with: node --test crates/vuuut-admin-ui/tests/veditor-saving.cjs
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../assets/koenig-bridge.js'), 'utf8');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../assets/veditor-bridge.js'), 'utf8');
 
 function editor({isNew = true, savedStatus = 'draft', status = 'published', links = []} = {}) {
     const events = () => ({
@@ -26,7 +26,7 @@ function editor({isNew = true, savedStatus = 'draft', status = 'published', link
         setAttribute(key, value) { this[key] = value; }
     };
     const elements = {
-        'koenig-mount': {dataset: {config: JSON.stringify({isNew, savedStatus, postType: 'post'})}},
+        'veditor-mount': {dataset: {config: JSON.stringify({isNew, savedStatus, postType: 'post'})}},
         'editor-form': form, 'field-title': title, 'field-lexical': {value: ''}, 'field-html': {value: ''},
         'save-state': state, 'editor-view': {hidden: true},
         // The save button, whose label and state the editor paints.
@@ -90,7 +90,7 @@ function editor({isNew = true, savedStatus = 'draft', status = 'published', link
                 }}));
         }
     };
-    vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname, '../assets/koenig-integrations.js'), 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname, '../assets/veditor-integrations.js'), 'utf8'), context);
     // Expose the exporter only inside this test's VM.
     vm.runInNewContext(source.replace('  function convertToHtml(editor, serialized) {',
         '  window.exportSavedHtml = convertToHtml;\n  function convertToHtml(editor, serialized) {'), context);

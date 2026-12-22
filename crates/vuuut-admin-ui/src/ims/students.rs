@@ -48,10 +48,11 @@ pub(crate) async fn students_page(
         .iter()
         .map(|st| {
             format!(
-                r#"<tr><td class="ec-check"><input type="checkbox" name="ids" value="{id}" form="bulk" aria-label="Select {name}"></td>
+                r#"<tr><td class="ec-check"><label class="row-check"><input type="checkbox" name="ids" value="{id}" form="batch-list" aria-label="Select {name}"><span class="box">{tick}</span></label></td>
 <td><a href="{STUDENTS}{id}/"><span class="ims-person">{av}<span><b>{name}</b><small class="muted">{no}{roll}</small></span></span></a></td>
 <td>{class}</td><td>{guardian}</td><td>{contact}</td><td>{status}</td></tr>"#,
                 id = esc(&st.id),
+                tick = svg("check"),
                 name = esc(&st.name),
                 av = avatar(&st.name, &st.photo),
                 no = esc(&st.admission_no),
@@ -94,32 +95,77 @@ pub(crate) async fn students_page(
     let secs = section_options(&programs, &sections);
     let body = format!(
         r#"{head}{banner}
-<form class="ims-filters rise" style="--i:2" method="get" action="{STUDENTS}">{prog}{sec}{stat}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Name, admission no., email or guardian</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
-<div class="card ec-table-card rise" style="--i:3"><div class="ec-bulk-bar"><span class="muted">{total} {students}</span>
-<form id="bulk" method="post" action="{STUDENTS}bulk/" class="ims-bulk">{to_sec}{to_status}<button class="btn tonal small" type="submit">Apply to selected</button>
-<button class="btn text small" type="submit" formaction="{STUDENTS}id-cards/" formtarget="_blank">{card} ID cards</button></form></div>
-<table class="ec-table"><thead><tr><th class="ec-check"><input type="checkbox" data-ims-all aria-label="Select all"></th><th>{student}</th><th>{program} · {section}</th><th>Guardian</th><th>Phone</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table>{empty}</div>{pager}
-<script>document.querySelector('[data-ims-all]')?.addEventListener('change',e=>document.querySelectorAll('input[name=ids]').forEach(c=>c.checked=e.target.checked));</script>"#,
-        head = head(&state, &actor, "students", None, &format!(
-            r#"<a class="btn text" href="{STUDENTS}export.csv">{dl} Export CSV</a><a class="btn" href="{STUDENTS}new/">{add} New {st}</a>"#,
-            dl = svg("import"),
-            add = svg("add"),
-            st = esc(&t.student.to_lowercase()),
-        )).await,
+<form class="ims-filters rise list-form" style="--i:2" method="get" action="{STUDENTS}">{prog}{sec}{stat}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Name, admission no., email or guardian</span></label><button class="btn tonal" type="submit">{ic} Filter</button></form>
+<p class="muted dr-lead">{total} {students}</p>
+<div data-batch><div class="card ec-table-card rise" style="--i:3">
+<table class="ec-table"><thead><tr><th class="ec-check"><label class="row-check" title="Select all"><input type="checkbox" data-select-all form="batch-list" aria-label="Select all"><span class="box">{tick}</span></label></th><th>{student}</th><th>{program} · {section}</th><th>Guardian</th><th>Phone</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table>{empty}</div>{bulk}</div>{pager}"#,
+        head = head(
+            None,
+            &format!(
+                r#"<a class="btn text" href="{STUDENTS}export.csv">{dl} Export CSV</a><a class="btn" href="{STUDENTS}new/">{add} New {st}</a>"#,
+                dl = svg("import"),
+                add = svg("add"),
+                st = esc(&t.student.to_lowercase()),
+            )
+        ),
         banner = flash_banner(&q),
-        prog = select("program", t.program, &program_options(&programs), program.as_deref().unwrap_or(""), Some("All"), false),
-        sec = select("section", t.section, &secs, section.as_deref().unwrap_or(""), Some("All"), false),
+        prog = select(
+            "program",
+            t.program,
+            &program_options(&programs),
+            program.as_deref().unwrap_or(""),
+            Some(&format!("Every {}", t.program.to_lowercase())),
+            false
+        ),
+        sec = select(
+            "section",
+            t.section,
+            &secs,
+            section.as_deref().unwrap_or(""),
+            Some(&format!("Every {}", t.section.to_lowercase())),
+            false
+        ),
         stat = select("status", "Status", &status_opts, status.unwrap_or(""), Some("Any status"), false),
         qv = esc(&term),
         ic = svg("search"),
         students = esc(&t.students.to_lowercase()),
-        to_sec = select("to_section", &format!("Move to {}", t.section.to_lowercase()), &secs, "", Some("—"), false),
-        to_status = select("to_status", "Set status", &list_options(rules::STUDENT_STATUSES), "", Some("—"), false),
-        card = svg("badge"),
+        tick = svg("check"),
+        bulk = crate::posts::batch_bar(
+            STUDENTS,
+            &t.student.to_lowercase(),
+            &t.students.to_lowercase(),
+            &format!(
+                r#"<details class="batch-pop" data-menu><summary class="bb-btn">{move_ic} Move</summary><div class="pop"><p class="pop-title">Move to another {sec}</p>{to_sec}<button class="btn" type="submit">{tick} Move them</button></div></details>
+<details class="batch-pop" data-menu><summary class="bb-btn">{flag} Status</summary><div class="pop"><p class="pop-title">Set their status</p>{to_status}<button class="btn" type="submit">{tick} Set status</button></div></details>
+<button class="bb-btn" type="submit" formaction="{STUDENTS}id-cards/" formtarget="_blank" data-no-boost>{card} ID cards</button>"#,
+                move_ic = svg("subitem"),
+                sec = esc(&t.section.to_lowercase()),
+                to_sec = select("to_section", t.section, &secs, "", Some("Choose one"), false),
+                to_status = select(
+                    "to_status",
+                    "Status",
+                    &list_options(rules::STUDENT_STATUSES),
+                    "",
+                    Some("Choose one"),
+                    false
+                ),
+                flag = svg("flag"),
+                tick = svg("check"),
+                card = svg("badge"),
+            ),
+            None,
+        ),
         student = esc(t.student),
         program = esc(t.program),
         section = esc(t.section),
-        empty = if list.is_empty() { format!(r#"<p class="muted" style="padding:18px">No {} match. <a href="{STUDENTS}new/">Admit one</a>.</p>"#, esc(&t.students.to_lowercase())) } else { String::new() },
+        empty = if list.is_empty() {
+            format!(
+                r#"<p class="muted" style="padding:18px">No {} match. <a href="{STUDENTS}new/">Admit one</a>.</p>"#,
+                esc(&t.students.to_lowercase())
+            )
+        } else {
+            String::new()
+        },
     );
     let _ = sessions;
     screen(&actor, t.students, body)

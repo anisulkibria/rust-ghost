@@ -16,7 +16,7 @@
 //!   function the site uses (`assets/tables-editor.js`).
 //!
 //! A table reaches a page three ways, all through one placeholder: the post
-//! editor's Table card (`assets/koenig-tables.js`), `{{table "slug"}}` in a
+//! editor's Table card (`assets/veditor-tables.js`), `{{table "slug"}}` in a
 //! theme, and the page builder's Table widget.
 //!
 //! ## The security contract

@@ -98,7 +98,7 @@ pub(crate) async fn idx_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <p class="muted dr-lead rise" style="--i:2">Bring the MLS's listings onto your site next to your own. Connect the RESO Web API your MLS (or its vendor — Bridge, Trestle, Spark, MLS Grid…) gives you, or a JSON or CSV export. Listings sync on a schedule, carry “Listing courtesy of”, and show the MLS's disclaimer, logo and the time of the last update, as IDX rules require.</p>
 <div class="section">Feeds</div>
 <div class="rise" style="--i:3">{feeds}</div>
@@ -112,7 +112,6 @@ pub(crate) async fn idx_page(
 <div class="section">Leads · {searches} saved {sw} ({alerting} sending alerts) · {favs} {fw}</div>
 <div class="rise" style="--i:4">{leads}</div>"#,
             head = crate::tools::tool_head_back("properties", BASE, None, &format!(r#"<a class="btn" href="{IDX}new/">{} Add a feed</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "idx", &actor).await,
             banner = flash_banner(&q),
             feeds = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">No feeds yet. You'll need the feed address and an access token from your MLS — most give them to members' sites through an IDX agreement.</p><a class="btn" href="{IDX}new/">{} Add a feed</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },
             lock = svg("lock"),

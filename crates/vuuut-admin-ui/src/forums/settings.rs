@@ -66,7 +66,7 @@ pub(crate) async fn forums_settings_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 {app_sidebar}<form method="post" action="{SETTINGS}" id="fo-settings">
 <div class="section">The board</div>
 <div class="card rows rise" style="--i:2">
@@ -95,7 +95,6 @@ pub(crate) async fn forums_settings_page(
 </form>"#,
             app_sidebar = crate::tools::sidebar_card("forums"),
             head = crate::tools::tool_head_back("forums", BASE, Some("fo-settings"), ""),
-            tabs = tabs_for(&state, "settings", &actor).await,
             banner = flash_banner(&q),
             enabled = row("globe", if s.enabled { "green" } else { "slate" }, "Open the forums", &format!("At {}", s.paths.public_path("/forums/")), &switch(c::SETTING_ENABLED, s.enabled)),
             t_key = c::SETTING_TITLE,

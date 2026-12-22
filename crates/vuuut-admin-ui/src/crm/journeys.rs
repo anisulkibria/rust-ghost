@@ -188,7 +188,7 @@ pub(crate) async fn automations_hub(
         None,
         &format!(r#"<a class="btn" href="{JOURNEYS}new/">{} New journey</a>"#, svg("add")),
     );
-    crm_page(&actor, "Automations", head, tabs_for(&state, "automations", &actor).await, flash_banner(&q), body)
+    crm_page(&actor, "Automations", head, flash_banner(&q), body)
 }
 
 fn step_icon(kind: &str) -> &'static str {
@@ -375,7 +375,6 @@ async fn editor(state: &AppState, actor: &Actor, q: &HashMap<String, String>, j:
             None,
             r#"<button class="btn" type="submit" form="crm-journey">Save</button>"#,
         ),
-        tabs_for(state, "automations", actor).await,
         flash_banner(q),
         body,
     )

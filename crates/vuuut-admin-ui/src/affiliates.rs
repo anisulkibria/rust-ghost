@@ -78,34 +78,6 @@ fn date(d: &str) -> String {
     esc(d.get(..10).unwrap_or(d))
 }
 
-fn tabs(active: &str, admin: bool, pending_people: i64, pending_refs: i64) -> String {
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{}{}{}{}{}{}{}{}</div>"#,
-        tab("overview", "Overview", BASE, 0),
-        tab("people", "Affiliates", PEOPLE, pending_people),
-        tab("referrals", "Referrals", REFERRALS, pending_refs),
-        tab("payouts", "Payouts", PAYOUTS, 0),
-        tab("visits", "Visits", "/vuuut/affiliates/visits/", 0),
-        tab("creatives", "Creatives", "/vuuut/affiliates/creatives/", 0),
-        tab("links", "Links", LINKS, 0),
-        if admin { tab("settings", "Settings", "/vuuut/affiliates/settings/", 0) } else { String::new() },
-    )
-}
-
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let p = repo::counts(&state.db).await.get("pending").copied().unwrap_or(0);
-    let r = repo::referral_counts(&state.db).await.get("pending").copied().unwrap_or(0);
-    tabs(active, actor.role.is_admin(), p, r)
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -299,12 +271,11 @@ pub(crate) async fn affiliates_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}
+            r#"{head}{banner}{live}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Traffic</div>{chart}<div class="section">Commission</div>{refs_chart}</div>
 <div>{review}<div class="section">Top affiliates</div>{top}</div></div>"#,
             head = crate::tools::tool_head("affiliates", None, &format!(r#"<a class="btn text" href="{LINKS}new/">{l} New link</a><a class="btn" href="{PEOPLE}new/">{add} New affiliate</a>"#, l = svg("link"), add = svg("add"))),
-            tabs = tabs("overview", actor.role.is_admin(), n("pending"), rc.get("pending").copied().unwrap_or(0)),
             banner = flash_banner(&q),
             a = tile("Active affiliates", &n("active").to_string(), &match n("pending") { 1 => "1 application waiting".to_string(), k => format!("{k} applications waiting") }, Some(PEOPLE), "group", "green"),
             b = tile("Referrals to approve", &rc.get("pending").copied().unwrap_or(0).to_string(), &format!("{} pending", money(all.pending_cents, &s)), Some(&format!("{REFERRALS}?status=pending")), "check", if rc.get("pending").copied().unwrap_or(0) > 0 { "amber" } else { "slate" }),

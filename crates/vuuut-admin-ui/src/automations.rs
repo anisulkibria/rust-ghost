@@ -230,7 +230,7 @@ pub async fn automation_page(
         automation.summary.trigger_tier_scope.as_deref().and_then(TriggerScope::parse).unwrap_or(TriggerScope::Free);
 
     let chain = format!(
-        r#"{}{}<script src="{}/react.js" defer></script><script src="{}/react-jsx.js" defer></script><script src="{}/react-dom.js" defer></script><script src="{}/koenig-lexical.js" defer></script><script src="{}/koenig-integrations.js" defer></script><script src="{}/automation-editor.js" defer></script>"#,
+        r#"{}{}<script src="{}/react.js" defer></script><script src="{}/react-jsx.js" defer></script><script src="{}/react-dom.js" defer></script><script src="{}/koenig-lexical.js" defer></script><script src="{}/veditor-integrations.js" defer></script><script src="{}/automation-editor.js" defer></script>"#,
         chain_markup(&id, &ordered, &automation),
         crate::pintura_asset_tags(&crate::pintura_config(&state.settings)),
         crate::ASSETS,
@@ -291,7 +291,6 @@ pub async fn automation_page(
         )
     };
 
-    let tabs = crate::crm::tabs_for(&state, "automations", &actor).await;
     page_for_role(
         actor.role,
         "Member sequence",
@@ -307,7 +306,6 @@ pub async fn automation_page(
 <button class="{toggle_class}" type="submit">{toggle_label}</button></form>
 {archive_form}
 <button class="btn" type="submit" form="automation-form">{check} Save</button>{del_form}</div></header>
-{tabs}
 {banner}
 <form method="post" action="/vuuut/crm/automations/{id}/" id="automation-form" data-editor-config="{editor_config}"></form>
 

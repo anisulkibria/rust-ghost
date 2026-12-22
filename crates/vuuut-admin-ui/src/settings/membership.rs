@@ -971,7 +971,7 @@ engines and asks every visitor for one shared access code.</p>
 <p class="muted" style="margin:4px 0 0 16px">The design of each newsletter — colours, typography, header and footer — is set in <a href="/vuuut/newsletters/settings/">Settings → Newsletters</a>.</p>
 {portal_links}
 "#,
-            head = crate::settings::settings_head("memberships", Some("membership-form"), &format!(r#"<a class="btn tonal" href="/vuuut/members/">{} Members</a>"#, svg("group"))),
+            head = crate::settings::settings_head("memberships", Some("membership-form"), ""),
             group_ic = svg("group"),
             member_count = esc(&match members_n { 0 => "No members yet".to_string(), 1 => "1 member".to_string(), n => format!("{n} members") }),
             sidebar_ck = if state.settings.get_bool("members_in_sidebar") { "checked" } else { "" },

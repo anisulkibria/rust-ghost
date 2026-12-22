@@ -85,7 +85,7 @@ pub(crate) async fn orders_page(
         .iter()
         .map(|(k, l)| {
             format!(
-                r#"<a class="ec-subtab{on}" href="{ORDERS}?view={k}">{l} <span>{n}</span></a>"#,
+                r#"<a class="seg{on}" href="{ORDERS}?view={k}">{l}<span class="seg-count">{n}</span></a>"#,
                 on = if *k == view { " on" } else { "" },
                 n = counts.get(k).copied().unwrap_or(0)
             )
@@ -111,10 +111,10 @@ pub(crate) async fn orders_page(
         String::new()
     };
     let body = format!(
-        r#"<div class="ec-subtabs rise" style="--i:2">{tabs_html}<a class="ec-subtab" href="{ORDERS}abandoned/">Abandoned checkouts</a></div>
-<form class="ec-filter rise" style="--i:2" method="get" action="{ORDERS}"><input type="hidden" name="view" value="{view}">
+        r#"<div class="list-bar rise" style="--i:2"><div class="seg-bar">{tabs_html}<a class="seg" href="{ORDERS}abandoned/">Abandoned checkouts</a></div>
+<form class="ec-filter list-form" method="get" action="{ORDERS}"><input type="hidden" name="view" value="{view}">
 <label class="field" style="margin:0;flex:1"><input type="search" name="q" value="{qv}" placeholder=" " maxlength="100"><span>Search by order number, email, name, product or SKU</span></label>
-<button class="btn tonal" type="submit">{search} Search</button></form>
+<button class="btn tonal" type="submit">{search} Search</button></form></div>
 <div class="card ec-table-card rise" style="--i:3">{table}</div>{pager}{bulk_js}"#,
         qv = esc(&query),
         bulk_js = BULK_JS,
@@ -137,7 +137,6 @@ pub(crate) async fn orders_page(
     ecom_page(
         &actor,
         "Orders",
-        "orders",
         &q,
         &format!(
             r#"<a class="btn text" href="{ORDERS}export.csv?view={view}">{} Export</a><a class="btn" href="{ORDERS}new/">{} Create order</a>"#,
@@ -998,7 +997,7 @@ pub(crate) async fn order_new(
         phone = f("phone", "Phone", &a.phone),
         check = svg("check"),
     );
-    ecom_page(&actor, "Create order", "orders", &q, "", Some(ORDERS), &body)
+    ecom_page(&actor, "Create order", &q, "", Some(ORDERS), &body)
 }
 
 pub(crate) async fn order_create(
@@ -1179,7 +1178,7 @@ pub(crate) async fn abandoned_page(
         &vuuut_core::dates::to_db_string(&(chrono::Utc::now() - chrono::Duration::days(60))),
     )
     .await;
-    ecom_page(&actor, "Abandoned checkouts", "orders", &q, "", Some(ORDERS), &body)
+    ecom_page(&actor, "Abandoned checkouts", &q, "", Some(ORDERS), &body)
 }
 
 // ---------------------------------------------------------------------------

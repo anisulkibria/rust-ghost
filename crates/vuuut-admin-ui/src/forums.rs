@@ -65,38 +65,6 @@ fn public_href(s: &Settings, path: &str) -> String {
     vuuut_core::url::base(&s.paths.public_path(path))
 }
 
-async fn tabs_for(state: &AppState, active: &str, actor: &Actor) -> String {
-    let pending = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM forum_posts WHERE status = 'pending'")
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
-    let reports =
-        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM network_reports WHERE app = 'forums' AND status = 'open'")
-            .fetch_one(&state.db)
-            .await
-            .unwrap_or(0);
-    let tab = |key: &str, label: &str, href: &str, badge: i64| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}{b}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-            b = if badge > 0 { format!(r#" <span class="lm-badge">{badge}</span>"#) } else { String::new() },
-        )
-    };
-    let mut out = String::from(r#"<div class="seg-bar rise" style="--i:1">"#);
-    out.push_str(&tab("overview", "Overview", BASE, 0));
-    out.push_str(&tab("boards", "Structure", "/vuuut/forums/boards/", 0));
-    out.push_str(&tab("topics", "Topics", TOPICS, 0));
-    out.push_str(&tab("queue", "Queue", QUEUE, pending));
-    out.push_str(&tab("reports", "Reports", "/vuuut/moderation/?source=forums", reports));
-    out.push_str(&tab("members", "Members", MEMBERS, 0));
-    if actor.role.is_admin() {
-        out.push_str(&tab("settings", "Settings", "/vuuut/forums/settings/", 0));
-    }
-    out.push_str("</div>");
-    out
-}
-
 fn tile(label: &str, value: &str, detail: &str, href: Option<&str>, icon: &str, tint: &str) -> String {
     let body = format!(
         r#"<span class="ic tint-{tint}">{ic}</span><span class="dr-tile-value">{value}</span><span class="dr-tile-label">{label}</span><span class="dr-tile-detail">{detail}</span>"#,
@@ -309,7 +277,7 @@ pub(crate) async fn forums_page(
             v.push(format!(r#"<a class="row dr-listing" href="{QUEUE}"><span class="ic tint-amber">{}</span><div class="body"><span class="title">{} awaiting approval</span><span class="detail">Held by your moderation settings</span></div></a>"#, svg("check"), countable(st.pending, "post")));
         }
         if st.open_reports > 0 {
-            v.push(format!(r#"<a class="row dr-listing" href="/vuuut/moderation/?source=forums"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
+            v.push(format!(r#"<a class="row dr-listing" href="/vuuut/forums/reports/"><span class="ic tint-red">{}</span><div class="body"><span class="title">{} to review</span><span class="detail">Flagged by members</span></div></a>"#, svg("flag"), countable(st.open_reports, "report")));
         }
         if st.unanswered > 0 {
             v.push(format!(r#"<a class="row dr-listing" href="{}" target="_blank" rel="noopener"><span class="ic tint-blue">{}</span><div class="body"><span class="title">{} without a reply</span><span class="detail">A friendly first answer keeps people coming back</span></div></a>"#, public_href(&s, "/forums/latest/?view=unanswered"), svg("comment"), countable(st.unanswered, "topic")));
@@ -341,7 +309,7 @@ pub(crate) async fn forums_page(
                 title = esc(&t.title),
                 chip = match t.status.as_str() { "pending" => r#" <span class="chip scheduled">Awaiting approval</span>"#, "hidden" => r#" <span class="chip error">Hidden</span>"#, _ => "" },
                 forum = esc(tree.iter().find(|f| f.id == t.forum_id).map(|f| f.name.as_str()).unwrap_or("")),
-                r = countable(t.reply_count, "reply"),
+                r = match t.reply_count { 1 => "1 reply".to_string(), n => format!("{n} replies") },
                 w = esc(&when(&t.last_post_at)),
                 who = esc(last.map(|p| p.display_name.as_str()).unwrap_or("a former member")),
             )
@@ -385,7 +353,7 @@ pub(crate) async fn forums_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{live}{empty}
+            r#"{head}{banner}{live}{empty}
 <div class="dr-tiles rise" style="--i:3">{a}{b}{c}{d}{e}</div>
 <div class="lm-overview rise" style="--i:4"><div><div class="section">Latest topics</div>{recent_html}</div>
 <div><div class="section">Needs attention</div>{attention}<div class="section">Activity</div>{chart}<div class="section">Busiest forums</div>{top_html}</div></div>"#,
@@ -394,7 +362,6 @@ pub(crate) async fn forums_page(
                 view = if s.enabled { format!(r#"<a class="btn text" href="{}" target="_blank" rel="noopener">{} Open the board</a>"#, public_href(&s, "/forums/"), svg("open")) } else { String::new() },
                 add = svg("add"),
             )),
-            tabs = tabs_for(&state, "overview", &actor).await,
             banner = flash_banner(&q),
             a = tile("Topics", &st.topics.to_string(), &format!("{} new in 30 days", st.topics_30d), Some(TOPICS), "forum", "blue"),
             b = tile("Posts", &st.posts.to_string(), &format!("{} in 30 days", st.posts_30d), Some(QUEUE), "comment", "purple"),
@@ -478,7 +445,7 @@ pub(crate) async fn topics_page(
             forum = esc(tree.iter().find(|f| f.id == t.forum_id).map(|f| f.name.as_str()).unwrap_or("")),
             who = esc(a.map(|a| a.display_name.as_str()).unwrap_or("a former member")),
             created = esc(&when(&t.created_at)),
-            r = countable(t.reply_count, "reply"),
+            r = match t.reply_count { 1 => "1 reply".to_string(), n => format!("{n} replies") },
             v = countable(t.view_count, "view"),
             last = esc(&when(&t.last_post_at)),
             acts = acts.join(""),
@@ -509,13 +476,12 @@ pub(crate) async fn topics_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="ev-toolbar rise" style="--i:2"><div class="seg-bar">{a}{b}{c}{d}</div>
-<form class="ev-search" method="get" action="{TOPICS}" style="display:flex;gap:8px"><input type="hidden" name="status" value="{status}"><label class="field fixed" style="margin:0;min-width:180px"><select name="forum" onchange="this.form.submit()"><option value="">All forums</option>{forum_opts}</select>{SELECT_CARET}</label>
+<form class="ev-search list-form" method="get" action="{TOPICS}" style="display:flex;gap:8px"><input type="hidden" name="status" value="{status}"><label class="field fixed" style="margin:0;min-width:180px"><select name="forum" onchange="this.form.submit()"><option value="">All forums</option>{forum_opts}</select>{SELECT_CARET}</label>
 <label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search titles</span></label></form></div>
 <p class="muted dr-lead">{count}</p><div class="rise" style="--i:3">{list}</div>{pager}"#,
             head = crate::tools::tool_head_back("forums", BASE, None, ""),
-            tabs = tabs_for(&state, "topics", &actor).await,
             banner = flash_banner(&q),
             a = seg("any", "All"),
             b = seg("published", "Published"),
@@ -621,12 +587,11 @@ pub(crate) async fn queue_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="ev-toolbar rise" style="--i:2"><div class="seg-bar">{a}{b}{c}{d}</div>
-<form class="ev-search" method="get" action="{QUEUE}"><input type="hidden" name="status" value="{status}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search posts</span></label></form></div>
+<form class="ev-search list-form" method="get" action="{QUEUE}"><input type="hidden" name="status" value="{status}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Search posts</span></label></form></div>
 <p class="muted dr-lead">{count}{hint}</p><div class="rise" style="--i:3">{list}</div>{pager}"#,
             head = crate::tools::tool_head_back("forums", BASE, None, ""),
-            tabs = tabs_for(&state, "queue", &actor).await,
             banner = flash_banner(&q),
             a = seg("pending", "Awaiting approval"),
             b = seg("hidden", "Hidden"),
@@ -756,12 +721,11 @@ pub(crate) async fn members_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="ev-toolbar rise" style="--i:2"><div class="seg-bar">{a}{b}{c}</div>
-<form class="ev-search" method="get" action="{MEMBERS}"><input type="hidden" name="filter" value="{filter}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Name or @username</span></label></form></div>
+<form class="ev-search list-form" method="get" action="{MEMBERS}"><input type="hidden" name="filter" value="{filter}"><label class="field" style="margin:0"><input name="q" value="{qv}" placeholder=" " maxlength="80"><span>Name or @username</span></label></form></div>
 <p class="muted dr-lead">{count}. A forum profile is made the first time a member posts; their sign-in and plan are in Members.</p><div class="rise" style="--i:3">{list}</div>{pager}"#,
             head = crate::tools::tool_head_back("forums", BASE, None, ""),
-            tabs = tabs_for(&state, "members", &actor).await,
             banner = flash_banner(&q),
             a = seg("", "Everyone"),
             b = seg("moderators", "Moderators"),

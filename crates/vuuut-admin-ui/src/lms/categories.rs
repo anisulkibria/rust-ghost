@@ -56,14 +56,13 @@ pub(crate) async fn categories_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
+            r#"{head}{banner}
 <div class="dr-split dr-split-even">
 <div><div class="section">Categories</div><div class="card padded rise" style="--i:2">{list}</div></div>
 <div><div class="section">Add a category</div><form class="card padded rise" style="--i:3" method="post" action="{CATS}">{new_fields}
 <div style="display:flex;justify-content:flex-end"><button class="btn" type="submit">{add} Add category</button></div></form></div>
 </div>"#,
             head = crate::tools::tool_head_back("lms", BASE, None, ""),
-            tabs = tabs_for(&state, "categories", &actor).await,
             banner = flash_banner(&q),
             list = if cats.is_empty() { r#"<p class="muted" style="margin:0">None yet. Start with a few subjects — Design, Development, Business, Wellbeing.</p>"#.to_string() } else { rows },
             new_fields = fields(None, &tint_opts("blue")),

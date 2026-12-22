@@ -1,7 +1,7 @@
 /*
- * Vuuut search — the built-in replacement for Sodo Search.
+ * Vuuut search — the full search; Basic search is Ghost's overlay (Sodo).
  *
- * It answers exactly what Sodo answers, so no theme has to change: any
+ * It answers exactly what Basic search answers, so no theme has to change: any
  * element with `data-ghost-search`, any link to `#/search`, and a page
  * opened at `#/search`. With the shortcut on, "/" and ⌘K / Ctrl-K open it
  * too.
@@ -35,6 +35,19 @@
     return e;
   }
 
+  var MAGNIFIER = 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z';
+  function svg(path, cls) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var s = document.createElementNS(ns, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    if (cls) s.setAttribute('class', cls);
+    var p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', path);
+    s.appendChild(p);
+    return s;
+  }
+
   /** Text with server-computed [start, end) character ranges marked. */
   function marked(text, ranges) {
     var frag = document.createDocumentFragment();
@@ -57,15 +70,18 @@
     root.setAttribute('aria-label', 'Search');
     var panel = el('div', 'vs-panel');
 
+    var head = el('div', 'vs-head');
+    head.appendChild(el('h2', 'vs-heading', 'Search'));
+    var close = el('button', 'vs-close');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close search');
+    close.appendChild(svg('M5 5l14 14M19 5L5 19'));
+    close.addEventListener('click', hide);
+    head.appendChild(close);
+    panel.appendChild(head);
+
     var bar = el('div', 'vs-bar');
-    var icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    icon.setAttribute('viewBox', '0 0 24 24');
-    icon.setAttribute('class', 'vs-icon');
-    icon.setAttribute('aria-hidden', 'true');
-    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z');
-    icon.appendChild(p);
-    bar.appendChild(icon);
+    bar.appendChild(svg(MAGNIFIER, 'vs-icon'));
     input = el('input', 'vs-input');
     input.type = 'search';
     input.placeholder = cfg.placeholder || 'Search';
@@ -74,11 +90,6 @@
     input.setAttribute('spellcheck', 'false');
     input.setAttribute('aria-controls', 'vs-list');
     bar.appendChild(input);
-    var close = el('button', 'vs-close', 'Esc');
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Close search');
-    close.addEventListener('click', hide);
-    bar.appendChild(close);
     panel.appendChild(bar);
 
     chips = el('div', 'vs-chips');
@@ -116,7 +127,12 @@
     panel.appendChild(scroll);
 
     var foot = el('div', 'vs-foot');
-    foot.appendChild(el('span', null, '↑↓ to move · Enter to open · Esc to close'));
+    [[['↑', '↓'], 'to move'], [['Enter'], 'to open'], [['Esc'], 'to close']].forEach(function (hint) {
+      var item = el('span');
+      hint[0].forEach(function (key) { item.appendChild(el('kbd', null, key)); });
+      item.appendChild(document.createTextNode(hint[1]));
+      foot.appendChild(item);
+    });
     panel.appendChild(foot);
 
     root.appendChild(panel);
@@ -142,8 +158,20 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
+  /** The same block says "start here" and "nothing here". */
+  function blank(title, text) {
+    var empty = el('div', 'vs-empty');
+    var ic = el('span', 'vs-empty-ic');
+    ic.appendChild(svg(MAGNIFIER));
+    empty.appendChild(ic);
+    empty.appendChild(el('p', 'vs-empty-title', title));
+    empty.appendChild(el('p', null, text));
+    list.appendChild(empty);
+  }
+
   function idle() {
     list.textContent = '';
+    blank('What are you looking for?', cfg.pages ? 'Posts, pages, tags and authors are all in here.' : 'Posts, tags and authors are all in here.');
     facetsRow.textContent = '';
     status.textContent = '';
     items = [];
@@ -295,10 +323,7 @@
     var total = data.total || 0;
     if (!res.length && !tags.length && !people.length) {
       status.textContent = '';
-      var empty = el('div', 'vs-empty');
-      empty.appendChild(el('p', 'vs-empty-title', 'No results for “' + q + '”'));
-      empty.appendChild(el('p', null, filter.tag || filter.type ? 'Try removing a filter, or a different word.' : 'Check the spelling, or try a broader word.'));
-      list.appendChild(empty);
+      blank('No results for “' + q + '”', filter.tag || filter.type ? 'Try removing a filter, or a different word.' : 'Check the spelling, or try a broader word.');
     } else {
       status.textContent = total === 1 ? '1 result' : total + ' results';
     }

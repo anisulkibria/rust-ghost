@@ -46,23 +46,6 @@ fn flash_to(path: &str, kind: &str, message: &str) -> Response {
     crate::tools::tool_flash(path, kind, message)
 }
 
-fn tabs(active: &str) -> String {
-    let tab = |key: &str, label: &str, href: &str| {
-        format!(
-            r#"<a class="seg{on}" href="{href}">{label}<span style="width:8px"></span></a>"#,
-            on = if key == active { " on" } else { "" },
-            label = esc(label),
-        )
-    };
-    format!(
-        r#"<div class="seg-bar rise" style="--i:1">{a}{b}{c}{d}</div>"#,
-        a = tab("overview", "Overview", PATH),
-        b = tab("ads", "Ads", "/vuuut/ads/list/"),
-        c = tab("advertisers", "Advertisers", "/vuuut/ads/advertisers/"),
-        d = tab("settings", "Settings", "/vuuut/ads/settings/"),
-    )
-}
-
 fn head(extra: &str) -> String {
     crate::tools::tool_head("ads", None, extra)
 }
@@ -216,7 +199,7 @@ pub(crate) async fn ads_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}{off}
+            r#"{head}{banner}{off}
 <div class="ad-tiles rise" style="--i:3">{a}{b}{c}{d}</div>
 <div class="section">Last 30 days</div>
 <div class="rise" style="--i:4">{chart}</div>
@@ -228,7 +211,6 @@ pub(crate) async fn ads_page(
                 dl = svg("import"),
                 add = svg("add"),
             )),
-            tabs = tabs("overview"),
             banner = flash_banner(&q),
             a = tile("Running now", &running.to_string(), &format!("of {}", countable(ads.len() as i64, "ad")), "campaign", if running > 0 { "green" } else { "slate" }),
             b = tile("Impressions", &imp.to_string(), "Seen, last 30 days", "eye", "blue"),
@@ -321,9 +303,8 @@ pub(crate) async fn list_page(
         "tools",
         Some(&actor.user),
         &format!(
-            "{head}{tabs}{banner}{body}",
+            "{head}{banner}{body}",
             head = head(&format!(r#"<a class="btn" href="{PATH}new/">{} New ad</a>"#, svg("add"))),
-            tabs = tabs("ads"),
             banner = flash_banner(&q),
         ),
         true,

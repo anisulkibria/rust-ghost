@@ -186,11 +186,10 @@ pub(crate) async fn episodes_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}
-<form class="pc-filters rise" style="--i:2" method="get">{show_sel}{status_sel}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Search</span></label><button class="btn tonal" type="submit">Filter</button></form>
+            r#"{head}{banner}
+<form class="pc-filters rise list-form" style="--i:2" method="get">{show_sel}{status_sel}<label class="field"><input name="q" value="{qv}" placeholder=" "><span>Search</span></label><button class="btn tonal" type="submit">Filter</button></form>
 <p class="muted dr-lead">{count}</p><div class="rise" style="--i:3">{body}</div>{pager}"#,
             head = crate::tools::tool_head_back("podcast", BASE, None, &format!(r#"<a class="btn" href="{EPISODES}new/{qs}">{} New episode</a>"#, svg("add"), qs = show.as_ref().map(|s| format!("?show={s}")).unwrap_or_default())),
-            tabs = tabs_for(&state, "episodes", &actor).await,
             banner = flash_banner(&q),
             show_sel = select("show", "Show", &show_opts, show.as_deref().unwrap_or("")),
             status_sel = select("status", "Status", &status_opts, status.unwrap_or("")),
@@ -501,7 +500,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Episode>, q: &H
     let art = media_box(&get(|x| &x.artwork), "Artwork");
     let main = format!(
         r#"<section class="card padded ec-card ec-titlecard">{title}{summary}
-<div class="ec-sublabel">Show notes</div><div class="ec-koenig"><div id="koenig-mount" data-config="{config}"></div></div>
+<div class="ec-sublabel">Show notes</div><div class="ec-koenig"><div id="veditor-mount" data-config="{config}"></div></div>
 <input type="hidden" name="notes_lexical" id="ec-lexical" value="">
 <div id="ec-desc-fallback">{plain}</div></section>
 {audio}{people}{chapters}{transcript}{video}{seo}"#,
@@ -556,7 +555,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Episode>, q: &H
 {banner}{del}{import}
 <form id="pc-episode" class="ec-edit" method="post" action="{action}"><div class="ec-edit-main">{main}</div><aside class="ec-edit-side">{side}</aside></form>
 <script src="{ASSETS}/react.js" defer></script><script src="{ASSETS}/react-jsx.js" defer></script><script src="{ASSETS}/react-dom.js" defer></script>
-<script src="{ASSETS}/koenig-lexical.js" defer></script><script src="{ASSETS}/koenig-integrations.js" defer></script>
+<script src="{ASSETS}/koenig-lexical.js" defer></script><script src="{ASSETS}/veditor-integrations.js" defer></script>
 <script src="{ASSETS}/ecom-editor.js" defer></script><script src="{ASSETS}/podcast-editor.js?v={hash}" defer></script>"#,
         back = svg("chevron"),
         h = esc(&heading),

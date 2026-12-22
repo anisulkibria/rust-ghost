@@ -149,7 +149,6 @@ pub(crate) async fn enquiries_page(
     let source = q.get("source").map(String::as_str).filter(|s| SOURCES.iter().any(|(k, _)| k == s)).unwrap_or("");
     let about = q.get("property").map(String::as_str).filter(|s| vuuut_core::ids::is_objectid(s)).unwrap_or("");
     let needle = q.get("q").map(|s| s.trim().to_string()).unwrap_or_default();
-    let low = needle.to_lowercase();
     let all = repo::all(&state.db, if source.is_empty() { None } else { Some(source) }).await;
     let in_scope: Vec<&Item> =
         all.iter().filter(|i| about.is_empty() || i.about_id.as_deref() == Some(about)).collect();
@@ -160,14 +159,12 @@ pub(crate) async fn enquiries_page(
             "all" => i.stage() != "spam",
             s => i.stage() == s,
         })
-        .filter(|i| {
-            low.is_empty()
-                || [&i.name, &i.email, &i.subject, &i.message, &i.kind].iter().any(|f| f.to_lowercase().contains(&low))
-        })
+        .filter(|i| crate::search::finds(&needle, &[&i.name, &i.email, &i.subject, &i.message, &i.kind]))
         .collect();
     let here = href(stage, source, &needle, about);
     let counts = repo::new_counts(&state.db).await;
-    let new_total: i64 = counts.values().sum();
+    let new_total: i64 =
+        if source.is_empty() { counts.values().sum() } else { counts.get(source).copied().unwrap_or(0) };
     let month_ago = (chrono::Utc::now() - chrono::Duration::days(30)).format("%Y-%m-%d").to_string();
     let this_month = all.iter().filter(|i| i.stage() != "spam" && i.created_at.as_str() >= month_ago.as_str()).count();
     let open = all.iter().filter(|i| i.stage() == "open").count();
@@ -210,11 +207,17 @@ pub(crate) async fn enquiries_page(
     let body = format!(
         r#"{head}{banner}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}</div>
 <nav class="seg-bar rise" style="--i:3" aria-label="Stage">{stages}</nav>
-<nav class="seg-bar md-status rise" style="--i:3" aria-label="App">{sources}</nav>
-<form class="eq-search rise" style="--i:3" method="get" action="{BASE}">{keep}<label class="field"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search name, email, message</span></label><button class="btn tonal" type="submit">Search</button></form>
+{sources}
+<form class="eq-search rise list-form" style="--i:3" method="get" action="{BASE}">{keep}<label class="field"><input type="search" name="q" value="{qv}" placeholder=" "><span>Search name, email, message</span></label><button class="btn tonal" type="submit">Search</button></form>
 {property_line}<div class="eq-list rise" style="--i:4">{list}</div>{usage}"#,
         head = crate::tools::tool_head("enquiries", None, ""),
         banner = flash_banner(&q),
+        // Inside an app these are that app's enquiries, and nobody else's.
+        sources = if crate::app_nav::mounted().is_some() {
+            String::new()
+        } else {
+            format!(r#"<nav class="seg-bar md-status rise" style="--i:3" aria-label="App">{sources}</nav>"#)
+        },
         a = tile("New", &new_total.to_string(), if new_total == 0 { "all caught up" } else { "waiting for a reply" }, "mail", if new_total > 0 { "amber" } else { "slate" }),
         b = tile("In progress", &open.to_string(), "replied, viewing booked, proposal sent…", "history", "blue"),
         c = tile("Last 30 days", &this_month.to_string(), "received, spam aside", "chart", "green"),
@@ -295,19 +298,19 @@ pub(crate) async fn enquiry_delete(
     }
 }
 
-/// The apps' old inbox addresses, sent here filtered to them.
+/// The apps' old inbox addresses, now the Enquiries screen inside each.
 pub(crate) async fn from_properties(Query(q): Query<HashMap<String, String>>) -> Response {
-    let about = q.get("property").map(String::as_str).filter(|s| vuuut_core::ids::is_objectid(s)).unwrap_or("");
-    axum::response::Redirect::permanent(&href(if about.is_empty() { "new" } else { "all" }, "properties", "", about))
-        .into_response()
+    let about = q.get("property").filter(|s| vuuut_core::ids::is_objectid(s));
+    let tail = about.map(|id| format!("?stage=all&property={id}")).unwrap_or_default();
+    Redirect::to(&format!("/vuuut/properties/inbox/{tail}")).into_response()
 }
 
 pub(crate) async fn from_portfolio() -> Response {
-    axum::response::Redirect::permanent(&href("new", "portfolio", "", "")).into_response()
+    Redirect::to("/vuuut/portfolio/inbox/").into_response()
 }
 
 pub(crate) async fn from_podcast() -> Response {
-    axum::response::Redirect::permanent(&href("new", "podcast", "", "")).into_response()
+    Redirect::to("/vuuut/podcast/inbox/").into_response()
 }
 
 pub(crate) async fn hub_state(state: &AppState) -> (bool, String) {

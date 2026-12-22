@@ -911,10 +911,17 @@
     ]));
     top.appendChild(h('div', {class: 'vbe-spacer'}));
     top.appendChild(h('span', {class: 'vbe-state', id: 'vbe-state', 'aria-live': 'polite', text: S.saving ? 'Saving…' : S.dirty ? 'Unsaved changes' : (BOOT.savedAt ? 'All saved' : '')}));
-    if (!IS_TEMPLATE || T.theme) {
-      top.appendChild(h('label', {class: 'vbe-live vbe-hide-narrow', title: IS_TEMPLATE ? 'When on, this part shows on the site wherever its conditions match.' : 'When on, visitors see this layout instead of the page’s own content.'}, [
+    if (!IS_TEMPLATE) {
+      // Which version of the page visitors see. "Basic editor" is also the
+      // way out: it hands the page back to its own text and opens that text.
+      top.appendChild(h('div', {class: 'vbe-seg vbe-version', role: 'group', 'aria-label': 'What visitors see'}, [
+        h('button', {type: 'button', class: S.active ? '' : 'on', 'aria-pressed': S.active ? 'false' : 'true', title: 'Show what is written in the basic editor, and open it. This layout is kept.', text: 'Basic editor', onclick: useBasic}),
+        h('button', {type: 'button', class: S.active ? 'on' : '', 'aria-pressed': S.active ? 'true' : 'false', title: 'Show this layout to visitors', text: 'Page builder', onclick: function () { if (S.active) return; S.active = true; save().catch(function () { S.active = false; renderTop(); }); }})
+      ]));
+    } else if (T.theme) {
+      top.appendChild(h('label', {class: 'vbe-live vbe-hide-narrow', title: 'When on, this part shows on the site wherever its conditions match.'}, [
         h('span', {class: 'vbe-switch'}, [h('input', {type: 'checkbox', checked: S.active, onchange: function (e) { S.active = e.target.checked; dirty(true); renderTop(); }}), h('span')]),
-        document.createTextNode(S.active ? (IS_TEMPLATE ? 'On' : 'Layout on') : (IS_TEMPLATE ? 'Off' : 'Layout off'))
+        document.createTextNode(S.active ? 'On' : 'Off')
       ]));
     }
     if (!IS_TEMPLATE) top.appendChild(h('button', {class: 'vbe-btn text vbe-hide-narrow', title: 'Save, then open the page in a new tab', html: ui('eye') + ' Preview', onclick: preview}));
@@ -2285,6 +2292,15 @@
       toast(e.message, true);
       throw e;
     });
+  }
+  // Give the page back to its own text. The layout is saved first, so nothing
+  // made here is lost and it can be switched back on later. A layout that was
+  // never saved has nothing to switch off.
+  function useBasic() {
+    if (S.saving) return;
+    if (BOOT.isNew && !BOOT.savedAt && !S.dirty) { location.href = BOOT.post.editUrl; return; }
+    S.active = false;
+    save().then(function () { location.href = BOOT.post.editUrl; }).catch(function () { S.active = true; renderTop(); });
   }
   function preview() {
     var url = BOOT.post.status === 'published' && BOOT.post.viewUrl ? BOOT.post.viewUrl : BOOT.post.previewUrl;

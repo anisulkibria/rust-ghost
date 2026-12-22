@@ -39,14 +39,6 @@ async fn load(state: &AppState, id: &str) -> Option<Map> {
     repo::find(&state.db, id).await.ok().flatten()
 }
 
-fn top_tabs(active: &str) -> String {
-    seg_tabs(
-        "Maps & Places",
-        &[("maps", "Maps", BASE.to_string()), ("settings", "Defaults", format!("{BASE}settings/"))],
-        active,
-    )
-}
-
 /// "{{map "visit"}} · Places you add".
 fn map_sub(m: &Map) -> String {
     format!("<code>{{{{map &quot;{}&quot;}}}}</code> · {}", esc(&m.slug), source_label(&m.source))
@@ -168,9 +160,8 @@ pub(crate) async fn maps_page(
         add = svg("add"),
     );
     let body = format!(
-        r#"{head}{tabs}{banner}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}</div><div class="cl-grid rise" style="--i:3">{cards}{new_card}</div>{usage}"#,
+        r#"{head}{banner}<div class="dr-tiles rise" style="--i:2">{a}{b}{c}</div><div class="cl-grid rise" style="--i:3">{cards}{new_card}</div>{usage}"#,
         head = crate::tools::tool_head("maps", None, ""),
-        tabs = top_tabs("maps"),
         banner = flash_banner(&q),
         a = tile("Maps", &list.len().to_string(), &format!("{} active", list.iter().filter(|m| m.is_active()).count()), "map", "teal"),
         b = tile("Pins", &pins_total.to_string(), "across every map", "place", "red"),
@@ -775,11 +766,10 @@ pub(crate) async fn defaults_page(
     };
     let s = vuuut_front::maps::settings(&state);
     let body = format!(
-        r#"{head}{tabs}{banner}<form id="mp-defaults" method="post" action="{BASE}settings/" class="rise" style="--i:2">
+        r#"{head}{banner}<form id="mp-defaults" method="post" action="{BASE}settings/" class="rise" style="--i:2">
 <div class="section">Every map</div><div class="card padded">{style}{pin}</div><div class="card rows">{scroll}</div>
 <p class="muted mp-hint">A saved map can choose its own style and pin colour. The single-point maps the apps draw — a listing's, a property's, a venue's — always use these.</p></form>"#,
         head = crate::tools::tool_head("maps", Some("mp-defaults"), ""),
-        tabs = top_tabs("settings"),
         banner = flash_banner(&q),
         style = select(rules::SETTING_STYLE, "Map style", &style_options(false), &s.style),
         pin = select(rules::SETTING_PIN, "Pin colour", &tint_options(false), &s.pin),

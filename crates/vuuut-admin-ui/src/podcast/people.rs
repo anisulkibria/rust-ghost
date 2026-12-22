@@ -42,9 +42,8 @@ pub(crate) async fn people_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">{count}. Each has a public page with every episode they're on.</p><div class="rise" style="--i:3">{body}</div>"#,
+            r#"{head}{banner}<p class="muted dr-lead">{count}. Each has a public page with every episode they're on.</p><div class="rise" style="--i:3">{body}</div>"#,
             head = crate::tools::tool_head_back("podcast", BASE, None, &format!(r#"<a class="btn" href="{PEOPLE}new/">{} Add a person</a>"#, svg("add"))),
-            tabs = tabs_for(&state, "people", &actor).await,
             banner = flash_banner(&q),
             count = esc(&countable(people.len() as i64, "person")),
             body = if rows.is_empty() { format!(r#"<div class="card padded"><p class="muted" style="margin:0 0 12px">Nobody yet. Add your hosts, then guests as they come on.</p><a class="btn" href="{PEOPLE}new/">{} Add a person</a></div>"#, svg("add")) } else { format!(r#"<div class="card rows">{rows}</div>"#) },
@@ -270,11 +269,10 @@ pub(crate) async fn sponsors_page(
         "tools",
         Some(&actor.user),
         &format!(
-            r#"{head}{tabs}{banner}<p class="muted dr-lead">Sponsors appear on the episodes they're ticked on, with their link and promo code.</p>
+            r#"{head}{banner}<p class="muted dr-lead">Sponsors appear on the episodes they're ticked on, with their link and promo code.</p>
 <div class="dr-split dr-split-even"><div class="card padded rise" style="--i:3">{rows}</div>
 <form class="card padded rise" style="--i:3" method="post" action="{SPONSORS}"><h3 style="margin-top:0">New sponsor</h3>{fields}<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" type="submit">{add} Add sponsor</button></div></form></div>"#,
             head = crate::tools::tool_head_back("podcast", BASE, None, ""),
-            tabs = tabs_for(&state, "sponsors", &actor).await,
             banner = flash_banner(&q),
             rows = if rows.is_empty() { r#"<p class="muted" style="margin:0">No sponsors yet.</p>"#.to_string() } else { rows },
             fields = sponsor_fields(None),
