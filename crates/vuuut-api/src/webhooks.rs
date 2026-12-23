@@ -103,12 +103,18 @@ fn hmac_base64(secret: &str, message: &str) -> String {
 ///
 /// Not retried, deliberately: these requests are not idempotent, and a
 /// repeated delivery would file a second support request.
-pub async fn deliver_signed(url: &str, secret: &str, payload: &Value) -> Result<(), String> {
+pub async fn deliver_signed(state: &AppState, url: &str, secret: &str, payload: &Value) -> Result<(), String> {
     let body = serde_json::to_string(payload).map_err(|e| e.to_string())?;
     let timestamp = chrono::Utc::now().timestamp_millis();
     let signature = hmac_base64(secret, &format!("{timestamp}:{body}"));
-    let client =
-        reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
+    // An address the host set in the site's config is the host's own to
+    // choose; one typed into the settings is held to the site's rule.
+    let builder = if state.settings.is_locked("support_request_webhook_url") {
+        reqwest::Client::builder()
+    } else {
+        crate::net::chosen(state, url)?
+    };
+    let client = builder.timeout(std::time::Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
     let response = client
         .post(url)
         .header("Content-Type", "application/json")
@@ -187,9 +193,22 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
             Ok(h) if !h.is_empty() => h,
             _ => return,
         };
-        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build().unwrap_or_default();
 
         for hook in hooks {
+            // Whoever may add a webhook may not thereby send requests to the
+            // programs this server runs, or to the other sites beside it.
+            let client = crate::net::chosen(&state, &hook.target_url).map_err(str::to_string).and_then(|builder| {
+                builder.timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())
+            });
+            let client = match client {
+                Ok(client) => client,
+                Err(_) => {
+                    // Kept short: the column holds fifty characters.
+                    let reason = "Refused: a private address (see Security settings)";
+                    repos::webhooks::record_delivery(&state.db, &hook.id, "error", Some(reason)).await;
+                    continue;
+                }
+            };
             // Ghost puts the event name into the payload it sends, so a
             // receiver listening on one URL for several events can tell them
             // apart without parsing the body for clues. Built per hook
@@ -261,7 +280,13 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
                                 hook.target_url,
                                 attempt + 1
                             );
-                            repos::webhooks::record_delivery(&state.db, &hook.id, "error", Some(&e.to_string())).await;
+                            repos::webhooks::record_delivery(
+                                &state.db,
+                                &hook.id,
+                                "error",
+                                Some(&crate::net::reason(&e)),
+                            )
+                            .await;
                         }
                     }
                     break;
@@ -337,9 +362,10 @@ pub fn fire_post_change(state: &AppState, current: &Value, before: Option<&Value
     if change != "deleted" && status == "published" && old_status != "published" && !page {
         if let Some(config) = crate::slack::SlackConfig::from_settings(&state.settings) {
             let title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
-            let current = current.clone();
+            let (state, current) = (state.clone(), current.clone());
             tokio::spawn(async move {
                 if let Err(error) = crate::slack::notify_published(
+                    &state,
                     &config,
                     &title,
                     current["title"].as_str().unwrap_or("Untitled"),

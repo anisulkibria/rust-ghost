@@ -1232,3 +1232,70 @@ async fn an_api_key_is_not_a_sign_in_to_the_admin() {
     let invites: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM invites").fetch_one(&state.db).await.unwrap();
     assert_eq!(invites, 0);
 }
+
+#[tokio::test]
+async fn writers_cannot_put_script_on_the_site_through_the_editor() {
+    let (_db, state, owner) = fixture().await;
+    let author = staff(&state, "Ada", "ada@example.test", "Author").await;
+    let author_cookie = format!("vuuut-admin-session={}", session_for(&state, &author).await);
+    let owner_cookie = format!("vuuut-admin-session={}", session_for(&state, &owner).await);
+    let save = |uri: String, cookie: String, fields: Vec<(&'static str, String)>| {
+        let state = state.clone();
+        async move {
+            let body = form_urlencoded::Serializer::new(String::new()).extend_pairs(fields).finish();
+            admin(&state, "POST", &uri, Some(&cookie), Some(ORIGIN), Some(&body)).await
+        }
+    };
+    let card = |html: &str| {
+        serde_json::json!({"root": {"type": "root", "children": [{"type": "html", "version": 1, "html": html}]}})
+            .to_string()
+    };
+    let stored = |title: &'static str| {
+        let db = state.db.clone();
+        async move {
+            sqlx::query_as::<_, (String, Option<vuuut_db::types::Text>, Option<vuuut_db::types::Text>)>(
+                "SELECT id, codeinjection_head, html FROM posts WHERE title = ?",
+            )
+            .bind(title)
+            .fetch_optional(&db)
+            .await
+            .unwrap()
+            .map(|(id, head, html)| (id, head.map(|t| t.0), html.map(|t| t.0).unwrap_or_default()))
+        }
+    };
+
+    let new = || "/posts/new/".to_string();
+    let fields = vec![("title", "Refused".into()), ("lexical", card("<script>x()</script>"))];
+    let r = save(new(), author_cookie.clone(), fields).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(r.body.contains("Only an Editor"), "{}", r.body);
+    assert!(stored("Refused").await.is_none());
+
+    // The code boxes are not theirs to fill in, or to empty.
+    let fields = vec![
+        ("title", "Kept".into()),
+        ("lexical", card("<p>Words</p>")),
+        ("codeinjection_head", "<script>x()</script>".into()),
+    ];
+    save(new(), author_cookie.clone(), fields).await;
+    let (id, head, _) = stored("Kept").await.expect("an ordinary post is saved");
+    assert_eq!(head, None);
+    let post = format!("/posts/{id}/");
+    let fields = vec![
+        ("title", "Kept".into()),
+        ("lexical", card("<p>Words</p>")),
+        ("codeinjection_head", "<style>p{}</style>".into()),
+    ];
+    save(post.clone(), owner_cookie, fields).await;
+    assert_eq!(stored("Kept").await.unwrap().1.as_deref(), Some("<style>p{}</style>"));
+    let fields = vec![("title", "Kept".into()), ("lexical", card("<p>More words</p>"))];
+    save(post.clone(), author_cookie.clone(), fields).await;
+    let (_, head, html) = stored("Kept").await.unwrap();
+    assert!(html.contains("More words"));
+    assert_eq!(head.as_deref(), Some("<style>p{}</style>"), "an author's save leaves it");
+
+    let fields = vec![("title", "Kept".into()), ("lexical", card("<img src=x onerror=x()>"))];
+    let r = save(post, author_cookie, fields).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(stored("Kept").await.unwrap().2.contains("More words"));
+}

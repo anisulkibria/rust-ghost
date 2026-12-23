@@ -250,6 +250,31 @@ pub(crate) fn form_to_new(form: &EditorForm, post_type: &str) -> repos::posts::N
     }
 }
 
+/// Hold a save by somebody below Editor to what they may write.
+///
+/// Script in the content is refused with a reason. The code injection boxes
+/// are put back to what the post has, rather than refused: the form carries
+/// them for everybody, so a difference may only be an old page left open.
+pub(crate) fn within_role(
+    form: &mut EditorForm,
+    role: Role,
+    existing: Option<&vuuut_core::models::Post>,
+) -> Result<(), Response> {
+    if role.can_edit_any_post() {
+        return Ok(());
+    }
+    form.codeinjection_head = existing.and_then(|p| p.codeinjection_head.clone());
+    form.codeinjection_foot = existing.and_then(|p| p.codeinjection_foot.clone());
+    let content = vuuut_api::permissions::Content {
+        html: form.html.as_deref(),
+        lexical: form.lexical.as_deref(),
+        markdown: form.markdown.as_deref(),
+        caption: form.feature_image_caption.as_deref(),
+    };
+    vuuut_api::permissions::post_scripts(content, existing)
+        .map_err(|message| editor_error_json(message, StatusCode::UNPROCESSABLE_ENTITY))
+}
+
 /// The columns the editor form owns. Listing them lets `update` tell "the
 /// author emptied this box" from "this request never mentioned the field",
 /// so clearing a meta title actually clears it.
@@ -427,6 +452,9 @@ pub(crate) async fn editor_create_impl(
         Ok(a) => a,
         Err(r) => return r,
     };
+    if let Err(r) = within_role(&mut form, actor.role, None) {
+        return r;
+    }
     // Publishing follows the Permissions matrix: "draft their own" is the
     // Contributor line wherever the Owner has drawn it.
     if !crate::permissions::content_for(state, actor.role, post_type).may_publish() {
@@ -740,6 +768,7 @@ pub(crate) async fn notify_slack_published(state: &AppState, post: &vuuut_core::
         .and_then(|u| u.name);
 
     if let Err(e) = vuuut_api::slack::notify_published(
+        state,
         &cfg,
         &site_title,
         post.title.as_deref().unwrap_or("Untitled"),
@@ -1616,6 +1645,9 @@ pub(crate) async fn editor_save(
         if let Some(conflict) = editor_collision(&form, current) {
             return conflict;
         }
+    }
+    if let Err(r) = within_role(&mut form, actor_role, existing.as_ref()) {
+        return r;
     }
     let post_type = existing.as_ref().map(|p| p.post_type.clone()).unwrap_or_else(|| "post".into());
     // Contributors may write but not publish, so any status they ask for

@@ -34,10 +34,10 @@ impl SlackConfig {
 
 /// Reject anything that is not a Slack incoming webhook.
 ///
-/// The URL is sent server-side with no further checks, so accepting an
-/// arbitrary address would turn this field into a request forgery primitive:
-/// anyone who can reach the settings screen could point it at an internal
-/// address and have the server POST to it.
+/// This is the shape of it only. Whether the address is one this server may
+/// send to is asked when a message goes out, by [`crate::net::chosen`]: a name
+/// can come to mean a private address after it was saved, and the settings API
+/// can write this field without passing through here.
 pub fn validate_url(url: &str) -> Result<()> {
     let url = url.trim();
     if url.is_empty() {
@@ -58,8 +58,10 @@ pub fn validate_url(url: &str) -> Result<()> {
 }
 
 /// POST a message to the configured webhook.
-async fn post(cfg: &SlackConfig, payload: serde_json::Value) -> Result<()> {
-    let client = reqwest::Client::builder()
+async fn post(state: &crate::AppState, cfg: &SlackConfig, payload: serde_json::Value) -> Result<()> {
+    validate_url(&cfg.url)?;
+    let client = crate::net::chosen(state, &cfg.url)
+        .map_err(|message| VuuutError::ValidationError { message: message.into(), context: None })?
         // a wedged webhook must not hold a publish request open
         .timeout(std::time::Duration::from_secs(10))
         .build()
@@ -69,14 +71,15 @@ async fn post(cfg: &SlackConfig, payload: serde_json::Value) -> Result<()> {
         .json(&payload)
         .send()
         .await
-        .map_err(|e| VuuutError::Internal(format!("could not reach Slack: {e}")))?;
+        .map_err(|e| VuuutError::Internal(format!("could not reach Slack: {}", crate::net::reason(&e))))?;
     let status = res.status();
     if status.is_success() {
         return Ok(());
     }
     // Slack answers failures in plain text ("invalid_token", "no_service"),
     // which is far more use to the person fixing it than the status alone.
-    let body = res.text().await.unwrap_or_default();
+    let body = crate::net::read_capped(res, 2048).await.unwrap_or_default();
+    let body = String::from_utf8_lossy(&body);
     Err(VuuutError::Internal(format!(
         "Slack rejected the message ({status}){}",
         match body.trim() {
@@ -87,8 +90,9 @@ async fn post(cfg: &SlackConfig, payload: serde_json::Value) -> Result<()> {
 }
 
 /// The "Send test notification" button.
-pub async fn send_test(cfg: &SlackConfig, site_title: &str, site_url: &str) -> Result<()> {
+pub async fn send_test(state: &crate::AppState, cfg: &SlackConfig, site_title: &str, site_url: &str) -> Result<()> {
     post(
+        state,
         cfg,
         json!({
             "username": cfg.username,
@@ -101,6 +105,7 @@ pub async fn send_test(cfg: &SlackConfig, site_title: &str, site_url: &str) -> R
 
 /// The notification Ghost sends when a post goes live.
 pub async fn notify_published(
+    state: &crate::AppState,
     cfg: &SlackConfig,
     site_title: &str,
     post_title: &str,
@@ -113,6 +118,7 @@ pub async fn notify_published(
         fields.push(json!({ "title": "Written by", "value": author, "short": true }));
     }
     post(
+        state,
         cfg,
         json!({
             "username": cfg.username,

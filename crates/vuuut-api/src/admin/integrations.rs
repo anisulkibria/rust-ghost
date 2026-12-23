@@ -277,6 +277,9 @@ pub(crate) async fn admin_add_webhook(
     if !valid_webhook_url(&input.target_url) {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "target_url must be an http or https URL", "ValidationError");
     }
+    if let Err(message) = crate::net::chosen(&state, &input.target_url) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, message, "ValidationError");
+    }
 
     // The integration the webhook belongs to: the one the body named, else
     // the one behind the authenticating key — which is how Zapier calls
@@ -349,6 +352,9 @@ pub(crate) async fn admin_edit_webhook(
     let secret = take("secret", existing.secret.as_deref().unwrap_or(""));
     if !valid_webhook_url(&target_url) {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "target_url must be an http or https URL", "ValidationError");
+    }
+    if let Err(message) = crate::net::chosen(&state, &target_url) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, message, "ValidationError");
     }
 
     if sqlx::query("UPDATE webhooks SET event = ?, target_url = ?, name = ?, secret = ?, updated_at = ? WHERE id = ?")

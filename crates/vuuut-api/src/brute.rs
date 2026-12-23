@@ -220,6 +220,11 @@ pub async fn check(pool: &Db, key: &str, budget: &Budget) -> Result<(), Blocked>
 /// contention itself as the answer.
 const CLAIM_ATTEMPTS: usize = 40;
 
+/// Comments and replies one member can post, and reports they can file: each
+/// may email the post's authors and whoever is being answered. A lively
+/// conversation stays well inside it.
+pub const MEMBER_COMMENTS: Budget = Budget { free_retries: 30, min_wait: 60_000, max_wait: 900_000, lifetime: 900 };
+
 /// Searches one address can add to a search log.
 const SEARCH_LOG: Budget = Budget { free_retries: 60, min_wait: 60_000, max_wait: 3_600_000, lifetime: 3600 };
 

@@ -623,6 +623,8 @@ async fn api_source_formats_dates_tag_edits_and_null_clearing() {
 #[tokio::test]
 async fn api_publishing_delivers_signed_webhooks_with_previous_values() {
     let f = Fixture::new().await;
+    // The receiver here is on this machine, which a site has to allow.
+    f.state.settings.set(&f.state.db, "security_private_fetch", &json!(false)).await.unwrap();
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let receiver = Router::new().route(
         "/hook",
@@ -4310,4 +4312,150 @@ async fn a_stolen_password_does_not_buy_endless_guesses_at_the_code() {
         refused += i32::from(response.status() == StatusCode::TOO_MANY_REQUESTS);
     }
     assert_eq!(refused, 20, "ten guesses at one account, then a wait");
+}
+
+#[tokio::test]
+async fn webhooks_and_slack_do_not_reach_the_servers_own_network() {
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let receiver = Router::new().route(
+        "/hook",
+        axum::routing::post(move || {
+            let tx = tx.clone();
+            async move {
+                tx.send(()).unwrap();
+                StatusCode::OK
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let target = format!("http://{}/hook", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, receiver).await.unwrap() });
+
+    let f = Fixture::new().await;
+    let integration = f.integration().await;
+    let token = Fixture::jwt(&integration, None);
+    let hook = |url: &str| json!({"webhooks": [{"event": "post.published", "target_url": url}]});
+    for url in [target.as_str(), "http://localhost:1971/x", "http://[::1]/x", "http://169.254.169.254/latest/"] {
+        let (status, body) = f.request("POST", "/admin/webhooks/", hook(url), Some(&token)).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{url}: {body}");
+    }
+    let (status, _) = f.request("POST", "/admin/webhooks/", hook("https://example.test/hook"), Some(&token)).await;
+    assert_eq!(status, StatusCode::CREATED);
+
+    // One saved before this rule, or while the site allowed it, is held to it
+    // when it goes out.
+    let id = integration["id"].as_str().unwrap();
+    repos::webhooks::create(&f.state.db, id, "member.added", &target, "old", "").await.unwrap();
+    vuuut_api::webhooks::fire(&f.state, "member.added", json!({}));
+    let mut error = None;
+    for _ in 0..200 {
+        error = sqlx::query_scalar::<_, Option<String>>("SELECT last_triggered_error FROM webhooks WHERE name = 'old'")
+            .fetch_one(&f.state.db)
+            .await
+            .unwrap();
+        if error.is_some() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert!(error.unwrap_or_default().contains("private address"));
+    assert!(rx.try_recv().is_err(), "nothing may arrive");
+
+    let slack = |url: &str| vuuut_api::slack::SlackConfig { url: url.into(), username: "x".into() };
+    let sent = vuuut_api::slack::send_test(&f.state, &slack("https://127.0.0.1/x"), "T", "https://x.test").await;
+    assert!(sent.unwrap_err().message().contains("own network"));
+
+    // The owner of a site on its own server may allow it; one of many on a
+    // host's may not.
+    f.state.settings.set(&f.state.db, "security_private_fetch", &json!(false)).await.unwrap();
+    assert!(!vuuut_api::security_settings::private_fetch_blocked(&f.state));
+    let hosted = Fixture::with_host_settings(json!({"limits": {}})).await;
+    hosted.state.settings.set(&hosted.state.db, "security_private_fetch", &json!(false)).await.unwrap();
+    assert!(vuuut_api::security_settings::private_fetch_blocked(&hosted.state));
+}
+
+#[tokio::test]
+async fn writers_cannot_put_script_on_the_site_through_the_api() {
+    let mut f = Fixture::new().await;
+    let owner = f.cookie.clone();
+    let (author_id, author) = f.staff("Author", "author").await;
+    let html_card = |html: &str| {
+        json!({"root": {"type": "root", "children": [{"type": "html", "version": 1, "html": html}]}}).to_string()
+    };
+    f.cookie = author.clone();
+    let post = |post: Value| json!({"posts": [post]});
+    for content in [
+        json!({"title": "x", "html": "<p>Hi</p><script>x()</script>"}),
+        json!({"title": "x", "html": "<p>Hi</p>", "lexical": html_card("<img src=x onerror=x()>")}),
+        json!({"title": "x", "markdown": "Hi <a href='javascript:x()'>there</a>"}),
+        json!({"title": "x", "html": "<p>Hi</p>", "feature_image_caption": "<script>x()</script>"}),
+    ] {
+        let (status, body) = f.request("POST", "/admin/posts/", post(content.clone()), None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{content}");
+        assert!(body["errors"][0]["message"].as_str().unwrap().contains("Only an Editor"), "{body}");
+    }
+    let tweet = html_card(
+        r#"<blockquote>Hi</blockquote><script async src="https://platform.twitter.com/widgets.js"></script><iframe src="https://player.vimeo.com/video/1"></iframe>"#,
+    );
+    let (status, body) =
+        f.request("POST", "/admin/posts/", post(json!({"title": "Embeds", "lexical": tweet})), None).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let id = body["posts"][0]["id"].as_str().unwrap().to_string();
+    let path = format!("/admin/posts/{id}/");
+
+    // An Editor adds a script; the author goes on writing around it, and can
+    // change neither it nor anything else into another.
+    f.cookie = owner;
+    let with_script = |words: &str, script: &str| {
+        post(json!({"lexical": html_card(&format!("<p>{words}</p><script>{script}</script>"))}))
+    };
+    let (status, body) = f.request("PUT", &path, with_script("One", "chart(1)"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["posts"][0]["authors"][0]["id"], author_id);
+    f.cookie = author;
+    let (status, body) = f.request("PUT", &path, with_script("Two", "chart(1)"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, _) = f.request("PUT", &path, with_script("Two", "steal()"), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = f.request("PUT", &path, post(json!({"title": "Only the title"})), None).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn one_member_cannot_flood_the_comments() {
+    let f = Fixture::new().await;
+    let mut state = f.state.clone();
+    state.settings = Arc::new(state.settings.with_overrides([("comments_enabled".into(), json!("all"))]));
+    let (_, created) =
+        f.request("POST", "/admin/posts/", json!({"posts":[{"title":"Discussed","status":"published"}]}), None).await;
+    let post_id = created["posts"][0]["id"].as_str().unwrap().to_string();
+    for (id, transient) in [("dm", "dt"), ("em", "et")] {
+        sqlx::query(vuuut_db::dialect::sql("INSERT INTO members (id,uuid,transient_id,email,name,status,created_at) VALUES (?,?,?,?,'R','free',datetime('now'))"))
+            .bind(id).bind(format!("u{id}")).bind(transient).bind(format!("{id}@example.test"))
+            .execute(&state.db).await.unwrap();
+    }
+    let app = vuuut_api::comments::comments_router().with_state(state.clone());
+    let write = |transient: &'static str| {
+        let (app, cookie) = (app.clone(), vuuut_api::members::member_cookie_for_test(&state, transient));
+        let body = json!({"comments": [{"post_id": post_id, "html": "<p>Hello</p>"}]}).to_string();
+        async move {
+            let request = Request::builder()
+                .method("POST")
+                .uri("/members/api/comments/")
+                .header("cookie", cookie)
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap();
+            app.oneshot(request).await.unwrap()
+        }
+    };
+    for n in 1..=31 {
+        assert_eq!(write("dt").await.status(), StatusCode::CREATED, "comment {n}");
+    }
+    let refused = write("dt").await;
+    assert_eq!(refused.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert!(refused.headers().contains_key("retry-after"));
+    assert_eq!(write("et").await.status(), StatusCode::CREATED, "somebody else is not held up");
+    let kept: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comments").fetch_one(&state.db).await.unwrap();
+    assert_eq!(kept, 32);
 }

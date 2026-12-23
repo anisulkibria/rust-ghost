@@ -52,6 +52,7 @@ pub mod podcast;
 pub mod polls;
 pub mod popups;
 pub mod portfolio;
+pub mod post_scripts;
 pub mod properties;
 pub mod property_feeds;
 pub mod reviews;

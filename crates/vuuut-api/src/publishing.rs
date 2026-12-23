@@ -142,7 +142,8 @@ async fn restore(
     if let Err(r) = permissions::post_input(&state, &user, &json!({}), Some(&post)).await {
         return r;
     }
-    // A prior snapshot may have a different author list or code injection.
+    // A prior snapshot may have a different author list or code injection,
+    // or a script an Editor has since taken out.
     if permissions::role(&state, &user).await.unwrap_or(Role::Contributor) < Role::Editor {
         let snapshot = sqlx::query_scalar::<_, vuuut_db::types::Text>(
             "SELECT snapshot FROM post_revisions WHERE id=? AND post_id=?",
@@ -155,7 +156,7 @@ async fn restore(
         .flatten()
         .map(|t| t.0);
         if let Some(snapshot) = snapshot.and_then(|s| serde_json::from_str::<repos::publishing::Snapshot>(&s).ok()) {
-            let body = json!({"authors":snapshot.author_ids.iter().map(|id|json!({"id":id})).collect::<Vec<_>>(),"codeinjection_head":snapshot.post.codeinjection_head,"codeinjection_foot":snapshot.post.codeinjection_foot});
+            let body = json!({"authors":snapshot.author_ids.iter().map(|id|json!({"id":id})).collect::<Vec<_>>(),"codeinjection_head":snapshot.post.codeinjection_head,"codeinjection_foot":snapshot.post.codeinjection_foot,"html":snapshot.post.html,"lexical":snapshot.post.lexical,"markdown":snapshot.post.markdown,"feature_image_caption":snapshot.post.meta.as_ref().and_then(|m|m.feature_image_caption.clone())});
             if let Err(r) = permissions::post_input(&state, &user, &body, Some(&post)).await {
                 return r;
             }

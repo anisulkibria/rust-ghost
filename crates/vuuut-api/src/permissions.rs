@@ -115,8 +115,85 @@ pub async fn post_input(state: &AppState, user: &User, input: &Value, existing: 
                 }
             }
         }
+        let field = |key: &str| input.get(key).and_then(Value::as_str);
+        let lexical = crate::admin::incoming_lexical(input);
+        let content = Content {
+            html: field("html"),
+            lexical: lexical.as_deref(),
+            markdown: field("markdown"),
+            caption: field("feature_image_caption"),
+        };
+        if let Err(message) = post_scripts(content, existing) {
+            return Err((
+                StatusCode::FORBIDDEN,
+                Json(json!({"errors":[{"message":message,"errorType":"NoPermissionError"}]})),
+            )
+                .into_response());
+        }
     }
     Ok(())
+}
+
+/// What a low role is told when a save would put script on the site.
+pub const SCRIPT_REFUSED: &str = "Only an Editor can add scripts. Remove the script from this post, or ask an Editor to add it. Embeds and iframes are fine.";
+
+/// The forms a post's content can arrive in or be stored in. A request may
+/// carry several that disagree, and an editor opening the post later sees a
+/// different one from the site's readers, so all of them count.
+#[derive(Default, Clone, Copy)]
+pub struct Content<'a> {
+    pub html: Option<&'a str>,
+    pub lexical: Option<&'a str>,
+    pub markdown: Option<&'a str>,
+    pub caption: Option<&'a str>,
+}
+
+impl<'a> Content<'a> {
+    pub fn of(post: &'a Post) -> Self {
+        Content {
+            html: post.html.as_deref(),
+            lexical: post.lexical.as_deref(),
+            markdown: post.markdown.as_deref(),
+            caption: post.meta.as_ref().and_then(|m| m.feature_image_caption.as_deref()),
+        }
+    }
+
+    fn drawn(&self) -> Vec<String> {
+        [
+            self.html.map(str::to_string),
+            self.lexical.map(vuuut_render::lexical::to_html),
+            self.markdown.map(vuuut_render::markdown::to_html),
+            self.caption.map(str::to_string),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+}
+
+/// Refuse content with script in it that `existing` does not already have.
+///
+/// For staff below Editor, who may not use code injection either: the admin
+/// is at the same address as the site, so script in a post runs as whoever is
+/// signed in and reads it, the Owner included. The caller checks the role.
+pub fn post_scripts(new: Content<'_>, existing: Option<&Post>) -> Result<(), &'static str> {
+    use vuuut_core::post_scripts::{find, first_new};
+    let all = |content: Content<'_>| -> Vec<String> { content.drawn().iter().flat_map(|html| find(html)).collect() };
+    let before = || {
+        let Some(post) = existing else { return Vec::new() };
+        let mut found = all(Content::of(post));
+        if let Some(old) = post.mobiledoc.as_deref().filter(|m| !m.trim().is_empty()) {
+            found.extend(find(&vuuut_render::lexical::to_html(&vuuut_render::mobiledoc::to_lexical(Some(old)))));
+        }
+        found
+    };
+    match first_new(all(new), before) {
+        Some(script) => {
+            tracing::info!("refused a post with script in it: {}", script.chars().take(120).collect::<String>());
+            Err(SCRIPT_REFUSED)
+        }
+        None => Ok(()),
+    }
 }
 
 pub async fn edit_user(state: &AppState, actor: &User, target: &User, input: &Value) -> Result<(), Response> {

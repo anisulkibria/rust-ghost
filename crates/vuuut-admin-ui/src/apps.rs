@@ -125,6 +125,11 @@ pub(crate) async fn slack_save(
         return integrations_flash("slack/", "error", &e.message());
     }
     let url = form.slack_url.trim().to_string();
+    if !url.is_empty() {
+        if let Err(message) = vuuut_api::net::chosen(&state, &url) {
+            return integrations_flash("slack/", "error", message);
+        }
+    }
     let username = match form.slack_username.trim() {
         "" => "Vuuut".to_string(),
         u => u.to_string(),
@@ -145,7 +150,7 @@ pub(crate) async fn slack_test(State(state): State<AppState>, headers: HeaderMap
         return integrations_flash("slack/", "error", "Add a webhook URL first.");
     };
     let title = state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into());
-    match vuuut_api::slack::send_test(&cfg, &title, &state.site_url()).await {
+    match vuuut_api::slack::send_test(&state, &cfg, &title, &state.site_url()).await {
         Ok(()) => integrations_flash("slack/", "ok", "Test notification sent to Slack."),
         Err(e) => integrations_flash("slack/", "error", &e.message()),
     }

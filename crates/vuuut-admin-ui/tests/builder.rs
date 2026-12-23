@@ -1067,3 +1067,46 @@ async fn homepage_override_renders_selected_catalogue_items_and_falls_back() {
     assert!(reset.flash().contains("saved"));
     assert_eq!(state.settings.get_str("builder_homepage").as_deref(), Some(""));
 }
+
+#[tokio::test]
+async fn an_author_may_build_a_page_and_not_bring_script_to_it() {
+    let f = fixture().await;
+    let author = f.author_session().await;
+    f.post("mine", "Mine", "Words", "post", "public", &[]).await;
+    let id = post_id(&f, "mine").await;
+    sqlx::query("DELETE FROM posts_authors WHERE post_id = ?").bind(&id).execute(&f.state.db).await.unwrap();
+    sqlx::query("INSERT INTO posts_authors (id, post_id, author_id) SELECT ?, ?, s.user_id FROM sessions s WHERE s.session_id = ?")
+        .bind(vuuut_core::ids::new_id())
+        .bind(&id)
+        .bind(author.rsplit('=').next().unwrap())
+        .execute(&f.state.db)
+        .await
+        .unwrap();
+    let save = format!("/posts/{id}/builder/save/");
+    let r = json(&f.state, &save, Some(&author), Some(ORIGIN), &serde_json::json!({"layout": layout()})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+
+    let widget = |code: &str| {
+        serde_json::json!({"sections": [{"id": "s1", "s": {}, "cols": [{"id": "c1", "s": {}, "items": [
+            {"id": "w1", "t": "html", "s": {"code": code}}]}]}]})
+    };
+    let ok = widget("<p title=\"a\">Hello</p>");
+    let r = json(&f.state, &save, Some(&author), Some(ORIGIN), &serde_json::json!({"layout": ok})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let bad = widget("<img src=x onerror=x()>");
+    let r = json(&f.state, &save, Some(&author), Some(ORIGIN), &serde_json::json!({"layout": bad})).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    assert!(r.body.contains("Only an Editor"), "{}", r.body);
+    // Nor by way of a template for somebody else to use.
+    let template = format!("/posts/{id}/builder/templates/");
+    let body = serde_json::json!({"name": "Hero", "kind": "section", "data": bad});
+    let r = json(&f.state, &template, Some(&author), Some(ORIGIN), &body).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+
+    let owner = f.session().await;
+    let r = json(&f.state, &save, Some(&owner), Some(ORIGIN), &serde_json::json!({"layout": bad})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    // What an administrator put on the page, the author can keep.
+    let r = json(&f.state, &save, Some(&author), Some(ORIGIN), &serde_json::json!({"layout": bad})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+}

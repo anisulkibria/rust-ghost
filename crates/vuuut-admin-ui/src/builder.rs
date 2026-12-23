@@ -1443,6 +1443,37 @@ pub(crate) fn draw(
     rules::render_with(layout, &rules::Ctx { settings: &s, scope, editing: false, templates })
 }
 
+/// Refuse a layout from somebody below Editor that brings script with it,
+/// other than what the page or one of the site's templates already has. See
+/// `vuuut_api::permissions::post_scripts`.
+async fn scripts_allowed(
+    state: &AppState,
+    actor: &Actor,
+    layout: &serde_json::Value,
+    post_id: Option<&str>,
+) -> Result<(), Response> {
+    use vuuut_core::post_scripts::{find_in_layout, first_new};
+    if actor.role.can_edit_any_post() {
+        return Ok(());
+    }
+    // Without the templates it embeds: those are an administrator's.
+    let scripts = |layout: &serde_json::Value| find_in_layout(&draw(state, layout, "check", &HashMap::new()), layout);
+    let new = scripts(layout);
+    if new.is_empty() {
+        return Ok(());
+    }
+    let mut old = Vec::new();
+    if let Some(id) = post_id {
+        old.extend(repo::get(&state.db, id).await.ok().flatten().map(|l| l.data));
+    }
+    old.extend(repo::templates(&state.db).await.unwrap_or_default().into_iter().map(|t| t.data));
+    let old = || old.iter().filter_map(|data| serde_json::from_str(data).ok()).flat_map(|l| scripts(&l)).collect();
+    match first_new(new, old) {
+        Some(_) => Err(json_error(StatusCode::FORBIDDEN, vuuut_api::permissions::SCRIPT_REFUSED)),
+        None => Ok(()),
+    }
+}
+
 /// Bring previously imported pages up to date before serving their stored HTML.
 pub async fn refresh_vbuilder_layouts(state: &AppState) {
     let layouts = match repo::stale_vbuilder_layouts(&state.db, vbuilder::STYLE_MARKER).await {
@@ -2125,6 +2156,9 @@ pub(crate) async fn editor_save(
         Ok(x) => x,
         Err(r) => return r,
     };
+    if let Err(r) = scripts_allowed(&state, &actor, &layout, Some(&post.id)).await {
+        return r;
+    }
     let active = input["active"].as_bool().unwrap_or(true);
     let templates = repo::templates_map(&state.db).await;
     let html = draw(&state, &layout, &post.id, &templates);
@@ -2295,6 +2329,9 @@ pub(crate) async fn editor_template_save(
         Ok(l) => l,
         Err(msg) => return json_error(StatusCode::UNPROCESSABLE_ENTITY, &msg),
     };
+    if let Err(r) = scripts_allowed(&state, &actor, &data, None).await {
+        return r;
+    }
     let id = match repo::create_template(&state.db, &name, kind, &data.to_string(), &actor.user.id).await {
         Ok(id) => id,
         Err(e) => {

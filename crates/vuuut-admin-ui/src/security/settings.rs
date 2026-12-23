@@ -253,7 +253,7 @@ pub async fn settings_page(
                 "globe",
                 "amber",
                 "Refuse to fetch private addresses",
-                "Bookmark and embed cards have this server read a URL an author typed. With this on, a URL resolving to loopback, a private range or a cloud metadata service is refused — including after a redirect.",
+                "Bookmark and embed cards have this server read a URL an author typed. With this on, a URL resolving to loopback, a private range or a cloud metadata service is refused — including after a redirect. Webhooks and Slack messages are held to it too: turn it off if yours go to a program on this server or its network.",
                 flag("security_private_fetch"),
             ),
         ),

@@ -696,6 +696,18 @@ pub fn post_id_filter(post_id: &str) -> vuuut_nql::Expr {
 // POST a comment or a reply
 // ---------------------------------------------------------------------------
 
+/// Count one of a member's comments or reports, refusing it past the budget.
+async fn within_budget(state: &AppState, what: &str, member: &Member) -> Result<(), Response> {
+    let key = format!("comments:{what}:{}", member.id);
+    crate::brute::check(&state.db, &key, &crate::brute::MEMBER_COMMENTS).await.map_err(|blocked| {
+        let mut response = err(StatusCode::TOO_MANY_REQUESTS, &blocked.message(), "TooManyRequestsError");
+        if let Ok(value) = blocked.retry_after_secs().to_string().parse() {
+            response.headers_mut().insert(header::RETRY_AFTER, value);
+        }
+        response
+    })
+}
+
 async fn add(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if let Err(e) = check_enabled(&state) {
         return api_error(&e);
@@ -715,6 +727,9 @@ async fn add(State(state): State<AppState>, headers: HeaderMap, Json(body): Json
         Ok(h) => h,
         Err(e) => return api_error(&e),
     };
+    if let Err(blocked) = within_budget(&state, "write", &member).await {
+        return blocked;
+    }
     let parent_id = data.get("parent_id").and_then(Value::as_str).filter(|s| !s.is_empty());
     let in_reply_to_id = data.get("in_reply_to_id").and_then(Value::as_str).filter(|s| !s.is_empty());
 
@@ -1004,6 +1019,9 @@ async fn report(State(state): State<AppState>, Path(id): Path<String>, headers: 
     let Ok(Some(comment)) = repo::find_raw(&state.db, &id).await else {
         return err(StatusCode::NOT_FOUND, "Comment could not be found", "NotFoundError");
     };
+    if let Err(blocked) = within_budget(&state, "report", &member).await {
+        return blocked;
+    }
     match repo::report(&state.db, &id, &member.id).await {
         // Already reported by this member: Ghost ignores it silently rather
         // than telling the reporter they are repeating themselves.

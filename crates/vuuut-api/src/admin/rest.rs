@@ -415,7 +415,7 @@ async fn slack_test(State(state): State<AppState>, headers: HeaderMap) -> Respon
         return error(StatusCode::UNPROCESSABLE_ENTITY, "No Slack webhook URL is configured.");
     };
     let title = state.settings.get_str("title").unwrap_or_default();
-    match crate::slack::send_test(&cfg, &title, &state.site_url()).await {
+    match crate::slack::send_test(&state, &cfg, &title, &state.site_url()).await {
         Ok(()) => StatusCode::OK.into_response(),
         Err(e) => error(StatusCode::UNPROCESSABLE_ENTITY, &e.message()),
     }
@@ -1274,7 +1274,7 @@ async fn support_request(State(state): State<AppState>, headers: HeaderMap, Json
                 "Support requests are not configured correctly on this site",
             );
         }
-        return match crate::webhooks::deliver_signed(&url, &secret, &payload).await {
+        return match crate::webhooks::deliver_signed(&state, &url, &secret, &payload).await {
             Ok(()) => (StatusCode::ACCEPTED, Json(json!({}))).into_response(),
             // 502: the request was well formed, the receiver was not reachable.
             Err(_) => error(StatusCode::BAD_GATEWAY, "Failed to send the support request. Please try again later."),

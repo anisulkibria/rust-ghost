@@ -87,7 +87,7 @@ impl reqwest::dns::Resolve for PublicOnly {
             // One private address among public ones is refused as a whole:
             // choosing the public ones would let the next answer decide.
             if found.is_empty() || found.iter().any(|a| !is_public(a.ip())) {
-                return Err(format!("{host} is not on the public internet").into());
+                return Err(format!("{host} {NOT_PUBLIC}").into());
             }
             Ok(Box::new(found.into_iter()) as reqwest::dns::Addrs)
         })
@@ -110,6 +110,42 @@ pub fn guarded(redirects: usize) -> reqwest::ClientBuilder {
         n => builder.redirect(crate::mentions::guarded_redirect(n)),
     }
 }
+
+/// Why a request to an address on this server's own network was not sent.
+pub const PRIVATE_ADDRESS: &str = "That address is on this server's own network. If the site needs to reach it, \
+     turn off \u{201c}Refuse to fetch private addresses\u{201d} in Settings \u{2192} Security.";
+
+/// A client for an address set in the admin that may be on the server's own
+/// network when the site's owner has said so: webhooks and Slack messages.
+/// `url` is refused before anything is sent when it is and they have not.
+///
+/// The caller sets the timeout, and words a failure with [`reason`].
+/// Redirects are followed under the same rule.
+pub fn chosen(state: &crate::AppState, url: &str) -> Result<reqwest::ClientBuilder, &'static str> {
+    if !crate::security_settings::private_fetch_blocked(state) {
+        return Ok(reqwest::Client::builder());
+    }
+    match crate::mentions::fetchable(url) {
+        Some(_) => Ok(guarded(5)),
+        None => Err(PRIVATE_ADDRESS),
+    }
+}
+
+/// What went wrong with a request, saying so when it was [`PublicOnly`] that
+/// refused: reqwest's own message stops at "error sending request".
+pub fn reason(error: &reqwest::Error) -> String {
+    let mut cause = std::error::Error::source(error);
+    while let Some(e) = cause {
+        let text = e.to_string();
+        if text.ends_with(NOT_PUBLIC) {
+            return "Refused: a private address (see Security settings)".into();
+        }
+        cause = e.source();
+    }
+    error.to_string()
+}
+
+const NOT_PUBLIC: &str = "is not on the public internet";
 
 /// Read a response body, giving up past `max` bytes. The length a server
 /// declares is its own claim, so what arrives is what is counted.

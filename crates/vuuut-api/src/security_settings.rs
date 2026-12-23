@@ -73,8 +73,13 @@ pub fn trust_proxy(state: &AppState) -> bool {
 /// Whether the server refuses to fetch URLs that resolve inside its own
 /// network. See [`crate::mentions::is_public_host`], which is the predicate
 /// this switches on and off.
+///
+/// A site run by a hosting platform is one of many on its machine, and what
+/// is private there belongs to the host and the other sites, so its owner's
+/// switch does not open it.
 pub fn private_fetch_blocked(state: &AppState) -> bool {
-    rules::private_fetch_blocked(&only(state, "security_private_fetch"))
+    let hosted = state.config.host_settings.as_object().is_some_and(|h| !h.is_empty());
+    hosted || rules::private_fetch_blocked(&only(state, "security_private_fetch"))
 }
 
 /// Whether a password change signs the account out of its other sessions.

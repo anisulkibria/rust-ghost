@@ -337,6 +337,15 @@ pub async fn restore(
                 "That version changes the authors or the code injection, which needs an Editor.",
             );
         }
+        let content = vuuut_api::permissions::Content::of(&snapshot.post);
+        if vuuut_api::permissions::post_scripts(content, Some(&post)).is_err() {
+            return flash_to_editor(
+                base,
+                &id,
+                "error",
+                "That version has a script in it that this one does not, which needs an Editor.",
+            );
+        }
     }
 
     match repos::publishing::restore(&state.db, &id, &revision).await {

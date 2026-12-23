@@ -558,6 +558,9 @@ pub(crate) async fn webhook_new(
     if !(url.starts_with("http://") || url.starts_with("https://")) {
         return integration_flash(&id, "error", "The target URL must start with http:// or https://.");
     }
+    if let Err(message) = vuuut_api::net::chosen(&state, url) {
+        return integration_flash(&id, "error", message);
+    }
     match repos::webhooks::create(&state.db, &id, form.event.trim(), url, form.name.trim(), form.secret.trim()).await {
         Ok(_) => integration_flash(&id, "ok", "Webhook added."),
         Err(e) => integration_flash(&id, "error", &e.message()),
