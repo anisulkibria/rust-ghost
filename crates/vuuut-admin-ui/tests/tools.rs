@@ -55,7 +55,7 @@ impl Fixture {
 }
 
 async fn fixture() -> Fixture {
-    fixture_with_theme("margin").await
+    fixture_with_theme("wayletter").await
 }
 
 async fn fixture_with_theme(theme: &str) -> Fixture {
@@ -333,6 +333,9 @@ async fn integrations_code_injection_search_and_staff_are_settings() {
 
 #[tokio::test]
 async fn broadsheet_homepage_preview_uses_unsaved_order_without_polluting_the_public_cache() {
+    if !theme_is_here("broadsheet") {
+        return;
+    }
     use vuuut_db::repos::tags::{insert, NewTag};
 
     let f = fixture_with_theme("broadsheet").await;
@@ -1329,4 +1332,11 @@ async fn every_app_settings_page_can_pin_its_main_list_to_the_sidebar() {
 /// A bundled theme's folder.
 fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme)
+}
+
+/// Whether this checkout has the theme: a clone of this repository (and CI)
+/// has only the free ones, the paid themes live in a private one.
+fn theme_is_here(theme: &str) -> bool {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme);
+    dir.join("package.json").is_file()
 }

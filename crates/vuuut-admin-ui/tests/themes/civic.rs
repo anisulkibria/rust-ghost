@@ -94,6 +94,9 @@ async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
 
 #[tokio::test]
 async fn a_government_portal_renders_through_civic() {
+    if !crate::is_here("civic") {
+        return;
+    }
     let (_db, state) = state().await;
     let themes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes");
     let made = vuuut_admin_ui::demos::seed_theme_demo(&state.db, &state.settings, &themes, "civic").await.unwrap();

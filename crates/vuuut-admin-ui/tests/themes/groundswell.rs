@@ -95,6 +95,9 @@ async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
 
 #[tokio::test]
 async fn a_charity_site_renders_through_groundswell() {
+    if !crate::is_here("groundswell") {
+        return;
+    }
     let (_db, state) = state().await;
     let themes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes");
     let made =

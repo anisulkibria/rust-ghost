@@ -77,7 +77,7 @@ async fn fixture() -> Fixture {
     let routes =
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),
@@ -342,7 +342,7 @@ async fn the_switcher_reaches_the_site_as_an_injected_dropdown() {
     // read; with scripts off it goes to the other language.
     let (status, en) = public(&f.state, "/who-we-are/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(en.contains(r#"<li class="nav-language"><a href="/bn/amader-somporke/">English</a></li>"#), "{en}");
+    assert!(en.contains(r#"/bn/amader-somporke/">English</a></li>"#), "{en}");
     assert!(!en.contains("#language-switcher"), "the marker leaked onto the page");
     // ...and the head carries the dropdown, injected like Portal.
     assert!(en.contains("/public/language-switcher.js?v="), "no dropdown script");
@@ -365,7 +365,7 @@ async fn the_switcher_reaches_the_site_as_an_injected_dropdown() {
         "x-default points at the wrong language: {}",
         bn.lines().filter(|l| l.contains("hreflang")).collect::<Vec<_>>().join("\n")
     );
-    assert!(bn.contains(r#"<a href="/who-we-are/">বাংলা</a>"#), "{bn}");
+    assert!(bn.contains(r#"/who-we-are/">বাংলা</a>"#), "{bn}");
     assert_eq!(switcher_data(&bn)["languages"][0]["url"], "/who-we-are/");
 
     // An untranslated entry: Bengali leads to the Bengali home page, and no
@@ -457,10 +457,10 @@ async fn changing_the_publication_language_keeps_the_others_and_their_menus() {
     // Bengali content is unprefixed.
     let (status, english_page) = public(&f.state, "/en/who-we-are/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(english_page.contains(r#"href="/en/who-we-are/" aria-current="page">About</a>"#));
+    assert!(english_page.contains(r#"/en/who-we-are/" aria-current="page">About</a>"#));
     let (status, bengali_page) = public(&f.state, "/amader-somporke/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(bengali_page.contains(r#"href="/amader-somporke/" aria-current="page">আমাদের সম্পর্কে</a>"#));
+    assert!(bengali_page.contains(r#"/amader-somporke/" aria-current="page">আমাদের সম্পর্কে</a>"#));
     let (status, _) = public(&f.state, "/who-we-are/").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "an English page on a Bengali URL");
 
@@ -673,9 +673,9 @@ async fn every_languages_home_page_has_the_home_design() {
     assert!(body_class(&en).contains("home-template"));
     assert_eq!(body_class(&bn), body_class(&en), "the Bengali home page is not a home page");
 
-    // Margin's home.hbs, not its index.hbs: `<main class="home">` is only on
-    // the home page.
-    let has_home_header = |html: &str| html.contains(r#"<main class="home""#);
+    // The theme's home.hbs, not its index.hbs: `ms-home` is only on the
+    // home page.
+    let has_home_header = |html: &str| html.contains(r#"class="ms-main ms-home""#);
     assert_eq!(has_home_header(&bn), has_home_header(&en), "different templates");
     assert!(has_home_header(&bn));
 

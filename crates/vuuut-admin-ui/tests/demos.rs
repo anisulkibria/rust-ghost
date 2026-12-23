@@ -267,11 +267,11 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     let db = &f.state.db;
     let cookie = f.session().await;
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
-    for theme in [STUDIO, "handbook", "wayletter"] {
+    for theme in [STUDIO, "handbook", "wayletter"].into_iter().filter(|t| *t == STUDIO || theme_is_here(t)) {
         assert!(page.body.contains(&format!(r#"name="theme" value="{theme}""#)), "{theme} card");
     }
     let studio_card = page.body.find(&format!(r#"value="{STUDIO}""#)).unwrap();
-    assert!(studio_card < page.body.find(r#"value="broadsheet""#).unwrap(), "the active theme comes first");
+    assert!(studio_card < page.body.find(r#"value="wayletter""#).unwrap(), "the active theme comes first");
     assert!(page.body.contains("Booking sample"));
 
     let unknown = submit(&f, &cookie, "theme", &[("theme", "../wayletter")]).await;
@@ -314,6 +314,9 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
 
 #[tokio::test]
 async fn handbook_demo_fills_docs_and_updates_and_can_be_removed() {
+    if !theme_is_here("handbook") {
+        return;
+    }
     use serde_json::json;
     use vuuut_core::docs::{first_space, Space};
     use vuuut_db::repos::{demos, docs, posts};
@@ -392,6 +395,9 @@ async fn handbook_demo_fills_docs_and_updates_and_can_be_removed() {
 /// reuses them.
 #[tokio::test]
 async fn a_themes_documentation_is_a_version_of_the_docs_sample() {
+    if !theme_is_here("handbook") {
+        return;
+    }
     let f = fixture().await;
     let cookie = f.session().await;
     let page = send(&f.state, "GET", BASE, Some(&cookie), None, None).await;
@@ -607,6 +613,9 @@ async fn loader_samples_are_removed_with_the_demo_content_and_load_again() {
 /// it filled in. A setting someone edited since is kept.
 #[tokio::test]
 async fn removing_a_theme_demo_removes_menus_settings_tiers_and_tool_rows_it_made() {
+    if !["dovetail", "halyard"].into_iter().all(theme_is_here) {
+        return;
+    }
     use serde_json::json;
     let f = fixture().await;
     let db = &f.state.db;
@@ -1025,4 +1034,11 @@ async fn app_samples_cover_every_theme_demos_app_content() {
     }
     submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+}
+
+/// Whether this checkout has the theme: a clone of this repository (and CI)
+/// has only the free ones, the paid themes live in a private one.
+fn theme_is_here(theme: &str) -> bool {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme);
+    dir.join("package.json").is_file()
 }

@@ -105,7 +105,7 @@ impl Fixture {
 }
 
 async fn fixture() -> Fixture {
-    fixture_with_theme("margin").await
+    fixture_with_theme("wayletter").await
 }
 
 async fn fixture_with_theme(theme: &str) -> Fixture {
@@ -1397,7 +1397,7 @@ async fn payment_currency_is_shared_and_preserves_catalogue_amounts() {
     use vuuut_core::{directory, ecom, lms};
     use vuuut_db::repos::ecom as store;
 
-    let f = fixture_with_theme("margin").await;
+    let f = fixture_with_theme("wayletter").await;
     let owner = f.session().await;
     let get_setting = |key: &str| f.state.settings.get_str(key);
     f.state

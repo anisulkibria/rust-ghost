@@ -97,6 +97,9 @@ async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
 
 #[tokio::test]
 async fn the_job_board_renders_through_shortlist() {
+    if !crate::is_here("shortlist") {
+        return;
+    }
     let (_db, state) = state().await;
     let made = vuuut_admin_ui::jobs::seed_sample_jobs(&state.db, &state.settings).await.unwrap();
     assert!(made.jobs >= 10, "the sample board loads ({} jobs)", made.jobs);

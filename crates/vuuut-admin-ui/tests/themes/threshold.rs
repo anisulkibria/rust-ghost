@@ -98,6 +98,9 @@ async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
 
 #[tokio::test]
 async fn the_catalogue_renders_through_threshold() {
+    if !crate::is_here("threshold") {
+        return;
+    }
     let (_db, state) = state().await;
     let made = vuuut_admin_ui::properties::seed_sample_properties(&state.db, &state.settings).await.unwrap();
     assert!(made.properties >= 10, "the sample agency loads ({} listings)", made.properties);

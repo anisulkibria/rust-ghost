@@ -96,6 +96,9 @@ async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
 
 #[tokio::test]
 async fn the_community_renders_through_porchlight() {
+    if !crate::is_here("porchlight") {
+        return;
+    }
     let (_db, state) = state().await;
     let made = vuuut_admin_ui::community::seed_sample_community(&state.db, &state.settings).await.unwrap();
     assert!(made >= 8, "the sample community loads ({made} profiles)");

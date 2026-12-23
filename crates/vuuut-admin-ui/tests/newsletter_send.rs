@@ -153,7 +153,7 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     let owner = vuuut_db::repos::users::setup_owner(&db, "Owner", "owner@example.test", "unused").await.unwrap();
     let settings = Arc::new(vuuut_db::SettingsCache::from_values([
         ("site_url".into(), serde_json::json!("https://example.test")),
-        ("active_theme".into(), serde_json::json!("margin")),
+        ("active_theme".into(), serde_json::json!("wayletter")),
         ("title".into(), serde_json::json!("Sink test")),
         ("mail_transport".into(), serde_json::json!("smtp")),
         ("mail_smtp_host".into(), serde_json::json!("127.0.0.1")),
@@ -168,8 +168,8 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     // theme listing and the backup below act on this test's own files rather
     // than on the repository's.
     let content = std::env::temp_dir().join(format!("vuuut-rust-test-{}", vuuut_core::ids::new_id()));
-    let theme_source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
-    copy_tree(&theme_source, &content.join("themes").join("margin"));
+    let theme_source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
+    copy_tree(&theme_source, &content.join("themes").join("wayletter"));
     let config = serde_json::from_value(serde_json::json!({
         "url": "https://example.test", "server": {},
         "database": {"connection": {"filename": ":memory:"}},
@@ -179,7 +179,7 @@ async fn fixture(port: u16) -> (vuuut_db::TestDb, vuuut_api::AppState, String) {
     let routes =
         vuuut_routing::routes_yaml::parse_routes_yaml(vuuut_routing::routes_yaml::DEFAULT_ROUTES_YAML).unwrap();
     let router = Arc::new(vuuut_routing::RouterTree::build(&routes).unwrap());
-    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/margin");
+    let theme_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes/wayletter");
     let deps = vuuut_render::HelperDeps {
         pool: Arc::new(db.clone()),
         runtime: tokio::runtime::Handle::current(),

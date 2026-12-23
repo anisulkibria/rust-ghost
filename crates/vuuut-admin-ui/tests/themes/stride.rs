@@ -96,6 +96,9 @@ async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
 
 #[tokio::test]
 async fn the_shoe_store_renders_through_stride() {
+    if !crate::is_here("stride") {
+        return;
+    }
     let (_db, state) = state().await;
     state.settings.set(&state.db, "ecom_enabled", &serde_json::json!("true")).await.unwrap();
     state.settings.set(&state.db, "ecom_currency", &serde_json::json!("USD")).await.unwrap();
