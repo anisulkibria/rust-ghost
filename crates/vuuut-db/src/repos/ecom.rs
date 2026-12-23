@@ -105,7 +105,8 @@ pub fn card_json(p: &Product, vs: &[Variant], s: &rules::Settings, url: &str) ->
         None => Vec::new(),
     };
     // The size run of the card's colour (the first one): each size with the
-    // variant to add and whether it can be bought, for "add a size" on cards.
+    // variant to add, its price and whether it can be bought, for "add a size"
+    // on cards.
     let size_run: Vec<serde_json::Value> = match size_at {
         Some(si) => {
             let lead = colour_at.and_then(|ci| options[ci].values.first().cloned().map(|c| (ci, c)));
@@ -116,7 +117,13 @@ pub fn card_json(p: &Product, vs: &[Variant], s: &rules::Settings, url: &str) ->
                     let v = vs
                         .iter()
                         .find(|v| value(v, si) == *size && lead.as_ref().is_none_or(|(ci, c)| value(v, *ci) == *c))?;
-                    Some(json!({ "size": size, "variant": v.id, "available": v.available(1) }))
+                    Some(json!({
+                        "size": size,
+                        "variant": v.id,
+                        "available": v.available(1),
+                        "price": rules::format_money(v.price_cents, &s.currency),
+                        "price_cents": v.price_cents,
+                    }))
                 })
                 .collect()
         }

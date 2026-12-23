@@ -28,3 +28,4 @@ for (const j of jobs) {
 console.log(jobs.length, 'pictures');
 await b.close();
 srv.close();
+process.exit(0);

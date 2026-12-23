@@ -28,10 +28,38 @@ and versions follow the policy below.
   button for sliders that play by themselves; arrows in the bottom left corner;
   and "Offer dial", a new starting point with all of these. "Keep in view"
   chooses the part of a photo that stays when a phone cuts its sides.
+  A second button can carry a small picture and stand in the corner of the
+  slide, and a centred row that loops shows a neighbour on both sides of
+  every slide. Products can be marked in the photo of a slide: each is a round
+  + that stays on its spot on every screen.
+- Portfolio: a result that is a row of numbers, such as `12k, 18k, 31k, 64k`
+  beside "Visits per month; Jan 2025; Apr 2025", is shown as a line chart.
+  Themes get it as `charts` on each project, ready to draw without a script.
+  Related projects now carry their results, too. A consultant for SEO and
+  growth is another version of the sample.
+- Themes: `{{#get "posts" order="popular"}}` lists the most read posts of the
+  last 30 days. A site without readers yet gets its featured posts, then the
+  newest.
+- Themes: each amount in a product card's `size_run` carries its own `price`
+  and `price_cents`.
+- Themes: Cassis, Placket and Trug (beauty, womenswear and grocery stores),
+  Cairn, Bellhop and Tandem (documentation and help centers), Upturn and
+  Inroads (portfolios for SEO and marketing) and Pastille (a city magazine).
 - Events: tour departures, another version of the sample.
 - Themes page: a changed screenshot shows at once.
 - Portfolio: a factory, another version of the sample, with projects,
   services, clients and a team.
+
+### Security
+
+- Contributors and Authors can no longer put scripts on the site: an HTML
+  card, a page builder widget or a restored version that brings script is
+  refused with a reason. Embeds, iframes and what an Editor added are fine.
+  An Author's save also leaves the post's code injection as it was.
+- Webhooks and Slack messages do not go to addresses on the server's own
+  network. If yours should, turn off "Refuse to fetch private addresses" in
+  Settings → Security. On a hosted site the switch no longer opens them.
+- One member can post about 30 comments in a row, then has to wait.
 
 ## [7.0.0] - unreleased
 

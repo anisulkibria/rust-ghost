@@ -107,7 +107,7 @@ pub(crate) async fn project_edit(
 
 fn metric_row(v: &str, l: &str) -> String {
     format!(
-        r#"<div class="pf-row2"><input class="ec-in" name="m_value" value="{}" placeholder="+38%" maxlength="30" aria-label="Figure"><input class="ec-in" name="m_label" value="{}" placeholder="increase in sign-ups" maxlength="120" aria-label="What it measures"><button class="icon-btn" type="button" data-pf-remove title="Remove">×</button></div>"#,
+        r#"<div class="pf-row2"><input class="ec-in" name="m_value" value="{}" placeholder="+38%" maxlength="200" aria-label="Figure"><input class="ec-in" name="m_label" value="{}" placeholder="increase in sign-ups" maxlength="120" aria-label="What it measures"><button class="icon-btn" type="button" data-pf-remove title="Remove">×</button></div>"#,
         esc(v),
         esc(l)
     )
@@ -201,7 +201,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
     let metrics = p.as_ref().map(|v| v.metrics()).unwrap_or_default();
     let results = format!(
         r#"<div id="pf-metrics">{rows}</div><button class="btn text small" type="button" data-pf-add="pf-metrics" data-pf-tpl="pf-metric-tpl">{add} Add a result</button><template id="pf-metric-tpl">{tpl}</template>
-<p class="muted ec-hint">Big numbers under the story: <i>+38%</i> sign-ups, <i>2.1M</i> users, <i>4.9★</i> rating.</p>"#,
+<p class="muted ec-hint">Big numbers under the story: <i>+38%</i> sign-ups, <i>2.1M</i> users, <i>4.9★</i> rating. A row of numbers becomes a line chart: <i>12k, 18k, 31k, 64k</i> beside <i>Visits per month; Jan 2025; Apr 2025</i>.</p>"#,
         rows = if metrics.is_empty() {
             metric_row("", "")
         } else {

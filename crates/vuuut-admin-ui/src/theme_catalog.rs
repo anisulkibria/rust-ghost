@@ -26,7 +26,8 @@ pub(crate) struct VuuutTheme {
     pub price: u16,
 }
 
-/// Blogs, newsletters, magazines and other publishing sites.
+/// Blogs, newsletters and most publications, documentation and help centers,
+/// and the portfolios for consultants and marketing agencies.
 pub(crate) const PRICE_PUBLISH: u16 = 49;
 /// Every other site that sells nothing through the theme: agencies,
 /// portfolios, firms, forums, directories.
@@ -64,19 +65,26 @@ pub(crate) const THEMES: &[VuuutTheme] = &[
     t("Ferrule", "ferrule", "Plumber", PRICE_SITE),
     t("Groundswell", "groundswell", "Non-profit", PRICE_SITE),
     t("Halyard", "halyard", "SaaS product", PRICE_SITE),
+    t("Cairn", "cairn", "Documentation", PRICE_PUBLISH),
     t("Handbook", "handbook", "Documentation", PRICE_PUBLISH),
+    t("Tandem", "tandem", "Help center", PRICE_PUBLISH),
+    t("Bellhop", "bellhop", "Help center", PRICE_PUBLISH),
     t("Kantha", "kantha", "Fashion store", PRICE_SYSTEM),
     t("Larkspur", "larkspur", "Homewares store", PRICE_SYSTEM),
     t("Limewash", "limewash", "Interior design studio", PRICE_SITE),
     t("Lingua Atlas", "lingua-atlas", "Language courses", PRICE_SYSTEM),
     t("Margin", "margin", "Literary blog", PRICE_PUBLISH),
     t("Milepost", "milepost", "Tour operator", PRICE_SITE),
+    t("Cassis", "cassis", "Beauty store", PRICE_SYSTEM),
     t("Cloche", "cloche", "Restaurant and cafe", PRICE_SITE),
+    t("Placket", "placket", "Womenswear store", PRICE_SYSTEM),
+    t("Trug", "trug", "Grocery store", PRICE_SYSTEM),
     t("Troth", "troth", "Wedding", PRICE_SITE),
     t("Dashlight", "dashlight", "Car dealer", PRICE_SITE),
     t("Halogen", "halogen", "Eyewear store", PRICE_SYSTEM),
     t("Natter", "natter", "Podcast network", PRICE_SITE),
     t("Overprint", "overprint", "Creative agency", PRICE_SITE),
+    t("Pastille", "pastille", "City magazine", PRICE_SITE),
     t("Parlance", "parlance", "Discussion forum", PRICE_SITE),
     t("Plenum", "plenum", "Heating & cooling", PRICE_SITE),
     t("Porchlight", "porchlight", "Social network", PRICE_SITE),
@@ -91,6 +99,8 @@ pub(crate) const THEMES: &[VuuutTheme] = &[
     t("Stormline", "stormline", "Roofing contractor", PRICE_SITE),
     t("Stride", "stride", "Footwear store", PRICE_SYSTEM),
     t("Studiolo", "studiolo", "Portfolio", PRICE_SITE),
+    t("Upturn", "upturn", "SEO and growth portfolio", PRICE_PUBLISH),
+    t("Inroads", "inroads", "SEO and marketing agency", PRICE_PUBLISH),
     t("Threshold", "threshold", "Real estate", PRICE_SITE),
     t("Wayfinder", "wayfinder", "City guide & directory", PRICE_SITE),
     VuuutTheme { name: "Wayletter", slug: "wayletter", kind: "Newsletter", free: true, price: 0 },
@@ -106,7 +116,7 @@ pub(crate) const CATEGORIES: &[Category] = &[
         key: "magazine",
         name: "News & Magazine",
         blurb: "Newspapers, magazines and publications with many writers.",
-        themes: &["broadsheet", "coverline", "wire", "quire", "wellspring"],
+        themes: &["pastille", "broadsheet", "coverline", "wire", "quire", "wellspring"],
         ghost: &["News", "Magazine"],
     },
     Category {
@@ -127,14 +137,14 @@ pub(crate) const CATEGORIES: &[Category] = &[
         key: "store",
         name: "Online Store",
         blurb: "Storefronts with the Store app built in: collections, cart and checkout.",
-        themes: &["kantha", "dovetail", "stride", "cozy", "larkspur", "halogen"],
+        themes: &["kantha", "dovetail", "stride", "cozy", "larkspur", "halogen", "cassis", "trug", "placket"],
         ghost: &[],
     },
     Category {
         key: "fashion",
         name: "Fashion & Footwear",
         blurb: "Clothing, shoes and accessories, with lookbooks and size guides.",
-        themes: &["cozy", "stride", "kantha", "halogen"],
+        themes: &["placket", "cozy", "stride", "kantha", "halogen", "cassis"],
         ghost: &[],
     },
     Category {
@@ -148,14 +158,14 @@ pub(crate) const CATEGORIES: &[Category] = &[
         key: "portfolio",
         name: "Portfolio & Photography",
         blurb: "Photographers, designers and anyone who shows their work.",
-        themes: &["studiolo", "silvergrain", "limewash"],
+        themes: &["upturn", "studiolo", "silvergrain", "limewash", "inroads"],
         ghost: &["Photography"],
     },
     Category {
         key: "agency",
         name: "Agency & Studio",
         blurb: "Creative and digital agencies, with case studies and a team.",
-        themes: &["brightside", "overprint", "studiolo"],
+        themes: &["inroads", "brightside", "overprint", "studiolo"],
         ghost: &[],
     },
     Category {
@@ -182,8 +192,8 @@ pub(crate) const CATEGORIES: &[Category] = &[
     Category {
         key: "food",
         name: "Restaurants & Food",
-        blurb: "Restaurants, cafes and recipe sites, with menus and table booking.",
-        themes: &["cloche", "sorrel"],
+        blurb: "Restaurants, cafes, grocery stores and recipe sites, with menus and table booking.",
+        themes: &["cloche", "sorrel", "trug"],
         ghost: &[],
     },
     Category {
@@ -239,7 +249,7 @@ pub(crate) const CATEGORIES: &[Category] = &[
         key: "directory",
         name: "Documentation & Software",
         blurb: "Product sites, handbooks and help centers.",
-        themes: &["handbook", "halyard"],
+        themes: &["tandem", "bellhop", "cairn", "handbook", "halyard"],
         ghost: &["Documentation"],
     },
     Category {

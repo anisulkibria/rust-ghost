@@ -47,6 +47,23 @@
     var stacked = o.effect && o.effect !== 'slide';
     var cover = o.kind === 'coverflow';
     var centred = !!o.center || cover;
+    /* A centred row that loops goes round in a ring, so both neighbours show
+     * at the first and the last slide too. A short row is doubled for it. */
+    var ring = centred && !cover && !stacked && !!o.loop && n > 1;
+    var cells = slides;
+    var spot = 0;
+    if (ring) {
+      root.classList.add('vsl-ring');
+      for (var copies = n < 3 ? 2 : n < 5 ? 1 : 0; copies > 0; copies--) {
+        cells = cells.concat(slides.map(function (s) {
+          var c = s.cloneNode(true);
+          Array.prototype.forEach.call(c.querySelectorAll('[id]'), function (el) { el.removeAttribute('id'); });
+          track.appendChild(c);
+          return c;
+        }));
+      }
+    }
+    function mod(a, b) { return ((a % b) + b) % b; }
     var prev = root.querySelector('.vsl-prev');
     var next = root.querySelector('.vsl-next');
     var dots = Array.prototype.slice.call(root.querySelectorAll('[data-go]'));
@@ -85,7 +102,15 @@
       var w = slides[0].getBoundingClientRect().width;
       var g = gap();
       var x;
-      if (centred) {
+      if (ring) {
+        var m = cells.length;
+        x = (viewport.clientWidth - w) / 2 - spot * (w + g);
+        cells.forEach(function (s, i) {
+          var rel = mod(i - spot, m);
+          if (rel > m / 2) { rel -= m; }
+          s.style.transform = 'translateX(' + ((spot + rel - i) * (w + g)).toFixed(2) + 'px)';
+        });
+      } else if (centred) {
         x = (viewport.clientWidth - w) / 2 - index * (w + g);
       } else {
         var total = n * w + (n - 1) * g;
@@ -111,17 +136,19 @@
     function warm(i, pv) {
       if (!near) { return; }
       var reach = stacked || cover ? 2 : pv + 1;
-      var d = Math.min(Math.abs(i - index), n - Math.abs(i - index));
+      var at = ring ? i % n : i;
+      var d = Math.min(Math.abs(at - index), n - Math.abs(at - index));
       if (d > reach && !(i >= index && i < index + pv + reach)) { return; }
-      Array.prototype.forEach.call(slides[i].querySelectorAll('img[loading="lazy"]'), function (img) { img.loading = 'eager'; });
+      Array.prototype.forEach.call(cells[i].querySelectorAll('img[loading="lazy"]'), function (img) { img.loading = 'eager'; });
     }
 
     function update() {
       var pv = perView();
-      slides.forEach(function (s, i) {
+      cells.forEach(function (s, i) {
         warm(i, pv);
-        var shown = (stacked || centred) ? i === index : (i >= index && i < index + pv);
-        s.classList.toggle('is-active', i === index);
+        var here = ring ? i === mod(spot, cells.length) : i === index;
+        var shown = (stacked || centred) ? here : (i >= index && i < index + pv);
+        s.classList.toggle('is-active', here);
         s.setAttribute('aria-hidden', shown ? 'false' : 'true');
         Array.prototype.forEach.call(s.querySelectorAll('a,button,video,[tabindex]'), function (el) {
           if (shown) { el.removeAttribute('tabindex'); } else { el.setAttribute('tabindex', '-1'); }
@@ -152,6 +179,13 @@
 
     function go(i, byUser) {
       var max = last();
+      if (ring) {
+        // the short way round
+        var step = mod(i - index, n);
+        if (step > n / 2 || (step === n / 2 && i < index)) { step -= n; }
+        spot += step;
+        i = mod(i, n);
+      }
       if (i > max) { i = o.loop ? 0 : max; }
       if (i < 0) { i = o.loop ? max : 0; }
       index = i;
@@ -282,15 +316,39 @@
       viewport.addEventListener('dragstart', function (e) { e.preventDefault(); });
     }
 
+    /* The products in a photo stay on their spot when the frame cuts it. */
+    function pin(s) {
+      var pins = s.querySelectorAll('.vsl-pin');
+      var pic = s.querySelector('.vsl-media img, .vsl-media video');
+      if (!pins.length || !pic) { return; }
+      var nw = pic.naturalWidth || pic.videoWidth;
+      var nh = pic.naturalHeight || pic.videoHeight;
+      if (!nw) { pic.addEventListener(pic.tagName === 'IMG' ? 'load' : 'loadedmetadata', function () { pin(s); }, {once: true}); return; }
+      var box = s.getBoundingClientRect();
+      var f = pic.getBoundingClientRect();
+      var c = getComputedStyle(pic);
+      var at = c.objectPosition.split(' ').map(parseFloat);
+      var k = Math[c.objectFit === 'contain' ? 'min' : 'max'](f.width / nw, f.height / nh);
+      Array.prototype.forEach.call(pins, function (p) {
+        var x = f.left - box.left + (f.width - nw * k) * at[0] / 100 + nw * k * p.dataset.x / 100;
+        var y = f.top - box.top + (f.height - nh * k) * (at.length > 1 ? at[1] : 50) / 100 + nh * k * p.dataset.y / 100;
+        p.style.left = x.toFixed(1) + 'px';
+        p.style.top = y.toFixed(1) + 'px';
+        p.hidden = x < 22 || y < 22 || x > box.width - 22 || y > box.height - 22;
+        p.classList.toggle('is-end', x > box.width * 0.6);
+      });
+    }
+
     if (window.ResizeObserver) {
       var raf = 0;
       new ResizeObserver(function () {
         cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(function () { if (index > last()) { index = last(); } update(); });
+        raf = requestAnimationFrame(function () { if (index > last()) { index = last(); } update(); cells.forEach(pin); });
       }).observe(viewport);
     }
 
     update();
+    cells.forEach(pin);
     schedule();
   }
 

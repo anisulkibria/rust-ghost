@@ -491,6 +491,88 @@ pub fn metrics_from_json(raw: &str) -> Vec<Metric> {
     serde_json::from_str(raw).unwrap_or_default()
 }
 
+/// A result that is a row of numbers instead of one figure, such as
+/// `12k, 18k, 31k, 64k` for "Visits per month; Jan 2025; Apr 2025". It is
+/// shown as a line chart. The label can name the first and the last point
+/// after a semicolon.
+///
+/// `line` and `area` are SVG paths in a box of 100 by 100 whose bottom is
+/// zero, so a theme can draw the chart without a script.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Chart {
+    pub label: String,
+    pub from: String,
+    pub to: String,
+    /// The first and last number as they were typed.
+    pub first: String,
+    pub last: String,
+    /// The numbers as they were typed.
+    pub points: Vec<String>,
+    pub values: Vec<f64>,
+    pub line: String,
+    pub area: String,
+    /// Where the line ends, in percent from the top.
+    pub end: f64,
+}
+
+/// `12k` → 12000, `$1.4M` → 1400000, `38%` → 38.
+fn chart_number(raw: &str) -> Option<f64> {
+    let s: String = raw.chars().filter(|c| !matches!(c, '$' | '€' | '£' | '%' | '+' | ' ')).collect();
+    let (digits, times) = match s.char_indices().last()? {
+        (i, 'k' | 'K') => (&s[..i], 1e3),
+        (i, 'm' | 'M') => (&s[..i], 1e6),
+        _ => (s.as_str(), 1.0),
+    };
+    digits.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0).map(|n| n * times)
+}
+
+/// The numbers of a result, when it is a row of at least four.
+fn chart_points(value: &str) -> Option<(Vec<String>, Vec<f64>)> {
+    let points: Vec<String> = value.split(", ").map(|p| p.trim().to_string()).collect();
+    if points.len() < 4 {
+        return None;
+    }
+    let values = points.iter().map(|p| chart_number(p)).collect::<Option<Vec<f64>>>()?;
+    Some((points, values))
+}
+
+/// The results that are rows of numbers, as charts.
+pub fn charts(metrics: &[Metric]) -> Vec<Chart> {
+    metrics
+        .iter()
+        .filter_map(|m| {
+            let (points, values) = chart_points(&m.value)?;
+            let top = values.iter().copied().fold(0.0, f64::max);
+            let step = 100.0 / (values.len() - 1) as f64;
+            // a little room above the highest point
+            let y = |v: f64| if top > 0.0 { 100.0 - v / top * 94.0 } else { 100.0 };
+            let line = values
+                .iter()
+                .enumerate()
+                .map(|(i, v)| format!("{}{:.2} {:.2}", if i == 0 { "M" } else { "L" }, i as f64 * step, y(*v)))
+                .collect::<String>();
+            let mut label = m.label.split(';').map(|p| p.trim().to_string());
+            Some(Chart {
+                label: label.next().unwrap_or_default(),
+                from: label.next().unwrap_or_default(),
+                to: label.next().unwrap_or_default(),
+                first: points.first().cloned().unwrap_or_default(),
+                last: points.last().cloned().unwrap_or_default(),
+                area: format!("{line}L100 100L0 100Z"),
+                end: (y(*values.last()?) * 100.0).round() / 100.0,
+                points,
+                values,
+                line,
+            })
+        })
+        .collect()
+}
+
+/// The results that are single figures, such as `+38%`.
+pub fn figures(metrics: &[Metric]) -> Vec<Metric> {
+    metrics.iter().filter(|m| chart_points(&m.value).is_none()).cloned().collect()
+}
+
 pub fn credits_from_json(raw: &str) -> Vec<Credit> {
     serde_json::from_str(raw).unwrap_or_default()
 }
@@ -603,7 +685,8 @@ impl ProjectInput {
         let mut metrics = Vec::new();
         let (mv, ml) = (all(form, "m_value"), all(form, "m_label"));
         for (i, v) in mv.iter().enumerate() {
-            let value = clean(v, 30);
+            // a row of numbers is a chart and may be longer than one figure
+            let value = clean(v, if v.contains(", ") { 200 } else { 30 });
             let label = clean(ml.get(i).map(String::as_str).unwrap_or(""), 120);
             if !value.is_empty() || !label.is_empty() {
                 if value.is_empty() || label.is_empty() {
@@ -1010,6 +1093,31 @@ mod tests {
 
     fn form(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn a_row_of_numbers_is_a_chart_and_the_rest_are_figures() {
+        let m = |v: &str, l: &str| Metric { value: v.into(), label: l.into() };
+        let all = [
+            m("+38%", "more sign-ups"),
+            m("10k, 20k, 15k, 40k", "Visits per month; Jan 2025; Apr 2025"),
+            m("1,200", "leads"),
+            m("fast, small, clean, calm", "words are not a chart"),
+        ];
+        let c = charts(&all);
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].values, [10_000.0, 20_000.0, 15_000.0, 40_000.0]);
+        assert_eq!((c[0].first.as_str(), c[0].last.as_str()), ("10k", "40k"));
+        assert_eq!(
+            (c[0].label.as_str(), c[0].from.as_str(), c[0].to.as_str()),
+            ("Visits per month", "Jan 2025", "Apr 2025")
+        );
+        assert!(c[0].line.starts_with("M0.00 76.50L33.33 53.00"), "{}", c[0].line);
+        assert!(c[0].area.ends_with("L100 100L0 100Z"));
+        assert_eq!(c[0].end, 6.0);
+        let f: Vec<String> = figures(&all).into_iter().map(|m| m.value).collect();
+        assert_eq!(f, ["+38%", "1,200", "fast, small, clean, calm"]);
+        assert_eq!(charts(&[m("0, 0, 0, 0", "nothing yet")])[0].end, 100.0);
     }
 
     #[test]

@@ -51,3 +51,4 @@ for (const [name, o, bg, dist] of films) {
 }
 await b.close();
 srv.close();
+process.exit(0);

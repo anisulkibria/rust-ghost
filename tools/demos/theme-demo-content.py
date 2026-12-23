@@ -50,7 +50,7 @@ def _block(kind, children, **extra):
 
 
 def body(blocks):
-    """blocks: [("p", text) | ("h2", text) | ("quote", text) | ("ul", [items])] → (lexical, html, plaintext)."""
+    """blocks: [("p", text) | ("h2", text) | ("quote", text) | ("ul"/"ol", [items])] → (lexical, html, plaintext)."""
     nodes, parts, plain = [], [], []
     for kind, value in blocks:
         if kind == 'p':
@@ -62,10 +62,10 @@ def body(blocks):
         elif kind == 'quote':
             nodes.append(_block('extended-quote', [_text(value)]))
             parts.append(f'<blockquote>{html.escape(value)}</blockquote>')
-        elif kind == 'ul':
+        elif kind in ('ul', 'ol'):
             items = [_block('listitem', [_text(v)], value=i + 1) for i, v in enumerate(value)]
-            nodes.append({"children": items, "direction": "ltr", "format": "", "indent": 0, "type": "list", "version": 1, "listType": "bullet", "start": 1, "tag": "ul"})
-            parts.append('<ul>' + ''.join(f'<li>{html.escape(v)}</li>' for v in value) + '</ul>')
+            nodes.append({"children": items, "direction": "ltr", "format": "", "indent": 0, "type": "list", "version": 1, "listType": "bullet" if kind == 'ul' else "number", "start": 1, "tag": kind})
+            parts.append(f'<{kind}>' + ''.join(f'<li>{html.escape(v)}</li>' for v in value) + f'</{kind}>')
         plain.append(value if isinstance(value, str) else '\n'.join(value))
     lexical = {"root": {"children": nodes, "direction": "ltr", "format": "", "indent": 0, "type": "root", "version": 1}}
     return json.dumps(lexical), ''.join(parts), '\n\n'.join(plain)

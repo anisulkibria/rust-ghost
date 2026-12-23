@@ -890,9 +890,8 @@ fn app_for(sample: &str) -> Option<(&'static str, String)> {
         "booking" | "booking-dental" | "booking-legal" | "booking-hvac" | "booking-plumber" | "booking-restaurant" => {
             "booking"
         }
-        "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" | "factory" => {
-            "portfolio"
-        }
+        "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" | "factory"
+        | "growth-agency" | "growth-consultant" => "portfolio",
         "courses" | "courses-languages" => "courses",
         "podcast" | "podcast-crime" | "podcast-network" => "podcast",
         "events" | "events-university" | "events-school" | "events-city" | "events-ngo" | "events-tours" => "events",

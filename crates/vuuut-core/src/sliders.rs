@@ -272,6 +272,13 @@ pub struct Slide {
     pub url: String,
     pub button2: String,
     pub url2: String,
+    /// A small picture for the second button, which then stands in the lower
+    /// right corner of the slide: the product or the person in the photo.
+    pub picture2: String,
+    /// Products in the photo, one per line: `44% 24% | Linen shirt | /shop/…`,
+    /// the point from the left and from the top, the name and the address.
+    /// Each is a round + on the photo. See [`pins`].
+    pub pins: String,
     /// The whole slide links here (under the buttons).
     pub link: String,
     /// Empty means the slider's own setting.
@@ -578,6 +585,12 @@ pub fn normalise(mut s: Slider) -> Slider {
         sl.button2 = cap(&sl.button2, 60);
         sl.url = safe_link(&sl.url);
         sl.url2 = safe_link(&sl.url2);
+        sl.picture2 = safe_media(&sl.picture2);
+        sl.pins = pins(&sl.pins)
+            .iter()
+            .map(|p| format!("{}% {}% | {} | {}", p.x, p.y, p.label, p.url))
+            .collect::<Vec<_>>()
+            .join("\n");
         sl.link = safe_link(&sl.link);
         sl.position = pick_or_inherit(&sl.position, POSITIONS);
         sl.align = pick_or_inherit(&sl.align, ALIGNS);
@@ -585,6 +598,32 @@ pub fn normalise(mut s: Slider) -> Slider {
         sl.anim = pick(&sl.anim, ANIMS, "fade-up");
     }
     s
+}
+
+/// A product in a slide's photo: a point in percent, a name and an address.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pin {
+    pub x: f64,
+    pub y: f64,
+    pub label: String,
+    pub url: String,
+}
+
+/// Reads the lines of [`Slide::pins`]. A line without a point, a name or a
+/// safe address is left out, and so is everything after the eighth.
+pub fn pins(text: &str) -> Vec<Pin> {
+    let percent = |v: &str| v.trim_end_matches('%').parse::<f64>().ok().filter(|n| (0.0..=100.0).contains(n));
+    text.lines()
+        .filter_map(|line| {
+            let mut parts = line.splitn(3, '|').map(str::trim);
+            let mut at = parts.next()?.split(|c: char| c.is_whitespace() || c == ',').filter(|p| !p.is_empty());
+            let (x, y) = (percent(at.next()?)?, percent(at.next()?)?);
+            let label = cap(parts.next()?, MAX_SHORT);
+            let url = safe_link(parts.next()?);
+            (!label.is_empty() && !url.is_empty()).then_some(Pin { x, y, label, url })
+        })
+        .take(8)
+        .collect()
 }
 
 /// A tag slug as `{{#get}}` and NQL take it: lower-case letters, digits and
@@ -987,12 +1026,33 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
     if !sl.button.is_empty() && !url.is_empty() {
         btns.push_str(&format!(r#"<a class="vsl-btn" href="{}"{target}>{}</a>"#, esc(&url), esc(&sl.button)));
     }
-    if !sl.button2.is_empty() && !url2.is_empty() {
+    let picture2 = safe_media(&sl.picture2);
+    let mut tag = String::new();
+    if !sl.button2.is_empty() && !url2.is_empty() && !picture2.is_empty() && card == "overlay" {
+        tag = format!(
+            r#"<a class="vsl-tag" href="{}"{target}><img src="{}" alt="" loading="lazy" decoding="async"><span>{}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6"/></svg></a>"#,
+            esc(&url2),
+            esc(&picture2),
+            esc(&sl.button2)
+        );
+    } else if !sl.button2.is_empty() && !url2.is_empty() {
         btns.push_str(&format!(
             r#"<a class="vsl-btn vsl-btn2" href="{}"{target}>{}</a>"#,
             esc(&url2),
             esc(&sl.button2)
         ));
+    }
+    if card == "overlay" && has_media {
+        for p in pins(&sl.pins) {
+            // sliders.js moves each to the same spot when the photo is cut
+            tag.push_str(&format!(
+                r#"<a class="vsl-pin" href="{url}"{target} data-x="{x}" data-y="{y}" style="left:{x}%;top:{y}%"><span>{label}</span></a>"#,
+                url = esc(&p.url),
+                x = p.x,
+                y = p.y,
+                label = esc(&p.label)
+            ));
+        }
     }
     if !btns.is_empty() {
         layers.push(format!(r#"<div class="vsl-btns">{btns}</div>"#));
@@ -1027,7 +1087,7 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
     };
     let hidden = if copy { r#" aria-hidden="true""# } else { "" };
     format!(
-        r#"<div class="vsl-slide{active}{media_cls}" role="group" aria-roledescription="slide" aria-label="{n} of {total}" data-i="{i}"{hidden}>{media_html}<div class="vsl-shade"></div>{body}{cover}</div>"#,
+        r#"<div class="vsl-slide{active}{media_cls}" role="group" aria-roledescription="slide" aria-label="{n} of {total}" data-i="{i}"{hidden}>{media_html}<div class="vsl-shade"></div>{body}{cover}{tag}</div>"#,
         active = if first { " is-active" } else { "" },
         media_cls = if has_media { " vsl-has-media" } else { "" },
         n = i + 1,
@@ -1508,6 +1568,46 @@ mod tests {
         for new in ["vsl-paneled", "vsl-dial", "vsl-figure", "vsl-pause"] {
             assert!(!html.contains(new), "{new}");
         }
+    }
+
+    #[test]
+    fn a_second_button_with_a_picture_stands_in_the_corner() {
+        let mut s = Slider::default();
+        let slide = |picture: &str| Slide {
+            heading: "A".into(),
+            button2: "Cloud <Cream>".into(),
+            url2: "/shop/".into(),
+            picture2: picture.into(),
+            ..Default::default()
+        };
+        s.slides = vec![slide("/cream.webp"), slide(""), slide("javascript:alert(1)")];
+        let s = normalise(s);
+        let html = render(&s, &s.slides, &opts());
+        assert_eq!(html.matches("class=\"vsl-tag\"").count(), 1);
+        assert!(html.contains(
+            "<img src=\"/cream.webp\" alt=\"\" loading=\"lazy\" decoding=\"async\"><span>Cloud &lt;Cream&gt;</span>"
+        ));
+        assert_eq!(html.matches("vsl-btn2").count(), 2, "without a picture it is a button as before");
+        assert!(!html.contains("javascript:"));
+    }
+
+    #[test]
+    fn products_in_a_photo_are_pins() {
+        let text = "44% 24% | Linen <shirt> | /shop/products/shirt/\n10,20|Skirt|/skirt/\nno point | A | /a/\n120% 5% | B | /b/\n5% 5% | C | javascript:alert(1)";
+        let list = pins(text);
+        assert_eq!(list.len(), 2);
+        assert_eq!((list[1].x, list[1].y, list[1].url.as_str()), (10.0, 20.0, "/skirt/"));
+        let mut s = Slider::default();
+        s.slides = vec![
+            Slide { image: "/a.jpg".into(), pins: text.into(), ..Default::default() },
+            Slide { heading: "No photo".into(), pins: text.into(), ..Default::default() },
+        ];
+        let s = normalise(s);
+        assert_eq!(normalise(s.clone()).slides[0].pins, s.slides[0].pins, "saving twice changes nothing");
+        let html = render(&s, &s.slides, &opts());
+        assert_eq!(html.matches("class=\"vsl-pin\"").count(), 2);
+        assert!(html.contains("style=\"left:44%;top:24%\"><span>Linen &lt;shirt&gt;</span>"));
+        assert!(!html.contains("javascript:"));
     }
 
     #[test]

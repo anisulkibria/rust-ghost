@@ -108,6 +108,8 @@ pub(super) const TOOL_KEYS: &[&str] = &[
     "photo-studio",
     "agency-studio",
     "factory",
+    "growth-agency",
+    "growth-consultant",
     "events",
     "jobs",
     "docs",

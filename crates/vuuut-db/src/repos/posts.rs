@@ -11,6 +11,8 @@ use super::{attach_meta, dberr, PostRelations, PostRow, POST_COLS};
 pub struct BrowsePosts {
     /// Extra NQL filters ANDed to the enforced ones.
     pub filter: Option<Expr>,
+    /// `popular` is the most read of the last [`POPULAR_DAYS`]; otherwise
+    /// columns, as in `published_at desc`.
     pub order: Option<String>,
     /// 15 default; negative = all.
     pub limit: i64,
@@ -106,6 +108,31 @@ pub async fn count_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<std::collect
     Ok(grouped.build_query_as::<(String, i64)>().fetch_all(pool).await.map_err(dberr)?.into_iter().collect())
 }
 
+/// How far back `order="popular"` looks, so an old hit makes room for new work.
+pub const POPULAR_DAYS: i64 = 30;
+
+/// ` LEFT JOIN … pv` giving every post its page views as `pv.views`, for a
+/// query to sort by. `since` is a `WHERE` on `page_views`, or nothing.
+///
+/// Paths are counted first (a covering-index scan, a few hundred rows) and
+/// only then matched to slugs; matching raw page_views per post (the old
+/// correlated subquery in ORDER BY) ran the LIKE once per view per post, 3.8s
+/// on 127k views. CROSS JOIN keeps the path aggregate as the outer loop, else
+/// SQLite re-runs it for every post. Concatenation is spelled per engine: this
+/// goes into a QueryBuilder, so the dialect translator never sees it, and `||`
+/// is logical OR on MySQL.
+fn views_join(since: &str) -> String {
+    let (equals, prefix) = match crate::pool::engine() {
+        vuuut_core::database::Engine::Sqlite => ("'/' || p.slug || '/'", "'/' || p.slug || '/%'"),
+        vuuut_core::database::Engine::MySql => ("CONCAT('/', p.slug, '/')", "CONCAT('/', p.slug, '/%')"),
+    };
+    format!(
+        " LEFT JOIN (SELECT p.id AS post_id, SUM(v.n) AS views \
+         FROM (SELECT path, COUNT(*) AS n FROM page_views{since} GROUP BY path) v CROSS JOIN posts p \
+         WHERE v.path = {equals} OR v.path LIKE {prefix} GROUP BY p.id) pv ON pv.post_id = posts.id"
+    )
+}
+
 pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsPage> {
     let counts = count_admin(pool, q).await?;
     let total = q
@@ -116,27 +143,7 @@ pub async fn browse_admin(pool: &Db, q: &AdminBrowsePosts) -> Result<AdminPostsP
     let limit = q.limit.clamp(1, 100);
     let pages = ((total + limit - 1) / limit).max(1);
     let page = q.page.clamp(1, pages);
-    // Sorting by views joins a per-post view count. Paths are counted first
-    // (a covering-index scan, a few hundred rows) and only then matched to
-    // slugs; matching raw page_views per post — the old correlated subquery
-    // in ORDER BY — ran the LIKE once per view per post, 3.8s on 127k views.
-    // CROSS JOIN keeps the path aggregate as the outer loop, else SQLite
-    // re-runs it for every post. Concatenation spelled per engine: this is
-    // a QueryBuilder, so the dialect translator never sees it, and `||` is
-    // logical OR on MySQL.
-    let views_join = if q.sort == "views" {
-        let (equals, prefix) = match crate::pool::engine() {
-            vuuut_core::database::Engine::Sqlite => ("'/' || p.slug || '/'", "'/' || p.slug || '/%'"),
-            vuuut_core::database::Engine::MySql => ("CONCAT('/', p.slug, '/')", "CONCAT('/', p.slug, '/%')"),
-        };
-        format!(
-            " LEFT JOIN (SELECT p.id AS post_id, SUM(v.n) AS views \
-             FROM (SELECT path, COUNT(*) AS n FROM page_views GROUP BY path) v CROSS JOIN posts p \
-             WHERE v.path = {equals} OR v.path LIKE {prefix} GROUP BY p.id) pv ON pv.post_id = posts.id"
-        )
-    } else {
-        String::new()
-    };
+    let views_join = if q.sort == "views" { views_join("") } else { String::new() };
     let cols = POST_COLS.split(", ").map(|c| format!("posts.{c}")).collect::<Vec<_>>().join(", ");
     let mut query = admin_query(format!("SELECT {cols}"), &views_join, q)?;
     if let Some(status) = &q.status {
@@ -289,6 +296,12 @@ pub async fn browse(pool: &Db, q: &BrowsePosts) -> Result<PostsPage> {
     let mut qb = QueryBuilder::<Any>::new("SELECT ");
     qb.push(POST_COLS);
     qb.push(" FROM posts");
+    let popular = q.order.as_deref().map(str::trim) == Some("popular");
+    if popular {
+        // Only digits and dashes, made here, so it can stand in the SQL.
+        let since = (chrono::Utc::now() - chrono::Duration::days(POPULAR_DAYS)).format("%Y-%m-%d");
+        qb.push(views_join(&format!(" WHERE created_at >= '{since}'")));
+    }
 
     let has_where = combined.is_some();
     if let Some(expr) = combined {
@@ -299,9 +312,13 @@ pub async fn browse(pool: &Db, q: &BrowsePosts) -> Result<PostsPage> {
     push_locale(&mut qb, q, has_where);
     let limit = if q.limit > 0 { q.limit } else { 15 };
     let page = q.page.max(1);
-    let order = order_clause(q.order.as_deref());
     qb.push(" ORDER BY ");
-    qb.push(order);
+    if popular {
+        // Before a site has readers, the editor's featured posts lead.
+        qb.push("COALESCE(pv.views, 0) DESC, posts.featured DESC, posts.published_at DESC, posts.id DESC");
+    } else {
+        qb.push(order_clause(q.order.as_deref()));
+    }
 
     if q.limit >= 0 {
         qb.push(" LIMIT ");
@@ -1223,6 +1240,43 @@ mod admin_list_tests {
 
     fn query() -> AdminBrowsePosts {
         AdminBrowsePosts { post_type: "post".into(), sort: "newest".into(), limit: 25, page: 1, ..Default::default() }
+    }
+
+    #[tokio::test]
+    async fn popular_is_the_most_read_lately_then_featured_then_newest() {
+        let (_test_db, pool) = fixture().await;
+        // p004 was read a lot, but long ago; p007 is featured and unread.
+        for i in 0..9 {
+            sqlx::query("INSERT INTO page_views(id,path,viewer,created_at) VALUES(?,'/p004/',?,'2020-01-01 00:00:00')")
+                .bind(format!("old{i}"))
+                .bind(format!("viewer{i}"))
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+        sqlx::query(crate::dialect::sql(
+            "INSERT INTO page_views(id,path,viewer,created_at) VALUES('one','/p002/','viewer',datetime('now'))",
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query("UPDATE posts SET featured = 1 WHERE id = 'p007'").execute(&pool).await.unwrap();
+        let q = BrowsePosts {
+            filter: Some(vuuut_nql::parse("id:-p010").unwrap()),
+            order: Some("popular".into()),
+            limit: 4,
+            page: 1,
+            post_type: Some("post".into()),
+            public: true,
+            include_authors: false,
+            include_tags: false,
+            locale: None,
+            default_locale: None,
+        };
+        let listing = browse(&pool, &q).await.unwrap();
+        let ids: Vec<&str> = listing.posts.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids[..3], ["p001", "p002", "p007"], "{ids:?}");
+        assert_eq!(listing.total, 89, "the count does not change with the order");
     }
 
     #[tokio::test]

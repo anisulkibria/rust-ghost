@@ -107,6 +107,22 @@
 .vsl .vsl-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
 .vsl .vsl-btn2{background:transparent;color:inherit;border-color:currentColor}
 .vsl .vsl-btn2:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+/* the second button with a picture: a pill in the lower right corner */
+.vsl .vsl-tag{position:absolute;z-index:3;right:clamp(12px,2.2cqi,24px);bottom:clamp(12px,2.2cqi,24px);display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:8px;border-radius:99px;background:#fff;color:#111;font-size:1rem;font-weight:500;line-height:1.2;text-decoration:none}
+.vsl-tag img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#f3f3f3;flex:none;margin:0}
+.vsl-tag svg{width:38px;height:38px;padding:10px;margin-left:10px;border-radius:50%;background:#e9e9e9;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:background .2s,color .2s}
+.vsl-tag:hover svg{background:#111;color:#fff}
+.vsl-tag:focus-visible{outline:3px solid var(--vsl-accent);outline-offset:2px}
+/* a product in the photo: a round +, its name on hover, focus or in the theme's own window */
+.vsl .vsl-pin{position:absolute;z-index:3;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:linear-gradient(currentColor,currentColor) 50% 50%/16px 2px no-repeat,linear-gradient(currentColor,currentColor) 50% 50%/2px 16px no-repeat,#fff;color:#111;text-decoration:none;box-shadow:0 0 0 0 rgb(255 255 255/.55);transition:box-shadow .25s}
+.vsl-pin[hidden]{display:none}
+.vsl-pin:is(:hover,:focus-visible){box-shadow:0 0 0 8px rgb(255 255 255/.4)}
+.vsl-pin:focus-visible{outline:3px solid var(--vsl-accent);outline-offset:2px}
+.vsl-pin span{position:absolute;top:50%;left:calc(100% + 12px);transform:translateY(-50%);padding:8px 14px;border-radius:99px;background:#fff;font-size:.9rem;font-weight:500;line-height:1.2;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.vsl-pin.is-end span{left:auto;right:calc(100% + 12px)}
+.vsl-pin:is(:hover,:focus-visible) span{opacity:1}
+/* a centred row that goes round: every slide has its place set by the script */
+.vsl-ring .vsl-slide{will-change:transform}
 .vsl-cover{position:absolute;inset:0;z-index:1}
 .vsl-cover:focus-visible{outline:3px solid var(--vsl-accent);outline-offset:-3px}
 

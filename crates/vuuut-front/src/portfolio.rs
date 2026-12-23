@@ -716,7 +716,7 @@ async fn project_page(
         data.insert("next".into(), next.as_ref().map(|o| repo::project_json(&s, o, &x, false)).unwrap_or(Value::Null));
         data.insert(
             "related".into(),
-            json!(related.iter().map(|o| repo::project_json(&s, o, &x, false)).collect::<Vec<_>>()),
+            json!(related.iter().map(|o| repo::project_json(&s, o, &x, !o.protected())).collect::<Vec<_>>()),
         );
         data.insert("forms".into(), json!({ "unlock": if open { Value::Null } else { json!(unlock_form) } }));
         return render_virtual_page_as(
@@ -817,10 +817,11 @@ async fn project_page(
     } else {
         String::new()
     };
-    let metrics = if open && !p.metrics().is_empty() {
+    let (figures, charts) = (rules::figures(&p.metrics()), rules::charts(&p.metrics()));
+    let mut metrics = if open && !figures.is_empty() {
         format!(
             r#"<section class="vf-metrics">{}</section>"#,
-            p.metrics()
+            figures
                 .iter()
                 .map(|m| format!("<div><b>{}</b><span>{}</span></div>", esc(&m.value), esc(&m.label)))
                 .collect::<String>()
@@ -828,6 +829,21 @@ async fn project_page(
     } else {
         String::new()
     };
+    if open {
+        for c in &charts {
+            metrics.push_str(&format!(
+                r#"<figure class="vf-chart"><figcaption><b>{label}</b><span>{first} → {last}</span></figcaption><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{label}: {points}"><path class="vf-chart__a" d="{area}"/><path class="vf-chart__l" d="{line}"/></svg><p><span>{from}</span><span>{to}</span></p></figure>"#,
+                label = esc(&c.label),
+                first = esc(&c.first),
+                last = esc(&c.last),
+                points = esc(&c.points.join(", ")),
+                area = c.area,
+                line = c.line,
+                from = esc(&c.from),
+                to = esc(&c.to),
+            ));
+        }
+    }
     let video = if open {
         vuuut_core::lms::video_embed(&p.video_url).map(|(u, frame)| if frame {
         format!(r#"<div class="vf-video"><iframe src="{}" title="Video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>"#, esc(&u))

@@ -105,6 +105,9 @@
 .vf-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: clamp(40px, 6vw, 80px); }
 .vf-metrics div { padding: 26px; border-radius: var(--vf-radius); background: var(--vf-tint); display: flex; flex-direction: column; gap: 6px; }
 .vf-metrics b { font-size: clamp(34px, 4vw, 52px); line-height: 1; letter-spacing: -.03em; color: var(--vf-accent); } .vf-metrics span { color: var(--vf-soft); }
+.vf-chart { margin: clamp(28px, 4vw, 48px) 0 0; padding: 26px; border-radius: var(--vf-radius); background: var(--vf-tint); }
+.vf-chart figcaption, .vf-chart p { display: flex; justify-content: space-between; gap: 16px; margin: 0; color: var(--vf-soft); } .vf-chart figcaption b { font-weight: 600; } .vf-chart svg { display: block; width: 100%; height: 240px; margin: 18px 0 10px; border-bottom: 1px solid var(--vf-soft); overflow: visible; }
+.vf-chart__a { fill: var(--vf-accent); opacity: .12; } .vf-chart__l { fill: none; stroke: var(--vf-accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .vf-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: clamp(40px, 6vw, 80px); }
 .vf-gallery a { display: block; border-radius: 16px; overflow: hidden; background: var(--vf-tint); cursor: zoom-in; }
 .vf-gallery a:nth-child(3n+1) { grid-column: 1 / -1; } .vf-gallery img { width: 100%; height: 100%; object-fit: cover; }

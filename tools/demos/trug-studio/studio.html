@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Gabarito:wght@500;600;700&display=swap" rel="stylesheet">
+<body style="margin:0;background:#f5f5f5;font-family:Caprasimo">trug<b style="font-family:Gabarito">Trug</b>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+/* The Trug demo's packaging, drawn as numbers and lit like a product photo.
+   Units are millimetres; every piece stands on y = 0 and faces +z. */
+const W = 1200, H = 1200, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setPixelRatio(1); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.04; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.localClippingEnabled = true; r.setClearColor(0, 0); document.body.appendChild(r.domElement);
+const pm = new T.PMREMGenerator(r);
+function studio(base) {
+    const s = new T.Scene(), box = (w, h, x, y, z, i, c = 0xffffff) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    s.add(new T.Mesh(new T.SphereGeometry(60, 32, 16), new T.MeshBasicMaterial({ color: base, side: T.BackSide })));
+    box(16, 46, -34, 8, 20, 6.5); box(7, 46, 36, 8, 16, 7); box(3, 46, 27, 6, 30, 3); box(40, 22, 0, 40, 4, 6); box(60, 8, 0, 14, -40, 3); box(70, 70, 0, -38, 0, .9, 0xf2eeec);
+    return pm.fromScene(s, .008).texture;
+}
+const env = studio(0x74706e), dim = studio(0x35312f);
+const C = c => new T.Color(c), V = (x, y) => new T.Vector2(x, y);
+/* corners [radius, height, rounding] into a smooth outline */
+function prof(p) {
+    const out = [];
+    p.forEach((q, i) => { const a = V(q[0], q[1]), k = q[2] || 0; if (!k || !i || i === p.length - 1) return out.push(a); const b = V(p[i - 1][0], p[i - 1][1]).sub(a), c = V(p[i + 1][0], p[i + 1][1]).sub(a), m = Math.min(k, b.length() / 2, c.length() / 2), s = a.clone().add(b.setLength(m)), e = a.clone().add(c.setLength(m)); for (let t = 0; t <= 10; t++) { const u = t / 10; out.push(s.clone().multiplyScalar((1 - u) ** 2).add(a.clone().multiplyScalar(2 * u * (1 - u))).add(e.clone().multiplyScalar(u * u))); } });
+    return out;
+}
+const lathe = (p, n = 128) => { const g = new T.LatheGeometry(prof(p), n); g.computeVertexNormals(); return g; };
+function rbox(w, d, h, rad, bev = 1.4) { const s = new T.Shape(), x = w / 2 - bev, y = d / 2 - bev, k = Math.min(rad, x, y); s.moveTo(-x + k, -y); s.lineTo(x - k, -y); s.quadraticCurveTo(x, -y, x, -y + k); s.lineTo(x, y - k); s.quadraticCurveTo(x, y, x - k, y); s.lineTo(-x + k, y); s.quadraticCurveTo(-x, y, -x, y - k); s.lineTo(-x, -y + k); s.quadraticCurveTo(-x, -y, -x + k, -y); const g = new T.ExtrudeGeometry(s, { depth: h - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 8, curveSegments: 20 }); g.rotateX(-Math.PI / 2); g.translate(0, bev, 0); return g; }
+const M = {
+    glass: (c, o = .86) => new T.MeshPhysicalMaterial({ color: C(c), roughness: .06, clearcoat: 1, clearcoatRoughness: .03, transparent: o < 1, opacity: o, envMapIntensity: 1.1 }),
+    frost: c => new T.MeshPhysicalMaterial({ color: C(c), roughness: .42, clearcoat: .25, clearcoatRoughness: .4, sheen: .4, sheenRoughness: .5, sheenColor: C(0xffffff) }),
+    gloss: c => new T.MeshPhysicalMaterial({ color: C(c), roughness: .22, clearcoat: 1, clearcoatRoughness: .06 }),
+    matte: c => new T.MeshPhysicalMaterial({ color: C(c), roughness: .62, side: T.DoubleSide }),
+    metal: (c, q = .24) => new T.MeshPhysicalMaterial({ color: C(c), roughness: q, metalness: 1, envMapIntensity: 1.15 }),
+    cream: c => new T.MeshPhysicalMaterial({ color: C(c), roughness: .3, clearcoat: .7, clearcoatRoughness: .25, side: T.DoubleSide }),
+};
+const GOLD = 0xd9b98a, ROSE = 0xd8a48f, SILVER = 0xd4d6d9, INK = 0x1c1417;
+function add(g, geo, m, x = 0, y = 0, z = 0) { const e = new T.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = e.receiveShadow = true; g.add(e); return e; }
+/* the label: a color field, a drawing, the wordmark, the name and the size */
+const ART = {
+    lemon(x, s) { x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(0, 0, s, 0, 7); x.fill(); x.fillStyle = '#fff6cf'; x.beginPath(); x.arc(0, 0, s * .88, 0, 7); x.fill(); x.fillStyle = '#ffd94f'; for (let i = 0; i < 8; i++) { x.save(); x.rotate(i * Math.PI / 4); x.beginPath(); x.moveTo(0, -s * .1); x.arc(0, 0, s * .78, -Math.PI / 2 - .33, -Math.PI / 2 + .33); x.closePath(); x.fill(); x.restore(); } },
+    tomato(x, s) { x.fillStyle = '#d8402a'; x.beginPath(); x.ellipse(0, s * .06, s, s * .9, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.16)'; x.beginPath(); x.ellipse(-s * .42, -s * .22, s * .2, s * .34, .5, 0, 7); x.fill(); x.fillStyle = '#2f6b3f'; for (let i = 0; i < 6; i++) { x.save(); x.translate(0, -s * .72); x.rotate(i * 1.047 + .4); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(s * .16, -s * .22, 0, -s * .56); x.quadraticCurveTo(-s * .16, -s * .22, 0, 0); x.fill(); x.restore(); } },
+    berry(x, s) { x.fillStyle = '#c92f3c'; x.beginPath(); x.moveTo(0, s); x.bezierCurveTo(-s * .5, s * .8, -s, 0, -s * .8, -s * .5); x.bezierCurveTo(-s * .6, -s * .95, -s * .1, -s * .8, 0, -s * .7); x.bezierCurveTo(s * .1, -s * .8, s * .6, -s * .95, s * .8, -s * .5); x.bezierCurveTo(s, 0, s * .5, s * .8, 0, s); x.fill(); x.fillStyle = '#ffdf9e'; for (const [a, b] of [[-.45, -.3], [0, -.35], [.45, -.3], [-.25, .02], [.25, .02], [-.45, .2], [.45, .2], [0, .36], [-.2, .62], [.2, .62]]) { x.beginPath(); x.ellipse(a * s, b * s, s * .045, s * .08, 0, 0, 7); x.fill(); } x.fillStyle = '#2f6b3f'; for (let i = -2; i < 3; i++) { x.save(); x.translate(0, -s * .72); x.rotate(i * .62); x.beginPath(); x.moveTo(-s * .12, 0); x.lineTo(0, -s * .46); x.lineTo(s * .12, 0); x.fill(); x.restore(); } },
+    bean(x, s) { for (const [a, b, r, k] of [[-.5, -.25, .5, 1], [.45, .1, -.5, 1], [-.2, .66, 1.2, .8]]) { x.save(); x.translate(a * s, b * s); x.rotate(r); x.fillStyle = '#4a2a1b'; x.beginPath(); x.ellipse(0, 0, s * .4 * k, s * .58 * k, 0, 0, 7); x.fill(); x.strokeStyle = '#d9a878'; x.lineWidth = s * .055; x.beginPath(); x.moveTo(0, -s * .56 * k); x.bezierCurveTo(s * .22 * k, -s * .2 * k, -s * .22 * k, s * .2 * k, 0, s * .56 * k); x.stroke(); x.restore(); } },
+    grain(x, s) { x.strokeStyle = x.fillStyle = '#e2a73b'; x.lineWidth = s * .06; for (const r of [-.42, 0, .42]) { x.save(); x.translate(0, s); x.rotate(r); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -s * 1.7); x.stroke(); for (let i = 0; i < 6; i++) for (const d of [-1, 1]) { x.save(); x.translate(0, -s * (.72 + i * .19)); x.rotate(d * .55); x.beginPath(); x.ellipse(d * s * .1, -s * .1, s * .085, s * .18, 0, 0, 7); x.fill(); x.restore(); } x.restore(); } },
+    drop(x, s) { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, -s); x.bezierCurveTo(s * .3, -s * .4, s * .78, 0, s * .78, s * .34); x.arc(0, s * .34, s * .78, 0, Math.PI); x.bezierCurveTo(-s * .78, 0, -s * .3, -s * .4, 0, -s); x.fill(); },
+    rice(x, s) { x.fillStyle = '#f7efdc'; for (let i = 0; i < 26; i++) { const a = i * 2.4, q = Math.sqrt(i / 26) * s * .92; x.save(); x.translate(Math.cos(a) * q, Math.sin(a) * q); x.rotate(i * 1.7); x.beginPath(); x.ellipse(0, 0, s * .055, s * .19, 0, 0, 7); x.fill(); x.restore(); } },
+};
+function print(w, h, o) {
+    const k = 12, c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.scale(k, k); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    if (o.bg) { x.fillStyle = o.bg; x.fillRect(0, 0, w, h); } const f = o.face || w, m = w / 2, ink = o.ink || '#fff';
+    if (o.disc) { x.fillStyle = o.disc; x.beginPath(); x.arc(m, h * (o.ay || .56), f * .36, 0, 7); x.fill(); }
+    if (o.art) { x.save(); x.translate(m, h * (o.ay || .56)); ART[o.art](x, f * (o.as || .25)); x.restore(); }
+    x.fillStyle = ink; let s = f * (o.big || .36); x.font = `400 ${s}px Caprasimo`; x.fillText('trug', m, h * (o.ty || .2));
+    const n = o.name.split('|'); let q = f * (o.ns || .125); x.font = `600 ${q}px Gabarito`; const wide = Math.max(...n.map(l => x.measureText(l).width)); if (wide > f * .84) { q *= f * .84 / wide; x.font = `600 ${q}px Gabarito`; } n.forEach((l, i) => x.fillText(l, m, h * (o.ny || .85) + (i - n.length + 1) * q * 1.05)); x.font = `500 ${q * .55}px Gabarito`; if (o.size) x.fillText(o.size, m, h * (o.ny || .85) + q * .95);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t;
+}
+const ink = (w, h, o) => new T.MeshPhysicalMaterial({ map: print(w, h, o), transparent: true, roughness: .35, metalness: o.foil ? .85 : 0, polygonOffset: true, polygonOffsetFactor: -2 });
+/* a label around a cylinder of radius R, covering `arc` of it */
+function wrap(g, R, y, h, o, arc = 2.1) { const w = R * arc, e = add(g, new T.CylinderGeometry(R + .12, R + .12, h, 64, 1, true, -arc / 2, arc), ink(w, h, o), 0, y + h / 2); e.castShadow = false; return e; }
+const flat = (g, w, h, o, x, y, z) => { const e = add(g, new T.PlaneGeometry(w, h), ink(w, h, o), x, y, z); e.castShadow = false; return e; };
+
+const K = {
+    can(o) { const g = new T.Group(), R = o.r || 29, h = o.h || 118, m = M.metal(SILVER, .2), body = new T.MeshPhysicalMaterial({ color: C(o.label.bg), roughness: .28, metalness: .35, clearcoat: .8, clearcoatRoughness: .1 }); add(g, lathe([[0, 3], [R - 9, 0, 1], [R - 5, 0, 1], [R, 8, 3]]), m); add(g, lathe([[R, 8], [R, h - 12, 4], [R - 5.4, h - 2, 1]]), body); add(g, lathe([[R - 5.6, h - 2.4], [R - 4.4, h - 1, .6], [R - 4.4, h + 1, .6], [R - 6, h + 1, .5], [R - 7, h - 2], [0, h - 2]]), m); const e = wrap(g, R, 10, h - 25, { ...o.label, face: R * 1.62 }, 2.9); e.material.roughness = .28; e.material.clearcoat = .8; e.material.metalness = .15; const t = add(g, new T.TorusGeometry(4.6, 1.2, 10, 30), m, 0, h - 1, 3); t.rotation.x = -Math.PI / 2; return g; },
+    food(o) { // a glass jar with a metal lid
+        const g = new T.Group(), R = o.r || 33, h = o.h || 86, nk = o.nk || R * .82; add(g, lathe([[0, 3], [R - 2.4, 3, 5], [R - 2.4, h - 16, 8], [nk - 2, h - 8, 3], [0, h - 8]]), M.gloss(o.fill)); const b = add(g, lathe([[0, 0], [R, 0, 6], [R, h - 14, 10], [nk, h - 5, 3], [nk, h], [0, h]]), M.glass(0xffffff, .22)); b.renderOrder = 2; const e = wrap(g, R, h * .14, h * .58, { ...o.label, face: R * 1.7 }, 2.3); e.renderOrder = 3; add(g, lathe([[0, h - 1], [nk + 1.8, h - 1, .8], [nk + 1.8, h + 11, 1.6], [0, h + 11.5]]), M.gloss(o.lid || 0xf6c945)); return g; },
+    carton(o) { const g = new T.Group(), w = o.w || 62, h = o.h || 138, d = o.d || 62, m = new T.MeshPhysicalMaterial({ color: C(o.label.bg), roughness: .42, clearcoat: .3, clearcoatRoughness: .4 }), up = 30; add(g, rbox(w, d, h, 1.2, .8), m); const s = new T.Shape(); s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(1.4, up); s.lineTo(-1.4, up); const p = add(g, new T.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }), m, 0, h - .6, 0); p.rotation.y = Math.PI / 2; p.position.x = -w / 2; add(g, rbox(w, 2.8, 15, .5, .5), m, 0, h + up - 2); flat(g, w * .995, h * .985, { ...o.label }, 0, h * .5, d / 2 + .3); const c = new T.Group(); add(c, lathe([[0, -3], [11, -3, .6], [11, 1], [9.4, 1], [9.4, 9, 1], [0, 9.4]]), M.gloss(o.cap || 0xf6c945)); c.position.set(0, h + up * .5, d / 4 + 1); c.rotation.x = Math.atan2(up, d / 2); g.add(c); return g; },
+    pouch(o) { // a stand-up bag, flat at the top
+        const g = new T.Group(), w = o.w || 92, h = o.h || 150, d = o.d || 46, n = 140, m = 110, pos = [], uv = [], idx = [], se = (q, a, b, e) => [Math.sign(Math.sin(q)) * Math.abs(Math.sin(q)) ** e * a, Math.sign(Math.cos(q)) * Math.abs(Math.cos(q)) ** e * b], dep = t => Math.max(.9, d / 2 * (1 - Math.min(1, t / .86) ** 2.6)), wob = (x, t) => (1 + .5 * Math.sin(x * .11 + t * 9)) * .5 * Math.sin(t * 26 + x * .16) * (t < .82 ? 1.2 * t : 0);
+        for (let i = 0; i <= m; i++) { const t = i / m; for (let j = 0; j <= n; j++) { const q = j / n * Math.PI * 2, [x, z] = se(q, w / 2 * (1 - .035 * Math.sin(t * Math.PI)), dep(t), .55); pos.push(x, t * h, z + (z > 1 ? wob(x, t) : 0)); uv.push(j / n, t); } }
+        for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; idx.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
+        const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const mt = new T.MeshPhysicalMaterial({ color: C(o.label.bg), roughness: .5, clearcoat: .25, clearcoatRoughness: .5, side: T.DoubleSide }); add(g, ge, mt); add(g, new T.BoxGeometry(w * .985, 9, 2.6), new T.MeshPhysicalMaterial({ color: C(o.seal || o.label.bg), roughness: .4 }), 0, h - 4.5);
+        const lw = w * .86, lh = h * .8, lg = new T.PlaneGeometry(lw, lh, 60, 80), p = lg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = (p.getY(i) + lh / 2 + h * .04) / h, a = w / 2 * (1 - .035 * Math.sin(t * Math.PI)); p.setZ(i, dep(t) * Math.max(0, 1 - (Math.abs(x) / a) ** (2 / .55)) ** (.55 / 2) + wob(x, t) + .3); } lg.computeVertexNormals(); const e = add(g, lg, ink(lw, lh, { ...o.label }), 0, h * .04 + lh / 2); e.material.roughness = .5; e.castShadow = false; return g; },
+    group(o) { const g = new T.Group(); o.items.forEach(([k, q, x, z, ry = 0, y = 0, s = 1]) => { const e = K[k](q); e.position.set(x, y, z); e.rotation.y = ry; e.scale.setScalar(s); g.add(e); }); return g; },
+};
+const out = document.createElement('canvas'), octx = out.getContext('2d', { willReadFrequently: true });
+/* v: w, h of the picture, el, az, fit (padding), at, floor (color of the ground and the wall), props */
+window.shoot = (o, v = {}) => {
+    const PW = v.w || W, PH = v.h || H; r.setSize(PW, PH); out.width = PW; out.height = PH;
+    const s = new T.Scene(); s.environment = v.floor ? dim : env; s.environmentIntensity = v.env ?? 1; const g = K[o.kind](o); g.rotation.y = v.turn || 0; s.add(g); g.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(g), sz = bb.getSize(new T.Vector3()), mid = bb.getCenter(new T.Vector3()); if (o.kind === 'smear') { bb.min.y = 0; mid.set(0, 0, 0); sz.set(118, 60, 74); }
+    if (v.floor) { const fm = new T.MeshStandardMaterial({ color: C(v.floor), roughness: .9 }), a = new T.Mesh(new T.PlaneGeometry(6000, 6000), fm); a.rotation.x = -Math.PI / 2; a.receiveShadow = true; s.add(a); s.background = C(v.wall || v.floor); (v.blocks || []).forEach(([k, x, y, z, a1, a2, a3, c, ry = 0]) => { const e = new T.Mesh(k === 'cyl' ? lathe([[0, 0], [a1, 0, 2], [a1, a2, 2.5], [0, a2]]) : k === 'ball' ? new T.SphereGeometry(a1, 64, 40) : k === 'arch' ? arch(a1, a2, a3) : rbox(a1, a3, a2, 3, 1.6), new T.MeshPhysicalMaterial({ color: C(c), roughness: k === 'ball' ? .25 : .75, clearcoat: k === 'ball' ? 1 : 0 })); e.position.set(x, y, z); e.rotation.y = ry; e.castShadow = e.receiveShadow = true; s.add(e); }); }
+    else { const f = new T.Mesh(new T.PlaneGeometry(3000, 3000), new T.ShadowMaterial({ opacity: v.shadow ?? .3 })); f.rotation.x = -Math.PI / 2; f.position.y = bb.min.y - .05; f.receiveShadow = true; s.add(f); }
+    const fov = v.fov || 13, asp = PW / PH, span = Math.max(sz.y * (v.fit || 1.32), Math.max(sz.x, v.min || 0) * (v.fitx || 1.5) / asp, v.span || 96), D = span / 2 / Math.tan(fov * Math.PI / 360) + sz.z / 2, el = v.el ?? .1, az = v.az ?? 0, at = v.at ? new T.Vector3(...v.at) : mid.clone(); if (!v.at) at.y -= span * (v.drop ?? .015);
+    const cam = new T.PerspectiveCamera(fov, asp, 5, 6000); cam.position.set(at.x + Math.sin(az) * Math.cos(el) * D, at.y + Math.sin(el) * D, at.z + Math.cos(az) * Math.cos(el) * D); cam.lookAt(at); if (v.floor) s.fog = new T.Fog(C(v.wall || v.floor), D + 180, D + 900);
+    const key = new T.DirectionalLight(0xffffff, v.floor ? 2.6 : 1); key.castShadow = true; key.shadow.mapSize.set(1536, 1536); const q = Math.max(span, 160); Object.assign(key.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 10, far: 1600 }); key.shadow.bias = -.0004; key.shadow.normalBias = .3; key.target.position.copy(at); s.add(key, key.target);
+    const N = v.n || 64, acc = new Float32Array(PW * PH * 4), L = v.light || (v.floor ? [-260, 420, 300] : [-70, 520, 130]), soft = v.soft ?? (v.floor ? 90 : 190);
+    for (let i = 0; i < N; i++) { const t = i * 2.399963, R = Math.sqrt((i + .5) / N) * soft; key.position.set(at.x + L[0] + Math.cos(t) * R, at.y + L[1] + Math.sin(t) * R * .5, at.z + L[2] + Math.sin(t) * R); cam.setViewOffset(PW, PH, (i % 5) / 5 - .4, (Math.floor(i / 5) % 5) / 5 - .4, PW, PH); r.render(s, cam); octx.clearRect(0, 0, PW, PH); octx.drawImage(r.domElement, 0, 0); const d = octx.getImageData(0, 0, PW, PH).data; for (let p = 0; p < d.length; p += 4) { const al = d[p + 3]; acc[p] += d[p] * al; acc[p + 1] += d[p + 1] * al; acc[p + 2] += d[p + 2] * al; acc[p + 3] += al; } }
+    const im = octx.createImageData(PW, PH); for (let p = 0; p < acc.length; p += 4) { const al = acc[p + 3]; if (al) { im.data[p] = acc[p] / al; im.data[p + 1] = acc[p + 1] / al; im.data[p + 2] = acc[p + 2] / al; im.data[p + 3] = al / N; } } octx.putImageData(im, 0, 0);
+    s.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); return out.toDataURL('image/png');
+};
+function arch(w, h, d) { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); s.lineTo(-w / 2, 0); return new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: 1.5, bevelSize: 1.5, bevelSegments: 5, curveSegments: 60 }); }
+await Promise.all([document.fonts.load('400 40px Caprasimo', 'trug'), document.fonts.load('600 20px Gabarito', 'Trug'), document.fonts.load('500 20px Gabarito', 'Trug')]);
+window.picture = out; window.ready = true;
+</script>

@@ -295,7 +295,7 @@
   function newSlide() {
     var n = doc.slides.length + 1;
     var id = 's' + Date.now().toString(36).slice(-5) + n;
-    return {id: id, hidden: false, image: '', alt: '', focus: '', video: '', bg: '#1e293b', bg2: '#475569', eyebrow: '', heading: 'Slide ' + n, figure: '', figure_note: '', text: '', button: '', url: '', button2: '', url2: '', link: '', position: '', align: '', tone: '', anim: 'fade-up', new_tab: false};
+    return {id: id, hidden: false, image: '', alt: '', focus: '', video: '', bg: '#1e293b', bg2: '#475569', eyebrow: '', heading: 'Slide ' + n, figure: '', figure_note: '', text: '', button: '', url: '', button2: '', url2: '', picture2: '', pins: '', link: '', position: '', align: '', tone: '', anim: 'fade-up', new_tab: false};
   }
   function slideThumb(s) {
     var t = h('span', {class: 'sle-sthumb'});
@@ -385,6 +385,11 @@
       section('Buttons and links'),
       row('Button', h('div', {class: 'sle-two'}, [textEl(s.button, 'Label', sv('button')), textEl(s.url, '/page/ or https://…', sv('url'))])),
       row('Second button', h('div', {class: 'sle-two'}, [textEl(s.button2, 'Label', sv('button2')), textEl(s.url2, '/page/ or https://…', sv('url2'))])),
+      (function () {
+        var small = textEl(s.picture2, 'https://… or upload', sv('picture2'));
+        return row('Its picture', h('div', {class: 'sle-media'}, [small, mediaButtons('image', function (u) { small.value = u; s.picture2 = u; changed(true); })]), 'Puts the second button in the corner with a small round picture, such as the product in the photo.');
+      })(),
+      row('Products in the photo', textEl(s.pins, '44% 24% | Linen shirt | /shop/products/linen-shirt/', sv('pins'), true), 'One per line: the point from the left and from the top, the name and the address. Each becomes a round + on the photo.'),
       row('Whole slide links to', textEl(s.link, 'Optional — /page/ or https://…', sv('link'))),
       (function () {
         var box = h('input', {type: 'checkbox', checked: !!s.new_tab, onchange: function () { s.new_tab = box.checked; changed(false); }});
