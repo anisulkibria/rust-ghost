@@ -295,7 +295,7 @@
   function newSlide() {
     var n = doc.slides.length + 1;
     var id = 's' + Date.now().toString(36).slice(-5) + n;
-    return {id: id, hidden: false, image: '', alt: '', video: '', bg: '#1e293b', bg2: '#475569', eyebrow: '', heading: 'Slide ' + n, text: '', button: '', url: '', button2: '', url2: '', link: '', position: '', align: '', tone: '', anim: 'fade-up', new_tab: false};
+    return {id: id, hidden: false, image: '', alt: '', focus: '', video: '', bg: '#1e293b', bg2: '#475569', eyebrow: '', heading: 'Slide ' + n, figure: '', figure_note: '', text: '', button: '', url: '', button2: '', url2: '', link: '', position: '', align: '', tone: '', anim: 'fade-up', new_tab: false};
   }
   function slideThumb(s) {
     var t = h('span', {class: 'sle-sthumb'});
@@ -371,6 +371,7 @@
       section('Background'),
       row('Photo', h('div', {class: 'sle-media'}, [imgInput, mediaButtons('image', function (u) { imgInput.value = u; s.image = u; changed(true); })])),
       row('Describe the photo', textEl(s.alt, 'For people who cannot see it', sv('alt'))),
+      row('Keep in view', selectEl(s.focus, meta.focus, sv('focus'), 'The middle'), 'The part of the photo that stays when a phone cuts its sides.'),
       (function () {
         var vid = textEl(s.video, 'https://…/clip.mp4', sv('video'));
         return row('Video (MP4 or WebM, plays muted)', h('div', {class: 'sle-media'}, [vid, mediaButtons('video', function (u) { vid.value = u; s.video = u; changed(true); })]));
@@ -379,6 +380,7 @@
       section('Words'),
       row('Eyebrow', textEl(s.eyebrow, 'A short label above the headline', sv('eyebrow'))),
       row('Headline', textEl(s.heading, 'Made for the |long way round', function (v) { s.heading = v; changed(false); updateHead(); }), 'Put | before the words to show in the accent colour.'),
+      row('Large figure', h('div', {class: 'sle-two'}, [textEl(s.figure, '$299', sv('figure')), textEl(s.figure_note, 'a month', sv('figure_note'))]), 'A price, a percentage or a date, with small words under it.'),
       row('Text', textEl(s.text, '', sv('text'), true)),
       section('Buttons and links'),
       row('Button', h('div', {class: 'sle-two'}, [textEl(s.button, 'Label', sv('button')), textEl(s.url, '/page/ or https://…', sv('url'))])),
@@ -520,6 +522,7 @@
       select('nav.dots', 'Below the slides', meta.dots, null, function () { return kind() !== 'ticker' && kind() !== 'gallery'; }),
       h('p', {class: 'sle-note', text: 'A gallery always shows thumbnails; a ticker has no controls.'}),
       toggle('nav.progress', 'A bar that fills while autoplay waits', null, function () { return kind() !== 'ticker' && doc.motion.autoplay; }),
+      toggle('nav.pause', 'A pause button', 'Lets visitors stop slides that play by themselves.', function () { return kind() !== 'ticker' && doc.motion.autoplay; }),
       toggle('nav.drag', 'Swipe and drag', null, function () { return kind() !== 'ticker'; }),
       toggle('nav.keyboard', 'Arrow keys', null, function () { return kind() !== 'ticker'; }),
       toggle('nav.wheel', 'Sideways scroll on a trackpad', null, function () { return kind() !== 'ticker'; })
@@ -530,6 +533,8 @@
   function drawStyle() {
     var cards = function () { return !oneAtATime(); };
     var overlayish = function () { return oneAtATime() || doc.style.card === 'overlay'; };
+    var round = function () { return oneAtATime() && (doc.style.panel === 'circle' || doc.style.panel === 'dial'); };
+    if (!doc.style.panel_size) { doc.style.panel_size = 480; }
     return [
       select('style.card', 'Each slide is', meta.cards, null, cards, true),
       section('Words'),
@@ -539,7 +544,10 @@
       select('style.size', 'Headline size', meta.sizes),
       row('Where the words sit', grid9(doc.style.position, function (v) { set('style.position', v); }, false), null, overlayish),
       select('style.align', 'Text alignment', meta.aligns),
-      range('style.content_width', 'Widest the words get', 240, 1400, 10, 'px', overlayish),
+      range('style.content_width', 'Widest the words get', 240, 1400, 10, 'px', function () { return overlayish() && !round(); }),
+      row('Behind the words', selectEl(doc.style.panel || 'none', meta.panels, function (v) { set('style.panel', v, true); }), 'The dial’s needle climbs as a slide arrives, and its inner line shows how long the slide stays.', oneAtATime),
+      row('Its colour', colourEl(doc.style.panel_color || '#0b0f19', function (v) { set('style.panel_color', v); }), null, function () { return oneAtATime() && (doc.style.panel || 'none') !== 'none'; }),
+      range('style.panel_size', 'Its size', 280, 760, 10, 'px', round),
       section('Over photos'),
       range('style.overlay', 'Shade', 0, 90, 1, '%', overlayish),
       colour('style.overlay_color', 'Shade colour', overlayish),

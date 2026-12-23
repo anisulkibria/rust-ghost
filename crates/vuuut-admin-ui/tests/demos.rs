@@ -292,6 +292,14 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
         "{flash}"
     );
 
+    let codes = vuuut_db::repos::ecom::discounts(db).await;
+    assert_eq!(codes.len(), 1, "a discount without a code is left out");
+    assert_eq!((codes[0].code.as_str(), codes[0].value, codes[0].min_subtotal_cents), ("SET10", 100, 32000));
+    let popups = vuuut_db::repos::popups::list(db).await.unwrap();
+    assert_eq!(popups.len(), 1);
+    assert!(popups[0].is_live() && popups[0].captures_email() && popups[0].kind == "slide_in");
+    assert_eq!(popups[0].button_url, "", "only a link within the site");
+
     let batches = demos::batches(db).await;
     assert_eq!(batches.len(), 1);
     assert_eq!(batches[0].label, format!("theme:{STUDIO}"));
@@ -309,6 +317,8 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     let removed = submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert!(removed.flash().starts_with("Removed "), "{}", removed.flash());
     assert!(posts::find_by_slug(db, "style-guide", "page", true).await.unwrap().is_none());
+    assert!(vuuut_db::repos::ecom::discounts(db).await.is_empty());
+    assert!(vuuut_db::repos::popups::list(db).await.unwrap().is_empty());
     assert_eq!(f.state.settings.get("navigation"), Some(nav));
 }
 
@@ -749,7 +759,12 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
             "theme": STUDIO, "title": "Wellness studio",
             "description": "A booking business with a journal and a small shop.",
             "tools": ["booking"],
-            "theme_settings": {"visit_phone": "+44 117 496 0123"}
+            "theme_settings": {"visit_phone": "+44 117 496 0123"},
+            "discounts": [
+                {"code": "set 10", "kind": "percent", "value": 250, "min_subtotal_cents": 32000},
+                {"code": "", "kind": "percent", "value": 5}
+            ],
+            "popups": [{"name": "Newsletter", "kind": "slide_in", "heading": "Sign up", "email": true, "button_url": "https://elsewhere.example/"}]
         });
         std::fs::write(studio.join(format!("demo/{STUDIO}-demo.json")), demo.to_string()).unwrap();
         std::fs::write(studio.join(format!("demo/{STUDIO}-products.csv")), STUDIO_PRODUCTS).unwrap();
@@ -872,7 +887,9 @@ async fn every_theme_demo_removes_completely() {
 /// loads. Notice boards come with the version that pairs with them.
 fn app_for(sample: &str) -> Option<(&'static str, String)> {
     let card = match sample {
-        "booking" | "booking-dental" | "booking-legal" | "booking-hvac" | "booking-plumber" => "booking",
+        "booking" | "booking-dental" | "booking-legal" | "booking-hvac" | "booking-plumber" | "booking-restaurant" => {
+            "booking"
+        }
         "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" | "factory" => {
             "portfolio"
         }

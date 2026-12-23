@@ -70,8 +70,16 @@ pub const WIDTHS: &[(&str, &str)] = &[("full", "Full width"), ("wide", "Wide"), 
 pub const ARROWS: &[(&str, &str)] =
     &[("circle", "Round"), ("square", "Square"), ("minimal", "Minimal"), ("bar", "Side bars"), ("none", "None")];
 
-pub const ARROW_POSITIONS: &[(&str, &str)] =
-    &[("inside", "On the slides"), ("outside", "Outside"), ("bottom", "Below, right")];
+pub const ARROW_POSITIONS: &[(&str, &str)] = &[
+    ("inside", "On the slides"),
+    ("corner", "On the slides, bottom left"),
+    ("outside", "Outside"),
+    ("bottom", "Below, right"),
+];
+
+/// What is drawn behind the words of a slider or a gallery.
+pub const PANELS: &[(&str, &str)] =
+    &[("none", "Nothing"), ("box", "Card"), ("circle", "Circle"), ("dial", "Speedometer dial")];
 
 pub const DOTS: &[(&str, &str)] = &[
     ("dots", "Dots"),
@@ -207,6 +215,8 @@ pub struct Nav {
     pub keyboard: bool,
     pub drag: bool,
     pub wheel: bool,
+    /// A button that stops autoplay and starts it again.
+    pub pause: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -227,6 +237,11 @@ pub struct Style {
     /// The widest the text block gets, in pixels.
     pub content_width: i64,
     pub card_bg: String,
+    /// The shape behind the words, one of [`PANELS`]; its colour; and how wide
+    /// a circle or dial is, in pixels.
+    pub panel: String,
+    pub panel_color: String,
+    pub panel_size: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -237,6 +252,9 @@ pub struct Slide {
     pub hidden: bool,
     pub image: String,
     pub alt: String,
+    /// The side of the photo to keep when a narrow screen cuts it: a key of
+    /// [`FOCUS`], or empty for the middle.
+    pub focus: String,
     /// An `.mp4`/`.webm` played muted behind the slide.
     pub video: String,
     /// Background colour, and an optional second colour for a gradient.
@@ -245,6 +263,10 @@ pub struct Slide {
     pub eyebrow: String,
     /// `Built to |last` draws everything after the `|` in the accent colour.
     pub heading: String,
+    /// Set very large — a price, a percentage, a date — with small words
+    /// under it.
+    pub figure: String,
+    pub figure_note: String,
     pub text: String,
     pub button: String,
     pub url: String,
@@ -334,6 +356,7 @@ impl Default for Nav {
             keyboard: true,
             drag: true,
             wheel: false,
+            pause: false,
         }
     }
 }
@@ -354,6 +377,9 @@ impl Default for Style {
             shadow: false,
             content_width: 680,
             card_bg: "#ffffff".into(),
+            panel: "none".into(),
+            panel_color: "#0b0f19".into(),
+            panel_size: 480,
         }
     }
 }
@@ -361,6 +387,9 @@ impl Default for Style {
 // ---------------------------------------------------------------------------
 // normalising
 // ---------------------------------------------------------------------------
+
+/// Which side of a slide's photo stays in view when it is cut.
+pub const FOCUS: &[(&str, &str)] = &[("left", "The left side"), ("right", "The right side"), ("top", "The top")];
 
 fn pick(v: &str, allowed: &[(&str, &str)], default: &str) -> String {
     if allowed.iter().any(|(k, _)| *k == v) {
@@ -521,6 +550,9 @@ pub fn normalise(mut s: Slider) -> Slider {
     st.card = pick(&st.card, CARDS, "overlay");
     st.content_width = clamp(st.content_width, 240, 1400);
     st.card_bg = colour(&st.card_bg, &d.style.card_bg);
+    st.panel = pick(&st.panel, PANELS, "none");
+    st.panel_color = colour(&st.panel_color, &d.style.panel_color);
+    st.panel_size = clamp(st.panel_size, 280, 760);
 
     s.slides.truncate(MAX_SLIDES);
     let mut seen: Vec<String> = Vec::new();
@@ -534,10 +566,13 @@ pub fn normalise(mut s: Slider) -> Slider {
         sl.image = safe_media(&sl.image);
         sl.video = safe_media(&sl.video);
         sl.alt = cap(&sl.alt, MAX_SHORT);
+        sl.focus = pick_or_inherit(&sl.focus, FOCUS);
         sl.bg = if sl.bg.trim().is_empty() { String::new() } else { colour(&sl.bg, "") };
         sl.bg2 = if sl.bg2.trim().is_empty() { String::new() } else { colour(&sl.bg2, "") };
         sl.eyebrow = cap(&sl.eyebrow, MAX_SHORT);
         sl.heading = cap(&sl.heading, MAX_SHORT * 2);
+        sl.figure = cap(&sl.figure, 24);
+        sl.figure_note = cap(&sl.figure_note, 60);
         sl.text = cap(&sl.text, MAX_TEXT);
         sl.button = cap(&sl.button, 60);
         sl.button2 = cap(&sl.button2, 60);
@@ -671,6 +706,7 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
     // one at a time.
     let effect = if matches!(kind, "slider" | "gallery") { m.effect.as_str() } else { "slide" };
     let card = if matches!(kind, "slider" | "gallery") { "overlay" } else { st.card.as_str() };
+    let panel = panel_of(s);
 
     let mut classes = vec![
         "vsl".to_string(),
@@ -687,6 +723,10 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
         format!("vsl-d-{dots}"),
         format!("vsl-o-{}", st.overlay_kind),
     ];
+    if panel != "none" {
+        classes.push("vsl-paneled".into());
+        classes.push(format!("vsl-b-{panel}"));
+    }
     if st.shadow {
         classes.push("vsl-shadow".into());
     }
@@ -702,7 +742,7 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
 
     let ov = st.overlay as f64 / 100.0;
     let style = format!(
-        "--vsl-pv:{pv};--vsl-pv-t:{pvt};--vsl-pv-m:{pvm};--vsl-gap:{gap}px;--vsl-peek:{peek}px;--vsl-r:{r}px;--vsl-h:{h}px;--vsl-h-m:{hm}px;--vsl-ratio:{ratio};--vsl-accent:{accent};--vsl-on-accent:{on_accent};--vsl-ov:{ov};--vsl-ovc:{ovc};--vsl-speed:{speed}ms;--vsl-delay:{delay}ms;--vsl-cw:{cw}px;--vsl-card:{cbg};--vsl-n:{count};--vsl-tick:{tick}s",
+        "--vsl-pv:{pv};--vsl-pv-t:{pvt};--vsl-pv-m:{pvm};--vsl-gap:{gap}px;--vsl-peek:{peek}px;--vsl-r:{r}px;--vsl-h:{h}px;--vsl-h-m:{hm}px;--vsl-ratio:{ratio};--vsl-accent:{accent};--vsl-on-accent:{on_accent};--vsl-ov:{ov};--vsl-ovc:{ovc};--vsl-speed:{speed}ms;--vsl-delay:{delay}ms;--vsl-cw:{cw}px;--vsl-card:{cbg};--vsl-n:{count};--vsl-tick:{tick}s;--vsl-pc:{pc};--vsl-on-pc:{on_pc};--vsl-ps:{ps}px",
         gap = l.gap,
         peek = l.peek,
         r = l.radius,
@@ -716,6 +756,9 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
         delay = m.delay,
         cw = st.content_width,
         cbg = colour(&st.card_bg, "#ffffff"),
+        pc = colour(&st.panel_color, "#0b0f19"),
+        on_pc = on_panel(&colour(&st.panel_color, "#0b0f19")),
+        ps = st.panel_size,
         count = slides.len(),
         // A first guess for the ticker's lap; the runtime measures the real
         // width and sets it from the speed.
@@ -750,11 +793,22 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
         }
     }
 
+    // Only of use while something plays by itself. The runtime hides it for
+    // visitors who asked for less motion, who never see autoplay.
+    let pause = if n.pause && m.autoplay && kind != "ticker" && total > 1 {
+        r#"<button class="vsl-arrow vsl-pause" type="button" aria-pressed="false" aria-label="Pause the slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="vsl-i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="vsl-i-play" d="M8 5v14l11-7z"/></svg></button>"#
+    } else {
+        ""
+    };
     let arrows_html = if arrows == "none" || total < 2 {
-        String::new()
+        if pause.is_empty() {
+            String::new()
+        } else {
+            format!(r#"<div class="vsl-arrows">{pause}</div>"#)
+        }
     } else {
         format!(
-            r#"<div class="vsl-arrows"><button class="vsl-arrow vsl-prev" type="button" aria-label="Previous slide" aria-controls="{id}-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button><button class="vsl-arrow vsl-next" type="button" aria-label="Next slide" aria-controls="{id}-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button></div>"#,
+            r#"<div class="vsl-arrows"><button class="vsl-arrow vsl-prev" type="button" aria-label="Previous slide" aria-controls="{id}-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button><button class="vsl-arrow vsl-next" type="button" aria-label="Next slide" aria-controls="{id}-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>{pause}</div>"#,
             id = esc(opts.dom_id)
         )
     };
@@ -820,6 +874,42 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
     )
 }
 
+/// The panel behind the words. Cards of a carousel have a card of their own.
+fn panel_of(s: &Slider) -> &str {
+    if matches!(s.kind.as_str(), "slider" | "gallery") {
+        s.style.panel.as_str()
+    } else {
+        "none"
+    }
+}
+
+/// Text colour on a panel: white as long as it is readable (3:1, the measure
+/// for large text), because a panel is a strong colour and white is what
+/// designers put on one; dark on the light ones.
+fn on_panel(bg: &str) -> &'static str {
+    let hex = bg.trim_start_matches('#');
+    let full: String = if hex.len() == 3 { hex.chars().flat_map(|c| [c, c]).collect() } else { hex.to_string() };
+    let ch = |i: usize| {
+        let v = u8::from_str_radix(full.get(i..i + 2).unwrap_or("00"), 16).unwrap_or(0) as f64 / 255.0;
+        if v <= 0.040_45 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let lum = 0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4);
+    if 1.05 / (lum + 0.05) >= 3.0 {
+        "#ffffff"
+    } else {
+        "#0b0f19"
+    }
+}
+
+/// A speedometer: a disc, its scale over three quarters of the edge, a needle
+/// that climbs when the slide arrives, and a line that runs round while
+/// autoplay waits. Fixed markup: nothing typed by anybody goes into it.
+const DIAL: &str = r#"<svg class="vsl-dial" viewBox="0 0 400 400" fill="none" aria-hidden="true"><circle class="vsl-dial-halo" cx="200" cy="200" r="198"/><circle class="vsl-dial-disc" cx="200" cy="200" r="174"/><path class="vsl-dial-ticks" pathLength="270.6" d="M88.28 311.72A158 158 0 1 1 310.55 312.89"/><path class="vsl-dial-marks" pathLength="270.6" d="M91.1 308.9A154 154 0 1 1 307.75 310.03"/><path class="vsl-dial-clock" pathLength="270" d="M102.42 297.58A138 138 0 1 1 297.58 297.58"/><path class="vsl-dial-needle" d="M200 68l6 27h-12z"/></svg>"#;
+
 /// The background colour or gradient of a slide with no photo.
 fn slide_bg(sl: &Slide) -> String {
     let a = colour(&sl.bg, "");
@@ -855,7 +945,8 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
     let has_media = !media.is_empty();
     let media_html = if has_media || !bg.is_empty() {
         format!(
-            r#"<div class="vsl-media"{}>{media}</div>"#,
+            r#"<div class="vsl-media{}"{}>{media}</div>"#,
+            if sl.focus.is_empty() { String::new() } else { format!(" vsl-see-{}", sl.focus) },
             if bg.is_empty() { String::new() } else { format!(r#" style="{}""#, esc(&bg)) }
         )
     } else {
@@ -874,6 +965,11 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
     if !sl.heading.is_empty() {
         let tag = if card == "overlay" && i == 0 && !copy { "h2" } else { "h3" };
         layers.push(format!(r#"<{tag} class="vsl-heading">{}</{tag}>"#, accent_heading(&sl.heading)));
+    }
+    if !sl.figure.is_empty() {
+        let note =
+            if sl.figure_note.is_empty() { String::new() } else { format!(r#"<span>{}</span>"#, esc(&sl.figure_note)) };
+        layers.push(format!(r#"<p class="vsl-figure"><b>{}</b>{note}</p>"#, esc(&sl.figure)));
     }
     if !sl.text.is_empty() {
         let text: String = sl
@@ -913,8 +1009,9 @@ fn slide_html(s: &Slider, sl: &Slide, i: usize, total: usize, card: &str, copy: 
         String::new()
     } else {
         format!(
-            r#"<div class="vsl-body vsl-p-{position} vsl-al-{align}{tone}"><div class="vsl-inner vsl-an-{anim}">{layers}</div></div>"#,
-            anim = sl.anim
+            r#"<div class="vsl-body vsl-p-{position} vsl-al-{align}{tone}"><div class="vsl-inner vsl-an-{anim}">{dial}{layers}</div></div>"#,
+            anim = sl.anim,
+            dial = if panel_of(s) == "dial" { DIAL } else { "" },
         )
     };
     let link = safe_link(&sl.link);
@@ -1047,6 +1144,47 @@ pub fn templates() -> Vec<Template> {
         name: "Cinematic fade",
         about: "Full-screen photos that dissolve into each other with a slow Ken Burns zoom.",
         slider: fade,
+    });
+
+    let mut offers = Slider::default();
+    offers.motion.effect = "fade".into();
+    offers.motion.pause_hover = false;
+    offers.layout.height = "fixed".into();
+    offers.layout.height_px = 660;
+    offers.layout.height_px_m = 720;
+    offers.nav.arrows = "square".into();
+    offers.nav.arrows_pos = "corner".into();
+    offers.nav.dots = "none".into();
+    offers.nav.pause = true;
+    offers.style.position = "center-right".into();
+    offers.style.align = "center".into();
+    offers.style.panel = "dial".into();
+    offers.style.panel_color = "#b4470b".into();
+    offers.style.overlay = 0;
+    offers.slides = [
+        (
+            "a",
+            1,
+            "Weekend offer",
+            "Camping set for two",
+            "$129",
+            "a weekend",
+            "Pick up on Friday, bring it back on Monday.",
+        ),
+        ("b", 2, "New this month", "House on the coast", "$2,150", "a month", "Three bedrooms, available from May."),
+    ]
+    .into_iter()
+    .map(|(id, pic, eyebrow, heading, figure, note, text)| Slide {
+        figure: figure.into(),
+        figure_note: note.into(),
+        ..slide(id, photo(pic), eyebrow, heading, text, "See the offer", "/")
+    })
+    .collect();
+    out.push(Template {
+        key: "offers",
+        name: "Offer dial",
+        about: "A photo with a large price in a speedometer whose needle climbs as the slide arrives.",
+        slider: offers,
     });
 
     let mut cards = Slider::default();
@@ -1359,6 +1497,63 @@ mod tests {
         assert_eq!(on_colour("#ffb547"), "#0b0f19");
         assert_eq!(on_colour("#1d4ed8"), "#ffffff");
         assert_eq!(on_colour("#fff"), "#0b0f19");
+    }
+
+    /// Sliders saved before panels, figures and the pause button existed look
+    /// exactly as they did.
+    #[test]
+    fn an_older_document_gets_no_panel_figure_or_pause_button() {
+        let s = parse(r##"{"kind":"slider","slides":[{"heading":"A"},{"heading":"B"}]}"##);
+        let html = render(&s, &s.slides, &opts());
+        for new in ["vsl-paneled", "vsl-dial", "vsl-figure", "vsl-pause"] {
+            assert!(!html.contains(new), "{new}");
+        }
+    }
+
+    #[test]
+    fn a_slide_keeps_a_side_of_its_photo() {
+        let mut s = Slider::default();
+        let slide = |focus: &str| Slide { image: "/a.jpg".into(), focus: focus.into(), ..Default::default() };
+        s.slides = vec![slide("left"), slide(""), slide("\"><b>")];
+        let s = normalise(s);
+        let html = render(&s, &s.slides, &opts());
+        assert_eq!(html.matches("vsl-media vsl-see-left").count(), 1);
+        assert_eq!(html.matches("vsl-see-").count(), 1);
+        assert_eq!(html.matches("class=\"vsl-media\"").count(), 2);
+    }
+
+    #[test]
+    fn a_dial_shows_its_figure_and_can_be_paused() {
+        let mut s = Slider::default();
+        s.style.panel = "dial".into();
+        s.style.panel_color = "#c2540a".into();
+        s.nav.pause = true;
+        s.slides = vec![
+            Slide { figure: "$2,283".into(), figure_note: "a <month>".into(), ..Default::default() },
+            Slide { figure: "$1,065".into(), ..Default::default() },
+        ];
+        let s = normalise(s);
+        let html = render(&s, &s.slides, &opts());
+        assert!(html.contains("vsl-paneled vsl-b-dial"));
+        assert_eq!(html.matches("<svg class=\"vsl-dial\"").count(), 2);
+        assert!(html.contains("<b>$2,283</b><span>a &lt;month&gt;</span>"));
+        assert!(html.contains("--vsl-pc:#c2540a;--vsl-on-pc:#ffffff"));
+        assert!(html.contains("vsl-pause"));
+        // Nothing plays by itself: nothing to pause.
+        let mut still = s.clone();
+        still.motion.autoplay = false;
+        assert!(!render(&still, &still.slides, &opts()).contains("vsl-pause"));
+        // A carousel's cards have a card of their own.
+        let mut cards = s;
+        cards.kind = "carousel".into();
+        assert!(!render(&cards, &cards.slides, &opts()).contains("vsl-dial"));
+    }
+
+    #[test]
+    fn text_on_a_panel_is_readable() {
+        for (bg, on) in [("#c2540a", "#ffffff"), ("#0b0f19", "#ffffff"), ("#f7b733", "#0b0f19"), ("#fff", "#0b0f19")] {
+            assert_eq!(on_panel(bg), on, "{bg}");
+        }
     }
 
     #[test]

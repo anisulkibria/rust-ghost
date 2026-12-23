@@ -18,7 +18,7 @@
 //! ```
 //!
 //! `tools` names tool samples to load with it (`store`, `directory`,
-//! `courses`, `booking`, `booking-dental`, `booking-legal`, `booking-hvac`, `booking-plumber`, `ims-university`, `events-university`, `jobs-university`, `ims-school`, `events-school`, `events-city`, `notices-ngo`, `events-ngo`, `events-tours`, `podcast`, `portfolio`, `portfolio-studio`, `interior-studio`, `photo-studio`,
+//! `courses`, `booking`, `booking-dental`, `booking-legal`, `booking-hvac`, `booking-plumber`, `booking-restaurant`, `ims-university`, `events-university`, `jobs-university`, `ims-school`, `events-school`, `events-city`, `notices-ngo`, `events-ngo`, `events-tours`, `podcast`, `portfolio`, `portfolio-studio`, `interior-studio`, `photo-studio`,
 //! `events`, `jobs`, `properties`, `forums`, `community`), and
 //! `theme_settings` fills the theme's custom settings where they are empty.
 //!
@@ -49,6 +49,12 @@
 //! * `forms`: Tools → Forms, `{name, fields: [{kind, label, required,
 //!   placeholder, help, options}], submit_label, success_message}` — what a
 //!   theme finds by name with `{{#get "forms" filter="name:'…'"}}`;
+//! * `discounts`: E-commerce → Discounts, `{code, kind, value,
+//!   min_subtotal_cents, once}`; `kind` is `percent`, `fixed` (in cents) or
+//!   `free_shipping`;
+//! * `popups`: Settings → Popups, `{name, kind, heading, body, button_label,
+//!   button_url, success_message, email, after_seconds, every_days,
+//!   surface}`; `email: true` asks for an address;
 //! * `docs`: Apps → Docs & Updates, one entry a space, `{folder, kind, path,
 //!   name, intro, search_hint, contact_text, contact_label, contact_url}`.
 //!   `folder` is a folder beside the export with the pages as Markdown, laid
@@ -78,7 +84,8 @@ use vuuut_core::{Result, VuuutError};
 const MAX_FILE: u64 = 10 * 1024 * 1024;
 
 /// The site fixtures a manifest may carry (see the module docs).
-const FIXTURES: &[&str] = &["collections", "sliders", "mega_menus", "menus", "maps", "calendars", "reviews", "forms"];
+const FIXTURES: &[&str] =
+    &["collections", "sliders", "mega_menus", "menus", "maps", "calendars", "reviews", "forms", "discounts", "popups"];
 
 /// Tool samples a theme file may ask for.
 pub(super) const TOOL_KEYS: &[&str] = &[
@@ -96,6 +103,7 @@ pub(super) const TOOL_KEYS: &[&str] = &[
     "booking-legal",
     "booking-hvac",
     "booking-plumber",
+    "booking-restaurant",
     "interior-studio",
     "photo-studio",
     "agency-studio",
@@ -478,7 +486,7 @@ pub(super) fn docs_sets(themes_dir: &Path) -> Vec<String> {
 }
 
 /// A theme's store content alone, as an app sample: its product CSVs and the
-/// collections in its manifest, recorded in `batch`. No posts, pages, menus
+/// collections and discount codes in its manifest, recorded in `batch`. No posts, pages, menus
 /// or theme settings: those stay with the theme's own demo. `None` when the
 /// theme ships no products.
 pub(super) async fn install_store(
@@ -500,8 +508,10 @@ pub(super) async fn install_store(
         n += products(db, settings, batch, &text, images).await?;
     }
     let mut only: Map<String, Value> = Map::new();
-    if let Some(c) = demo.fixtures.get("collections") {
-        only.insert("collections".into(), c.clone());
+    for key in ["collections", "discounts"] {
+        if let Some(c) = demo.fixtures.get(key) {
+            only.insert(key.into(), c.clone());
+        }
     }
     let before = repo::tool_rows_before(db).await?;
     fixtures(db, settings, &only, images).await?;
@@ -1092,6 +1102,72 @@ async fn fixtures(
                 success_action: "message",
                 success_url: "",
                 success_link_label: "",
+            },
+        )
+        .await?;
+        taken.push(name);
+    }
+    for d in list(fixtures, "discounts") {
+        let code = rules::normalise_code(&text(d, "code"));
+        if code.is_empty() || repos::ecom::discount_by_code(db, &code).await.is_some() {
+            continue;
+        }
+        let kind = rules::DiscountKind::from_key(&text(d, "kind"));
+        let value = d["value"].as_i64().unwrap_or(0).max(0);
+        repos::ecom::save_discount(
+            db,
+            None,
+            &repos::ecom::DiscountInput {
+                code,
+                kind: kind.key().into(),
+                value: if kind == rules::DiscountKind::Percent { value.min(100) } else { value },
+                min_subtotal_cents: d["min_subtotal_cents"].as_i64().unwrap_or(0).max(0),
+                usage_limit: 0,
+                once_per_customer: d["once"].as_bool().unwrap_or(false),
+                active: true,
+                starts_at: None,
+                ends_at: None,
+            },
+        )
+        .await?;
+    }
+    let wanted: Vec<&Value> = list(fixtures, "popups").collect();
+    let mut taken: Vec<String> = match wanted.is_empty() {
+        true => Vec::new(),
+        false => repos::popups::list(db).await?.into_iter().map(|p| p.name).collect(),
+    };
+    for p in wanted {
+        use vuuut_core::popups as pop;
+        let name = pop::clean(&text(p, "name"), pop::MAX_NAME);
+        if name.is_empty() || taken.contains(&name) {
+            continue;
+        }
+        let url = text(p, "button_url");
+        let trigger = pop::Trigger::Delay;
+        let frequency = pop::Frequency::Days;
+        repos::popups::insert(
+            db,
+            &repos::popups::PopupInput {
+                name: name.clone(),
+                status: "live".into(),
+                kind: pop::Kind::from_name(&text(p, "kind")).name().into(),
+                heading: pop::clean(&text(p, "heading"), pop::MAX_HEADING),
+                body: pop::clean(&text(p, "body"), pop::MAX_BODY),
+                button_label: pop::clean(&text(p, "button_label"), pop::MAX_LABEL),
+                button_url: if url.starts_with('/') && !url.starts_with("//") { url } else { String::new() },
+                success_message: pop::clean(&text(p, "success_message"), 200),
+                capture_email: p["email"].as_bool().unwrap_or(false) as i64,
+                capture_name: 0,
+                trigger_kind: trigger.name().into(),
+                trigger_value: trigger.clamp(p["after_seconds"].as_i64().unwrap_or(10)),
+                frequency: frequency.name().into(),
+                frequency_days: frequency.clamp_days(p["every_days"].as_i64().unwrap_or(30)),
+                audience: pop::Audience::LoggedOut.name().into(),
+                surface: pop::Surface::from_name(&text(p, "surface")).name().into(),
+                targeting: pop::Targeting::Everywhere.name().into(),
+                paths: String::new(),
+                starts_at: None,
+                ends_at: None,
             },
         )
         .await?;

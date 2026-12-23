@@ -1,0 +1,121 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#f5f5f5">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+/* Our own eyewear, drawn as numbers and lit like a product photo. Units are millimetres. */
+const W = 1200, H = 900;
+const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setPixelRatio(1); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.setClearColor(0, 0);
+document.body.appendChild(r.domElement);
+const pm = new T.PMREMGenerator(r);
+// a photo studio: a light tent with long softboxes, dark flags between them
+function studio(base) {
+    const s = new T.Scene(), box = (w, h, d, x, y, z, c, i) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    s.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.MeshBasicMaterial({ color: base, side: T.BackSide })));
+    box(30, 11, .1, 2, 30, 16, 0xffffff, 12); box(7, 26, .1, -30, 10, 16, 0xffffff, 8); box(4, 26, .1, 34, 10, 6, 0xffffff, 6); box(44, 5, .1, 0, 10, -36, 0xffffff, 4); box(16, 9, .1, -14, 17, 34, 0xffffff, 5); box(5, 9, .1, 4, 17, 38, 0xffffff, 5);
+    box(60, 60, .1, 0, -34, 0, 0xe9e9e9, .9);
+    return pm.fromScene(s, .012).texture;
+}
+const env = studio(0x33363a), bright = studio(0x767a80);
+const V2 = (x, y) => new T.Vector2(x, y);
+/* Lens outlines for the right eye, centred on the lens: x outwards, y up. */
+const SHAPES = {
+    wayfarer: [[-24, 12], [-19, 16.5], [-6, 17.8], [10, 18.6], [22, 18.4], [27, 14.5], [26, 4], [22.5, -8], [14, -16.5], [2, -18.8], [-11, -17], [-19.5, -9.5], [-23.5, 1]],
+    round: Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [Math.cos(a) * 23.5, Math.sin(a) * 22.5]; }),
+    square: [[-24, 14], [-18, 18.5], [0, 19], [18, 18.5], [25.5, 14], [26, 0], [24.5, -13], [18, -18.5], [0, -19.5], [-18, -18.5], [-24.5, -13], [-25.5, 0]],
+    cat: [[-23, 9], [-10, 14.5], [8, 18], [24, 24], [30, 21], [27, 7], [20, -9], [9, -17.5], [-6, -18.5], [-18, -13], [-24.5, -2]],
+    aviator: [[-22, 13], [-12, 18.5], [6, 19.5], [22, 17], [28.5, 7], [26, -8], [16, -20.5], [2, -24.5], [-11, -20], [-19, -8], [-23, 3]],
+    hex: [[-24.5, 2], [-15.5, 18], [-6, 20.5], [8, 20.5], [17.5, 18.5], [26, 3.5], [25, -3], [16.5, -17.5], [7, -20.5], [-7, -20.5], [-16, -17.5], [-24.5, -4]],
+    slim: [[-25, 8], [-10, 11.5], [8, 12.5], [25, 13.5], [28, 9], [25.5, -4], [17, -11.5], [0, -13], [-16, -11.5], [-24.5, -4]],
+    shield: [[0, 19.5], [22, 20.5], [46, 18.5], [62, 12], [66, 2], [58, -11], [42, -20], [26, -21.5], [14, -15], [7.5, -6], [0, -2.5], [-7.5, -6], [-14, -15], [-26, -21.5], [-42, -20], [-58, -11], [-66, 2], [-62, 12], [-46, 18.5], [-22, 20.5]].reverse()
+};
+const spline = (pts, tension = .5) => new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], 0)), true, 'catmullrom', tension).getPoints(160).slice(0, 160).map(p => V2(p.x, p.y));
+function offset(pts, fn) { const n = pts.length; return pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], t = b.clone().sub(a).normalize(), N = V2(t.y, -t.x), area = T.ShapeUtils.area(pts) > 0 ? 1 : -1; return p.clone().addScaledVector(N, fn(p, i) * area); }); }
+function rimOf(inner, fn) { let q = offset(inner, fn); q = q.filter((p, i) => { const want = fn(inner[i], i) * .93; return inner.every(z => z.distanceTo(p) > want); }); const c = new T.CatmullRomCurve3(q.map(p => new T.Vector3(p.x, p.y, 0)), true, 'centripetal'); let z = c.getSpacedPoints(200).slice(0, 200); for (let k = 0; k < 4; k++) z = z.map((p, i) => p.clone().multiplyScalar(2).add(z[(i + 199) % 200]).add(z[(i + 1) % 200]).multiplyScalar(.25)); return z.map(p => V2(p.x, p.y)); }
+/* bend: the front of a pair of glasses follows the face */
+const bend = (geo, k, tilt = 0) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, p.getZ(i) - k * x * x + tilt * y); } geo.computeVertexNormals(); return geo; };
+function sweep(curve, prof, seg = 120) { // prof(t) → {w, h}: a rounded bar along a curve
+    const n = 20, pos = [], idx = [], uvs = [], len = curve.getLength(), up = new T.Vector3(0, 1, 0);
+    for (let i = 0; i <= seg; i++) { const t = i / seg, c = curve.getPointAt(t), d = curve.getTangentAt(t), side = new T.Vector3().crossVectors(up, d).normalize(), u = new T.Vector3().crossVectors(d, side).normalize(), pr = prof(t), end = Math.min(1, Math.min(t, 1 - t) * len / (Math.min(pr.w, pr.h) * .8)), round = Math.sqrt(Math.max(.02, 1 - (1 - end) ** 2)), w = pr.w * round, h = pr.h * (.25 + .75 * round);
+        for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, e = .42, cx = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e * w / 2, cy = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e * h / 2; const q = c.clone().addScaledVector(side, cx).addScaledVector(u, cy); pos.push(q.x, q.y, q.z); uvs.push(t * len, j / n * 30); } }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, c, b, b, c, d); }
+    const s = pos.length / 3; for (const [ring, flip] of [[0, 0], [seg, 1]]) { let x = 0, y = 0, z = 0; for (let j = 0; j < n; j++) { x += pos[(ring * n + j) * 3]; y += pos[(ring * n + j) * 3 + 1]; z += pos[(ring * n + j) * 3 + 2]; } pos.push(x / n, y / n, z / n); uvs.push(ring ? len : 0, 0); const c = pos.length / 3 - 1; for (let j = 0; j < n; j++) { const a = ring * n + j, b = ring * n + (j + 1) % n; flip ? idx.push(c, b, a) : idx.push(c, a, b); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function gradient(stops) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); stops.forEach(([o, k]) => g.addColorStop(o, k)); x.fillStyle = g; x.fillRect(0, 0, 8, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
+function tortoise(a, b, c) { // mottled acetate
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'); x.fillStyle = a; x.fillRect(0, 0, 512, 512); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    x.filter = 'blur(7px)'; for (let i = 0; i < 260; i++) { x.fillStyle = R() < .55 ? b : c; x.globalAlpha = .35 + R() * .5; x.beginPath(); x.ellipse(R() * 512, R() * 512, 8 + R() * 38, 5 + R() * 20, R() * 6, 0, 7); x.fill(); } const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(.018, .018); t.colorSpace = T.SRGBColorSpace; return t; }
+const FRAMES = {
+    black: { color: 0x0c0d0f, roughness: .16 }, matte: { color: 0x191b1e, roughness: .55, cc: .15 }, smoke: { color: 0x6d757c, roughness: .12, opacity: .62 }, crystal: { color: 0xbfcdd3, roughness: .06, opacity: .46 }, green: { color: 0x16382f, roughness: .16 }, navy: { color: 0x15203f, roughness: .16 }, sand: { color: 0xd9b893, roughness: .16, opacity: .86 }, rose: { color: 0xc98a86, roughness: .14, opacity: .8 },
+    tortoise: { map: () => tortoise('#5a2f12', '#1b0d05', '#a8622a'), roughness: .14 }, lime: { color: 0xc6e600, roughness: .2 }, white: { color: 0xf1f1ec, roughness: .2 }, gold: { color: 0xe3bd74, roughness: .22, metal: 1 }, silver: { color: 0xc9ced2, roughness: .2, metal: 1 }, gun: { color: 0x6b7078, roughness: .26, metal: 1 }
+};
+const LENSES = {
+    grey: { g: [[0, '#17191c'], [.55, '#4b5157'], [1, '#aab0b4']], o: .93 }, dark: { g: [[0, '#0b0c0e'], [1, '#1e2226']], o: .965 }, brown: { g: [[0, '#2a130a'], [.5, '#7a3f22'], [1, '#d9a47f']], o: .92 }, green: { g: [[0, '#122a20'], [1, '#4d6f57']], o: .93 }, lime: { g: [[0, '#b9c93a'], [1, '#e8f0a0']], o: .74 }, amber: { g: [[0, '#d2691e'], [1, '#f4b26b']], o: .8 }, blue: { g: [[0, '#0f2f6b'], [.6, '#2f74c9'], [1, '#a9d0ee']], o: .9, m: .35 }, rose: { g: [[0, '#8e3f63'], [1, '#f2b9c4']], o: .82 }, clear: { g: [[0, '#c9dbe4'], [1, '#e6f0f3']], o: .24 }, ice: { g: [[0, '#1fb7a6'], [.5, '#38d1c4'], [1, '#7c6cf0']], o: .96, m: .75 }, fire: { g: [[0, '#5b2ca0'], [.5, '#e0457b'], [1, '#ffb347']], o: .96, m: .75 }
+};
+function frameMat(k) { const f = FRAMES[k], m = new T.MeshPhysicalMaterial({ color: f.color ?? 0xffffff, roughness: f.roughness, metalness: f.metal ? 1 : 0, clearcoat: f.metal ? 0 : f.cc ?? 1, clearcoatRoughness: .06, envMapIntensity: 1, side: T.DoubleSide }); if (f.map) m.map = f.map(); if (f.metal) { m.envMap = bright; m.envMapIntensity = 1.5; } if (f.opacity) { m.transparent = true; m.opacity = f.opacity; } return m; }
+function lensMat(k) { const l = LENSES[k]; return new T.MeshPhysicalMaterial({ map: gradient(l.g), transparent: true, opacity: l.o, roughness: .03, metalness: l.m ?? .1, clearcoat: 1, clearcoatRoughness: .015, envMapIntensity: k === 'clear' ? 2.2 : 1.35, side: T.DoubleSide, depthWrite: false }); }
+/* One pair. o: shape, frame, lens, rim (mm of frame around the lens), top (extra over the brow), dbl (between lenses), metal rim, brow bar */
+function pair(o) {
+    const g = new T.Group(), k = o.wrap ?? .00095, tilt = -.09, inner = spline(SHAPES[o.shape], o.sharp ? .28 : .5).map(p => p.clone().multiplyScalar(o.size ?? 1)), xs = inner.map(p => p.x), dbl = o.dbl ?? 18, cx = o.shape === 'shield' ? 0 : dbl / 2 - Math.min(...xs), rim = o.rim ?? 3.8, top = o.top ?? 1.2, mat = frameMat(o.frame), depth = o.depth ?? 4.4;
+    const maxX = Math.max(...xs), topY = Math.max(...inner.map(p => p.y)), hingeY = o.hinge ?? topY * .5;
+    const outer = rimOf(inner, p => rim + top * Math.max(0, p.y / topY) ** 2 + (o.end ?? 1.7) * Math.exp(-((Math.atan2(p.y, p.x) - Math.atan2(hingeY, maxX)) ** 2) / .16));
+    for (const s of [1, -1]) {
+        const M = p => V2((p.x + cx) * s, p.y);
+        if (cx || s === 1) {
+        const sh = new T.Shape(outer.map(M)); sh.holes.push(new T.Path(inner.map(M)));
+        const eg = new T.ExtrudeGeometry(sh, { depth: depth - 1.6, bevelEnabled: true, bevelThickness: .8, bevelSize: .75, bevelSegments: 5, curveSegments: 4 }); eg.translate(0, 0, -depth / 2 + .8);
+        // smooth across the bevel, crisp enough at the edge
+        const fr = new T.Mesh(bend(eg, k, tilt), mat); fr.castShadow = true; g.add(fr);
+        const lg = new T.ShapeGeometry(new T.Shape(offset(inner, () => .7).map(M)), 24), uv = lg.attributes.uv, pp = lg.attributes.position, ys = inner.map(p => p.y), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        // a lens is a slice of a ball
+        const dense = new T.PlaneGeometry(1, 1);
+        for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), dx = x - cx * s; uv.setXY(i, .5, (y - y0) / (y1 - y0)); pp.setZ(i, cx ? 2.4 - (dx * dx + y * y) / 260 * 1.1 : .9 - y * y / 260); }
+        const L = new T.Mesh(bend(lg, k, tilt), lensMat(o.lens)); L.geometry.translate(0, 0, -1.1); L.renderOrder = 2; L.castShadow = o.lens !== 'clear'; g.add(L); dense.dispose(); }
+        const ex = Math.max(...outer.filter(p => Math.abs(p.y - hingeY) < 5).map(p => p.x)) + cx, ez = -k * ex * ex + tilt * hingeY, th = o.temple ?? 8.5, X = ex * s - s * 1.6;
+        const c = new T.CatmullRomCurve3([[X, hingeY, ez + 1], [X + s * 1.3, hingeY + .1, ez - 9], [X + s * 2.4, hingeY + .2, ez - 45], [X + s * 1.6, hingeY - .4, ez - 88], [X - s * .8, hingeY - 5, ez - 112], [X - s * 4, hingeY - 19, ez - 131], [X - s * 6.5, hingeY - 31, ez - 140]].map(p => new T.Vector3(...p)));
+        const metal = o.thin; const tm = new T.Mesh(sweep(c, t => metal ? { w: 1.5, h: t > .72 ? 4.6 : 2 } : { w: 3.6 - t * .7, h: t < .08 ? th * 1.12 : t < .6 ? th * (1.05 - t * .55) : th * (.72 + (t - .6) * .5) }), metal ? mat : mat); tm.castShadow = true; g.add(tm);
+        if (metal) { const tip = new T.Mesh(sweep(new T.CatmullRomCurve3(c.getPoints(60).slice(43)), () => ({ w: 3.4, h: 4.9 })), frameMat(o.tip ?? 'black')); tip.castShadow = true; g.add(tip); }
+        // hinge, and the small rivets on the front
+        const steel = new T.MeshStandardMaterial({ color: 0xd3d7da, metalness: 1, roughness: .22 });
+        const hb = new T.Mesh(new T.BoxGeometry(2.2, 4.6, 6), steel); hb.position.set(X - s * 2.3, hingeY, ez - 4); g.add(hb);
+        if (!metal && o.rivet !== false) for (const d of [0, 3.6]) { const rv = new T.Mesh(new T.CylinderGeometry(.85, .85, .7, 20), steel); rv.rotation.x = Math.PI / 2; rv.position.set((ex - 5.2 - d) * s, hingeY + .6, ez + depth / 2 + .15 + (5.2 + d) * k * ex * 1.7); g.add(rv); }
+        if (o.accent) { const a = new T.Mesh(new T.BoxGeometry(.7, 2.2, 15), new T.MeshStandardMaterial({ color: 0x5ad1ff, roughness: .35, emissive: 0x06283a })); a.position.set(X + s * 4.1, hingeY, ez - 30); g.add(a); }
+        if (o.pads) { const pd = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshPhysicalMaterial({ color: 0xf3f3f0, roughness: .2, transparent: true, opacity: .75, clearcoat: 1 })); pd.scale.set(1.5, 4.6, 2.6); pd.position.set((dbl / 2 - 1.5) * s, -4, -6); pd.rotation.z = s * .22; g.add(pd); }
+        if (o.brow) { const from = inner.reduce((m, p, i) => p.y < inner[m].y ? i : m, 0), inner0 = inner; { const inner = [...inner0.slice(from), ...inner0.slice(0, from)]; const bar = offset(inner, p => rim + 2.2).filter(p => p.y > topY * .12), low = offset(inner, () => -.6).filter(p => p.y > topY * .12).reverse(), bs = new T.Shape([...bar, ...low].map(M)), bg = new T.ExtrudeGeometry(bs, { depth: 4, bevelEnabled: true, bevelThickness: .8, bevelSize: .7, bevelSegments: 5 }); bg.translate(0, 0, -1.2); const bm = new T.Mesh(bend(bg, k, tilt), frameMat(o.brow)); bm.castShadow = true; g.add(bm); } }
+    }
+    // bridge
+    if (!cx) { g.userData.low = 0; return g; }
+    const by = o.bridge ?? topY * .42, bw = dbl / 2 - rim * .5;
+    if (o.thin) { const br = new T.Mesh(sweep(new T.CatmullRomCurve3([[-bw - 1, by, 0], [-bw * .5, by + 2.6, .7], [0, by + 3.6, 1], [bw * .5, by + 2.6, .7], [bw + 1, by, 0]].map(p => new T.Vector3(...p))), () => ({ w: 2.1, h: 2.1 }), 40), mat); br.position.z = tilt * by; br.castShadow = true; g.add(br); }
+    else { const hh = (o.bh ?? 7) / 2, e = bw + rim * .12, q = new T.Shape(); const up = o.lift ?? 1.6; q.moveTo(-e, by + hh + up); q.quadraticCurveTo(0, by + hh - .4, e, by + hh + up); q.lineTo(e, by - hh - 5); q.bezierCurveTo(e * .62, by - hh + 1.2, -e * .62, by - hh + 1.2, -e, by - hh - 5); const bg = new T.ExtrudeGeometry(q, { depth: depth - 1.9, bevelEnabled: true, bevelThickness: .75, bevelSize: .7, bevelSegments: 5, curveSegments: 40 }); bg.translate(0, 0, -depth / 2 + .95); const br = new T.Mesh(bend(bg, k, tilt), mat); br.castShadow = true; g.add(br); }
+    if (o.double) { const b2 = new T.Mesh(sweep(new T.CatmullRomCurve3([[-bw - 8, topY + rim * .2 - 1, -.4], [0, topY + rim * .4 + .6, .8], [bw + 8, topY + rim * .2 - 1, -.4]].map(p => new T.Vector3(...p))), () => ({ w: 1.9, h: 1.9 }), 40), mat); b2.position.z = tilt * topY; b2.castShadow = true; g.add(b2); }
+    g.userData.low = -Math.max(...inner.map(p => -p.y)) - rim; return g;
+}
+function rounded(w, h, d, rad, bev) { const q = new T.Shape(), x = w / 2, y = d / 2; q.moveTo(-x + rad, -y); q.lineTo(x - rad, -y); q.quadraticCurveTo(x, -y, x, -y + rad); q.lineTo(x, y - rad); q.quadraticCurveTo(x, y, x - rad, y); q.lineTo(-x + rad, y); q.quadraticCurveTo(-x, y, -x, y - rad); q.lineTo(-x, -y + rad); q.quadraticCurveTo(-x, -y, -x + rad, -y); const g = new T.ExtrudeGeometry(q, { depth: h - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * .9, bevelSegments: 14, curveSegments: 24 }); g.rotateX(-Math.PI / 2); g.translate(0, bev, 0); return g; }
+function thing(o) {
+    const g = new T.Group(), M = (c, x = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: .5, side: T.DoubleSide, ...x }), add = (geo, m, x = 0, y = 0, z = 0) => { const e = new T.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = e.receiveShadow = true; g.add(e); return e; }, lime = M(0x5ad1ff, { roughness: .35 });
+    if (o.thing === 'case') { const c = M(o.color ?? 0x1b1d20, { roughness: .85 }); add(rounded(150, 21, 60, 28, 6), c); add(rounded(150, 23, 60, 28, 9), c, 0, 21.8); add(rounded(148, 3, 58, 27, .3), M(0x050505), 0, 20); add(rounded(15, 11, 3, 1, .8), lime, 0, 16, 33.6); }
+    if (o.thing === 'cloth') { [0x2a2d31, 0x5ad1ff, 0xf1f1ec].forEach((c, i) => { const m = M(c, { roughness: .95, sheen: 1, sheenRoughness: .6, sheenColor: new T.Color(0x777777) }); for (let k = 0; k < 3; k++) { const e = add(rounded(92 - k * .8, 2.6, 92 - k, 3, 1.25), m, 0, i * 8.2 + k * 2.55, 0); e.rotation.y = i * .17 + k * .008; } }); }
+    if (o.thing === 'spray') { const b = M(0x24272b, { roughness: .25, clearcoat: 1 }); const L = [[0, 0], [15, 0], [17, 2], [17, 66], [14, 73], [8.5, 76], [8.5, 82], [0, 82]].map(p => V2(...p)); add(new T.LatheGeometry(new T.SplineCurve(L).getPoints(120), 72), b); add(new T.CylinderGeometry(17.12, 17.12, 26, 72, 1, true), lime, 0, 34); add(new T.CylinderGeometry(10.5, 10.5, 9, 64), M(0xe9eaec, { roughness: .3 }), 0, 85); add(rounded(17, 11, 17, 7, 2.5), M(0xe9eaec, { roughness: .3 }), 0, 89.5); add(new T.CylinderGeometry(1.6, 1.6, 3, 20), M(0x111111), 0, 95, 9).rotation.x = Math.PI / 2; for (let i = 0; i < 1; i++) { const m = M(0xf1f1ec, { roughness: .95 }); for (let k = 0; k < 4; k++) add(rounded(64, 2.8, 64, 3, 1.3), m, 56, k * 2.7, 2).rotation.y = .3 + k * .01; } }
+    if (o.thing === 'cord') { const pts = []; for (let i = 0; i <= 90; i++) { const t = i / 90, a = t * Math.PI * 4.2; pts.push(new T.Vector3(Math.cos(a) * (52 - t * 14) + Math.sin(a * .5) * 5, 2.2 + t * 7 + Math.sin(a * 2) * .5, Math.sin(a) * (34 - t * 8))); } const c = new T.CatmullRomCurve3(pts); add(new T.TubeGeometry(c, 500, 2.1, 16), M(o.color ?? 0x24272b, { roughness: .8 })); for (const [e, d] of [[0, 1], [1, -1]]) { const p = c.getPointAt(e), t = c.getTangentAt(e).multiplyScalar(-d), q = [p.clone().addScaledVector(t, -6), p.clone().addScaledVector(t, 8), p.clone().addScaledVector(t, 22)]; q.forEach(v => { v.y = Math.max(v.y, 3.2); }); add(new T.TubeGeometry(new T.CatmullRomCurve3(q), 40, 3.3, 20), lime); } }
+    if (o.thing === 'lenses') { [['grey', -34, 0], ['brown', 6, .35], ['lime', 44, .1]].forEach(([k, x, r], i) => { const ge = new T.SphereGeometry(62, 64, 32, 0, 7, 0, .42); ge.scale(1.05, 1, .92); const uv = ge.attributes.uv, pp = ge.attributes.position; for (let j = 0; j < pp.count; j++) uv.setXY(j, .5, .5 - pp.getZ(j) / 50); const m = lensMat(k); m.opacity = .94; m.depthWrite = true; const e = add(ge, m, x, -56 + i * 3, i % 2 ? 6 : -6); e.rotation.set(.05, r, i * .05 - .05); }); }
+    return g;
+}
+const out = document.createElement('canvas'); out.width = W; out.height = H; const octx = out.getContext('2d', { willReadFrequently: true });
+window.shoot = (o, v = {}) => {
+    const s = new T.Scene(); s.environment = env; s.environmentIntensity = 1; const g = o.thing ? thing(o) : pair(o), piv = new T.Group(); piv.add(g); g.position.z = o.thing ? 0 : 58; piv.rotation.y = v.turn ?? 0; s.add(piv);
+    // standing on the table: rims in front, tips behind
+    const lay = o.thing ? 0 : v.lay ?? .1; g.rotation.x = lay; g.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(g); piv.position.y = -bb.min.y;
+    const fl = new T.Mesh(new T.PlaneGeometry(900, 900), new T.ShadowMaterial({ opacity: v.shadow ?? .34 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -.2; fl.receiveShadow = true; s.add(fl);
+    const cam = new T.PerspectiveCamera(v.fov ?? 15.5, W / H, 10, 2000), a = v.az ?? -.62, e = v.el ?? .3, D = v.dist ?? 640; cam.position.set(Math.sin(a) * Math.cos(e) * D, Math.sin(e) * D + 20, Math.cos(a) * Math.cos(e) * D); cam.lookAt(...(v.at ?? [0, 17, 0]));
+    const key = new T.DirectionalLight(0xffffff, 1.1); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 700 }); key.shadow.radius = 5; key.shadow.bias = -.0006; s.add(key);
+    // many small lights over one big window: soft shadows and smooth edges
+    const N = v.n ?? 72; octx.clearRect(0, 0, W, H); const acc = new Float32Array(W * H * 4);
+    for (let i = 0; i < N; i++) { const q = i / N, t = i * 2.399963, R = Math.sqrt(q) * 210; key.position.set(-70 + Math.cos(t) * R, 330, 60 + Math.sin(t) * R); cam.setViewOffset(W, H, (i % 5) / 5 - .4, (Math.floor(i / 5) % 5) / 5 - .4, W, H); r.render(s, cam); octx.clearRect(0, 0, W, H); octx.drawImage(r.domElement, 0, 0); const d = octx.getImageData(0, 0, W, H).data; for (let p = 0; p < d.length; p += 4) { const al = d[p + 3]; acc[p] += d[p] * al; acc[p + 1] += d[p + 1] * al; acc[p + 2] += d[p + 2] * al; acc[p + 3] += al; } }
+    const im = octx.createImageData(W, H); for (let p = 0; p < acc.length; p += 4) { const al = acc[p + 3]; if (al) { im.data[p] = acc[p] / al; im.data[p + 1] = acc[p + 1] / al; im.data[p + 2] = acc[p + 2] / al; im.data[p + 3] = al / N; } } octx.putImageData(im, 0, 0);
+    s.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); return out.toDataURL('image/png');
+};
+window.picture = out;
+window.ready = true;
+</script>

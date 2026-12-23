@@ -53,6 +53,8 @@
     var thumbs = root.querySelector('.vsl-thumbs');
     var now = root.querySelector('.vsl-now');
     var progress = root.querySelector('.vsl-progress');
+    var pause = root.querySelector('.vsl-pause');
+    var paused = false;
     var index = 0;
     var timer = null;
     var hover = false;
@@ -158,17 +160,18 @@
     }
 
     /* autoplay */
-    function stopProgress() { if (progress) { progress.classList.remove('is-run'); } }
+    /* .is-timing runs the line in a dial; the bar has its own class. */
+    function stopProgress() { root.classList.remove('is-timing'); if (progress) { progress.classList.remove('is-run'); } }
     function startProgress() {
-      if (!progress) { return; }
-      progress.classList.remove('is-run');
-      void progress.offsetWidth;
-      progress.classList.add('is-run');
+      stopProgress();
+      void root.offsetWidth;
+      root.classList.add('is-timing');
+      if (progress) { progress.classList.add('is-run'); }
     }
     function schedule() {
       clearTimeout(timer);
       if (!o.autoplay || reduce || n < 2 || last() === 0) { stopProgress(); return; }
-      if ((hover && o.pauseHover) || focused || !onScreen || document.hidden) { stopProgress(); return; }
+      if (paused || (hover && o.pauseHover) || focused || !onScreen || document.hidden) { stopProgress(); return; }
       startProgress();
       timer = setTimeout(function () {
         if (!o.loop && index >= last()) { go(0); } else { go(index + 1); }
@@ -179,6 +182,21 @@
     if (prev) { prev.addEventListener('click', function () { go(index - 1, true); }); }
     if (next) { next.addEventListener('click', function () { go(index + 1, true); }); }
     dots.forEach(function (d) { d.addEventListener('click', function () { go(Number(d.getAttribute('data-go')) || 0, true); }); });
+
+    if (pause) {
+      if (!o.autoplay || reduce || last() === 0) {
+        pause.hidden = true;
+      } else {
+        pause.addEventListener('click', function () {
+          paused = !paused;
+          pause.setAttribute('aria-pressed', paused ? 'true' : 'false');
+          pause.setAttribute('aria-label', paused ? 'Play the slides' : 'Pause the slides');
+          // Asked to play: the button still has the focus, which would hold it.
+          if (!paused) { focused = false; hover = false; }
+          schedule();
+        });
+      }
+    }
 
     root.addEventListener('mouseenter', function () { hover = true; schedule(); });
     root.addEventListener('mouseleave', function () { hover = false; schedule(); });

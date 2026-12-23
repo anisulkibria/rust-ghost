@@ -18,10 +18,16 @@ and versions follow the policy below.
   the Docs & Updates sample. `{{#get "doc_articles" order="updated"}}` lists
   the pages changed last.
 - A theme's demo content can bring the forms it uses (`forms` in the
-  manifest), found by name with `{{#get "forms"}}`.
-- Booking: a heating and cooling company and a plumber, two more versions of
-  the sample.
+  manifest), found by name with `{{#get "forms"}}`, its discount codes
+  (`discounts`) and popups (`popups`).
+- Booking: a heating and cooling company, a plumber and a restaurant (meals,
+  rooms and seats), three more versions of the sample.
   Visits with a drive between them start on the hour.
+- Slider & Carousel: words can stand on a card, in a circle or in a
+  speedometer dial; a slide can carry a large figure such as a price; a pause
+  button for sliders that play by themselves; arrows in the bottom left corner;
+  and "Offer dial", a new starting point with all of these. "Keep in view"
+  chooses the part of a photo that stays when a phone cuts its sides.
 - Events: tour departures, another version of the sample.
 - Themes page: a changed screenshot shows at once.
 - Portfolio: a factory, another version of the sample, with projects,

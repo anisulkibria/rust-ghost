@@ -310,6 +310,10 @@ async fn load(
             let Some(svc) = repo::find_service(db, sid).await else { continue };
             let person = vuuut_core::directory::Hours::from_json(b.staff[who].4);
             let start_min = match &person.0[wd] {
+                // Hours cut into sittings, as a restaurant's are: start with one.
+                vuuut_core::directory::Day::Open(r) if r.iter().all(|(from, to)| i64::from(to - from) == v.minutes) => {
+                    r[n % r.len()].0 as i64
+                }
                 vuuut_core::directory::Day::Open(r) => r[0].0 as i64 + ((k as i64 % 3) * 60),
                 _ => continue,
             };
@@ -947,4 +951,153 @@ const PLUMBER_SERVICES: &[Svc] = &[
 /// already on the site are skipped.
 pub async fn seed_plumber(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
     Ok(load(db, settings, &PLUMBER, usize::MAX).await?.services.len())
+}
+
+fn restaurant_questions(_cat: usize) -> Vec<rules::Question> {
+    vec![question("Allergies or diets?", "text", false), question("Are you celebrating something?", "text", false)]
+}
+
+/// Meals are the services, rooms are the "staff" and guests are the seats.
+/// Each room's hours are cut into sittings, so everyone at a sitting shares
+/// one start time and the seats left are right.
+const RESTAURANT: Business = Business {
+    cats: RESTAURANT_CATS,
+    staff: RESTAURANT_ROOMS,
+    services: RESTAURANT_MEALS,
+    customers: CUSTOMERS,
+    address: "48 Exchange Street, Portland, ME 04101",
+    title: "Book a table",
+    intro: "Choose a meal, a day and a time. You will get a confirmation by email and can change or cancel your table online.",
+    video_cats: &[],
+    any_cats: &[],
+    urgent_cats: &[],
+    questions: restaurant_questions,
+    hours: Some(
+        r#"{"mon":"closed","tue":"11:30-22:00","wed":"11:30-22:00","thu":"11:30-22:00","fri":"11:30-22:00","sat":"10:00-22:00","sun":"10:00-22:00"}"#,
+    ),
+};
+
+const RESTAURANT_CATS: &[(&str, &str, &str)] = &[
+    ("Dinner tables", "amber", "Every evening except Monday."),
+    ("Daytime tables", "teal", "Lunch during the week and brunch on Saturday and Sunday."),
+];
+
+const RESTAURANT_ROOMS: &[(&str, &str, &str, &str, &str, &str)] = &[
+    (
+        "Dining room",
+        "By the open kitchen",
+        "1578474846511-04ba529f0b88",
+        "amber",
+        r#"{"mon":"closed","tue":"17:30-19:30,20:00-22:00","wed":"17:30-19:30,20:00-22:00","thu":"17:30-19:30,20:00-22:00","fri":"17:30-19:30,20:00-22:00","sat":"17:30-19:30,20:00-22:00","sun":"17:30-19:30,20:00-22:00"}"#,
+        "Our main dining room with a view of the open kitchen.",
+    ),
+    (
+        "Garden room",
+        "With a glass roof and plants",
+        "1537047902294-62a40c20a6ae",
+        "green",
+        r#"{"mon":"closed","tue":"closed","wed":"17:30-19:30,20:00-22:00","thu":"17:30-19:30,20:00-22:00","fri":"17:30-19:30,20:00-22:00","sat":"17:30-19:30,20:00-22:00","sun":"closed"}"#,
+        "A quiet, green room with a glass roof.",
+    ),
+    (
+        "Kitchen counter",
+        "Seats in front of the open kitchen",
+        "1577219491135-ce391730fb2c",
+        "red",
+        r#"{"mon":"closed","tue":"closed","wed":"closed","thu":"19:00-22:00","fri":"19:00-22:00","sat":"19:00-22:00","sun":"closed"}"#,
+        "Eight seats with a direct view of our chefs at work.",
+    ),
+    (
+        "Front room",
+        "Tables by the window",
+        "1554118811-1e0d58224f24",
+        "teal",
+        r#"{"mon":"closed","tue":"11:30-13:00,13:00-14:30","wed":"11:30-13:00,13:00-14:30","thu":"11:30-13:00,13:00-14:30","fri":"11:30-13:00,13:00-14:30","sat":"closed","sun":"closed"}"#,
+        "Bright tables beside the windows.",
+    ),
+    (
+        "Terrace",
+        "Outdoors, with a view of the harbor",
+        "1559339352-11d035aa65de",
+        "blue",
+        r#"{"mon":"closed","tue":"closed","wed":"closed","thu":"closed","fri":"closed","sat":"10:00-12:00,12:00-14:00","sun":"10:00-12:00,12:00-14:00"}"#,
+        "A covered and heated terrace with a view of the harbor.",
+    ),
+];
+
+const RESTAURANT_MEALS: &[Svc] = &[
+    Svc {
+        name: "Dinner",
+        cat: 0,
+        image: "1414235077428-338989a2e8c0",
+        tint: "amber",
+        minutes: 120,
+        after: 0,
+        price: 0,
+        payment: "none",
+        capacity: 40,
+        location: "",
+        featured: true,
+        staff: &[0, 1],
+        summary: "Enjoy our full dinner menu in the dining room or the garden room.",
+        body: &[P("Your table is reserved for two hours. Please let us know about any allergies or special requests.")],
+    },
+    Svc {
+        name: "Lunch",
+        cat: 1,
+        image: "1467003909585-2f8a72700288",
+        tint: "teal",
+        minutes: 90,
+        after: 0,
+        price: 0,
+        payment: "none",
+        capacity: 24,
+        location: "",
+        featured: true,
+        staff: &[3],
+        summary: "A fresh lunch menu, served Tuesday to Friday.",
+        body: &[P("Choose from our seasonal lunch menu, with a two-course option for $26.")],
+    },
+    Svc {
+        name: "Weekend brunch",
+        cat: 1,
+        image: "1484723091739-30a097e8f929",
+        tint: "teal",
+        minutes: 120,
+        after: 0,
+        price: 0,
+        payment: "none",
+        capacity: 30,
+        location: "",
+        featured: true,
+        staff: &[4],
+        summary: "A relaxed brunch, served Saturday and Sunday on the terrace.",
+        body: &[P("Enjoy fresh eggs, French toast and specialty coffee with friends and family.")],
+    },
+    Svc {
+        name: "Dinner at the kitchen counter",
+        cat: 0,
+        image: "1577219491135-ce391730fb2c",
+        tint: "red",
+        minutes: 180,
+        after: 0,
+        price: 9500,
+        payment: "onsite",
+        capacity: 8,
+        location: "",
+        featured: false,
+        staff: &[2],
+        summary: "A seven-course tasting menu, prepared in front of you.",
+        body: &[
+            P("A special evening with our chefs. Please inform us about allergies at least one day in advance."),
+            L(&["Seven courses", "Optional wine pairing for $55", "Three hours"]),
+        ],
+    },
+];
+
+/// The restaurant behind the Cloche theme's demo (theme demo tool
+/// `booking-restaurant`; `vuuut seed-theme-demo --theme cloche`). Meals
+/// already on the site are skipped.
+pub async fn seed_restaurant(db: &vuuut_db::Db, settings: &vuuut_db::SettingsCache) -> vuuut_core::Result<usize> {
+    Ok(load(db, settings, &RESTAURANT, usize::MAX).await?.services.len())
 }

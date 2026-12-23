@@ -53,6 +53,9 @@
 /* ---- a slide: media, shade, words ---- */
 .vsl-media{position:absolute;inset:0;z-index:0;background:#111827;overflow:hidden}
 .vsl-media img,.vsl-media video{display:block;width:100%;height:100%;object-fit:cover;max-width:none;margin:0;border-radius:0}
+.vsl-see-left :is(img,video){object-position:20% 50%}
+.vsl-see-right :is(img,video){object-position:80% 50%}
+.vsl-see-top :is(img,video){object-position:50% 0}
 .vsl-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--vsl-ovc);opacity:var(--vsl-ov)}
 .vsl-slide:not(.vsl-has-media) .vsl-shade{display:none}
 .vsl-o-bottom .vsl-shade{background:linear-gradient(to top,var(--vsl-ovc) 0%,transparent 75%);opacity:min(1,calc(var(--vsl-ov) * 2))}
@@ -106,6 +109,46 @@
 .vsl .vsl-btn2:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 .vsl-cover{position:absolute;inset:0;z-index:1}
 .vsl-cover:focus-visible{outline:3px solid var(--vsl-accent);outline-offset:-3px}
+
+.vsl .vsl-figure{margin:0;line-height:1}
+.vsl .vsl-figure b{display:block;font-size:clamp(2.6rem,10cqi,6rem);font-weight:800;letter-spacing:-.045em;line-height:1}
+.vsl .vsl-figure span{display:block;margin-top:.4em;font-size:clamp(.92rem,2.4cqi,1.1rem);font-weight:600;line-height:1.3}
+
+/* ---- a panel behind the words: a card, a circle or a dial ---- */
+.vsl-paneled .vsl-slide .vsl-inner,.vsl-paneled .vsl-slide .vsl-inner :is(.vsl-eyebrow,.vsl-heading,.vsl-heading em,.vsl-text){color:var(--vsl-on-pc);text-shadow:none}
+.vsl-paneled .vsl-slide .vsl-btn{background:var(--vsl-on-pc);border-color:var(--vsl-on-pc);color:var(--vsl-pc)}
+.vsl-paneled .vsl-slide .vsl-btn2{background:transparent;color:var(--vsl-on-pc)}
+.vsl-b-box .vsl-inner{padding:clamp(24px,5cqi,56px);background:var(--vsl-pc);border-radius:min(var(--vsl-r),28px)}
+/* Everything in a circle is sized by the circle, so it fits at any width. */
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-slide{background:var(--vsl-ovc)}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-slide .vsl-inner{position:relative;flex:none;container-type:inline-size;width:min(var(--vsl-ps),100%);max-width:none;aspect-ratio:1;align-items:center;justify-content:center;gap:0;border-radius:50%;text-align:center}
+.vsl-b-circle .vsl-slide .vsl-inner{background:var(--vsl-pc)}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-l{position:relative;max-width:64cqi}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-l+.vsl-l{margin-top:1.8cqi}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-eyebrow{font-size:clamp(.88rem,3.6cqi,1.15rem);font-weight:600;letter-spacing:0;text-transform:none}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-heading{font-size:6.3cqi;line-height:1.1;letter-spacing:-.015em}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-figure b{font-size:18cqi}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-figure span{margin-top:.8cqi;font-size:clamp(.88rem,3.5cqi,1.15rem)}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-text{font-size:clamp(.86rem,3.2cqi,1.05rem);line-height:1.35}
+.vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-btns{justify-content:center;margin-top:1cqi}
+.vsl-dial{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vsl-dial-halo{fill:var(--vsl-pc);opacity:.34}
+.vsl-dial-disc{fill:var(--vsl-pc)}
+.vsl-dial-ticks,.vsl-dial-marks,.vsl-dial-clock{stroke:var(--vsl-on-pc)}
+.vsl-dial-ticks{stroke-width:12;stroke-opacity:.62;stroke-dasharray:1 5}
+.vsl-dial-marks{stroke-width:20;stroke-dasharray:1.6 28.4}
+.vsl-dial-clock{stroke-width:3;stroke-dasharray:0 400}
+.vsl-dial-needle{fill:var(--vsl-accent);transform:rotate(118deg);transform-origin:200px 200px}
+.vsl.is-ready .vsl-slide.is-active .vsl-dial-needle{animation:vsl-needle 1.7s cubic-bezier(.2,.7,.2,1) backwards}
+.vsl.is-timing .vsl-slide.is-active .vsl-dial-clock{animation:vsl-clock var(--vsl-delay) linear forwards}
+@keyframes vsl-needle{from{transform:rotate(-135deg)}70%{transform:rotate(128deg)}}
+@keyframes vsl-clock{from{stroke-dasharray:0 400}to{stroke-dasharray:270 400}}
+/* On a narrow slide the photo keeps the top and the circle stands below it. */
+@container (max-width:860px){
+  .vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-slide .vsl-media{bottom:auto;height:58%}
+  .vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-slide .vsl-shade{bottom:auto;height:58%}
+  .vsl:is(.vsl-b-circle,.vsl-b-dial) .vsl-slide .vsl-body{align-items:flex-end;justify-content:center;padding:0 12px 20px!important}
+}
 
 /* the words animate in on the active slide (one-at-a-time kinds) */
 .vsl.is-ready:is(.vsl-k-slider,.vsl-k-gallery) .vsl-l{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .8s ease}
@@ -232,6 +275,18 @@
 .vsl-ap-bottom .vsl-dots{justify-content:flex-start}
 .vsl-ap-bottom.is-ready:has(.vsl-arrows) .vsl-dots{position:absolute;left:0;bottom:0;margin:0;height:48px;align-items:center}
 .vsl-ap-bottom.vsl-k-slider.is-ready:has(.vsl-arrows) .vsl-dots{position:absolute;left:0;bottom:auto}
+
+/* together in the bottom left corner, lined up with the words of a full-width slide */
+.vsl.is-ready.vsl-ap-corner .vsl-arrows{position:absolute;left:20px;bottom:24px;z-index:6;display:flex;gap:3px}
+.vsl.is-ready.vsl-ap-corner.vsl-w-full .vsl-arrows{left:max(20px,calc((100% - 1200px) / 2))}
+.vsl-ap-corner .vsl-arrow,.vsl-ap-corner .vsl-arrow:hover,.vsl-ap-corner .vsl-arrow[disabled]{position:static;width:52px;height:52px;transform:none}
+.vsl-ap-corner.vsl-a-bar .vsl-arrow{background:rgba(0,0,0,.5)}
+@media (max-width:860px){.vsl.is-ready.vsl-ap-corner:is(.vsl-b-circle,.vsl-b-dial) .vsl-arrows{inset:0 0 auto auto}.vsl-ap-corner .vsl-arrow{width:48px;height:48px}}
+
+/* the pause button stands in the corner of its own unless the arrows are in a row */
+.vsl-pause .vsl-i-play,.vsl-pause[aria-pressed=true] .vsl-i-pause{display:none}
+.vsl-pause[aria-pressed=true] .vsl-i-play{display:inline}
+.vsl:not(.vsl-ap-corner,.vsl-ap-bottom) .vsl-pause{left:16px;top:auto;bottom:16px;width:44px;height:44px;transform:none}
 
 /* ---- dots, numbers, fraction, thumbnails ---- */
 .vsl-dots{display:none;justify-content:center;align-items:center;gap:8px;margin-top:18px}

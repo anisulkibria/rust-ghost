@@ -154,6 +154,7 @@ const TOOL_CARDS: &[ToolCard] = &[
             ("booking-legal", "Law firm"),
             ("booking-hvac", "Heating and cooling company"),
             ("booking-plumber", "Plumber"),
+            ("booking-restaurant", "Restaurant"),
         ],
     },
     ToolCard {
@@ -592,6 +593,7 @@ fn sample_label(key: &str) -> String {
         "booking-legal" => "Booking (law firm)".to_string(),
         "booking-hvac" => "Booking (heating and cooling company)".to_string(),
         "booking-plumber" => "Booking (plumber)".to_string(),
+        "booking-restaurant" => "Booking (restaurant)".to_string(),
         "ims-university" => "Institute (university)".to_string(),
         "events-university" => "Events (university programme)".to_string(),
         "jobs-university" => "Jobs (university careers)".to_string(),
@@ -941,6 +943,12 @@ async fn run_sample(
             "the Marlow plumbing company",
             "visits",
             "the plumber's visits",
+        ),
+        "booking-restaurant" => (
+            crate::booking::seed_restaurant(db, settings).await,
+            "the Fennel & Fig restaurant",
+            "meals to book",
+            "the restaurant's tables",
         ),
         "interior-studio" => (
             crate::portfolio::seed_interior_studio(db, settings).await,
