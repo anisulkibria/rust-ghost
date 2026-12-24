@@ -1263,6 +1263,5 @@ pub async fn favicon(State(state): State<AppState>) -> Response {
             }
         }
     }
-    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#15171A"/><text x="16" y="22" font-family="Arial" font-size="18" fill="white" text-anchor="middle">G</text></svg>"##;
-    ([(header::CONTENT_TYPE, "image/svg+xml")], svg).into_response()
+    ([(header::CONTENT_TYPE, "image/svg+xml")], vuuut_core::brand::FAVICON_SVG).into_response()
 }

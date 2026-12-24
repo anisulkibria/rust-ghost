@@ -330,8 +330,9 @@ async fn a_host_closed_site_still_answers_robots_and_assets() {
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("Disallow: /"), "got {body}");
 
-    let (status, _, _) = get(&app, "/favicon.ico").await;
+    let (status, _, body) = get(&app, "/favicon.ico").await;
     assert_ne!(status, StatusCode::SERVICE_UNAVAILABLE, "the favicon is not content");
+    assert_eq!(body, vuuut_core::brand::FAVICON_SVG, "a site with no icon shows Vuuut's mark");
 }
 
 /// A suspension the owner could unlock with an access code would not be a

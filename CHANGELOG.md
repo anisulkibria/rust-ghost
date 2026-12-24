@@ -50,6 +50,11 @@ and versions follow the policy below.
 - Portfolio: a factory, another version of the sample, with projects,
   services, clients and a team.
 
+### Changed
+
+- A site with no publication icon shows Vuuut's "v" as its favicon instead of
+  a "G", and so does the admin's browser tab.
+
 ### Security
 
 - Contributors and Authors can no longer put scripts on the site: an HTML
