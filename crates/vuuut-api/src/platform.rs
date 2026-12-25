@@ -12,7 +12,7 @@
 //!
 //! | Request | Answer |
 //! |---|---|
-//! | `GET /.vuuut/platform/status` | version, what is under way, when it next has work, counts, storage, email |
+//! | `GET /.vuuut/platform/status` | version, what is under way, when it next has work, counts, apps, storage, email |
 //! | `GET /.vuuut/platform/schedule` | what the site will do next |
 //! | `POST /.vuuut/platform/login` | a link that signs one person in, once, within a minute |
 use crate::AppState;
@@ -68,6 +68,38 @@ async fn count(state: &AppState, sql: &str) -> i64 {
     sqlx::query_scalar::<_, i64>(sql).fetch_one(&state.db).await.unwrap_or(0)
 }
 
+/// The apps this site uses, going by what is in them. In the words the admin
+/// uses for them.
+pub const APPS: &[(&str, &str)] = &[
+    ("Store", "ecom_products"),
+    ("Booking", "booking_services"),
+    ("Courses", "lms_courses"),
+    ("Events", "events"),
+    ("Forum", "forum_forums"),
+    ("Social networking", "community_posts"),
+    ("Jobs", "jobs"),
+    ("Directory", "directory_listings"),
+    ("Properties", "properties"),
+    ("Podcast", "podcast_shows"),
+    ("Portfolio", "portfolio_projects"),
+    ("Institute", "ims_programs"),
+    ("Docs", "docs_articles"),
+    ("CRM", "crm_deals"),
+    ("Live chat", "support_conversations"),
+    ("Affiliates", "affiliates"),
+];
+
+async fn apps(state: &AppState) -> Vec<&'static str> {
+    let mut used = Vec::new();
+    for (name, table) in APPS {
+        // Whether there is one, not how many: some of these grow large.
+        if count(state, &format!("SELECT COUNT(*) FROM (SELECT 1 AS one FROM {table} LIMIT 1) AS t")).await > 0 {
+            used.push(*name);
+        }
+    }
+    used
+}
+
 async fn status(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = allowed(&state, &headers) {
         return r;
@@ -100,6 +132,7 @@ async fn status(State(state): State<AppState>, headers: HeaderMap) -> Response {
             "products": count(&state, "SELECT COUNT(*) FROM ecom_products").await,
             "orders": count(&state, "SELECT COUNT(*) FROM ecom_orders").await,
         },
+        "apps": apps(&state).await,
         "storage": storage,
         "storage_total": storage.total(),
         "email_usage": email,

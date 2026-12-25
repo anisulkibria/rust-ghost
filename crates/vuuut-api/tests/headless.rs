@@ -4511,6 +4511,11 @@ async fn a_hosting_platform_can_ask_and_nobody_else_can() {
     assert!(body["next_work_at"].as_str().unwrap().starts_with("2099-01-02T09:00:00"), "{body}");
     assert!(body["counts"]["posts"].is_i64() && body["storage_total"].is_u64(), "{body}");
     assert!(body["email_usage"]["sent"].is_i64(), "{body}");
+    // An app whose table is misspelled would silently never be in use.
+    for (app, table) in vuuut_api::platform::APPS {
+        let n = sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(&f.state.db).await;
+        assert_eq!(body["apps"].as_array().unwrap().contains(&json!(app)), n.unwrap_or_else(|e| panic!("{app}: {e}")) > 0);
+    }
     {
         let _working = vuuut_core::busy::working("sending a newsletter");
         let (_, _, body) = ask("GET", "/.vuuut/platform/status", secret, "").await;
