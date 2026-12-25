@@ -11,7 +11,8 @@
 //! Four kinds, as Ghost has:
 //!
 //! * **Max** — a ceiling on a count the database can answer: `members`,
-//!   `staff`, `newsletters`, `uploads`.
+//!   `staff`, `newsletters`, `uploads`, and `storage`, whose figure comes from
+//!   the disk (see `vuuut_api::disk`).
 //! * **Max periodic** — a ceiling per billing period, reset on the
 //!   subscription's monthly anniversary: `emails`.
 //! * **Flag** — on or off, no counting: `limitStripeConnect`,
@@ -50,6 +51,7 @@ enum Counted {
     /// uploaded, which the caller passes in, so there is nothing to query.
     /// Ghost keeps a no-op query here for the same reason.
     UploadSize,
+    Storage,
 }
 
 impl Counted {
@@ -61,6 +63,7 @@ impl Counted {
             "limitAutomations" => Counted::Automations,
             "emails" => Counted::Emails,
             "uploads" => Counted::UploadSize,
+            "storage" => Counted::Storage,
             _ => return None,
         })
     }
@@ -107,7 +110,8 @@ impl Counted {
             .fetch_one(pool)
             .await
             .unwrap_or(0),
-            Counted::UploadSize => 0,
+            // Both are known to the caller and passed in.
+            Counted::UploadSize | Counted::Storage => 0,
         }
     }
 }
@@ -406,7 +410,14 @@ impl Limits {
             // Uploads are configured in bytes and read back in megabytes,
             // because "this file is over the 5MB limit" is the sentence a
             // publisher can act on.
-            if limit.name == "uploads" {
+            if limit.name == "storage" {
+                let gb = n as f64 / (1u64 << 30) as f64;
+                if gb >= 1.0 && gb.fract() < 0.05 {
+                    format!("{gb:.0} GB")
+                } else {
+                    format!("{gb:.1} GB")
+                }
+            } else if limit.name == "uploads" {
                 format!("{}MB", n as f64 / 1_000_000.0)
             } else {
                 thousands(n)

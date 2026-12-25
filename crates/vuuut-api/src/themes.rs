@@ -519,6 +519,7 @@ pub async fn install_zip(state: &AppState, filename: &str, data: Vec<u8>) -> Res
 /// does, and an allowlist that names a handful of themes is meant to permit
 /// those themes rather than refuse every archive.
 async fn install_zip_unchecked(state: &AppState, filename: &str, data: Vec<u8>) -> Result<String> {
+    crate::disk::refuse_if_full(state, data.len() as u64).await?;
     let themes_dir = state.config.themes_dir();
     tokio::fs::create_dir_all(&themes_dir).await?;
 

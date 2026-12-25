@@ -121,6 +121,10 @@ pub async fn store(
         return Err(Refused::new(StatusCode::UNPROCESSABLE_ENTITY, e.message()));
     }
 
+    if let Err(e) = crate::disk::refuse_if_full(state, data.len() as u64).await {
+        return Err(Refused::new(StatusCode::INSUFFICIENT_STORAGE, e.message()));
+    }
+
     // content/<family>/YYYY/MM/<name>-<random>.<ext>, as Ghost lays it out.
     let now = chrono::Utc::now();
     let month = format!("{:04}/{:02}", now.format("%Y"), now.format("%m"));

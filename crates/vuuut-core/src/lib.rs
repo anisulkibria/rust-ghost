@@ -5,6 +5,7 @@ pub mod automations;
 pub mod booking;
 pub mod brand;
 pub mod builder;
+pub mod busy;
 pub mod caching;
 pub mod calendars;
 pub mod comments;

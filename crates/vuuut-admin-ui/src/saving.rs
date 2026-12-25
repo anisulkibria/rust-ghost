@@ -961,6 +961,7 @@ pub async fn retry_email(state: &AppState, email_id: &str) -> Result<usize, Stri
 }
 
 pub(crate) async fn deliver_newsletter(state: &AppState, post_id: &str, retry: Option<&str>) -> Result<usize, String> {
+    let _working = vuuut_core::busy::working("sending a newsletter");
     let Ok(Some(post)) = repos::posts::find_by_id(&state.db, post_id).await else {
         return Err("post not found".into());
     };

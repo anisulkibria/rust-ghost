@@ -4459,3 +4459,78 @@ async fn one_member_cannot_flood_the_comments() {
     let kept: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM comments").fetch_one(&state.db).await.unwrap();
     assert_eq!(kept, 32);
 }
+
+/// What a hosting platform relies on: the site says when it next has work,
+/// nobody else gets an answer, and a sign-in link works exactly once.
+#[tokio::test]
+async fn a_hosting_platform_can_ask_and_nobody_else_can() {
+    let secret = "0123456789abcdef0123456789abcdef";
+    let f = Fixture::with_host_settings(json!({
+        "platform": {"secret": secret},
+        "limits": {"storage": {"max": 10, "error": "Your plan includes {{max}} of storage and it is full."}},
+    }))
+    .await;
+    let app = vuuut_api::platform::router()
+        .merge(Router::new().nest("/vuuut", vuuut_api::platform::login_router()))
+        .with_state(f.state.clone());
+    let ask = |method: &str, path: &str, key: &str, body: &str| {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header("x-vuuut-platform", key)
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let app = app.clone();
+        async move {
+            let response = app.oneshot(request).await.unwrap();
+            let (status, headers) = (response.status(), response.headers().clone());
+            let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            (status, headers, serde_json::from_slice::<Value>(&bytes).unwrap_or(Value::Null))
+        }
+    };
+
+    for (method, path) in [("GET", "status"), ("GET", "schedule"), ("POST", "login")] {
+        for key in ["", "wrong", "0123456789abcdef0123456789abcdeF"] {
+            let (status, _, _) = ask(method, &format!("/.vuuut/platform/{path}"), key, "{}").await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{path} answered {key:?}");
+        }
+    }
+
+    // Every one of the queries behind it has to run on this database.
+    vuuut_api::upcoming::failures();
+    let at = "2099-01-02 09:00:00";
+    sqlx::query("UPDATE posts SET status = 'scheduled', published_at = ? WHERE id = (SELECT id FROM (SELECT id FROM posts ORDER BY id LIMIT 1) p)")
+        .bind(at)
+        .execute(&f.state.db)
+        .await
+        .unwrap();
+    let (status, _, body) = ask("GET", "/.vuuut/platform/status", secret, "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(vuuut_api::upcoming::failures(), Vec::<String>::new());
+    assert!(body["next_work_at"].as_str().unwrap().starts_with("2099-01-02T09:00:00"), "{body}");
+    assert!(body["counts"]["posts"].is_i64() && body["storage_total"].is_u64(), "{body}");
+    assert!(body["email_usage"]["sent"].is_i64(), "{body}");
+    {
+        let _working = vuuut_core::busy::working("sending a newsletter");
+        let (_, _, body) = ask("GET", "/.vuuut/platform/status", secret, "").await;
+        assert!(body["busy"].as_array().unwrap().contains(&json!("sending a newsletter")), "{body}");
+    }
+    let (_, _, body) = ask("GET", "/.vuuut/platform/schedule", secret, "").await;
+    assert_eq!(body["upcoming"][0]["kind"], "post", "{body}");
+
+    // Ten bytes of storage: the next upload does not fit.
+    let refused = vuuut_api::disk::refuse_if_full(&f.state, 1000).await.unwrap_err();
+    assert!(refused.message().contains("it is full"), "{}", refused.message());
+
+    let (status, _, body) = ask("POST", "/.vuuut/platform/login", secret, "{}").await;
+    assert_eq!(status, StatusCode::OK);
+    let path = body["path"].as_str().unwrap().to_string();
+    let (status, headers, _) = ask("GET", &path, "", "").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert!(headers["set-cookie"].to_str().unwrap().contains("HttpOnly"));
+    let (_, headers, _) = ask("GET", &path, "", "").await;
+    assert!(headers.get("set-cookie").is_none(), "a link works once");
+    let (status, _, _) = ask("POST", "/.vuuut/platform/login", secret, r#"{"email":"nobody@example.com"}"#).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

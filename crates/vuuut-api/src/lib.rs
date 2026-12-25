@@ -15,6 +15,7 @@ pub mod comments_mail;
 pub mod community;
 pub mod content;
 pub mod crm;
+pub mod disk;
 pub mod docs;
 pub mod ecom;
 pub mod ecom_pdf;
@@ -43,6 +44,7 @@ pub mod notifications;
 pub mod oembed;
 pub mod permissions;
 pub mod pings;
+pub mod platform;
 pub mod podcast;
 pub mod popups;
 pub mod portfolio;
@@ -50,6 +52,7 @@ pub mod properties;
 pub mod property_feeds;
 pub mod site_migration;
 pub mod support;
+pub mod upcoming;
 // Search and Filtering: the built-in search engine and what both engines may
 // index. Rules in `vuuut_core::site_search`.
 pub mod site_search;

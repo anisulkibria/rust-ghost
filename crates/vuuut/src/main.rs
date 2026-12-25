@@ -861,8 +861,12 @@ fn build_app(state: AppState) -> axum::Router {
     // tenants on a shared parent domain can still send.
     let admin_backend = backend
         .merge(admin_ui)
+        // Where a sign-in link from a hosting panel lands.
+        .merge(vuuut_api::platform::login_router().with_state(state.clone()))
         .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::admin::same_origin_guard));
-    site.nest("/vuuut", admin_backend).merge(admin_root).merge(members).merge(open_endpoints)
+    // Answers only to a hosting platform holding this site's secret.
+    let platform = vuuut_api::platform::router().with_state(state.clone());
+    site.nest("/vuuut", admin_backend).merge(admin_root).merge(members).merge(open_endpoints).merge(platform)
 }
 
 #[cfg(test)]

@@ -190,6 +190,7 @@ pub fn start(state: &AppState, req: Request, owner_id: String) -> Result<(), Str
     }
     let state = state.clone();
     tokio::spawn(async move {
+        let _working = vuuut_core::busy::working("bringing a site across");
         let req = Request { url, ..req };
         let result = run(&state, &req, &owner_id).await;
         let (ok, summary) = match result {

@@ -1140,6 +1140,9 @@ pub(crate) async fn item_replace(
     {
         return flash_to(&back_to(&at), "error", &e.message());
     }
+    if let Err(e) = vuuut_api::disk::refuse_if_full(&state, data.len() as u64).await {
+        return flash_to(&back_to(&at), "error", &e.message());
+    }
     if let Err(e) = tokio::fs::write(disk_path(&state, &at), &data).await {
         return server_error(&format!("replace {}: {e}", at.path()));
     }

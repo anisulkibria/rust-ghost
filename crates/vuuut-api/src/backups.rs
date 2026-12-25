@@ -312,6 +312,7 @@ pub fn busy() -> bool {
 }
 
 async fn create_locked(state: &AppState, kind: Kind, protect: Option<&str>, note: &str) -> Result<Backup> {
+    crate::disk::refuse_if_full(state, 0).await?;
     let (snapshot, counts) = vuuut_db::snapshot::dump(&state.db).await?;
     let content = state.config.content_path();
     let dir = dir(state);

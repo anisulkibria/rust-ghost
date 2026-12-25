@@ -96,3 +96,19 @@ rejects changes to locked settings. Platform credentials are resolved from
 `hostSettings.managedMail`, take precedence over stored tenant values, survive
 cache reloads and previews, and are excluded from public settings and portable
 exports. Removing the platform policy restores the tenant's saved configuration.
+
+## On a hosting platform
+
+vuuut-pro runs each site as a process of its own and gives it a secret in
+`hostSettings.platform.secret` (as `VUUUT_HOST_SETTINGS__PLATFORM__SECRET`).
+With it, and only with it, the site answers the platform at
+`/.vuuut/platform/status`, `/schedule` and `/login`: what it is doing, when it
+next has work, how much storage it uses, and a sign-in link that works once
+within a minute. Without the setting those addresses do not exist.
+
+A new background timer has to be added to `vuuut_api::upcoming`, or it will run
+late on a hosted site that was asleep.
+
+`hostSettings.limits.storage` (`{"max": bytes, "error": "…"}`) refuses uploads,
+themes and backups that would go past it. `{{max}}` in the message is written
+as gigabytes.
