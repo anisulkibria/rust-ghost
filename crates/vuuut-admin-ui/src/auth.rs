@@ -207,6 +207,17 @@ pub(crate) async fn login_page(
     } else {
         String::new()
     };
+    // On a demo the details are public, and filled in.
+    let demo = crate::demo_site::of(&state);
+    let (note, email) = match &demo {
+        Some(d) => (crate::demo_site::sign_in_note(d), format!(r#" value="{}""#, esc(d.email))),
+        None => (String::new(), String::new()),
+    };
+    let mut password = password_field("Password", "current-password", None);
+    if let Some(d) = &demo {
+        password =
+            password.replacen(r#"type="password""#, &format!(r#"type="password" value="{}""#, esc(d.password)), 1);
+    }
     page_u(
         "Sign in",
         "",
@@ -217,8 +228,8 @@ pub(crate) async fn login_page(
 <div class="auth-logo">{logo}</div>
 <h1>{title}</h1>
 <p class="sub">Sign in to the admin panel</p>
-<div class="card"><form method="post" action="/vuuut/signin/">{err}
-<label class="field"><input name="email" type="email" placeholder=" " required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"><span>Email</span></label>
+<div class="card"><form method="post" action="/vuuut/signin/">{note}{err}
+<label class="field"><input name="email" type="email" placeholder=" "{email} required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"><span>Email</span></label>
 {password}
 <button class="btn" type="submit">Sign in</button>
 </form></div>
@@ -231,7 +242,7 @@ pub(crate) async fn login_page(
             logo = BRAND_GLYPH,
             title = esc(&state.settings.get_str("title").unwrap_or_else(|| vuuut_core::DEFAULT_SITE_TITLE.into())),
             err = err,
-            password = password_field("Password", "current-password", None),
+            password = password,
             assets = ASSETS,
             auth_hash = auth_script_hash(),
         ),

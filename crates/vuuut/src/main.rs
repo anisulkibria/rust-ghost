@@ -37,7 +37,12 @@ async fn main() {
             }
             return;
         }
+        cli::Command::ThemeCatalog => {
+            println!("{}", vuuut_admin_ui::theme_catalog_json());
+            return;
+        }
         cli::Command::Doctor
+        | cli::Command::UseTheme(_)
         | cli::Command::SeedDemo
         | cli::Command::SeedDirectory
         | cli::Command::SeedLms
@@ -224,6 +229,22 @@ async fn main() {
                 std::process::exit(1);
             }
         }
+        return;
+    }
+
+    // `vuuut use-theme --theme NAME`: what the site wears at its next start.
+    if let cli::Command::UseTheme(theme) = &command {
+        let plain = !theme.is_empty() && theme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+        if !plain || !config.themes_dir().join(theme).join("package.json").exists() {
+            tracing::error!("theme {theme:?} is not installed");
+            std::process::exit(1);
+        }
+        let settings = vuuut_db::SettingsCache::load(&db).await.expect("settings");
+        if let Err(e) = settings.set(&db, "active_theme", &serde_json::json!(theme)).await {
+            tracing::error!("could not switch the theme: {}", e.message());
+            std::process::exit(1);
+        }
+        tracing::info!("the site now uses {theme}");
         return;
     }
 
@@ -631,6 +652,8 @@ async fn main() {
         tracing::info!("Content API key (vuuut-core-content): {key}");
     }
 
+    vuuut_admin_ui::demo_site::prepare(&state).await;
+
     // 8. start the publisher for scheduled posts, then build the app mounted
     // under the base path. The publisher runs for the life of the process:
     // a post scheduled for Friday has nobody making a request at the moment
@@ -863,10 +886,16 @@ fn build_app(state: AppState) -> axum::Router {
         .merge(admin_ui)
         // Where a sign-in link from a hosting panel lands.
         .merge(vuuut_api::platform::login_router().with_state(state.clone()))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_admin_ui::demo_site::guard))
         .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_api::admin::same_origin_guard));
     // Answers only to a hosting platform holding this site's secret.
     let platform = vuuut_api::platform::router().with_state(state.clone());
-    site.nest("/vuuut", admin_backend).merge(admin_root).merge(members).merge(open_endpoints).merge(platform)
+    site.nest("/vuuut", admin_backend)
+        .merge(admin_root)
+        .merge(members)
+        .merge(open_endpoints)
+        .merge(platform)
+        .layer(axum::middleware::from_fn_with_state(state.clone(), vuuut_admin_ui::demo_site::public_guard))
 }
 
 #[cfg(test)]

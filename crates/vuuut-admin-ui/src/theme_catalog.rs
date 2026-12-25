@@ -109,6 +109,15 @@ pub(crate) const THEMES: &[VuuutTheme] = &[
     t("Wire", "wire", "Live news", PRICE_PUBLISH),
 ];
 
+/// The catalogue as JSON, for the hosting platform's theme library.
+pub fn theme_catalog_json() -> String {
+    let themes: Vec<_> = THEMES
+        .iter()
+        .map(|t| serde_json::json!({"slug": t.slug, "name": t.name, "kind": t.kind, "free": t.free, "price": t.price}))
+        .collect();
+    serde_json::json!({ "themes": themes }).to_string()
+}
+
 /// A theme can sit in several categories, and a free one also sits in its
 /// main ones besides Free Themes.
 pub(crate) const CATEGORIES: &[Category] = &[

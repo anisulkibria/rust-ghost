@@ -39,6 +39,10 @@ pub enum Command {
     SeedPortfolio(bool),
     /// `seed-theme-demo --theme NAME`: a theme's demo/ folder, via Tools → Dummy content.
     SeedThemeDemo(String),
+    /// `use-theme --theme NAME`: make an installed theme the active one.
+    UseTheme(String),
+    /// `theme-catalog`: Vuuut's own themes as JSON, for a hosting platform.
+    ThemeCatalog,
     SeedLanguages,
     /// `import-content FILE [--keep-settings]`: a Ghost export (a theme's
     /// demo/*.json) through the same importer as Universal import.
@@ -119,6 +123,8 @@ pub fn parse() -> Command {
         "seed-podcast" => Command::SeedPodcast,
         "seed-portfolio" => Command::SeedPortfolio(args.get("studio").is_some()),
         "seed-theme-demo" => Command::SeedThemeDemo(args.get("theme").unwrap_or_default().to_string()),
+        "use-theme" => Command::UseTheme(args.get("theme").unwrap_or_default().to_string()),
+        "theme-catalog" => Command::ThemeCatalog,
         "seed-languages" => Command::SeedLanguages,
         "import-content" => {
             let mut a = args;
@@ -145,6 +151,8 @@ COMMANDS
     setup            Write a config file: domain, HTTPS, port
     doctor           Check this machine can serve the configured site
     systemd          Print a systemd unit for running Vuuut as a service
+    use-theme        Make an installed theme the active one (--theme NAME), then exit
+    theme-catalog    Print Vuuut's own themes as JSON
     seed-demo        Fill the site with demo content, then exit
     seed-directory   Add the directory demo (places, categories, photos), then exit
     seed-lms         Add the sample academy (courses, lessons, quizzes, students), then exit

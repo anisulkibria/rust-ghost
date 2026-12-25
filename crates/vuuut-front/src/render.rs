@@ -176,6 +176,11 @@ pub async fn render_template(
     if let Ok(Some(tracker)) = vuuut_api::click::tracker(state).await {
         config["click_tracker"] = tracker;
     }
+    // The strip a hosting platform puts on its theme demos.
+    if state.config.host_settings["demo"]["bar"].is_object() {
+        config["demo_bar"] = state.config.host_settings["demo"]["bar"].clone();
+        config["demo_bar"]["admin"] = serde_json::json!(format!("{}/", state.admin_path()));
+    }
 
     // `@custom`: the theme's declared settings at their defaults, with any
     // the site owner has changed applied on top

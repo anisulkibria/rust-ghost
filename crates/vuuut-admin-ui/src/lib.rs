@@ -100,6 +100,7 @@ pub mod support;
 // Tools → Dummy content: demonstration content, generated and removed.
 // Rules and catalogue in `vuuut_core::demos`; the record in
 // `vuuut_db::repos::demos`.
+pub mod demo_site;
 pub mod demos;
 // Tools → E-commerce & Online Stores. The storefront is `vuuut_front::shop`;
 // the rules are `vuuut_core::ecom`.
@@ -157,6 +158,7 @@ use staff::*;
 mod tags;
 use tags::*;
 mod theme_catalog;
+pub use theme_catalog::theme_catalog_json;
 mod themes;
 use themes::*;
 pub(crate) mod tools;

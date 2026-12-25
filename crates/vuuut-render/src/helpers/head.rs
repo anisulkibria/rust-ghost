@@ -594,9 +594,35 @@ impl HelperDef for VuuutFoot {
                 handlebars::html_escape(count)
             ));
         }
+        parts.push(demo_bar(&root_get(rc, ctx, "config.demo_bar")));
         let parts: Vec<String> = parts.into_iter().filter(|p| !p.is_empty()).collect();
         write_out(rc, out, &parts.join("\n"), false)
     }
+}
+
+/// The strip along the bottom of a theme demo: which theme it is, what it
+/// costs and where to get it. Styled inline and under names of its own, so it
+/// looks the same in every theme and no theme can break it.
+fn demo_bar(bar: &serde_json::Value) -> String {
+    let text = |k: &str| bar.get(k).and_then(|v| v.as_str()).map(handlebars::html_escape).unwrap_or_default();
+    let name = text("name");
+    if name.is_empty() {
+        return String::new();
+    }
+    let price = text("price");
+    let label =
+        if price.is_empty() { format!("<b>{name}</b> theme demo") } else { format!("<b>{name}</b> theme, {price}") };
+    let buy = match text("url") {
+        url if url.is_empty() => String::new(),
+        url => format!(r#"<a class="vuuut-db-buy" href="{url}" target="_blank" rel="noopener">Get this theme</a>"#),
+    };
+    let admin = match text("admin") {
+        url if url.is_empty() => String::new(),
+        url => format!(r#"<a href="{url}" target="_blank" rel="noopener nofollow">See the admin</a>"#),
+    };
+    format!(
+        r#"<style>.vuuut-db{{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 8px 8px 18px;border-radius:999px;background:#1c1719;color:#fff;font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.28)}}.vuuut-db span{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.vuuut-db a{{color:#fff;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}}.vuuut-db a.vuuut-db-buy{{background:#fff;color:#1c1719;text-decoration:none;padding:9px 16px;border-radius:999px}}@media (max-width:560px){{.vuuut-db{{gap:10px;font-size:13px}}.vuuut-db a:not(.vuuut-db-buy){{display:none}}}}@media print{{.vuuut-db{{display:none}}}}</style><div class="vuuut-db" role="note" aria-label="Theme demo"><span>{label}</span>{admin}{buy}</div>"#
+    )
 }
 
 /// The title of the page being rendered — Ghost's `meta/title.js`.
