@@ -1,0 +1,35 @@
+name: Send to Vuuut Pro
+
+# Build Vuuut and send it to a Vuuut Pro platform, which keeps it as a version
+# under Owner → Updates and brings it to its sites in stages. Started by hand.
+#
+# Repository secrets: PRO_URL, such as https://pro.example.com, and
+# PRO_BUILD_KEY, made on that Updates page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 50
+      - run: sudo apt-get update && sudo apt-get install -y nasm
+      - run: cargo build --release -p vuuut
+      - name: Send
+        env:
+          PRO_URL: ${{ secrets.PRO_URL }}
+          PRO_BUILD_KEY: ${{ secrets.PRO_BUILD_KEY }}
+        run: |
+          file=target/release/vuuut
+          sum=$(sha256sum "$file" | cut -d' ' -f1)
+          notes=$(git log --format=%s -n 15 | cut -c1-120 | python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.stdin.read().strip()))')
+          curl --fail-with-body --silent --show-error --max-time 1800 \
+            --header "Authorization: Bearer $PRO_BUILD_KEY" \
+            --header "Content-Type: application/octet-stream" \
+            --upload-file "$file" --request POST \
+            "${PRO_URL%/}/api/platform/builds?kind=cms&sum=$sum&commit=$GITHUB_SHA&notes=$notes"
