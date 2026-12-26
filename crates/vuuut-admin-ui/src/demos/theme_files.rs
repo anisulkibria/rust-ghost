@@ -69,7 +69,9 @@
 //! Installing goes in through the repos, like every other dummy, never
 //! through Universal import: that importer replaces a page with the same
 //! slug, and a demo must never overwrite a page somebody wrote. Here an
-//! existing post, page, tag, author or product is used as it is, and
+//! existing post, page, tag, author or product is used as it is (the post and
+//! the page every new site starts with become drafts while the demo is
+//! installed, if nobody has edited them), and
 //! everything new is recorded in the batch so it can be removed again.
 //! Imported authors get the same unmatchable password as generated ones.
 
@@ -628,8 +630,14 @@ async fn export(
         let post_type = if text(&p, "type") == "page" { "page" } else { "post" };
         let slug =
             Some(text(&p, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&title));
-        if title.is_empty() || repos::posts::find_by_slug(db, &slug, post_type, false).await?.is_some() {
+        if title.is_empty() {
             continue;
+        }
+        // …except the About page of a new site, which the demo's replaces.
+        if let Some(there) = repos::posts::find_by_slug(db, &slug, post_type, false).await? {
+            if !repo::set_starter_aside(db, batch, &there.id, true).await? {
+                continue;
+            }
         }
         let lexical = Some(text(&p, "lexical"))
             .filter(|l| !l.is_empty())

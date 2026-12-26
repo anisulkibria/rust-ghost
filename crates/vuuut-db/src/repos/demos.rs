@@ -471,6 +471,91 @@ async fn restore_setting(pool: &Db, settings: &SettingsCache, path: &str, detail
     Ok(outcome)
 }
 
+/// The `kind` of a `dummy_items` row that is the post or page every new site
+/// starts with, made a draft because a theme's demo came in. Its `detail` is
+/// the address it had, so removing the demo puts it back.
+const STARTER: &str = "starter";
+
+/// Take the post a new site starts with off the site, if nobody has edited
+/// it: among a demo's posts it would be the newest and lead the home page.
+pub async fn set_starter_post_aside(pool: &Db, batch_id: &str) -> Result<bool> {
+    let id: Option<String> = sqlx::query_scalar("SELECT id FROM posts WHERE slug = 'coming-soon' AND type = 'post'")
+        .fetch_optional(pool)
+        .await
+        .map_err(dberr)?;
+    match id {
+        Some(id) => set_starter_aside(pool, batch_id, &id, false).await,
+        None => Ok(false),
+    }
+}
+
+/// Make a post or page that is still as a new site had it a draft, and with
+/// `free` give up its address too. Says whether it did: anything edited since
+/// is somebody's own and is left alone.
+pub async fn set_starter_aside(pool: &Db, batch_id: &str, id: &str, free: bool) -> Result<bool> {
+    let row: Option<(String, Option<crate::types::Text>, Option<crate::types::Text>)> =
+        sqlx::query_as("SELECT slug, markdown, lexical FROM posts WHERE id = ? AND status = 'published'")
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
+    let Some((slug, Some(markdown), lexical)) = row else { return Ok(false) };
+    let untouched = [crate::seed::STARTER_POST, crate::seed::STARTER_PAGE].contains(&markdown.0.as_str());
+    if !untouched || lexical.is_some_and(|l| !l.0.is_empty()) {
+        return Ok(false);
+    }
+    let address = if free { format!("{slug}-{}", &id[id.len().saturating_sub(6)..]) } else { slug.clone() };
+    sqlx::query("UPDATE posts SET status = 'draft', slug = ? WHERE id = ?")
+        .bind(address)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    crate::content::touch();
+    sqlx::query("INSERT INTO dummy_items (id, batch_id, kind, item_id, fingerprint, detail, created_at) VALUES (?, ?, ?, ?, '', ?, ?)")
+        .bind(ids::new_id())
+        .bind(batch_id)
+        .bind(STARTER)
+        .bind(id)
+        .bind(slug)
+        .bind(dates::now_db())
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    Ok(true)
+}
+
+/// Publish it again at its address, unless it was edited or published in the
+/// meantime, or the address is somebody else's now.
+async fn put_starter_back(pool: &Db, id: &str, slug: &str) -> Result<()> {
+    let row: Option<(Option<crate::types::Text>, Option<crate::types::Text>, String)> =
+        sqlx::query_as("SELECT markdown, lexical, type FROM posts WHERE id = ? AND status = 'draft'")
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+            .map_err(dberr)?;
+    let Some((Some(markdown), lexical, post_type)) = row else { return Ok(()) };
+    let untouched = [crate::seed::STARTER_POST, crate::seed::STARTER_PAGE].contains(&markdown.0.as_str());
+    let taken: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts WHERE slug = ? AND type = ? AND id <> ?")
+        .bind(slug)
+        .bind(post_type)
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .map_err(dberr)?;
+    if !untouched || taken > 0 || lexical.is_some_and(|l| !l.0.is_empty()) {
+        return Ok(());
+    }
+    sqlx::query("UPDATE posts SET status = 'published', slug = ? WHERE id = ?")
+        .bind(slug)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(dberr)?;
+    crate::content::touch();
+    Ok(())
+}
+
 /// Core tables a demo may add rows to that no [`Kind`] covers: membership
 /// tiers, their benefits and the links between them. Recorded as tool rows.
 const CORE_ROW_TABLES: &[&str] = &["products_benefits", "benefits", "products"];
@@ -622,7 +707,8 @@ pub struct Batch {
     /// Records a tool's own sample loader made (an institute, an events
     /// programme…), tracked row by row; see [`record_tool_rows`].
     pub tool_rows: i64,
-    /// Settings it changed (see [`record_settings`]), put back on removal.
+    /// Settings it changed (see [`record_settings`]) and a new site's own
+    /// post and page, put back on removal.
     pub settings: i64,
 }
 
@@ -657,7 +743,7 @@ pub async fn batches(pool: &Db) -> Vec<Batch> {
                 .collect();
             remaining.sort_by_key(|(k, _)| *k);
             let tool_rows = counts.iter().filter(|(b, k, _)| *b == id && k == TOOL_ROW).map(|(_, _, n)| *n).sum();
-            let settings = counts.iter().filter(|(b, k, _)| *b == id && k == SETTING).map(|(_, _, n)| *n).sum();
+            let settings = counts.iter().filter(|(b, k, _)| *b == id && (k == SETTING || k == STARTER)).map(|(_, _, n)| *n).sum();
             Batch { id, label, summary, created_by, created_at, remaining, tool_rows, settings }
         })
         .filter(|b| b.total() > 0)
@@ -758,6 +844,11 @@ pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) ->
         .filter(|(_, kind, _, _, _)| kind == SETTING)
         .map(|(id, _, path, _, detail)| (id.clone(), path.clone(), detail.clone().unwrap_or_default()))
         .collect();
+    let starters: Vec<(String, String, String)> = rows
+        .iter()
+        .filter(|(_, kind, _, _, _)| kind == STARTER)
+        .map(|(id, _, post, _, detail)| (id.clone(), post.clone(), detail.clone().unwrap_or_default()))
+        .collect();
     let items: Vec<Item> = rows
         .into_iter()
         .filter_map(|(id, kind, item_id, fingerprint, _)| {
@@ -795,6 +886,11 @@ pub async fn remove(pool: &Db, settings: &SettingsCache, batch: Option<&str>) ->
             Outcome::Kept => out.kept += 1,
             Outcome::Gone => out.gone += 1,
         }
+        sqlx::query("DELETE FROM dummy_items WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
+    }
+    // Last, when the demo's own page has given the address back.
+    for (id, post, slug) in &starters {
+        put_starter_back(pool, post, slug).await?;
         sqlx::query("DELETE FROM dummy_items WHERE id = ?").bind(id).execute(pool).await.map_err(dberr)?;
     }
     sqlx::query("DELETE FROM dummy_batches WHERE id NOT IN (SELECT DISTINCT batch_id FROM dummy_items)")

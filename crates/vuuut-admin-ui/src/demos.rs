@@ -1510,7 +1510,9 @@ pub(crate) async fn generate(
 
     // A theme's own demo files: its content, menus and settings.
     let mut docs = 0;
+    let mut set_aside = false;
     if let Some(demo) = theme {
+        set_aside = repo::set_starter_post_aside(db, &batch).await?;
         let kinds;
         (kinds, docs) = theme_files::install(db, settings, &batch, user_id, demo, plan.images, &mut menu).await?;
         for (kind, n) in kinds {
@@ -1570,7 +1572,7 @@ pub(crate) async fn generate(
     }
 
     let changed = repo::record_settings(db, &batch, &settings_before).await?;
-    if made.is_empty() && docs == 0 && changed == 0 {
+    if made.is_empty() && docs == 0 && changed == 0 && !set_aside {
         // Nothing to track: leave no empty batch behind.
         let _ = repo::remove(db, settings, Some(&batch)).await;
     }

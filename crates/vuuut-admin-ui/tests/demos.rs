@@ -279,15 +279,15 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
 
     let nav = json!([{"label":"Home","url":"/"}]);
     f.state.settings.set(db, "navigation", &nav).await.unwrap();
-    // The site already has an About page: it is kept and linked, so of the
-    // demo's four pages only Style guide, Terms and Privacy are added.
+    // The site still has the About page it began with, which makes room for
+    // the demo's: all four of the demo's pages are added.
     let installed = submit(&f, &cookie, "theme", &[("theme", STUDIO), ("images", "1")]).await;
     let flash = installed.flash();
     assert!(flash.starts_with("Installed "), "{flash}");
     assert!(
         flash.contains("8 bookable services")
             && flash.contains("14 posts")
-            && flash.contains("3 pages,")
+            && flash.contains("4 pages,")
             && flash.contains("2 products"),
         "{flash}"
     );
@@ -856,6 +856,41 @@ async fn every_app_sample_adds_no_menu_links_and_removes_completely() {
         }
     }
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+}
+
+/// The post and page a new site starts with make room for a theme's demo,
+/// and come back with its removal. An edited one is left alone.
+#[tokio::test]
+async fn a_theme_demo_sets_the_starter_post_and_page_aside() {
+    if !theme_is_here("dovetail") {
+        return;
+    }
+    let f = fixture().await;
+    let db = &f.state.db;
+    let cookie = f.session().await;
+    let live = || async {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT slug, title FROM posts WHERE slug IN ('about', 'coming-soon') AND status = 'published' ORDER BY slug",
+        )
+        .fetch_all(db)
+        .await
+        .unwrap()
+    };
+    let fresh = live().await;
+    assert_eq!(fresh.len(), 2);
+
+    let installed = submit(&f, &cookie, "theme", &[("theme", "dovetail")]).await;
+    assert!(installed.flash().starts_with("Installed"), "{}", installed.flash());
+    let now = live().await;
+    assert_eq!(now.len(), 1, "{now:?}");
+    assert!(now[0].0 == "about" && now[0].1 != "About this site", "the demo's own About page: {now:?}");
+
+    submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+    assert_eq!(live().await, fresh);
+
+    sqlx::query("UPDATE posts SET markdown = 'Mine.' WHERE slug IN ('about', 'coming-soon')").execute(db).await.unwrap();
+    submit(&f, &cookie, "theme", &[("theme", "dovetail")]).await;
+    assert_eq!(live().await, fresh, "what somebody wrote stays");
 }
 
 /// Removing a theme demo leaves no rows behind in any table.

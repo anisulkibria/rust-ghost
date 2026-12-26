@@ -408,12 +408,8 @@ async fn seed_content(pool: &Db) -> Result<()> {
         .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
 
     // Fixture posts: "Coming soon" (post) + "About this site" (page)
-    let coming_soon_md = "### Welcome!\n\nThis is your brand new site. You can start editing it right now from the admin area.\n\nHead to [the admin area](/vuuut) to start publishing.";
-    let about_md =
-        "This is an **about** page, great for telling readers a little more about who you are and what you publish.";
-
     for (slug, title, post_type, md) in
-        [("coming-soon", "Coming soon", "post", coming_soon_md), ("about", "About this site", "page", about_md)]
+        [("coming-soon", "Coming soon", "post", STARTER_POST), ("about", "About this site", "page", STARTER_PAGE)]
     {
         let post_id = ids::new_id();
         let html = render_placeholder(md);
@@ -456,6 +452,14 @@ async fn seed_content(pool: &Db) -> Result<()> {
     }
     Ok(())
 }
+
+/// What the post on a new site says, until somebody edits it. A theme's demo
+/// recognises it by this and takes it off the site (see `repos::demos`).
+pub const STARTER_POST: &str = "### Welcome!\n\nThis is your brand new site. You can start editing it right now from the admin area.\n\nHead to [the admin area](/vuuut) to start publishing.";
+
+/// The same for the page on a new site.
+pub const STARTER_PAGE: &str =
+    "This is an **about** page, great for telling readers a little more about who you are and what you publish.";
 
 async fn seed_integrations(pool: &Db) -> Result<()> {
     let now = dates::now_db();
