@@ -1159,6 +1159,30 @@ async fn apps_have_their_own_hub_and_rail_item_and_keep_their_urls() {
     assert!(tools.body.contains(r#"class="nav-item active" href="/vuuut/tools/""#));
 }
 
+/// On a hosting plan without some apps, they are shown as such, cannot be
+/// opened or turned on, and can still be turned off.
+#[tokio::test]
+async fn an_app_the_hosting_plan_lacks_stays_closed() {
+    let mut f = fixture().await;
+    f.state.limits = std::sync::Arc::new(vuuut_db::limits::Limits::load(&serde_json::json!({
+        "billing": {"enabled": true, "url": "https://host.example/billing"},
+        "limits": {"limitApps": {"allowlist": ["events"], "error": "Your Starter plan does not include this app."}},
+    })));
+    let cookie = f.session().await;
+    let shut = get(&f.state, "/booking/", &cookie).await;
+    assert_eq!(shut.status, StatusCode::FORBIDDEN);
+    assert!(shut.body.contains("Your Starter plan does not include this app.") && shut.body.contains("https://host.example/billing"));
+    assert_eq!(get(&f.state, "/events/", &cookie).await.status, StatusCode::OK);
+    let hub = get(&f.state, "/apps/", &cookie).await;
+    assert!(hub.body.contains("Not in your plan"));
+    let setting = "booking_enabled";
+    post(&f.state, "/booking/active/", &cookie, &[("on", "1")]).await;
+    assert!(!f.state.settings.get_bool(setting));
+    f.state.settings.set(&f.state.db, setting, &serde_json::json!(true)).await.unwrap();
+    post(&f.state, "/booking/active/", &cookie, &[]).await;
+    assert!(!f.state.settings.get_bool(setting), "what is on can be turned off");
+}
+
 #[tokio::test]
 async fn the_admin_search_follows_the_apps_tools_and_settings_split() {
     let f = fixture().await;

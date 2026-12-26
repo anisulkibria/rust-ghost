@@ -18,7 +18,8 @@
 //! * **Flag** — on or off, no counting: `limitStripeConnect`,
 //!   `limitAnalytics`, `limitSocialWeb`, `limitCustomFields`,
 //!   `publicSiteAccess`.
-//! * **Allowlist** — a named set of permitted values: `customThemes`.
+//! * **Allowlist** — a named set of permitted values: `customThemes`, and
+//!   `limitApps` with the apps the plan includes.
 //!
 //! The asymmetry between the two questions is deliberate and worth keeping:
 //! `error_if_would_go_over` asks "may I add one more", and is what a create
@@ -272,6 +273,20 @@ impl Limits {
             Some(Kind::Allowlist { allowed }) => Some(allowed.len()),
             _ => None,
         }
+    }
+
+    /// Whether an allowlist limit permits a value. Everything is permitted
+    /// where the host has no such list.
+    pub fn allows(&self, name: &str, value: &str) -> bool {
+        match self.limits.get(name).map(|l| &l.kind) {
+            Some(Kind::Allowlist { allowed }) => allowed.iter().any(|a| a == value),
+            _ => true,
+        }
+    }
+
+    /// Where somebody who hits a limit is sent: the host's billing page.
+    pub fn help_link(&self) -> &str {
+        &self.help_link
     }
 
     /// The names of every configured limit, for the `/config` endpoint.
@@ -690,5 +705,14 @@ mod tests {
         assert_eq!(lower_words("customThemes"), "custom themes");
         assert_eq!(lower_words("staff"), "staff");
         assert_eq!(lower_words("limitSocialWeb"), "limit social web");
+    }
+
+    /// The apps a hosted plan includes, and every app without such a plan.
+    #[test]
+    fn an_app_outside_the_plan_is_not_allowed() {
+        let limits = Limits::load(&json!({"limits": {"limitApps": {"allowlist": ["events"], "error": "Not in Starter."}}}));
+        assert!(limits.allows("limitApps", "events") && !limits.allows("limitApps", "ecom"));
+        assert_eq!(limits.error_message("limitApps"), Some("Not in Starter."));
+        assert!(Limits::load(&json!({})).allows("limitApps", "ecom"));
     }
 }

@@ -1524,6 +1524,8 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .layer(axum::middleware::from_fn_with_state(state.clone(), flash::guard))
         // Works out an app's own navigation before its screen is drawn.
         .layer(axum::middleware::from_fn_with_state(state.clone(), app_nav::scope))
+        // An app the site's hosting plan does not include.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), apps_hub::in_plan))
         // The rail lights Apps or Tools from the address, so remember it for
         // the length of the request (see `shell::rail`).
         .layer(axum::middleware::from_fn(remember_path))

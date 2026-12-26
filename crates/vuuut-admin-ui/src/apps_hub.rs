@@ -61,6 +61,47 @@ pub(crate) fn public_page(state: &AppState, key: &str) -> Option<String> {
     on_site(state, key).filter(|(_, on, _)| *on).map(|(_, _, url)| url)
 }
 
+/// Whether the site's hosting plan includes an app. Every one, on a site of
+/// one's own.
+pub(crate) fn included(state: &AppState, key: &str) -> bool {
+    state.limits.allows("limitApps", key)
+}
+
+/// Stops at the door of an app the plan does not include. What the site
+/// published with it stays online, so its switch still turns it off.
+pub(crate) async fn in_plan(State(state): State<AppState>, req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let path = req.uri().path();
+    let Some(tool) = crate::app_nav::owner(path).filter(|t| crate::tools::is_app(t.key) && !included(&state, t.key)) else {
+        return next.run(req).await;
+    };
+    if path.ends_with("/active/") && req.method() == axum::http::Method::POST {
+        return next.run(req).await;
+    }
+    // Somebody signed out goes to the sign-in page, as everywhere.
+    let Ok(actor) = require_actor(&state, req.headers()).await else { return next.run(req).await };
+    let why = state.limits.error_message("limitApps").unwrap_or("Your plan does not include this app.");
+    (
+        StatusCode::FORBIDDEN,
+        page_for(
+            tool.title,
+            "",
+            Some(&actor.user),
+            actor.role,
+            &format!(
+                r#"<header class="page-head rise"><div><h1>{title}</h1><p class="sub">Not in your plan</p></div></header>
+<div class="card padded rise" style="--i:1;text-align:center">
+<p class="muted" style="margin:8px 0 16px">{why} What is already on your site with it stays online.</p>
+<a class="btn" href="{link}" target="_blank" rel="noopener">See the plans</a> <a class="btn text" href="/vuuut/apps/">Back to Apps</a></div>"#,
+                title = esc(tool.title),
+                why = esc(why),
+                link = esc(state.limits.help_link()),
+            ),
+            true,
+        ),
+    )
+        .into_response()
+}
+
 /// One app's card. `find` is what the search box matches inside it, `line`
 /// its live state in a few words, `show` the tab the page is on.
 pub(crate) fn card(
@@ -72,7 +113,9 @@ pub(crate) fn card(
     show: &str,
 ) -> String {
     let (_, on, public) = on_site(state, t.key).unwrap_or_default();
-    let switch = if may_write {
+    let has = included(state, t.key);
+    let line = if has { line } else { "Not in your plan" };
+    let switch = if may_write && (has || on) {
         format!(
             r#"<form method="post" action="{home}active/" class="app-switch"><input type="hidden" name="show" value="{show}">
 <label class="switch" title="{verb} {title}"><input type="checkbox" name="on" value="1" data-submit-on-change aria-label="{title} is on the site"{ck}><span class="track"><span class="thumb"></span></span></label><noscript><button class="btn text small" type="submit">Save</button></noscript></form>"#,
@@ -140,6 +183,10 @@ pub(crate) async fn app_active_save(
         _ => "/vuuut/apps/",
     };
     let title = crate::tools::tool(key).title;
+    if on && !included(&state, key) {
+        let why = state.limits.error_message("limitApps").unwrap_or("Your plan does not include this app.").to_string();
+        return crate::tools::tool_flash(back, "error", &why);
+    }
     if let Err(e) = state.settings.set(&state.db, setting, &serde_json::json!(on)).await {
         tracing::error!("apps: switching {key} failed: {}", e.message());
         return crate::tools::tool_flash(back, "error", &format!("{title} could not be switched. Check the logs."));

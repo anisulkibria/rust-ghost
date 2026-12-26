@@ -734,7 +734,7 @@ fn draw_line(face: &Face, items: &[Item], on: usize, exact: bool) -> String {
 
 /// The tool or app whose screen this is. Not asked of the permission rules:
 /// a tool's settings page answers to a settings grant there.
-fn owner(path: &str) -> Option<&'static crate::tools::Tool> {
+pub(crate) fn owner(path: &str) -> Option<&'static crate::tools::Tool> {
     let path = format!("/vuuut{path}");
     crate::tools::TOOLS.iter().find(|t| path.starts_with(t.href))
 }
