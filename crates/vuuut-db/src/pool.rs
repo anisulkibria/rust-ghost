@@ -51,7 +51,7 @@ fn remember(engine: Engine) {
 pub async fn open(target: &Target) -> Result<Db> {
     // `Any` panics on first use if no driver is registered, and registering is
     // idempotent. Done here so no caller — including a test — can forget.
-    install_default_drivers();
+    install_drivers();
     remember(target.engine());
 
     match target.engine() {
@@ -89,6 +89,24 @@ pub async fn open(target: &Target) -> Result<Db> {
     Ok(pool)
 }
 
+/// Make the database drivers ready, once, before anything is opened.
+///
+/// SQLite counts the memory it uses behind one lock for the whole program,
+/// and sqlx copies every value it reads into SQLite's memory: with several
+/// visitors at once, pages spent most of their time waiting for that lock,
+/// and eight were served slower than one. Nothing here reads the count.
+pub fn install_drivers() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        // SAFETY: a setting, made before SQLite is first used, as it asks
+        // for. Once it is in use it refuses, and nothing changes.
+        unsafe {
+            libsqlite3_sys::sqlite3_config(libsqlite3_sys::SQLITE_CONFIG_MEMSTATUS, 0 as std::ffi::c_int);
+        }
+        install_default_drivers();
+    });
+}
+
 /// Open the SQLite pool for a file. The long-standing entry point.
 pub async fn connect(db_path: &Path) -> Result<Db> {
     open(&Target::sqlite_file(db_path)).await
@@ -113,7 +131,7 @@ pub async fn connect_in_memory_at(version: i64) -> Result<Db> {
 }
 
 async fn connect_in_memory_upto(version: Option<i64>) -> Result<Db> {
-    install_default_drivers();
+    install_drivers();
     remember(Engine::Sqlite);
 
     let pool = AnyPoolOptions::new()
@@ -272,7 +290,7 @@ async fn connect_test_upto(version: Option<i64>) -> Result<TestDb> {
     };
     let server = server.trim_end_matches('/').to_string();
 
-    install_default_drivers();
+    install_drivers();
     // `new_id` is 24 hex characters: valid as an unquoted identifier on
     // MySQL, and unique across every test in every binary of a run.
     let name = format!("vuuut_test_{}", vuuut_core::ids::new_id());

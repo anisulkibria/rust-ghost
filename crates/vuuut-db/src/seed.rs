@@ -57,6 +57,23 @@ pub async fn seed_if_empty(pool: &Db) -> Result<bool> {
     Ok(true)
 }
 
+/// What a new site starts with when a hosting platform runs it, one of many
+/// on its machine: pages kept in memory, and sent compressed. Its owner can
+/// switch both off under Settings → Caching. Only for a site just made.
+pub async fn hosted_defaults(pool: &Db) -> Result<()> {
+    for key in ["cache_pages", "cache_gzip", "cache_etag"] {
+        sqlx::query(&crate::dialect::sql_owned(&format!(
+            "UPDATE {} SET value = 'true' WHERE `key` = ?",
+            crate::settings_store::table_for(key)
+        )))
+        .bind(key)
+        .execute(pool)
+        .await
+        .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    }
+    Ok(())
+}
+
 async fn seed_settings(pool: &Db) -> Result<()> {
     let raw = include_str!("../assets/default-settings.json");
     let seeds: Vec<SettingSeed> = serde_json::from_str(raw)?;

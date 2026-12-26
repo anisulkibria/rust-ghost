@@ -138,6 +138,9 @@ async fn main() {
     // 3. seed on first boot
     if vuuut_db::seed::seed_if_empty(&db).await.expect("seed") {
         tracing::info!("seeded initial data (roles, settings, fixture posts)");
+        if config.host_settings.as_object().is_some_and(|h| !h.is_empty()) {
+            vuuut_db::seed::hosted_defaults(&db).await.expect("settings of a hosted site");
+        }
     }
     vuuut_db::seed::populate_missing_settings(&db).await.expect("settings defaults");
     vuuut_db::seed::ensure_builtin_integrations(&db).await.expect("builtin integrations");

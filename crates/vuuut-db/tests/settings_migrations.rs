@@ -137,3 +137,15 @@ fn legacy(engine: &str, version: i64) -> String {
     let len: usize = archive[at..line_end].rsplit(' ').next().unwrap().parse().unwrap();
     archive[line_end + 1..line_end + 1 + len].to_string()
 }
+
+/// A new site on a hosting platform keeps its pages in memory.
+#[tokio::test]
+async fn a_hosted_site_starts_with_its_pages_cached() {
+    let test_db = vuuut_db::pool::connect_test().await.unwrap();
+    let db = test_db.pool();
+    vuuut_db::seed::seed_if_empty(&db).await.unwrap();
+    assert!(!vuuut_db::SettingsCache::load(&db).await.unwrap().get_bool("cache_pages"));
+    vuuut_db::seed::hosted_defaults(&db).await.unwrap();
+    let settings = vuuut_db::SettingsCache::load(&db).await.unwrap();
+    assert!(["cache_pages", "cache_gzip", "cache_etag"].iter().all(|k| settings.get_bool(k)));
+}
