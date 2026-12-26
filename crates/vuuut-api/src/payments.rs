@@ -37,6 +37,9 @@ fn failed(message: &str) -> VuuutError {
 }
 
 fn credential(state: &AppState, key: &str) -> Option<String> {
+    if vuuut_core::staging::on() {
+        return None;
+    }
     state.settings.get_str(key).filter(|value| !value.trim().is_empty())
 }
 

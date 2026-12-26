@@ -4524,6 +4524,20 @@ async fn a_hosting_platform_can_ask_and_nobody_else_can() {
     let (_, _, body) = ask("GET", "/.vuuut/platform/schedule", secret, "").await;
     assert_eq!(body["upcoming"][0]["kind"], "post", "{body}");
 
+    let (_, _, body) = ask("GET", "/.vuuut/platform/themes", secret, "").await;
+    assert!(body["themes"].is_array(), "{body}");
+    let (status, _, body) = ask("POST", "/.vuuut/platform/themes/activate?name=nothing-here", secret, "").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let (status, _, _) = ask("POST", "/.vuuut/platform/themes/activate?name=wayletter", "wrong", "").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    // Ghost without a key: said at once, not found out later.
+    let nameless = r#"{"source":"ghost","url":"https://ada.example"}"#;
+    let (status, _, body) = ask("POST", "/.vuuut/platform/import", secret, nameless).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body["error"].as_str().unwrap().contains("API key"), "{body}");
+    let (_, _, body) = ask("GET", "/.vuuut/platform/import", secret, "").await;
+    assert!(body["import"].is_null(), "{body}");
+
     // Ten bytes of storage: the next upload does not fit.
     let refused = vuuut_api::disk::refuse_if_full(&f.state, 1000).await.unwrap_err();
     assert!(refused.message().contains("it is full"), "{}", refused.message());

@@ -104,6 +104,9 @@ fn hmac_base64(secret: &str, message: &str) -> String {
 /// Not retried, deliberately: these requests are not idempotent, and a
 /// repeated delivery would file a second support request.
 pub async fn deliver_signed(state: &AppState, url: &str, secret: &str, payload: &Value) -> Result<(), String> {
+    if vuuut_core::staging::on() {
+        return Err(vuuut_core::staging::REFUSED.into());
+    }
     let body = serde_json::to_string(payload).map_err(|e| e.to_string())?;
     let timestamp = chrono::Utc::now().timestamp_millis();
     let signature = hmac_base64(secret, &format!("{timestamp}:{body}"));
@@ -186,6 +189,9 @@ pub fn fire(state: &AppState, event: &'static str, payload: Value) {
     // events change no page, so they do not empty it.
     if !event.starts_with("member.") {
         crate::caching::content_changed(state);
+    }
+    if vuuut_core::staging::on() {
+        return;
     }
     let state = state.clone();
     tokio::spawn(async move {

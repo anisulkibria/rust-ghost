@@ -2,6 +2,9 @@
 use super::*;
 use std::net::SocketAddr;
 pub async fn client(raw: &str) -> vuuut_core::Result<(reqwest::Client, reqwest::Url)> {
+    if vuuut_core::staging::on() {
+        return Err(bad(vuuut_core::staging::REFUSED));
+    }
     let url = reqwest::Url::parse(raw).map_err(|_| bad("Invalid federation URL"))?;
     let host = url.host_str().ok_or_else(|| bad("Missing federation host"))?;
     if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() {

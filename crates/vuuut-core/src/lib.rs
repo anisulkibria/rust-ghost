@@ -66,6 +66,7 @@ pub mod site_search;
 pub mod sliders;
 pub mod slug;
 pub mod social_media;
+pub mod staging;
 pub mod support;
 pub mod svg;
 pub mod table_import;

@@ -537,6 +537,9 @@ async fn send_one(state: &AppState, source: &str, target: &str) -> Result<()> {
         return Ok(());
     }
 
+    if vuuut_core::staging::on() {
+        return Ok(());
+    }
     let endpoint = discover_endpoint(target).await;
     let result = match &endpoint {
         None => Err(VuuutError::BadRequest("no webmention endpoint".into())),

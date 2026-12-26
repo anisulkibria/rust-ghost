@@ -46,6 +46,9 @@ pub fn published(state: &AppState, post_url: String, html: String) {
 /// engine fetches it to confirm whoever submitted the URL controls the site,
 /// which is why one without the other does nothing.
 pub fn index_now(state: &AppState, url: String) {
+    if vuuut_core::staging::on() {
+        return;
+    }
     let Some(key) = indexnow_key(state) else {
         return;
     };

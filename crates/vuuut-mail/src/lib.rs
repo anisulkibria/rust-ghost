@@ -258,6 +258,9 @@ pub(crate) async fn metered<T>(
     count: i64,
     future: impl std::future::Future<Output = Result<T>>,
 ) -> Result<T> {
+    if vuuut_core::staging::on() {
+        return Err(VuuutError::BadRequest(vuuut_core::staging::REFUSED.into()));
+    }
     let reservation = match meter {
         Some(meter) if count > 0 => Some(meter.reserve(kind, provider, count).await?),
         _ => None,

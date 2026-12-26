@@ -14,6 +14,9 @@
 //! |---|---|
 //! | `GET /.vuuut/platform/status` | version, what is under way, when it next has work, counts, apps, storage, email |
 //! | `GET /.vuuut/platform/schedule` | what the site will do next |
+//! | `GET /.vuuut/platform/themes` | the installed themes, and which is active |
+//! | `POST /.vuuut/platform/themes/{do}` | `activate`, `remove`, or `upload` a zip |
+//! | `GET`, `POST /.vuuut/platform/import` | bring another site across, and how that is going |
 //! | `POST /.vuuut/platform/login` | a link that signs one person in, once, within a minute |
 use crate::AppState;
 use axum::extract::{Query, State};
@@ -30,6 +33,9 @@ use vuuut_db::repos;
 /// Which header carries the secret.
 pub const HEADER: &str = "x-vuuut-platform";
 
+/// The largest theme taken in, packed.
+const THEME_ZIP: usize = 100 * 1024 * 1024;
+
 /// How long a sign-in link works.
 const LINK_LASTS: Duration = Duration::from_secs(60);
 
@@ -38,6 +44,12 @@ pub fn router() -> Router<AppState> {
         .route("/.vuuut/platform/status", get(status))
         .route("/.vuuut/platform/schedule", get(schedule))
         .route("/.vuuut/platform/login", post(login))
+        .route("/.vuuut/platform/themes", get(themes))
+        .route(
+            "/.vuuut/platform/themes/{action}",
+            post(change_theme).layer(axum::extract::DefaultBodyLimit::max(THEME_ZIP)),
+        )
+        .route("/.vuuut/platform/import", get(import_progress).post(import))
 }
 
 /// The page a sign-in link opens. Separate, because it belongs under the
@@ -114,6 +126,10 @@ async fn status(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let theme = state.settings.get_str("active_theme").unwrap_or_default();
     let meter = vuuut_db::mail_usage::Meter::new(state.db.clone(), state.config.host_settings.clone());
     let email = meter.report().await.unwrap_or(Value::Null);
+    let site = state.site_url();
+    let sender = vuuut_mail::MailConfig::from_settings(&state.settings, "", &site);
+    let mut senders = vec![sender.from_address];
+    senders.extend(state.settings.get_str("bulk_email_from_address").filter(|s| s.contains('@')));
     let ledger = count(&state, "SELECT CAST(MAX(version) AS SIGNED) FROM _sqlx_migrations").await;
 
     private(json!({
@@ -136,6 +152,9 @@ async fn status(State(state): State<AppState>, headers: HeaderMap) -> Response {
         "storage": storage,
         "storage_total": storage.total(),
         "email_usage": email,
+        "senders": senders,
+        "theme_problem": theme_problem(&state),
+        "staging": vuuut_core::staging::of(),
     }))
 }
 
@@ -145,6 +164,104 @@ async fn schedule(State(state): State<AppState>, headers: HeaderMap) -> Response
     }
     let listed: Vec<_> = crate::upcoming::all(&state).await.into_iter().filter(|u| u.listed).take(100).collect();
     private(json!({ "upcoming": listed }))
+}
+
+/// Why the active theme cannot be used, if it cannot.
+fn theme_problem(state: &AppState) -> Option<String> {
+    match crate::themes::list(state).into_iter().find(|t| t.active) {
+        Some(t) => t.error,
+        None => Some("The active theme's files are missing.".into()),
+    }
+}
+
+async fn themes(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(r) = allowed(&state, &headers) {
+        return r;
+    }
+    let list: Vec<Value> = crate::themes::list(&state)
+        .into_iter()
+        .map(|t| json!({"name": t.name, "version": t.version, "active": t.active, "problem": t.error}))
+        .collect();
+    private(json!({ "themes": list }))
+}
+
+fn told(e: vuuut_core::VuuutError) -> Response {
+    (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({"error": e.message()}))).into_response()
+}
+
+/// `?name=` is the theme, or the uploaded file's name.
+async fn change_theme(
+    State(state): State<AppState>,
+    axum::extract::Path(action): axum::extract::Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    if let Err(r) = allowed(&state, &headers) {
+        return r;
+    }
+    let name = q.get("name").map(String::as_str).unwrap_or("");
+    let done = match action.as_str() {
+        "activate" => crate::themes::activate(&state, name).await.map(|_| name.to_string()),
+        "remove" => crate::themes::delete(&state, name).await.map(|_| name.to_string()),
+        "upload" => {
+            let installed = crate::themes::install_zip(&state, name, body.to_vec()).await;
+            // The one in use was compiled from the files just replaced.
+            match installed {
+                Ok(n) if n == crate::themes::active_theme_name(&state) => {
+                    crate::themes::activate(&state, &n).await.map(|_| n)
+                }
+                other => other,
+            }
+        }
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    match done {
+        Ok(theme) => {
+            crate::webhooks::fire(&state, "site.changed", json!({}));
+            private(json!({ "theme": theme }))
+        }
+        Err(e) => told(e),
+    }
+}
+
+/// Bring another site's content here. Keys are used for this one run.
+async fn import(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+    use crate::site_migration as migration;
+    if let Err(r) = allowed(&state, &headers) {
+        return r;
+    }
+    let text = |k: &str| body[k].as_str().unwrap_or("").trim().to_string();
+    let refuse = |why: String| (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": why }))).into_response();
+    let Some(source) = migration::Source::parse(&text("source")) else {
+        return refuse("That is not a kind of site that can be brought across.".into());
+    };
+    let owner = match repos::users::find_owner(&state.db).await {
+        Ok(Some(owner)) => owner.id,
+        _ => return refuse("The site has no owner yet.".into()),
+    };
+    let request = migration::Request {
+        source,
+        url: text("url"),
+        key: text("key"),
+        username: text("username"),
+        password: text("password"),
+        members: body["members"].as_bool().unwrap_or(true),
+        images: body["images"].as_bool().unwrap_or(true),
+        // The platform has just made this site, or a backup of it.
+        backup_first: false,
+    };
+    match migration::start(&state, request, owner) {
+        Ok(()) => private(json!({ "started": true })),
+        Err(why) => refuse(why),
+    }
+}
+
+async fn import_progress(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(r) = allowed(&state, &headers) {
+        return r;
+    }
+    private(json!({ "import": crate::site_migration::progress() }))
 }
 
 struct Link {

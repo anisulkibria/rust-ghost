@@ -558,6 +558,10 @@ pub async fn send(state: &AppState, share_id: &str) {
         return;
     };
     let card = card_for(state, &share.post_id, &share.body).await;
+    if vuuut_core::staging::on() {
+        repo::finish(&state.db, share_id, Err(vuuut_core::staging::REFUSED.into())).await;
+        return;
+    }
     let result = publish(state, network, &account.creds(), &share.body, &card, share_id).await;
     match &result {
         Ok(_) => repo::set_health(&state.db, &account.id, true, "", None).await,

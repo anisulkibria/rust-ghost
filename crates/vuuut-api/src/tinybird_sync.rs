@@ -194,6 +194,9 @@ async fn write_watermark(pool: &vuuut_db::Db, table: &str, cursor: &Cursor) {
 
 /// POST one chunk as newline-delimited JSON.
 async fn post(config: &Config, lines: &[String]) -> Result<(), String> {
+    if vuuut_core::staging::on() {
+        return Err(vuuut_core::staging::REFUSED.into());
+    }
     let client =
         reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
     let response = client

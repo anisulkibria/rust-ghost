@@ -519,6 +519,11 @@ async fn main() {
         return;
     }
 
+    vuuut_core::staging::from_host(&config.host_settings);
+    if let Some(of) = vuuut_core::staging::of() {
+        tracing::info!("this is a staging copy of {of}: nothing is sent and nobody is charged");
+    }
+
     // 4. settings cache
     let settings = Arc::new(
         vuuut_db::SettingsCache::load(&db)

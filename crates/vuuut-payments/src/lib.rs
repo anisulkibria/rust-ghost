@@ -35,6 +35,10 @@ pub struct StripeConfig {
 
 impl StripeConfig {
     pub fn from_settings(settings: &SettingsCache) -> Option<Self> {
+        // The keys are the real site's: nobody may be charged from a copy.
+        if vuuut_core::staging::on() {
+            return None;
+        }
         let s = |k: &str| settings.get_str(k).unwrap_or_default().trim().to_string();
         // Ghost keeps a `stripe_connect_*` pair for Ghost(Pro) OAuth and a
         // plain pair for direct keys; prefer whichever is filled in.

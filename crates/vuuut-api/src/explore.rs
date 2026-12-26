@@ -38,6 +38,9 @@ pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
     .fetch_one(&state.db)
     .await
     .map_err(|e| vuuut_core::VuuutError::Db(e.to_string()))?;
+    if vuuut_core::staging::on() {
+        return Err(vuuut_core::VuuutError::BadRequest(vuuut_core::staging::REFUSED.into()));
+    }
     let mut payload = json!({"vuuut":vuuut_core::VERSION,"ghost":vuuut_core::GHOST_VERSION,"site_uuid":state.settings.get_str("site_uuid"),"url":url,"theme":state.settings.get_str("active_theme"),"facebook":state.settings.get_str("facebook"),"twitter":state.settings.get_str("twitter"),"posts_total":total,"posts_first":first,"posts_last":last});
     if state.settings.get_bool("explore_ping_growth") {
         let members: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM members")
