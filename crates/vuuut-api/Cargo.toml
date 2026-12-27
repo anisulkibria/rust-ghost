@@ -44,7 +44,7 @@ rsa = { version = "0.10", features = ["pkcs1v15"] }
 getrandom_04 = { package = "getrandom", version = "0.4", features = ["sys_rng"] }
 httpdate = "1"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-mpp = { version = "0.17.1", default-features = false, features = ["server", "stripe", "tempo", "reqwest-rustls-tls-no-provider"] }
+mpp = { version = "0.29.0", default-features = false, features = ["server", "stripe", "tempo", "reqwest-rustls-tls-no-provider"] }
 percent-encoding = { workspace = true }
 form_urlencoded = { workspace = true }
 tracing = { workspace = true }
