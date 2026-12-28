@@ -15,7 +15,7 @@ Vuuut. Switch on what your site needs and leave the rest off.
 - **Yours to keep.** Host it yourself, export everything, and read or change
   the source under the [AGPL v3](LICENSE).
 
-![An online store built with Vuuut, using the Kantha theme](docs/images/store.webp)
+![The Vuuut dashboard, with visitors, members, revenue and what needs doing](docs/images/dashboard.webp)
 
 **Install on:** [Linux](#install-on-linux) | [macOS](#install-on-macos) |
 [Windows](#install-on-windows) | [a server with your domain](#putting-a-site-online)
@@ -381,6 +381,8 @@ Vuuut comes with two free themes: **Wayletter** for newsletters, and
 **Wellspring** for magazines. More than 50 others, for stores, clinics,
 restaurants, agencies, schools, portfolios and more, are at
 [vuuut.com/themes](https://vuuut.com/themes/). Themes made for Ghost work too.
+
+![An online store using the Kantha theme](docs/images/store.webp)
 
 [![Vuuut themes by category at vuuut.com/themes](docs/images/themes.webp)](https://vuuut.com/themes/)
 
