@@ -23,6 +23,7 @@ Vuuut. Switch on what your site needs and leave the rest off.
 ## Contents
 
 - [What you can build](#what-you-can-build)
+- [Blogging and publishing](#blogging-and-publishing)
 - [Apps](#apps)
 - [Features](#features)
 - [Quick start](#quick-start)
@@ -55,6 +56,33 @@ Vuuut. Switch on what your site needs and leave the rest off.
 One site can be several of these at once. They share the same members,
 payments, calendars, reviews and design.
 
+## Blogging and publishing
+
+Every Vuuut site starts as a full blog, with nothing to switch on.
+
+![The Posts list, with drafts, scheduled and published posts, tags and views](docs/images/posts.webp)
+
+- **Posts and pages** with a feature image, excerpt, tags and one or more
+  authors. Each tag and author has a page of its own.
+- **Drafts and scheduling**, private preview links, version history and
+  featured posts.
+- **A Posts list** you can search, filter and sort, with views for each post,
+  saved filters and changes to many posts at once.
+- **Public, members-only or paid posts**, and publishing by email to your
+  newsletter.
+- **Comments** with moderation, RSS feeds, and search and social details for
+  every post.
+- **Custom fields**, a media library and image optimisation.
+- **An editorial board** with stages, reviewers, due dates and approval before
+  publishing.
+- **About 65 languages** to publish in, each with its own addresses and menus.
+
+The block editor takes images, galleries, video, audio, files, buttons,
+products, embeds, Markdown and HTML. Type `/` to add a block, and save the ones
+you use often as snippets.
+
+![A post open in the editor, with its image and settings beside it](docs/images/editor.webp)
+
 ## Apps
 
 An app adds a whole section to your site, drawn in your theme, with its own
@@ -85,16 +113,6 @@ To see an app with content in it, load its sample under **Tools → Demo
 content**, and remove it again with one click.
 
 ## Features
-
-### Writing and publishing
-
-- A block editor with images, galleries, video, audio, files, buttons,
-  products, embeds, Markdown and HTML. Type `/` to add a block.
-- Scheduling, preview links, version history, snippets and bulk changes.
-- Pages, tags, custom fields, a media library and image optimisation.
-- An editorial board with stages, reviewers, due dates and approval before
-  publishing.
-- About 65 languages to publish in, each with its own addresses and menus.
 
 ### Design
 
