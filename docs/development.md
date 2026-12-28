@@ -20,7 +20,7 @@ themes, [Theme development](themes/README.md).
 | Errors | ✅ theme `error.hbs` hierarchy (`error-<code>` → `error-<N>xx` → `error`) with builtin fallback |
 | Database | ✅ SQLite (WAL, FK on), embedded migrations, Ghost-compatible column names (import-friendly), Ghost-style seeding (roles/permissions matrix, ~130 default settings with dynamic secrets, fixture content, builtin integrations) |
 
-AVIF support requires Rust 1.98 or newer; x86 build
+AVIF support requires Rust 1.100 or newer; x86 build
 hosts also need NASM for the decoder dependency. SVG images remain vector.
 
 ---

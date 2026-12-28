@@ -1,5 +1,5 @@
 # The toolchain every build and CI run uses; rustup installs it on first build.
 [toolchain]
-channel = "1.99.1"
+channel = "1.101.0"
 components = ["rustfmt", "clippy"]
 profile = "minimal"
