@@ -15,6 +15,8 @@ Vuuut. Switch on what your site needs and leave the rest off.
 - **Yours to keep.** Host it yourself, export everything, and read or change
   the source under the [AGPL v3](LICENSE).
 
+![An online store built with Vuuut, using the Kantha theme](docs/images/store.webp)
+
 **Install on:** [Linux](#install-on-linux) | [macOS](#install-on-macos) |
 [Windows](#install-on-windows) | [a server with your domain](#putting-a-site-online)
 
@@ -59,6 +61,8 @@ An app adds a whole section to your site, drawn in your theme, with its own
 admin. Each has an on/off switch. Turning one off hides its pages and keeps
 its data. Every address can be changed.
 
+![The Apps page in the admin, with a switch on each app](docs/images/apps.webp)
+
 | App | What it does | Default address |
 |---|---|---|
 | **E-commerce & Online Stores** | Physical goods, downloads and services: variants, collections, stock, orders, refunds, shipping rates, tax, discount codes, abandoned checkouts, PDF invoices and packing slips | `/shop/` |
@@ -74,6 +78,8 @@ its data. Every address can be changed.
 | **Podcast** | Shows, episodes, chapters, transcripts, private feeds, sponsors and download numbers | `/podcast/` |
 | **Portfolio** | Projects, services, clients, testimonials, a résumé or a team, and a project brief form | `/portfolio/` |
 | **Docs & Updates** | Documentation, a helpdesk and product updates, with Markdown import and export | `/docs/`, `/helpdesk/`, `/updates/` |
+
+![The product list of the E-commerce app](docs/images/products.webp)
 
 To see an app with content in it, load its sample under **Tools → Demo
 content**, and remove it again with one click.
@@ -92,12 +98,14 @@ content**, and remove it again with one click.
 
 ### Design
 
-- **Page builder** with 70 widgets, separate settings for desktop, tablet and
+- **Page builder** with 71 widgets, separate settings for desktop, tablet and
   phone, saved templates, motion, and content shown only to chosen visitors.
 - **Theme Builder** for your own header, footer, post layout and popups.
 - Dropdown and mega menus, sliders and carousels, tables, polls, maps,
   calendars, notice boards, popups and announcement bars.
 - A coming-soon or maintenance page with a countdown and a preview link.
+
+![A portfolio homepage open in the page builder](docs/images/page-builder.webp)
 
 ### Members and customers
 
@@ -373,6 +381,8 @@ Vuuut comes with two free themes: **Wayletter** for newsletters, and
 **Wellspring** for magazines. More than 50 others, for stores, clinics,
 restaurants, agencies, schools, portfolios and more, are at
 [vuuut.com/themes](https://vuuut.com/themes/). Themes made for Ghost work too.
+
+[![Vuuut themes by category at vuuut.com/themes](docs/images/themes.webp)](https://vuuut.com/themes/)
 
 A theme is a folder of Handlebars templates, CSS and JavaScript, with no
 required build step. Templates can read data from every app:

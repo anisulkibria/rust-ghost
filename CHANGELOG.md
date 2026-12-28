@@ -65,6 +65,8 @@ and versions follow the policy below.
 
 ### Changed
 
+- Building from source needs Rust 1.100 or newer. `rust-toolchain.toml` picks
+  1.101.0, which `rustup` installs by itself.
 - A site with no publication icon shows Vuuut's "v" as its favicon instead of
   a "G", and so does the admin's browser tab.
 - A post or page whose page builder layout is live opens in the page builder
