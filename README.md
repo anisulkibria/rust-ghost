@@ -400,7 +400,7 @@ Vuuut comes with two free themes: **Wayletter** for newsletters, and
 restaurants, agencies, schools, portfolios and more, are at
 [vuuut.com/themes](https://vuuut.com/themes/). Themes made for Ghost work too.
 
-![An online store using the Kantha theme](docs/images/store.webp)
+![The homepage of Wayletter, the free newsletter theme](docs/images/wayletter.webp)
 
 [![Vuuut themes by category at vuuut.com/themes](docs/images/themes.webp)](https://vuuut.com/themes/)
 
