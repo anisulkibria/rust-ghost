@@ -20,7 +20,7 @@ not issues. Security problems never go in a public issue: see
 
 ## Building
 
-You need Rust, Git, a C compiler and NASM; the [README](README.md#1-install-the-tools)
+You need Rust, Git, a C compiler and NASM; the [README](README.md#quick-start)
 lists the commands for Linux, macOS and Windows. The toolchain version is
 pinned in `rust-toolchain.toml`, and `rustup` installs it on first build.
 
