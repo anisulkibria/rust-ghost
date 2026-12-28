@@ -1353,33 +1353,7 @@ pub(crate) async fn settings_page(
         })
         .collect();
     let fonts: Vec<(String, String)> = rules::FONTS.iter().map(|f| (f.0.to_string(), f.1.to_string())).collect();
-    let homepage = chosen_homepage(&state).await;
-    let mut home_options = vec![(String::new(), "Default homepage".to_string())];
-    home_options.extend(
-        sqlx::query_as::<_, (String, Option<String>, Option<String>, String)>(
-            "SELECT id, title, slug, status FROM posts WHERE type = 'page' ORDER BY title, id",
-        )
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|(id, title, slug, status)| {
-            let title = title.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| "Untitled".into());
-            let state = if status == "published" { String::new() } else { format!(" · {}", capitalise(&status)) };
-            (id, format!("{title} (/{}/){state}", slug.unwrap_or_default()))
-        }),
-    );
-    if !home_options.iter().any(|(id, _)| id == &homepage) {
-        home_options.push((homepage.clone(), "Unavailable page (using the default homepage)".into()));
-    }
-    let home_detail = if from_theme(&state).as_ref() == Some(&homepage) {
-        format!(
-            "From the {} demo. It is the homepage while that theme is active.",
-            crate::demos::title_case(&active_theme(&state))
-        )
-    } else {
-        "The selected page takes over once published. Active builder layouts and page access rules apply.".to_string()
-    };
+    let home = crate::homepage::setting_row(&state).await;
     let palette: String = s
         .palette
         .iter()
@@ -1425,7 +1399,6 @@ pub(crate) async fn settings_page(
             enabled = setting_row("layout", if s.enabled { "green" } else { "slate" }, "Use the page builder", if s.enabled { "Layouts and Theme Builder parts are live." } else { "Off: every page shows its own content. Layouts are kept." }, &switch(rules::SETTING_ENABLED, s.enabled)),
             types = setting_row("pages", "blue", "Available on", "Which entries can be designed with the builder.", &select(rules::SETTING_POST_TYPES, "Available on", &[("all".into(), "Posts and pages".into()), ("pages".into(), "Pages only".into())], if s.post_types == rules::PostTypes::Pages { "pages" } else { "all" })),
             who = setting_row("group", "purple", "Who can use it", "On top of being allowed to edit the post or page.", &select(rules::SETTING_WHO, "Who", &[("everyone".into(), "Anyone who can edit it".into()), ("editors".into(), "Editors and above".into()), ("administrators".into(), "Administrators only".into())], s.who.key())),
-            home = setting_row("house", "teal", "Page to show at the site root", &home_detail, &select(rules::SETTING_HOMEPAGE, "Homepage", &home_options, &homepage)),
             hfont = setting_row("title", "slate", "Heading font", "Used by every heading unless a widget picks its own.", &select(rules::SETTING_FONT, "Headings", &fonts, &s.font)),
             bfont = setting_row("title", "slate", "Body font", "Text in builder layouts.", &select(rules::SETTING_BODY_FONT, "Body", &fonts, &s.body_font)),
             google = setting_row("globe", "blue", "Load Google Fonts", "Only fonts a page uses are requested, from fonts.googleapis.com. Off: those fall back to the system font.", &switch(rules::SETTING_GOOGLE_FONTS, s.google_fonts)),
@@ -1445,27 +1418,6 @@ pub(crate) async fn settings_page(
     .into_response()
 }
 
-fn active_theme(state: &AppState) -> String {
-    state.settings.get_str("active_theme").unwrap_or_default()
-}
-
-/// The homepage that belongs to the active theme alone (see
-/// [`rules::SETTING_THEME_HOMEPAGES`]).
-fn from_theme(state: &AppState) -> Option<String> {
-    repo::theme_homepage(&state.settings, &active_theme(state))
-}
-
-/// The page chosen as the homepage, published yet or not: the active theme's
-/// own while it exists, else the one picked in these settings.
-async fn chosen_homepage(state: &AppState) -> String {
-    if let Some(id) = from_theme(state) {
-        if vuuut_db::repos::posts::find_by_id(&state.db, &id).await.ok().flatten().is_some() {
-            return id;
-        }
-    }
-    state.settings.get_str(rules::SETTING_HOMEPAGE).unwrap_or_default()
-}
-
 pub(crate) async fn settings_save(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1474,17 +1426,9 @@ pub(crate) async fn settings_save(
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
-    let current = chosen_homepage(&state).await;
-    let homepage = form.get(rules::SETTING_HOMEPAGE).map(String::as_str).unwrap_or(&current);
-    if !homepage.is_empty() && homepage != current {
-        let eligible = valid_id(homepage)
-            && vuuut_db::repos::posts::find_by_id(&state.db, homepage)
-                .await
-                .ok()
-                .flatten()
-                .is_some_and(|p| p.post_type == "page");
-        if !eligible {
-            return flash_to(SETTINGS, "error", "Choose an existing page for the homepage.");
+    if let Some(page) = form.get(crate::homepage::FIELD) {
+        if let Err(message) = crate::homepage::save(&state, page).await {
+            return flash_to(SETTINGS, "error", message);
         }
     }
     let flag = |k: &str| form.get(k).is_some_and(|v| v == "1");
@@ -1524,15 +1468,7 @@ pub(crate) async fn settings_save(
         (rules::SETTING_HIDE_HEADER, serde_json::json!(s.hide_header)),
         (rules::SETTING_HIDE_FOOTER, serde_json::json!(s.hide_footer)),
     ];
-    let mut saved = state.settings.set_many(&state.db, &writes).await;
-    // Left alone, the active theme's own page stays that theme's. Another
-    // choice is the site's, whatever the theme, and takes its place.
-    if saved.is_ok() && homepage != current {
-        saved = state.settings.set(&state.db, rules::SETTING_HOMEPAGE, &serde_json::json!(homepage)).await;
-        if saved.is_ok() && from_theme(&state).is_some() {
-            saved = repo::set_theme_homepage(&state.db, &state.settings, &active_theme(&state), None).await;
-        }
-    }
+    let saved = state.settings.set_many(&state.db, &writes).await;
     if let Err(error) = saved {
         tracing::error!("builder: saving settings failed: {}", error.message());
         return flash_to(SETTINGS, "error", "Saving failed — check the logs.");
@@ -1731,6 +1667,25 @@ fn editor_css_hash() -> &'static str {
     &HASH
 }
 
+/// The addresses in the editor's boot data, as its script calls them: with
+/// the folder of a site installed at `example.com/blog`. The page's HTML is
+/// rewritten on its way out; the JSON inside it is not.
+fn in_browser_terms(boot: &mut serde_json::Value) {
+    fn fix(v: Option<&mut serde_json::Value>) {
+        if let Some(serde_json::Value::String(s)) = v {
+            *s = vuuut_core::url::base(vuuut_core::url::strip(s));
+        }
+    }
+    for at in
+        ["/toolUrl", "/upload", "/canvasUrl", "/target/back", "/post/editUrl", "/post/listUrl", "/post/previewUrl"]
+    {
+        fix(boot.pointer_mut(at));
+    }
+    if let Some(serde_json::Value::Object(endpoints)) = boot.get_mut("endpoints") {
+        endpoints.values_mut().for_each(|v| fix(Some(v)));
+    }
+}
+
 /// What every editor boot carries, whatever it edits.
 async fn boot_common(state: &AppState, canvas_uuid: Option<String>) -> serde_json::Value {
     let s = builder_settings(state);
@@ -1878,6 +1833,7 @@ pub(crate) async fn editor_page(
         "endpoints": {"save": format!("{base}save/"), "render": format!("{base}render/"), "import": format!("{base}import/"), "interchange": format!("{base}interchange/"), "catalogue": format!("{base}catalogue/"), "revisions": format!("{base}revisions/"), "templates": format!("{base}templates/")},
     });
     merge(&mut boot, extra);
+    in_browser_terms(&mut boot);
     editor_shell(&format!("Design · {}", post.title.as_deref().unwrap_or("Untitled")), &basic, &boot)
 }
 
@@ -1938,6 +1894,7 @@ pub(crate) async fn template_editor(
         "endpoints": {"save": format!("{base}save/"), "render": format!("{base}render/"), "import": format!("{base}import/"), "interchange": format!("{base}interchange/"), "catalogue": format!("{base}catalogue/"), "revisions": "", "templates": ""},
     });
     merge(&mut boot, extra);
+    in_browser_terms(&mut boot);
     editor_shell(&format!("{} · {}", kind_label(&t.kind), t.name), back, &boot)
 }
 

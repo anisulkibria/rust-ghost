@@ -122,7 +122,7 @@ async fn active(
     headers: HeaderMap,
     Query(q): Query<HashMap<String, String>>,
 ) -> Response {
-    let path = q.get("path").map(String::as_str).unwrap_or("/");
+    let path = vuuut_core::url::strip(q.get("path").map(String::as_str).unwrap_or("/"));
     let site = site_settings(&state);
     if !site.enabled {
         // A page cached from before the switch went off can still load the

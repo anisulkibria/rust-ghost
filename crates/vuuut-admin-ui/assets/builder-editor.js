@@ -1235,7 +1235,7 @@
   // the posts widget: where its cards come from, linked to that list
   function postsSource(o) {
     var page = o.kind === 'page', noun = page ? 'Pages' : 'Posts';
-    var base = '/vuuut/' + (page ? 'pages' : 'posts') + '/';
+    var base = location.pathname.split('/vuuut/')[0] + '/vuuut/' + (page ? 'pages' : 'posts') + '/';
     var what, href = base;
     if (o.source === 'tag' && o.tag) { what = noun + ' tagged “' + o.tag.replace(/^hash-/, '#') + '”'; href = base + '?tag=' + encodeURIComponent(o.tag); }
     else if (o.source === 'featured') what = 'Featured ' + noun.toLowerCase();

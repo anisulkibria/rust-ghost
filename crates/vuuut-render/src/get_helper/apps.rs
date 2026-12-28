@@ -810,7 +810,7 @@ pub(crate) async fn browse_tools(
                     serde_json::json!({
                         "id": c.id, "name": c.name, "slug": c.slug, "description": c.description, "tint": c.tint,
                         "url": vuuut_core::url::base(&format!("/calendars/{}/", c.slug)),
-                        "feed_url": format!("{}{}", deps.site_origin.trim_end_matches('/'), vuuut_core::url::base(&format!("/calendars/{}.ics", c.slug))),
+                        "feed_url": vuuut_core::url::absolute(&deps.site_origin, &vuuut_core::url::base(&format!("/calendars/{}.ics", c.slug))),
                         "count": counts.get(&c.id).copied().unwrap_or(0),
                     })
                 })

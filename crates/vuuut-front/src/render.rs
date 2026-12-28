@@ -151,6 +151,8 @@ pub async fn render_template(
             m.insert(key.clone(), value.clone());
         }
     }
+    // Where the feed is, for `{{vuuut_head}}`: beside the blog.
+    site["feed_path"] = state.router.read().await.feed_path().into();
     // A staff "Preview on your site" link shows that mega menu instead.
     crate::menus::site_handle(&mut site);
     let config = render_context::build_config(

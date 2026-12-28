@@ -166,14 +166,14 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
 
 /// The whole list. `tags` are the site's tags, for the batch bar's tag
 /// picker — passed in rather than fetched here so the list renders from one
-/// round of queries.
-pub fn grid(cards: &[Card], base: &str, tags: &[(String, String)]) -> String {
+/// round of queries. `sets_home`: this reader may choose the homepage.
+pub fn grid(cards: &[Card], base: &str, tags: &[(String, String)], sets_home: bool) -> String {
     // The reach and open-rate columns are only worth their width if anything
     // in this list was actually emailed. On a site that has never sent a
     // newsletter they would be two columns of nothing on every row.
     let emailed = cards.iter().any(|c| c.sent > 0);
     let plural = if base.contains("/pages/") { "pages" } else { "posts" };
-    let items: String = cards.iter().enumerate().map(|(i, card)| row(card, base, i, emailed)).collect();
+    let items: String = cards.iter().enumerate().map(|(i, card)| row(card, base, i, emailed, sets_home)).collect();
     format!(
         r#"<div class="post-list {plural}">
 {head}
@@ -342,7 +342,7 @@ pub(crate) fn batch_bar(base: &str, word: &str, plural: &str, actions: &str, fat
 /// happened to it, then the numbers. Keeping the columns a fixed width means
 /// they line up down the page — which is the entire reason to use rows
 /// rather than cards.
-fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
+fn row(c: &Card, base: &str, index: usize, show_email: bool, sets_home: bool) -> String {
     let p = &c.post;
     let title = p.title.as_deref().unwrap_or("Untitled");
     let is_page = base.contains("/pages/");
@@ -364,7 +364,7 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
 <div class="post-row-status">{status}</div>
 <div class="post-row-stats">{stats}</div>
 </a>
-<div class="row-end">{view}{analytics}
+<div class="row-end">{home_button}{view}{analytics}
 <form class="post-row-action" method="post" action="{base}{id}/delete/" data-confirm="Delete {what}|&#8220;{title_attr}&#8221; will be permanently deleted.">
 <button class="icon-btn danger" title="Delete" aria-label="Delete {title_attr}">{del}</button></form>
 </div>
@@ -394,6 +394,20 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
                 title_attr = esc(title),
                 chart = svg("chart"),
             )
+        },
+        home_button = if is_page && sets_home && p.status == "published" {
+            let (on, hint) =
+                if c.homepage { ("", "Stop using it as the homepage") } else { ("1", "Use as the homepage") };
+            format!(
+                r#"<form class="post-row-action{lit}" method="post" action="{base}{id}/homepage/"><input type="hidden" name="use" value="{on}"><button class="icon-btn" title="{hint}" aria-label="{hint}: {title_attr}" aria-pressed="{pressed}">{house}</button></form>"#,
+                lit = if c.homepage { " is-home" } else { "" },
+                pressed = c.homepage,
+                id = esc(&p.id),
+                title_attr = esc(title),
+                house = svg("house"),
+            )
+        } else {
+            String::new()
         },
         thumb = thumbnail(p, is_page),
         access = access_mark(p),
@@ -966,6 +980,7 @@ pub(crate) async fn posts_list_impl(
 
     let total_entries: i64 = counts.values().sum();
     let cards = posts::load_cards(state, listing.posts).await;
+    let sets_home = is_page && require_role(state, headers, Role::Administrator).await.is_ok();
     let list = if cards.is_empty() {
         // A filter that matched nothing has to offer the way back. Without
         // it the toolbar is gone with the rows, and the only route out of an
@@ -999,7 +1014,7 @@ pub(crate) async fn posts_list_impl(
             },
         )
     } else {
-        posts::grid(&cards, base, &tags)
+        posts::grid(&cards, base, &tags, sets_home)
     };
 
     page_for(
@@ -1009,7 +1024,7 @@ pub(crate) async fn posts_list_impl(
         actor.role,
         &format!(
             r#"<header class="page-head rise"><div><h1>{label}</h1><p class="sub">{summary}</p></div>
-<div class="actions"><a class="btn" href="{base}new/">{add} New {singular}</a></div></header>
+<div class="actions">{homepage}<a class="btn" href="{base}new/">{add} New {singular}</a></div></header>
 {banner}
 <div data-batch>
 <div class="list-bar rise" style="--i:0">
@@ -1025,6 +1040,11 @@ pub(crate) async fn posts_list_impl(
 {filter_row}
 {list}
 {pager}</div>"#,
+            homepage = if sets_home {
+                format!(r#"<a class="btn tonal" href="/vuuut/general/#homepage">{} Homepage</a>"#, svg("house"))
+            } else {
+                String::new()
+            },
             banner = flash_banner(flash),
             label = label,
             summary = if listing.total > listing.limit {
@@ -1119,7 +1139,7 @@ mod tests {
     /// only when there is something there to open.
     #[test]
     fn a_row_names_its_access_its_tags_and_its_address() {
-        let draft = grid(&[one_card("p1")], "/vuuut/posts/", &[]);
+        let draft = grid(&[one_card("p1")], "/vuuut/posts/", &[], false);
         assert!(!draft.contains("View on the site") && !draft.contains("post-row-access"), "{draft}");
 
         let mut live = one_card("p2");
@@ -1128,14 +1148,14 @@ mod tests {
         live.tags = vec!["News".into(), "R&D".into(), "Design".into()];
         live.path = "/a-title/".into();
         live.url = Some("https://example.com/a-title/".into());
-        let html = grid(&[live], "/vuuut/posts/", &[]);
+        let html = grid(&[live], "/vuuut/posts/", &[], false);
         assert!(html.contains(r#"href="https://example.com/a-title/" target="_blank""#), "{html}");
         assert!(html.contains("</svg>Paid</span>"), "{html}");
         assert!(html.contains(r#"title="News, R&amp;D, Design""#) && html.contains(">+2<"), "{html}");
 
         let mut page = one_card("p3");
         page.path = "/about/".into();
-        let html = grid(&[page], "/vuuut/pages/", &[]);
+        let html = grid(&[page], "/vuuut/pages/", &[], false);
         assert!(html.contains(">Address<") && html.contains("/about/"), "{html}");
     }
 
@@ -1306,7 +1326,7 @@ mod tests {
     /// here would tick boxes that submit nothing.
     #[test]
     fn rows_and_bar_share_the_batch_form() {
-        let html = grid(&[one_card("p1"), one_card("p2")], "/vuuut/posts/", &[]);
+        let html = grid(&[one_card("p1"), one_card("p2")], "/vuuut/posts/", &[], false);
         assert_eq!(html.matches(r#"form="batch-list""#).count(), 3, "{html}");
         assert!(
             html.contains(r#"<form id="batch-list" class="batch" method="post" action="/vuuut/posts/bulk/""#),
@@ -1319,7 +1339,7 @@ mod tests {
 
     #[test]
     fn the_pages_list_points_its_own_bulk_endpoint() {
-        let html = grid(&[one_card("pg1")], "/vuuut/pages/", &[]);
+        let html = grid(&[one_card("pg1")], "/vuuut/pages/", &[], false);
         assert!(html.contains(r#"action="/vuuut/pages/bulk/""#), "{html}");
         assert!(html.contains("data-word=\"page\""), "{html}");
     }
@@ -1328,11 +1348,11 @@ mod tests {
     /// them, or it would label empty space.
     #[test]
     fn the_header_mirrors_the_email_columns() {
-        let quiet = grid(&[one_card("p1")], "/vuuut/posts/", &[]);
+        let quiet = grid(&[one_card("p1")], "/vuuut/posts/", &[], false);
         assert!(!quiet.contains(">Sent<"), "{quiet}");
         let mut emailed = one_card("p2");
         emailed.sent = 12;
-        let loud = grid(&[emailed], "/vuuut/posts/", &[]);
+        let loud = grid(&[emailed], "/vuuut/posts/", &[], false);
         assert!(loud.contains(">Sent<") && loud.contains(">Opened<"), "{loud}");
     }
 
@@ -1341,7 +1361,7 @@ mod tests {
     /// column of raw checkboxes on every row looked like from the outside.
     #[test]
     fn a_row_offers_exactly_one_checkbox() {
-        let html = grid(&[one_card("p1"), one_card("p2")], "/vuuut/posts/", &[]);
+        let html = grid(&[one_card("p1"), one_card("p2")], "/vuuut/posts/", &[], false);
         assert_eq!(html.matches(r#"type="checkbox""#).count(), 3, "{html}");
         assert_eq!(html.matches("data-select-all").count(), 1, "{html}");
         // and every one of them is the drawn control, never a bare input
@@ -1353,7 +1373,7 @@ mod tests {
     #[test]
     fn the_batch_bar_carries_every_bulk_action() {
         let tags = [("t1".to_string(), "News".to_string())];
-        let html = grid(&[one_card("p1")], "/vuuut/posts/", &tags);
+        let html = grid(&[one_card("p1")], "/vuuut/posts/", &tags, false);
         for action in ["publish", "draft", "feature", "unfeature", "visibility", "tags", "delete"] {
             assert!(html.contains(&format!(r#"name="action" value="{action}""#)), "no {action}: {html}");
         }
@@ -1371,7 +1391,7 @@ mod tests {
     #[test]
     fn only_the_access_button_waits_for_the_access_radios() {
         let tags = [("t1".to_string(), "News".to_string())];
-        let html = grid(&[one_card("p1")], "/vuuut/posts/", &tags);
+        let html = grid(&[one_card("p1")], "/vuuut/posts/", &tags, false);
         assert!(html.contains(r#"name="visibility" value="public" required"#), "{html}");
         for action in ["publish", "draft", "feature", "unfeature", "tags", "delete"] {
             assert!(
@@ -1387,7 +1407,7 @@ mod tests {
     /// an empty popover that looks broken.
     #[test]
     fn the_tag_picker_says_when_there_is_nothing_to_pick() {
-        let html = grid(&[one_card("p1")], "/vuuut/posts/", &[]);
+        let html = grid(&[one_card("p1")], "/vuuut/posts/", &[], false);
         assert!(html.contains("No tags exist yet."), "{html}");
     }
 

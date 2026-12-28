@@ -237,7 +237,7 @@ fn page_path(headers: &HeaderMap, site_url: &str) -> Option<String> {
     let after = referer.split_once("://")?.1;
     let path = after.find('/').map(|i| &after[i..]).unwrap_or("/");
     let path = path.split(['?', '#']).next().unwrap_or("/");
-    let cleaned = vuuut_core::forms::clean_bounded(path, false, 500);
+    let cleaned = vuuut_core::forms::clean_bounded(vuuut_core::url::strip(path), false, 500);
     cleaned.starts_with('/').then_some(cleaned)
 }
 

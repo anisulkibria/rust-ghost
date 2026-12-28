@@ -390,7 +390,9 @@ Three things are worth knowing:
 - **Nothing is served at the domain root.** `https://example.com/` redirects to
   `https://example.com/blog/`. If something else already lives at the root,
   put a reverse proxy in front — see
-  [Proxying a subdirectory](#proxying-a-subdirectory).
+  [Proxying a subdirectory](#proxying-a-subdirectory). When that other website is
+  on **another server**, or you want `/blog`, `/store` and `/events` from one
+  Vuuut, follow [Vuuut inside another website](another-website.md).
 
 - **Moving the site later is a config change, not a migration.** Internal URLs
   are stored *without* the base path (`/content/images/x.png`, `/about/`) and

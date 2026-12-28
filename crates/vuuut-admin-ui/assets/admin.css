@@ -2453,6 +2453,10 @@ a.post-stat:hover b { color: var(--primary); text-decoration: underline; text-un
 a.post-row-action svg.i { width: 18px; height: 18px; }
 .post-row-action .icon-btn { width: 34px; height: 34px; }
 .post-row-action .icon-btn svg.i { width: 18px; height: 18px; }
+.post-row-action.is-home { opacity: 1; }
+.post-row-action.is-home .icon-btn { color: var(--primary); }
+#homepage { scroll-margin-top: 170px; }
+@media (max-width: 720px) { #homepage { scroll-margin-top: 290px; } }
 @media (hover: none) { .post-row-action { opacity: 1; } }
 
 /* ---- the trailing action column -------------------------------------------
@@ -2465,7 +2469,8 @@ a.post-row-action svg.i { width: 18px; height: 18px; }
    the strip can reserve exactly the width the rows spend.
 --------------------------------------------------------------------------- */
 .post-list { --thumb: 94px; --end: 136px; }
-.post-list.pages, .post-list.tags { --end: 102px; }
+.post-list.tags { --end: 102px; }
+.post-list.pages { --end: 136px; }
 .member-list { --thumb: 40px; --end: 50px; }
 .row-end { width: var(--end, 50px); flex: none; display: flex; align-items: center;
   justify-content: flex-end; gap: 4px; padding-right: 10px; }

@@ -1068,6 +1068,61 @@ async fn homepage_override_renders_selected_catalogue_items_and_falls_back() {
     assert_eq!(state.settings.get_str("builder_homepage").as_deref(), Some(""));
 }
 
+/// The homepage is chosen in Settings → General and on a page's own row, for
+/// any page, whether or not it was made in the builder.
+#[tokio::test]
+async fn any_page_can_be_made_the_homepage_and_the_theme_s_own_brought_back() {
+    let f = fixture().await;
+    let state = &f.state;
+    let owner = f.session().await;
+    f.post("welcome", "Welcome aboard", "Words written in the basic editor", "page", "public", &[]).await;
+    f.post("a-post", "Just a post", "Post words", "post", "public", &[]).await;
+    let page = post_id(&f, "welcome").await;
+    let entry = post_id(&f, "a-post").await;
+    let shown = async || site(state, "GET", "/", None).await.body.contains("Words written in the basic editor");
+    assert!(!shown().await);
+
+    // From the list.
+    let button = format!(r#"action="/vuuut/pages/{page}/homepage/"><input type="hidden" name="use" value="1">"#);
+    let list = get(state, "/pages/", &owner).await.body;
+    assert!(list.contains(&button) && list.contains("/vuuut/general/#homepage"), "{list}");
+    assert!(!get(state, "/posts/", &owner).await.body.contains("/homepage/"), "a post cannot be one");
+    let set = post(state, &format!("/pages/{page}/homepage/"), &owner, &[("use", "1")]).await;
+    assert!(set.flash().contains("is the homepage now"), "{}", set.flash());
+    assert!(shown().await);
+    let list = get(state, "/pages/", &owner).await.body;
+    assert!(list.contains("Homepage</span>") && !list.contains(&button) && list.contains("Stop using it"));
+    let general = get(state, "/general/", &owner).await.body;
+    assert!(general.contains(&format!(r#"<option value="{page}" selected>Welcome aboard (/welcome/)"#)), "{general}");
+    let unset = post(state, &format!("/pages/{page}/homepage/"), &owner, &[("use", "")]).await;
+    assert!(unset.flash().contains("own homepage is back"));
+    assert!(!shown().await);
+
+    // From General, which leaves it alone when the form does not carry it.
+    let general = async |home: Option<&str>| {
+        let mut form = vec![("title", "The site")];
+        form.extend(home.map(|id| ("builder_homepage", id)));
+        post(state, "/general/", &owner, &form).await.flash()
+    };
+    assert!(general(Some(&page)).await.contains("saved"));
+    assert!(shown().await);
+    assert!(general(None).await.contains("saved"));
+    assert!(shown().await);
+    assert!(general(Some(&entry)).await.contains("existing page"));
+    assert!(shown().await);
+    assert!(general(Some("")).await.contains("saved"));
+    assert!(!shown().await);
+
+    // It is the site's front door: not for everybody who may edit a page.
+    let author = f.author_session().await;
+    post(state, &format!("/pages/{page}/homepage/"), &author, &[("use", "1")]).await;
+    assert!(!shown().await);
+    // And a draft has nothing to show there.
+    sqlx::query("UPDATE posts SET status = 'draft' WHERE id = ?").bind(&page).execute(&state.db).await.unwrap();
+    let draft = post(state, &format!("/pages/{page}/homepage/"), &owner, &[("use", "1")]).await;
+    assert!(draft.flash().contains("Publish the page first"));
+}
+
 #[tokio::test]
 async fn an_author_may_build_a_page_and_not_bring_script_to_it() {
     let f = fixture().await;

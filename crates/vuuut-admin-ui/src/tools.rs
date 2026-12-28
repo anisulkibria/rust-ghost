@@ -1529,21 +1529,10 @@ pub(crate) async fn routes_page(
     page_for_role(actor.role, "Routes", "tools", Some(&actor.user), &html, true).into_response()
 }
 
-/// Check, write and swap in a routes file, then rebuild the theme against
-/// it — a theme's resolvers and template choices come from routes. `Ok`
-/// carries a warning when routing changed but the theme could not follow.
+/// Put a routes file in force. `Ok` carries a warning when routing changed
+/// but the theme could not follow.
 async fn apply_routes(state: &AppState, text: &str) -> Result<Option<String>, String> {
-    let settings = vuuut_routing::routes_yaml::parse_routes_yaml(text)
-        .map_err(|e| format!("Not a valid routes file: {}", e.message()))?;
-    let tree = RouterTree::build(&settings).map_err(|e| format!("These routes cannot be routed: {}", e.message()))?;
-    let path = state.config.content_path().join("routes.yaml");
-    tokio::fs::write(&path, text).await.map_err(|e| format!("Could not write routes.yaml: {e}"))?;
-    *state.router.write().await = Arc::new(tree);
-    let theme = vuuut_api::themes::active_theme_name(state);
-    let warning = vuuut_api::themes::activate(state, &theme)
-        .await
-        .err()
-        .map(|e| format!("Routes are in force, but the theme could not be rebuilt against them: {}", e.message()));
+    let warning = vuuut_api::folders::apply_routes(state, text).await?;
     fire_site_changed(state);
     Ok(warning)
 }

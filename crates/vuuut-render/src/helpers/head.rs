@@ -404,10 +404,11 @@ impl HelperDef for VuuutHead {
             _ => String::new(),
         };
         tags.push(format!(
-            r#"<link rel="alternate" type="application/rss+xml" title="{}" href="{}{}/rss/" />"#,
+            r#"<link rel="alternate" type="application/rss+xml" title="{}" href="{}{}{}" />"#,
             html_escape(site.get("title").and_then(|t| t.as_str()).unwrap_or("")),
             origin.trim_end_matches('/'),
-            feed_prefix
+            feed_prefix,
+            html_escape(site.get("feed_path").and_then(Value::as_str).unwrap_or("/rss/"))
         ));
 
         // Koenig card assets. A post can contain a gallery, a toggle or an
@@ -432,8 +433,7 @@ impl HelperDef for VuuutHead {
         let comments_enabled = site.get("comments_enabled").and_then(|v| v.as_str()).unwrap_or("off");
         if comments_enabled != "off" {
             let src = vuuut_core::url::base("/public/comment-counts.min.js");
-            let api =
-                format!("{}{}/members/api/comments/counts/", origin.trim_end_matches('/'), vuuut_core::url::subdir());
+            let api = vuuut_core::url::absolute(&origin, &vuuut_core::url::base("/members/api/comments/counts/"));
             tags.push(format!(
                 r#"<script defer src="{src}" data-ghost-comments-counts-api="{}"></script>"#,
                 html_escape(&api)
@@ -515,7 +515,7 @@ pub(crate) fn announcement_bar(site: &serde_json::Value, origin: &str) -> String
     if !filled {
         return String::new();
     }
-    let api = format!("{}{}/members/api/announcement/", origin.trim_end_matches('/'), vuuut_core::url::subdir());
+    let api = vuuut_core::url::absolute(origin, &vuuut_core::url::base("/members/api/announcement/"));
     let attrs = data_attributes(&[("announcement-bar", origin.trim_end_matches('/').to_string()), ("api-url", api)]);
     format!(
         r#"<script defer src="{}" {attrs} crossorigin="anonymous"></script>"#,
@@ -533,9 +533,8 @@ pub(crate) fn announcement_bar(site: &serde_json::Value, origin: &str) -> String
 /// either way.
 pub(crate) fn webmention_discovery(origin: &str) -> String {
     format!(
-        r#"<link href="{}{}/webmentions/receive/" rel="webmention">"#,
-        html_escape(origin.trim_end_matches('/')),
-        vuuut_core::url::subdir()
+        r#"<link href="{}" rel="webmention">"#,
+        html_escape(&vuuut_core::url::absolute(origin, &vuuut_core::url::base("/webmentions/receive/")))
     )
 }
 

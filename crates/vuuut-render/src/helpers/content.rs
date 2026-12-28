@@ -361,7 +361,13 @@ impl HelperDef for UrlHelper {
             .unwrap_or_else(|| vuuut_core::url::base("/"));
         if hash_flag(h, "absolute") && !url.starts_with("http") {
             let origin = root_get(rc, ctx, "site.url").as_str().unwrap_or_default().to_string();
-            url = vuuut_core::url::absolute(&origin, &ensure_leading_slash(&url));
+            // A bare `#/portal/` belongs to the site's front page, which is in
+            // the install's own folder; any other `url` already carries it.
+            url = match url.starts_with('#') {
+                true => vuuut_core::url::base(&format!("/{url}")),
+                false => ensure_leading_slash(&url),
+            };
+            url = vuuut_core::url::absolute(&origin, &url);
         }
         write_out(rc, out, &encode_uri(&url), false)
     }

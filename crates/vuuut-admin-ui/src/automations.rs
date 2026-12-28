@@ -105,10 +105,11 @@ pub(crate) async fn member_section(state: &AppState, view: &str) -> String {
 
     format!(
         r#"{system_notice}<div class="crm-auto-bar"><label class="field fixed" style="margin:0;max-width:240px">
-<select onchange="location.href='{HUB}?view='+this.value+'#members'">{views}</select><span>Show</span>{car}</label>
+<select onchange="location.href='{hub}?view='+this.value+'#members'">{views}</select><span>Show</span>{car}</label>
 <form method="post" action="{HUB}new/"><button class="btn tonal small" type="submit">{add} New member sequence</button></form></div>
 {body}"#,
         car = SELECT_CARET,
+        hub = vuuut_core::url::base(HUB),
         views = crate::select_options(VIEWS, view),
         add = svg("add"),
     )

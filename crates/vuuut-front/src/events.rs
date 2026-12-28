@@ -766,7 +766,7 @@ fn ics_events(
 ) -> Vec<vuuut_core::calendars::IcsEvent> {
     let zone = site_tz(state, s);
     let now = Utc::now();
-    let site = vuuut_core::url::absolute(&state.site_url(), "");
+    let site = state.site_url();
     let h = host(state);
     vuuut_api::events::sessions(events, zone, now - Duration::days(60), now + Duration::days(366))
         .into_iter()
@@ -780,7 +780,7 @@ fn ics_events(
                     e.location.clone()
                 }
             });
-            let url = format!("{}{}", site.trim_end_matches('/'), link(&format!("/events/{}/", e.slug)));
+            let url = vuuut_core::url::absolute(&site, &link(&format!("/events/{}/", e.slug)));
             vuuut_core::calendars::IcsEvent {
                 uid: format!("{}-{}@{h}", e.id, o.start.timestamp()),
                 start: Some(o.start),

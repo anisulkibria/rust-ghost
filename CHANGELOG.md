@@ -62,6 +62,15 @@ and versions follow the policy below.
   product designer, three more versions of the sample. Themes get the contact
   form's choices as `portfolio.budgets`.
 - Themes: Nudge, Autograph and Pegboard, three personal portfolios.
+- Homepage: Settings → General has a Homepage setting: the theme's own, or any
+  page. A published page also has a house button in the Pages list that makes
+  it the homepage, or gives the theme its own back. Before, the choice was only
+  in the page builder's settings.
+- One Vuuut can answer in several folders of a website that runs elsewhere,
+  such as `/blog`, `/store` and `/events`, with one dashboard. The guide is
+  [docs/another-website.md](docs/another-website.md), with a Cloudflare Worker.
+  Hosting panels can read and move a site's folders at
+  `/.vuuut/platform/folders`.
 
 ### Changed
 
@@ -74,6 +83,11 @@ and versions follow the policy below.
   search details.
 - A page used as the homepage is listed in the sitemap, and named to search
   engines, by the site's own address.
+
+### Fixed
+
+- A site in a subdirectory (`example.com/blog`): links, forms, scripts and
+  emails of the apps wrote the folder twice, or left it out.
 
 ### Security
 

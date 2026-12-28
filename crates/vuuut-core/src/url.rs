@@ -261,6 +261,19 @@ pub fn absolute_with(subdir: &str, site_url: &str, path: &str) -> String {
 
 /// Attributes whose value is a single URL.
 const URL_ATTRS: &[&str] = &["href", "src", "action", "poster", "formaction", "data-src"];
+/// The admin's own attributes that hold an address for its scripts to call.
+/// Only [`rebase_html`] reads them: in a post they would mean nothing.
+const ADMIN_URL_ATTRS: &[&str] = &[
+    "data-save",
+    "data-live",
+    "data-url",
+    "data-href",
+    "data-action",
+    "data-endpoint",
+    "data-upload-url",
+    "data-xlate-search",
+    "data-dc-arrange",
+];
 /// Attributes whose value is a comma-separated candidate list (`url 2x, …`).
 const URL_SET_ATTRS: &[&str] = &["srcset", "data-srcset", "imagesrcset"];
 
@@ -274,6 +287,21 @@ const URL_SET_ATTRS: &[&str] = &["srcset", "data-srcset", "imagesrcset"];
 /// holding code injection — is left exactly as it was.
 pub fn rewrite_html(html: &str) -> String {
     rewrite_html_with(subdir(), html)
+}
+
+/// [`rewrite_html`] for a page that mixes both forms: links a module already
+/// passed through [`base`] stay as they are, the rest gain the base path.
+///
+/// The admin's own pages are the case. The price is the ambiguity [`base`]
+/// refuses: under `/blog`, a link to `/blog/` is read as the site's front
+/// page, never as a page whose slug is `blog`.
+pub fn rebase_html(html: &str) -> String {
+    rebase_html_with(subdir(), html)
+}
+
+/// [`rebase_html`] against an explicit base path.
+pub fn rebase_html_with(subdir: &str, html: &str) -> String {
+    map_html_attrs(subdir, html, ADMIN_URL_ATTRS, &|v| join(subdir, unjoin(subdir, v)))
 }
 
 /// The inverse of [`rewrite_html`]: strip the base path back out of an HTML
@@ -404,6 +432,11 @@ fn map_asset_urls(text: &str, from: &str, to: &str) -> String {
 
 /// Walk `html`'s URL-bearing attributes and pass each value through `f`.
 fn map_html_urls(subdir: &str, html: &str, f: &dyn Fn(&str) -> String) -> String {
+    map_html_attrs(subdir, html, &[], f)
+}
+
+/// [`map_html_urls`], reading `extra` attributes as URLs too.
+fn map_html_attrs(subdir: &str, html: &str, extra: &[&str], f: &dyn Fn(&str) -> String) -> String {
     if subdir.is_empty() || html.is_empty() {
         return html.to_string();
     }
@@ -447,7 +480,7 @@ fn map_html_urls(subdir: &str, html: &str, f: &dyn Fn(&str) -> String) -> String
         let value = &html[value_start..value_end];
 
         out.push_str(&html[i..value_start]);
-        if URL_ATTRS.contains(&name.as_str()) {
+        if URL_ATTRS.contains(&name.as_str()) || extra.contains(&name.as_str()) {
             out.push_str(&f(value));
         } else if URL_SET_ATTRS.contains(&name.as_str()) {
             out.push_str(&map_srcset(value, f));
@@ -582,6 +615,18 @@ mod tests {
 
     /// The trap this function exists to close: a prefixed path concatenated
     /// onto a site url that also carries the prefix gives `/blog/blog/…`.
+    #[test]
+    fn a_page_mixing_both_forms_carries_the_base_path_once() {
+        let html = r#"<a href="/vuuut/posts/">a</a><a href="/blog/shop/">b</a><a href="/blog">c</a><a href="/blogging/">d</a><i data-save="/vuuut/appearance/" data-copy="/x/"></i>"#;
+        let once = rebase_html_with("/blog", html);
+        assert_eq!(
+            once,
+            r#"<a href="/blog/vuuut/posts/">a</a><a href="/blog/shop/">b</a><a href="/blog/">c</a><a href="/blog/blogging/">d</a><i data-save="/blog/vuuut/appearance/" data-copy="/x/"></i>"#
+        );
+        assert_eq!(rebase_html_with("/blog", &once), once);
+        assert_eq!(rebase_html_with("", html), html);
+    }
+
     #[test]
     fn absolute_carries_the_base_path_exactly_once() {
         assert_eq!(absolute_with("/blog", "https://h.com/blog", "/blog/post/"), "https://h.com/blog/post/");

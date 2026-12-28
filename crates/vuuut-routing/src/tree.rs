@@ -408,6 +408,17 @@ impl RouterTree {
         self.collections.iter().find(|c| c.rss).map(|c| c.name.clone())
     }
 
+    /// Where the site's own feed is: beside the blog, wherever that is. The
+    /// top `/rss/` works as well, but is another website's when this site only
+    /// answers in some folders of the address.
+    pub fn feed_path(&self) -> String {
+        let blog = self.collections.iter().find(|c| c.entry.path == "/").or(self.collections.iter().find(|c| c.rss));
+        match blog {
+            Some(c) if c.rss => format!("{}/rss/", c.entry.path.trim_end_matches('/')),
+            _ => "/rss/".into(),
+        }
+    }
+
     /// The permalink template a post/page renders under, given its
     /// serialized JSON (used for url building + ownership).
     pub fn permalink_for(&self, resource: &serde_json::Value) -> Option<(String, String)> {

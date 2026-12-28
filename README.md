@@ -446,6 +446,7 @@ in this repository:
 | Guide | What it covers |
 |---|---|
 | [Installing on a server](docs/install.md) | Domain, HTTPS, services, several sites, backups, upgrades and troubleshooting |
+| [Vuuut inside another website](docs/another-website.md) | Your website stays on its own server; `/blog`, `/store` and `/events` come from Vuuut, with a Cloudflare Worker, nginx, Apache or Caddy |
 | [Configuration](docs/configuration.md) | The config file, MySQL, commands and email |
 | [Theme development](docs/themes/README.md) | Helpers, app data and app pages |
 | [Integrations and headless](docs/integrations-and-headless.md) | The APIs, keys and webhooks |

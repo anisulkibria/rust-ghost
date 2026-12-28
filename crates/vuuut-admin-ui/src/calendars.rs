@@ -355,7 +355,7 @@ pub(crate) async fn calendar_page(
     let view = if cal.is_public() {
         format!(
             r#"<a class="btn text" target="_blank" href="{}">{} View calendar</a>"#,
-            esc(&vuuut_core::url::base(&vuuut_front::calendars::page_url(&cal))),
+            esc(&vuuut_front::calendars::page_url(&cal)),
             svg("open")
         )
     } else {

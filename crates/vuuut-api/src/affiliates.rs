@@ -38,7 +38,7 @@ fn site_url(state: &AppState) -> String {
 
 /// A public portal address, absolute.
 pub fn portal_url(state: &AppState, s: &Settings, internal: &str) -> String {
-    format!("{}{}", site_url(state), vuuut_core::url::base(&s.paths.public_path(internal)))
+    vuuut_core::url::absolute(&site_url(state), &vuuut_core::url::base(&s.paths.public_path(internal)))
 }
 
 /// The salt visitor addresses are hashed with: this site's own secret.

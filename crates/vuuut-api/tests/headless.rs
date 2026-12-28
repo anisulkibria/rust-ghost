@@ -4548,6 +4548,33 @@ async fn a_hosting_platform_can_ask_and_nobody_else_can() {
     let (_, _, body) = ask("GET", "/.vuuut/platform/import", secret, "").await;
     assert!(body["import"].is_null(), "{body}");
 
+    // Which folders it answers in, and moving an app to another.
+    let folders = "/.vuuut/platform/folders";
+    assert_eq!(ask("GET", folders, "wrong", "").await.0, StatusCode::NOT_FOUND);
+    let store = |body: &Value| body["apps"].as_array().unwrap().iter().find(|a| a["key"] == "ecom").cloned().unwrap();
+    let (status, _, body) = ask("GET", folders, secret, "").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!((&body["blog"], &store(&body)["folders"]), (&json!(""), &json!(["shop"])), "{body}");
+    assert!(body["shared"].as_array().unwrap().contains(&json!("content")), "{body}");
+    for (wanted, why) in [
+        (json!({"blog": "news", "apps": {"ecom": "news"}}), "chosen twice"),
+        (json!({"apps": {"ecom": "content"}}), "cannot use the folder"),
+        (json!({"apps": {"nothing": "x"}}), "no app"),
+    ] {
+        let (status, _, body) = ask("POST", folders, secret, &wanted.to_string()).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert!(body["error"].as_str().unwrap().contains(why), "{body}");
+    }
+    for (wanted, now) in [
+        (json!({"blog": "blog", "apps": {"ecom": "store"}, "try": true}), "shop"),
+        (json!({"apps": {"ecom": "store"}}), "store"),
+    ] {
+        let (status, _, body) = ask("POST", folders, secret, &wanted.to_string()).await;
+        assert!(status.is_success(), "{body}");
+        let (_, _, body) = ask("GET", folders, secret, "").await;
+        assert_eq!((&body["blog"], &store(&body)["folders"]), (&json!(""), &json!([now])), "{body}");
+    }
+
     // Ten bytes of storage: the next upload does not fit.
     let refused = vuuut_api::disk::refuse_if_full(&f.state, 1000).await.unwrap_err();
     assert!(refused.message().contains("it is full"), "{}", refused.message());

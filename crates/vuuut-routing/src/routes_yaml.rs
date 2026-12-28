@@ -14,6 +14,56 @@ pub struct RouteSettings {
     pub taxonomies: TaxonomyConfig,
 }
 
+impl RouteSettings {
+    fn paths(&self) -> impl Iterator<Item = &str> {
+        let collections = self.collections.iter().flat_map(|c| [c.path.as_str(), c.permalink.as_str()]);
+        collections.chain([&self.taxonomies.tag, &self.taxonomies.author].into_iter().flatten().map(String::as_str))
+    }
+
+    /// The one folder all of the blog is in: its lists, its posts, its tags
+    /// and its authors. Empty when it starts at the top of the address.
+    pub fn folder(&self) -> String {
+        let tag = self.taxonomies.tag_permalink();
+        let author = self.taxonomies.author_permalink();
+        let mut folder: Option<Vec<&str>> = None;
+        for path in self.paths().chain([tag.as_str(), author.as_str()]) {
+            let mut own: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+            if let Some(i) = own.iter().position(|s| s.contains('{') || s.starts_with(':')) {
+                own.truncate(i);
+            }
+            folder = Some(match folder {
+                None => own,
+                Some(so_far) => so_far.into_iter().zip(own).take_while(|(a, b)| a == b).map(|(a, _)| a).collect(),
+            });
+        }
+        folder.unwrap_or_default().join("/")
+    }
+
+    /// The same blog in another folder, or with `""` at the top again. Routes
+    /// of the site's own (`/about/team/`) stay where they are.
+    pub fn moved(&self, to: &str) -> RouteSettings {
+        let from = self.folder();
+        let to = to.trim_matches('/');
+        let place = |path: &str| {
+            let rest = path.trim_start_matches('/');
+            let rest = rest.strip_prefix(from.as_str()).unwrap_or(rest).trim_start_matches('/');
+            if to.is_empty() {
+                format!("/{rest}")
+            } else {
+                format!("/{to}/{rest}")
+            }
+        };
+        let mut moved = self.clone();
+        for c in &mut moved.collections {
+            c.path = place(&c.path);
+            c.permalink = place(&c.permalink);
+        }
+        moved.taxonomies.tag = Some(place(&self.taxonomies.tag_permalink()));
+        moved.taxonomies.author = Some(place(&self.taxonomies.author_permalink()));
+        moved
+    }
+}
+
 /// A `routes:` entry — either a channel or a template route.
 /// In YAML it's a map { path: {...} }; we accept the common shapes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -233,6 +283,37 @@ pub fn to_yaml(settings: &RouteSettings) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_blog_moves_into_a_folder_and_back() {
+        let start = parse_routes_yaml(DEFAULT_ROUTES_YAML).unwrap();
+        assert_eq!(start.folder(), "");
+        let blog = start.moved("blog");
+        assert_eq!(blog.folder(), "blog");
+        assert_eq!(
+            (blog.collections[0].path.as_str(), blog.collections[0].permalink.as_str()),
+            ("/blog/", "/blog/{slug}/")
+        );
+        assert_eq!(blog.taxonomies.tag.as_deref(), Some("/blog/tag/{slug}/"));
+        let news = blog.moved("/company/news/");
+        assert_eq!(news.folder(), "company/news");
+        assert_eq!(news.taxonomies.author.as_deref(), Some("/company/news/author/{slug}/"));
+        assert_eq!(to_yaml(&news.moved("")), to_yaml(&start));
+        let feed = |r: &RouteSettings| crate::RouterTree::build(r).unwrap().feed_path();
+        assert_eq!([feed(&start), feed(&blog), feed(&news)], ["/rss/", "/blog/rss/", "/company/news/rss/"]);
+    }
+
+    #[test]
+    fn a_blog_that_is_not_all_in_one_folder_moves_whole() {
+        // Its tags are outside, so “blog” is not the folder everything is in.
+        let yaml = "collections:\n  /blog/:\n    permalink: /blog/{slug}/\n  /:\n    permalink: /{slug}/\n";
+        let s = parse_routes_yaml(yaml).unwrap();
+        assert_eq!(s.folder(), "");
+        let moved = s.moved("site");
+        let at: Vec<&str> = moved.collections.iter().map(|c| c.path.as_str()).collect();
+        assert_eq!(at, ["/site/blog/", "/site/"]);
+        assert_eq!(moved.moved("").collections[0].path, "/blog/");
+    }
 
     #[test]
     fn written_settings_read_back_the_same() {

@@ -371,7 +371,7 @@ pub async fn ics(state: &AppState, cal: &Calendar) -> String {
                 description: e.summary.clone(),
                 location: e.location.clone(),
                 url: if e.url.starts_with('/') {
-                    format!("{}{}", state.site_url().trim_end_matches('/'), e.url)
+                    vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(vuuut_core::url::strip(&e.url)))
                 } else {
                     e.url.clone()
                 },

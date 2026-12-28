@@ -23,6 +23,7 @@ pub mod events;
 pub mod explore;
 pub mod federation;
 pub mod firewall;
+pub mod folders;
 pub mod forms;
 pub mod forums;
 pub mod identity;

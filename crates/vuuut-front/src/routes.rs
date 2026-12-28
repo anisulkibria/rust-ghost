@@ -1079,13 +1079,18 @@ pub(crate) async fn render_virtual_page_as(
     extra: serde_json::Map<String, Value>,
     context: &[&str],
 ) -> Response {
+    // Some apps hand over the address as the browser sees it. Everything
+    // below adds the base path itself.
+    let path = vuuut_core::url::strip(path);
     let member = crate::render::member_context(state, headers).await;
     let post = vuuut_core::models::Post {
         id: format!("virtual{}", vuuut_core::ids::new_id()),
         uuid: Some(vuuut_core::ids::uuid_v4()),
         title: Some(title.to_string()),
         slug: Some(path.trim_matches('/').replace('/', "-")),
-        html: Some(html),
+        // The apps write browser-ready links; a post's HTML is in stored form
+        // and gains the base path when it is serialized.
+        html: Some(vuuut_core::url::unrewrite_html(&html)),
         post_type: "page".into(),
         status: "published".into(),
         visibility: "public".into(),

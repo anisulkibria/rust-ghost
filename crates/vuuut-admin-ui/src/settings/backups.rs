@@ -470,7 +470,7 @@ fn progress_card(p: &migration::Progress) -> String {
 <ul class="bm-log" data-migration-log>{log}</ul>
 <p class="muted bm-small">You can leave this page: the migration keeps going, and this tab shows how it ended.</p>
 </div>
-<script>(function(){{var t=setInterval(function(){{fetch('/vuuut/backups/migrate/status/',{{credentials:'same-origin'}}).then(function(r){{return r.json()}}).then(function(p){{
+<script>(function(){{var t=setInterval(function(){{fetch(location.pathname.split('/vuuut/')[0]+'/vuuut/backups/migrate/status/',{{credentials:'same-origin'}}).then(function(r){{return r.json()}}).then(function(p){{
 if(!p||!p.running){{clearInterval(t);location.reload();return}}
 var s=document.querySelector('[data-migration-step]');if(s)s.textContent=p.step;
 var l=document.querySelector('[data-migration-log]');if(l){{l.innerHTML='';p.log.slice(-12).reverse().forEach(function(x){{var li=document.createElement('li');li.textContent=x;l.appendChild(li)}})}}

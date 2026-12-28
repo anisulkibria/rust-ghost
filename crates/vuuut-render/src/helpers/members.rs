@@ -339,8 +339,10 @@ impl HelperDef for CommentsHelper {
             return Ok(());
         }
 
-        let origin = site.get("url").and_then(|v| v.as_str()).unwrap_or("").trim_end_matches('/').to_string();
-        let subdir = vuuut_core::url::subdir();
+        // `site.url` may be given with or without the base path; `home` carries
+        // it once, and no slash at the end.
+        let origin = site.get("url").and_then(|v| v.as_str()).unwrap_or("");
+        let home = vuuut_core::url::absolute(origin, &vuuut_core::url::base("/")).trim_end_matches('/').to_string();
 
         let mode = hash_str(h, "mode").unwrap_or_default();
         let color_scheme = match mode.as_str() {
@@ -364,14 +366,11 @@ impl HelperDef for CommentsHelper {
 
         let attrs = data_attributes_keep_empty(&[
             ("locale", site.get("locale").and_then(|v| v.as_str()).unwrap_or("en").to_string()),
-            ("ghost-comments", format!("{origin}{subdir}/")),
-            ("api", format!("{origin}{subdir}/vuuut/api/content/")),
+            ("ghost-comments", format!("{home}/")),
+            ("api", format!("{home}/vuuut/api/content/")),
             (
                 "admin",
-                format!(
-                    "{}/",
-                    site["admin_url"].as_str().unwrap_or(&format!("{origin}{subdir}/vuuut")).trim_end_matches('/')
-                ),
+                format!("{}/", site["admin_url"].as_str().unwrap_or(&format!("{home}/vuuut")).trim_end_matches('/')),
             ),
             ("key", frontend_key),
             ("title", title),

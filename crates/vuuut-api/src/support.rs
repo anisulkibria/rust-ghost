@@ -218,7 +218,7 @@ async fn widget(
     Query(q): Query<HashMap<String, String>>,
 ) -> Response {
     let s = settings(&state);
-    let path = q.get("path").map(String::as_str).unwrap_or("/");
+    let path = vuuut_core::url::strip(q.get("path").map(String::as_str).unwrap_or("/"));
     if !s.enabled || !s.shown_on(path) {
         return no_store(StatusCode::OK, json!({ "enabled": false }));
     }
@@ -336,7 +336,7 @@ async fn send_message(
     let Some(text) = rules::message(&input.body) else {
         return refuse(StatusCode::BAD_REQUEST, "Write a message first.");
     };
-    let page = page_path(&input.page);
+    let page = vuuut_core::url::strip(&page_path(&input.page)).to_string();
     let ip = crate::brute::client_ip_for(&state, &headers, addr.0);
     let ip_hash = rules::ip_hash(&ip, &salt(&state));
     let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("");
@@ -675,7 +675,7 @@ pub async fn run_followups(state: &AppState) -> (usize, u64) {
                 .map(|m| (first_name(&m.author_name), rules::render_text(&m.body)))
                 .collect();
             let page = if c.page_url.starts_with('/') { c.page_url.clone() } else { "/".into() };
-            let link = format!("{}{}#chat", state.site_url().trim_end_matches('/'), vuuut_core::url::base(&page));
+            let link = format!("{}#chat", vuuut_core::url::absolute(&state.site_url(), &vuuut_core::url::base(&page)));
             let site = site_title(state);
             let subject = format!("New reply from {site}");
             let html = layout(

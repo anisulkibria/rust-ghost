@@ -89,6 +89,7 @@ pub mod docs;
 pub mod events;
 mod flash;
 pub mod forums;
+mod homepage;
 pub mod ims;
 pub mod jobs;
 pub mod lms;
@@ -1069,6 +1070,7 @@ pub fn admin_ui_router(state: AppState) -> Router<AppState> {
         .route("/pages/{id}/preview/", post(preview::render))
         .route("/pages/{id}/preview/test/", post(preview::send_test))
         .route("/pages/{id}/delete/", post(page_delete))
+        .route("/pages/{id}/homepage/", post(homepage::toggle))
         .route("/pages/{id}/history/", get(history::history_page))
         .route("/pages/{id}/history/{revision}/restore/", post(history::restore))
         .route("/pages/{id}/translations/link/", post(languages::link))
@@ -1628,7 +1630,7 @@ async fn apply_base_path(req: axum::extract::Request, next: axum::middleware::Ne
     }
 
     if let Some(location) = resp.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()) {
-        if let Ok(value) = vuuut_core::url::base(location).parse() {
+        if let Ok(value) = vuuut_core::url::base(vuuut_core::url::strip(location)).parse() {
             resp.headers_mut().insert(header::LOCATION, value);
         }
     }
@@ -1652,7 +1654,7 @@ async fn apply_base_path(req: axum::extract::Request, next: axum::middleware::Ne
     let Ok(html) = std::str::from_utf8(&bytes) else {
         return Response::from_parts(parts, Body::from(bytes));
     };
-    let rewritten = vuuut_core::url::rewrite_html(html);
+    let rewritten = vuuut_core::url::rebase_html(html);
     // the length changed, so a stale Content-Length would truncate the page
     parts.headers.remove(header::CONTENT_LENGTH);
     Response::from_parts(parts, Body::from(rewritten))

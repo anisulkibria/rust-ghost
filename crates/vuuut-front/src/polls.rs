@@ -337,7 +337,7 @@ fn page_path(headers: &HeaderMap, site_url: &str) -> String {
 
 /// A short page for a browser that voted without the script.
 fn plain_page(state: &AppState, status: StatusCode, title: &str, message: &str, back: &str) -> Response {
-    let back = if back.is_empty() { vuuut_core::url::base("/") } else { back.to_string() };
+    let back = if back.is_empty() { vuuut_core::url::base("/") } else { vuuut_core::url::base(back) };
     let site = state.settings.get_str("title").unwrap_or_default();
     let html = format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{t}</title>

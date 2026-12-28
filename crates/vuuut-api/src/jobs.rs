@@ -37,7 +37,7 @@ fn site_url(state: &AppState) -> String {
 
 /// A public board address, absolute.
 pub fn public_url(state: &AppState, s: &Settings, internal: &str) -> String {
-    format!("{}{}", site_url(state), vuuut_core::url::base(&s.paths.public_path(internal)))
+    vuuut_core::url::absolute(&site_url(state), &vuuut_core::url::base(&s.paths.public_path(internal)))
 }
 
 fn send(state: &AppState, to: &str, subject: String, html: String, text: String) {

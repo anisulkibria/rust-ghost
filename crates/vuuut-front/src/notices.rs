@@ -659,8 +659,7 @@ async fn rss(State(state): State<AppState>, headers: HeaderMap, Path(board_id): 
         return not_found(&state, &headers, &format!("{}/{board_id}/rss/", rules::INTERNAL)).await;
     };
     let site = state.site_url();
-    let site = site.trim_end_matches('/');
-    let abs = |u: &str| if u.starts_with("http") { u.to_string() } else { format!("{site}{u}") };
+    let abs = |u: &str| vuuut_core::url::absolute(&site, u);
     let list = repo::latest(&state.db, &b, 30).await;
     let all_boards = boards(&state).await;
     let items = repo::notices_json(&state.db, &all_boards, &list).await;

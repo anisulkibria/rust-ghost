@@ -145,7 +145,7 @@ pub(crate) const SETTINGS_GROUPS: &[SettingsGroup] = &[
         title: "General",
         icon: "settings",
         tint: "pink",
-        items: &["Name, title & description", "Brand", "Timezone", "Meta data", "Admin address"],
+        items: &["Name, title & description", "Brand", "Homepage", "Timezone", "Meta data", "Admin address"],
     },
     // History was a Tool until 2026-12-10; its screens keep /vuuut/history/.
     SettingsGroup {
@@ -344,6 +344,8 @@ pub(crate) const SETTINGS_INDEX: &[(&str, &str, &str)] = &[
     ("general", "Name, title & description", "Name"),
     ("general", "Name, title & description", "Title"),
     ("general", "Name, title & description", "Description"),
+    ("general", "Homepage", "Homepage"),
+    ("general", "Homepage", "Front page"),
     ("general", "Timezone", "Site timezone"),
     // Brand moved here from Customizations on 2026-11-20.
     ("general", "Brand", "Accent color"),

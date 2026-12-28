@@ -860,7 +860,7 @@ pub(crate) const JS: &str = r#"
       // older query is dropped: without it, typing "pos" then "post" can
       // leave the results for "pos" on screen if the first reply lands last.
       var seq = ++omniSeq;
-      fetch('/vuuut/omnisearch/?q=' + encodeURIComponent(v), { credentials: 'same-origin' })
+      fetch(location.pathname.split('/vuuut/')[0] + '/vuuut/omnisearch/?q=' + encodeURIComponent(v), { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.text() : ''; })
         .then(function (html) {
           if (seq !== omniSeq) return;

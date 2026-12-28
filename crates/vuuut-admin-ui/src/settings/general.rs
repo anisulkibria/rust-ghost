@@ -53,6 +53,8 @@ pub(crate) async fn general_page(
 <div class="row" style="align-items:center"><span class="ic tint-pink">{notes}</span>
 <div class="body"><label class="field fixed" style="margin:0;max-width:340px"><select name="body_font">{body_opts}</select><span>Body font</span>{car}</label></div></div>
 </div>
+<div class="section">Homepage</div>
+<div class="card rows rise" style="--i:3">{homepage}</div>
 <div class="section">Timezone</div>
 <div class="card rows rise" style="--i:3">
 <div class="row" style="align-items:center"><span class="ic tint-pink">{globe}</span>
@@ -84,6 +86,7 @@ pub(crate) async fn general_page(
             description = s("description"),
             tz_opts = select_options(TIMEZONES, &state.settings.get_str("timezone").unwrap_or_else(|| "Etc/UTC".into())),
             admin_address = if actor_role == Role::Owner { admin_address_form(&state) } else { String::new() },
+            homepage = crate::homepage::setting_row(&state).await,
             metadata = metadata_sections(&state),
             social_path = SOCIAL_ACCOUNTS_PATH,
         ),
@@ -104,6 +107,11 @@ pub(crate) async fn general_save(
     let title = get("title").trim().to_string();
     if title.is_empty() {
         return settings_flash("general", "error", "Title can't be empty.");
+    }
+    if let Some(page) = form.get(crate::homepage::FIELD) {
+        if let Err(message) = crate::homepage::save(&state, page).await {
+            return settings_flash("general", "error", message);
+        }
     }
     let non_empty = |v: String, fallback: &str| {
         let v = v.trim();

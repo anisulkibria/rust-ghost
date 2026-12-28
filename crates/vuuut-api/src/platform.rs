@@ -17,6 +17,7 @@
 //! | `GET /.vuuut/platform/themes` | the installed themes, and which is active |
 //! | `POST /.vuuut/platform/themes/{do}` | `activate`, `remove`, or `upload` a zip |
 //! | `GET`, `POST /.vuuut/platform/import` | bring another site across, and how that is going |
+//! | `GET`, `POST /.vuuut/platform/folders` | the folders of the address it answers in; move the blog and the apps |
 //! | `POST /.vuuut/platform/login` | a link that signs one person in, once, within a minute |
 use crate::AppState;
 use axum::extract::{Query, State};
@@ -50,6 +51,7 @@ pub fn router() -> Router<AppState> {
             post(change_theme).layer(axum::extract::DefaultBodyLimit::max(THEME_ZIP)),
         )
         .route("/.vuuut/platform/import", get(import_progress).post(import))
+        .route("/.vuuut/platform/folders", get(folders).post(move_folders))
 }
 
 /// The page a sign-in link opens. Separate, because it belongs under the
@@ -255,6 +257,27 @@ async fn import(State(state): State<AppState>, headers: HeaderMap, Json(body): J
         Ok(()) => private(json!({ "started": true })),
         Err(why) => refuse(why),
     }
+}
+
+async fn folders(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(r) = allowed(&state, &headers) {
+        return r;
+    }
+    match crate::folders::all(&state).await {
+        Ok(all) => private(all),
+        Err(why) => (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": why }))).into_response(),
+    }
+}
+
+async fn move_folders(State(state): State<AppState>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+    if let Err(r) = allowed(&state, &headers) {
+        return r;
+    }
+    let wanted: Value = serde_json::from_slice(&body).unwrap_or_default();
+    if let Err(why) = crate::folders::set(&state, &wanted).await {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": why }))).into_response();
+    }
+    folders(State(state), headers).await
 }
 
 async fn import_progress(State(state): State<AppState>, headers: HeaderMap) -> Response {

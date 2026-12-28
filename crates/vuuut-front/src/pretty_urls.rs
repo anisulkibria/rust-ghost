@@ -157,6 +157,8 @@ pub async fn canonicalize(request: Request, next: Next) -> Response {
     let Some(path) = canonical_path(uri.path()) else {
         return next.run(request).await;
     };
+    // The path arrives without the base path, and a browser needs it back.
+    let path = vuuut_core::url::base(&path);
     let target = match uri.query() {
         Some(query) if !query.is_empty() => format!("{path}?{query}"),
         _ => path,
