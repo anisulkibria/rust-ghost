@@ -15,7 +15,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 webp = { version = "0.3", default-features = false }
 # Store invoices and packing slips as PDF (ecom_pdf.rs): writing, font
 # subsetting and glyph metrics, and stream compression.
-pdf-writer = "0.15"
+pdf-writer = "0.16"
 subsetter = "0.2"
 ttf-parser = "0.25"
 flate2 = "1"
