@@ -91,7 +91,7 @@ pub(crate) async fn caching_page(
     let rendered = rules::percentiles(times);
     let overall = rules::percentiles(all_times);
     let cacheable = snap.hits + snap.misses;
-    let hit_rate = (cacheable > 0).then(|| snap.hits as f64 * 100.0 / cacheable as f64);
+    let hit_rate = (cacheable > 0).then_some(snap.hits as f64 * 100.0 / cacheable as f64);
     let report = rules::audit(&rules::Inputs {
         settings: s.clone(),
         home: home.clone(),

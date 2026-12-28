@@ -376,7 +376,7 @@ mod tests {
         let made = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
         let (cert, key, empty) = (dir.join("cert.pem"), dir.join("key.pem"), dir.join("empty.pem"));
         std::fs::write(&cert, made.cert.pem()).unwrap();
-        std::fs::write(&key, made.key_pair.serialize_pem()).unwrap();
+        std::fs::write(&key, made.signing_key.serialize_pem()).unwrap();
         std::fs::write(&empty, "").unwrap();
 
         let loaded = super::load_cert_and_key(&cert, &key);

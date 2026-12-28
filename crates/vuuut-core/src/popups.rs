@@ -490,7 +490,7 @@ pub fn is_email(raw: &str) -> bool {
 /// nobody — it has no rate at all, and a screen that prints "0%" for it is
 /// reporting a measurement that was never taken.
 pub fn conversion_rate(impressions: i64, submissions: i64) -> Option<f64> {
-    (impressions > 0).then(|| submissions as f64 * 100.0 / impressions as f64)
+    (impressions > 0).then_some(submissions as f64 * 100.0 / impressions as f64)
 }
 
 #[cfg(test)]

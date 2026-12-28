@@ -1023,7 +1023,7 @@ impl Summary {
     /// A share of all decisions, or `None` when nobody has decided — a rate
     /// over nothing is unmeasured, not 0%.
     pub fn rate(&self, n: i64) -> Option<f64> {
-        (self.total > 0).then(|| n as f64 * 100.0 / self.total as f64)
+        (self.total > 0).then_some(n as f64 * 100.0 / self.total as f64)
     }
 }
 

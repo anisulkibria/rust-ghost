@@ -556,7 +556,7 @@ pub fn place_in_content(html: &str, top: Option<&str>, after: &[(i64, String)], 
 
 /// Clicks per impression, or `None` when nobody has seen it.
 pub fn ctr(impressions: i64, clicks: i64) -> Option<f64> {
-    (impressions > 0).then(|| clicks as f64 * 100.0 / impressions as f64)
+    (impressions > 0).then_some(clicks as f64 * 100.0 / impressions as f64)
 }
 
 /// What an ad earned, in cents: CPM per thousand impressions plus CPC per
