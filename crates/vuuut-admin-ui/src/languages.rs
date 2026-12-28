@@ -838,13 +838,13 @@ async fn home_pages_card(state: &AppState, locales: &Locales) -> String {
         let page = repos::posts::find_by_slug(&state.db, &slug, "page", false).await.ok().flatten();
         let detail = match &page {
             Some(p) if p.status == "published" => format!(
-                r#"Title, description and share cards from <a href="/vuuut/pages/{id}/">{title}</a>."#,
-                id = esc(&p.id),
+                r#"Title, description and share cards from <a href="{href}">{title}</a>."#,
+                href = crate::editor::basic_href("/vuuut/pages/", &p.id),
                 title = esc(p.title.as_deref().filter(|t| !t.trim().is_empty()).unwrap_or("(untitled)")),
             ),
             Some(p) => format!(
-                r#"<a href="/vuuut/pages/{id}/">{title}</a> is a {status} — publish it to use it."#,
-                id = esc(&p.id),
+                r#"<a href="{href}">{title}</a> is a {status} — publish it to use it."#,
+                href = crate::editor::basic_href("/vuuut/pages/", &p.id),
                 title = esc(p.title.as_deref().filter(|t| !t.trim().is_empty()).unwrap_or("(untitled)")),
                 status = esc(&p.status),
             ),

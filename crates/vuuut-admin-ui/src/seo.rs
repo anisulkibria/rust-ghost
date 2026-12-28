@@ -592,10 +592,11 @@ pub async fn content_page(
                 chips
             };
             let title = if entry.title.trim().is_empty() { "(untitled)" } else { entry.title.trim() };
-            // The editor is at /vuuut/posts/{id}/ or /vuuut/pages/{id}/, and
-            // the id is only linked once it is the shape this install issues.
+            // The basic editor, where the search title, description and share
+            // cards are written. The id is only linked once it is the shape
+            // this install issues.
             let href = vuuut_core::ids::is_objectid(&entry.id)
-                .then(|| format!("/vuuut/{}s/{}/", esc(&entry.kind), esc(&entry.id)));
+                .then(|| crate::editor::basic_href(&format!("/vuuut/{}s/", esc(&entry.kind)), &entry.id));
             let linked = match &href {
                 Some(href) => format!(
                     r#"<a class="title" style="color:inherit;text-decoration:none" href="{href}">{title}</a>"#,

@@ -49,11 +49,29 @@ and versions follow the policy below.
 - Themes page: a changed screenshot shows at once.
 - Portfolio: a factory, another version of the sample, with projects,
   services, clients and a team.
+- Page builder: a theme's demo content can bring its homepage as a page called
+  "Home", ready to edit in the page builder (`builder_home` in the manifest).
+  It is the homepage while that theme is active; removing the demo brings the
+  theme's own homepage back.
+- Page builder: the words a theme's block draws itself, such as a button or the
+  questions of a form, can be edited in the panel (`Word:` lines in the block's
+  comment). Theme blocks can also list chosen posts and résumé entries.
+- Pages: the page visitors see at the site root is marked "Homepage" in the
+  list, and the staff toolbar on the homepage has its edit link.
+- Portfolio: a web and brand designer, a designer and photographer, and a
+  product designer, three more versions of the sample. Themes get the contact
+  form's choices as `portfolio.budgets`.
+- Themes: Nudge, Autograph and Pegboard, three personal portfolios.
 
 ### Changed
 
 - A site with no publication icon shows Vuuut's "v" as its favicon instead of
   a "G", and so does the admin's browser tab.
+- A post or page whose page builder layout is live opens in the page builder
+  from every list. "Settings" in the builder leads to its address, tags and
+  search details.
+- A page used as the homepage is listed in the sitemap, and named to search
+  engines, by the site's own address.
 
 ### Security
 

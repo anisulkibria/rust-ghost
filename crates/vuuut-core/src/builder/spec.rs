@@ -1123,6 +1123,9 @@ pub const WIDGETS: &[W] = &[
         f("theme", Ident(60), "Theme", 'c'),
         f("pick", Catalogue("theme"), "Show these", 'c').h("Choose exactly which items this section shows, in this order. Leave empty for the theme's choice."),
         f("count", Num(1, 48, ""), "How many", 'c').h("Leave on Default for the theme's number."),
+        // the words a block draws itself (a button's label, a form's field
+        // names), by the keys its template's `Word:` lines name
+        f("words", Items(&[f("key", Ident(40), "Name", 'c'), f("text", Text(600), "Text", 'c')], 60), "Words", 'c'),
     ]},
     W { key: "author-box", label: "Author box", cat: "site", typo: true, defaults: r#"{"avatar":true,"bio":true,"link":true}"#, fields: &[
         f("avatar", Bool, "Photo", 'c'),

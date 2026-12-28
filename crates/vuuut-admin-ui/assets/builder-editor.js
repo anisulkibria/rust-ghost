@@ -128,6 +128,7 @@
   UI.palette = 'M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z';
   UI.star = 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z';
   UI.layout = UI.section;
+  UI.tune = 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z';
   // glyphs for widgets that have none of their own above
   var GLYPH = {
     'image-box': 'image', icon: 'feature', anchor: 'link', inner: 'column', audio: 'video', carousel: 'gallery', slides: 'gallery', slider: 'gallery', table: 'tablegrid', poll: 'stat', reviews: 'testimonial', calendar: 'history',
@@ -892,7 +893,10 @@
     top.innerHTML = '';
     var p = BOOT.post;
     top.appendChild(h('a', {class: 'vbe-brand', href: BOOT.toolUrl, title: 'Page Builder', text: 'v'}));
-    top.appendChild(h('a', {class: 'vbe-ib', href: p.editUrl, title: IS_TEMPLATE ? 'Back to the list' : 'Back to the editor', html: ui('back')}));
+    // While the layout is live an entry opens here, so back is the list it was
+    // opened from. Otherwise it was the basic editor that led here.
+    var toList = IS_TEMPLATE || (S.active && !!BOOT.savedAt);
+    top.appendChild(h('a', {class: 'vbe-ib', id: 'vbe-back', href: IS_TEMPLATE || !toList ? p.editUrl : p.listUrl, title: IS_TEMPLATE ? 'Back to the list' : toList ? (p.type === 'page' ? 'Back to pages' : 'Back to posts') : 'Back to the basic editor', html: ui('back')}));
     var sub = IS_TEMPLATE ? T.kindLabel + (T.theme ? ' · ' + (S.active ? 'On' : 'Off') : '') : (p.type === 'page' ? 'Page' : 'Post') + ' · ' + p.status.charAt(0).toUpperCase() + p.status.slice(1);
     top.appendChild(h('div', {class: 'vbe-title'}, [h('b', {text: IS_TEMPLATE ? S.name : (p.title || 'Untitled')}), h('span', {text: sub})]));
     top.appendChild(h('div', {class: 'vbe-group'}, [
@@ -924,6 +928,8 @@
         document.createTextNode(S.active ? 'On' : 'Off')
       ]));
     }
+    // Publishing, the address, tags and search details are the basic editor's.
+    if (!IS_TEMPLATE) top.appendChild(h('a', {class: 'vbe-btn text vbe-hide-narrow', id: 'vbe-details', href: p.editUrl, title: (p.status === 'draft' ? 'Publish or schedule this ' : 'Address, tags, search details and other settings of this ') + p.type + ', in the basic editor. The layout stays live.', html: ui('tune') + (p.status === 'draft' ? ' Publish' : ' Settings')}));
     if (!IS_TEMPLATE) top.appendChild(h('button', {class: 'vbe-btn text vbe-hide-narrow', title: 'Save, then open the page in a new tab', html: ui('eye') + ' Preview', onclick: preview}));
     top.appendChild(h('button', {class: 'vbe-btn primary', id: 'vbe-save', 'data-dirty': S.dirty ? '1' : '0', disabled: S.saving, html: ui('save') + ' Save', onclick: save}));
   }
@@ -1120,6 +1126,7 @@
           }
           return;
         }
+        if (fd.key === 'words') { var wp = themeBlockWords(node); if (wp) pane.appendChild(wp); return; }
         if (!themeBlockUses(node.s.block, fd.key)) return;
       }
       if (kind === 'widget' && node.t === 'html' && fd.key === 'code') {
@@ -1148,6 +1155,37 @@
     var b = THEME_BLOCKS[name];
     return !!(b && b.fields.indexOf(key) > -1);
   }
+  // the words the block draws itself (a button's label, a form's field
+  // names), one input each: the theme's wording until it is changed, and
+  // again when the input is emptied
+  function themeBlockWords(node) {
+    var b = THEME_BLOCKS[node.s.block], list = b && b.words || [];
+    if (!list.length) return null;
+    var body = h('div');
+    list.forEach(function (w) {
+      var key = w[0], base = w[2] || '';
+      var own = (node.s.words || []).filter(function (x) { return x.key === key; })[0];
+      var value = own ? own.text : base;
+      var input = value.length > 70 ? h('textarea', {class: 'vbe-ta', rows: 3}) : h('input', {class: 'vbe-in', type: 'text'});
+      input.setAttribute('data-fkey', 'words-' + key);
+      input.setAttribute('maxlength', 600);
+      input.setAttribute('placeholder', base);
+      input.value = value;
+      input.addEventListener('input', function () {
+        record(node.id + ':words-' + key);
+        var rest = (node.s.words || []).filter(function (x) { return x.key !== key; });
+        var text = input.value.trim();
+        if (text && text !== base) rest.push({key: key, text: input.value});
+        if (rest.length) node.s.words = rest; else delete node.s.words;
+        renderCanvasSoon();
+      });
+      input.addEventListener('change', function () { lastKey = null; });
+      body.appendChild(h('div', {class: 'vbe-f'}, [h('div', {class: 'vbe-l', text: w[1]}), input]));
+    });
+    var box = h('details', {class: 'vbe-hp-group'}, [h('summary', {text: 'Text (' + list.length + ')'}), body]);
+    box.open = true;
+    return box;
+  }
   function themeBlockPicker(obj) {
     var wrap = h('div', {class: 'vbe-f'});
     var names = Object.keys(THEME_BLOCKS);
@@ -1169,7 +1207,7 @@
       record(null);
       if (sel.value) obj.block = sel.value; else delete obj.block;
       if (THEME_BLOCKS[sel.value] && THEME_BLOCKS[sel.value].theme) obj.theme = THEME_BLOCKS[sel.value].theme; else delete obj.theme;
-      delete obj.pick; delete obj.count;
+      delete obj.pick; delete obj.count; delete obj.words;
       var nb = THEME_BLOCKS[sel.value];
       if (nb && nb.of) obj.of = nb.of; else delete obj.of;
       renderCanvasSoon();
@@ -1839,12 +1877,12 @@
     } else {
       pane.appendChild(h('div', {class: 'vbe-h', text: 'On the site'}));
       pane.appendChild(h('div', {class: 'vbe-f'}, [h('label', {style: 'cursor:pointer'}, [h('span', {text: 'Show this layout to visitors'}), h('span', {class: 'vbe-switch'}, [h('input', {type: 'checkbox', checked: S.active, onchange: function (e) { S.active = e.target.checked; dirty(true); renderTop(); }}), h('span')])]),
-        h('div', {class: 'vbe-hint', text: 'Off: the page shows what was written in the standard editor. The layout is kept.'})]));
+        h('div', {class: 'vbe-hint', text: 'Off: the page shows what was written in the basic editor. The layout is kept.'})]));
       if (p.type === 'page') {
         pane.appendChild(h('div', {class: 'vbe-f'}, [h('label', {style: 'cursor:pointer'}, [h('span', {text: 'Theme title and feature image'}), h('span', {class: 'vbe-switch'}, [h('input', {type: 'checkbox', checked: S.showTitle, onchange: function (e) { S.showTitle = e.target.checked; dirty(true); }}), h('span')])]),
           h('div', {class: 'vbe-hint', text: 'Most builder pages bring their own heading: turn this off for a clean canvas. Takes effect when you save.'})]));
       }
-      pane.appendChild(h('div', {class: 'vbe-hint', style: 'margin:-4px 2px 6px', html: 'Status: <b>' + esc(p.status) + '</b>. Publish, schedule and set the URL in <a href="' + esc(p.editUrl) + '">the standard editor</a>.'}));
+      pane.appendChild(h('div', {class: 'vbe-hint', style: 'margin:-4px 2px 6px', html: 'Status: <b>' + esc(p.status) + '</b>. Publish, schedule and set the URL in <a href="' + esc(p.editUrl) + '">the basic editor</a>.'}));
     }
     pane.appendChild(h('div', {class: 'vbe-h', text: 'Style'}));
     SPEC.page.forEach(function (f) { pane.appendChild(control(S.layout.page, f)); });

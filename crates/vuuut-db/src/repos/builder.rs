@@ -9,8 +9,11 @@
 
 use super::dberr;
 use crate::types::Text;
-use crate::Db;
+use crate::{Db, SettingsCache};
+use serde_json::Value;
 use sqlx::Row;
+use vuuut_core::builder as rules;
+use vuuut_core::models::Post;
 use vuuut_core::{dates, ids, Result};
 
 /// How many earlier versions of a layout are kept.
@@ -140,6 +143,50 @@ pub async fn set_active(pool: &Db, post_id: &str, active: bool) -> Result<bool> 
 pub async fn delete(pool: &Db, post_id: &str) -> Result<()> {
     sqlx::query("DELETE FROM builder_revisions WHERE post_id = ?").bind(post_id).execute(pool).await.map_err(dberr)?;
     sqlx::query("DELETE FROM builder_layouts WHERE post_id = ?").bind(post_id).execute(pool).await.map_err(dberr)?;
+    crate::content::touch();
+    Ok(())
+}
+
+/// The page standing in for `theme`'s homepage, if there is one: the theme's
+/// own (its demo's "Home"), else the one picked in the builder's settings.
+/// `None` is the theme's regular homepage. A page that is gone or no longer
+/// published stands in for nothing.
+pub async fn homepage(pool: &Db, settings: &SettingsCache, theme: &str) -> Option<Post> {
+    let builder_on = rules::Settings::read(|k| settings.get_str(k)).enabled;
+    // A theme's Home is a layout: with the builder off it has nothing to show.
+    let own = theme_homepage(settings, theme).filter(|_| builder_on);
+    let picked = settings.get_str(rules::SETTING_HOMEPAGE).filter(|id| !id.is_empty());
+    for id in own.into_iter().chain(picked) {
+        if let Ok(Some(post)) = super::posts::find_by_id(pool, &id).await {
+            if post.post_type == "page" && post.status == "published" {
+                return Some(post);
+            }
+        }
+    }
+    None
+}
+
+/// The id of the page that is the homepage only while `theme` is active.
+pub fn theme_homepage(settings: &SettingsCache, theme: &str) -> Option<String> {
+    settings
+        .get(rules::SETTING_THEME_HOMEPAGES)?
+        .get(theme)
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+}
+
+/// Give `theme` its own homepage, or with `None` take it away.
+pub async fn set_theme_homepage(pool: &Db, settings: &SettingsCache, theme: &str, page: Option<&str>) -> Result<()> {
+    let mut all = match settings.get(rules::SETTING_THEME_HOMEPAGES) {
+        Some(Value::Object(m)) => m,
+        _ => Default::default(),
+    };
+    match page {
+        Some(id) => all.insert(theme.to_string(), Value::String(id.to_string())),
+        None => all.remove(theme),
+    };
+    settings.set(pool, rules::SETTING_THEME_HOMEPAGES, &Value::Object(all)).await?;
     crate::content::touch();
     Ok(())
 }

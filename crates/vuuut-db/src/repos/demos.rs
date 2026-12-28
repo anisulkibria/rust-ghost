@@ -743,7 +743,8 @@ pub async fn batches(pool: &Db) -> Vec<Batch> {
                 .collect();
             remaining.sort_by_key(|(k, _)| *k);
             let tool_rows = counts.iter().filter(|(b, k, _)| *b == id && k == TOOL_ROW).map(|(_, _, n)| *n).sum();
-            let settings = counts.iter().filter(|(b, k, _)| *b == id && (k == SETTING || k == STARTER)).map(|(_, _, n)| *n).sum();
+            let settings =
+                counts.iter().filter(|(b, k, _)| *b == id && (k == SETTING || k == STARTER)).map(|(_, _, n)| *n).sum();
             Batch { id, label, summary, created_by, created_at, remaining, tool_rows, settings }
         })
         .filter(|b| b.total() > 0)

@@ -145,7 +145,13 @@ pub(crate) async fn scan(state: &AppState) -> Scan {
             Place {
                 label: format!("{kind}: {}", p.title),
                 href: vuuut_core::ids::is_objectid(&p.id)
-                    .then(|| format!("/vuuut/{}s/{}/", if p.kind == "page" { "page" } else { "post" }, p.id)),
+                    // the basic editor: the text and code scanned are its own
+                    .then(|| {
+                        crate::editor::basic_href(
+                            if p.kind == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" },
+                            &p.id,
+                        )
+                    }),
             },
         );
     }

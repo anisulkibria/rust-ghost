@@ -2401,6 +2401,7 @@ html.dark .post-row-blank { --ink: hsl(var(--h) 46% 80%);
   background: var(--amber-bg); color: var(--amber-fg); }
 .post-row-access:not(:has(svg)) { padding: 0 8px; }
 .post-row-access svg.i { width: 11px; height: 11px; }
+.post-row-access.is-home { background: var(--secondary-container); color: var(--on-secondary-container); }
 
 /* where it is filed: a post's tags, a page's address, a tag's slug */
 .post-row-side { width: 168px; flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }

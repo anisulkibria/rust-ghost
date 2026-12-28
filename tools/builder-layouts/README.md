@@ -2,9 +2,15 @@
 
 Each theme that ships a page-builder version of its homepage has it at
 `content/themes/<theme>/builder/<theme>-homepage.json`. People import it with
-Tools → Page builder → Import a layout; it becomes a draft page. This folder
-holds the scripts that write those files. Write a script here for a new theme
-too; don't edit the JSON by hand.
+Tools → Page builder → Import a layout; it becomes a draft page. A theme's demo
+can bring it too: `"builder_home": "<theme>-homepage.json"` in the manifest
+makes a page "Home" with it, the homepage while that theme is active, and
+removing the demo gives the theme's own homepage back (see
+`crates/vuuut-admin-ui/src/demos/theme_files.rs`). Nudge, Autograph and
+Pegboard do this.
+
+This folder holds the scripts that write those files. Write a script here for a
+new theme too; don't edit the JSON by hand.
 
 ```sh
 python3 tools/builder-layouts/whereas.py                 # writes content/themes/whereas/builder/whereas-homepage.json
@@ -68,6 +74,18 @@ Each `builder/*.hbs` block must:
   unknown global (GS120). `rt.` also reaches other root data (`rt.portfolio`)
   from inside `{{#get}}`/`{{#foreach}}`, where `../` counts the wrong levels.
 - use nested `{{#if}}`, not `{{else if}}`.
+- make the words the block draws itself (a button, a form's questions, a label)
+  editable. Add a line for each to the opening comment:
+  ```hbs
+       Word: send | Button | Send message
+  ```
+  (key, name of the field, the theme's own word) and read it as
+  `{{#if rt.block.words.send}}{{rt.block.words.send}}{{else}}{{t "Send message"}}{{/if}}`.
+  The sidebar shows one field per line under "Text". A word is only offered
+  when the template reads it. When the theme's homepage and the block share a
+  partial, pass the words in (`{{> "form" w_send=rt.block.words.send}}`) and
+  keep the theme's word as the `{{else}}`; inside `{{#foreach}}` in the partial
+  it is `../w_send`.
 
 ### 4. HTML widgets only for what widgets can't draw
 
@@ -110,6 +128,7 @@ the editor reads them out of the code. To keep that working:
 A layout needs its theme **installed**, never **active**.
 
 - The design section carries the theme's stylesheet (`prefix_css(theme_css(...))`) and script (skipped when the theme's own script is on the page). Every layout uses `design(...)`; don't rely on the active theme's CSS.
+- For an exact copy use `scoped_design(...)` with `scope_css(theme_css(T), used_classes(...), prefix)` instead (Pegboard, Autograph, Nudge). It keeps only the rules the page needs, holds them inside `.vb-page`, and leaves the active theme's header and footer alone. It also keeps the theme's `prefers-reduced-motion` rule.
 - Theme blocks are drawn with the theme that owns them (`themes::theme_with_block` + `themes::compiled`), and `write()` stamps each one with `theme`. If that theme isn't installed, the editor says "The “x” theme should be installed".
 - Don't link `/assets/…` and don't use `{{asset}}` in blocks: `/assets/` always serves the *active* theme's files. Use full image URLs or `@custom` settings, which are read per theme, so they work while inactive.
 - Check it: activate another theme (Source) and open the layout and the editor.
@@ -131,6 +150,22 @@ class-based theme CSS. Don't weaken them.
 - icon names come from `crates/vuuut-core/src/builder/icons.rs`.
 - the active theme's page wrapper leaks its colours and heading styles into
   `.vb-page`; reset them in the adapter CSS.
+
+### 8. Exact, and still editable
+
+- Leave `pt` and `pb` of a section unset and put the theme's own spacing in the
+  adapter CSS as the fallback: `padding:var(--vb-pt,120px) … var(--vb-pb,120px)`.
+  The panel then still wins.
+- Set `stack` to `never` and write the theme's own breakpoints in the adapters.
+- Uneven columns: choose the nearest `w` pair, then set the exact widths on
+  `.vb-row[style*="minmax(0,7fr) minmax(0,8fr)"]`. They apply until someone
+  changes the columns.
+- The editor's canvas has the class `.vb-editing` and runs no scripts. Show
+  there what a script reveals (`[data-in]`, a hidden Copy button), and give
+  parts with `pointer-events:none` their clicks back.
+- Compare by position, not by eye: the same word must have the same place, size
+  and color on the theme's homepage and on the imported page, at 1440, 1100,
+  900, 768 and 390 pixels.
 
 ## Checklist for a new layout
 

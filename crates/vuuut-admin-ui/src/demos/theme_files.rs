@@ -22,6 +22,12 @@
 //! `events`, `jobs`, `properties`, `forums`, `community`), and
 //! `theme_settings` fills the theme's custom settings where they are empty.
 //!
+//! `builder_home` names a layout in the theme's `builder/` folder
+//! (`"nudge-homepage.json"`). The demo makes a published page called "Home"
+//! with it, and that page is the homepage while the theme is active, in
+//! place of the theme's `home.hbs`. Removing the demo takes the page away and
+//! the theme's own homepage is back.
+//!
 //! A store theme can also ship the site's furniture — what it reads by
 //! handle and cannot work without:
 //!
@@ -112,6 +118,9 @@ pub(super) const TOOL_KEYS: &[&str] = &[
     "factory",
     "growth-agency",
     "growth-consultant",
+    "designer-developer",
+    "designer-photographer",
+    "product-designer",
     "events",
     "jobs",
     "docs",
@@ -153,6 +162,9 @@ pub(crate) struct ThemeDemo {
     /// when installing rather than dropped without a word.
     pub unknown_tools: Vec<String>,
     pub theme_settings: Map<String, Value>,
+    /// The layout in the theme's `builder/` folder that becomes the page
+    /// "Home"; empty when the demo keeps the theme's own homepage.
+    pub builder_home: String,
     /// The folder of installed themes it was found in.
     pub themes_dir: PathBuf,
     /// Field groups the theme asks for in `custom-fields.json` (Tools →
@@ -284,6 +296,13 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                     if let Some(Value::Object(s)) = meta.get("theme_settings") {
                         for (k, v) in s {
                             demo.theme_settings.entry(k.clone()).or_insert_with(|| v.clone());
+                        }
+                    }
+                    if let Some(file) = meta.get("builder_home").and_then(Value::as_str) {
+                        let there = crate::builder::theme_layout_path(themes_dir, theme, file);
+                        if demo.builder_home.is_empty() && there.is_some_and(|p| p.is_file()) {
+                            demo.builder_home = file.to_string();
+                            demo.pages += 1;
                         }
                     }
                     for set in meta.get("docs").and_then(Value::as_array).into_iter().flatten() {
@@ -462,6 +481,9 @@ pub(super) async fn install(
         }
     }
     fill_theme_settings(db, settings, &demo.theme, &demo.theme_settings).await?;
+    if builder_home(db, settings, batch, user_id, demo).await? {
+        *made.entry(Kind::Pages).or_default() += 1;
+    }
     let before = repo::tool_rows_before(db).await?;
     fixtures(db, settings, &demo.fixtures, images).await?;
     let pages = docs(db, settings, &demo.docs).await?;
@@ -469,6 +491,57 @@ pub(super) async fn install(
     let mut out: Vec<(Kind, i64)> = made.into_iter().collect();
     out.sort_by_key(|(k, _)| *k);
     Ok((out, pages))
+}
+
+/// The page "Home": the theme's homepage as a page of the builder, live at
+/// once and the homepage while this theme is active. Says whether it was
+/// made; one that is there already, this demo's or the owner's own choice for
+/// this theme, is left as it is. (`generate` compares every setting, so the
+/// homepage goes back to what it was when the demo is removed.)
+async fn builder_home(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    batch: &str,
+    user_id: &str,
+    demo: &ThemeDemo,
+) -> Result<bool> {
+    use vuuut_core::builder as rules;
+    if demo.builder_home.is_empty() {
+        return Ok(false);
+    }
+    if let Some(id) = repos::builder::theme_homepage(settings, &demo.theme) {
+        if repos::posts::find_by_id(db, &id).await?.is_some() {
+            return Ok(false);
+        }
+    }
+    let import = match crate::builder::theme_layout(&demo.themes_dir, &demo.theme, &demo.builder_home).await {
+        Ok(import) => import,
+        // The theme's own homepage is still there to show.
+        Err(e) => {
+            tracing::warn!("theme demo: the {} homepage layout was not used: {e}", demo.theme);
+            return Ok(false);
+        }
+    };
+    if !rules::Settings::read(|k| settings.get_str(k)).enabled {
+        settings.set(db, rules::SETTING_ENABLED, &serde_json::json!(true)).await?;
+    }
+    // Like a page made in the builder: no text of its own.
+    let new = repos::posts::NewPost {
+        title: "Home".into(),
+        slug: Some("home".into()),
+        post_type: "page".into(),
+        status: "published".into(),
+        visibility: "public".into(),
+        published_at: Some(vuuut_core::dates::now_db()),
+        show_title_and_feature_image: Some(false),
+        author_ids: vec![user_id.to_string()],
+        ..Default::default()
+    };
+    let page = repos::posts::insert(db, &new, user_id).await?;
+    repo::record(db, batch, Kind::Pages, &page.id).await?;
+    crate::builder::save_live_layout(db, settings, &page.id, &import.layout, user_id).await?;
+    repos::builder::set_theme_homepage(db, settings, &demo.theme, Some(&page.id)).await?;
+    Ok(true)
 }
 
 /// A theme's documentation alone, as an app sample, recorded in `batch`.

@@ -183,7 +183,7 @@ fn portfolio_json(state: &AppState, s: &Settings) -> Value {
         "availability_label": if s.availability == rules::Availability::Hidden { Value::Null } else { json!(s.availability.label()) },
         "availability_note": s.availability_note, "availability_line": s.availability_line(),
         "email": if s.email.is_empty() { Value::Null } else { json!(s.email) }, "phone": if s.phone.is_empty() { Value::Null } else { json!(s.phone) },
-        "resume_url": if s.resume_url.is_empty() { Value::Null } else { json!(s.resume_url) }, "founded": if s.founded > 0 { json!(s.founded) } else { Value::Null },
+        "resume_url": if s.resume_url.is_empty() { Value::Null } else { json!(s.resume_url) }, "budgets": s.budgets, "founded": if s.founded > 0 { json!(s.founded) } else { Value::Null },
         "socials": s.socials.iter().map(|(k, u)| json!({ "key": k, "label": rules::social_label(k), "url": u })).collect::<Vec<_>>(),
         "url": link(BASE), "about_url": link("/portfolio/about/"), "resume_page_url": link("/portfolio/resume/"), "services_url": link("/portfolio/services/"),
         "contact_url": if s.enquiries { json!(link("/portfolio/contact/")) } else { Value::Null },

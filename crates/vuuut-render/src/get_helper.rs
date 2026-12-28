@@ -196,9 +196,23 @@ impl HelperDef for GetHelper {
             .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
             .unwrap_or_default();
         let count = builder.and_then(|b| b["count"].as_i64()).filter(|n| *n > 0);
-        let filter = if pick.is_empty() { filter } else { None };
+        // posts can be many, so only the picked ones are read; the other
+        // resources are short lists and take no id filter
+        let by_id = matches!(resource.as_str(), "posts" | "pages") && !pick.is_empty();
+        let filter = if by_id {
+            Some(format!(
+                "id:[{}]",
+                pick.iter().map(|id| format!("'{}'", id.replace('\'', ""))).collect::<Vec<_>>().join(",")
+            ))
+        } else if pick.is_empty() {
+            filter
+        } else {
+            None
+        };
         let limit_for_query = if is_read {
             "1".to_string()
+        } else if by_id {
+            pick.len().to_string()
         } else if !pick.is_empty() {
             "all".to_string()
         } else if let Some(n) = count {

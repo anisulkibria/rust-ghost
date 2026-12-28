@@ -356,3 +356,154 @@ FALLBACK_CSS = """
 .vb-page .vbx-form-fallback.vb-w-button .vb-btns,.vb-page .vbx-form-fallback.vb-w-button .vb-btn{width:100%}
 .vb-page .vbx-form-note{margin:0 0 6px;opacity:.8}
 """
+
+
+# ── a theme stylesheet that keeps to the builder page ────────────────────────
+# `prefix_css` above keeps `:root`, `html` and `body` rules global, so a layout
+# used under another theme repaints that theme's header and footer too. The
+# helpers below keep everything inside the page, and drop what it does not use.
+SCOPE = '.vb-page.vb-page'
+
+
+# What an article's own styles (`.gh-content blockquote`, `.post figcaption`…)
+# would still say inside the page; the theme's scoped rules come after it.
+ARTICLE_RESET = """
+li{margin:0}
+blockquote,figcaption{padding:0;border:0;font:inherit;color:inherit;text-align:inherit;opacity:1}
+:is(h1,h2,h3,h4)+*{margin-top:0}
+"""
+
+
+def split_selectors(s):
+    """Split a selector list at its own commas, not the ones in `:is(a,b)`."""
+    out, depth, cur = [], 0, ''
+    for c in s:
+        depth += (c in '([') - (c in ')]')
+        if c == ',' and depth == 0:
+            out.append(cur.strip()); cur = ''
+        else:
+            cur += c
+    return [x for x in out + [cur.strip()] if x]
+
+
+def css_rules(css):
+    """(head, body) for every rule at the top level of `css`."""
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    i, n, out = 0, len(css), []
+    while i < n:
+        j = css.find('{', i)
+        k = css.find(';', i)
+        if j < 0:
+            break
+        if 0 <= k < j and css[i:k].strip().startswith('@'):   # @import …;
+            i = k + 1
+            continue
+        depth, e = 0, j
+        while e < n:
+            depth += (css[e] == '{') - (css[e] == '}')
+            if depth == 0:
+                break
+            e += 1
+        out.append((css[i:j].strip(), css[j + 1:e]))
+        i = e + 1
+    return out
+
+
+def scope_css(css, used=None, prefix='', root_attrs=(), skip=(), scope=SCOPE, stars=False):
+    """The stylesheet, for the builder page only.
+
+    `:root` and `body` become the page itself; a state on the root element
+    (`.js`, `[data-scheme=dark]`: name the attributes in `root_attrs`) stays in
+    front. With `used`, rules for the theme's own classes (`prefix`-…) that no
+    block or widget has are left out; so are the selectors that match a pattern
+    in `skip`, for rules that would hit the builder's own boxes (`.x-band div`).
+    `stars` keeps the `*` rules: it is set inside `prefers-reduced-motion`, so a
+    visitor who asks for less motion gets it under every theme."""
+    attr = '|'.join(map(re.escape, root_attrs)) or 'data-none'
+    state = re.compile(r'^((?:html|:root)?(?:\.js|\[(?:%s)[^\]]*\])+)(?=\s|$)' % attr)
+
+    def keep(sel):
+        if any(re.search(p, sel) for p in skip):
+            return False
+        if used is None or not prefix:
+            return True
+        names = lambda t: re.findall(r'\.(%s-[\w-]+)' % prefix, t)
+        inner = re.findall(r':(?:is|where)\(([^()]*)\)', sel)
+        outer_part = re.sub(r':(?:is|where|not|has)\((?:[^()]|\([^()]*\))*\)', '', sel)
+        if any(c not in used for c in names(outer_part)):
+            return False
+        return all(not names(g) or any(c in used for c in names(g)) for g in inner)
+
+    def one(sel):
+        if stars and sel in ('*', '*::before', '*::after', '::before', '::after'):
+            return f'{scope} {sel}'
+        if sel.startswith(('*', '::before', '::after', 'html:not')) or sel in ('html', 'main'):
+            return None
+        if sel in (':root', 'body'):
+            return scope
+        lead = ''
+        m = state.match(sel)
+        if m:
+            lead, sel = m.group(1) + ' ', sel[m.end():].strip()
+            if not sel:
+                return f'{lead}{scope}'
+        if sel.startswith(('html', 'body')):
+            return None
+        if sel == 'button':     # not the editor's own "Add section"
+            sel = 'button:where(:not(.vbx-add *))'
+        return f'{lead}{scope} {sel}' if keep(sel) else None
+
+    out = []
+    for head, body in css_rules(css):
+        if head.startswith(('@media print', '@view-transition', '@font-face')):
+            continue
+        if head.startswith(('@media', '@supports', '@container')):
+            inside = scope_css(body, used, prefix, root_attrs, skip, scope, 'prefers-reduced-motion' in head)
+            if inside.strip():
+                out.append(f'{head}{{\n{inside}\n}}')
+        elif head.startswith('@'):
+            out.append(f'{head}{{{body.strip()}}}')
+        else:
+            sels = [x for x in map(one, split_selectors(head)) if x]
+            if sels:
+                out.append(f'{",".join(sels)}{{{body.strip()}}}')
+    return '\n'.join(out)
+
+
+def used_classes(theme, prefix, sections, more=()):
+    """Every `prefix-…` class the layout can show: in its widgets, its Theme
+    blocks and the partials those draw."""
+    import glob
+    text_ = json.dumps(sections) + ' '.join(more)
+    seen, todo = set(), sorted(glob.glob(f'{THEMES}/{theme}/builder/*.hbs'))
+    while todo:
+        p = todo.pop()
+        if p in seen or not os.path.exists(p):
+            continue
+        seen.add(p)
+        src = open(p).read()
+        text_ += src
+        todo += [f'{THEMES}/{theme}/partials/{n}.hbs' for n in re.findall(r'\{\{>\s*"([\w/-]+)"', src)]
+    return set(re.findall(r'\b(%s-[\w-]+)' % prefix, text_))
+
+
+def scoped_design(theme, fonts_url, css, extra_css, js, look=None):
+    """The invisible first section: fonts, the scoped stylesheet, the adapters
+    and the theme's script, plus the block that reads the theme's settings."""
+    items = [raw('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+                 f'<link rel="stylesheet" href="{fonts_url}">'
+                 f'<style>/* {theme}: the theme\'s stylesheet, for this page only */\n{css}\n'
+                 f'/* {theme}: how the builder\'s own widgets take its look */\n{extra_css}</style>'
+                 f'<script>/* {theme}: its behavior, when the theme itself is not active */\n{js}</script>', cls='vbx-design')]
+    if look:
+        items.append(block(look))
+    return section([col(items)], cls='vbx-design-sec', pt=0, pb=0)
+
+
+def attrs(**kw):
+    """data-* attributes for a widget: attrs(data_in='') -> {'attrs': [...]}"""
+    return {'attrs': [{'name': k.replace('_', '-'), 'value': v} for k, v in kw.items()]}
+
+
+def link_list(items, cls=None, icon='none', **kw):
+    return {'t': 'list', 's': adv({'icon': icon, 'items': [{'text': t, 'link': u} if u else {'text': t} for t, u in items]}, cls, **kw)}

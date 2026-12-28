@@ -812,13 +812,19 @@ async fn tool_edit_link(state: &AppState, user: &User, item: ToolItem) -> Option
 async fn post_edit_link(state: &AppState, user: &User, path: &str) -> Option<(String, String)> {
     use vuuut_routing::tree::RouteMatch;
 
-    let slug = match state.router.read().await.match_path(path)? {
-        RouteMatch::CollectionEntry { slug, .. } | RouteMatch::StaticPage { slug } => slug,
-        _ => return None,
-    };
-    let post = match repos::posts::find_by_slug(&state.db, &slug, "post", true).await {
-        Ok(Some(post)) => post,
-        _ => repos::posts::find_by_slug(&state.db, &slug, "page", true).await.ok()??,
+    let post = if path == "/" {
+        // The site root is a page only when one stands in for the homepage.
+        let theme = state.settings.get_str("active_theme").unwrap_or_default();
+        repos::builder::homepage(&state.db, &state.settings, &theme).await?
+    } else {
+        let slug = match state.router.read().await.match_path(path)? {
+            RouteMatch::CollectionEntry { slug, .. } | RouteMatch::StaticPage { slug } => slug,
+            _ => return None,
+        };
+        match repos::posts::find_by_slug(&state.db, &slug, "post", true).await {
+            Ok(Some(post)) => post,
+            _ => repos::posts::find_by_slug(&state.db, &slug, "page", true).await.ok()??,
+        }
     };
     permissions::post_access(state, user, &post).await.ok()?;
     let section = if post.post_type == "page" { "pages" } else { "posts" };

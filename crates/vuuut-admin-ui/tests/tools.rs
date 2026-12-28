@@ -1171,7 +1171,10 @@ async fn an_app_the_hosting_plan_lacks_stays_closed() {
     let cookie = f.session().await;
     let shut = get(&f.state, "/booking/", &cookie).await;
     assert_eq!(shut.status, StatusCode::FORBIDDEN);
-    assert!(shut.body.contains("Your Starter plan does not include this app.") && shut.body.contains("https://host.example/billing"));
+    assert!(
+        shut.body.contains("Your Starter plan does not include this app.")
+            && shut.body.contains("https://host.example/billing")
+    );
     assert_eq!(get(&f.state, "/events/", &cookie).await.status, StatusCode::OK);
     let hub = get(&f.state, "/apps/", &cookie).await;
     assert!(hub.body.contains("Not in your plan"));

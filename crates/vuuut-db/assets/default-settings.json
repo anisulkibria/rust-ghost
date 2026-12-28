@@ -1883,6 +1883,13 @@
     "value": ""
   },
   {
+    "group": "builder",
+    "key": "builder_theme_homepages",
+    "type": "object",
+    "flags": "",
+    "value": "{}"
+  },
+  {
     "group": "ecom",
     "key": "ecom_enabled",
     "type": "boolean",

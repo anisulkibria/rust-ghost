@@ -1,0 +1,159 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","jsm/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+/* The projects of the Nudge demo, modelled and lit here. Every picture is the
+   average of many exposures with the lamp and the sky moved a little, which is
+   what makes the shadows soft. window.shoot(scene, view, w, h, samples). */
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'jsm/environments/RoomEnvironment.js';
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.setPixelRatio(1); r.toneMapping = T.NoToneMapping; document.body.append(r.domElement);
+const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .03).texture;
+const PI = Math.PI, aniso = r.capabilities.getMaxAnisotropy();
+const mat = (c, rough = .55, o = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: rough, envMapIntensity: .55, ...o });
+const add = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const k = new T.Mesh(geo, m); k.position.set(x, y, z); k.rotation.set(rx, ry, rz); k.castShadow = k.receiveShadow = true; g.add(k); return k; };
+const rb = (w, h, d, R = .06) => new RoundedBoxGeometry(w, h, d, 5, Math.min(R, w / 2.01, h / 2.01, d / 2.01));
+const cyl = (a, b, h, n = 96) => new T.CylinderGeometry(a, b, h, n);
+const lathe = (pts, n = 120) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), n);
+const solid = (shape, d, bevel = .03) => { const g = new T.ExtrudeGeometry(shape, { depth: d - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 5, curveSegments: 64 }); g.translate(0, 0, -d / 2 + bevel); return g; };
+function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; return t; }
+const text = (x, s, px, py, font, color, align = 'left', track = 0) => { x.font = font; x.fillStyle = color; x.textAlign = align; x.textBaseline = 'alphabetic'; x.letterSpacing = track + 'px'; x.fillText(s, px, py); x.letterSpacing = '0px'; };
+const D = '"Funnel Display"', S = '"Funnel Sans"';
+
+const SCENES = {
+    /* Solmar: sun care on stepped blocks under a paper sun */
+    solmar() {
+        const g = new T.Group(), back = mat('#ff9d5c', .9), floor = mat('#ffb778', .9);
+        add(g, new T.PlaneGeometry(60, 40), back, 0, 10, -7); add(g, new T.PlaneGeometry(60, 40), floor, 0, 0, 0, -PI / 2);
+        add(g, cyl(3.5, 3.5, .18, 160), mat('#ffd64a', .7), .7, 4.3, -5.6, PI / 2);
+        add(g, rb(4.6, 1.1, 3.4, .1), mat('#ff7a5a', .75), -2.9, .55, -1.6); add(g, rb(3.2, 2.3, 2.8, .1), mat('#ffc7b8', .75), .9, 1.15, -2.6); add(g, rb(4.3, .7, 3, .1), mat('#7fd4cf', .75), 4.75, .35, -1.1); add(g, cyl(1.25, 1.25, .5), mat('#fff0d8', .7), .6, .25, .7);
+        const wave = (x, w, h, c, y) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, h); x.lineTo(0, y); for (let i = 0; i <= w; i += 4) x.lineTo(i, y + Math.sin(i / w * PI * 4) * 26); x.lineTo(w, h); x.fill(); };
+        const label = (bg, ink, a, b, name, spf) => tex(1600, 900, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); for (const ox of [0, w / 2]) { x.save(); x.translate(ox, 0); wave(x, w / 2, h, a, h * .66); wave(x, w / 2, h, b, h * .8); x.fillStyle = a; x.beginPath(); x.arc(w / 4, h * .5, 74, 0, 7); x.fill(); text(x, 'solmar', w / 4, h * .27, `800 128px ${D}`, ink, 'center', -4); text(x, name, w / 4, h * .37, `500 40px ${S}`, ink, 'center'); text(x, spf, w / 4, h * .93, `700 76px ${D}`, bg, 'center', -1); x.restore(); } });
+        const bottle = (x, y, z, h, R, m, capc, ry) => { const b = new T.Group(); b.position.set(x, y, z); b.rotation.y = ry; g.add(b);
+            add(b, lathe([[0, 0], [R * .92, 0], [R, .08], [R, .09]]), mat(m.bg, .38)); add(b, new T.CylinderGeometry(R, R, h, 120, 1, true), new T.MeshPhysicalMaterial({ map: m.map, roughness: .34, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .6 }), 0, h / 2 + .09, 0);
+            add(b, lathe([[R, 0], [R * .97, .1], [R * .82, .26], [R * .5, .36], [R * .42, .37]]), mat(m.bg, .38), 0, h + .09, 0); add(b, lathe([[R * .56, 0], [R * .56, .77], [R * .5, .82], [0, .82]]), mat(capc, .3, { clearcoat: .6 }), 0, h + .4, 0); };
+        const L1 = { bg: '#fff3dc', map: label('#fff3dc', '#e2492f', '#ff7a4d', '#ffc23d', 'Face cream', '50') }, L2 = { bg: '#ffc936', map: label('#ffc936', '#b93315', '#ff6a3d', '#fff3dc', 'Body lotion', '30') }, L3 = { bg: '#1f8f8c', map: label('#1f8f8c', '#fff3dc', '#7fd4cf', '#ffc936', 'After sun', 'aloe') };
+        bottle(-3.8, 1.1, -1.7, 2.7, .74, L2, '#e2492f', -1.35); bottle(-1.95, 1.1, -1.35, 1.75, .66, L1, '#ffc936', -1.75); bottle(.9, 2.3, -2.5, 2.35, .72, L3, '#fff3dc', -1.6);
+        // a tube standing on its cap
+        const tube = (x, y, z, m, capc, ry, h = 3.1) => { const map = m.map.clone(); map.wrapS = T.RepeatWrapping; map.offset.x = .25; map.needsUpdate = true; const b = new T.Group(); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); const geo = new T.CylinderGeometry(1, .62, h, 96, 40, true), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) / h + .5), k = t * t * (3 - 2 * t); p.setZ(i, p.getZ(i) * (1 - k * .965)); p.setX(i, p.getX(i) * (.98 + k * .02)); } geo.computeVertexNormals();
+            add(b, geo, new T.MeshPhysicalMaterial({ map, roughness: .36, clearcoat: .4, clearcoatRoughness: .35, side: T.DoubleSide, envMapIntensity: .6 }), 0, h / 2 + .62, 0); add(b, rb(2.03, .26, .1, .04), mat(m.bg, .4), 0, h + .7, 0); add(b, lathe([[0, 0], [.6, 0], [.66, .05], [.66, .56], [.62, .62], [0, .62]]), mat(capc, .3, { clearcoat: .6 })); };
+        tube(3.6, .7, -1.2, { bg: '#ff7a5a', map: label('#ff7a5a', '#fff3dc', '#ffc936', '#fff3dc', 'Kids', '50') }, '#fff3dc', -.22, 2.7); tube(5.35, .7, -.7, L1, '#1f8f8c', -.42, 2.1);
+        add(g, lathe([[0, 0], [.72, 0], [.78, .06], [.78, .5], [0, .5]]), mat('#ff7a5a', .35), .6, .5, .7); add(g, lathe([[0, 0], [.84, 0], [.84, .26], [.8, .3], [0, .3]]), mat('#fff3dc', .3, { clearcoat: .6 }), .6, 1.0, .7);
+        for (const [x, z, R, c] of [[-.9, 1.6, .34, '#ffd64a'], [2.4, 1.5, .48, '#ff7a5a'], [-4.6, 1.4, .55, '#fff0d8']]) add(g, new T.SphereGeometry(R, 64, 48), mat(c, .45, { clearcoat: .4 }), x, R, z);
+        return { g, sun: [-7, 10, 8], sunI: 2.7, sky: 1.05, bg: '#ff9d5c', views: { cover: [[.3, 3.6, 16.5], [.55, 2.4, -1.5], 28], detail: [[-7.5, 3.4, 8.2], [-2.3, 2.4, -1.4], 27], tall: [[1.6, 3.4, 15], [1.1, 2.9, -2], 28] } };
+    },
+    /* Tumla: wooden blocks and their box */
+    tumla() {
+        const g = new T.Group(), P = ['#e5482f', '#ffb629', '#1f6fd6', '#0f8a5f', '#f6a5c0', '#f4e9d2', '#17233f'];
+        const floor = mat('#e9e4f7', .95); add(g, new T.PlaneGeometry(80, 60), floor, 0, 0, 0, -PI / 2); add(g, new T.PlaneGeometry(80, 40), floor, 0, 10, -9);
+        const w = i => mat(P[i], .5, { clearcoat: .25, clearcoatRoughness: .45 });
+        const arch = (W, H, R) => { const s = new T.Shape(); s.moveTo(-W / 2, 0); s.lineTo(-W / 2, H); s.lineTo(W / 2, H); s.lineTo(W / 2, 0); s.lineTo(R, 0); s.absarc(0, 0, R, 0, PI, false); s.lineTo(-W / 2, 0); return s; };
+        const half = R => { const s = new T.Shape(); s.absarc(0, 0, R, 0, PI, false); s.lineTo(R, 0); return s; };
+        const tri = (W, H) => { const s = new T.Shape(); s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(0, H); s.lineTo(-W / 2, 0); return s; };
+        // the box, printed with the pattern
+        const art = tex(1200, 1500, (x, W, H) => { const n = 4, m = 5, a = W / n, b = H / m; let k = 0; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const c = (i * 3 + j * 2) % 7, d = (i * 5 + j * 3 + 3) % 7; x.fillStyle = P[c]; x.fillRect(i * a, j * b, a + 1, b + 1); x.fillStyle = P[d === c ? (d + 2) % 7 : d]; x.beginPath(); const q = k++ % 5; if (q === 0) x.arc(i * a + a / 2, j * b + b / 2, a * .36, 0, 7); else if (q === 1) { x.moveTo(i * a, j * b + b); x.lineTo(i * a + a, j * b + b); x.lineTo(i * a + a, j * b); } else if (q === 2) x.arc(i * a, j * b + b, a, -PI / 2, 0), x.lineTo(i * a, j * b + b); else if (q === 3) x.rect(i * a + a * .25, j * b, a * .5, b); else x.arc(i * a + a / 2, j * b + b, a / 2, PI, 0); x.fill(); } x.fillStyle = '#f4e9d2'; x.fillRect(0, b * 2, W, b); text(x, 'tumla', W / 2, b * 2 + b * .72, `900 250px "Futura", ${D}`, '#17233f', 'center', -12); });
+        const side = mat('#1f6fd6', .6), top = mat('#e5482f', .6), front = new T.MeshPhysicalMaterial({ map: art, roughness: .5, envMapIntensity: .5 });
+        const bx = add(g, new T.BoxGeometry(4.2, 5.25, 1.5), [side, side, top, top, front, side], -3.5, 2.625, -2.4, 0, .34, 0); bx.castShadow = true;
+        const B = (geo, i, x, y, z, ry = 0, rz = 0) => add(g, geo, w(i), x, y, z, 0, ry, rz);
+        B(solid(arch(3.1, 1.75, .85), 1.15), 0, 1.55, 0, -1.2, -.08); B(cyl(.55, .55, 1.5), 2, .55, 2.5, -1.2); B(cyl(.55, .55, 1.5), 1, 2.45, 2.5, -1.2); B(rb(3.2, .55, 1.15), 5, 1.5, 3.53, -1.2, -.05); B(solid(half(1.05), 1.1), 3, 1.05, 3.82, -1.2, .05); B(rb(.86, .86, .86), 4, 2.62, 4.24, -1.15, .5);
+        B(new T.SphereGeometry(.42, 64, 48), 0, 1.05, 5.26, -1.2); B(solid(tri(1.7, 1.5), 1.05), 1, 4.9, 0, -1.9, -.5); B(rb(1.25, 1.25, 1.25), 6, 4.55, .625, .35, .55); B(cyl(.02, .66, 1.2), 4, 4.55, 1.86, .35); B(solid(half(.95), .85), 2, -.35, 0, 1.35, .35);
+        B(rb(.95, .95, .95), 3, -2.2, .475, 1.2, -.3); B(cyl(.42, .42, 1.6), 0, 2.2, .42, 1.75, .35, PI / 2); B(new T.SphereGeometry(.5, 64, 48), 1, -3.8, .5, 1.6); B(solid(arch(1.9, 1.1, .5), .75), 4, 6.2, 0, -1.4, -.35);
+        return { g, sun: [-6, 11, 7], sunI: 2.3, sky: 1.25, bg: '#e9e4f7', views: { cover: [[.6, 5.6, 18], [.35, 2.75, -.8], 24.5], detail: [[8.5, 5.5, 10], [2.1, 2.5, -1], 24], tall: [[2, 5, 17], [1.4, 2.9, -1], 25] } };
+    },
+    /* Havnebad: posters of a harbor swimming club */
+    havnebad() {
+        const g = new T.Group(); add(g, new T.PlaneGeometry(80, 60), mat('#0e3b6b', .95), 0, 0, -.03);
+        const C = { navy: '#0b2a5b', blue: '#1f7ae0', sky: '#8fd0ff', red: '#ff4b33', sun: '#ffc93c', cream: '#fff4e0', pink: '#ffb3c7', green: '#0f8f74' };
+        const W = 1000, H = 1400, water = (x, y, c, c2, n = 9) => { x.fillStyle = c; x.fillRect(0, y, W, H - y); x.strokeStyle = c2; x.lineWidth = 9; x.lineCap = 'round'; for (let j = 0; j < n; j++) { x.beginPath(); for (let i = -40; i <= W + 40; i += 8) { const yy = y + 60 + j * 78 + Math.sin(i / 62 + j * 1.7) * 13; i === -40 ? x.moveTo(i, yy) : x.lineTo(i, yy); } x.stroke(); } };
+        const foot = (x, a, b, c) => { text(x, a, 56, H - 66, `800 58px ${D}`, c, 'left', -1); text(x, b, W - 56, H - 66, `500 38px ${S}`, c, 'right'); };
+        const POST = [
+            x => { x.fillStyle = C.sun; x.fillRect(0, 0, W, H); x.fillStyle = C.red; x.beginPath(); x.arc(W / 2, 640, 300, 0, 7); x.fill(); water(x, 640, C.blue, C.sky); text(x, 'havnebad', W / 2, 200, `800 214px ${D}`, C.navy, 'center', -12); foot(x, 'Opens 1 June', 'Pier 4', C.cream); },
+            x => { x.fillStyle = C.cream; x.fillRect(0, 0, W, H); for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? C.sky : C.blue; x.fillRect(i * W / 6, 260, W / 6 + 1, 900); } x.fillStyle = C.red; [[1, 420], [3, 640], [5, 500], [2, 930], [4, 1010]].forEach(([l, y]) => { x.beginPath(); x.arc(l * W / 6 - W / 12, y, 52, 0, 7); x.fill(); x.fillStyle = C.pink; x.beginPath(); x.ellipse(l * W / 6 - W / 12, y + 120, 40, 92, 0, 0, 7); x.fill(); x.fillStyle = C.red; }); text(x, 'Six lanes', 56, 190, `800 172px ${D}`, C.navy, 'left', -8); foot(x, 'havnebad', 'Open to everyone', C.navy); },
+            x => { x.fillStyle = C.pink; x.fillRect(0, 0, W, H); water(x, 900, C.green, '#6fd0ba', 5); x.fillStyle = C.navy; x.fillRect(620, 330, 46, 620); x.fillRect(790, 330, 46, 620); x.fillStyle = C.red; x.fillRect(430, 300, 500, 58); for (let i = 0; i < 6; i++) { x.fillStyle = C.navy; x.fillRect(660, 430 + i * 82, 135, 20); } x.save(); x.translate(300, 560); x.rotate(.85); x.fillStyle = C.navy; x.beginPath(); x.ellipse(0, 0, 200, 46, 0, 0, 7); x.fill(); x.beginPath(); x.arc(232, 6, 44, 0, 7); x.fill(); x.restore(); text(x, 'Jump', 56, 225, `800 250px ${D}`, C.navy, 'left', -12); foot(x, 'havnebad', 'Every Friday', C.cream); },
+            x => { x.fillStyle = C.navy; x.fillRect(0, 0, W, H); for (let i = 7; i > 0; i--) { x.fillStyle = [C.red, C.sun, C.cream, C.blue][i % 4]; x.beginPath(); x.arc(W / 2, 1120, i * 98, PI, 0); x.fill(); } water(x, 1120, C.navy, C.blue, 3); text(x, 'Evening', 56, 190, `800 176px ${D}`, C.cream, 'left', -9); text(x, 'swim', 56, 350, `800 176px ${D}`, C.cream, 'left', -9); foot(x, 'havnebad', 'Until 22:00', C.cream); },
+            x => { x.fillStyle = C.red; x.fillRect(0, 0, W, H); x.fillStyle = C.cream; x.beginPath(); x.arc(W / 2, 760, 350, 0, 7); x.fill(); x.fillStyle = C.red; x.beginPath(); x.arc(W / 2, 760, 176, 0, 7); x.fill(); x.fillStyle = C.navy; for (let i = 0; i < 4; i++) { x.save(); x.translate(W / 2, 760); x.rotate(i * PI / 2 + PI / 4); x.fillRect(166, -62, 194, 124); x.restore(); } text(x, 'Safe water', 56, 200, `800 176px ${D}`, C.cream, 'left', -9); foot(x, 'havnebad', 'Lifeguards daily', C.cream); },
+            x => { water(x, -80, C.sky, C.cream, 19); x.fillStyle = C.sun; x.beginPath(); x.arc(330, 560, 150, 0, 7); x.fill(); x.fillStyle = C.red; x.fillRect(560, 480, 290, 460); x.fillStyle = C.cream; for (let i = 0; i < 4; i++) x.fillRect(560, 525 + i * 115, 290, 46); text(x, 'Day pass', 56, 215, `800 190px ${D}`, C.navy, 'left', -9); foot(x, 'havnebad', '45 kr', C.navy); },
+        ];
+        const maps = POST.map(d => tex(W, H, d)), rot = -.2, cw = 5.35, ch = 7.4; let n = 0; const sheet = new T.Group(); sheet.rotation.z = rot; g.add(sheet);
+        for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) { const m = new T.MeshPhysicalMaterial({ map: maps[(i + 3 + (j + 2) * 4) % 6], roughness: .62, envMapIntensity: .4 }), e = mat('#fff', .8); const k = add(sheet, new T.BoxGeometry(5, 7, .05), [e, e, e, e, m, e], i * cw + (j % 2 ? 1.5 : 0), j * ch, .03 + (n % 3) * .03, 0, 0, ((n * 37) % 7 - 3) * .006); n++; }
+        return { g, sun: [-6, 8, 9], sunI: 2.6, sky: 1, bg: '#0e3b6b', views: { cover: [[1.5, -5.5, 24], [.3, 0, 0], 33], detail: [[-7, -8, 9], [-2.4, -.3, 0], 34], tall: [[1.7, -4, 20], [1.4, .2, 0], 32] } };
+    },
+    /* Tonik: a small radio */
+    tonik() {
+        const g = new T.Group(), o = '#ff5a1f'; const wall = mat('#1b1a20', .85); add(g, new T.PlaneGeometry(80, 60), wall, 0, 0, 0, -PI / 2); add(g, new T.PlaneGeometry(80, 40), wall, 0, 10, -8);
+        const radio = (c, x, z, ry, face, y = 0) => { const b = new T.Group(); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); const shell = mat(c, .38, { clearcoat: .35, clearcoatRoughness: .4 }); add(b, rb(5.4, 3.5, 1.7, .42), shell, 0, 1.85, 0);
+            const plate = mat(face, .5); add(b, rb(4.75, 2.86, .12, .24), plate, 0, 1.85, .84); // speaker holes
+            const hole = new T.InstancedMesh(new T.CylinderGeometry(.062, .062, .06, 20), mat('#0b0a0d', .9), 400); let n = 0; const M = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(PI / 2, 0, 0)); for (let ring = 0; ring < 7; ring++) { const cnt = ring ? ring * 6 : 1; for (let i = 0; i < cnt; i++) { const a = i / cnt * 2 * PI + ring * .18; M.compose(new T.Vector3(-1.02 + Math.cos(a) * ring * .175, 1.85 + Math.sin(a) * ring * .175, .892), q, new T.Vector3(1, 1, 1)); hole.setMatrixAt(n++, M); } } hole.count = n; b.add(hole);
+            add(b, cyl(.56, .6, .34), mat('#f6f1e7', .35, { clearcoat: .5 }), 1.38, 2.36, 1.05, PI / 2); add(b, rb(.07, .4, .06, .02), mat(o, .4), 1.38, 2.56, 1.24); add(b, cyl(.27, .29, .28), mat('#17161b', .4), 1.0, 1.1, 1.02, PI / 2); add(b, cyl(.27, .29, .28), mat(c === o ? '#ffc23d' : o, .4), 1.77, 1.1, 1.02, PI / 2);
+            const lab = tex(600, 160, (x, w, h) => { text(x, 'tonik', 0, 112, `800 120px ${D}`, face === '#17161b' ? '#f6f1e7' : '#17161b', 'left', -5); }); const pl = new T.Mesh(new T.PlaneGeometry(.95, .253), new T.MeshPhysicalMaterial({ map: lab, transparent: true, roughness: .6 })); pl.position.set(-1.72, .72, .905); b.add(pl);
+            add(b, new T.TorusGeometry(1.5, .1, 24, 96, PI), mat('#f6f1e7', .5), 0, 3.5, 0); for (const X of [-1.7, 1.7]) add(b, cyl(.24, .24, .14), mat('#0b0a0d', .8), X, .06, 0); };
+        radio(o, -.9, .4, .3, '#f6f1e7'); radio('#f3ece0', 4.6, -2.6, -.42, '#17161b'); add(g, rb(5.4, 1.5, 4, .1), mat('#5b3cff', .6), -5.6, .75, -3.2, 0, .2, 0); radio('#ffc23d', -5.6, -3.2, .42, '#f6f1e7', 1.5);
+        add(g, new T.SphereGeometry(.75, 64, 48), mat('#5b3cff', .3, { clearcoat: 1 }), 3.6, .75, 1.7); add(g, cyl(.9, .9, .36), mat('#f6a5c0', .5), 5.8, .18, .8);
+        return { g, sun: [-7, 9, 8], sunI: 3.1, sky: .8, bg: '#1b1a20', views: { cover: [[1, 4.6, 16.5], [-.15, 1.95, -.6], 27], detail: [[-5, 3.6, 9], [-.4, 2, .4], 25], tall: [[1.6, 4.4, 16], [-.5, 2.1, 0], 24] } };
+    },
+    /* Papirhus: paper goods in window light */
+    papirhus() {
+        const g = new T.Group(); add(g, new T.PlaneGeometry(80, 60), mat('#cfd9c6', .95), 0, 0, 0, -PI / 2);
+        const sheet = (w, h, y, x, z, ry, draw, c = '#fbf8f0', t = .035) => { const e = mat(c, .85), m = draw ? new T.MeshPhysicalMaterial({ map: tex(Math.round(w * 220), Math.round(h * 220), draw), roughness: .85, envMapIntensity: .4 }) : e; return add(g, new T.BoxGeometry(w, t, h), [e, e, m, e, e, e], x, y, z, 0, ry, 0); };
+        const G = '#1f4d3a', T1 = '#e8663c', serif = '"Bodoni 72", Georgia, serif';
+        const mark = (x, cx, cy, s, a, b) => { x.fillStyle = a; x.beginPath(); x.moveTo(cx - s, cy + s); x.lineTo(cx - s, cy - s * .2); x.lineTo(cx, cy - s); x.lineTo(cx + s, cy - s * .2); x.lineTo(cx + s, cy + s); x.fill(); x.fillStyle = b; x.beginPath(); x.moveTo(cx - s, cy - s * .2); x.lineTo(cx, cy + s * .42); x.lineTo(cx + s, cy - s * .2); x.lineTo(cx + s, cy + s); x.lineTo(cx - s, cy + s); x.fill(); };
+        sheet(6.4, 8.8, .02, -1.9, -.7, .16, (x, w, h) => { x.fillStyle = '#fbf8f0'; x.fillRect(0, 0, w, h); mark(x, 170, 180, 62, G, '#a9c7a1'); text(x, 'Papirhus', 270, 212, `italic 400 104px ${serif}`, G); x.fillStyle = '#c9c6ba'; for (let i = 0; i < 17; i++) x.fillRect(110, 480 + i * 66, (i % 6 === 5 ? .4 : .84 - (i * 7 % 5) * .02) * w, 9); });
+        sheet(5.2, 3.5, .075, 3.5, -2.5, -.2, (x, w, h) => { x.fillStyle = G; x.fillRect(0, 0, w, h); x.strokeStyle = '#3c6d57'; x.lineWidth = 5; x.beginPath(); x.moveTo(0, 0); x.lineTo(w / 2, h * .56); x.lineTo(w, 0); x.stroke(); mark(x, w / 2, h * .56, 66, '#fbf8f0', '#e8663c'); }, G);
+        sheet(5.2, 3.5, .13, 4.2, -.2, .12, (x, w, h) => { x.fillStyle = '#efd9c4'; x.fillRect(0, 0, w, h); text(x, 'With kind regards', w / 2, h * .56, `italic 400 112px ${serif}`, T1, 'center'); }, '#efd9c4');
+        const card = (x, w, h, a, b) => { x.fillStyle = a; x.fillRect(0, 0, w, h); mark(x, w / 2, h * .44, 58, b, a === G ? '#a9c7a1' : '#efd9c4'); text(x, 'Papirhus', w / 2, h * .84, `italic 400 58px ${serif}`, b, 'center'); };
+        sheet(2.7, 1.7, .19, 1.6, 2.1, -.32, (x, w, h) => card(x, w, h, T1, '#fbf8f0'), T1); sheet(2.7, 1.7, .25, 3.1, 3.05, .1, (x, w, h) => card(x, w, h, '#fbf8f0', G)); sheet(2.7, 1.7, .31, 5, 2.6, -.18, (x, w, h) => card(x, w, h, G, '#fbf8f0'), G);
+        // notebook, pencil, tape
+        const nb = new T.Group(); nb.position.set(-6.6, 0, 2); nb.rotation.y = -.24; g.add(nb); add(nb, rb(3.9, .46, 5.4, .1), mat('#e8663c', .7), 0, .24, 0); const nl = new T.Mesh(new T.PlaneGeometry(2.4, 1), new T.MeshPhysicalMaterial({ map: tex(960, 400, (x, w, h) => { x.fillStyle = '#fbf8f0'; x.fillRect(0, 0, w, h); text(x, 'Notes, 2026', w / 2, 236, `italic 400 124px ${serif}`, G, 'center'); }), roughness: .85 })); nl.rotation.x = -PI / 2; nl.position.set(0, .476, -1.2); nl.receiveShadow = true; nb.add(nl); add(nb, rb(.16, .02, 5.42, .01), mat(G, .6), 1.45, .48, 0);
+        const pen = (x, z, ry, c) => { const p = new T.Group(); p.position.set(x, .3, z); p.rotation.y = ry; g.add(p); add(p, new T.CylinderGeometry(.15, .15, 5, 6), mat(c, .45, { clearcoat: .5 }), 0, 0, 0, 0, 0, PI / 2); add(p, new T.CylinderGeometry(.025, .15, .62, 24), mat('#e6c79a', .8), 2.8, 0, 0, 0, 0, -PI / 2); add(p, new T.CylinderGeometry(.001, .045, .16, 24), mat(c, .6), 3.1, 0, 0, 0, 0, -PI / 2); }; pen(-1.4, 2.7, .52, G); pen(-7.4, -3.4, -.5, '#ffb629');
+        add(g, new T.TorusGeometry(.82, .3, 40, 96), mat('#a9c7a1', .5), .9, .3, 4.1, PI / 2);
+        // window bars between the lamp and the table
+        for (const [w, h, x, z] of [[1, 60, -9, 0], [1, 60, 1.6, 0], [1, 60, 12.5, 0], [60, 1, 0, -7.5], [60, 1, 0, 4.6]]) { const k = new T.Mesh(new T.BoxGeometry(w, .2, h), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); k.position.set(x - 12, 17, z + 5); k.castShadow = true; k.userData.gobo = 1; g.add(k); }
+        return { g, sun: [-15, 21, 6], sunI: 3.1, sky: .85, bg: '#cfd9c6', soft: .35, views: { cover: [[.4, 15.5, 10.5], [-.55, 0, -.1], 33], detail: [[6.5, 7, 9.5], [2.6, 0, .6], 30], tall: [[.6, 16, 9], [.7, 0, -.2], 29] } };
+    },
+    /* Loop: a mark built from one closed tube */
+    loop() {
+        const g = new T.Group(), wall = mat('#cbbdff', .9); add(g, new T.PlaneGeometry(80, 60), wall, 0, 0, -5.4);
+        class K extends T.Curve { constructor(s, h) { super(); this.s = s; this.h = h; } getPoint(t, v = new T.Vector3()) { const a = t * PI * 2; return v.set(Math.sin(a) * (1 + .0 * Math.cos(a)) * this.s * 1.75, Math.sin(2 * a) * this.s, Math.cos(a) * this.h); } }
+        const cols = ['#5b3cff', '#ff5a3c', '#ffc936', '#15c08a'];
+        cols.forEach((c, i) => { const s = 2.35, m = mat(c, .16, { clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1 }); const k = add(g, new T.TubeGeometry(new K(s, 1.15), 400, .4, 48, true), m, 0, 0, 0); k.rotation.set(.1, i * .0, i * PI / 4); k.scale.setScalar(1 - i * .02); k.position.z = -i * .15; });
+        for (const [x, y, z, R, c] of [[-6.4, -2.4, -.6, .9, '#ff5a3c'], [6.2, -2.6, .4, .75, '#fff'], [5, 3.4, -3.5, .55, '#ffc936'], [-5.4, 3.3, -3.8, .8, '#15c08a']]) add(g, new T.SphereGeometry(R, 96, 64), mat(c, .16, { clearcoat: 1, envMapIntensity: 1 }), x, y, z);
+        return { g, sun: [-6, 11, 9], sunI: 2.2, sky: 1.15, bg: '#cbbdff', env: .5, views: { cover: [[2.4, 2.2, 19], [0, .1, 0], 27], detail: [[-7, 4, 9.5], [-.6, .2, 0], 26], tall: [[2.4, 2.4, 19], [0, .1, 0], 27] } };
+    },
+    /* Morgen: an alarm that wakes you with light */
+    morgen() {
+        const g = new T.Group(), wall = mat('#ffd3bd', .95); add(g, new T.PlaneGeometry(80, 60), wall, 0, 0, -1.4);
+        const W = 780, H = 1690, bar = (x, c) => { text(x, '6:42', 74, 82, `600 40px ${S}`, c); x.fillStyle = c; x.beginPath(); x.roundRect(W - 128, 54, 58, 28, 8); x.fill(); };
+        const UI = [
+            x => { const s = x.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#26205e'); s.addColorStop(.45, '#a64b8d'); s.addColorStop(.72, '#ff8a5c'); s.addColorStop(1, '#ffd27a'); x.fillStyle = s; x.fillRect(0, 0, W, H); x.fillStyle = '#ffe9b8'; x.beginPath(); x.arc(W / 2, 1130, 220, 0, 7); x.fill(); x.fillStyle = '#c4487a'; x.beginPath(); x.moveTo(0, 1210); x.bezierCurveTo(200, 1080, 420, 1300, W, 1150); x.lineTo(W, H); x.lineTo(0, H); x.fill(); x.fillStyle = '#7a2d6b'; x.beginPath(); x.moveTo(0, 1390); x.bezierCurveTo(260, 1270, 520, 1460, W, 1330); x.lineTo(W, H); x.lineTo(0, H); x.fill(); bar(x, '#fff'); text(x, 'Good morning', W / 2, 290, `500 48px ${S}`, '#fff', 'center'); text(x, '6:42', W / 2, 520, `700 260px ${D}`, '#fff', 'center', -12); x.fillStyle = '#fff'; x.beginPath(); x.roundRect(70, 1450, W - 140, 124, 62); x.fill(); text(x, 'I am awake', W / 2, 1528, `700 46px ${S}`, '#3a1b52', 'center'); },
+            x => { x.fillStyle = '#fff8ef'; x.fillRect(0, 0, W, H); bar(x, '#2b1d3a'); text(x, 'Your week', 70, 240, `700 92px ${D}`, '#2b1d3a', 'left', -3); text(x, '7 h 48 min each night', 70, 308, `500 40px ${S}`, '#7d6d86'); ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((d, i) => { const h = [420, 380, 470, 350, 430, 560, 540][i], X = 70 + i * 93; x.fillStyle = i === 5 ? '#ff7a4d' : '#ffd3bd'; x.beginPath(); x.roundRect(X, 970 - h, 74, h, 37); x.fill(); text(x, d, X + 37, 1036, `600 36px ${S}`, '#7d6d86', 'center'); }); [['Bedtime', '22:50', '#e2dcff'], ['Wake up', '6:42', '#ffe7a6'], ['Light starts', '6:12', '#cdefd9']].forEach(([a, b, c], i) => { x.fillStyle = c; x.beginPath(); x.roundRect(70, 1110 + i * 164, W - 140, 142, 40); x.fill(); text(x, a, 118, 1196 + i * 164, `600 42px ${S}`, '#2b1d3a'); text(x, b, W - 118, 1200 + i * 164, `700 56px ${D}`, '#2b1d3a', 'right', -1); }); },
+            x => { x.fillStyle = '#2a2168'; x.fillRect(0, 0, W, H); bar(x, '#fff'); text(x, 'Sunrise', 70, 240, `700 92px ${D}`, '#fff', 'left', -3); for (let i = 9; i > 0; i--) { x.fillStyle = `hsl(${26 + i * 3} 100% ${44 + (9 - i) * 5}%)`; x.globalAlpha = .28 + (9 - i) * .08; x.beginPath(); x.arc(W / 2, 760, i * 38, 0, 7); x.fill(); } x.globalAlpha = 1; text(x, '30 min', W / 2, 790, `700 92px ${D}`, '#3a1b52', 'center', -3); ['Warm', 'Clear', 'Soft'].forEach((a, i) => { x.fillStyle = i ? '#3d3385' : '#fff'; x.beginPath(); x.roundRect(70 + i * 218, 1240, 204, 100, 50); x.fill(); text(x, a, 172 + i * 218, 1304, `600 40px ${S}`, i ? '#fff' : '#2a2168', 'center'); }); x.fillStyle = '#ff7a4d'; x.beginPath(); x.roundRect(70, 1450, W - 140, 124, 62); x.fill(); text(x, 'Set for 6:42', W / 2, 1528, `700 46px ${S}`, '#fff', 'center'); },
+        ];
+        const phone = (d, x, y, z, rx, ry, rz) => { const p = new T.Group(); p.position.set(x, y, z); p.rotation.set(rx, ry, rz); g.add(p); const outline = (w, h, R) => { const s = new T.Shape(); s.moveTo(-w / 2 + R, -h / 2); s.lineTo(w / 2 - R, -h / 2); s.absarc(w / 2 - R, -h / 2 + R, R, -PI / 2, 0); s.lineTo(w / 2, h / 2 - R); s.absarc(w / 2 - R, h / 2 - R, R, 0, PI / 2); s.lineTo(-w / 2 + R, h / 2); s.absarc(-w / 2 + R, h / 2 - R, R, PI / 2, PI); s.lineTo(-w / 2, -h / 2 + R); s.absarc(-w / 2 + R, -h / 2 + R, R, PI, PI * 1.5); return s; }; add(p, solid(outline(3.66, 7.76, .56), .36, .05), mat('#17151c', .3, { clearcoat: .8 })); const w = 3.5, h = 7.6, geo = new T.ShapeGeometry(outline(w, h, .48), 24), q = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < q.count; i++) u.setXY(i, q.getX(i) / w + .5, q.getY(i) / h + .5); const t = tex(W, H, UI[d]); const k = new T.Mesh(geo, new T.MeshBasicMaterial({ map: t, color: '#ededed' })); k.position.z = .189; p.add(k); };
+        phone(1, -4.7, -.5, 0, 0, .16, .1); phone(0, 0, .25, .9, 0, 0, 0); phone(2, 4.7, -.5, 0, 0, -.16, -.1);
+        for (const [x, y, z, R, c] of [[-2.7, 3.9, -.3, .8, '#ffc936'], [2.6, -4.4, .4, .62, '#ff7a4d'], [7.9, 3.1, -.4, 1.1, '#fff1e4'], [-8, -3, -.4, .8, '#a64b8d']]) add(g, new T.SphereGeometry(R, 96, 64), mat(c, .5), x, y, z);
+        return { g, sun: [-5, 8, 11], sunI: 2.2, sky: 1.2, bg: '#ffd3bd', views: { cover: [[.8, 0, 25], [0, 0, 0], 25.5], detail: [[-9, 3.5, 13], [-1.6, .4, 0], 27], tall: [[1, 0, 25], [0, 0, 0], 22] } };
+    },
+};
+const quad = (() => { const s = new T.Scene(), c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), m = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 }, o: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', depthTest: false, depthWrite: false, transparent: true,
+    fragmentShader: `varying vec2 u;uniform sampler2D t;uniform float k,o;vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));}
+    void main(){vec3 c=texture2D(t,u).rgb;if(o<.5){gl_FragColor=vec4(c*k,1.);return;}
+    float p=max(c.r,max(c.g,c.b)),s=.72;if(p>s){float d=1.-s,n=1.-d*d/(p+d-s);c*=n/p;c=mix(c,vec3(n),1.-1./(.18*(p-n)+1.));}vec3 e=enc(c);float l=dot(e,vec3(.299,.587,.114));e=mix(vec3(l),e,1.14);e=mix(e,e*e*(3.-2.*e),.22)*1.03;gl_FragColor=vec4(clamp(e,0.,1.),1.);}` }); s.add(new T.Mesh(new T.PlaneGeometry(2, 2), m)); return { s, c, m }; })();
+const cache = {};
+window.shoot = async (name, view, w, h, n = 64) => {
+    await document.fonts.ready; const S0 = cache[name] ??= SCENES[name](), scene = new T.Scene(); scene.background = new T.Color(S0.bg); scene.environment = env; scene.environmentIntensity = S0.env ?? .3; scene.add(S0.g);
+    const [pos, at, fov] = S0.views[view], cam = new T.PerspectiveCamera(fov, w / h, .5, 120), ref = 4 / 3; if (w / h < ref && view === 'cover') cam.fov = 2 * Math.atan(Math.tan(fov * PI / 360) * ref / (w / h)) * 180 / PI; cam.position.set(...pos); cam.lookAt(...at); cam.updateProjectionMatrix();
+    const lamp = (size, map) => { const l = new T.DirectionalLight('#fff', 1); l.castShadow = true; l.shadow.mapSize.set(map, map); Object.assign(l.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 1, far: 80 }); l.shadow.bias = -.0004; l.shadow.normalBias = .03; scene.add(l, l.target); return l; };
+    const sun = lamp(17, 4096), sky = lamp(17, 2048), S1 = new T.Vector3(...S0.sun).setLength(30), up = new T.Vector3(); sun.color.set('#fff3e2'); sun.intensity = S0.sunI * .8; sky.intensity = S0.sky * 1.02;
+    const gobo = []; S0.g.traverse(o => o.userData.gobo && gobo.push(o));
+    const A = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 }), B = new T.WebGLRenderTarget(w, h, { type: T.FloatType }); r.setSize(w, h); r.autoClear = false; r.setRenderTarget(B); r.setClearColor(0, 0); r.clear();
+    const vdc = (i, b) => { let f = 1, x = 0; while (i) { f /= b; x += f * (i % b); i = Math.floor(i / b); } return x; };
+    const facing = name === 'loop' || name === 'morgen' || name === 'havnebad' ? new T.Vector3(0, .35, 1).normalize() : new T.Vector3(0, 1, .25).normalize();
+    for (let i = 0; i < n; i++) { const a = vdc(i + 1, 2), b = vdc(i + 1, 3), c = vdc(i + 1, 5), d = vdc(i + 1, 7), sp = S0.soft ?? 1.7, t = a * PI * 2, R = Math.sqrt(b) * sp; sun.position.copy(S1).add(up.set(Math.cos(t) * R, Math.sin(t) * R * .6, Math.sin(t) * R)); 
+        const q = c * PI * 2, z = Math.sqrt(1 - d * .92), y = Math.sqrt(1 - z * z), v = new T.Vector3(Math.cos(q) * y, z, Math.sin(q) * y).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), facing)); sky.position.copy(v.multiplyScalar(34));
+        cam.setViewOffset(w, h, a - .5, b - .5, w, h); r.setRenderTarget(A); r.clear(); r.render(scene, cam); quad.m.uniforms.t.value = A.texture; quad.m.uniforms.k.value = 1 / n; quad.m.uniforms.o.value = 0; quad.m.blending = T.CustomBlending; quad.m.blendSrc = quad.m.blendDst = T.OneFactor; quad.m.blendEquation = T.AddEquation; r.setRenderTarget(B); r.render(quad.s, quad.c); }
+    r.setRenderTarget(null); r.clear(); quad.m.uniforms.t.value = B.texture; quad.m.uniforms.o.value = 1; quad.m.blending = T.NoBlending; r.render(quad.s, quad.c); A.dispose(); B.dispose(); scene.remove(S0.g);
+    return r.domElement.toDataURL('image/png');
+};
+window.ready = Promise.all([['Funnel Display', 'funnel-display'], ['Funnel Sans', 'funnel-sans']].map(async ([n, f]) => { const k = new FontFace(n, `url(${f}.woff2)`, { weight: '300 800' }); document.fonts.add(await k.load()); }));
+</script>

@@ -710,7 +710,8 @@ mod tests {
     /// The apps a hosted plan includes, and every app without such a plan.
     #[test]
     fn an_app_outside_the_plan_is_not_allowed() {
-        let limits = Limits::load(&json!({"limits": {"limitApps": {"allowlist": ["events"], "error": "Not in Starter."}}}));
+        let limits =
+            Limits::load(&json!({"limits": {"limitApps": {"allowlist": ["events"], "error": "Not in Starter."}}}));
         assert!(limits.allows("limitApps", "events") && !limits.allows("limitApps", "ecom"));
         assert_eq!(limits.error_message("limitApps"), Some("Not in Starter."));
         assert!(Limits::load(&json!({})).allows("limitApps", "ecom"));

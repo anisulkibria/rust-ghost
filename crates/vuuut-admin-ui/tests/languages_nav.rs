@@ -724,7 +724,11 @@ async fn a_page_slugged_with_a_language_code_supplies_that_home_pages_details() 
     // The report lists it as the home page's details, not as unreachable.
     let report = send(&f.state, "GET", "/languages/", Some(&cookie), None, None).await;
     assert!(report.body.contains("Language home pages"));
-    assert!(report.body.contains(&format!(r#"<a href="/vuuut/pages/{page}/">বাংলা সাইট</a>"#)), "{}", report.body);
+    assert!(
+        report.body.contains(&format!(r#"<a href="/vuuut/pages/{page}/?editor=basic">বাংলা সাইট</a>"#)),
+        "{}",
+        report.body
+    );
     assert!(!report.body.contains("A language prefix is shadowing these"), "flagged as unreachable");
 }
 

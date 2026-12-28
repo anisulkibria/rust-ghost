@@ -57,6 +57,8 @@ pub struct Card {
     pub path: String,
     /// The same address in full, for whatever a reader can open today.
     pub url: Option<String>,
+    /// The page visitors see at the site root.
+    pub homepage: bool,
 }
 
 /// The status filters along the top. `None` is "everything".
@@ -85,6 +87,11 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
     let relations = repos::posts::load_relations(&state.db, &posts).await.unwrap_or_default();
     let paths = vuuut_api::locales::entry_paths(state, &posts, &relations).await;
     let site = state.site_url().trim_end_matches('/').to_string();
+    let theme = state.settings.get_str("active_theme").unwrap_or_default();
+    let homepage = match posts.iter().any(|p| p.post_type == "page") {
+        true => repos::builder::homepage(&state.db, &state.settings, &theme).await.map(|p| p.id),
+        false => None,
+    };
 
     // Email stats, keyed by post. `emails.post_id` is unique, so one row per
     // post at most.
@@ -145,6 +152,7 @@ pub async fn load_cards(state: &AppState, posts: Vec<Post>) -> Vec<Card> {
                     .filter_map(|t| t.name)
                     .collect(),
                 url: (post.status == "published").then(|| format!("{site}{path}")),
+                homepage: homepage.as_ref() == Some(&post.id),
                 path,
                 post,
             }
@@ -349,7 +357,7 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
 <a class="post-row-link" href="{base}{id}/">
 {thumb}
 <div class="post-row-main">
-<h2 class="post-row-title"><span>{title}</span>{access}</h2>
+<h2 class="post-row-title"><span>{title}</span>{homepage}{access}</h2>
 <p class="post-row-meta">{meta}</p>
 </div>
 <div class="post-row-side">{side}</div>
@@ -389,6 +397,14 @@ fn row(c: &Card, base: &str, index: usize, show_email: bool) -> String {
         },
         thumb = thumbnail(p, is_page),
         access = access_mark(p),
+        homepage = if c.homepage {
+            format!(
+                r#"<span class="post-row-access is-home" title="Visitors see this page at the site root">{}Homepage</span>"#,
+                svg("house")
+            )
+        } else {
+            String::new()
+        },
         side = side_cell(c, is_page),
         title = esc(title),
         title_attr = esc(title),
@@ -1182,6 +1198,7 @@ mod tests {
             tags: vec![],
             path: String::new(),
             url: None,
+            homepage: false,
         }
     }
 
@@ -1280,6 +1297,7 @@ mod tests {
             tags: vec![],
             path: String::new(),
             url: None,
+            homepage: false,
         }
     }
 

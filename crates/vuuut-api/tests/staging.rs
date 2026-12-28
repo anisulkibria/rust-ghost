@@ -18,7 +18,12 @@ async fn a_staging_copy_sends_nothing_and_charges_nobody() {
     assert_eq!(vuuut_core::staging::of(), Some("https://ada.example"));
     assert!(vuuut_payments::StripeConfig::from_settings(&settings).is_none(), "the keys are there and unused");
     let mail = vuuut_mail::MailConfig::from_settings(&settings, "Ada", "https://ada.example");
-    let message = vuuut_mail::Message { to: "member@example.com".into(), subject: "Hi".into(), html: String::new(), text: "Hi".into() };
+    let message = vuuut_mail::Message {
+        to: "member@example.com".into(),
+        subject: "Hi".into(),
+        html: String::new(),
+        text: "Hi".into(),
+    };
     let e = vuuut_mail::send(&mail, &message).await.unwrap_err();
     assert_eq!(e.message(), vuuut_core::staging::REFUSED);
 }

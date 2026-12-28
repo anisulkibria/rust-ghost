@@ -58,6 +58,10 @@ pub const SETTING_ANIMATIONS: &str = "builder_animations";
 pub const SETTING_HIDE_HEADER: &str = "builder_theme_header_selector";
 pub const SETTING_HIDE_FOOTER: &str = "builder_theme_footer_selector";
 pub const SETTING_HOMEPAGE: &str = "builder_homepage";
+/// `{theme: page id}`: a page that is the homepage only while that theme is
+/// active — the "Home" page a theme's demo brings. It goes before
+/// [`SETTING_HOMEPAGE`], which holds for every theme.
+pub const SETTING_THEME_HOMEPAGES: &str = "builder_theme_homepages";
 
 /// Every settings key this tool owns.
 pub const SETTING_KEYS: &[&str] = &[
@@ -77,6 +81,7 @@ pub const SETTING_KEYS: &[&str] = &[
     SETTING_HIDE_HEADER,
     SETTING_HIDE_FOOTER,
     SETTING_HOMEPAGE,
+    SETTING_THEME_HOMEPAGES,
 ];
 
 pub const DEFAULT_HIDE_HEADER: &str = "#gh-head, .gh-head, .site-header, body > header, body > nav";

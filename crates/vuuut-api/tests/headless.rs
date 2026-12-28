@@ -273,6 +273,13 @@ async fn staff_toolbar_links_to_public_products_and_directory_listings() {
         assert_eq!(body["context"]["edit_url"], *url);
     }
 
+    // The site root is a page to edit only when one stands in for it.
+    let (_, body) = f.request("GET", &context_url("/"), Value::Null, None).await;
+    assert!(body["context"]["edit_url"].is_null(), "{body}");
+    f.state.settings.set(&f.state.db, "builder_homepage", &json!(page_id)).await.unwrap();
+    let (_, body) = f.request("GET", &context_url("/"), Value::Null, None).await;
+    assert_eq!((&body["context"]["type"], &body["context"]["edit_url"]), (&json!("page"), &json!(page_url)));
+
     f.state
         .settings
         .set_many(
@@ -4514,7 +4521,10 @@ async fn a_hosting_platform_can_ask_and_nobody_else_can() {
     // An app whose table is misspelled would silently never be in use.
     for (app, table) in vuuut_api::platform::APPS {
         let n = sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table}")).fetch_one(&f.state.db).await;
-        assert_eq!(body["apps"].as_array().unwrap().contains(&json!(app)), n.unwrap_or_else(|e| panic!("{app}: {e}")) > 0);
+        assert_eq!(
+            body["apps"].as_array().unwrap().contains(&json!(app)),
+            n.unwrap_or_else(|e| panic!("{app}: {e}")) > 0
+        );
     }
     {
         let _working = vuuut_core::busy::working("sending a newsletter");

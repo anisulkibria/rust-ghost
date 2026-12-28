@@ -1273,6 +1273,20 @@ pub(crate) async fn page_new(State(state): State<AppState>, headers: HeaderMap) 
     editor_new_impl(&state, &headers, "page").await
 }
 
+/// The basic editor's own address: `/posts/{id}/` and `/pages/{id}/` open
+/// whichever editor is live, so a link that is about this one (its text, its
+/// settings, its versions) says so. `base` is `/vuuut/posts/` or
+/// `/vuuut/pages/`.
+pub(crate) fn basic_href(base: &str, post_id: &str) -> String {
+    format!("{base}{}/?{BASIC}", esc(post_id))
+}
+
+/// What the address of the basic editor carries when the layout is live.
+const BASIC: &str = "editor=basic";
+
+/// Open a post or page in the editor whose version visitors see: the page
+/// builder while its layout is live, the basic editor otherwise. Every link
+/// to an entry comes through here, so none of them has to know which it is.
 pub(crate) async fn editor_page(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -1290,12 +1304,23 @@ pub(crate) async fn editor_page(
     let Some(post) = repos::posts::find_by_id(&state.db, &id).await.unwrap_or(None) else {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     };
+    let builder = crate::builder::editor_link(&state, actor.role, &post).await;
+    if let (Some((href, Some(true))), None) = (&builder, q.get("editor")) {
+        // The outcome of a form sent from this screen belongs on it; the
+        // address then says so too, so a reload does not leave it.
+        if q.contains_key("ok") || q.contains_key("error") {
+            let base = if post.post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" };
+            let query: String = form_urlencoded::Serializer::new(String::new()).extend_pairs(&q).finish();
+            return Redirect::to(&format!("{}&{query}", basic_href(base, &post.id))).into_response();
+        }
+        return Redirect::to(href).into_response();
+    }
     let rel = repos::posts::load_relations(&state.db, std::slice::from_ref(&post)).await.unwrap_or_default();
     let tags = rel.tags_for(&post.id);
     let authors = rel.authors_for(&post.id);
     let mut ed = editor_context(&state, &post.post_type, Some(&post), tags, authors, actor.role.can_publish()).await;
     ed.can_manage_forms = actor.role.is_admin();
-    ed.builder = crate::builder::editor_link(&state, actor.role, &post).await;
+    ed.builder = builder;
     ed.can_add_tags = actor.role >= Role::Editor;
     page_for(
         "Edit",

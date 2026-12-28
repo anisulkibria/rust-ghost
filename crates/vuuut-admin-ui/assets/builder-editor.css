@@ -38,6 +38,7 @@ body.vbe { margin: 0; font: 14px/1.45 var(--vbe-font); color: var(--vbe-ink); ba
 .vbe-ib:disabled { opacity: .35; cursor: default; background: transparent; }
 .vbe-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 19px; border: 0; cursor: pointer; font-weight: 600; text-decoration: none; white-space: nowrap; transition: filter .15s, transform .1s, background .15s; }
 .vbe-btn:active { transform: scale(.97); }
+.vbe-top a.vbe-btn { font: inherit; }
 .vbe-btn.primary { background: var(--vbe-primary); color: #fff; }
 .vbe-btn.primary:hover { filter: brightness(1.08); }
 .vbe-btn.primary[data-dirty="1"] { background: var(--vbe-pink); box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--vbe-pink) 70%, transparent); }

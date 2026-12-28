@@ -284,16 +284,8 @@ pub async fn entrypoint(State(state): State<AppState>, uri: Uri, headers: Header
     let (locale, routed) = locales.split_path(&path);
 
     if path == "/" {
-        let homepage = state.settings.get_str(vuuut_core::builder::SETTING_HOMEPAGE).unwrap_or_default();
-        if !homepage.is_empty() {
-            if let Some(post) = repos::posts::find_by_id(&state.db, &homepage)
-                .await
-                .ok()
-                .flatten()
-                .filter(|p| p.post_type == "page" && p.status == "published")
-            {
-                return render_resolved_entry(&state, &post, &path, &locale, query.as_deref(), headers, true).await;
-            }
+        if let Some(post) = homepage(&state).await {
+            return render_resolved_entry(&state, &post, &path, &locale, query.as_deref(), headers, true).await;
         }
     }
 
@@ -657,6 +649,12 @@ async fn render_entry(
     render_resolved_entry(&state, &post, path, locale, query, headers, false).await
 }
 
+/// The page standing in for the active theme's homepage, if there is one.
+pub(crate) async fn homepage(state: &AppState) -> Option<models::Post> {
+    let theme = state.settings.get_str("active_theme").unwrap_or_default();
+    repos::builder::homepage(&state.db, &state.settings, &theme).await
+}
+
 async fn render_resolved_entry(
     state: &AppState,
     post: &models::Post,
@@ -680,7 +678,16 @@ async fn render_resolved_entry(
     };
     let post_member = if gifted { json!({"status":"paid","tiers":post.tier_ids}) } else { member.clone() };
     let url = home.then(|| format!("{}/", state.site_url()));
-    let post_json = post_json(state, post, url.as_deref(), &post_member).await;
+    let mut post_json = post_json(state, post, url.as_deref(), &post_member).await;
+    // The homepage's page also answers at its own address. Search engines
+    // are told the site root is the one to list.
+    if !home
+        && post_type == "page"
+        && post.canonical_url.as_deref().unwrap_or_default().trim().is_empty()
+        && homepage(state).await.is_some_and(|h| h.id == post.id)
+    {
+        post_json["canonical_url"] = json!(format!("{}/", state.site_url().trim_end_matches('/')));
+    }
     let mut context = vec![post_type.to_string()];
     if home {
         context.push("home".into());

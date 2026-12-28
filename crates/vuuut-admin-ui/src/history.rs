@@ -255,17 +255,17 @@ pub async fn history_page(
         actor.role,
         &format!(
             r#"{banner}<header class="page-head rise">
-<a class="icon-btn" style="transform:rotate(180deg)" href="{base}{id}/" title="Back to the editor">{back}</a>
+<a class="icon-btn" style="transform:rotate(180deg)" href="{editor}" title="Back to the editor">{back}</a>
 <div><h1>{heading}</h1><p class="sub">{title}</p></div>
-<div class="actions"><a class="btn tonal" href="{base}{id}/">{edit} Back to the editor</a></div></header>
+<div class="actions"><a class="btn tonal" href="{editor}">{edit} Back to the editor</a></div></header>
 <div class="ph-split rise" style="--i:1">
 <aside class="card ph-list">{list}</aside>
 <div class="ph-pane">{detail}</div>
 </div>
 <p class="muted rise" style="--i:2;margin:16px 0 0">Restoring returns the text, excerpt, feature image, metadata, tags and authors of a version. It leaves the status, the publish date and the URL exactly as they are.</p>"#,
             banner = flash_banner(&q),
-            base = base,
-            id = esc(&id),
+            // The versions listed here are of the basic editor's text.
+            editor = crate::editor::basic_href(base, &id),
             back = svg("chevron"),
             edit = svg("edit"),
             heading = esc(title_for(&post.post_type)),

@@ -53,7 +53,7 @@ fn json_error(status: StatusCode, message: &str) -> Response {
     (status, axum::Json(serde_json::json!({"error": message}))).into_response()
 }
 
-/// The editor's own address for a post.
+/// The builder's own address for a post.
 pub(crate) fn editor_href(post_id: &str) -> String {
     format!("/vuuut/posts/{}/builder/", esc(post_id))
 }
@@ -373,6 +373,29 @@ fn block_paths(src: &str, prefix: &str) -> Vec<String> {
         .collect()
 }
 
+/// The words a block draws itself, from the `Word: key | Label | Default`
+/// lines of its opening comment, as `[key, label, default]`. Only the keys the
+/// template really reads (`rt.block.words.key`) are offered, so the panel
+/// never shows a field that changes nothing.
+fn block_words(src: &str) -> Vec<[String; 3]> {
+    let head = src.trim_start().strip_prefix("{{!--").and_then(|c| c.split("--}}").next()).unwrap_or("");
+    head.lines()
+        .filter_map(|l| l.trim().strip_prefix("Word:"))
+        .filter_map(|l| {
+            let mut parts = l.splitn(3, '|').map(|p| p.trim().to_string());
+            let (key, label) = (parts.next()?, parts.next()?);
+            (!key.is_empty() && !label.is_empty()).then(|| [key, label, parts.next().unwrap_or_default()])
+        })
+        .filter(|[key, _, _]| {
+            let path = format!("block.words.{key}");
+            src.match_indices(&path).any(|(i, _)| {
+                !src[i + path.len()..].chars().next().is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '-')
+            })
+        })
+        .take(60)
+        .collect()
+}
+
 async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::Value> {
     let mut out = serde_json::Map::new();
     let active = state.settings.get_str("active_theme").unwrap_or_default();
@@ -450,7 +473,10 @@ async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::V
             }
             if let Some((label, _)) = block_source(&res) {
                 if theme_items(state, &res).await.is_some() {
-                    let noun = label.rsplit(" → ").next().unwrap_or(label).to_lowercase();
+                    let noun = match res.as_str() {
+                        "resume" => "résumé entries".to_string(),
+                        _ => label.rsplit(" → ").next().unwrap_or(label).to_lowercase(),
+                    };
                     default = default_choice(tag, &noun);
                     of = res;
                     break;
@@ -475,7 +501,8 @@ async fn theme_blocks(state: &AppState) -> serde_json::Map<String, serde_json::V
                 }
             }
         }
-        out.insert(name, serde_json::json!({"about": about, "fields": fields, "sources": sources, "of": of, "default": default, "edit": edit.join(" "), "theme": theme, "active": theme == active}));
+        let words = block_words(&src);
+        out.insert(name, serde_json::json!({"about": about, "fields": fields, "sources": sources, "of": of, "default": default, "edit": edit.join(" "), "words": words, "theme": theme, "active": theme == active}));
     }
     out
 }
@@ -510,6 +537,20 @@ async fn theme_items(state: &AppState, resource: &str) -> Option<Vec<(String, St
             .map(|p| (p.id, if p.title.is_empty() { p.name } else { format!("{} — {}", p.name, p.title) }))
             .collect(),
         "service_categories" => booking::categories(db).await.into_iter().map(|c| (c.id, c.name)).collect(),
+        "resume" => portfolio::entries(db)
+            .await
+            .into_iter()
+            .map(|e| (e.id, if e.organisation.is_empty() { e.title } else { format!("{} — {}", e.title, e.organisation) }))
+            .collect(),
+        "posts" => sqlx::query_as::<_, (String, Option<String>)>(
+            "SELECT id, title FROM posts WHERE type = 'post' AND status = 'published' ORDER BY published_at DESC LIMIT 1000",
+        )
+        .fetch_all(db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(id, title)| (id, title.unwrap_or_default()))
+        .collect(),
         _ => return None,
     })
 }
@@ -663,26 +704,58 @@ pub(crate) async fn builder_theme_layout(
     if !builder_settings(&state).enabled {
         return flash_to(BASE, "error", "Turn on the page builder before importing a layout.");
     }
-    if !safe_name(&form.theme) || !safe_name(&form.file) || !form.file.ends_with(".json") {
-        return flash_to(BASE, "error", "That layout file does not exist.");
-    }
-    let path = state.config.themes_dir().join(&form.theme).join("builder").join(&form.file);
-    let Ok(raw) = tokio::fs::read_to_string(&path).await else {
-        return flash_to(BASE, "error", "That layout file does not exist.");
-    };
-    if raw.len() > vbuilder::MAX_IMPORT_BODY {
-        return flash_to(BASE, "error", "That layout file is too large to import.");
-    }
-    let Ok(document) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return flash_to(BASE, "error", "That layout file is not valid JSON.");
-    };
-    match vbuilder::import_layout_with_links(&document, None, None, &[]) {
-        Ok(import) if import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) => {
+    match theme_layout(&state.config.themes_dir(), &form.theme, &form.file).await {
+        Ok(import) => {
             create_draft(&state, &actor, layout_title(&form.theme, &form.file), import.layout, &import.warnings).await
         }
-        Ok(_) => flash_to(BASE, "error", "The file has no sections."),
         Err(error) => flash_to(BASE, "error", &error),
     }
+}
+
+/// Where a theme's ready-made layout is, when both names are plain ones: a
+/// name from a form or a manifest is never a path.
+pub(crate) fn theme_layout_path(themes_dir: &std::path::Path, theme: &str, file: &str) -> Option<std::path::PathBuf> {
+    (safe_name(theme) && safe_name(file) && file.ends_with(".json"))
+        .then(|| themes_dir.join(theme).join("builder").join(file))
+}
+
+/// Read a layout a theme ships, as the builder keeps it. `Err` is the
+/// sentence to show.
+pub(crate) async fn theme_layout(
+    themes_dir: &std::path::Path,
+    theme: &str,
+    file: &str,
+) -> Result<vbuilder::Import, String> {
+    let missing = || "That layout file does not exist.".to_string();
+    let path = theme_layout_path(themes_dir, theme, file).ok_or_else(missing)?;
+    let raw = tokio::fs::read_to_string(&path).await.map_err(|_| missing())?;
+    if raw.len() > vbuilder::MAX_IMPORT_BODY {
+        return Err("That layout file is too large to import.".into());
+    }
+    let document: serde_json::Value =
+        serde_json::from_str(&raw).map_err(|_| "That layout file is not valid JSON.".to_string())?;
+    let import = vbuilder::import_layout_with_links(&document, None, None, &[])?;
+    match import.layout["sections"].as_array().is_some_and(|sections| !sections.is_empty()) {
+        true => Ok(import),
+        false => Err("The file has no sections.".into()),
+    }
+}
+
+/// Give a page a layout that is live at once, drawn with the site's builder
+/// settings. For code that has no [`AppState`]: demo content, also installed
+/// from the command line.
+pub(crate) async fn save_live_layout(
+    db: &vuuut_db::Db,
+    settings: &vuuut_db::SettingsCache,
+    post_id: &str,
+    layout: &serde_json::Value,
+    user_id: &str,
+) -> vuuut_core::Result<()> {
+    let s = Settings::read(|k| settings.get_str(k));
+    let templates = repo::templates_map(db).await;
+    let html =
+        rules::render_with(layout, &rules::Ctx { settings: &s, scope: post_id, editing: false, templates: &templates });
+    repo::save(db, post_id, &layout.to_string(), &html, true, user_id).await
 }
 
 pub(crate) async fn builder_import(
@@ -1280,7 +1353,7 @@ pub(crate) async fn settings_page(
         })
         .collect();
     let fonts: Vec<(String, String)> = rules::FONTS.iter().map(|f| (f.0.to_string(), f.1.to_string())).collect();
-    let homepage = state.settings.get_str(rules::SETTING_HOMEPAGE).unwrap_or_default();
+    let homepage = chosen_homepage(&state).await;
     let mut home_options = vec![(String::new(), "Default homepage".to_string())];
     home_options.extend(
         sqlx::query_as::<_, (String, Option<String>, Option<String>, String)>(
@@ -1299,6 +1372,14 @@ pub(crate) async fn settings_page(
     if !home_options.iter().any(|(id, _)| id == &homepage) {
         home_options.push((homepage.clone(), "Unavailable page (using the default homepage)".into()));
     }
+    let home_detail = if from_theme(&state).as_ref() == Some(&homepage) {
+        format!(
+            "From the {} demo. It is the homepage while that theme is active.",
+            crate::demos::title_case(&active_theme(&state))
+        )
+    } else {
+        "The selected page takes over once published. Active builder layouts and page access rules apply.".to_string()
+    };
     let palette: String = s
         .palette
         .iter()
@@ -1344,7 +1425,7 @@ pub(crate) async fn settings_page(
             enabled = setting_row("layout", if s.enabled { "green" } else { "slate" }, "Use the page builder", if s.enabled { "Layouts and Theme Builder parts are live." } else { "Off: every page shows its own content. Layouts are kept." }, &switch(rules::SETTING_ENABLED, s.enabled)),
             types = setting_row("pages", "blue", "Available on", "Which entries can be designed with the builder.", &select(rules::SETTING_POST_TYPES, "Available on", &[("all".into(), "Posts and pages".into()), ("pages".into(), "Pages only".into())], if s.post_types == rules::PostTypes::Pages { "pages" } else { "all" })),
             who = setting_row("group", "purple", "Who can use it", "On top of being allowed to edit the post or page.", &select(rules::SETTING_WHO, "Who", &[("everyone".into(), "Anyone who can edit it".into()), ("editors".into(), "Editors and above".into()), ("administrators".into(), "Administrators only".into())], s.who.key())),
-            home = setting_row("home", "teal", "Page to show at the site root", "The selected page takes over once published. Active builder layouts and page access rules apply.", &select(rules::SETTING_HOMEPAGE, "Homepage", &home_options, &homepage)),
+            home = setting_row("house", "teal", "Page to show at the site root", &home_detail, &select(rules::SETTING_HOMEPAGE, "Homepage", &home_options, &homepage)),
             hfont = setting_row("title", "slate", "Heading font", "Used by every heading unless a widget picks its own.", &select(rules::SETTING_FONT, "Headings", &fonts, &s.font)),
             bfont = setting_row("title", "slate", "Body font", "Text in builder layouts.", &select(rules::SETTING_BODY_FONT, "Body", &fonts, &s.body_font)),
             google = setting_row("globe", "blue", "Load Google Fonts", "Only fonts a page uses are requested, from fonts.googleapis.com. Off: those fall back to the system font.", &switch(rules::SETTING_GOOGLE_FONTS, s.google_fonts)),
@@ -1364,6 +1445,27 @@ pub(crate) async fn settings_page(
     .into_response()
 }
 
+fn active_theme(state: &AppState) -> String {
+    state.settings.get_str("active_theme").unwrap_or_default()
+}
+
+/// The homepage that belongs to the active theme alone (see
+/// [`rules::SETTING_THEME_HOMEPAGES`]).
+fn from_theme(state: &AppState) -> Option<String> {
+    repo::theme_homepage(&state.settings, &active_theme(state))
+}
+
+/// The page chosen as the homepage, published yet or not: the active theme's
+/// own while it exists, else the one picked in these settings.
+async fn chosen_homepage(state: &AppState) -> String {
+    if let Some(id) = from_theme(state) {
+        if vuuut_db::repos::posts::find_by_id(&state.db, &id).await.ok().flatten().is_some() {
+            return id;
+        }
+    }
+    state.settings.get_str(rules::SETTING_HOMEPAGE).unwrap_or_default()
+}
+
 pub(crate) async fn settings_save(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1372,7 +1474,7 @@ pub(crate) async fn settings_save(
     if let Err(r) = guard(&state, &headers, Role::Administrator, true).await {
         return r;
     }
-    let current = state.settings.get_str(rules::SETTING_HOMEPAGE).unwrap_or_default();
+    let current = chosen_homepage(&state).await;
     let homepage = form.get(rules::SETTING_HOMEPAGE).map(String::as_str).unwrap_or(&current);
     if !homepage.is_empty() && homepage != current {
         let eligible = valid_id(homepage)
@@ -1421,9 +1523,17 @@ pub(crate) async fn settings_save(
         (rules::SETTING_ANIMATIONS, serde_json::json!(s.animations)),
         (rules::SETTING_HIDE_HEADER, serde_json::json!(s.hide_header)),
         (rules::SETTING_HIDE_FOOTER, serde_json::json!(s.hide_footer)),
-        (rules::SETTING_HOMEPAGE, serde_json::json!(homepage)),
     ];
-    if let Err(error) = state.settings.set_many(&state.db, &writes).await {
+    let mut saved = state.settings.set_many(&state.db, &writes).await;
+    // Left alone, the active theme's own page stays that theme's. Another
+    // choice is the site's, whatever the theme, and takes its place.
+    if saved.is_ok() && homepage != current {
+        saved = state.settings.set(&state.db, rules::SETTING_HOMEPAGE, &serde_json::json!(homepage)).await;
+        if saved.is_ok() && from_theme(&state).is_some() {
+            saved = repo::set_theme_homepage(&state.db, &state.settings, &active_theme(&state), None).await;
+        }
+    }
+    if let Err(error) = saved {
         tracing::error!("builder: saving settings failed: {}", error.message());
         return flash_to(SETTINGS, "error", "Saving failed — check the logs.");
     }
@@ -1748,6 +1858,11 @@ pub(crate) async fn editor_page(
         ),
     };
     let base = format!("/vuuut/posts/{}/builder/", post.id);
+    // The way out of the builder: to the basic editor, by its own address
+    // since the plain one leads back here while the layout is live, or to
+    // the list the entry was opened from.
+    let list = if post.post_type == "page" { "/vuuut/pages/" } else { "/vuuut/posts/" };
+    let basic = crate::editor::basic_href(list, &post.id);
     let uuid = post.uuid.clone().unwrap_or_default();
     let view_url =
         if post.status == "published" { crate::languages::public_url(&state, &post).await } else { String::new() };
@@ -1756,18 +1871,14 @@ pub(crate) async fn editor_page(
         "target": {"kind": "post"},
         "post": {
             "id": post.id, "title": post.title.clone().unwrap_or_default(), "type": post.post_type, "status": post.status,
-            "showTitle": post.show_title_and_feature_image, "editUrl": format!("/vuuut/posts/{}/", post.id), "viewUrl": view_url,
+            "showTitle": post.show_title_and_feature_image, "editUrl": basic, "listUrl": list, "viewUrl": view_url,
             "previewUrl": if uuid.is_empty() { String::new() } else { vuuut_core::url::base(&format!("/p/{uuid}/")) },
         },
         "layout": layout, "active": active, "savedAt": saved_at, "isNew": existing.is_none(), "importNotice": query.get("import_notice"),
         "endpoints": {"save": format!("{base}save/"), "render": format!("{base}render/"), "import": format!("{base}import/"), "interchange": format!("{base}interchange/"), "catalogue": format!("{base}catalogue/"), "revisions": format!("{base}revisions/"), "templates": format!("{base}templates/")},
     });
     merge(&mut boot, extra);
-    editor_shell(
-        &format!("Design · {}", post.title.as_deref().unwrap_or("Untitled")),
-        &format!("/vuuut/posts/{}/", post.id),
-        &boot,
-    )
+    editor_shell(&format!("Design · {}", post.title.as_deref().unwrap_or("Untitled")), &basic, &boot)
 }
 
 fn merge(a: &mut serde_json::Value, b: serde_json::Value) {
@@ -2353,6 +2464,19 @@ mod tests {
         assert_eq!(block_paths(src, "image"), ["image", "image", "image_2"]);
         assert_eq!(block_paths("{{@root.block.image_3}}", "image"), ["image_3"]);
         assert!(block_paths("{{myblock.image}} {{feature_image}}", "image").is_empty());
+    }
+
+    #[test]
+    fn a_blocks_own_words_come_from_its_comment() {
+        let src = "{{!-- Page-builder block: the contact form\n  Word: send | Send button | Send message\n  Word: gone | Not read by the template | x\n  Word: name | Name field\n  Word: broken --}}\n{{#with this as |rt|}}{{#if rt.block.words.send}}{{rt.block.words.send}}{{/if}}{{rt.block.words.name_2}}{{rt.block.words.name}}{{/with}}";
+        let words = block_words(src);
+        assert_eq!(
+            words,
+            [["send", "Send button", "Send message"], ["name", "Name field", ""]].map(|w| w.map(String::from))
+        );
+        // a key that only begins another one does not count as read
+        assert!(block_words("{{!-- x\nWord: na | Name | --}}{{rt.block.words.name}}").is_empty());
+        assert!(block_words("{{rt.block.words.send}}").is_empty());
     }
 
     #[test]

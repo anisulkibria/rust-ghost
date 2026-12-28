@@ -69,9 +69,14 @@ pub(crate) fn included(state: &AppState, key: &str) -> bool {
 
 /// Stops at the door of an app the plan does not include. What the site
 /// published with it stays online, so its switch still turns it off.
-pub(crate) async fn in_plan(State(state): State<AppState>, req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+pub(crate) async fn in_plan(
+    State(state): State<AppState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
     let path = req.uri().path();
-    let Some(tool) = crate::app_nav::owner(path).filter(|t| crate::tools::is_app(t.key) && !included(&state, t.key)) else {
+    let Some(tool) = crate::app_nav::owner(path).filter(|t| crate::tools::is_app(t.key) && !included(&state, t.key))
+    else {
         return next.run(req).await;
     };
     if path.ends_with("/active/") && req.method() == axum::http::Method::POST {

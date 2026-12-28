@@ -315,10 +315,13 @@ impl HelperDef for VuuutHead {
             && site.get("llms_enabled").and_then(|v| v.as_str()) != Some("false");
         let private = matches!(site.get("is_private"), Some(Value::Bool(true)))
             || site.get("is_private").and_then(|v| v.as_str()) == Some("true");
-        if is_entry && llms_on && !private {
+        // Built from the page's own address: a canonical may name another
+        // site, or the root. A page shown as the homepage has none there.
+        let at_root = ctx_list.as_array().is_some_and(|c| c.iter().any(|v| v.as_str() == Some("home")));
+        if is_entry && !at_root && llms_on && !private {
             tags.push(format!(
                 r#"<link rel="alternate" type="text/markdown" href="{}.md" />"#,
-                html_escape(canonical.trim_end_matches('/'))
+                html_escape(meta.url().trim_end_matches('/'))
             ));
         }
 

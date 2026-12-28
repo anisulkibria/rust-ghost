@@ -615,8 +615,20 @@ async fn draw_theme_block(
     let count = q["count"].as_i64().filter(|n| (1..=48).contains(n));
     // `of` names the resource `pick`/`count` choose from; the {{#get}} helper
     // applies them (see vuuut-render's get_helper)
+    // the block's own words, where the builder changed them: `block.words.KEY`
+    // (a template writes its default itself, so a cleared field returns to it)
+    let words: serde_json::Map<String, Value> = q["words"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|w| {
+            let text = w["text"].as_str().map(str::trim).filter(|t| !t.is_empty())?;
+            Some((ident(&w["key"])?, Value::String(text.to_string())))
+        })
+        .take(60)
+        .collect();
     let block = json!({"image": photo("image"), "image_2": photo("image_2"), "image_3": photo("image_3"), "alt": alt,
-        "of": ident(&q["of"]), "pick": pick, "count": count});
+        "of": ident(&q["of"]), "pick": pick, "count": count, "words": words});
     let data = json!({"block": block});
     match crate::render::render_template(state, &theme, &[template], data, &rctx).await {
         Ok(html) => html,

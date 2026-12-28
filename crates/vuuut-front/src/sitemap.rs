@@ -495,6 +495,8 @@ async fn collect(state: &AppState, resource: &str) -> Option<Vec<Entry>> {
         "posts" | "pages" => {
             let post_type = resource.trim_end_matches('s');
             let posts = repos::posts::all_published(&state.db).await.unwrap_or_default();
+            // The page that is the homepage is listed as the site root.
+            let home = crate::routes::homepage(state).await.map(|p| p.id);
             Some(
                 posts
                     .iter()
@@ -502,7 +504,10 @@ async fn collect(state: &AppState, resource: &str) -> Option<Vec<Entry>> {
                     .map(|p| {
                         let j = serde_json::json!({ "slug": p.slug, "type": p.post_type, "status": "published" });
                         Entry {
-                            loc: absolute(&resolver(&j)),
+                            loc: match Some(&p.id) == home.as_ref() {
+                                true => format!("{}/", site_url.trim_end_matches('/')),
+                                false => absolute(&resolver(&j)),
+                            },
                             lastmod: when(p.updated_at.as_deref()),
                             title: p.title.clone(),
                             image: image(p.feature_image.as_ref()),

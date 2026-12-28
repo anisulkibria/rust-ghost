@@ -311,8 +311,9 @@ async fn a_page_gets_a_page_history_pointing_at_the_pages_editor() {
     let screen = get(&f.state, &format!("/pages/{id}/history/"), &cookie).await;
     assert_eq!(screen.status, StatusCode::OK);
     assert!(screen.body.contains("<h1>Page history</h1>"), "{}", screen.body);
-    // Every link back goes to the pages editor, never the posts one.
-    assert!(screen.body.contains(&format!(r#"href="/vuuut/pages/{id}/""#)), "{}", screen.body);
+    // Every link back goes to the pages editor, never the posts one, and to
+    // the basic one: these are versions of its text.
+    assert!(screen.body.contains(&format!(r#"href="/vuuut/pages/{id}/?editor=basic""#)), "{}", screen.body);
     assert!(!screen.body.contains(&format!("/vuuut/posts/{id}/")), "{}", screen.body);
 }
 

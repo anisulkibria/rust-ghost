@@ -107,7 +107,8 @@ Public addresses (the base `portfolio` can be changed — `work` is common):
 
 `portfolio` carries the profile: `name`, `headline`, `intro`, `about`,
 `about_html`, `portrait`, `location`, `studio` / `personal`, `available`,
-`availability_label`, `availability_note`, `email`, `phone`, `resume_url`,
+`availability_label`, `availability_note`, `budgets[]` (the choices in the
+contact form), `email`, `phone`, `resume_url`,
 `founded`, `socials[]` (`label`, `url`), and `url`, `about_url`,
 `resume_page_url`, `services_url`, `contact_url`, `style_url`, `script_url`.
 

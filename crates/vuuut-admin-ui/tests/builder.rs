@@ -1110,3 +1110,74 @@ async fn an_author_may_build_a_page_and_not_bring_script_to_it() {
     let r = json(&f.state, &save, Some(&author), Some(ORIGIN), &serde_json::json!({"layout": bad})).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
 }
+
+/// Opening a post or page opens the editor whose version visitors see, from
+/// any link; the other one has an address of its own.
+#[tokio::test]
+async fn an_entry_opens_in_the_editor_that_is_live() {
+    let f = fixture().await;
+    let owner = f.session().await;
+    for (slug, kind, section) in [("designed-page", "page", "pages"), ("designed-post", "post", "posts")] {
+        f.post(slug, "About", "Original words", kind, "public", &[]).await;
+        let id = post_id(&f, slug).await;
+        let entry = format!("/{section}/{id}/");
+        let builder = format!("/vuuut/posts/{id}/builder/");
+        let basic = format!("/vuuut/{section}/{id}/?editor=basic");
+
+        // Nothing designed yet: the basic editor.
+        assert_eq!(get(&f.state, &entry, &owner).await.status, StatusCode::OK);
+
+        let save = format!("/posts/{id}/builder/save/");
+        let r = json(&f.state, &save, Some(&owner), Some(ORIGIN), &serde_json::json!({"layout": layout()})).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        let opened = get(&f.state, &entry, &owner).await;
+        assert_eq!((opened.status, opened.location.as_str()), (StatusCode::SEE_OTHER, builder.as_str()));
+
+        // The builder leads to the basic editor and to the list.
+        let ed = get(&f.state, &format!("/posts/{id}/builder/"), &owner).await;
+        assert_eq!(ed.status, StatusCode::OK);
+        assert!(ed.body.contains(&format!(r#""editUrl":"{basic}""#)), "{}", &ed.body[..ed.body.len().min(4000)]);
+        assert!(ed.body.contains(&format!(r#""listUrl":"/vuuut/{section}/""#)));
+        let text = get(&f.state, &format!("{entry}?editor=basic"), &owner).await;
+        assert_eq!(text.status, StatusCode::OK);
+        assert!(text.body.contains("The layout is live."), "the basic editor says which version is live");
+        let history = get(&f.state, &format!("/{section}/{id}/history/"), &owner).await;
+        assert!(history.body.contains(&format!(r#"href="{basic}""#)), "{}", history.body);
+
+        // The outcome of a form on the basic editor is shown there.
+        let active = format!("/posts/{id}/builder/active/");
+        let r = post(&f.state, &active, &owner, &[("active", "1")]).await;
+        assert!(r.flash().contains("page builder layout"), "{}", r.location);
+        let r = get(&f.state, r.location.strip_prefix("/vuuut").unwrap(), &owner).await;
+        assert_eq!(r.status, StatusCode::SEE_OTHER);
+        assert!(r.location.starts_with(&format!("{basic}&")), "{}", r.location);
+        let r = get(&f.state, r.location.strip_prefix("/vuuut").unwrap(), &owner).await;
+        assert_eq!(r.status, StatusCode::OK);
+        assert!(r.body.contains("Visitors now see the page builder layout."));
+
+        // Somebody who may not use the builder edits the text.
+        f.state.settings.set(&f.state.db, "builder_who", &serde_json::json!("administrators")).await.unwrap();
+        let author = f.author_session().await;
+        sqlx::query("INSERT INTO posts_authors (id, post_id, author_id) SELECT ?, ?, s.user_id FROM sessions s WHERE s.session_id = ?")
+            .bind(vuuut_core::ids::new_id())
+            .bind(&id)
+            .bind(author.rsplit('=').next().unwrap())
+            .execute(&f.state.db)
+            .await
+            .unwrap();
+        if kind == "post" {
+            assert_eq!(get(&f.state, &entry, &author).await.status, StatusCode::OK);
+        }
+        f.state.settings.set(&f.state.db, "builder_who", &serde_json::json!("everyone")).await.unwrap();
+
+        // With the builder off no layout is live, so nothing opens there.
+        f.state.settings.set(&f.state.db, "builder_enabled", &serde_json::json!(false)).await.unwrap();
+        assert_eq!(get(&f.state, &entry, &owner).await.status, StatusCode::OK);
+        f.state.settings.set(&f.state.db, "builder_enabled", &serde_json::json!(true)).await.unwrap();
+
+        // Back to the basic editor's text: it opens there again.
+        let r = post(&f.state, &active, &owner, &[("active", "0")]).await;
+        assert!(r.flash().contains("basic editor"), "{}", r.location);
+        assert_eq!(get(&f.state, &entry, &owner).await.status, StatusCode::OK);
+    }
+}

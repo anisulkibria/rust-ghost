@@ -705,6 +705,9 @@ fn vuuut_test_theme_dir(theme: &str) -> std::path::PathBuf {
 /// of a theme demo that Wayletter's own demo does not use.
 const STUDIO: &str = "wayletter-studio";
 
+/// Two test-only themes whose demo brings a homepage made in the page builder.
+const HOMES: [&str; 2] = ["first-home", "second-home"];
+
 const STUDIO_PRODUCTS: &str = "Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Variant Price,Variant Compare At Price,Variant Inventory Qty,Variant Requires Shipping,Image Src,Status
 gift-card,Gift card,<p>A gift card for any treatment.</p>,Studio,Gifts,gifts,TRUE,Value,Fifty,50.00,,100,FALSE,https://example.com/gift.jpg,active
 oil,Massage oil,<p>The oil we use in the studio.</p>,Studio,Shop,shop,TRUE,Size,100 ml,18.00,,20,TRUE,,active
@@ -768,6 +771,22 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
         });
         std::fs::write(studio.join(format!("demo/{STUDIO}-demo.json")), demo.to_string()).unwrap();
         std::fs::write(studio.join(format!("demo/{STUDIO}-products.csv")), STUDIO_PRODUCTS).unwrap();
+        for theme in HOMES {
+            let at = themes.join(theme);
+            copy(&wayletter, &at);
+            std::fs::remove_dir_all(at.join("demo")).unwrap();
+            for folder in ["demo", "builder"] {
+                std::fs::create_dir_all(at.join(folder)).unwrap();
+            }
+            let demo = serde_json::json!({
+                "vuuut": {"title": theme, "builder_home": format!("{theme}-homepage.json")},
+                "db": [{"data": {"posts": [], "tags": []}}]
+            });
+            std::fs::write(at.join(format!("demo/{theme}-demo.json")), demo.to_string()).unwrap();
+            let layout = serde_json::json!({"sections": [{"id": "s1", "s": {}, "cols": [{"id": "c1", "s": {}, "items": [
+                {"id": "w1", "t": "heading", "s": {"text": format!("Welcome to {theme}")}}]}]}]});
+            std::fs::write(at.join(format!("builder/{theme}-homepage.json")), layout.to_string()).unwrap();
+        }
         dir
     })
     .clone()
@@ -888,7 +907,10 @@ async fn a_theme_demo_sets_the_starter_post_and_page_aside() {
     submit(&f, &cookie, "remove", &[("batch", "all")]).await;
     assert_eq!(live().await, fresh);
 
-    sqlx::query("UPDATE posts SET markdown = 'Mine.' WHERE slug IN ('about', 'coming-soon')").execute(db).await.unwrap();
+    sqlx::query("UPDATE posts SET markdown = 'Mine.' WHERE slug IN ('about', 'coming-soon')")
+        .execute(db)
+        .await
+        .unwrap();
     submit(&f, &cookie, "theme", &[("theme", "dovetail")]).await;
     assert_eq!(live().await, fresh, "what somebody wrote stays");
 }
@@ -925,8 +947,17 @@ fn app_for(sample: &str) -> Option<(&'static str, String)> {
         "booking" | "booking-dental" | "booking-legal" | "booking-hvac" | "booking-plumber" | "booking-restaurant" => {
             "booking"
         }
-        "portfolio" | "portfolio-studio" | "agency-studio" | "interior-studio" | "photo-studio" | "factory"
-        | "growth-agency" | "growth-consultant" => "portfolio",
+        "portfolio"
+        | "portfolio-studio"
+        | "agency-studio"
+        | "interior-studio"
+        | "photo-studio"
+        | "factory"
+        | "growth-agency"
+        | "growth-consultant"
+        | "designer-developer"
+        | "designer-photographer"
+        | "product-designer" => "portfolio",
         "courses" | "courses-languages" => "courses",
         "podcast" | "podcast-crime" | "podcast-network" => "podcast",
         "events" | "events-university" | "events-school" | "events-city" | "events-ngo" | "events-tours" => "events",
@@ -1092,4 +1123,146 @@ async fn app_samples_cover_every_theme_demos_app_content() {
 fn theme_is_here(theme: &str) -> bool {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/themes").join(theme);
     dir.join("package.json").is_file()
+}
+
+/// One address of the public site.
+async fn visit(f: &Fixture, path: &str) -> String {
+    let request =
+        Request::builder().uri(path).header("host", HOST).header("accept", "*/*").body(Body::empty()).unwrap();
+    let response = vuuut_front::site_router(f.state.clone()).oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK, "{path}");
+    String::from_utf8_lossy(&to_bytes(response.into_body(), 20_000_000).await.unwrap()).into_owned()
+}
+
+/// A theme's demo can bring its homepage as a page of the builder: it is the
+/// homepage while that theme is active, opens in the builder, and leaves
+/// nothing behind when the demo is removed.
+#[tokio::test]
+async fn a_theme_demo_brings_its_homepage_as_a_builder_page() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let activate = |theme: &'static str| {
+        let (settings, db) = (f.state.settings.clone(), f.state.db.clone());
+        async move { settings.set(&db, "active_theme", &serde_json::json!(theme)).await }
+    };
+    let homes = || f.state.settings.get("builder_theme_homepages").unwrap_or_default();
+    let batch = |theme: &'static str| {
+        sqlx::query_scalar::<_, String>("SELECT id FROM dummy_batches WHERE label = ?")
+            .bind(format!("theme:{theme}"))
+            .fetch_one(&f.state.db)
+    };
+    let page = |theme: &'static str| homes()[theme].as_str().unwrap_or_default().to_string();
+
+    // The owner has a page at that address, and a homepage of their own.
+    let own = vuuut_db::repos::posts::NewPost {
+        title: "Our home".into(),
+        slug: Some("home".into()),
+        html: Some("<p>Written by the owner</p>".into()),
+        post_type: "page".into(),
+        status: "published".into(),
+        visibility: "public".into(),
+        author_ids: vec![f.owner.clone()],
+        ..Default::default()
+    };
+    let own = vuuut_db::repos::posts::insert(&f.state.db, &own, &f.owner).await.unwrap();
+    f.state.settings.set(&f.state.db, "title", &serde_json::json!("Demo homes")).await.unwrap();
+    activate("first-home").await.unwrap();
+    let before = table_counts(&f.state.db).await;
+    assert!(!visit(&f, "/").await.contains("Welcome to"));
+
+    // Installed, the theme's homepage is a published page called Home.
+    let installed = submit(&f, &cookie, "theme", &[("theme", "first-home")]).await;
+    assert!(installed.flash().contains("1 page"), "{}", installed.flash());
+    let first = page("first-home");
+    let home = visit(&f, "/").await;
+    assert!(home.contains("Welcome to first-home"), "{home}");
+    assert!(home.contains("<title>Demo homes</title>"), "the site's own title, not \u{201c}Home\u{201d}: {home}");
+    assert!(!home.contains(r#"type="text/markdown""#), "the root has no .md of its own");
+    let (title, status, slug): (String, String, String) =
+        sqlx::query_as("SELECT title, status, slug FROM posts WHERE id = ?")
+            .bind(&first)
+            .fetch_one(&f.state.db)
+            .await
+            .unwrap();
+    assert_eq!((title.as_str(), status.as_str(), slug.as_str()), ("Home", "published", "home-2"));
+    // At its own address it names the root as the one to list.
+    let at_own = visit(&f, "/home-2/").await;
+    assert!(at_own.contains(&format!(r#"<link rel="canonical" href="{ORIGIN}/" />"#)), "{at_own}");
+    let sitemap = visit(&f, "/sitemap-pages.xml").await;
+    assert!(sitemap.contains(&format!("<loc>{ORIGIN}/</loc>")) && !sitemap.contains("home-2"), "{sitemap}");
+    assert!(visit(&f, "/home/").await.contains("Written by the owner"));
+
+    // It opens in the builder, and the list and the settings name it.
+    let open = send(&f.state, "GET", &format!("/pages/{first}/"), Some(&cookie), None, None).await;
+    assert_eq!(open.location, format!("/vuuut/posts/{first}/builder/"));
+    let list = send(&f.state, "GET", "/pages/", Some(&cookie), None, None).await.body;
+    assert_eq!(list.matches("Homepage</span>").count(), 1, "{list}");
+    let settings = send(&f.state, "GET", "/builder/settings/", Some(&cookie), None, None).await.body;
+    assert!(settings.contains("From the First Home demo."), "{settings}");
+
+    // Each theme shows its own; one without a demo shows its regular home.
+    submit(&f, &cookie, "theme", &[("theme", "second-home")]).await;
+    assert!(visit(&f, "/").await.contains("Welcome to first-home"));
+    activate("second-home").await.unwrap();
+    assert!(visit(&f, "/").await.contains("Welcome to second-home"));
+    activate("wayletter").await.unwrap();
+    assert!(!visit(&f, "/").await.contains("Welcome to"));
+
+    // Removed in any order, each gives its theme the regular home back.
+    activate("first-home").await.unwrap();
+    let id = batch("first-home").await.unwrap();
+    submit(&f, &cookie, "remove", &[("batch", &id)]).await;
+    assert!(!visit(&f, "/").await.contains("Welcome to"));
+    activate("second-home").await.unwrap();
+    assert!(visit(&f, "/").await.contains("Welcome to second-home"));
+    let id = batch("second-home").await.unwrap();
+    submit(&f, &cookie, "remove", &[("batch", &id)]).await;
+    assert!(!visit(&f, "/").await.contains("Welcome to"));
+    assert_eq!(homes(), serde_json::json!({}));
+    assert_eq!(leftovers(&before, &table_counts(&f.state.db).await), Vec::<String>::new());
+
+    // A homepage the owner had picked waits behind the demo's and is back
+    // when it goes.
+    f.state.settings.set(&f.state.db, "builder_homepage", &serde_json::json!(own.id)).await.unwrap();
+    assert!(visit(&f, "/").await.contains("Written by the owner"));
+    submit(&f, &cookie, "theme", &[("theme", "second-home")]).await;
+    assert!(visit(&f, "/").await.contains("Welcome to second-home"));
+    // Saving the builder's settings changes nothing by itself …
+    let second = page("second-home");
+    let form = |home: &str| {
+        send_form(
+            &f.state,
+            "/builder/settings/",
+            &cookie,
+            vec![("builder_enabled", "1".into()), ("builder_homepage", home.into())],
+        )
+    };
+    form(&second).await;
+    assert_eq!(page("second-home"), second);
+    assert_eq!(f.state.settings.get_str("builder_homepage"), Some(own.id.clone()));
+    // … and picking another page there replaces the demo's.
+    form(&own.id).await;
+    assert_eq!(homes(), serde_json::json!({}));
+    assert!(visit(&f, "/").await.contains("Written by the owner"));
+    submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+    assert!(visit(&f, "/").await.contains("Written by the owner"));
+    assert_eq!(leftovers(&before, &table_counts(&f.state.db).await), Vec::<String>::new());
+
+    // With the builder off the demo switches it on, and off again.
+    f.state.settings.set(&f.state.db, "builder_homepage", &serde_json::json!("")).await.unwrap();
+    f.state.settings.set(&f.state.db, "builder_enabled", &serde_json::json!(false)).await.unwrap();
+    submit(&f, &cookie, "theme", &[("theme", "second-home")]).await;
+    assert!(visit(&f, "/").await.contains("Welcome to second-home"));
+    // Switched off by hand, a layout has nothing to show: the regular home.
+    f.state.settings.set(&f.state.db, "builder_enabled", &serde_json::json!(false)).await.unwrap();
+    assert!(!visit(&f, "/").await.contains("Welcome to"));
+    f.state.settings.set(&f.state.db, "builder_enabled", &serde_json::json!(true)).await.unwrap();
+    submit(&f, &cookie, "remove", &[("batch", "all")]).await;
+    assert_eq!(f.state.settings.get("builder_enabled"), Some(serde_json::json!(false)));
+}
+
+async fn send_form(state: &vuuut_api::AppState, uri: &str, cookie: &str, fields: Vec<(&str, String)>) {
+    let fields: Vec<(&str, &str)> = fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let r = send(state, "POST", uri, Some(cookie), Some(ORIGIN), Some(&fields)).await;
+    assert!(r.flash().contains("saved"), "{}", r.location);
 }
