@@ -352,6 +352,31 @@ fn enforce_count_expr(q: &BrowsePosts) -> Option<Expr> {
     parts.into_iter().reduce(|a, b| Expr::And(vec![a, b]))
 }
 
+/// Rows that belong to these posts, each post's in the order asked for.
+///
+/// A page of a theme shows its posts a few at a time and asks for each few, so
+/// reading a whole table here cost a site with a thousand posts most of the
+/// time of every page.
+async fn of_posts<T>(pool: &Db, post_ids: &BTreeSet<&str>, select: &str, order: &str) -> Result<Vec<T>>
+where
+    T: for<'r> sqlx::FromRow<'r, sqlx::any::AnyRow> + Send + Unpin,
+{
+    let ids: Vec<&str> = post_ids.iter().copied().collect();
+    let mut out = Vec::new();
+    // SQLite and MySQL both take this many in one question without trouble.
+    for some in ids.chunks(500) {
+        let mut q = QueryBuilder::<Any>::new(select);
+        q.push(" WHERE post_id IN (");
+        let mut list = q.separated(", ");
+        for id in some {
+            list.push_bind(id.to_string());
+        }
+        q.push(") ").push(order);
+        out.extend(q.build_query_as::<T>().fetch_all(pool).await.map_err(dberr)?);
+    }
+    Ok(out)
+}
+
 /// Load authors/tags/meta for a batch of posts (avoids N+1).
 pub async fn load_relations(pool: &Db, posts: &[Post]) -> Result<PostRelations> {
     if posts.is_empty() {
@@ -360,46 +385,33 @@ pub async fn load_relations(pool: &Db, posts: &[Post]) -> Result<PostRelations> 
     let post_ids: BTreeSet<&str> = posts.iter().map(|p| p.id.as_str()).collect();
     let mut rel = PostRelations::default();
 
-    let author_rows =
-        sqlx::query_as::<_, (String, String)>("SELECT post_id, author_id FROM posts_authors ORDER BY sort_order, id")
-            .fetch_all(pool)
-            .await
-            .map_err(dberr)?;
-    let author_ids: BTreeSet<String> =
-        author_rows.iter().filter(|(p, _)| post_ids.contains(p.as_str())).map(|(_, a)| a.clone()).collect();
-    rel.post_authors = author_rows.into_iter().filter(|(p, _)| post_ids.contains(p.as_str())).collect();
+    let author_rows: Vec<(String, String)> =
+        of_posts(pool, &post_ids, "SELECT post_id, author_id FROM posts_authors", "ORDER BY sort_order, id").await?;
+    let author_ids: BTreeSet<String> = author_rows.iter().map(|(_, a)| a.clone()).collect();
+    rel.post_authors = author_rows;
     if !author_ids.is_empty() {
         rel.authors = super::users::find_by_ids(pool, &author_ids).await?;
     }
 
-    let tag_rows =
-        sqlx::query_as::<_, (String, String)>("SELECT post_id, tag_id FROM posts_tags ORDER BY sort_order, id")
-            .fetch_all(pool)
-            .await
-            .map_err(dberr)?;
-    let tag_ids: BTreeSet<String> =
-        tag_rows.iter().filter(|(p, _)| post_ids.contains(p.as_str())).map(|(_, t)| t.clone()).collect();
-    rel.post_tags = tag_rows.into_iter().filter(|(p, _)| post_ids.contains(p.as_str())).collect();
+    let tag_rows: Vec<(String, String)> =
+        of_posts(pool, &post_ids, "SELECT post_id, tag_id FROM posts_tags", "ORDER BY sort_order, id").await?;
+    let tag_ids: BTreeSet<String> = tag_rows.iter().map(|(_, t)| t.clone()).collect();
+    rel.post_tags = tag_rows;
     if !tag_ids.is_empty() {
         rel.tags = super::tags::find_by_ids(pool, &tag_ids).await?;
     }
 
     rel.post_tiers =
-        sqlx::query_as::<_, (String, String)>("SELECT post_id, product_id FROM posts_products ORDER BY sort_order")
-            .fetch_all(pool)
-            .await
-            .map_err(dberr)?
-            .into_iter()
-            .filter(|(id, _)| post_ids.contains(id.as_str()))
-            .collect();
+        of_posts(pool, &post_ids, "SELECT post_id, product_id FROM posts_products", "ORDER BY sort_order").await?;
 
-    let meta_rows = sqlx::query_as::<_, super::MetaRow>(
+    let meta_rows: Vec<super::MetaRow> = of_posts(
+        pool,
+        &post_ids,
         "SELECT post_id, og_image, og_title, og_description, twitter_image, twitter_title, twitter_description, meta_title, meta_description, email_subject, email_preview, frontmatter, feature_image_alt, feature_image_caption FROM posts_meta",
+        "",
     )
-    .fetch_all(pool)
-    .await
-    .map_err(dberr)?;
-    rel.meta = meta_rows.into_iter().filter(|m| post_ids.contains(m.post_id.as_str())).map(Into::into).collect();
+    .await?;
+    rel.meta = meta_rows.into_iter().map(Into::into).collect();
 
     Ok(rel)
 }
@@ -1352,5 +1364,63 @@ mod admin_list_tests {
                 browse_admin(&pool, &AdminBrowsePosts { sort: sort.into(), limit: 1, ..query() }).await.unwrap();
             assert_eq!(result.listing.posts[0].id, expected, "sort {sort}");
         }
+    }
+}
+
+#[cfg(test)]
+mod relation_tests {
+    use super::*;
+
+    /// More posts than one question takes, each with tags in an order that is
+    /// neither that of their ids nor of their names.
+    #[tokio::test]
+    async fn every_post_gets_its_own_tags_and_details() {
+        let test_db = crate::pool::connect_test().await.unwrap();
+        let db = test_db.pool();
+        crate::seed::seed_if_empty(&db).await.unwrap();
+        let owner =
+            crate::repos::users::setup_owner(&db, "Owner", "owner@example.test", "a-good-password").await.unwrap();
+        let (mut posts, mut links, mut authors, mut metas) = (vec![], vec![], vec![], vec![]);
+        for n in 0..620 {
+            let id = format!("post-{n:04}");
+            posts.push(serde_json::json!({"id": id, "slug": id, "title": id, "type": "post", "status": "published", "published_at": "2026-01-01 00:00:00"}));
+            for (sort, tag) in [format!("tag-{}", n % 3), "tag-shared".to_string()].into_iter().rev().enumerate() {
+                links.push(serde_json::json!({"id": format!("l{n:04}{sort}"), "post_id": id, "tag_id": tag, "sort_order": sort}));
+            }
+            authors.push(
+                serde_json::json!({"id": format!("a{n:04}"), "post_id": id, "author_id": owner.id, "sort_order": 0}),
+            );
+            metas
+                .push(serde_json::json!({"id": format!("m{n:04}"), "post_id": id, "meta_title": format!("Title {n}")}));
+        }
+        let tag = |id: &str| serde_json::json!({"id": id, "slug": id, "name": id, "visibility": "public"});
+        let data = serde_json::json!({
+            "tags": [tag("tag-0"), tag("tag-1"), tag("tag-2"), tag("tag-shared")],
+            "posts": posts, "posts_tags": links, "posts_authors": authors, "posts_meta": metas,
+        });
+        crate::transfer::import(&db, &data, &owner.id).await.unwrap();
+
+        let ids: Vec<(String,)> =
+            sqlx::query_as("SELECT id FROM posts WHERE slug LIKE 'post-0%'").fetch_all(&db).await.unwrap();
+        assert_eq!(ids.len(), 620);
+        let ids: BTreeSet<&str> = ids.iter().map(|(id,)| id.as_str()).collect();
+        let tags_of = |rows: Vec<(String, String)>| {
+            let mut of: std::collections::HashMap<String, Vec<String>> = Default::default();
+            rows.into_iter().for_each(|(post, tag)| of.entry(post).or_default().push(tag));
+            of
+        };
+        let ask = "SELECT post_id, tag_id FROM posts_tags";
+        let all = tags_of(of_posts(&db, &ids, ask, "ORDER BY sort_order, id").await.unwrap());
+        assert_eq!(all.len(), 620);
+        for (post, tags) in &all {
+            let n: usize = post.strip_prefix("post-").unwrap().parse().unwrap();
+            assert_eq!(tags, &["tag-shared".to_string(), format!("tag-{}", n % 3)], "{post}");
+        }
+
+        let one = find_by_slug(&db, "post-0457", "post", true).await.unwrap().unwrap();
+        let rel = load_relations(&db, std::slice::from_ref(&one)).await.unwrap();
+        assert_eq!(rel.post_tags, [("post-0457".into(), "tag-shared".into()), ("post-0457".into(), "tag-1".into())]);
+        assert_eq!(rel.post_authors, [("post-0457".to_string(), owner.id.clone())]);
+        assert_eq!((rel.tags.len(), rel.authors.len(), rel.meta.len()), (2, 1, 1), "nothing of another post");
     }
 }

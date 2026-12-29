@@ -102,8 +102,8 @@ and versions follow the policy below.
     not be fetched;
   - a WordPress that does not take the sign-in gives what is published, with
     a note, instead of failing.
-- Pages of a theme that lists its biggest tags are quick on a site with
-  thousands of tags.
+- Pages are quicker on a site with many posts and tags: a page asks the
+  database about the posts it shows, no longer about all of them.
 
 ### Security
 
