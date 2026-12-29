@@ -11,6 +11,10 @@ const PUBLIC_KEYS: &[&str] = &[
     "logo",
     "icon",
     "accent_color",
+    // Settings → General → Typography, as CSS stacks. `vuuut_head` turns
+    // them into the two variables themes read.
+    "heading_font",
+    "body_font",
     "cover_image",
     "facebook",
     "twitter",

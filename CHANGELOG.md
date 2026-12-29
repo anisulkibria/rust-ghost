@@ -8,6 +8,13 @@ and versions follow the policy below.
 
 ### Added
 
+- Settings → General → Typography: the heading and body font can be any family
+  on Google Fonts, found by name, kind or language and shown in its own
+  typeface, besides the fonts a device already has. The choice now reaches the
+  site: every page gets `--gh-font-heading` and `--gh-font-body`, the variables
+  Ghost themes read, and the matching `gh-font-…` classes on `<body>`. Before,
+  the setting was saved and nothing used it. Headings made in the page builder
+  follow it too.
 - Docs & Updates, a thirteenth app: documentation, a helpdesk and product
   updates, each at its own address, with search, "Was this helpful?",
   members' and paid spaces, Markdown import and export (also

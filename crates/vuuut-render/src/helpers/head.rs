@@ -105,6 +105,10 @@ impl HelperDef for BodyClass {
         if has("paged") {
             classes.push("paged".into());
         }
+
+        let site = root_get(rc, ctx, "site");
+        let font = |key: &str| site.get(key).and_then(Value::as_str).unwrap_or("");
+        classes.extend(vuuut_core::fonts::body_classes(font("heading_font"), font("body_font")));
         write_out(rc, out, classes.join(" ").trim(), false)
     }
 }
@@ -444,6 +448,11 @@ impl HelperDef for VuuutHead {
         if let Some(accent) = site.get("accent_color").and_then(|a| a.as_str()).filter(|a| !a.is_empty()) {
             tags.push(format!(r#"<style>:root {{--ghost-accent-color: {accent};}}</style>"#));
         }
+
+        // The site's own fonts (Settings → General → Typography): Google's
+        // embed when one of them is Google's, and the variables themes read.
+        let font = |key: &str| site.get(key).and_then(Value::as_str).unwrap_or("");
+        tags.extend(vuuut_core::fonts::head_tags(font("heading_font"), font("body_font")));
 
         // The language switcher dropdown, on a page whose menu carries the
         // switcher. Injected like Portal so that no theme has to change; it

@@ -1068,6 +1068,36 @@ async fn homepage_override_renders_selected_catalogue_items_and_falls_back() {
     assert_eq!(state.settings.get_str("builder_homepage").as_deref(), Some(""));
 }
 
+/// Settings → General → Typography: any Google font or a system stack, for
+/// headings and for text, and the public page carries it to the theme.
+#[tokio::test]
+async fn a_font_chosen_in_general_reaches_the_public_page() {
+    let f = fixture().await;
+    let state = &f.state;
+    let owner = f.session().await;
+    let page = get(state, "/general/", &owner).await.body;
+    for name in ["heading_font", "body_font"] {
+        assert!(page.contains(&format!(r#"<select name="{name}" data-font-pick="#)), "{name}");
+    }
+    let home = site(state, "GET", "/", None).await.body;
+    assert!(!home.contains("<style>:root {--gh-font") && !home.contains("fonts.googleapis.com/css2"));
+
+    let serif = "Georgia, 'Times New Roman', Times, serif";
+    let fonts = [("title", "Fonts"), ("heading_font", "'Hind Siliguri', sans-serif"), ("body_font", serif)];
+    assert!(post(state, "/general/", &owner, &fonts).await.flash().contains("saved"));
+    let home = site(state, "GET", "/", None).await.body;
+    assert!(home.contains("fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&amp;display=swap"));
+    assert!(home.contains(&format!("--gh-font-heading: 'Hind Siliguri', sans-serif;--gh-font-body: {serif};")));
+    let page = get(state, "/general/", &owner).await.body;
+    assert!(page.contains(r#"data-google selected>Hind Siliguri</option>"#), "the choice is shown by its name");
+
+    // Something that is no font changes nothing; the theme's own fonts come back.
+    let bad = [("title", "Fonts"), ("heading_font", "x;}</style><script>"), ("body_font", "")];
+    assert!(post(state, "/general/", &owner, &bad).await.flash().contains("saved"));
+    let home = site(state, "GET", "/", None).await.body;
+    assert!(home.contains("<style>:root {--gh-font-heading: 'Hind Siliguri', sans-serif;}"));
+}
+
 /// The homepage is chosen in Settings → General and on a page's own row, for
 /// any page, whether or not it was made in the builder.
 #[tokio::test]

@@ -1055,6 +1055,23 @@ fn ghost_head_emits_the_essential_tags() {
     assert!(!head.contains("<title>"), "ghost_head must not emit a title:\n{head}");
 }
 
+/// Settings → General → Typography reaches the theme as the two variables it
+/// reads, with Google's embed for a Google font.
+#[test]
+fn ghost_head_hands_the_theme_the_sites_fonts() {
+    let mut data = json!({"site": {"title": "S", "url": "https://example.com"}, "config": {}});
+    assert!(!render("{{ghost_head}}", &data).contains("gh-font"), "the theme's own fonts");
+
+    data["site"]["heading_font"] = json!("'Pacifico', cursive");
+    data["site"]["body_font"] = json!("Georgia, 'Times New Roman', Times, serif");
+    let head = render("{{ghost_head}}", &data);
+    assert!(head.contains(r#"href="https://fonts.googleapis.com/css2?family=Pacifico:wght@400&amp;display=swap""#));
+    assert!(head.contains(
+        "<style>:root {--gh-font-heading: 'Pacifico', cursive;--gh-font-body: Georgia, 'Times New Roman', Times, serif;}"
+    ));
+    assert_eq!(render("{{body_class}}", &data), "gh-font-heading-pacifico gh-font-body-classic-serif");
+}
+
 #[test]
 fn ghost_foot_emits_code_injection() {
     check(&[(

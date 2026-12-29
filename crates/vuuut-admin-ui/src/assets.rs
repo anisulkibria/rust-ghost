@@ -14,7 +14,7 @@ use super::*;
 /// editor (and a word count that never counts) until its cache expired.
 macro_rules! veditor_version {
     () => {
-        "1.8.54"
+        "1.8.55"
     };
 }
 pub(crate) const KOENIG_VERSION: &str = veditor_version!();
@@ -56,6 +56,11 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "noto-sans-bengali-v33.woff2" => {
             let font = include_bytes!("../assets/noto-sans-bengali-v33.woff2");
             return ([(header::CONTENT_TYPE, "font/woff2"), immutable], font.as_slice()).into_response();
+        }
+        // The families the font picker offers (Settings → General).
+        "google-fonts.txt" => {
+            let list = vuuut_core::fonts::GOOGLE;
+            return ([(header::CONTENT_TYPE, "text/plain; charset=utf-8"), immutable], list).into_response();
         }
         "noto-sans-bengali-OFL.txt" => {
             let license = include_str!("../assets/noto-sans-bengali-OFL.txt");
@@ -133,6 +138,8 @@ pub(crate) async fn admin_asset(Path((version, file)): Path<(String, String)>) -
         "unsplash-picker.js" => include_str!("../assets/unsplash-picker.js"),
         // The shared "choose from the media library" dialog (sliders, page builder).
         "media-picker.js" => include_str!("../assets/media-picker.js"),
+        // Settings → General: the heading and body font.
+        "font-picker.js" => include_str!("../assets/font-picker.js"),
         // The tag screen: its picture boxes, slug and live previews.
         "tag-editor.js" => include_str!("../assets/tag-editor.js"),
         "publishing-workflows.js" => PUBLISHING_WORKFLOWS_JS,

@@ -472,7 +472,7 @@ pub fn eligible(r: &Rule, v: &Viewer, site: &SiteSettings) -> bool {
     if r.placement.in_content() && v.kind != "post" {
         return false;
     }
-    let path = crate::url::decode_path(&v.path);
+    let path = crate::url::decode_path(v.path);
     let hit = r.rules.iter().any(|rule| match rule.strip_prefix("tag:") {
         Some(tag) => v.tags.iter().any(|t| t == tag),
         None => path.starts_with(&crate::url::decode_path(rule)),

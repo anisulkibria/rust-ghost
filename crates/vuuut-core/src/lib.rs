@@ -30,6 +30,7 @@ pub mod ecom_docs;
 pub mod error;
 pub mod events;
 pub mod firewall;
+pub mod fonts;
 pub mod forms;
 pub mod forums;
 pub mod ids;

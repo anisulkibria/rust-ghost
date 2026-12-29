@@ -38,10 +38,10 @@
 .vmp-pin svg { display: block; width: 30px; height: 40px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25)); }
 .vmp-tag {
   display: inline-block; transform: translate(-50%, -100%); white-space: nowrap; padding: 5px 9px; border-radius: 999px;
-  background: var(--vmp-pin, #e5484d); color: #fff; font: 700 12px/1.2 system-ui, sans-serif; box-shadow: 0 3px 8px rgba(0, 0, 0, .22);
+  background: var(--vmp-pin, #e5484d); color: #fff; font: 700 12px/1.2 var(--gh-font-body, system-ui, sans-serif); box-shadow: 0 3px 8px rgba(0, 0, 0, .22);
 }
 .vmp-tag::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--vmp-pin, #e5484d); }
-.vmp-pop { display: grid; gap: 4px; min-width: 180px; font: 14px/1.45 system-ui, sans-serif; color: #111; }
+.vmp-pop { display: grid; gap: 4px; min-width: 180px; font: 14px/1.45 var(--gh-font-body, system-ui, sans-serif); color: #111; }
 .vmp-pop img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 4px; }
 .vmp-pop b { font-size: 15px; }
 .vmp-pop span { color: #555; font-size: 13px; }
@@ -51,7 +51,7 @@
 .vmp .leaflet-control-attribution { font-size: 10px; }
 .vmp-hint {
   position: absolute; inset: 0; z-index: 1000; display: grid; place-items: center; pointer-events: none;
-  background: rgba(0, 0, 0, .35); color: #fff; font: 600 15px/1.3 system-ui, sans-serif; opacity: 0; transition: opacity .2s;
+  background: rgba(0, 0, 0, .35); color: #fff; font: 600 15px/1.3 var(--gh-font-body, system-ui, sans-serif); opacity: 0; transition: opacity .2s;
 }
 .vmp-hint.is-on { opacity: 1; }
 

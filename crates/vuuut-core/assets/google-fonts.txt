@@ -1,0 +1,1954 @@
+Google Sans|n|400..700,i400..700|arabic,armenian,bengali,canadian-aboriginal,cyrillic,cyrillic-ext,devanagari,ethiopic,georgian,greek,greek-ext,gujarati,gurmukhi,hebrew,kannada,khmer,lao,malayalam,oriya,sinhala,tamil,telugu,thai,vietnamese
+Montserrat|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Roboto|n|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Inter|n|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Open Sans|n|300..800,i300..800|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,vietnamese
+Poppins|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|devanagari
+Arimo|n|400..700,i400..700|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,vietnamese
+Lato|n|100,300,400,700,900,i100,i300,i400,i700,i900|
+Noto Sans JP|n|100..900|cyrillic,japanese,vietnamese
+DM Sans|n|100..1000,i100..1000|
+Playfair Display|s|400..900,i400..900|cyrillic,vietnamese
+Nunito|n|200..1000,i200..1000|cyrillic,cyrillic-ext,vietnamese
+Roboto Condensed|n|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Raleway|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Roboto Slab|s|100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Nunito Sans|n|200..1000,i200..1000|cyrillic,cyrillic-ext,vietnamese
+Oswald|n|200..700|cyrillic,cyrillic-ext,vietnamese
+Outfit|n|100..900|
+Noto Sans|n|100..900,i100..900|cyrillic,cyrillic-ext,devanagari,greek,greek-ext,vietnamese
+Figtree|n|300..900,i300..900|
+Rubik|n|300..900,i300..900|arabic,cyrillic,cyrillic-ext,hebrew
+Kanit|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|thai,vietnamese
+Lora|s|400..700,i400..700|cyrillic,cyrillic-ext,vietnamese
+PT Sans|n|400,700,i400,i700|cyrillic,cyrillic-ext
+Roboto Mono|m|100..700,i100..700|cyrillic,cyrillic-ext,greek,vietnamese
+Barlow Condensed|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|vietnamese
+IBM Plex Sans|n|100..700,i100..700|cyrillic,cyrillic-ext,greek,vietnamese
+Manrope|n|200..800|cyrillic,cyrillic-ext,greek,vietnamese
+Barlow|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|vietnamese
+Bebas Neue|n|400|
+IBM Plex Mono|m|100,200,300,400,500,600,700,i100,i200,i300,i400,i500,i600,i700|cyrillic,cyrillic-ext,vietnamese
+Archivo Black|n|400|
+Noto Sans KR|n|100..900|cyrillic,korean,vietnamese
+PT Serif|s|400,700,i400,i700|cyrillic,cyrillic-ext
+Fira Sans|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+JetBrains Mono|m|100..800,i100..800|cyrillic,cyrillic-ext,greek,vietnamese
+Jost|n|100..900,i100..900|cyrillic
+Bricolage Grotesque|n|200..800|vietnamese
+Merriweather|s|300..900,i300..900|cyrillic,cyrillic-ext,vietnamese
+Share Tech|n|400|
+Smooch Sans|n|100..900|vietnamese
+Titillium Web|n|200,300,400,600,700,900,i200,i300,i400,i600,i700|
+Heebo|n|100..900|hebrew
+Inter Tight|n|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Ubuntu|n|300,400,500,700,i300,i400,i500,i700|cyrillic,cyrillic-ext,greek,greek-ext
+Lobster Two|d|400,700,i400,i700|
+Quicksand|n|300..700|vietnamese
+Changa One|d|400,i400|
+EB Garamond|s|400..800,i400..800|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Plus Jakarta Sans|n|200..800,i200..800|cyrillic-ext,vietnamese
+Archivo|n|100..900,i100..900|vietnamese
+Roboto Flex|n|100..1000|cyrillic,cyrillic-ext,greek,vietnamese
+Assistant|n|200..800|hebrew
+Schibsted Grotesk|n|400..900,i400..900|
+Space Grotesk|n|300..700|vietnamese
+Josefin Sans|n|100..700,i100..700|vietnamese
+Fjalla One|n|400|cyrillic-ext,vietnamese
+Source Serif 4|s|200..900,i200..900|cyrillic,cyrillic-ext,greek,vietnamese
+Work Sans|n|100..900,i100..900|vietnamese
+Fraunces|s|100..900,i100..900|vietnamese
+Instrument Sans|n|400..700,i400..700|
+Libre Baskerville|s|400..700,i400..700|
+Google Sans Flex|n|1..1000|canadian-aboriginal,cherokee,nushu,syriac,tifinagh,vietnamese
+Urbanist|n|100..900,i100..900|
+Dancing Script|h|400..700|vietnamese
+Inconsolata|m|200..900|vietnamese
+Mukta|n|200,300,400,500,600,700,800|devanagari
+Cinzel|s|400..900|
+Libre Franklin|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Anton|n|400|vietnamese
+Barlow Semi Condensed|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|vietnamese
+Caveat|h|400..700|cyrillic,cyrillic-ext
+Mulish|n|200..1000,i200..1000|cyrillic,cyrillic-ext,vietnamese
+Hind Siliguri|n|300,400,500,600,700|bengali
+Karla|n|200..800,i200..800|
+Noto Sans TC|n|100..900|chinese-traditional,cyrillic,vietnamese
+Source Sans 3|n|200..900,i200..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Hind|n|300,400,500,600,700|devanagari
+Noto Sans SC|n|100..900|chinese-simplified,cyrillic,vietnamese
+Oxygen|n|300,400,700|
+Geist|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Merriweather Sans|n|300..800,i300..800|cyrillic-ext,vietnamese
+Black Ops One|d|400|cyrillic-ext,vietnamese
+Chakra Petch|n|300,400,500,600,700,i300,i400,i500,i600,i700|thai,vietnamese
+Prompt|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|thai,vietnamese
+Source Code Pro|m|200..900,i200..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Nanum Gothic|n|400,700,800|korean
+Noto Serif|s|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Orbitron|n|400..900|
+Overpass|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Saira|n|100..900,i100..900|vietnamese
+Fredoka|n|300..700|hebrew
+Lobster|d|400|cyrillic,cyrillic-ext,vietnamese
+Noto Sans Khmer|n|100..900|khmer
+Cormorant Garamond|s|300..700,i300..700|cyrillic,cyrillic-ext,vietnamese
+Noto Sans Thai|n|100..900|thai
+Rajdhani|n|300,400,500,600,700|devanagari
+Sora|n|100..800|
+Baloo 2|d|400..800|devanagari,vietnamese
+Pacifico|h|400|cyrillic,cyrillic-ext,vietnamese
+Ramabhadra|n|400|telugu
+Space Mono|m|400,700,i400,i700|vietnamese
+Abel|n|400|
+Anek Telugu|n|100..800|telugu
+Be Vietnam Pro|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|vietnamese
+Maven Pro|n|400..900|vietnamese
+Noto Serif TC|s|200..900|chinese-traditional,cyrillic,vietnamese
+Teko|n|300..700|devanagari
+Epilogue|n|100..900,i100..900|vietnamese
+Gravitas One|e|400|
+M PLUS 1p|n|100,300,400,500,700,800,900|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,japanese,vietnamese
+Geologica|n|100..900|cyrillic,cyrillic-ext,greek,vietnamese
+Marcellus|s|400|
+Exo|n|100..900,i100..900|vietnamese
+Alegreya Sans|n|100,300,400,500,700,800,900,i100,i300,i400,i500,i700,i800,i900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+DM Serif Display|s|400,i400|
+LINE Seed JP|n|100,400,700,800|cyrillic,greek-ext,japanese
+Lexend Deca|n|100..900|vietnamese
+Noto Sans Tamil|n|100..900|tamil
+Readex Pro|n|160..700|arabic,vietnamese
+Courier Prime|m|400,700,i400,i700|
+Spectral|s|200,300,400,500,600,700,800,i200,i300,i400,i500,i600,i700,i800|cyrillic,cyrillic-ext,vietnamese
+Cairo|n|200..1000|arabic
+DM Serif Text|s|400,i400|
+Geist Mono|m|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Play|n|400,700|cyrillic,cyrillic-ext,greek,vietnamese
+M PLUS Rounded 1c|n|100,300,400,500,700,800,900|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,japanese,vietnamese
+Roboto Serif|s|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Saira Condensed|n|100,200,300,400,500,600,700,800,900|vietnamese
+Bungee|d|400|vietnamese
+Kalam|h|300,400,700|devanagari
+News Cycle|n|400,700|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Atkinson Hyperlegible|n|400,700,i400,i700|
+Comfortaa|d|300..700|cyrillic,cyrillic-ext,greek,vietnamese
+Lexend|n|100..900|vietnamese
+Noto Serif JP|s|200..900|cyrillic,japanese,vietnamese
+Patua One|e|400|
+Rethink Sans|n|400..800,i400..800|
+Sarabun|n|100,200,300,400,500,600,700,800,i100,i200,i300,i400,i500,i600,i700,i800|thai,vietnamese
+Nanum Gothic Coding|h|400,700|korean
+Vollkorn|s|400..900,i400..900|cyrillic,cyrillic-ext,greek,vietnamese
+Hanken Grotesk|n|100..900,i100..900|cyrillic-ext,vietnamese
+Literata|s|200..900,i200..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Hammersmith One|n|400|
+Instrument Serif|s|400,i400|
+Luckiest Guy|d|400|
+Alexandria|n|100..900|arabic,vietnamese
+Special Elite|d|400|
+Chivo|n|100..900,i100..900|vietnamese
+Satisfy|h|400|
+Encode Sans|n|100..900|vietnamese
+Fira Sans Condensed|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Alfa Slab One|e|400|vietnamese
+Cormorant|s|300..700,i300..700|cyrillic,cyrillic-ext,vietnamese
+Golos Text|n|400..900|cyrillic,cyrillic-ext
+Tenor Sans|n|400|cyrillic
+Acme|n|400|
+Public Sans|n|100..900,i100..900|vietnamese
+Comic Neue|h|300,400,700,i300,i400,i700|
+Share Tech Mono|m|400|
+Kaushan Script|h|400|
+Noto Sans Mono|n|100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Amatic SC|h|400,700|cyrillic,hebrew,vietnamese
+Zen Kaku Gothic New|n|300,400,500,700,900|cyrillic,japanese
+Baskervville|s|400..700,i400..700|
+Crimson Text|s|400,600,700,i400,i600,i700|vietnamese
+Khand|n|300,400,500,600,700|devanagari
+Zeyada|h|400|
+Commissioner|n|100..900|cyrillic,cyrillic-ext,greek,vietnamese
+Crimson Pro|s|200..900,i200..900|vietnamese
+Catamaran|n|100..900|tamil
+Dosis|n|200..800|vietnamese
+Yantramanav|n|100,300,400,500,700,900|devanagari
+Cantarell|n|400,700,i400,i700|
+Onest|n|100..900|cyrillic,cyrillic-ext,vietnamese
+Rowdies|d|300,400,700|vietnamese
+Kumbh Sans|n|100..900|
+STIX Two Text|s|400..700,i400..700|cyrillic,cyrillic-ext,greek,vietnamese
+Unbounded|n|200..900|cyrillic,cyrillic-ext,vietnamese
+Antonio|n|100..700|
+Arvo|s|400,700,i400,i700|
+Bitter|s|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Annie Use Your Telescope|h|400|
+Newsreader|s|200..800,i200..800|vietnamese
+Tajawal|n|200,300,400,500,700,800,900|arabic
+Great Vibes|h|400|cyrillic,cyrillic-ext,greek-ext,vietnamese
+Signika|n|300..700|vietnamese
+VT323|m|400|vietnamese
+Gilda Display|s|400|
+Red Hat Display|n|300..900,i300..900|
+Atkinson Hyperlegible Next|n|200..800,i200..800|
+Quattrocento|s|400,700|
+Antic Slab|s|400|
+Gabarito|d|400..900|
+Noto Serif SC|s|200..900|chinese-simplified,cyrillic,vietnamese
+Archivo Narrow|n|400..700,i400..700|vietnamese
+Noto Sans Arabic|n|100..900|arabic
+Pragati Narrow|n|400,700|devanagari
+Courgette|h|400|
+Questrial|n|400|vietnamese
+Righteous|d|400|
+Shippori Mincho B1|s|400,500,600,700,800|japanese
+Noto Serif KR|s|200..900|cyrillic,korean,vietnamese
+Oxanium|d|200..800|
+Tangerine|h|400,700|
+Noto Sans Devanagari|n|100..900|devanagari
+PT Mono|m|400|cyrillic,cyrillic-ext
+PT Sans Narrow|n|400,700|cyrillic,cyrillic-ext
+Rubik Mono One|n|400|cyrillic
+Philosopher|n|400,700,i400,i700|cyrillic,cyrillic-ext,vietnamese
+Radio Canada|n|300..700,i300..700|canadian-aboriginal,vietnamese
+Cabin|n|400..700,i400..700|vietnamese
+Faustina|s|300..800,i300..800|vietnamese
+Noto Sans HK|n|100..900|chinese-hongkong,cyrillic,vietnamese
+Sanchez|s|400,i400|
+Amiri|s|400,700,i400,i700|arabic
+El Messiri|n|400..700|arabic,cyrillic
+Bodoni Moda|s|400..900,i400..900|
+Nanum Pen Script|h|400|korean
+Syne|n|400..800|greek
+Advent Pro|n|100..900,i100..900|cyrillic,cyrillic-ext,greek
+IBM Plex Serif|s|100,200,300,400,500,600,700,i100,i200,i300,i400,i500,i600,i700|cyrillic,cyrillic-ext,vietnamese
+Istok Web|n|400,700,i400,i700|cyrillic,cyrillic-ext
+Changa|n|200..800|arabic
+Fira Sans Extra Condensed|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Cinzel Decorative|e|400,700,900|
+DM Mono|m|300,400,500,i300,i400,i500|
+Permanent Marker|h|400|
+Host Grotesk|n|300..800,i300..800|
+Michroma|n|400|
+Shippori Mincho|s|400,500,600,700,800|japanese
+Noticia Text|s|400,700,i400,i700|vietnamese
+Press Start 2P|d|400|cyrillic,cyrillic-ext,greek
+Quattrocento Sans|n|400,700,i400,i700|
+IBM Plex Sans Arabic|n|100,200,300,400,500,600,700|arabic,cyrillic-ext
+Indie Flower|h|400|
+Signika Negative|n|300..700|vietnamese
+Sofia Sans Condensed|n|1..1000,i1..1000|cyrillic,cyrillic-ext,greek
+Angkor|e|400|khmer
+Yeseva One|e|400|cyrillic,cyrillic-ext,vietnamese
+Alata|n|400|vietnamese
+Pixelify Sans|d|400..700|cyrillic
+Quantico|n|400,700,i400,i700|
+Albert Sans|n|100..900,i100..900|
+GFS Didot|s|400|greek,greek-ext,vietnamese
+Homemade Apple|h|400|
+Krub|n|200,300,400,500,600,700,i200,i300,i400,i500,i600,i700|thai,vietnamese
+Anek Bangla|n|100..800|bengali
+Metal Mania|d|400|
+Noto Kufi Arabic|n|100..900|arabic
+Exo 2|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Gruppo|n|400|
+Lilita One|d|400|
+Limelight|d|400|
+Concert One|d|400|
+Asap|n|100..900,i100..900|vietnamese
+Cookie|h|400|
+Noto Nastaliq Urdu|s|400..700|arabic
+Rammetto One|d|400|
+Almarai|n|300,400,700,800|arabic
+Encode Sans Condensed|n|100,200,300,400,500,600,700,800,900|vietnamese
+Funnel Display|d|300..800|
+Architects Daughter|h|400|
+Frank Ruhl Libre|s|300..900|hebrew
+Martel|s|200,300,400,600,700,800,900|devanagari
+Parisienne|h|400|
+Noto Sans Telugu|n|100..900|telugu
+Rye|e|400|
+Baloo Bhaijaan 2|d|400..800|arabic,vietnamese
+Gloock|s|400|cyrillic-ext
+Red Hat Text|n|300..700,i300..700|
+Abril Fatface|e|400|
+Funnel Sans|n|300..800,i300..800|
+Patrick Hand|h|400|vietnamese
+Young Serif|s|400|
+Caveat Brush|h|400|
+Do Hyeon|n|400|korean
+Bangers|d|400|vietnamese
+IBM Plex Sans JP|n|100,200,300,400,500,600,700|cyrillic,japanese
+Noto Serif Bengali|s|100..900|bengali
+Noto Sans Myanmar|n|100..900|myanmar
+Rock Salt|h|400|
+Alegreya|s|400..900,i400..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Libre Bodoni|s|400..700,i400..700|vietnamese
+Lusitana|s|400,700|
+Zilla Slab|s|300,400,500,600,700,i300,i400,i500,i600,i700|
+Monda|n|400..700|vietnamese
+Noto Sans Display|n|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Lexend Giga|n|100..900|vietnamese
+Nanum Myeongjo|s|400,700,800|korean
+ABeeZee|n|400,i400|
+Viga|n|400|
+Cormorant Infant|s|300..700,i300..700|cyrillic,cyrillic-ext,vietnamese
+Khula|n|300,400,600,700,800|devanagari
+Vidaloka|s|400|
+Anuphan|n|100..700|thai,vietnamese
+Tiro Devanagari Hindi|s|400,i400|devanagari
+Anonymous Pro|m|400,700,i400,i700|cyrillic,greek
+Russo One|n|400|cyrillic
+Blinker|n|100,200,300,400,600,700,800,900|
+Sorts Mill Goudy|s|400,i400|
+IBM Plex Sans Condensed|n|100,200,300,400,500,600,700,i100,i200,i300,i400,i500,i600,i700|cyrillic-ext,vietnamese
+Secular One|n|400|hebrew
+Silkscreen|d|400,700|
+Varela Round|n|400|hebrew,vietnamese
+BIZ UDPGothic|n|400,700|cyrillic,greek-ext,japanese
+Damion|h|400|
+Noto Naskh Arabic|s|400..700|arabic
+Saira Semi Condensed|n|100,200,300,400,500,600,700,800,900|vietnamese
+Wix Madefor Text|n|400..800,i400..800|cyrillic,cyrillic-ext,vietnamese
+Zen Old Mincho|s|400,500,600,700,900|cyrillic,greek,japanese
+Italianno|h|400|vietnamese
+Mr Dafoe|h|400|
+Yanone Kaffeesatz|n|200..700|cyrillic,cyrillic-ext,vietnamese
+Lexend Zetta|n|100..900|vietnamese
+Besley|s|400..900,i400..900|
+Dela Gothic One|d|400|cyrillic,greek,japanese,vietnamese
+Saira Extra Condensed|n|100,200,300,400,500,600,700,800,900|vietnamese
+Gochi Hand|h|400|
+Reem Kufi|n|400..700|arabic,vietnamese
+Volkhov|s|400,700,i400,i700|
+Aleo|s|100..900,i100..900|vietnamese
+Familjen Grotesk|n|400..700,i400..700|vietnamese
+Petrona|s|100..900,i100..900|vietnamese
+Libre Caslon Display|s|400|
+Noto Sans Hebrew|n|100..900|cyrillic-ext,greek-ext,hebrew
+Pathway Gothic One|n|400|
+Slabo 27px|s|400|
+Lemonada|d|300..700|arabic,vietnamese
+Montserrat Alternates|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|cyrillic,cyrillic-ext,vietnamese
+Londrina Solid|d|100,300,400,900|
+Sacramento|h|400|
+Shrikhand|e|400|gujarati
+Bevan|s|400,i400|vietnamese
+Hind Madurai|n|300,400,500,600,700|tamil
+Mada|n|200..900|arabic
+Shadows Into Light|h|400|
+Grenze Gotisch|e|100..900|vietnamese
+IBM Plex Sans Thai|n|100,200,300,400,500,600,700|cyrillic-ext,thai
+Noto Sans Georgian|n|100..900|cyrillic-ext,georgian,greek-ext
+Alice|s|400|cyrillic,cyrillic-ext
+Delius|h|400|
+Grandstander|d|100..900,i100..900|vietnamese
+Martian Mono|m|100..800|cyrillic,cyrillic-ext
+Sofia Sans|n|1..1000,i1..1000|cyrillic,cyrillic-ext,greek
+Syncopate|n|400,700|
+Handlee|h|400|
+Overpass Mono|m|300..700|cyrillic,cyrillic-ext,vietnamese
+Black Han Sans|n|400|korean
+Calistoga|e|400|vietnamese
+Aclonica|n|400|
+Biryani|n|200,300,400,600,700,800,900|devanagari
+Carter One|d|400|
+Nothing You Could Do|h|400|
+Cabin Condensed|n|400,500,600,700|vietnamese
+Cuprum|n|400..700,i400..700|cyrillic,cyrillic-ext,vietnamese
+Castoro|s|400..700,i400..700|
+League Spartan|n|100..900|vietnamese
+Domine|s|400..700|
+Marcellus SC|s|400|
+Pirata One|d|400|
+Adamina|s|400|
+Noto Sans Gujarati|n|100..900|gujarati
+Fahkwang|n|200,300,400,500,600,700,i200,i300,i400,i500,i600,i700|thai,vietnamese
+Google Sans Code|m|300..800,i300..800|adlam,canadian-aboriginal,cherokee,old-permic,syriac,vietnamese
+Oleo Script|d|400,700|
+Zen Maru Gothic|n|300,400,500,700,900|cyrillic,greek,japanese
+Covered By Your Grace|h|400|
+Potta One|d|400|japanese,vietnamese
+Hachi Maru Pop|h|400|cyrillic,japanese
+Libre Caslon Text|s|400,700,i400|
+Sriracha|h|400|thai,vietnamese
+M PLUS 2|n|100..900|japanese,vietnamese
+Prata|s|400|cyrillic,cyrillic-ext,vietnamese
+Sofia|h|400|
+Aboreto|d|400|
+Francois One|n|400|vietnamese
+Jersey 25|d|400|
+Yellowtail|h|400|
+Fira Code|m|300..700|cyrillic,cyrillic-ext,greek,greek-ext
+Geo|n|400,i400|
+Josefin Slab|s|100..700,i100..700|
+Mona Sans|n|200..900,i200..900|vietnamese
+Stardos Stencil|d|400,700|
+Krona One|n|400|
+Corinthia|h|400,700|vietnamese
+REM|n|100..900,i100..900|vietnamese
+Taviraj|s|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|thai,vietnamese
+Baloo Da 2|d|400..800|bengali,vietnamese
+Lateef|s|200,300,400,500,600,700,800|arabic
+Rozha One|s|400|devanagari
+Zalando Sans Expanded|n|200..900,i200..900|vietnamese
+Basic|n|400|
+Sen|n|400..800|
+Cardo|s|400,700,i400|gothic,greek,greek-ext,hebrew,old-italic,runic
+MuseoModerno|d|100..900,i100..900|vietnamese
+Playball|d|400|vietnamese
+UnifrakturMaguntia|d|400|
+Bowlby One SC|d|400|
+Chivo Mono|m|100..900,i100..900|vietnamese
+Darker Grotesque|n|300..900|vietnamese
+PT Sans Caption|n|400,700|cyrillic,cyrillic-ext
+Zalando Sans|n|200..900,i200..900|vietnamese
+Akshar|n|300..700|devanagari
+Gloria Hallelujah|h|400|
+Old Standard TT|s|400,700,i400|cyrillic,cyrillic-ext,vietnamese
+Palanquin|n|100,200,300,400,500,600,700|devanagari
+Pinyon Script|h|400|vietnamese
+Bree Serif|s|400|
+Rufina|s|400,700|
+Sunflower|n|300,500,700|korean
+Fustat|n|200..800|arabic
+Pridi|s|200,300,400,500,600,700|thai,vietnamese
+Sofia Sans Extra Condensed|n|1..1000,i1..1000|cyrillic,cyrillic-ext,greek
+Neuton|s|200,300,400,700,800,i400|
+Noto Serif Devanagari|s|100..900|devanagari
+Ropa Sans|n|400,i400|
+Creepster|d|400|
+Hahmlet|s|100..900|korean,vietnamese
+Pontano Sans|n|300..700|
+Yatra One|d|400|devanagari
+Alex Brush|h|400|vietnamese
+Sofia Sans Semi Condensed|n|1..1000,i1..1000|cyrillic,cyrillic-ext,greek
+Red Hat Mono|m|300..700,i300..700|
+Trirong|s|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|thai,vietnamese
+Fugaz One|d|400|
+Lexend Exa|n|100..900|vietnamese
+Suez One|s|400|hebrew
+Doto|n|100..900|
+Poiret One|d|400|cyrillic
+Bentham|s|400|
+Lalezar|n|400|arabic,vietnamese
+Nixie One|d|400|
+IBM Plex Sans Hebrew|n|100,200,300,400,500,600,700|cyrillic-ext,hebrew
+Arapey|s|400,i400|
+Crete Round|s|400,i400|
+Neucha|h|400|cyrillic
+Petit Formal Script|h|400|
+Platypi|s|300..800,i300..800|vietnamese
+Anybody|d|100..900,i100..900|vietnamese
+Audiowide|d|400|
+Jersey 10|d|400|
+Playfair|s|300..900,i300..900|cyrillic,cyrillic-ext,vietnamese
+Faster One|d|400|
+Shantell Sans|d|300..800,i300..800|cyrillic,cyrillic-ext,vietnamese
+Staatliches|d|400|
+Graduate|s|400|
+ZCOOL KuaiLe|n|400|chinese-simplified
+Actor|n|400|
+Science Gothic|n|100..900|cyrillic,cyrillic-ext,vietnamese
+Yuji Syuku|s|400|cyrillic,japanese
+Livvic|n|100,200,300,400,500,600,700,900,i100,i200,i300,i400,i500,i600,i700,i900|vietnamese
+Noto Sans Malayalam|n|100..900|malayalam
+Vazirmatn|n|100..900|arabic
+Nanum Brush Script|h|400|korean
+Noto Sans Ethiopic|n|100..900|ethiopic
+Reenie Beanie|h|400|
+Sawarabi Mincho|s|400|braille,japanese
+Baloo Bhai 2|d|400..800|gujarati,vietnamese
+Chelsea Market|d|400|
+Days One|n|400|cyrillic
+Yrsa|s|300..700,i300..700|vietnamese
+Belleza|n|400|
+Bona Nova SC|s|400,700,i400|cyrillic,cyrillic-ext,greek,hebrew,vietnamese
+Share|n|400,700,i400,i700|
+Hind Guntur|n|300,400,500,600,700|telugu
+PT Serif Caption|s|400,i400|cyrillic,cyrillic-ext
+Arsenal|n|400,700,i400,i700|cyrillic,cyrillic-ext,vietnamese
+Electrolize|n|400|
+K2D|n|100,200,300,400,500,600,700,800,i100,i200,i300,i400,i500,i600,i700,i800|thai,vietnamese
+LXGW WenKai TC|h|300,400,700|chinese-traditional,cyrillic,cyrillic-ext,greek,greek-ext,lisu,vietnamese
+Anek Devanagari|n|100..800|devanagari
+Antic Didone|s|400|
+Azeret Mono|m|100..900,i100..900|
+Racing Sans One|d|400|
+Sedgwick Ave Display|h|400|vietnamese
+Yusei Magic|n|400|japanese
+Cantata One|s|400|
+Jua|n|400|korean
+Special Gothic|n|400..700|
+Averia Serif Libre|e|300,400,700,i300,i400,i700|
+Noto Sans Armenian|n|100..900|armenian
+Asap Condensed|n|200,300,400,500,600,700,800,900,i200,i300,i400,i500,i600,i700,i800,i900|vietnamese
+B612 Mono|m|400,700,i400,i700|
+Noto Sans Lao|n|100..900|lao
+Averia Libre|d|300,400,700,i300,i400,i700|
+Pathway Extreme|n|100..900,i100..900|vietnamese
+Hina Mincho|s|400|cyrillic,japanese,vietnamese
+Radio Canada Big|n|400..700,i400..700|
+Athiti|n|200,300,400,500,600,700|thai,vietnamese
+Noto Sans Bengali|n|100..900|bengali
+Passion One|d|400,700,900|
+Poller One|d|400|
+Libre Barcode 39|d|400|
+Tilt Warp|d|400|vietnamese
+Sansita Swashed|d|300..900|vietnamese
+Ysabeau Office|n|1..1000,i1..1000|cyrillic,cyrillic-ext,greek,vietnamese
+Alef|n|400,700|hebrew
+Allerta Stencil|n|400|
+Bai Jamjuree|n|200,300,400,500,600,700,i200,i300,i400,i500,i600,i700|thai,vietnamese
+Sigmar One|d|400|vietnamese
+BIZ UDPMincho|s|400,700|cyrillic,greek-ext,japanese
+Ephesis|h|400|vietnamese
+Unna|s|400,700,i400,i700|
+Fjord One|s|400|
+Huninn|n|400|chinese-traditional,cyrillic,vietnamese
+Podkova|s|400..800|cyrillic,cyrillic-ext,vietnamese
+Sawarabi Gothic|n|400|cyrillic,japanese,vietnamese
+Wix Madefor Display|n|400..800|cyrillic,cyrillic-ext,vietnamese
+Boogaloo|d|400|
+Gothic A1|n|100,200,300,400,500,600,700,800,900|cyrillic,cyrillic-ext,greek,greek-ext,korean,vietnamese
+Halant|s|300,400,500,600,700|devanagari
+Playfair Display SC|s|400,700,900,i400,i700,i900|cyrillic,vietnamese
+Zain|n|200,300,400,700,800,900,i300,i400|arabic
+Hepta Slab|s|1..900|vietnamese
+Ruda|n|400..900|cyrillic,vietnamese
+STIX Two Math|s|400|
+Jersey 15|d|400|
+RocknRoll One|n|400|japanese
+Tinos|s|400,700,i400,i700|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,vietnamese
+Judson|s|400,700,i400|vietnamese
+Ms Madi|h|400|vietnamese
+Scheherazade New|s|400,500,600,700|arabic
+Allura|h|400|vietnamese
+Alumni Sans|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Barriecito|d|400|vietnamese
+Ibarra Real Nova|s|400..700,i400..700|
+Montagu Slab|s|100..700|vietnamese
+Monsieur La Doulaise|h|400|
+Ultra|s|400|
+Rosario|n|300..700,i300..700|vietnamese
+Yuji Boku|s|400|cyrillic,japanese
+Bayon|n|400|khmer
+Bitcount Grid Double|d|100..900|
+Baloo Thambi 2|d|400..800|tamil,vietnamese
+Kristi|h|400|
+Anton SC|n|400|vietnamese
+Kosugi|n|400|cyrillic,japanese
+Trade Winds|d|400|
+Lexend Peta|n|100..900|vietnamese
+Yesteryear|h|400|
+Battambang|d|100,300,400,700,900|khmer
+Georama|n|100..900,i100..900|vietnamese
+Shippori Antique|n|400|japanese
+Quintessential|h|400|
+Ruslan Display|d|400|cyrillic
+Shadows Into Light Two|h|400|
+Abhaya Libre|s|400,500,600,700,800|sinhala
+David Libre|s|400,500,700|hebrew,vietnamese
+Carlito|n|400,700,i400,i700|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Irish Grover|d|400|
+Turret Road|d|200,300,400,500,700,800|
+Calligraffitti|h|400|
+Cousine|m|400,700,i400,i700|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,vietnamese
+Forum|e|400|cyrillic,cyrillic-ext
+Zalando Sans SemiExpanded|n|200..900,i200..900|vietnamese
+Fondamento|h|400,i400|
+Inclusive Sans|n|300..700,i300..700|vietnamese
+Zen Kaku Gothic Antique|n|300,400,500,700,900|cyrillic,japanese
+Oxygen Mono|m|400|
+Piazzolla|s|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Klee One|h|400,600|cyrillic,greek-ext,japanese
+Red Rose|e|300..700|vietnamese
+Enriqueta|s|400,500,600,700|
+Noto Sans Sinhala|n|100..900|sinhala
+Meddon|h|400|
+Rampart One|d|400|cyrillic,japanese
+Rubik Doodle Shadow|d|400|cyrillic,cyrillic-ext,hebrew
+Allerta|n|400|
+Amaranth|n|400,700,i400,i700|
+Xanh Mono|m|400,i400|vietnamese
+Megrim|d|400|
+Cherry Bomb One|d|400|japanese,vietnamese
+Eater|e|400|
+Brygada 1918|s|400..700,i400..700|cyrillic,cyrillic-ext,greek,vietnamese
+Croissant One|e|400|
+Nobile|n|400,500,700,i400,i500,i700|cyrillic
+Chewy|d|400|
+Didact Gothic|n|400|cyrillic,cyrillic-ext,greek,greek-ext
+Rancho|h|400|
+Manjari|n|100,400,700|malayalam
+Carrois Gothic|n|400|
+Pangolin|h|400|cyrillic,cyrillic-ext,vietnamese
+Rokkitt|s|100..900,i100..900|vietnamese
+Stack Sans Headline|n|200..700|
+Noto Serif Display|s|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Recursive|n|300..1000|cyrillic-ext,vietnamese
+Zen Dots|d|400|
+Frijole|d|400|
+M PLUS 1|n|100..900|japanese,vietnamese
+Syne Mono|m|400|
+Cutive Mono|m|400|
+Hind Vadodara|n|300,400,500,600,700|gujarati
+Inknut Antiqua|s|300,400,500,600,700,800,900|devanagari
+Meow Script|h|400|vietnamese
+Unica One|d|400|vietnamese
+Charis SIL|s|400,700,i400,i700|cyrillic,cyrillic-ext,vietnamese
+Itim|h|400|thai,vietnamese
+Paytone One|n|400|vietnamese
+Rouge Script|h|400|
+Beth Ellen|h|400|
+Monomaniac One|n|400|japanese
+Fanwood Text|s|400,i400|
+Gluten|d|100..900|vietnamese
+Gowun Batang|s|400,700|korean,vietnamese
+Jura|n|300..700|cyrillic,cyrillic-ext,greek,greek-ext,kayah-li,vietnamese
+Ubuntu Condensed|n|400|cyrillic,cyrillic-ext,greek,greek-ext
+Belanosima|n|400,600,700|
+Capriola|n|400|
+Bungee Shade|d|400|vietnamese
+Dongle|n|300,400,700|korean,vietnamese
+Telex|n|400|
+Baloo Tamma 2|d|400..800|kannada,vietnamese
+Encode Sans Semi Expanded|n|100,200,300,400,500,600,700,800,900|vietnamese
+Phudu|d|300..900|cyrillic-ext,vietnamese
+Akatab|n|400,500,600,700,800,900|tifinagh
+Andada Pro|s|400..840,i400..840|vietnamese
+Titan One|d|400|
+Kaisei Tokumin|s|400,500,700,800|cyrillic,japanese
+Knewave|d|400|
+Ma Shan Zheng|h|400|chinese-simplified
+Kodchasan|n|200,300,400,500,600,700,i200,i300,i400,i500,i600,i700|thai,vietnamese
+Mukta Vaani|n|200,300,400,500,600,700,800|gujarati
+Noto Sans Kannada|n|100..900|kannada
+Eczar|s|400..800|devanagari,greek,greek-ext
+Kufam|n|400..900,i400..900|arabic,vietnamese
+Prosto One|d|400|cyrillic
+Whisper|h|400|vietnamese
+Farro|n|300,400,500,700|
+Voltaire|n|400|vietnamese
+League Gothic|n|400|vietnamese
+MonteCarlo|h|400|vietnamese
+Scada|n|400,700,i400,i700|cyrillic,cyrillic-ext
+Candal|n|400|
+Mrs Saint Delafield|h|400|
+Zen Antique Soft|s|400|cyrillic,greek,japanese
+Finlandica Text|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Major Mono Display|m|400|vietnamese
+Train One|d|400|cyrillic,japanese
+Alegreya Sans SC|n|100,300,400,500,700,800,900,i100,i300,i400,i500,i700,i800,i900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Sail|d|400|
+Charm|h|400,700|thai,vietnamese
+Merienda|h|300..900|vietnamese
+Teachers|n|400..800,i400..800|greek-ext
+Contrail One|d|400|
+Bellota Text|d|300,400,700,i300,i400,i700|cyrillic,vietnamese
+Spline Sans|n|300..700|
+Ubuntu Mono|m|400,700,i400,i700|cyrillic,cyrillic-ext,greek,greek-ext
+ZCOOL QingKe HuangYou|n|400|chinese-simplified
+Aldrich|n|400|
+Fauna One|s|400|
+Jockey One|n|400|
+Germania One|d|400|
+Kaisei Decol|s|400,500,700|cyrillic,japanese
+Delicious Handrawn|h|400|
+Protest Revolution|d|400|vietnamese
+Reggae One|d|400|cyrillic,japanese
+Skranji|d|400,700|
+IBM Plex Sans KR|n|100,200,300,400,500,600,700|korean
+Nova Mono|m|400|greek
+Poltawski Nowy|s|400..700,i400..700|vietnamese
+Darumadrop One|d|400|japanese
+Leckerli One|h|400|
+Rubik Dirt|d|400|cyrillic,cyrillic-ext,hebrew
+Encode Sans Semi Condensed|n|100,200,300,400,500,600,700,800,900|vietnamese
+Sumana|s|400,700|devanagari
+Amiko|n|400,600,700|devanagari
+Laila|s|300,400,500,600,700|devanagari
+Carattere|h|400|vietnamese
+BenchNine|n|300,400,700|
+Lacquer|d|400|
+Reddit Sans Condensed|n|200..900|vietnamese
+Rubik Glitch|d|400|cyrillic,cyrillic-ext,hebrew
+Charmonman|h|400,700|thai,vietnamese
+Gentium Book Plus|s|400,700,i400,i700|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Kosugi Maru|n|400|cyrillic,japanese
+Rosarivo|s|400,i400|
+IM Fell DW Pica|s|400,i400|
+M PLUS 1 Code|m|100..700|japanese,vietnamese
+Coiny|d|400|tamil,vietnamese
+Harmattan|n|400,500,600,700|arabic
+Sarala|n|400,700|devanagari
+TikTok Sans|n|300..900|cyrillic,cyrillic-ext,greek,vietnamese
+Elsie|e|400,900|
+National Park|n|200..800|vietnamese
+Gasoek One|n|400|korean
+Jomhuria|e|400|arabic
+Sansita|n|400,700,800,900,i400,i700,i800,i900|
+Euphoria Script|h|400|
+Kiwi Maru|s|300,400,500|cyrillic,japanese
+Sarpanch|n|400,500,600,700,800,900|devanagari
+Baloo Chettan 2|d|400..800|malayalam,vietnamese
+Gelasio|s|400..700,i400..700|vietnamese
+Luxurious Script|h|400|vietnamese
+Imperial Script|h|400|vietnamese
+Sometype Mono|m|400..700,i400..700|
+BIZ UDGothic|n|400,700|cyrillic,greek-ext,japanese
+Gamja Flower|h|400|korean
+Fira Mono|m|400,500,700|cyrillic,cyrillic-ext,greek,greek-ext
+Mate SC|s|400|
+Oooh Baby|h|400|vietnamese
+Imprima|n|400|
+Mate|s|400,i400|
+Vollkorn SC|s|400,600,700,900|cyrillic,cyrillic-ext,vietnamese
+Allison|h|400|vietnamese
+Inder|n|400|
+Shojumaru|d|400|
+Anek Tamil|n|100..800|tamil
+Cormorant SC|s|300,400,500,600,700|cyrillic,cyrillic-ext,vietnamese
+Italiana|n|400|
+Patrick Hand SC|h|400|vietnamese
+Aladin|d|400|
+Tenali Ramakrishna|n|400|telugu
+Yuji Mai|s|400|cyrillic,japanese
+Gulzar|s|400|arabic
+Handjet|d|100..900|arabic,armenian,cyrillic,cyrillic-ext,greek,hebrew,vietnamese
+Gurajada|n|400|telugu
+Prociono|s|400|
+Allan|e|400,700|
+Fontdiner Swanky|e|400|
+Tektur|d|400..900|cyrillic,cyrillic-ext,greek,vietnamese
+Vast Shadow|s|400|
+Andika|n|400,700,i400,i700|cyrillic,cyrillic-ext,vietnamese
+Headland One|s|400|
+Buenard|s|400..700|
+Protest Riot|d|400|vietnamese
+Rochester|h|400|
+Tomorrow|n|100,200,300,400,500,600,700,800,900,i100,i200,i300,i400,i500,i600,i700,i800,i900|
+Kreon|s|300..700|
+Redressed|h|400|
+Chango|d|400|
+Mountains of Christmas|e|400,700|
+Peralta|s|400|
+Averia Sans Libre|d|300,400,700,i300,i400,i700|
+Bowlby One|d|400|
+Momo Signature|n|400|vietnamese
+Antic|n|400|
+Chiron GoRound TC|n|200..900|chinese-traditional,cyrillic,cyrillic-ext,vietnamese
+Noto Serif Tamil|s|100..900,i100..900|tamil
+Mirza|s|400,500,600,700|arabic
+Ruwudu|s|400,500,600,700|arabic
+Spline Sans Mono|m|300..700,i300..700|
+Unkempt|d|400,700|
+Alan Sans|n|300..900|arabic
+IBM Plex Sans Devanagari|n|100,200,300,400,500,600,700|cyrillic-ext,devanagari
+Life Savers|e|400,700,800|
+Noto Sans Warang Citi|n|400|warang-citi
+Noto Sans Meetei Mayek|n|100..900|meetei-mayek
+SN Pro|n|200..900,i200..900|cyrillic,cyrillic-ext,vietnamese
+Solitreo|h|400|hebrew
+Varela|n|400|
+Bodoni Moda SC|s|400..900,i400..900|
+Cal Sans|n|400|vietnamese
+DotGothic16|n|400|cyrillic,japanese
+Brawler|s|400,700|
+Zhi Mang Xing|h|400|chinese-simplified
+Anek Latin|n|100..800|vietnamese
+Berkshire Swash|h|400|
+Codystar|d|300,400|
+Kantumruy Pro|n|100..700,i100..700|khmer
+Noto Serif Khmer|s|100..900|khmer
+Amita|h|400,700|devanagari
+Qahiri|n|400|arabic
+Birthstone Bounce|h|400,500|vietnamese
+Gantari|n|100..900,i100..900|
+Libre Barcode 39 Extended Text|d|400|
+Sancreek|e|400|
+Caesar Dressing|d|400|
+Meie Script|h|400|
+Numans|n|400|
+Sintony|n|400,700|
+Economica|n|400,700,i400,i700|
+Goldman|d|400,700|vietnamese
+Mitr|n|200,300,400,500,600,700|thai,vietnamese
+Murecho|n|100..900|cyrillic,cyrillic-ext,greek,japanese
+Vina Sans|d|400|vietnamese
+Noto Serif Kannada|s|100..900|kannada
+Story Script|n|400|vietnamese
+Agdasima|n|400,700|
+Gowun Dodum|n|400|korean,vietnamese
+Markazi Text|s|400..700|arabic,vietnamese
+Baumans|d|400|
+Solway|s|300,400,500,700,800|
+Beiruti|n|200..900|arabic,vietnamese
+Joan|s|400|
+Caprasimo|e|400|
+Sedgwick Ave|h|400|vietnamese
+Afacad|n|400..700,i400..700|cyrillic-ext,vietnamese
+Alkatra|d|400..700|bengali,devanagari,oriya
+Asar|s|400|devanagari
+Rambla|n|400,700,i400,i700|
+Fredericka the Great|e|400|
+Jaldi|n|400,700|devanagari
+Mynerve|h|400|greek,vietnamese
+The Girl Next Door|h|400|
+Baloo Tammudu 2|d|400..800|telugu,vietnamese
+Devonshire|h|400|
+Noto Serif HK|s|200..900|chinese-hongkong,cyrillic,vietnamese
+Palanquin Dark|n|400,500,600,700|devanagari
+Lemon|e|400|
+Libertinus Sans|n|400,700,i400|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Edu TAS Beginner|h|400..700|
+Mukta Malar|n|200,300,400,500,600,700,800|tamil
+Noto Sans Samaritan|n|400|samaritan
+Gudea|n|400,700,i400|
+Libre Barcode 39 Extended|d|400|
+Baskervville SC|s|400..700|
+Julius Sans One|n|400|
+McLaren|d|400|
+Noto Sans Oriya|n|100..900|oriya
+Balsamiq Sans|d|400,700,i400,i700|cyrillic,cyrillic-ext
+Climate Crisis|d|400|cyrillic,cyrillic-ext
+Homenaje|n|400|
+Chicle|e|400|
+Wendy One|n|400|
+Artifika|s|400|
+Atkinson Hyperlegible Mono|n|200..800,i200..800|
+Tourney|d|100..900,i100..900|vietnamese
+Faculty Glyphic|n|400|
+Shanti|n|400|
+Corben|e|400,700|
+IM Fell French Canon|s|400,i400|
+Ledger|s|400|cyrillic
+Protest Strike|d|400|vietnamese
+Rubik Moonrocks|d|400|cyrillic,cyrillic-ext,hebrew
+BBH Hegarty|n|400|
+Federo|n|400|
+Rakkas|e|400|arabic
+Road Rage|d|400|vietnamese
+DynaPuff|d|400..700|cyrillic-ext
+Gemunu Libre|n|200..800|sinhala
+Marck Script|h|400|cyrillic
+Grand Hotel|h|400|
+Gugi|d|400|korean
+Jersey 20|d|400|
+Akaya Kanadaka|d|400|kannada
+Walter Turncoat|h|400|
+Chonburi|e|400|thai,vietnamese
+Nabla|d|400|cyrillic-ext,vietnamese
+Yeon Sung|d|400|korean
+Fenix|s|400|
+Lexend Mega|n|100..900|vietnamese
+Monoton|d|400|
+Six Caps|n|400|
+Bona Nova|s|400,700,i400|cyrillic,cyrillic-ext,greek,hebrew,vietnamese
+Comforter|h|400|cyrillic,vietnamese
+Koulen|d|400|khmer
+Comic Relief|d|400,700|cyrillic,greek
+Momo Trust Display|n|400|vietnamese
+Sunshiney|h|400|
+Fasthand|d|400|khmer
+IM Fell English|s|400,i400|
+Monomakh|d|400|cyrillic,cyrillic-ext
+Monofett|m|400|
+Reddit Sans|n|200..900,i200..900|vietnamese
+Sevillana|d|400|
+Zen Antique|s|400|cyrillic,greek,japanese
+Caladea|s|400,700,i400,i700|
+Denk One|n|400|cyrillic-ext,vietnamese
+Khmer|n|400|khmer
+Pavanam|n|400|tamil
+Slabo 13px|s|400|
+Balthazar|s|400|
+Convergence|n|400|
+Elms Sans|n|100..900,i100..900|vietnamese
+Anek Gujarati|n|100..800|gujarati
+Libre Caslon Condensed|s|400..700,i400..700|
+Arbutus Slab|s|400|
+Oregano|d|400,i400|
+Stack Sans Notch|n|200..700|
+Bigshot One|e|400|
+Shippori Antique B1|n|400|japanese
+Ancizar Serif|s|300..900,i300..900|greek
+Fragment Mono|m|400,i400|cyrillic-ext
+Trocchi|s|400|
+Strait|n|400|
+Swanky and Moo Moo|h|400|
+Big Shoulders Stencil|d|100..900|vietnamese
+Rubik Wet Paint|d|400|cyrillic,cyrillic-ext,hebrew
+Anek Kannada|n|100..800|kannada
+Cormorant Unicase|s|300,400,500,600,700|cyrillic,cyrillic-ext,vietnamese
+Montserrat Underline|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Loved by the King|h|400|
+Mako|n|400|
+Festive|h|400|vietnamese
+Libre Barcode 39 Text|d|400|
+Baloo Bhaina 2|d|400..800|oriya,vietnamese
+Kdam Thmor Pro|n|400|khmer
+Song Myung|s|400|korean
+Londrina Outline|d|400|
+Noto Serif Gujarati|s|100..900|gujarati
+Katibeh|e|400|arabic
+Spirax|d|400|
+Goudy Bookletter 1911|s|400|
+Rum Raisin|n|400|
+Vibur|h|400|
+Chiron Sung HK|s|200..900,i200..900|chinese-hongkong,cyrillic,cyrillic-ext,greek,vietnamese
+Miniver|d|400|
+Modak|d|400|devanagari
+Jacquard 24|d|400|
+Manufacturing Consent|d|400|
+Jolly Lodger|d|400|
+Sofadi One|d|400|
+Coda|d|400,800|
+Mouse Memoirs|n|400|
+Gabriela|s|400|cyrillic,cyrillic-ext
+Joti One|e|400|
+Long Cang|h|400|chinese-simplified
+Momo Trust Sans|n|200..800|vietnamese
+Playwrite NO|h|100..400|
+Shalimar|h|400|vietnamese
+Noto Sans Coptic|n|400|coptic
+Redacted|d|400|
+Big Shoulders|d|100..900|vietnamese
+Bokor|d|400|khmer
+Griffy|d|400|
+Hi Melody|h|400|korean
+Mea Culpa|h|400|vietnamese
+Passions Conflict|h|400|vietnamese
+Engagement|h|400|
+Wire One|n|400|
+Hurricane|h|400|vietnamese
+Stoke|s|300,400|
+Birthstone|h|400|vietnamese
+Chilanka|h|400|malayalam
+Noto Sans Mongolian|n|400|mongolian
+Aoboshi One|s|400|japanese
+Noto Sans Tagalog|n|400|tagalog
+Copse|s|400|
+Ruthie|h|400|vietnamese
+Single Day|d|400|korean
+Geostar Fill|e|400|
+Marmelad|n|400|cyrillic,cyrillic-ext,vietnamese
+Noto Sans Thaana|n|100..900|thaana
+Playpen Sans Arabic|h|100..800|arabic
+Wittgenstein|s|400..900,i400..900|
+Paprika|d|400|
+Atomic Age|d|400|
+Orbit|n|400|korean
+Parkinsans|n|300..800|
+Castoro Titling|e|400|
+Cedarville Cursive|h|400|
+Fresca|n|400|
+Cascadia Code|n|200..700,i200..700|arabic,braille,cyrillic,cyrillic-ext,greek,hebrew,vietnamese
+IBM Plex Sans Thai Looped|n|100,200,300,400,500,600,700|cyrillic-ext,thai
+Playwrite DE Grund|h|100..400|
+Asset|e|400|cyrillic-ext
+Amiri Quran|s|400|arabic
+Notable|n|400|
+Nova Oval|d|400|
+Estedad|n|100..900|arabic,vietnamese
+Karma|s|300,400,500,600,700|devanagari
+Fascinate|d|400|
+Cascadia Mono|n|200..700,i200..700|arabic,braille,cyrillic,cyrillic-ext,greek,hebrew,vietnamese
+Iceberg|d|400|
+Manuale|s|300..800,i300..800|vietnamese
+Noto Sans Gurmukhi|n|100..900|gurmukhi
+Playwrite NZ Guides|h|400|
+Playwrite IS|h|100..400|
+Unlock|e|400|
+Bad Script|h|400|cyrillic,cyrillic-ext,vietnamese
+Hanuman|s|100..900|khmer
+IM Fell Great Primer SC|s|400|
+Medula One|d|400|
+Niramit|n|200,300,400,500,600,700,i200,i300,i400,i500,i600,i700|thai,vietnamese
+Benne|s|400|kannada
+Tiny5|d|100..900,i100..900|armenian,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Tiro Bangla|s|400,i400|bengali
+Autour One|d|400|
+Iceland|d|400|
+Macondo Swash Caps|d|400|
+Noto Serif Georgian|s|100..900|georgian
+Yaldevi|n|200..700|sinhala
+Almendra SC|s|400|
+La Belle Aurore|h|400|
+Spectral SC|s|200,300,400,500,600,700,800,i200,i300,i400,i500,i600,i700,i800|cyrillic,cyrillic-ext,vietnamese
+Crushed|d|400|
+Mochiy Pop One|n|400|japanese
+Reddit Mono|m|200..900|vietnamese
+Underdog|d|400|cyrillic
+Elsie Swash Caps|e|400,900|
+Kavivanar|h|400|tamil
+Agbalumo|d|400|cyrillic-ext,ethiopic,vietnamese
+Moderustic|n|300..800|cyrillic,cyrillic-ext,greek
+Aref Ruqaa|s|400,700|arabic
+Dai Banna SIL|s|300,400,500,600,700,i300,i400,i500,i600,i700|new-tai-lue
+Fleur De Leah|h|400|vietnamese
+Bellefair|s|400|hebrew
+Gayathri|n|100,400,700|malayalam
+Madimi One|n|400|
+Sirin Stencil|d|400|
+New Tegomin|s|400|japanese
+Stylish|n|400|korean
+Amethysta|s|400|
+Island Moments|h|400|vietnamese
+Metamorphous|e|400|
+Oranienbaum|s|400|cyrillic,cyrillic-ext
+Akaya Telivigala|d|400|telugu
+Noto Sans Canadian Aboriginal|n|100..900|canadian-aboriginal
+Special Gothic Expanded One|n|400|
+Freehand|d|400|khmer
+Offside|d|400|
+Pliant|n|100..900,i100..900|cyrillic,cyrillic-ext,greek,greek-ext
+Intel One Mono|m|300..700,i300..700|vietnamese
+Kite One|n|400|
+Timmana|n|400|telugu
+Glory|n|100..800,i100..800|vietnamese
+Miriam Libre|n|400..700|hebrew
+Noto Sans Tangsa|n|400..700|tangsa
+Stalemate|h|400|
+Edu QLD Hand|h|400..700|vietnamese
+Zen Tokyo Zoo|d|400|
+Epunda Sans|n|300..900,i300..900|
+Just Me Again Down Here|h|400|
+Belgrano|s|400|
+MedievalSharp|d|400|
+Princess Sofia|h|400|
+Inika|s|400,700|
+Neonderthaw|h|400|vietnamese
+AR One Sans|n|400..700|vietnamese
+Anek Gurmukhi|n|100..800|gurmukhi
+Cairo Play|n|200..1000|arabic
+Lekton|m|400,700,i400|
+Mooli|n|400|
+Black And White Picture|d|400|korean
+Mozilla Text|n|200..700|
+New Amsterdam|n|400|
+Sree Krushnadevaraya|s|400|telugu
+Borel|h|400|vietnamese
+Fruktur|d|400,i400|cyrillic-ext,vietnamese
+Macondo|d|400|
+Bigelow Rules|e|400|
+Kripa|n|100..900|devanagari,vietnamese
+Arsenal SC|n|400,700,i400,i700|cyrillic,cyrillic-ext,vietnamese
+Ceviche One|d|400|
+Kameron|s|400..700|
+Odor Mean Chey|s|400|khmer
+Squada One|d|400|
+Astloch|d|400,700|
+Libre Barcode 128|d|400|
+Magra|n|400,700|
+Mozilla Headline|n|200..700|
+Anta|n|400|
+Mogra|d|400|gujarati
+Kaisei HarunoUmi|s|400,500,700|cyrillic,japanese
+Kaisei Opti|s|400,500,700|cyrillic,japanese
+Lunasima|n|400,700|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,vietnamese
+Amarante|e|400|
+Bungee Outline|d|400|vietnamese
+Gidugu|n|400|telugu
+Buda|e|300|
+Mali|h|200,300,400,500,600,700,i200,i300,i400,i500,i600,i700|thai,vietnamese
+Playwrite AU VIC Guides|h|400|
+Stalinist One|d|400|cyrillic
+Butcherman|d|400|
+Finger Paint|d|400|
+Inspiration|h|400|vietnamese
+Playpen Sans Hebrew|h|100..800|hebrew
+Geomini|n|200..800|
+Keania One|d|400|
+Flamenco|d|300,400|
+Stack Sans Text|n|200..700|
+Wellfleet|s|400|
+IM Fell Double Pica SC|s|400|
+Maitree|s|200,300,400,500,600,700|thai,vietnamese
+Noto Sans Lisu|n|400..700|lisu
+Gaegu|h|300,400,700|korean
+Luxurious Roman|e|400|vietnamese
+Sedan|s|400,i400|
+Mandali|n|400|telugu
+Martel Sans|n|200,300,400,600,700,800,900|devanagari
+Mr De Haviland|h|400|
+Playwrite FR Trad Guides|h|400|
+Ubuntu Sans Mono|m|400..700,i400..700|cyrillic,cyrillic-ext,greek,greek-ext
+Dr Sugiyama|h|400|
+IM Fell French Canon SC|s|400|
+Sour Gummy|n|100..900,i100..900|
+Odibee Sans|d|400|
+Tsukimi Rounded|n|300,400,500,600,700|japanese
+BioRhyme Expanded|s|200,300,400,700,800|
+Uncial Antiqua|d|400|
+Gorditas|e|400,700|
+Mukta Mahee|n|200,300,400,500,600,700,800|gurmukhi
+Nova Square|d|400|
+Rubik Storm|d|400|cyrillic,cyrillic-ext,hebrew
+Bagel Fat One|d|400|korean
+Linefont|d|4..1000|
+Diplomata|e|400|
+Lugrasimo|h|400|
+Sekuya|d|400|
+Bahiana|d|400|
+Nokora|n|100..900|khmer
+Romanesco|h|400|
+Chela One|d|400|
+Freeman|d|400|vietnamese
+Kolker Brush|h|400|vietnamese
+Style Script|h|400|vietnamese
+Noto Sans Sora Sompeng|n|400..700|sora-sompeng
+Text Me One|n|400|
+Gotu|n|400|devanagari,vietnamese
+Noto Serif Ethiopic|s|100..900|ethiopic
+Playwrite ES|h|100..400|
+Tiro Telugu|s|400,i400|telugu
+UoqMunThenKhung|s|400|chinese-traditional,cyrillic
+Kadwa|s|400,700|devanagari
+Noto Serif Myanmar|s|100,200,300,400,500,600,700,800,900|myanmar
+Lexend Tera|n|100..900|vietnamese
+Rubik Maps|d|400|cyrillic,cyrillic-ext,hebrew
+Water Brush|h|400|vietnamese
+Metal|e|400|khmer
+Niconne|h|400|
+Noto Sans Egyptian Hieroglyphs|n|400|egyptian-hieroglyphs
+Rasa|s|300..700,i300..700|gujarati,vietnamese
+Kings|h|400|vietnamese
+Ubuntu Sans|n|100..800,i100..800|cyrillic,cyrillic-ext,greek,greek-ext
+Alumni Sans Pinstripe|n|400,i400|cyrillic,cyrillic-ext,vietnamese
+Oldenburg|e|400|
+Hanalei Fill|d|400|
+Londrina Sketch|d|400|
+Bubblegum Sans|d|400|
+Donegal One|s|400|
+Redacted Script|d|300,400,700|
+Kurale|s|400|cyrillic,cyrillic-ext,devanagari
+Menbere|n|100..700|ethiopic,vietnamese
+Noto Serif Dives Akuru|s|400|dives-akuru
+Alegreya SC|s|400,500,700,800,900,i400,i500,i700,i800,i900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Nuosu SIL|n|400|yi
+Ponomar|d|400|cyrillic,cyrillic-ext
+Noto Sans Carian|n|400|carian
+Ravi Prakash|d|400|telugu
+Noto Sans Cuneiform|n|400|cuneiform
+Noto Sans Osmanya|n|400|osmanya
+Della Respira|s|400|
+Glegoo|s|400,700|devanagari
+Arbutus|s|400|
+Noto Sans Tifinagh|n|400|tifinagh
+Explora|h|400|cherokee,vietnamese
+Konkhmer Sleokchher|d|400|khmer
+Noto Rashi Hebrew|s|100..900|greek-ext,hebrew
+Noto Sans Hanunoo|n|400|hanunoo
+Hedvig Letters Sans|n|400|
+Ovo|s|400|
+Playpen Sans Thai|h|100..800|thai
+Edu SA Hand|h|400..700|
+Licorice|h|400|vietnamese
+Praise|h|400|vietnamese
+Vibes|d|400|arabic
+Playwrite VN|h|100..400|
+Vesper Libre|s|400,500,700,900|devanagari
+Hubballi|n|400|kannada
+Inria Serif|s|300,400,700,i300,i400,i700|
+Playwrite GB S|h|100..400,i100..400|
+Slackside One|h|400|japanese
+ADLaM Display|d|400|adlam
+Afacad Flux|n|100..1000|vietnamese
+Edu VIC WA NT Beginner|h|400..700|
+Geom|n|300..900,i300..900|greek
+Send Flowers|h|400|vietnamese
+Tillana|d|400,500,600,700,800|devanagari
+Barrio|d|400|
+Lumanosimo|h|400|
+Abyssinica SIL|s|400|ethiopic
+Labrada|s|100..900,i100..900|vietnamese
+Armata|n|400|
+Cambo|s|400|
+Miltonian Tattoo|e|400|
+Playwrite RO|h|100..400|
+Stint Ultra Condensed|s|400|
+Rhodium Libre|s|400|devanagari
+Alumni Sans SC|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+KoHo|n|200,300,400,500,600,700,i200,i300,i400,i500,i600,i700|thai,vietnamese
+Sahitya|s|400,700|devanagari
+Kumar One|e|400|gujarati
+Mochiy Pop P One|n|400|japanese
+Playwrite DK Uloopet|h|100..400|
+Ancizar Sans|n|100..1000,i100..1000|greek
+Rubik 80s Fade|d|400|cyrillic,cyrillic-ext,hebrew
+B612|n|400,700,i400,i700|
+Expletus Sans|d|400..700,i400..700|
+Petemoss|h|400|vietnamese
+Sedan SC|s|400|
+Cactus Classical Serif|s|400|chinese-traditional,cyrillic,vietnamese
+Inria Sans|n|300,400,700,i300,i400,i700|
+Noto Sans Balinese|n|400..700|balinese
+Mr Bedfort|h|400|
+Radley|s|400,i400|
+Scope One|s|400|
+Cossette Titre|n|400,700|
+Parastoo|s|400..700|arabic,vietnamese
+Bakbak One|d|400|devanagari
+Phetsarath|n|400,700|lao
+Ingrid Darling|h|400|vietnamese
+Proza Libre|n|400,500,600,700,800,i400,i500,i600,i700,i800|
+Ranga|d|400,700|devanagari
+Dangrek|d|400|khmer
+Playwrite MX Guides|h|400|
+Rubik Microbe|d|400|cyrillic,cyrillic-ext,hebrew
+Bilbo Swash Caps|h|400|
+Combo|d|400|
+Noto Sans Thai Looped|n|100..900|thai
+Oi|e|400|arabic,cyrillic,cyrillic-ext,greek,tamil,vietnamese
+Mallanna|n|400|telugu
+Noto Serif Ahom|s|400|ahom
+Alumni Sans Inline One|d|400,i400|vietnamese
+Baloo Paaji 2|d|400..800|gurmukhi,vietnamese
+Hedvig Letters Serif|s|400|
+Kalnia|s|100..700|
+Kotta One|s|400|
+Namdhinggo|s|400,500,600,700,800|limbu
+Norican|h|400|
+Cossette Texte|n|400,700|
+Noto Sans Multani|n|400|multani
+Jacques Francois|s|400|
+Noto Sans Runic|n|400|runic
+Noto Serif Old Uyghur|s|400|old-uyghur
+Pattaya|n|400|cyrillic,thai,vietnamese
+Aref Ruqaa Ink|s|400,700|arabic
+League Script|h|400|
+Exile|d|400|
+Twinkle Star|h|400|vietnamese
+Playwrite BR|h|100..400|
+Tai Heritage Pro|s|400,700|tai-viet,vietnamese
+Bungee Hairline|d|400|vietnamese
+Kelly Slab|d|400|cyrillic
+Noto Sans Bamum|n|400..700|bamum
+Kumar One Outline|d|400|gujarati
+Mrs Sheppards|h|400|
+Noto Sans Nandinagari|n|400|nandinagari
+Estonia|h|400|vietnamese
+Playwrite AU QLD|h|100..400|
+Viaoda Libre|e|400|cyrillic,cyrillic-ext,vietnamese
+Noto Sans Ugaritic|n|400|ugaritic
+Peddana|s|400|telugu
+Spinnaker|n|400|
+Arya|n|400,700|devanagari
+Ga Maamli|d|400|vietnamese
+Syne Tactile|d|400|
+Coming Soon|h|400|
+East Sea Dokdo|h|400|korean
+Passero One|d|400|
+Rock 3D|d|400|japanese
+Bonbon|h|400|
+Palette Mosaic|d|400|japanese
+Cabin Sketch|d|400,700|
+Coral Pixels|e|400|
+Original Surfer|d|400|
+Danfo|s|400|vietnamese
+Grape Nuts|h|400|vietnamese
+Noto Serif Thai|s|100..900|thai
+Sankofa Display|n|400|vietnamese
+Metrophobic|n|400|vietnamese
+Noto Sans Yi|n|400|yi
+Tiro Tamil|s|400,i400|tamil
+BhuTuka Expanded One|s|400|gurmukhi
+Grechen Fuemen|h|400|vietnamese
+Playwrite NL|h|100..400|
+Clicker Script|h|400|
+Plaster|d|400|
+Ballet|h|400|vietnamese
+Playwrite US Modern|h|100..400|
+Bytesized|n|400|
+Noto Serif Tangut|s|400|tangut
+Seymour One|n|400|cyrillic
+Mina|n|400,700|bengali
+Playwrite PT|h|100..400|
+Kedebideri|n|400,500,600,700,800,900|beria-erfe
+Suranna|s|400|telugu
+Updock|h|400|vietnamese
+Jaini Purva|d|400|devanagari
+Noto Sans Syloti Nagri|n|400|syloti-nagri
+Sniglet|d|400,800|
+Agrave Pro|h|100..700|
+Amarna|n|100..700,i100..700|
+Noto Sans Old Hungarian|n|400|old-hungarian
+Arizonia|h|400|vietnamese
+Noto Sans Hatran|n|400|hatran
+Edu QLD Beginner|h|400..700|
+Kode Mono|m|400..700|
+Playwrite CZ|h|100..400|
+Lustria|s|400|
+Mingzat|n|400|lepcha
+Winky Rough|n|300..900,i300..900|
+Bitcount Prop Double|d|100..900|
+Epunda Slab|s|300..900,i300..900|
+Fascinate Inline|d|400|
+Love Ya Like A Sister|d|400|
+Slackey|d|400|
+Asap Sharp|n|100..900,i100..900|vietnamese
+M PLUS U|n|100..900|japanese,vietnamese
+Playwrite US Trad|h|100..400|
+Alien Block|d|400|
+Cormorant Upright|s|300,400,500,600,700|vietnamese
+IM Fell English SC|s|400|
+Firjar|n|100..800|arabic
+Mohave|n|300..700,i300..700|
+Padyakke Expanded One|s|400|kannada
+Noto Serif Makasar|s|400|makasar
+Alike Angular|s|400|
+Bungee Inline|d|400|vietnamese
+Karla Tamil Upright|n|400,700|tamil
+Ole|h|400|vietnamese
+Carme|n|400|
+Noto Serif Ottoman Siyaq|s|400|ottoman-siyaq-numbers
+Snowburst One|d|400|
+Noto Sans Khojki|n|400|khojki
+Noto Sans Sunuwar|n|400|sunuwar
+Protest Guerrilla|d|400|vietnamese
+Tac One|n|400|vietnamese
+Doppio One|n|400|
+Just Another Hand|h|400|
+Noto Sans Duployan|n|400,700|duployan
+Aubrey|d|400|
+Noto Sans Old North Arabian|n|400|old-north-arabian
+Nata Sans|n|100..900|cyrillic,cyrillic-ext,vietnamese
+Noto Sans Syriac Western|n|100..900|syriac
+Rubik Puddles|d|400|cyrillic,cyrillic-ext,hebrew
+Noto Sans Caucasian Albanian|n|400|caucasian-albanian
+Herr Von Muellerhoff|h|400|
+Matangi|n|300..900|devanagari
+Noto Sans Sharada|n|400|sharada
+Bpmf Iansui|h|400|chinese-traditional
+Molengo|n|400|
+Playwrite PE|h|100..400|
+GFS Neohellenic|n|400,700,i400,i700|greek,greek-ext,vietnamese
+Noto Sans Takri|n|400|takri
+Noto Serif Grantha|s|400|grantha
+Zen Kurenaido|n|400|cyrillic,greek,japanese
+Bitcount Grid Single Ink|d|100..900|
+Genos|n|100..900,i100..900|cherokee,vietnamese
+Noto Sans Newa|n|400|newa
+Port Lligat Sans|n|400|
+BioRhyme|s|200..800|
+Edu NSW ACT Cursive|h|400..700|
+Noto Sans Mayan Numerals|n|400|mayan-numerals
+Galada|d|400|bengali
+Noto Sans NKo Unjoined|n|400..700|nko
+Nova Round|d|400|
+Siemreap|n|400|khmer
+Federant|e|400|
+Libertinus Keyboard|d|400|
+Playwrite IT Moderna|h|100..400|
+Seaweed Script|d|400|
+Bitcount Prop Double Ink|d|100..900|
+Sulphur Point|n|300,400,700|
+Noto Serif Yezidi|s|400..700|yezidi
+Playwrite AU TAS Guides|h|400|
+Alatsi|n|400|cyrillic-ext,vietnamese
+Anaheim|n|400..800|vietnamese
+Flow Rounded|d|400|cyrillic,cyrillic-ext,vietnamese
+Noto Sans SignWriting|n|400|signwriting
+Noto Serif Hebrew|s|100..900|hebrew
+Noto Serif Tibetan|s|100..900|tibetan
+Playpen Sans|h|100..800|cyrillic,cyrillic-ext,greek,vietnamese
+Qwigley|h|400|vietnamese
+Saira Stencil|d|100..900,i100..900|vietnamese
+Average Sans|n|400|
+Bonheur Royale|h|400|vietnamese
+Noto Sans Brahmi|n|400|brahmi
+Almendra|s|400,700,i400,i700|
+Bellota|d|300,400,700,i300,i400,i700|cyrillic,vietnamese
+Bpmf Zihi Kai Std|n|400|chinese-traditional
+Jacquard 24 Charted|d|400|
+Lavishly Yours|h|400|vietnamese
+Libertinus Serif|s|400,600,700,i400,i600,i700|cyrillic,cyrillic-ext,greek,greek-ext,hebrew,vietnamese
+Noto Sans Inscriptional Parthian|n|400|inscriptional-parthian
+Lancelot|e|400|
+Noto Sans Sundanese|n|400..700|sundanese
+Playwrite DE VA|h|100..400|
+Blaka Hollow|d|400|arabic
+Grenze|s|100..900,i100..900|vietnamese
+Playwrite BE WAL Guides|h|400|
+Betania Patmos|h|400|
+Duru Sans|n|400|
+Marvel|n|400,700,i400,i700|
+Noto Sans Limbu|n|400|limbu
+Yuji Hentaigana Akari|h|400|japanese
+Playwrite NG Modern|h|100..400|
+Ysabeau SC|n|1..1000|cyrillic,cyrillic-ext,greek,vietnamese
+Chocolate Classical Sans|n|400|chinese-traditional,cyrillic,vietnamese
+Noto Sans Tai Le|n|400|tai-le
+Ramsina|s|400|syriac
+Flow Circular|d|400|cyrillic,cyrillic-ext,vietnamese
+Noto Sans Avestan|n|400|avestan
+Redaction 10|s|400,700,i400|
+Truculenta|n|100..900|vietnamese
+ZCOOL XiaoWei|n|400|chinese-simplified
+Playwrite BE WAL|h|100..400|
+Noto Sans Masaram Gondi|n|400|masaram-gondi
+Montenegrin Gothic One|s|400|
+Playwrite IN Guides|h|400|
+Blaka Ink|d|400|arabic
+Noto Sans Saurashtra|n|400|saurashtra
+Ribeye|e|400|
+Noto Sans Buginese|n|400|buginese
+Noto Sans Mro|n|400|mro
+Square Peg|h|400|vietnamese
+Playwrite AU QLD Guides|h|400|
+Mansalva|h|400|greek,vietnamese
+Noto Sans Ol Chiki|n|400..700|ol-chiki
+Playwrite CA Guides|h|400|
+BBH Bogle|n|400|
+Kavoon|e|400|
+Noto Sans Pau Cin Hau|n|400|pau-cin-hau
+Playwrite NZ|h|100..400|
+Julee|h|400|
+Noto Sans Cham|n|100..900|cham
+Playwrite DE Grund Guides|h|400|
+Playwrite PL Guides|h|400|
+Bitcount Single Ink|d|100..900|
+Comme|n|100..900|
+Playwrite DK Uloopet Guides|h|400|
+Qwitcher Grypen|h|400,700|vietnamese
+Emilys Candy|e|400|
+Noto Sans Osage|n|400|osage
+Playwrite FR Moderne Guides|h|400|
+Redaction 50|e|400,700,i400|
+Playwrite DE VA Guides|h|400|
+Spicy Rice|e|400|
+Yuyu|h|400|
+Encode Sans Expanded|n|100,200,300,400,500,600,700,800,900|vietnamese
+Noto Sans Inscriptional Pahlavi|n|400|inscriptional-pahlavi
+Playwrite US Modern Guides|h|400|
+Playwrite HU Guides|h|400|
+Yomogi|h|400|cyrillic,japanese,vietnamese
+Noto Sans Imperial Aramaic|n|400|imperial-aramaic
+Playwrite CZ Guides|h|400|
+Risque|e|400|
+Yuji Hentaigana Akebono|h|400|japanese
+BJCree|s|400,500,600,700|canadian-aboriginal
+Sansation|n|300,400,700,i300,i400,i700|cyrillic,greek
+UnifrakturCook|d|700|
+Caudex|s|400,700,i400,i700|greek,greek-ext,runic,vietnamese
+Delius Swash Caps|h|400|
+Idiqlat|s|200,300,400|syriac
+Pompiere|d|400|
+Beau Rivage|h|400|vietnamese
+Noto Sans Mende Kikakui|n|400|mende-kikakui
+Rubik Pixels|d|400|cyrillic,cyrillic-ext,hebrew
+Atma|d|300,400,500,600,700|bengali
+Cute Font|d|400|korean
+Noto Sans Ogham|n|400|ogham
+Goblin One|e|400|
+Redaction 35|e|400,700,i400|
+Asul|s|400,700|
+Noto Sans Sogdian|n|400|sogdian
+Overlock|d|400,700,900,i400,i700,i900|
+Bitcount Grid Double Ink|d|100..900|
+Jersey 25 Charted|d|400|
+Galindo|d|400|
+Playwrite AU SA Guides|h|400|
+Aguafina Script|h|400|
+Esteban|s|400|
+Noto Sans Meroitic|n|400|meroitic,meroitic-cursive,meroitic-hieroglyphs
+Quando|s|400|
+Cutive|s|400|
+Edu VIC WA NT Hand Pre|h|400..700|
+Poetsen One|d|400|
+Noto Sans Linear B|n|400|linear-b
+Srisakdi|d|400,700|thai,vietnamese
+Noto Sans Psalter Pahlavi|n|400|psalter-pahlavi
+Noto Sans Old Sogdian|n|400|old-sogdian
+Noto Sans Mandaic|n|400|mandaic
+Libertinus Math|d|400|
+Playwrite PT Guides|h|400|
+Betania Patmos GDL|h|400|
+Playwrite PE Guides|h|400|
+Playwrite RO Guides|h|400|
+Jomolhari|s|400|tibetan
+Playwrite GB S Guides|h|400,i400|
+Dorsa|n|400|
+Playwrite DE LA Guides|h|400|
+Playwrite NZ Basic Guides|h|400|
+Playwrite ES Guides|h|400|
+Rationale|n|400|
+Playwrite CU|h|100..400|
+IM Fell Great Primer|s|400,i400|
+Lisu Bosa|s|200,300,400,500,600,700,800,900,i200,i300,i400,i500,i600,i700,i800,i900|lisu
+Asimovian|n|400|vietnamese
+Stick No Bills|n|200..800|sinhala
+Cambay|n|400,700,i400,i700|devanagari
+Noto Serif Armenian|s|100..900|armenian
+Noto Serif Vithkuqi|s|400..700|vithkuqi
+Schoolbell|h|400|
+Tiro Devanagari Marathi|s|400,i400|devanagari
+Noto Sans Medefaidrin|n|400..700|medefaidrin
+Dhurjati|n|400|telugu
+Noto Sans Vai|n|400|vai
+Dawning of a New Day|h|400|
+Maname|s|400|sinhala,vietnamese
+Oleo Script Swash Caps|d|400,700|
+Ramaraja|s|400|telugu
+Tilt Neon|d|400|vietnamese
+Poor Story|d|400|korean
+IM Fell DW Pica SC|s|400|
+Fuzzy Bubbles|h|400,700|vietnamese
+Noto Serif Khojki|s|400..700|khojki
+Lovers Quarrel|h|400|vietnamese
+Erica One|d|400|
+Liter|n|400|cyrillic
+Average|s|400|
+Braah One|n|400|gurmukhi,vietnamese
+Cherry Swash|e|400,700|
+Bruno Ace SC|d|400|
+Anek Malayalam|n|100..800|malayalam
+Gveret Levin|h|400|hebrew
+Karantina|d|300,400,700|hebrew
+Vujahday Script|h|400|vietnamese
+Redaction|s|400,700,i400|
+Bruno Ace|d|400|
+New Rocker|d|400|
+Jacquard 12|d|400|
+Special Gothic Condensed One|n|400|
+Carrois Gothic SC|n|400|
+Tienne|s|400,700,900|
+Arima|d|100..700|greek,greek-ext,malayalam,tamil,vietnamese
+Noto Sans PhagsPa|n|400|phags-pa
+Noto Serif Gurmukhi|s|100..900|gurmukhi
+Yuyu Short|h|400|
+Wallpoet|d|400|
+Englebert|n|400|
+TASA Orbiter|n|400..800|
+Kenia|d|400|
+Libre Barcode 128 Text|d|400|
+Alyamama|s|300..900|arabic,greek
+Supermercado One|d|400|
+Ysabeau Infant|n|1..1000,i1..1000|cyrillic,cyrillic-ext,greek,vietnamese
+Winky Sans|n|300..900,i300..900|
+Noto Sans Palmyrene|n|400|palmyrene
+Reem Kufi Fun|n|400..700|arabic,vietnamese
+Tauri|n|400|
+Badeen Display|d|400|arabic
+Padauk|n|400,700|myanmar
+Imbue|s|100..900|vietnamese
+Noto Sans Elbasan|n|400|elbasan
+Noto Sans Lepcha|n|400|lepcha
+Coustard|s|400,900|
+Noto Sans Bassa Vah|n|400..700|bassa-vah
+Noto Sans Bhaiksuki|n|400|bhaiksuki
+WindSong|h|400,500|vietnamese
+Chiron Hei HK|n|200..900,i200..900|chinese-traditional,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Rubik Bubbles|d|400|cyrillic,cyrillic-ext,hebrew
+Happy Monkey|d|400|
+Glass Antiqua|e|400|
+Noto Sans Gothic|n|400|gothic
+Poly|s|400,i400|
+BBH Bartle|n|400|
+Betania Patmos In GDL|h|400|
+Sue Ellen Francisco|h|400|
+Kablammo|d|400|cyrillic,cyrillic-ext,vietnamese
+WDXL Lubrifont JP N|n|400|cyrillic,japanese
+Asta Sans|n|300..800|korean
+Fuggles|h|400|vietnamese
+Kapakana|h|300..400|japanese
+Comforter Brush|h|400|cyrillic,vietnamese
+Tiro Devanagari Sanskrit|s|400,i400|devanagari
+Encode Sans SC|n|100..900|vietnamese
+Give You Glory|h|400|
+Playwrite ES Deco Guides|h|400|
+Nova Slim|d|400|
+LXGW WenKai Mono TC|m|300,400,700|chinese-traditional,cyrillic,cyrillic-ext,greek,greek-ext,lisu,vietnamese
+Gideon Roman|e|400|vietnamese
+Lily Script One|d|400|
+Smythe|d|400|
+Salsa|d|400|
+Over the Rainbow|h|400|
+Thasadith|n|400,700,i400,i700|thai,vietnamese
+Playwrite NG Modern Guides|h|400|
+Holtwood One SC|s|400|
+Moon Dance|h|400|vietnamese
+Dynalight|d|400|
+Preahvihear|n|400|khmer
+Simonetta|e|400,900,i400,i900|
+Henny Penny|d|400|
+Moul|e|400|khmer
+Reem Kufi Ink|n|400|arabic,vietnamese
+Ewert|e|400|
+NTR|n|400|telugu
+IM Fell Double Pica|s|400,i400|
+Noto Serif Sinhala|s|100..900|sinhala
+Tilt Prism|d|400|vietnamese
+Noto Sans Linear A|n|400|linear-a
+Ranchers|d|400|
+Felipa|h|400|
+TASA Explorer|n|400..800|
+Ruluko|n|400|
+Alkalami|s|400|arabic
+Playwrite FR Moderne|h|100..400|
+Condiment|h|400|
+Galdeano|n|400|
+Modern Antiqua|e|400|
+Iansui|h|400|chinese-traditional
+Boldonse|d|400|
+Londrina Shadow|d|400|
+Waiting for the Sunrise|h|400|
+Babylonica|h|400|vietnamese
+Rubik Distressed|d|400|cyrillic,cyrillic-ext,hebrew
+Marhey|d|300..700|arabic
+Tiro Kannada|s|400,i400|kannada
+Nova Script|d|400|
+Sarina|d|400|
+Waterfall|h|400|vietnamese
+Diplomata SC|e|400|
+Orelega One|e|400|cyrillic,cyrillic-ext
+Noto Serif Telugu|s|100..900|telugu
+Bacasime Antique|s|400|
+Chenla|d|400|khmer
+Molle|h|i400|
+Gafata|n|400|
+Tuffy|n|400,700,i400,i700|cyrillic,cyrillic-ext,greek,greek-ext,phoenician
+Edu SA Beginner|h|400..700|
+Hind Mysuru|n|300,400,500,600,700|kannada
+Noto Sans Tai Viet|n|400|tai-viet
+Micro 5|d|400|
+Puritan|n|400,700,i400,i700|
+Valley Sans|n|100..900,i100..900|
+Koh Santepheap|s|100,300,400,700,900|khmer
+Chau Philomene One|n|400,i400|
+Ribeye Marrow|e|400|
+Gupter|s|400,500,700|
+Triodion|d|400|cyrillic,cyrillic-ext
+Playwrite CA|h|100..400|
+Habibi|s|400|
+Varta|n|300..700|vietnamese
+Rubik Iso|d|400|cyrillic,cyrillic-ext,hebrew
+Blaka|d|400|arabic
+Tiro Gurmukhi|s|400,i400|gurmukhi
+Alike|s|400|
+Crafty Girls|h|400|
+Noto Sans Anatolian Hieroglyphs|n|400|anatolian-hieroglyphs
+Alumni Sans Collegiate One|n|400,i400|cyrillic,vietnamese
+Stick|n|400|cyrillic,japanese
+Cause|h|100..900|
+Jacquarda Bastarda 9|e|400|
+Jaro|n|400|vietnamese
+Revalia|d|400|
+Noto Sans Cherokee|n|100..900|cherokee
+Edu VIC WA NT Hand|h|400..700|
+Flow Block|d|400|cyrillic,cyrillic-ext,vietnamese
+Rubik Scribble|d|400|cyrillic,cyrillic-ext,hebrew
+Kulim Park|n|200,300,400,600,700,i200,i300,i400,i600,i700|
+Noto Sans Phoenician|n|400|phoenician
+Pochaevsk|d|400|cyrillic,cyrillic-ext
+Rubik Burned|d|400|cyrillic,cyrillic-ext,hebrew
+Victor Mono|m|100..700,i100..700|cyrillic,cyrillic-ext,greek,vietnamese
+Overlock SC|d|400|
+Rubik Gemstones|d|400|cyrillic,cyrillic-ext,hebrew
+Datatype|m|100..900|
+Hubot Sans|n|200..900,i200..900|vietnamese
+Bitcount Single|d|100..900|
+Playwrite ZA|h|100..400|
+Margarine|d|400|
+Honk|d|400|vietnamese
+Raleway Dots|d|400|
+Langar|d|400|gurmukhi
+Gajraj One|d|400|devanagari
+Bpmf Huninn|n|400|chinese-traditional
+Cherry Cream Soda|d|400|
+Are You Serious|h|400|vietnamese
+Short Stack|h|400|
+Rubik Beastly|d|400|cyrillic,cyrillic-ext,hebrew
+SUSE|n|100..900,i100..900|vietnamese
+Playwrite DE SAS|h|100..400|
+Dekko|h|400|devanagari
+Rubik Glitch Pop|d|400|cyrillic,cyrillic-ext,hebrew
+Gentium Plus|s|400,700,i400,i700|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Rubik Vinyl|d|400|cyrillic,cyrillic-ext,hebrew
+M PLUS Code Latin|n|100..700|vietnamese
+Smooch|h|400|vietnamese
+Noto Sans NKo|n|400|nko
+Libertinus Serif Display|d|400|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Noto Sans Nag Mundari|n|400..700|nag-mundari
+Noto Sans Marchen|n|400|marchen
+Tirra|n|400,500,600,700,800,900|tifinagh
+Ysabeau|n|1..1000,i1..1000|cyrillic,cyrillic-ext,greek,vietnamese
+Montez|h|400|
+Playwrite GB J|h|100..400,i100..400|
+Noto Sans Old Italic|n|400|old-italic
+Ruge Boogie|h|400|vietnamese
+Maiden Orange|s|400|
+Agu Display|e|400|vietnamese
+Girassol|e|400|
+Noto Serif Oriya|s|400..700|oriya
+Noto Sans Glagolitic|n|400|cyrillic-ext,glagolitic
+The Nautigal|h|400,700|vietnamese
+Matemasie|n|400|
+Noto Serif Malayalam|s|100..900|malayalam
+Delius Unicase|h|400,700|
+Playwrite ID|h|100..400|
+Narnoor|n|400,500,600,700,800|gunjala-gondi
+Playwrite IN|h|100..400|
+Scoutie Sans|n|200..800,i200..800|vietnamese
+Cherish|h|400|vietnamese
+Bungee Spice|d|400|vietnamese
+Kalnia Glaze|e|100..700|
+Noto Sans Grantha|n|400|grantha
+Zilla Slab Highlight|s|400,700|
+Playwrite AR|h|100..400|
+Freckle Face|d|400|
+Noto Sans Old Turkic|n|400|old-turkic
+Trispace|n|100..800|vietnamese
+Milonga|e|400|
+Bitcount|d|100..900|
+Noto Sans Syriac Eastern|n|100..900|syriac
+Sono|n|200..800|vietnamese
+Tagesschrift|d|400|
+Playwrite AU TAS|h|100..400|
+Bahianita|d|400|vietnamese
+Dokdo|d|400|korean
+Playwrite NZ Basic|h|100..400|
+Playwrite HR Lijeva|h|100..400|
+Tapestry|h|400|vietnamese
+Nova Flat|d|400|
+Isometra|s|400|
+Playwrite FR Trad|h|100..400|
+Noto Sans Chakma|n|400|chakma
+Suwannaphum|s|100,300,400,700,900|khmer
+Ponnala|d|400|telugu
+Montaga|s|400|
+Playwrite US Trad Guides|h|400|
+Edu AU VIC WA NT Dots|h|400..700|
+Gwendolyn|h|400,700|vietnamese
+Rubik Doodle Triangles|d|400|cyrillic,cyrillic-ext,hebrew
+Nosifer|d|400|
+Clarity City|n|100..900,i100..900|
+Kranky|e|400|
+Playwrite CO|h|100..400|
+Rubik Spray Paint|d|400|cyrillic,cyrillic-ext,hebrew
+Content|d|400,700|khmer
+Hanalei|d|400|
+Sura|s|400,700|devanagari
+Jim Nightshade|h|400|
+Noto Sans Mahajani|n|400|mahajani
+Moo Lah Lah|d|400|vietnamese
+Redaction 100|d|400,700,i400|
+Linden Hill|s|400,i400|
+Yarndings 20 Charted|d|400|
+Noto Serif Todhri|s|400|todhri
+Texturina|s|100..900,i100..900|vietnamese
+Jacquard 12 Charted|d|400|
+Kanchenjunga|n|400,500,600,700|kirat-rai
+Smokum|e|400|
+Wavefont|d|4..1000|
+Marko One|s|400|
+Noto Serif Hentaigana|s|200..900|kana-extended
+Warnes|d|400|
+Nerko One|h|400|
+Orienta|n|400|
+Playwrite CO Guides|h|400|
+Cantora One|n|400|
+Redaction 20|s|400,700,i400|
+Kay Pho Du|s|400,500,600,700|kayah-li
+Port Lligat Slab|s|400|
+Jersey 15 Charted|d|400|
+Sigmar|d|400|vietnamese
+Playwrite CL Guides|h|400|
+Noto Sans Lydian|n|400|lydian
+Diphylleia|s|400|korean
+Cagliostro|n|400|
+Noto Sans Javanese|n|400..700|javanese
+Anek Odia|n|100..800|oriya
+Bitcount Prop Single Ink|d|100..900|
+Bitcount Prop Single|d|100..900|
+Eagle Lake|h|400|
+Iosevka Charon|m|300,400,500,700,i300,i400,i500,i700|armenian,braille,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Miltonian|e|400|
+BIZ UDMincho|s|400,700|cyrillic,greek-ext,japanese
+Jersey 20 Charted|d|400|
+Noto Sans Kawi|n|400..700|kawi
+Bilbo|h|400|vietnamese
+Noto Sans Hanifi Rohingya|n|400..700|hanifi-rohingya
+Noto Sans Soyombo|n|400|soyombo
+Playwrite NL Guides|h|400|
+Noto Sans Buhid|n|400|buhid
+Jacques Francois Shadow|e|400|
+Averia Gruesa Libre|d|400|
+Playwrite BR Guides|h|400|
+Yarndings 12 Charted|d|400|
+Libre Barcode EAN13 Text|d|400|
+Playwrite ID Guides|h|400|
+Jacquarda Bastarda 9 Charted|e|400|
+Stint Ultra Expanded|s|400|
+Noto Sans Chorasmian|n|400|chorasmian
+Vend Sans|n|300..700,i300..700|
+Playwrite TZ Guides|h|400|
+Noto Sans Kharoshthi|n|400|kharoshthi
+Almendra Display|e|400|
+Noto Sans Kayah Li|n|400..700|kayah-li
+Noto Sans Indic Siyaq Numbers|n|400|indic-siyaq-numbers
+WDXL Lubrifont TC|n|400|chinese-traditional,cyrillic
+Liu Jian Mao Cao|h|400|chinese-simplified
+Playwrite GB J Guides|h|400,i400|
+Noto Sans Manichaean|n|400|manichaean
+Emblema One|d|400|
+Noto Sans Lycian|n|400|lycian
+Playwrite BE VLG Guides|h|400|
+Playwrite CU Guides|h|400|
+Farsan|d|400|gujarati,vietnamese
+Playwrite IS Guides|h|400|
+Playwrite DK Loopet Guides|h|400|
+Chathura|n|100,300,400,700,800|telugu
+Playwrite IE Guides|h|400|
+Playwrite NO Guides|h|400|
+Playwrite DE SAS Guides|h|400|
+Playwrite IT Trad Guides|h|400|
+Shizuru|d|400|japanese
+Playwrite HR Lijeva Guides|h|400|
+Playwrite SK Guides|h|400|
+Playwrite ZA Guides|h|400|
+Ojuju|n|200..800|vietnamese
+Geist Pixel|d|400|
+Foldit|d|100..900|vietnamese
+Sixtyfour|m|400|
+Grey Qo|h|400|vietnamese
+Noto Sans Lao Looped|n|100..900|lao
+Meera Inimai|n|400|tamil
+SUSE Mono|n|100..800,i100..800|vietnamese
+Caramel|h|400|vietnamese
+Mystery Quest|d|400|
+Nova Cut|d|400|
+Lakki Reddy|h|400|telugu
+Gidole|n|400|cyrillic,greek,vietnamese
+Noto Sans Pahawh Hmong|n|400|pahawh-hmong
+Playwrite PL|h|100..400|
+Miss Fajardose|h|400|
+Vampiro One|d|400|
+Trykker|s|400|
+Voces|n|400|
+My Soul|h|400|vietnamese
+Tulpen One|d|400|
+Playwrite VN Guides|h|400|
+Iosevka Charon Mono|m|300,400,500,700,i300,i400,i500,i700|armenian,braille,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Purple Purse|e|400|
+Playwrite IE|h|100..400|
+Kirang Haerang|d|400|korean
+Noto Serif Lao|s|100..900|lao
+Puppies Play|h|400|vietnamese
+Jaini|d|400|devanagari
+Noto Sans Adlam|n|400..700|adlam
+Noto Sans Cypriot|n|400|cypriot
+Akronim|d|400|
+Junge|s|400|
+Love Light|h|400|vietnamese
+Sixtyfour Convergence|m|400|
+Savate|n|200..900,i200..900|
+Bitcount Grid Single|d|100..900|
+Lilex|m|100..700,i100..700|cyrillic,cyrillic-ext,greek,vietnamese
+Miranda Sans|n|400..700,i400..700|
+Sonsie One|d|400|
+Yarndings 12|d|400|
+Playwrite AU NSW|h|100..400|
+Akt|n|100..900|cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Butterfly Kids|h|400|
+Playwrite HR|h|100..400|
+Trochut|d|400,700,i400|
+Noto Sans Batak|n|400|batak
+Bungee Tint|d|400|vietnamese
+Sassy Frass|h|400|vietnamese
+Noto Sans Tirhuta|n|400|tirhuta
+Noto Sans Vithkuqi|n|400..700|vithkuqi
+Noto Serif Dogra|s|400|dogra
+Edu AU VIC WA NT Hand|h|400..700|
+Taprom|d|400|khmer
+Grandiflora One|s|400|korean
+Noto Sans Kaithi|n|400|kaithi
+Noto Serif Balinese|s|400|balinese
+Playwrite DK Loopet|h|100..400|
+Splash|h|400|vietnamese
+Playwrite AU SA|h|100..400|
+Noto Sans Shavian|n|400|shavian
+Playwrite HU|h|100..400|
+Playwrite BE VLG|h|100..400|
+Bitcount Ink|d|100..900|
+Libertinus Mono|m|400|
+Suravaram|s|400|telugu
+Rubik Broken Fax|d|400|cyrillic,cyrillic-ext,hebrew
+Big Shoulders Inline|d|100..900|vietnamese
+Noto Serif Toto|s|400..700|toto
+Hibur Mono|m|400|ethiopic
+Bubbler One|n|400|
+Moirai One|d|400|korean
+Playwrite MX|h|100..400|
+Rubik Marker Hatch|d|400|cyrillic,cyrillic-ext,hebrew
+Shafarik|d|400|cyrillic,cyrillic-ext,glagolitic
+Snippet|n|400|
+WDXL Lubrifont SC|n|400|chinese-simplified,cyrillic
+Tiny5 Duo|d|100..900,i100..900|armenian,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese
+Rubik Lines|d|400|cyrillic,cyrillic-ext,hebrew
+Rubik Maze|d|400|cyrillic,cyrillic-ext,hebrew
+Noto Traditional Nushu|n|300..700|nushu
+Xmind|n|100..900,i100..900|cyrillic,cyrillic-ext,greek
+Uchen|s|400|tibetan
+Moulpali|n|400|khmer
+Noto Sans Nabataean|n|400|nabataean
+Piedra|e|400|
+Edu NSW ACT Foundation|h|400..700|
+Karla Tamil Inclined|n|400,700|tamil
+Edu AU VIC WA NT Pre|h|400..700|
+Redaction 70|d|400,700,i400|
+Playwrite CL|h|100..400|
+Noto Sans Syriac|n|100..900|syriac
+Noto Sans Wancho|n|400|wancho
+LXGW Marker Gothic|n|400|chinese-traditional,cyrillic,cyrillic-ext,greek,vietnamese
+Playwrite AU VIC|h|100..400|
+Playwrite SK|h|100..400|
+Caacupe One|d|400|
+Allkin|d|400|
+Edu AU VIC WA NT Arrows|h|400..700|
+Flavors|d|400|
+Chokokutai|d|400|japanese,vietnamese
+Playwrite DE LA|h|100..400|
+Noto Sans New Tai Lue|n|400..700|new-tai-lue
+Noto Sans Tai Tham|n|400..700|tai-tham
+Noto Serif Khitan Small Script|s|400|khitan-small-script
+Noto Sans Siddham|n|400|siddham
+Noto Sans Tagbanwa|n|400|tagbanwa
+Edu NSW ACT Hand Pre|h|400..700|
+Noto Sans Deseret|n|400|deseret
+Playwrite IT Trad|h|100..400|
+Playwrite AT|h|100..400,i100..400|
+Annapurna SIL|s|400,700|devanagari
+Noto Sans Zanabazar Square|n|400|zanabazar-square
+Playwrite AU NSW Guides|h|400|
+Playwrite TZ|h|100..400|
+Noto Sans Old South Arabian|n|400|old-south-arabian
+Jersey 10 Charted|d|400|
+Playpen Sans Deva|h|100..800|devanagari
+Noto Sans Miao|n|400|miao
+Noto Sans Rejang|n|400|rejang
+Noto Sans Tamil Supplement|n|400|tamil-supplement
+Noto Sans Khudawadi|n|400|khudawadi
+Betania Patmos In|h|400|
+Noto Sans Modi|n|400|modi
+Noto Sans Old Permic|n|400|cyrillic-ext,old-permic
+Playwrite AR Guides|h|400|
+Zen Loop|d|400,i400|
+Workbench|m|400|
+Playwrite AT Guides|h|400,i400|
+Playwrite IT Moderna Guides|h|400|
+Playwrite HR Guides|h|400|
+Geostar|e|400|
+Sirivennela|n|400|telugu
+Noto Sans Old Persian|n|400|old-persian
+Noto Sans Cypro Minoan|n|400|cypro-minoan
+Edu AU VIC WA NT Guides|h|400..700|
+Strichpunkt Sans|n|400..900|
+Finlandica Headline|n|100..900,i100..900|cyrillic,cyrillic-ext,vietnamese
+Noto Sans Adlam Unjoined|n|400..700|adlam
+Playwrite ES Deco|h|100..400|
+Noto Serif NP Hmong|s|400..700|nyiakeng-puachue-hmong
+Micro 5 Charted|d|400|
+Noto Sans Gunjala Gondi|n|400..700|gunjala-gondi
+Yarndings 20|d|400|
+Noto Sans Elymaic|n|400|elymaic
+Noto Sans Nushu|n|400|nushu

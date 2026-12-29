@@ -308,19 +308,6 @@ description. What is below belongs to <b>{name}</b> and changes when the theme d
     .into_response()
 }
 
-/// The font choices the Brand card offers, when the theme declares none of
-/// its own. The stored value is the CSS `font-family` stack itself, so a
-/// theme can drop `@site.heading_font` straight into its stylesheet, and the
-/// empty string is Ghost's seeded default — "let the theme decide".
-pub(crate) const FONT_STACKS: &[(&str, &str)] = &[
-    ("", "Theme default"),
-    ("-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif", "Modern sans-serif"),
-    ("'Helvetica Neue', Helvetica, Arial, sans-serif", "Clean sans-serif"),
-    ("Georgia, 'Times New Roman', Times, serif", "Classic serif"),
-    ("'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, serif", "Elegant serif"),
-    ("'SF Mono', 'Cascadia Code', Consolas, 'Courier New', monospace", "Monospace"),
-];
-
 pub(crate) async fn design_preview(
     State(state): State<AppState>,
     headers: HeaderMap,

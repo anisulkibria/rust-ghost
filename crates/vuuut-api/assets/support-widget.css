@@ -1,7 +1,7 @@
 /* Tools → Live Chat & Customer Support: the widget, inside its shadow root. */
 :host { all: initial; }
 .vsc { --vsc: #ff1a75; --ink: #14161a; --muted: #6b7080; --line: rgba(20, 22, 26, .08); --soft: #f4f5f7;
-  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+  font: 15px/1.45 var(--gh-font-body, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif); color: var(--ink);
   position: relative; margin: 0 20px 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; -webkit-font-smoothing: antialiased; }
 .vsc.left { align-items: flex-start; }
 :where(.vsc) *, :where(.vsc) *::before, :where(.vsc) *::after { box-sizing: border-box; }

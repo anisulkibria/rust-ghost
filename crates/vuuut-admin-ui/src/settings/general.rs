@@ -5,6 +5,7 @@
 //! every language, so it belongs beside them.
 
 use super::*;
+use vuuut_core::fonts::Choice;
 
 // --- general: title & description, timezone, staff ---
 
@@ -46,12 +47,7 @@ pub(crate) async fn general_page(
 {icon_field}
 {logo_field}
 {cover_field}
-<div class="row" style="align-items:center"><span class="ic tint-pink">{type_ic}</span>
-<div class="body"><span class="title">Typography</span><span class="detail">Fonts used across the site</span></div></div>
-<div class="row" style="align-items:center"><span class="ic tint-pink">{title_ic}</span>
-<div class="body"><label class="field fixed" style="margin:0;max-width:340px"><select name="heading_font">{heading_opts}</select><span>Heading font</span>{car}</label></div></div>
-<div class="row" style="align-items:center"><span class="ic tint-pink">{notes}</span>
-<div class="body"><label class="field fixed" style="margin:0;max-width:340px"><select name="body_font">{body_opts}</select><span>Body font</span>{car}</label></div></div>
+{typography}
 </div>
 <div class="section">Homepage</div>
 <div class="card rows rise" style="--i:3">{homepage}</div>
@@ -64,18 +60,17 @@ pub(crate) async fn general_page(
 <p class="muted" style="margin:12px 0 0 16px">The site's social accounts are set under <a href="{social_path}">Sharing → Social media → Settings</a>.</p>
 </form>
 {admin_address}
-<script src="{assets}/unsplash-picker.js" defer></script>"#,
+<script src="{assets}/unsplash-picker.js" defer></script>
+<script src="{assets}/font-picker.js" defer></script>"#,
             head = group_head(group, Some("general-form")),
             assets = ASSETS,
             unsplash_headers = esc(&crate::editor::unsplash_headers(&state).to_string()),
             palette = svg("themes"),
-            type_ic = svg("tune"),
+            typography = typography_rows(&state),
             accent = s("accent_color"),
             icon_field = crate::design::brand_image_field("icon", "Publication icon", &state.settings.get_str("icon").unwrap_or_default()),
             logo_field = crate::design::brand_image_field("logo", "Publication logo", &state.settings.get_str("logo").unwrap_or_default()),
             cover_field = crate::design::brand_image_field("cover_image", "Publication cover", &state.settings.get_str("cover_image").unwrap_or_default()),
-            heading_opts = select_options(crate::design::FONT_STACKS, &state.settings.get_str("heading_font").unwrap_or_default()),
-            body_opts = select_options(crate::design::FONT_STACKS, &state.settings.get_str("body_font").unwrap_or_default()),
             banner = flash_banner(&q),
             title_ic = svg("title"),
             notes = svg("notes"),
@@ -93,6 +88,45 @@ pub(crate) async fn general_page(
         true,
     )
     .into_response()
+}
+
+/// The Typography rows of the Brand card. Each font is a plain `<select>` of
+/// the fonts a device already has; `font-picker.js` puts Google Fonts behind
+/// it, and the family chosen there comes back as one more option.
+fn typography_rows(state: &AppState) -> String {
+    let field = |key: &str, label: &str| {
+        let choice = state.settings.get_str(key).as_deref().and_then(Choice::read).unwrap_or(Choice::Theme);
+        let current = choice.stack();
+        let mut options: String = vuuut_core::fonts::SYSTEM
+            .iter()
+            .map(|(value, label)| {
+                let selected = if *value == current { " selected" } else { "" };
+                format!(r#"<option value="{}"{selected}>{}</option>"#, esc(value), esc(label))
+            })
+            .collect();
+        if !vuuut_core::fonts::SYSTEM.iter().any(|(value, _)| *value == current) {
+            let google = if matches!(choice, Choice::Google(_)) { " data-google" } else { "" };
+            options.push_str(&format!(
+                r#"<option value="{}"{google} selected>{}</option>"#,
+                esc(&current),
+                esc(&choice.label())
+            ));
+        }
+        format!(
+            r#"<label class="field fixed"><select name="{key}" data-font-pick="{label}" data-boost-replace>{options}</select><span>{label}</span>{SELECT_CARET}</label>"#
+        )
+    };
+    format!(
+        r#"<div class="row font-row"><span class="ic tint-pink">{icon}</span>
+<div class="body"><span class="title">Typography</span><span class="detail">Used on the whole site, whatever the theme. A Google font is loaded from Google when a page opens.</span>
+<div class="font-fields">{heading}{body}</div>
+<div class="font-preview" aria-hidden="true"><b data-font-sample="heading_font">Headings look like this</b>
+<p data-font-sample="body_font">This is the text of a post in the body font. It shows how a paragraph reads, with numbers such as 1,250 and 2026.</p></div>
+</div></div>"#,
+        icon = svg("title"),
+        heading = field("heading_font", "Heading font"),
+        body = field("body_font", "Body font"),
+    )
 }
 
 pub(crate) async fn general_save(
@@ -142,9 +176,16 @@ pub(crate) async fn general_save(
     // three images and the two font stacks are the site's own rather than the
     // active theme's. Written only when the form carried them, so a future
     // partial post cannot blank the logo.
-    for key in ["accent_color", "logo", "icon", "cover_image", "heading_font", "body_font"] {
+    for key in ["accent_color", "logo", "icon", "cover_image"] {
         if let Some(v) = form.get(key) {
             ok &= state.settings.set(&state.db, key, &serde_json::json!(v)).await.is_ok();
+        }
+    }
+    // Stored as the stack the theme gets, whichever way it was named. A value
+    // that is not a font leaves the one before it.
+    for key in ["heading_font", "body_font"] {
+        if let Some(choice) = form.get(key).and_then(|v| Choice::read(v)) {
+            ok &= state.settings.set(&state.db, key, &serde_json::json!(choice.stack())).await.is_ok();
         }
     }
 
