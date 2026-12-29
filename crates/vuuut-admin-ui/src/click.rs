@@ -156,7 +156,7 @@ fn render_report(r: &Value, days: u32) -> String {
                     label => label,
                 };
                 let label = if key == "pages" {
-                    let mut url = reqwest::Url::parse("http://localhost/ghost/analytics/click/").unwrap();
+                    let mut url = reqwest::Url::parse("http://localhost/vuuut/analytics/click/").unwrap();
                     url.query_pairs_mut().append_pair("days", &days.to_string()).append_pair("path", label);
                     format!("<a href=\"?{}\">{}</a>", esc(url.query().unwrap_or_default()), esc(label))
                 } else {
@@ -167,6 +167,9 @@ fn render_report(r: &Value, days: u32) -> String {
             html.push_str("</tbody></table></div>");
         } else {
             html.push_str("<p>No events in this period.</p>");
+        }
+        if key == "countries" {
+            html.push_str(&country_credit(&r["native"]));
         }
         html.push_str("</section>");
     }
@@ -242,12 +245,26 @@ pub async fn action(
         .into(),
         Err(e) => e.message(),
     };
-    let mut url = reqwest::Url::parse("http://localhost/ghost/analytics/click/").unwrap();
+    let mut url = reqwest::Url::parse("http://localhost/vuuut/analytics/click/").unwrap();
     url.query_pairs_mut().append_pair("message", &message);
     if action == "cost" {
         url.query_pairs_mut().append_pair("view", "campaigns");
     }
     Redirect::to(&format!("{}?{}", url.path(), url.query().unwrap_or_default())).into_response()
+}
+
+/// Whose data the countries come from. Click names it when that data's license
+/// asks for a credit where the countries are shown.
+fn country_credit(report: &Value) -> String {
+    let credit = &report["country_credit"];
+    match (credit["text"].as_str(), credit["url"].as_str()) {
+        (Some(text), Some(url)) if url.starts_with("https://") => format!(
+            "<p class=\"muted\"><a href=\"{}\" target=\"_blank\" rel=\"noopener\">{}</a></p>",
+            esc(url),
+            esc(text)
+        ),
+        _ => String::new(),
+    }
 }
 
 fn activity_report(r: &Value) -> String {
@@ -301,7 +318,7 @@ pub async fn post_report_link(state: &AppState, paths: &[String]) -> String {
     let Some(path) = paths.first() else {
         return String::new();
     };
-    let mut url = reqwest::Url::parse("http://localhost/ghost/analytics/click/").unwrap();
+    let mut url = reqwest::Url::parse("http://localhost/vuuut/analytics/click/").unwrap();
     url.query_pairs_mut().append_pair("days", "30").append_pair("path", path);
     format!(
         "<p><a class=\"btn tonal\" href=\"/vuuut/analytics/click/?{}\">Vuuut Click post report</a></p>",
@@ -688,6 +705,9 @@ pub async fn post_analytics(
                             ));
                         }
                         body.push_str("</tbody></table></div>");
+                    }
+                    if metric == "countries" {
+                        body.push_str(&country_credit(&report));
                     }
                     body.push_str("</section>");
                 }
