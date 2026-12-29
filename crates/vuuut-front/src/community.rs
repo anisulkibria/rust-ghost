@@ -812,7 +812,9 @@ async fn feed_page(
     };
     let tag = q
         .get("tag")
-        .map(|t| t.chars().filter(|c| c.is_alphanumeric() || *c == '_').take(40).collect::<String>().to_lowercase())
+        .map(|t| {
+            t.chars().filter(|c| vuuut_core::slug::is_word(*c) || *c == '_').take(40).collect::<String>().to_lowercase()
+        })
         .filter(|t| !t.is_empty());
     let search = vuuut_core::directory::clean(q.get("q").map(String::as_str).unwrap_or(""), 80);
     let before = q

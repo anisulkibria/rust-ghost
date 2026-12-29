@@ -4,6 +4,8 @@
 use crate::routes_yaml::{CollectionEntry, RouteEntry, RouteSettings};
 use once_cell::sync::Lazy;
 use regex::Regex;
+use vuuut_core::slug::URL_CLASS;
+use vuuut_core::url::{decode_path, encode_path};
 use vuuut_core::Result;
 use vuuut_nql::{self, Expr};
 
@@ -22,7 +24,7 @@ pub fn permalink_regex(permalink: &str) -> Regex {
         for m in PERMALINK_PARAM.find_iter(seg) {
             // hyphen-aware bound like Ghost's path-match: stop at '-' too
             seg_pat.push_str(&regex::escape(&seg[last..m.start()]));
-            seg_pat.push_str(r"([a-zA-Z0-9-]+)");
+            seg_pat.push_str(&format!("({URL_CLASS}+)"));
             last = m.end();
         }
         seg_pat.push_str(&regex::escape(&seg[last..]));
@@ -37,15 +39,13 @@ pub fn permalink_regex(permalink: &str) -> Regex {
 }
 
 /// Substitute `{slug}` (and any param) in a permalink template with values
-/// from the resource JSON.
+/// from the resource JSON. Written as a link has it: a slug in another script
+/// is percent-encoded.
 pub fn build_permalink(permalink: &str, resource: &serde_json::Value) -> String {
-    PERMALINK_PARAM
-        .replace_all(permalink, |caps: &regex::Captures| {
-            let param = caps.get(1).map(|c| c.as_str()).unwrap_or("slug");
-            let v = resource.get(param).and_then(|v| v.as_str()).unwrap_or_default();
-            v.to_string()
-        })
-        .to_string()
+    encode_path(&PERMALINK_PARAM.replace_all(permalink, |caps: &regex::Captures| {
+        let param = caps.get(1).map(|c| c.as_str()).unwrap_or("slug");
+        resource.get(param).and_then(|v| v.as_str()).unwrap_or_default().to_string()
+    }))
 }
 
 /// What a matched route wants rendered.
@@ -198,7 +198,7 @@ impl RouterTree {
             taxonomies.push(CompiledTaxonomy {
                 kind: TaxonomyKind::Tag,
                 permalink: permalink.clone(),
-                page_re: Regex::new(&format!("^{}/([a-zA-Z0-9-]+)(?:/page/(\\d+))?/?$", regex::escape(&base))).unwrap(),
+                page_re: Regex::new(&format!("^{}/({URL_CLASS}+)(?:/page/(\\d+))?/?$", regex::escape(&base))).unwrap(),
             });
         }
         if settings.taxonomies.author.is_some() {
@@ -207,7 +207,7 @@ impl RouterTree {
             taxonomies.push(CompiledTaxonomy {
                 kind: TaxonomyKind::Author,
                 permalink,
-                page_re: Regex::new(&format!("^{}/([a-zA-Z0-9-]+)(?:/page/(\\d+))?/?$", regex::escape(&base))).unwrap(),
+                page_re: Regex::new(&format!("^{}/({URL_CLASS}+)(?:/page/(\\d+))?/?$", regex::escape(&base))).unwrap(),
             });
         }
 
@@ -216,7 +216,7 @@ impl RouterTree {
             channels,
             customs,
             taxonomies,
-            static_page_re: Regex::new(r"^/([a-zA-Z0-9-]+)/?$").unwrap(),
+            static_page_re: Regex::new(&format!("^/({URL_CLASS}+)/?$")).unwrap(),
             preview_re: Regex::new(r"^/p/([0-9a-fA-F-]{8,64})(?:/([a-z]+))?/?$").unwrap(),
         })
     }
@@ -224,7 +224,12 @@ impl RouterTree {
     /// Match a request path (no query string). Dominance order:
     /// preview > channels/custom static routes > collections (index,
     /// permalinks) > static pages > taxonomies.
+    ///
+    /// The path is as it was requested; the slugs that come out of it are as
+    /// they are stored, in their own script.
     pub fn match_path(&self, path: &str) -> Option<RouteMatch> {
+        let path = decode_path(path);
+        let path = path.as_str();
         // 1. Preview
         if let Some(c) = self.preview_re.captures(path) {
             return Some(RouteMatch::Preview {
@@ -569,6 +574,27 @@ mod tests {
         let r = serde_json::json!({ "slug": "hello-world", "year": "2024" });
         assert_eq!(build_permalink("/{slug}/", &r), "/hello-world/");
         assert_eq!(build_permalink("/{year}/{slug}/", &r), "/2024/hello-world/");
+    }
+
+    #[test]
+    fn a_slug_in_another_script_is_matched_and_written() {
+        let t = tree_default();
+        let encoded = "/%e0%a6%86%e0%a6%9c%e0%a6%95%e0%a7%87%e0%a6%b0-%e0%a6%96%e0%a6%ac%e0%a6%b0/";
+        assert_eq!(build_permalink("/{slug}/", &serde_json::json!({ "slug": "আজকের-খবর" })), encoded);
+        for path in [encoded, "/আজকের-খবর/", &encoded.to_uppercase()] {
+            match t.match_path(path) {
+                Some(RouteMatch::CollectionEntry { slug, .. }) => assert_eq!(slug, "আজকের-খবর"),
+                other => panic!("{path}: {other:?}"),
+            }
+        }
+        match t.match_path("/tag/%e0%a6%96%e0%a7%87%e0%a6%b2%e0%a6%be/page/2/") {
+            Some(RouteMatch::Taxonomy { slug, page, .. }) => assert_eq!((slug.as_str(), page), ("খেলা", 2)),
+            other => panic!("{other:?}"),
+        }
+        match t.match_path("/tag/%e0%a6%96%e0%a7%87%e0%a6%b2%e0%a6%be/rss/") {
+            Some(RouteMatch::Rss { name, .. }) => assert_eq!(name, "খেলা"),
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

@@ -431,7 +431,7 @@ fn editor(
         reference = input("reference", "Reference / memo no.", &n.reference, r#" maxlength="120""#),
         issued = input("issued_by", "Issued by", &n.issued_by, r#" maxlength="160""#),
         audience = input("audience", "For (parents, students, applicants, the public…)", &n.audience, r#" maxlength="160""#),
-        slug = input("slug", "Address (blank: from the title)", &n.slug, r#" maxlength="150" pattern="[a-z0-9\-]*""#),
+        slug = input("slug", "Address (blank: from the title)", &n.slug, r#" maxlength="150" pattern="[\p{L}\p{M}\p{N}\-]*""#),
         status = select("status", "Status", &[("published".into(), "Published".into()), ("draft".into(), "Draft".into())], if n.status.is_empty() { "published" } else { &n.status }),
         published = esc(&published),
         expires = esc(&n.expires_on),

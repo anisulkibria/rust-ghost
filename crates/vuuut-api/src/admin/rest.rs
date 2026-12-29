@@ -138,7 +138,7 @@ async fn slug_response(state: &AppState, headers: &HeaderMap, kind: &str, name: 
         "newsletter" => ("newsletters", ""),
         _ => return error(StatusCode::UNPROCESSABLE_ENTITY, "Unknown slug type."),
     };
-    let base = vuuut_core::slug::safe_string(name);
+    let base = vuuut_core::slug::for_url(name);
     if base.is_empty() {
         return error(StatusCode::UNPROCESSABLE_ENTITY, "A name is required.");
     }

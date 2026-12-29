@@ -98,7 +98,7 @@ impl PartOptions {
             tags: st("tags")
                 .split(',')
                 .map(|t| {
-                    t.trim().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect::<String>()
+                    t.trim().chars().filter(|c| crate::slug::is_word(*c) || *c == '-' || *c == '_').collect::<String>()
                 })
                 .filter(|t| !t.is_empty())
                 .take(20)
@@ -192,8 +192,9 @@ impl PartOptions {
 }
 
 /// `/blog/*` matches `/blog/` and everything under it; anything else is an
-/// exact path, trailing slash optional.
+/// exact path, trailing slash optional. Either can be percent-encoded.
 pub fn path_matches(pattern: &str, path: &str) -> bool {
+    let (pattern, path) = (&*crate::url::decode_path(pattern), &*crate::url::decode_path(path));
     let norm = |p: &str| p.trim_end_matches('/').to_string();
     if let Some(prefix) = pattern.strip_suffix('*') {
         return path.starts_with(prefix) || norm(path) == norm(prefix);

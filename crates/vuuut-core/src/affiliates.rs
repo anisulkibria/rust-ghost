@@ -25,7 +25,7 @@
 //!
 //! No database and no HTTP here.
 
-use crate::directory::{clean, clean_text, is_email, parse_price, safe_image, safe_url, slugify};
+use crate::directory::{clean, clean_text, is_email, parse_price, safe_image, safe_url, slugify, slugify_ascii};
 
 // ---------------------------------------------------------------------------
 // settings
@@ -149,7 +149,7 @@ impl Paths {
 
 /// A one-segment prefix for cloaked links (`go`, `recommends`, `out`).
 pub fn link_prefix(raw: &str) -> Option<String> {
-    let p = slugify(raw.trim().trim_matches('/'));
+    let p = slugify_ascii(raw.trim().trim_matches('/'));
     (!p.is_empty() && p.len() <= 30 && !TAKEN_ROOTS.contains(&p.as_str()) && p != DEFAULT_BASE).then_some(p)
 }
 
@@ -349,7 +349,7 @@ pub fn kind_label(k: &str) -> &'static str {
 
 /// A referral code: what goes after `?ref=`. 2–40 of `[a-z0-9-]`.
 pub fn code(raw: &str) -> Option<String> {
-    let c: String = slugify(raw).chars().take(40).collect::<String>().trim_matches('-').to_string();
+    let c: String = slugify_ascii(raw).chars().take(40).collect::<String>().trim_matches('-').to_string();
     (c.len() >= 2).then_some(c)
 }
 

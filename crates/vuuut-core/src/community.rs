@@ -13,7 +13,7 @@
 //! markup a post may have: links (`rel="nofollow ugc"`), @mentions and
 //! #hashtags.
 
-use crate::directory::{clean, clean_text, is_email, safe_image, safe_url, slugify};
+use crate::directory::{clean, clean_text, is_email, safe_image, safe_url, slugify, slugify_ascii};
 use chrono::{DateTime, Utc};
 use std::collections::HashMap;
 
@@ -218,7 +218,7 @@ pub fn profile_fields_from_lines(raw: &str) -> Vec<ProfileField> {
             None => (label, "text"),
         };
         let label = clean(&label, 60);
-        let key = slugify(&label).replace('-', "_");
+        let key = slugify_ascii(&label).replace('-', "_");
         if key.is_empty() || out.iter().any(|f| f.key == key) {
             continue;
         }
@@ -578,7 +578,7 @@ pub fn render_body(
                 }
             }
             if let Some(t) = trimmed.strip_prefix('#') {
-                let tag: String = t.chars().filter(|c| c.is_alphanumeric() || *c == '_').collect();
+                let tag: String = t.chars().filter(|c| crate::slug::is_word(*c) || *c == '_').collect();
                 if !tag.is_empty()
                     && tag.chars().count() == t.chars().count()
                     && tag.chars().any(|c| c.is_alphabetic())

@@ -299,7 +299,8 @@ pub fn request_key(
     if system(path) {
         return Err(Bypass::System);
     }
-    if s.exclude.iter().any(|e| path.starts_with(e.as_str())) {
+    let readable = crate::url::decode_path(path);
+    if s.exclude.iter().any(|e| readable.starts_with(&crate::url::decode_path(e))) {
         return Err(Bypass::Excluded);
     }
     let personal = cookie_header.split(';').filter_map(|c| c.split_once('=')).any(|(name, _)| {

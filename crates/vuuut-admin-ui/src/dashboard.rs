@@ -928,7 +928,7 @@ async fn published_card(state: &AppState, entries: &[repo::Entry], timezone: &st
             // back button is the one thing a row like this must not do.
             let (href, target) = match role.can_publish() && vuuut_core::ids::is_objectid(&entry.id) {
                 true => (format!("/vuuut/posts/{}/analytics/", esc(&entry.id)), ""),
-                false => (format!("/{}/", esc(&entry.slug)), r#" target="_blank" rel="noopener""#),
+                false => (esc(&vuuut_core::url::encode_path(&entry.path())), r#" target="_blank" rel="noopener""#),
             };
             let visitors = views.get(&entry.path()).copied().unwrap_or(0);
             format!(

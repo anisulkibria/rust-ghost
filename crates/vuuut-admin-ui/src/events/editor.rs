@@ -365,7 +365,7 @@ async fn editor(state: &AppState, actor: &Actor, e: Option<repo::Event>, q: &Has
             "Address on the site",
             &get(|e| &e.slug),
             "text",
-            r#" maxlength="120" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+            r#" maxlength="120" pattern="[\p{L}\p{M}\p{N}\-]*" id="ec-handle""#
         ),
     );
 

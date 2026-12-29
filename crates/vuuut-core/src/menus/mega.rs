@@ -600,7 +600,7 @@ fn path_of(url: &str) -> Option<String> {
 
 fn is_here(url: &str, here: &str) -> bool {
     match path_of(url) {
-        Some(p) => p == here.trim_end_matches('/'),
+        Some(p) => crate::url::same_page(&p, here),
         None => false,
     }
 }

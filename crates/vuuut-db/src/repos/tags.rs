@@ -49,16 +49,18 @@ pub async fn browse(
     let by_count = count_order(order);
 
     if include_count || by_count.is_some() {
+        // One question for all of them. A site that came from WordPress has
+        // thousands of tags, and a theme asks this on every page.
+        let counts: std::collections::HashMap<String, i64> = sqlx::query_as(
+            "SELECT pt.tag_id, COUNT(*) FROM posts_tags pt JOIN posts p ON p.id = pt.post_id WHERE p.status = 'published' GROUP BY pt.tag_id",
+        )
+        .fetch_all(pool)
+        .await
+        .map_err(dberr)?
+        .into_iter()
+        .collect();
         for t in tags.iter_mut() {
-            t.count_posts = Some(
-                sqlx::query_scalar(
-                    "SELECT COUNT(*) FROM posts_tags pt JOIN posts p ON p.id = pt.post_id WHERE pt.tag_id = ? AND p.status = 'published'",
-                )
-                .bind(&t.id)
-                .fetch_one(pool)
-                .await
-                .map_err(dberr)?,
-            );
+            t.count_posts = Some(counts.get(&t.id).copied().unwrap_or(0));
         }
     }
 
@@ -176,11 +178,7 @@ pub async fn slug_exists(pool: &Db, slug_: &str, self_id: Option<&str>) -> Resul
 }
 
 async fn unique_slug(pool: &Db, base: &str, self_id: Option<&str>) -> Result<String> {
-    let mut s = slug::safe_string(base);
-    if s.len() > 185 {
-        s.truncate(185);
-        s = s.trim_matches('-').to_string();
-    }
+    let mut s = slug::cut(&slug::for_url(base), slug::LONGEST);
     if s.is_empty() {
         s = "tag-1".into();
     }
@@ -207,7 +205,7 @@ pub async fn insert(pool: &Db, new: &NewTag) -> Result<Tag> {
         (new.name.clone(), new.visibility.clone(), new.name.clone())
     };
     let slug_ = match &new.slug {
-        Some(s) if !s.trim().is_empty() => slug::safe_string(s),
+        Some(s) if !s.trim().is_empty() => slug::for_url(s),
         _ => unique_slug(pool, &slug_base, None).await?,
     };
     let id = ids::new_id();
@@ -282,7 +280,7 @@ pub async fn update(pool: &Db, id: &str, changes: &TagChanges) -> Result<Tag> {
     // suffix rather than failing the save.
     let slug_ = match changes.slug.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(requested) => {
-            let cleaned = slug::safe_string(requested);
+            let cleaned = slug::for_url(requested);
             let current = existing.slug.clone().unwrap_or_default();
             if cleaned == current {
                 current
@@ -373,6 +371,34 @@ pub async fn all(pool: &Db) -> Result<Vec<Tag>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn the_biggest_tags_come_first() {
+        let test_db = crate::pool::connect_test().await.unwrap();
+        let db = test_db.pool();
+        crate::seed::seed_if_empty(&db).await.unwrap();
+        let owner =
+            crate::repos::users::setup_owner(&db, "Owner", "owner@example.test", "a-good-password").await.unwrap();
+        let post = |id: &str, status: &str| serde_json::json!({"id": id, "slug": id, "title": id, "type": "post", "status": status});
+        let link = |id: &str, post: &str, tag: &str| serde_json::json!({"id": id, "post_id": post, "tag_id": tag, "sort_order": 0});
+        let tag =
+            |id: &str, name: &str| serde_json::json!({"id": id, "slug": id, "name": name, "visibility": "public"});
+        let data = serde_json::json!({
+            "tags": [tag("one-post", "বরিশাল"), tag("two-posts", "খবর"), tag("a-draft", "খসড়া")],
+            "posts": [post("p1", "published"), post("p2", "published"), post("p3", "draft")],
+            "posts_tags": [link("l1", "p1", "one-post"), link("l2", "p1", "two-posts"), link("l3", "p2", "two-posts"), link("l4", "p3", "a-draft")],
+        });
+        crate::transfer::import(&db, &data, &owner.id).await.unwrap();
+        let (tags, _) = browse(&db, None, Some("count.posts desc"), 50, 1, true, true).await.unwrap();
+        let ours: Vec<(&str, Option<i64>)> = tags
+            .iter()
+            .filter(|t| ["one-post", "two-posts", "a-draft"].contains(&t.slug.as_deref().unwrap_or_default()))
+            .map(|t| (t.slug.as_deref().unwrap_or_default(), t.count_posts))
+            .collect();
+        assert_eq!(ours, [("two-posts", Some(2)), ("one-post", Some(1)), ("a-draft", Some(0))]);
+        let (first, _) = browse(&db, None, Some("count.posts desc"), 1, 1, true, false).await.unwrap();
+        assert!(first[0].count_posts.is_none(), "it was not asked for");
+    }
 
     #[test]
     fn post_count_order_is_recognised_only_as_the_first_key() {

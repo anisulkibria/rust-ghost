@@ -331,7 +331,7 @@ async fn editor(state: &AppState, actor: &Actor, f: Option<repo::Forum>, q: &Has
             icon = field("icon", "Icon (an emoji, optional)", &val(|f| &f.icon), r#" maxlength="8""#),
             desc = esc(&val(|f| &f.description)),
             position = field("position", "Position (lower comes first)", &f.as_ref().map(|f| f.position.to_string()).unwrap_or_else(|| (tree.len() as i64 * 10).to_string()), r#" type="number""#),
-            slug = if is_cat { field("slug", "Anchor on the board page", &val(|f| &f.slug), r#" maxlength="80" pattern="[A-Za-z0-9\-]*""#) } else { field("slug", "Address", &val(|f| &f.slug), r#" maxlength="80" pattern="[A-Za-z0-9\-]*""#) },
+            slug = if is_cat { field("slug", "Anchor on the board page", &val(|f| &f.slug), r#" maxlength="80" pattern="[\p{L}\p{M}\p{N}\-]*""#) } else { field("slug", "Address", &val(|f| &f.slug), r#" maxlength="80" pattern="[\p{L}\p{M}\p{N}\-]*""#) },
             tip_h = if is_cat { "Categories" } else { "Access and layout" },
             tip = if is_cat {
                 "Members see categories as headed boxes on the board's front page, each listing its forums with their topic and post counts and newest post. Restricting who can see a category hides every forum in it."

@@ -1266,7 +1266,7 @@ fn clean_field(v: &Value, f: &F) -> Option<Value> {
         Bool => v.as_bool().or_else(|| v.as_str().map(|s| s == "1" || s == "true")).map(Value::Bool),
         Ident(max) => v.as_str().map(|s| {
             let s: String =
-                s.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ' ')).take(max).collect();
+                s.chars().filter(|c| crate::slug::is_word(*c) || matches!(c, '-' | '_' | ' ')).take(max).collect();
             json!(s.split_whitespace().collect::<Vec<_>>().join(" "))
         }),
         Items(fields, max) => {

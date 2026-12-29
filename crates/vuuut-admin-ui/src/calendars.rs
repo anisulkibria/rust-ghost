@@ -542,7 +542,7 @@ pub(crate) async fn calendar_settings(
         banner = flash_banner(&q),
         id = esc(&cal.id),
         name = input("name", "Name", &cal.name, r#" required maxlength="120""#),
-        slug = input("slug", "Address — /calendars/…/", &cal.slug, r#" maxlength="80" pattern="[a-z0-9\-]*""#),
+        slug = input("slug", "Address — /calendars/…/", &cal.slug, r#" maxlength="80" pattern="[\p{L}\p{M}\p{N}\-]*""#),
         desc = textarea("description", "Description (shown above it)", &cal.description, 3, 500),
         tint = select("tint", "Colour", &pairs(rules::TINTS), &cal.tint),
         view = select("default_view", "Opens on", &pairs(rules::VIEWS), &cal.default_view),

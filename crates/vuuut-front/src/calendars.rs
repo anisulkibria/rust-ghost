@@ -401,15 +401,20 @@ pub async fn ics(state: &AppState, cal: &Calendar) -> String {
     rules::ics_calendar(format!("{site} — {}", cal.name).trim_start_matches(" — "), &out)
 }
 
+/// A file name in ASCII, which is all a header can carry.
+fn ics_name(slug: &str) -> String {
+    Some(vuuut_core::directory::slugify_ascii(slug)).filter(|s| !s.is_empty()).unwrap_or_else(|| "calendar".into())
+}
+
 async fn feed(State(state): State<AppState>, headers: HeaderMap, Path(file): Path<String>) -> Response {
-    let Some(slug) = file.strip_suffix(".ics").filter(|s| vuuut_core::sliders::is_handle(s)) else {
+    let Some(slug) = file.strip_suffix(".ics").filter(|s| rules::is_handle(s)) else {
         return not_found(&state, &headers, &format!("/calendars/{file}")).await;
     };
     match repo::find_by_handle(&state.db, slug).await.ok().flatten() {
         Some(cal) if cal.is_public() && cal.slug == slug => (
             [
                 (header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()),
-                (header::CONTENT_DISPOSITION, format!(r#"inline; filename="{slug}.ics""#)),
+                (header::CONTENT_DISPOSITION, format!(r#"inline; filename="{}.ics""#, ics_name(slug))),
                 (header::CACHE_CONTROL, "public, max-age=900".to_string()),
             ],
             ics(&state, &cal).await,

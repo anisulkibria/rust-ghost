@@ -345,9 +345,29 @@ pub async fn export_with(pool: &Db, include: &[String]) -> Result<Value> {
     )
 }
 
+/// Archives write `__GHOST_URL__` where the address of the site belongs. This
+/// site stores its own addresses from the root (`/content/images/…`), so the
+/// placeholder has to go: nothing fills it in later, and a picture whose
+/// address keeps it is never found.
+fn from_the_root(value: &mut Value) {
+    const HERE: &str = "__GHOST_URL__";
+    match value {
+        Value::String(s) if s.contains(HERE) => {
+            // `\/` is how a slash looks in a document kept as JSON text.
+            *s = s.replace("__GHOST_URL__/", "/").replace("__GHOST_URL__\\/", "\\/").replace(HERE, "/");
+        }
+        Value::Array(items) => items.iter_mut().for_each(from_the_root),
+        Value::Object(fields) => fields.values_mut().for_each(from_the_root),
+        _ => {}
+    }
+}
+
 /// Merge supported content, mapping natural-key conflicts to existing ids.
 /// Imported profiles cannot replace the current owner's password or role.
 pub async fn import(pool: &Db, input: &Value, owner_id: &str) -> Result<()> {
+    let mut whole = input.clone();
+    from_the_root(&mut whole);
+    let input = &whole;
     let mut data =
         input.as_object().cloned().ok_or_else(|| VuuutError::BadRequest("Expected content data object".into()))?;
     // Older API-style exports can contain nested relations and post metadata.
@@ -693,6 +713,42 @@ mod tests {
         let owner =
             crate::repos::users::setup_owner(&db, "Owner", "owner@example.test", "original-password").await.unwrap();
         (test_db, db, owner.id)
+    }
+    #[tokio::test]
+    async fn an_imported_picture_has_an_address_on_this_site() {
+        let (_test_db, db, owner) = fixture().await;
+        let data = json!({
+            "posts":[{"id":"post-pic","slug":"with-pictures","title":"With pictures","type":"post","status":"published",
+                "feature_image":"__GHOST_URL__/content/images/imported/a.jpg",
+                "html":"<p><a href=\"__GHOST_URL__\">Home</a><img src=\"__GHOST_URL__/content/images/b.jpg\" srcset=\"__GHOST_URL__/content/images/b-1.jpg 300w, __GHOST_URL__/content/images/b-2.jpg 600w\"></p>",
+                "lexical":"{\"root\":{\"children\":[{\"type\":\"image\",\"src\":\"__GHOST_URL__/content/images/c.jpg\"},{\"type\":\"image\",\"src\":\"__GHOST_URL__\\/content\\/images\\/d.jpg\"}]}}"}],
+            "posts_meta":[{"id":"meta-pic","post_id":"post-pic","og_image":"__GHOST_URL__/content/images/e.jpg"}],
+            "tags":[{"id":"tag-pic","name":"Pictures","slug":"pictures","visibility":"public","feature_image":"__GHOST_URL__/content/images/f.jpg"}]
+        });
+        import(&db, &data, &owner).await.unwrap();
+        let (cover, html, lexical): (String, crate::types::Text, crate::types::Text) =
+            sqlx::query_as("SELECT feature_image,html,lexical FROM posts WHERE slug='with-pictures'")
+                .fetch_one(&db)
+                .await
+                .unwrap();
+        assert_eq!(cover, "/content/images/imported/a.jpg");
+        assert_eq!(
+            html.0,
+            r#"<p><a href="/">Home</a><img src="/content/images/b.jpg" srcset="/content/images/b-1.jpg 300w, /content/images/b-2.jpg 600w"></p>"#
+        );
+        let lexical: Value = serde_json::from_str(&lexical.0).unwrap();
+        assert_eq!(lexical["root"]["children"][0]["src"], "/content/images/c.jpg");
+        assert_eq!(lexical["root"]["children"][1]["src"], "/content/images/d.jpg");
+        let social: String = sqlx::query_scalar(
+            "SELECT og_image FROM posts_meta WHERE post_id=(SELECT id FROM posts WHERE slug='with-pictures')",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        assert_eq!(social, "/content/images/e.jpg");
+        let tag: String =
+            sqlx::query_scalar("SELECT feature_image FROM tags WHERE slug='pictures'").fetch_one(&db).await.unwrap();
+        assert_eq!(tag, "/content/images/f.jpg");
     }
     #[tokio::test]
     async fn ghost_content_round_trip_preserves_source_metadata_and_relations() {

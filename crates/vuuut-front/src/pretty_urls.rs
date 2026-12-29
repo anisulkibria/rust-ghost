@@ -47,6 +47,7 @@ use axum::extract::Request;
 use axum::http::{header, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use vuuut_core::url::{decode_path, encode_path};
 
 /// A year. The redirect is a fact about this site's URL shape, not about any
 /// one page, so it is as cacheable as anything gets. Ghost caches it for
@@ -111,7 +112,8 @@ pub(crate) fn canonical_path(path: &str) -> Option<String> {
         return None;
     }
 
-    let mut canonical = path.to_string();
+    // Another script is percent-encoded, whichever way it was asked for.
+    let mut canonical = encode_path(&decode_path(path));
 
     // AMP first, so `/x/amp` becomes `/x/` in one redirect rather than
     // `/x/amp/` and then `/x/`.
@@ -186,6 +188,11 @@ mod tests {
             ("/TAG/Engineering/", "/tag/engineering/"),
             // and all three at once, in one redirect
             ("/About/AMP", "/about/"),
+            // another script, asked for in capitals, as it reads, and with a
+            // joiner nobody can see
+            ("/%E0%A6%96%E0%A6%AC/", "/%e0%a6%96%e0%a6%ac/"),
+            ("/খব", "/%e0%a6%96%e0%a6%ac/"),
+            ("/%e0%a6%96%e2%80%8d%e0%a6%ac/", "/%e0%a6%96%e0%a6%ac/"),
             // page 1 is the collection index under another name
             ("/page/1/", "/"),
             ("/page/1", "/"),
@@ -205,7 +212,7 @@ mod tests {
     fn an_already_canonical_path_is_left_alone() {
         // No redirect at all, rather than a redirect to itself — that would
         // be an infinite loop for every page on the site.
-        for path in ["/", "/a-post/", "/tag/engineering/", "/author/ada/", "/page/2/"] {
+        for path in ["/", "/a-post/", "/tag/engineering/", "/author/ada/", "/page/2/", "/%e0%a6%96%e0%a6%ac/"] {
             assert_eq!(canonical_path(path), None, "{path}");
         }
     }

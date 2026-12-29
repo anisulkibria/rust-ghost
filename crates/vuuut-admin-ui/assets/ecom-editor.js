@@ -303,8 +303,12 @@
     var pt = $('ec-serp-title'), pd = $('ec-serp-desc'), pu = $('ec-serp-url');
     if (!title || !handle) { return; }
     var auto = !handle.value;
+    // As the server makes one: Latin without its accents, other scripts as they
+    // are, with their vowel signs.
     function slug(s) {
-      return s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+      var out = s.toLowerCase().normalize('NFKD').replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1').normalize('NFC')
+        .replace(/[\u200b-\u200f\u2060\ufeff]/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+/, '');
+      return Array.from(out).slice(0, 80).join('').replace(/-+$/, '');
     }
     function paint() {
       if (auto) { handle.value = slug(title.value); }

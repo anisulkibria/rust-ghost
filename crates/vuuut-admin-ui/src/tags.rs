@@ -338,7 +338,7 @@ pub(crate) async fn author_archive_url(state: &AppState, user: &vuuut_core::mode
     let j = vuuut_core::models::user_public_json(user, None);
     match router.permalink_for(&j) {
         Some((_, permalink)) => vuuut_routing::tree::build_permalink(&permalink, &j),
-        None => format!("/author/{}/", user.slug.clone().unwrap_or_default()),
+        None => vuuut_core::url::encode_path(&format!("/author/{}/", user.slug.as_deref().unwrap_or_default())),
     }
 }
 

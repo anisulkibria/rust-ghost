@@ -21,7 +21,7 @@
 //!
 //! No database and no HTTP here.
 
-use crate::directory::{clean, clean_text, is_email, slugify};
+use crate::directory::{clean, clean_text, is_email, slugify_ascii};
 use chrono::{DateTime, Datelike, Timelike, Utc};
 
 // ---------------------------------------------------------------------------
@@ -355,7 +355,9 @@ pub fn hide_paths(raw: &str) -> Vec<String> {
 }
 
 pub fn hidden_on(path: &str, prefixes: &[String]) -> bool {
+    let path = &*crate::url::decode_path(path);
     prefixes.iter().any(|p| {
+        let p = &*crate::url::decode_path(p);
         let p = p.trim_end_matches('*');
         if p == "/" {
             return path == "/";
@@ -417,7 +419,7 @@ pub struct CannedInput {
 
 impl CannedInput {
     pub fn from(shortcut: &str, title: &str, body: &str) -> Result<CannedInput, &'static str> {
-        let shortcut: String = slugify(shortcut).chars().take(30).collect();
+        let shortcut: String = slugify_ascii(shortcut).chars().take(30).collect();
         let title = clean(title, 120);
         let Some(body) = message(body) else { return Err("Write the reply.") };
         if shortcut.is_empty() {
@@ -463,7 +465,7 @@ pub fn status_key(raw: &str) -> Option<&'static str> {
 pub fn labels(raw: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     for l in raw.split(',') {
-        let l: String = slugify(l).chars().take(24).collect();
+        let l: String = slugify_ascii(l).chars().take(24).collect();
         if !l.is_empty() && !out.contains(&l) && out.len() < 8 {
             out.push(l);
         }

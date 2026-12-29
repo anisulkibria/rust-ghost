@@ -215,7 +215,7 @@ pub async fn resolve(state: &AppState, data: &MegaMenu) -> Resolved {
 }
 
 async fn latest_posts(state: &AppState, tag: &str, limit: i64) -> Vec<PostCard> {
-    // `tag_slug` keeps only [a-z0-9-], so this cannot change the filter.
+    // `tag_slug` keeps only letters, digits and dashes, so this cannot change the filter.
     let tag = rules::tag_slug(tag);
     let filter = if tag.is_empty() { None } else { vuuut_nql::parse(&format!("tag:{tag}")).ok() };
     let page = repos::posts::browse(

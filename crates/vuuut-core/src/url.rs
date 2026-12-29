@@ -100,8 +100,84 @@ pub fn has_subdir() -> bool {
     !subdir().is_empty()
 }
 
+/// A path or an address with every letter outside ASCII percent-encoded, which
+/// is how it is written in a link, a sitemap or a header.
+///
+/// In small letters, as WordPress writes them and as the site's own
+/// canonical addresses are; capital ones would be redirected. Nothing in ASCII
+/// is touched, so an address that is encoded already stays the same.
+pub fn encode_path(path: &str) -> String {
+    if path.is_ascii() {
+        return path.to_string();
+    }
+    let mut out = String::with_capacity(path.len() * 3);
+    for c in path.chars() {
+        if c.is_ascii() {
+            out.push(c);
+            continue;
+        }
+        for b in c.encode_utf8(&mut [0; 4]).bytes() {
+            out.push_str(&format!("%{b:02x}"));
+        }
+    }
+    out
+}
+
+/// The inverse of [`encode_path`]: a path as it was requested, with the letters
+/// of other scripts readable, to be compared with a slug.
+///
+/// Only those are decoded. An encoded slash, question mark or percent sign
+/// stays encoded, so the path keeps its shape, and bytes that are no text stay
+/// as they came. Characters without a width are dropped, as they are in a slug.
+pub fn decode_path(path: &str) -> String {
+    let bytes = path.as_bytes();
+    let escaped = |i: usize| -> Option<u8> {
+        if bytes.get(i) != Some(&b'%') {
+            return None;
+        }
+        let hex = |b: &u8| (*b as char).to_digit(16);
+        let b = (hex(bytes.get(i + 1)?)? * 16 + hex(bytes.get(i + 2)?)?) as u8;
+        (b >= 0x80).then_some(b)
+    };
+    let mut out = String::with_capacity(path.len());
+    let mut i = 0;
+    let mut plain = 0;
+    while i < bytes.len() {
+        if escaped(i).is_none() {
+            i += 1;
+            continue;
+        }
+        out.push_str(&path[plain..i]);
+        let from = i;
+        let mut run = Vec::new();
+        while let Some(b) = escaped(i) {
+            run.push(b);
+            i += 3;
+        }
+        match std::str::from_utf8(&run) {
+            Ok(text) => out.push_str(text),
+            Err(_) => out.push_str(&path[from..i]),
+        }
+        plain = i;
+    }
+    out.push_str(&path[plain..]);
+    if out.is_ascii() {
+        return out;
+    }
+    out.retain(|c| !crate::slug::is_invisible(c));
+    out
+}
+
+/// Whether two paths are the same page, whichever way each is written: with or
+/// without the last slash, with another script encoded or readable.
+pub fn same_page(a: &str, b: &str) -> bool {
+    a.trim_end_matches('/') == b.trim_end_matches('/')
+        || decode_path(a).trim_end_matches('/') == decode_path(b).trim_end_matches('/')
+}
+
 /// Prefix a stored, root-relative path with the base path, ready to send to a
-/// browser. See the module docs: apply exactly once.
+/// browser. See the module docs: apply exactly once. A slug in another script
+/// is encoded on the way, see [`encode_path`].
 ///
 /// Paths that are not root-relative — absolute URLs, protocol-relative,
 /// `mailto:`, `#anchor`, `data:` — are returned untouched, so this is safe to
@@ -113,10 +189,10 @@ pub fn base(path: &str) -> String {
 /// [`base`] against an explicit base path (the pure form; `base` is this
 /// applied to the global).
 pub fn join(subdir: &str, path: &str) -> String {
-    if subdir.is_empty() || !is_root_relative(path) {
+    if !is_root_relative(path) {
         return path.to_string();
     }
-    format!("{subdir}{path}")
+    encode_path(&format!("{subdir}{path}"))
 }
 
 /// Whether `path` is a root-relative URL — the only shape [`base`] rewrites.
@@ -212,7 +288,7 @@ pub fn base_asset(path: &str) -> String {
 /// [`base_asset`] against an explicit base path.
 pub fn base_asset_with(subdir: &str, path: &str) -> String {
     if subdir.is_empty() || !is_root_relative(path) {
-        return path.to_string();
+        return if is_root_relative(path) { encode_path(path) } else { path.to_string() };
     }
     let already = path
         .strip_prefix(subdir)
@@ -223,7 +299,7 @@ pub fn base_asset_with(subdir: &str, path: &str) -> String {
         })
         .unwrap_or(false);
     if already {
-        path.to_string()
+        encode_path(path)
     } else {
         join(subdir, path)
     }
@@ -252,7 +328,7 @@ pub fn absolute_with(subdir: &str, site_url: &str, path: &str) -> String {
         true => origin,
         false => origin.strip_suffix(subdir).unwrap_or(origin),
     };
-    format!("{origin}{path}")
+    format!("{origin}{}", encode_path(path))
 }
 
 // ---------------------------------------------------------------------------
@@ -514,6 +590,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn letters_of_another_script_are_encoded_and_read_back() {
+        let encoded = "/%e0%a6%96%e0%a6%ac%e0%a6%b0/";
+        assert_eq!(encode_path("/খবর/"), encoded);
+        assert_eq!(encode_path(encoded), encoded, "encoding twice changes nothing");
+        assert_eq!(decode_path(encoded), "/খবর/");
+        assert_eq!(decode_path(&encoded.to_uppercase()), "/খবর/");
+        assert_eq!(decode_path("/খবর/"), "/খবর/");
+        // The shape of the path is not touched.
+        for same in ["/a%2Fb/", "/a%3Fb", "/100%25/", "/%", "/%e", "/%zz/", "/plain/", "/%e0%a6/", "/%ff-x/"] {
+            assert_eq!(decode_path(same), same);
+        }
+        // A joiner cannot be seen, and is no part of a slug.
+        assert_eq!(decode_path("/%e0%a6%b0%e2%80%8d%e0%a7%8d%e0%a6%af/"), "/র্য/");
+    }
+
+    #[test]
+    fn links_are_written_encoded() {
+        assert_eq!(join("", "/খবর/?q=ক#খ"), "/%e0%a6%96%e0%a6%ac%e0%a6%b0/?q=%e0%a6%95#%e0%a6%96");
+        assert_eq!(join("/blog", "/খ/"), "/blog/%e0%a6%96/");
+        assert_eq!(join("", "https://example.com/খ/"), "https://example.com/খ/", "someone else's address is theirs");
+        assert_eq!(absolute_with("", "https://a.test/", "/খ/"), "https://a.test/%e0%a6%96/");
+    }
+
+    #[test]
     fn a_redirect_from_a_visitor_stays_here() {
         let site = "https://example.com";
         for ok in
@@ -746,6 +846,6 @@ mod tests {
     #[test]
     fn preserves_multibyte_content() {
         let html = r#"<a href="/日本/">日本語 ✦</a>"#;
-        assert_eq!(rewrite_html_with("/blog", html), r#"<a href="/blog/日本/">日本語 ✦</a>"#);
+        assert_eq!(rewrite_html_with("/blog", html), r#"<a href="/blog/%e6%97%a5%e6%9c%ac/">日本語 ✦</a>"#);
     }
 }

@@ -709,3 +709,34 @@ async fn directory_page_size_accepts_custom_numbers_and_defaults_to_ten() {
     assert!(cleared.location.contains("ok="), "{}", cleared.location);
     assert_eq!(f.state.settings.get("directory_per_page"), Some(serde_json::json!(10)));
 }
+
+/// A listing and a category named in Bangla: each has its address in Bangla,
+/// found by the encoded one a browser sends, and linked to by the same.
+#[tokio::test]
+async fn a_listing_in_bangla_has_its_address_in_bangla() {
+    use vuuut_core::directory::{slugify, ListingInput};
+    use vuuut_db::repos::directory::{insert, save_category};
+
+    let f = fixture().await;
+    let cookie = f.session().await;
+    let enabled = post(&f.state, "/directories/settings/", &cookie, &[("directory_enabled", "1")]).await;
+    assert!(enabled.location.contains("ok="), "{}", enabled.location);
+    let category = save_category(&f.state.db, None, "খাবার দোকান", &slugify("খাবার দোকান"), "", "blue", 0).await.unwrap();
+    let title = "বরিশাল মিষ্টান্ন ভাণ্ডার";
+    let listing = ListingInput {
+        slug: slugify(title),
+        title: title.into(),
+        kind: "directory".into(),
+        category_id: Some(category),
+        ..Default::default()
+    };
+    insert(&f.state.db, &listing, "published", None, None).await.unwrap();
+
+    let address = vuuut_core::url::encode_path("/directory/বরিশাল-মিষ্টান্ন-ভাণ্ডার/");
+    let page = site(&f.state, "GET", &address, None).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains(title));
+    let archive = site(&f.state, "GET", &vuuut_core::url::encode_path("/directory/category/খাবার-দোকান/"), None).await;
+    assert_eq!(archive.status, StatusCode::OK);
+    assert!(archive.body.contains(&format!(r#"href="{address}""#)), "the card links to the listing");
+}

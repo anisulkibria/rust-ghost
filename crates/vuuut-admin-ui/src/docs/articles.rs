@@ -520,7 +520,12 @@ async fn editor(state: &AppState, actor: &Actor, s: &Space, a: &Article, q: &Has
         "Finding it",
         &format!(
             r#"{}{}<p class="muted ec-hint">Add words people search with that the page does not use, such as an old name or an error message.</p>{}{}"#,
-            input("slug", "Address (blank: from the title)", &a.slug, r#" maxlength="100" pattern="[a-z0-9\-]*""#),
+            input(
+                "slug",
+                "Address (blank: from the title)",
+                &a.slug,
+                r#" maxlength="100" pattern="[\p{L}\p{M}\p{N}\-]*""#
+            ),
             input("keywords", "Extra search words", &a.keywords, &format!(r#" maxlength="{}""#, rules::MAX_KEYWORDS)),
             input("seo_title", "Title in search engines (optional)", &a.seo_title, r#" maxlength="191""#),
             input(

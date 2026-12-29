@@ -96,7 +96,7 @@ async fn post_paths(state: &AppState, post_id: &str) -> Vec<String> {
         return Vec::new();
     };
     // Prefix included: a Bengali post's views are recorded at /bn/….
-    let path = crate::locales::entry_path(state, &post).await;
+    let path = vuuut_core::url::decode_path(&crate::locales::entry_path(state, &post).await);
     let bare = path.trim_end_matches('/').to_string();
     if bare.is_empty() {
         vec!["/".to_string()]

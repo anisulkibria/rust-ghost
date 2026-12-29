@@ -84,8 +84,11 @@
   var slug = form.querySelector('[data-slug]');
   var address = form.querySelector('[data-slug-preview]');
   function slugged(text) {
-    return text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '')
-      .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+    // As the server makes one: Latin without its accents, other scripts as they
+    // are, with their vowel signs.
+    return text.toLowerCase().normalize('NFKD').replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1').normalize('NFC')
+      .replace(/['\u2019]/g, '').replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
   }
   function paintAddress() {
     var made = slugged(slug.value || value('name'));

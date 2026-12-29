@@ -516,11 +516,7 @@ pub async fn slug_exists(pool: &Db, slug_: &str, post_type: &str, self_id: Optio
 }
 
 pub async fn generate_unique_slug(pool: &Db, title: &str, post_type: &str, self_id: Option<&str>) -> Result<String> {
-    let mut s = slug::safe_string(title);
-    if s.len() > 185 {
-        s.truncate(185);
-        s = s.trim_matches('-').to_string();
-    }
+    let mut s = slug::cut(&slug::for_url(title), slug::LONGEST);
     if s.is_empty() {
         s = format!("{post_type}-1");
     }
@@ -570,7 +566,7 @@ pub async fn insert(pool: &Db, new: &NewPost, author_id: &str) -> Result<Post> {
     let post_type = if new.post_type.is_empty() { "post".into() } else { new.post_type.clone() };
     let slug_ = match &new.slug {
         Some(s) if !s.trim().is_empty() => {
-            let s2 = slug::safe_string(s);
+            let s2 = slug::for_url(s);
             if slug_exists(pool, &s2, &post_type, None).await? {
                 generate_unique_slug(pool, &s2, &post_type, None).await?
             } else {
@@ -815,7 +811,7 @@ pub async fn update(pool: &Db, id: &str, changes: &PostChanges) -> Result<Post> 
     let title = changes.title.clone().unwrap_or_else(|| existing.title.clone().unwrap_or_default());
     let slug_ = match &changes.slug {
         Some(s) if !s.trim().is_empty() && s != &existing.slug.clone().unwrap_or_default() => {
-            let s2 = slug::safe_string(s);
+            let s2 = slug::for_url(s);
             if slug_exists(pool, &s2, &existing.post_type, Some(id)).await? {
                 generate_unique_slug(pool, &s2, &existing.post_type, Some(id)).await?
             } else {

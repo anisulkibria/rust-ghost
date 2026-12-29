@@ -21,6 +21,7 @@
 
 use crate::ids;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 
 /// One post or page on its way in.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -52,12 +53,24 @@ pub struct Converted {
     pub source: &'static str,
 }
 
+/// A slug as it is written here. WordPress keeps one in another script
+/// percent-encoded, `%e0%a6%9a…`: it is read, and stays in its script, so the
+/// address of the post is the one it had.
+fn slug_from(theirs: &str, name: &str) -> String {
+    let mut slug = crate::slug::for_url(&crate::url::decode_path(theirs));
+    if slug.is_empty() {
+        slug = crate::slug::for_url(name);
+    }
+    crate::slug::cut(&slug, crate::slug::LONGEST)
+}
+
 impl Converted {
     /// Ghost's `db[0].data`, with fresh ids. Tags are shared by slug.
     pub fn to_ghost_data(&self) -> Value {
         let mut tags: Vec<Value> = Vec::new();
         let mut tag_ids: Vec<(String, String)> = Vec::new();
         let mut posts = Vec::new();
+        let mut taken: HashMap<(&str, String), &String> = HashMap::new();
         for p in &self.posts {
             let mut refs = Vec::new();
             for (name, slug) in &p.tags {
@@ -65,11 +78,7 @@ impl Converted {
                 if name.is_empty() {
                     continue;
                 }
-                let slug = if slug.trim().is_empty() {
-                    crate::slug::safe_string(name)
-                } else {
-                    crate::slug::safe_string(slug)
-                };
+                let slug = slug_from(slug, name);
                 if slug.is_empty() {
                     continue;
                 }
@@ -86,11 +95,17 @@ impl Converted {
                     refs.push(json!({"id": id}));
                 }
             }
-            let slug = if p.slug.trim().is_empty() {
-                crate::slug::safe_string(&p.title)
-            } else {
-                crate::slug::safe_string(&p.slug)
-            };
+            let mut slug = slug_from(&p.slug, &p.title);
+            // Two that differ over there can come out the same here, and the
+            // importer takes one address for one post. The same post read twice
+            // stays one.
+            let base = slug.clone();
+            let mut n = 2;
+            while !slug.is_empty() && taken.get(&(p.kind, slug.clone())).is_some_and(|theirs| **theirs != p.slug) {
+                slug = format!("{base}-{n}");
+                n += 1;
+            }
+            taken.insert((p.kind, slug.clone()), &p.slug);
             let mut post = json!({
                 "id": ids::new_id(),
                 "title": if p.title.trim().is_empty() { "(Untitled)" } else { p.title.trim() },
@@ -878,7 +893,7 @@ pub fn wordpress_export(site: &WxrSite<'_>, data: &Value) -> String {
                 }
             }
         }
-        let link = format!("{base}/{slug}/");
+        let link = crate::url::encode_path(&format!("{base}/{slug}/"));
         items.push_str(&format!(
             "<item>\n<title>{title}</title>\n<link>{link}</link>\n<pubDate>{pub_date}</pubDate>\n<dc:creator>{author}</dc:creator>\n<guid isPermaLink=\"false\">{guid}</guid>\n<description></description>\n<content:encoded>{html}</content:encoded>\n<excerpt:encoded>{excerpt}</excerpt:encoded>\n<wp:post_id>{post_id}</wp:post_id>\n<wp:post_date>{wp_date}</wp:post_date>\n<wp:post_date_gmt>{wp_date}</wp:post_date_gmt>\n<wp:comment_status>open</wp:comment_status>\n<wp:ping_status>closed</wp:ping_status>\n<wp:post_name>{slug_c}</wp:post_name>\n<wp:status>{wp_status}</wp:status>\n<wp:post_parent>0</wp:post_parent>\n<wp:menu_order>0</wp:menu_order>\n<wp:post_type>{kind}</wp:post_type>\n<wp:post_password></wp:post_password>\n<wp:is_sticky>{sticky}</wp:is_sticky>\n{cats}{postmeta}</item>\n",
             title = cdata(&str_of(&p, "title")),
@@ -899,6 +914,36 @@ pub fn wordpress_export(site: &WxrSite<'_>, data: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_address_in_another_script_stays_the_same() {
+        let post = |slug: &str, title: &str| Incoming {
+            slug: slug.into(),
+            title: title.into(),
+            kind: "post",
+            ..Default::default()
+        };
+        let bangla = "%e0%a6%9a%e0%a7%8b%e0%a6%b0%e0%a6%be%e0%a6%87-%e0%a6%b8%e0%a7%82%e0%a6%a4%e0%a7%8d%e0%a6%b0";
+        let read = |posts: Vec<Incoming>| -> Vec<String> {
+            let data = Converted { posts, ..Default::default() }.to_ghost_data();
+            data["posts"].as_array().unwrap().iter().map(|p| p["slug"].as_str().unwrap().to_string()).collect()
+        };
+        let slugs = read(vec![
+            post(bangla, "x"),
+            post(bangla, "x"),
+            post(&bangla.to_uppercase().replace('-', "--"), "y"),
+            post("plain-one", "z"),
+            post("", "One & two"),
+            post("", "আজকের খবর"),
+        ]);
+        assert_eq!(slugs[0], "চোরাই-সূত্র");
+        assert_eq!(crate::url::encode_path(&slugs[0]), bangla, "the old address still works");
+        assert_eq!(slugs[1], slugs[0], "the same post read twice is one post");
+        assert_eq!(slugs[2], format!("{}-2", slugs[0]), "two posts are two");
+        assert_eq!(slugs[3..], ["plain-one", "one-two", "আজকের-খবর"]);
+        let long = &read(vec![post(&"%e0%a6%95".repeat(400), "x")])[0];
+        assert_eq!(long.chars().count(), crate::slug::LONGEST);
+    }
 
     const WXR: &str = r#"<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wp="http://wordpress.org/export/1.2/">

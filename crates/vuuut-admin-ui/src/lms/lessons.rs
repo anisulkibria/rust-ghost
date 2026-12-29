@@ -223,7 +223,7 @@ pub(crate) async fn lesson_edit(
             "purple",
             &format!(
                 r#"<div class="lm-kinds lm-kinds-3">{kinds}</div><label class="field fixed"><select name="section_id">{sec_opts}</select><span>Section</span>{SELECT_CARET}</label>{slug}"#,
-                slug = field("slug", "Address", &l.slug, "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#),
+                slug = field("slug", "Address", &l.slug, "text", r#" maxlength="100" pattern="[\p{L}\p{M}\p{N}\-]*""#),
             ),
             "lm-l-place"
         ),

@@ -1048,8 +1048,11 @@ pub async fn trending_tags(pool: &Db, days: i64, limit: usize) -> Vec<(String, i
         let mut seen: HashSet<String> = HashSet::new();
         for w in b.0.split_whitespace() {
             if let Some(t) = w.strip_prefix('#') {
-                let tag: String =
-                    t.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<String>().to_lowercase();
+                let tag: String = t
+                    .chars()
+                    .take_while(|c| vuuut_core::slug::is_word(*c) || *c == '_')
+                    .collect::<String>()
+                    .to_lowercase();
                 if tag.chars().any(|c| c.is_alphabetic()) && tag.chars().count() <= 40 && seen.insert(tag.clone()) {
                     *counts.entry(tag).or_default() += 1;
                 }

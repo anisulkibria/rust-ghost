@@ -94,11 +94,7 @@ pub async fn role_name(pool: &Db, user_id: &str) -> Result<Option<String>> {
 }
 
 async fn unique_slug(pool: &Db, base: &str, self_id: Option<&str>) -> Result<String> {
-    let mut s = slug::safe_string(base);
-    if s.len() > 185 {
-        s.truncate(185);
-        s = s.trim_matches('-').to_string();
-    }
+    let mut s = slug::cut(&slug::for_url(base), slug::LONGEST);
     if s.is_empty() {
         s = "author-1".into();
     }
@@ -201,7 +197,7 @@ pub async fn update(pool: &Db, id: &str, changes: &UserChanges) -> Result<User> 
     // model). A rename leaves the slug alone: the author's public URL is a
     // published address, and silently moving it would break every link to it.
     let slug_ = match changes.slug.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        Some(s) if slug::safe_string(s) != existing_slug => unique_slug(pool, s, Some(id)).await?,
+        Some(s) if slug::for_url(s) != existing_slug => unique_slug(pool, s, Some(id)).await?,
         _ if existing_slug.is_empty() => unique_slug(pool, &name, Some(id)).await?,
         _ => existing_slug,
     };

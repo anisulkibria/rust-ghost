@@ -20,7 +20,7 @@
 //! * Small documents for the sample board ([`sample_pdf`], [`sample_csv`],
 //!   [`sample_rtf`]), so a demo has real files to download.
 
-use crate::directory::{clean, slugify};
+use crate::directory::{clean, slugify, slugify_ascii};
 
 /// The name a first board gets.
 pub const DEFAULT_TITLE: &str = "Notice board";
@@ -349,7 +349,7 @@ pub fn display_name(given: &str, filename: &str) -> String {
 /// The filename a download is saved as: the visitor-facing name, slugged,
 /// with its extension.
 pub fn download_filename(name: &str, ext: &str) -> String {
-    let stem = slugify(name);
+    let stem = slugify_ascii(name);
     let stem = if stem.is_empty() { "download".to_string() } else { stem.chars().take(80).collect() };
     if ext.is_empty() {
         stem

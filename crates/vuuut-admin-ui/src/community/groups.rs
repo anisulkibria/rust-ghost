@@ -169,7 +169,7 @@ async fn editor(state: &AppState, actor: &Actor, g: Option<repo::Group>, q: &Has
             desc = esc(&val(|g| &g.description)),
             avatar = field("avatar", "Picture (image address)", &val(|g| &g.avatar), r#" maxlength="500""#),
             cover = field("cover", "Cover (image address)", &val(|g| &g.cover), r#" maxlength="500""#),
-            slug = field("slug", "Address", &val(|g| &g.slug), r#" maxlength="120" pattern="[A-Za-z0-9\-]*""#),
+            slug = field("slug", "Address", &val(|g| &g.slug), r#" maxlength="120" pattern="[\p{L}\p{M}\p{N}\-]*""#),
             act = if g.as_ref().is_none_or(|g| g.status == "active") { " selected" } else { "" },
             arc = if g.as_ref().is_some_and(|g| g.status != "active") { " selected" } else { "" },
             feat = if g.as_ref().is_some_and(|g| g.featured != 0) { " checked" } else { "" },

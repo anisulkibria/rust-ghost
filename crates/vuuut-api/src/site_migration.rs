@@ -231,11 +231,71 @@ fn client(state: &AppState) -> reqwest::Client {
         .unwrap_or_default()
 }
 
+/// An answer that was not what was asked for.
+#[derive(Debug)]
+struct Refused {
+    /// 0 when there was no answer at all.
+    status: u16,
+    /// The site's own name for the reason, such as WordPress's
+    /// `incorrect_password`. Empty when it gave none.
+    code: String,
+    /// The site's own words, empty when it gave none.
+    detail: String,
+    text: String,
+}
+
+impl From<String> for Refused {
+    fn from(text: String) -> Self {
+        Refused { status: 0, code: String::new(), detail: String::new(), text }
+    }
+}
+
+/// How long to wait before asking again, each time.
+#[cfg(not(test))]
+const WAITS: [std::time::Duration; 2] = [std::time::Duration::from_secs(3), std::time::Duration::from_secs(10)];
+#[cfg(test)]
+const WAITS: [std::time::Duration; 2] = [std::time::Duration::from_millis(1); 2];
+
+/// Whether the same question may well be answered in a moment: the site is
+/// busy, or its guard against robots took offence at so many questions. A
+/// refusal in JSON is the site's own answer and stays the same.
+fn for_now(res: &reqwest::Response) -> bool {
+    let header = |name: &str| res.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default();
+    match res.status().as_u16() {
+        403 => !header("content-type").contains("json"),
+        429 | 502 | 503 | 504 => true,
+        _ => false,
+    }
+}
+
+/// Send a request, and again after a pause when the site refuses it only for
+/// now. Bringing a whole site across asks hundreds of questions in a row, and
+/// one of them failing must not cost a page or a picture.
+async fn send(req: reqwest::RequestBuilder) -> Result<reqwest::Response, reqwest::Error> {
+    for wait in WAITS {
+        let Some(again) = req.try_clone() else { break };
+        match again.send().await {
+            Ok(res) if !for_now(&res) => return Ok(res),
+            Err(e) if !(e.is_timeout() || e.is_connect() || e.is_request()) => return Err(e),
+            _ => tokio::time::sleep(wait).await,
+        }
+    }
+    req.send().await
+}
+
 async fn get_json(
     http: &reqwest::Client,
     url: &str,
     auth: Option<&str>,
 ) -> Result<(Value, reqwest::header::HeaderMap), String> {
+    ask(http, url, auth).await.map_err(|r| r.text)
+}
+
+async fn ask(
+    http: &reqwest::Client,
+    url: &str,
+    auth: Option<&str>,
+) -> Result<(Value, reqwest::header::HeaderMap), Refused> {
     let mut req = http.get(url).header("Accept", "application/json");
     if let Some(a) = auth {
         req = req.header("Authorization", a);
@@ -243,21 +303,24 @@ async fn get_json(
     if url.contains("/ghost/api/") {
         req = req.header("Accept-Version", "v5.0");
     }
-    let res = req.send().await.map_err(|e| format!("Could not reach {}: {e}", host_of(url)))?;
+    let res = send(req).await.map_err(|e| format!("Could not reach {}: {e}", host_of(url)))?;
     let status = res.status();
     let headers = res.headers().clone();
     let text = res.text().await.map_err(|e| e.to_string())?;
     if !status.is_success() {
-        let detail = serde_json::from_str::<Value>(&text)
-            .ok()
-            .and_then(|v| v["errors"][0]["message"].as_str().or_else(|| v["message"].as_str()).map(str::to_string))
-            .unwrap_or_default();
-        return Err(format!(
-            "{} answered {}{}",
-            host_of(url),
-            status.as_u16(),
-            if detail.is_empty() { String::new() } else { format!(": {detail}") }
-        ));
+        let said: Value = serde_json::from_str(&text).unwrap_or_default();
+        let detail = said["errors"][0]["message"].as_str().or_else(|| said["message"].as_str()).unwrap_or_default();
+        return Err(Refused {
+            status: status.as_u16(),
+            code: said["code"].as_str().unwrap_or_default().to_string(),
+            detail: detail.to_string(),
+            text: format!(
+                "{} answered {}{}",
+                host_of(url),
+                status.as_u16(),
+                if detail.is_empty() { String::new() } else { format!(": {detail}") }
+            ),
+        });
     }
     let value = serde_json::from_str(&text)
         .map_err(|_| format!("{} did not answer with JSON — is that the right address?", host_of(url)))?;
@@ -275,11 +338,14 @@ async fn run(state: &AppState, req: &Request, owner_id: &str) -> Result<String, 
     }
     let (mut data, members, extra) = match req.source {
         Source::Ghost => ghost(&http, req).await?,
-        Source::WordPress => (wordpress(&http, req).await?, Vec::new(), String::new()),
+        Source::WordPress => {
+            let (data, extra) = wordpress(&http, req).await?;
+            (data, Vec::new(), extra)
+        }
         Source::Substack => substack(&http, req).await?,
         Source::Feed => (feed(&http, req).await?, Vec::new(), String::new()),
     };
-    let mut images = 0;
+    let mut images = (0, 0);
     if req.images {
         images = copy_images(state, &http, &req.url, &mut data).await;
     }
@@ -318,7 +384,13 @@ async fn run(state: &AppState, req: &Request, owner_id: &str) -> Result<String, 
         summary.push_str(&format!(" {member_count} members came across."));
     }
     if req.images {
-        summary.push_str(&format!(" {images} images were copied to this site."));
+        let (copied, left) = images;
+        summary.push_str(&format!(" {copied} images were copied to this site."));
+        if left > 0 {
+            summary.push_str(&format!(
+                " {left} could not be fetched from the old site, most often because they are no longer there."
+            ));
+        }
     } else {
         summary.push_str(" Images still load from the old site.");
     }
@@ -509,7 +581,42 @@ async fn ghost(http: &reqwest::Client, req: &Request) -> Result<(Value, Vec<Memb
 // WordPress
 // ---------------------------------------------------------------------------
 
-async fn wordpress(http: &reqwest::Client, req: &Request) -> Result<Value, String> {
+/// What WordPress calls a wrong user name or application password.
+const WP_WRONG_SIGN_IN: [&str; 3] = ["incorrect_password", "invalid_username", "invalid_email"];
+
+/// Why the drafts of a WordPress site stayed behind, if they did: a sign-in it
+/// takes no notice of leaves what everybody can read.
+///
+/// A site with application passwords turned off, as security plugins do, or
+/// with a server that drops the `Authorization` header, answers as if nobody
+/// had signed in. It then refuses `status=any` with “Invalid parameter(s):
+/// status”, which says nothing to anybody.
+async fn wp_not_signed_in(http: &reqwest::Client, base: &str, root: &str, auth: &str) -> Result<String, String> {
+    let host = host_of(base);
+    let me = match ask(http, &wp_url(root, "users/me", "_fields=id"), Some(auth)).await {
+        Ok(_) => return Ok(format!("Only what is published came across: that user may not edit the posts of {host}.")),
+        Err(e) => e,
+    };
+    if WP_WRONG_SIGN_IN.contains(&me.code.as_str()) {
+        return Err(wp_wrong_sign_in(&host, &me));
+    }
+    let index = get_json(http, &wp_url(root.trim_end_matches("wp/v2/"), "", "_fields=authentication"), None).await;
+    let off = index.is_ok_and(|(v, _)| v["authentication"].get("application-passwords").is_none());
+    Ok(if off {
+        format!("Only what is published came across: application passwords are turned off at {host}, often by a security plugin. For the drafts, turn them on there, make one in your profile, and migrate again.")
+    } else {
+        format!("Only what is published came across: {host} took no notice of the user name and application password. For the drafts, make a new application password there in your profile, and migrate again.")
+    })
+}
+
+fn wp_wrong_sign_in(host: &str, why: &Refused) -> String {
+    format!(
+        "{host} did not accept the user name and application password{} An application password is not the one you sign in with: make one in WordPress under Users → Profile. Leave both empty to bring only what is published.",
+        if why.detail.is_empty() { ".".to_string() } else { format!(": {}", ci::decode_entities(&ci::strip_tags(&why.detail))) }
+    )
+}
+
+async fn wordpress(http: &reqwest::Client, req: &Request) -> Result<(Value, String), String> {
     let base = &req.url;
     step(format!("Connecting to the WordPress site at {}", host_of(base)));
     let auth = if req.username.trim().is_empty() || req.password.trim().is_empty() {
@@ -528,19 +635,41 @@ async fn wordpress(http: &reqwest::Client, req: &Request) -> Result<Value, Strin
     let mut last_err = String::new();
     for r in &roots {
         let probe = wp_url(r, "types", "");
-        match get_json(http, &probe, auth.as_deref()).await {
+        match ask(http, &probe, auth.as_deref()).await {
             Ok((v, _)) if v.get("post").is_some() => {
                 root = Some(r.clone());
                 break;
             }
             Ok(_) => last_err = "the answer was not WordPress's".into(),
-            Err(e) => last_err = e,
+            Err(e) if WP_WRONG_SIGN_IN.contains(&e.code.as_str()) => return Err(wp_wrong_sign_in(&host_of(base), &e)),
+            Err(e) => last_err = e.text,
         }
     }
     let root = root.ok_or_else(|| format!("No WordPress REST API at {} ({last_err}). Check the address, or upload the export file from Tools → Export instead.", host_of(base)))?;
-    let edit = if auth.is_some() { "&status=any&context=edit" } else { "" };
     let mut out = Converted { source: "WordPress", ..Default::default() };
+    let mut extra = String::new();
     for (kind, resource) in [("post", "posts"), ("page", "pages")] {
+        // Asked for each: an author may edit posts and no pages.
+        let mut edit = "";
+        if let Some(a) = &auth {
+            let drafts = "&status=any&context=edit";
+            match ask(http, &wp_url(&root, resource, &format!("per_page=1&_fields=id{drafts}")), Some(a)).await {
+                Ok(_) => edit = drafts,
+                Err(e) if WP_WRONG_SIGN_IN.contains(&e.code.as_str()) => {
+                    return Err(wp_wrong_sign_in(&host_of(base), &e))
+                }
+                // Out of reach or out of order, which is not a no.
+                Err(e) if !matches!(e.status, 400 | 401 | 403) => return Err(e.text),
+                Err(_) if kind == "post" => extra = wp_not_signed_in(http, base, &root, a).await?,
+                Err(_) if extra.is_empty() => {
+                    extra = format!(
+                        "Only published pages came across: that user may not edit the pages of {}.",
+                        host_of(base)
+                    );
+                }
+                Err(_) => {}
+            }
+        }
         let mut page = 1;
         loop {
             let url = wp_url(&root, resource, &format!("per_page=100&page={page}&_embed=1{edit}"));
@@ -574,7 +703,7 @@ async fn wordpress(http: &reqwest::Client, req: &Request) -> Result<Value, Strin
     if out.posts.is_empty() {
         return Err("That WordPress site has no published posts or pages to read.".into());
     }
-    Ok(out.to_ghost_data())
+    Ok((out.to_ghost_data(), extra))
 }
 
 fn wp_url(root: &str, path: &str, query: &str) -> String {
@@ -713,7 +842,7 @@ pub fn feed_url_for(url: &str) -> (String, &'static str) {
 }
 
 async fn get_text(http: &reqwest::Client, url: &str) -> Result<String, String> {
-    let res = http.get(url).send().await.map_err(|e| format!("Could not reach {}: {e}", host_of(url)))?;
+    let res = send(http.get(url)).await.map_err(|e| format!("Could not reach {}: {e}", host_of(url)))?;
     if !res.status().is_success() {
         return Err(format!("{} answered {}", host_of(url), res.status().as_u16()));
     }
@@ -879,35 +1008,74 @@ const IMAGE_CDNS: &[&str] = &[
     "64.media.tumblr.com",
 ];
 
+/// A picture's address. The last ending counts: `photo.jpg.webp` is one file.
 static IMAGE_URL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new(r#"(?i)https?://[^\s"'<>()\\,]+?\.(?:jpe?g|png|gif|webp|avif|svg)(?:\?[^\s"'<>()\\]*)?"#)
+    regex::Regex::new(r#"(?i)https?://[^\s"'<>()\\,?#]+\.(?:jpe?g|png|gif|webp|avif|svg)\b(?:\?[^\s"'<>()\\]*)?"#)
         .expect("image url pattern")
 });
 
 /// One URL's path inside `content/images/imported/`, made only of safe
-/// segments.
+/// segments. A name that has to change to be one gets a mark of what it was:
+/// without it every picture named in another script would become the same row
+/// of dashes, and a post would show the picture of another.
 fn local_path(url: &str) -> Option<String> {
+    use sha2::{Digest, Sha256};
     let host = host_of(url);
     let path = url.split("://").nth(1)?.split_once('/')?.1.split(['?', '#']).next()?;
-    let clean: Vec<String> = path
+    // `%E0%A6%AC` and the letter it stands for are the same file.
+    let segments: Vec<String> = path
         .split('/')
-        .filter(|s| !s.is_empty() && *s != "." && *s != "..")
-        .map(|s| {
-            s.chars()
-                .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '-' })
-                .collect::<String>()
-        })
+        .map(|s| percent_encoding::percent_decode_str(s).decode_utf8_lossy().into_owned())
         .filter(|s| !s.trim_matches('.').is_empty())
         .collect();
-    if clean.is_empty() || host.is_empty() {
+    let mut clean: Vec<String> = segments.iter().map(|s| safe_name(s)).collect();
+    let last = clean.last_mut()?;
+    if host.is_empty() {
         return None;
     }
-    let host: String =
-        host.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '-' }).collect();
-    Some(format!("{host}/{}", clean.join("/")))
+    let (stem, ext) = last.rsplit_once('.').map(|(s, e)| (s.to_string(), e.to_string()))?;
+    let mut name: String = stem.chars().take(LONGEST_NAME).collect();
+    if name.is_empty() {
+        name.push_str("picture");
+    }
+    let mark = hex::encode(&Sha256::digest(segments.join("/").as_bytes())[..5]);
+    *last = format!("{name}.{ext}");
+    if clean.iter().zip(&segments).any(|(now, was)| now != was) {
+        *clean.last_mut()? = format!("{name}-{mark}.{ext}");
+    }
+    Some(format!("{}/{}", safe_name(&host), clean.join("/")))
 }
 
-async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data: &mut Value) -> usize {
+/// Long enough for any name WordPress makes, short enough for every disk.
+const LONGEST_NAME: usize = 150;
+
+/// A name with everything that is not a plain letter, digit, `_`, `-` or `.`
+/// as one dash. One that is plain already stays exactly as it is.
+fn safe_name(name: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.');
+    if name.chars().all(plain) {
+        return name.to_string();
+    }
+    let mut out = String::with_capacity(name.len());
+    for c in name.chars().map(|c| if plain(c) { c } else { '-' }) {
+        match c {
+            '-' if out.is_empty() || out.ends_with('-') => {}
+            '.' => {
+                out.truncate(out.trim_end_matches('-').len());
+                out.push('.');
+            }
+            _ => out.push(c),
+        }
+    }
+    let out = out.trim_end_matches('-');
+    if out.is_empty() {
+        "other".into()
+    } else {
+        out.to_string()
+    }
+}
+
+async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data: &mut Value) -> (usize, usize) {
     use futures::StreamExt;
     let site_host = host_of(site);
     let bare = site_host.trim_start_matches("www.").to_string();
@@ -923,17 +1091,21 @@ async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data:
     });
     urls.truncate(5000);
     if urls.is_empty() {
-        return 0;
+        return (0, 0);
     }
     step(format!("Copying {} images", urls.len()));
     let root = state.config.images_dir().join("imported");
     let total = urls.len();
+    // A site that gives no pictures at all is not asked for each one again.
+    let in_vain = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let results: Vec<Option<(String, String)>> = futures::stream::iter(urls.into_iter().enumerate())
         .map(|(i, url)| {
             let http = http.clone();
             let root = root.clone();
             let state = state.clone();
+            let in_vain = in_vain.clone();
             async move {
+                use std::sync::atomic::Ordering::Relaxed;
                 if i > 0 && i % 25 == 0 {
                     step(format!("Copied {i} of {total} images"));
                 }
@@ -943,8 +1115,12 @@ async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data:
                 }
                 let target = root.join(&rel);
                 if !target.is_file() {
-                    let res = http.get(&url).send().await.ok()?;
+                    let ask = http.get(&url);
+                    let res = if in_vain.load(Relaxed) < 20 { send(ask).await } else { ask.send().await }.ok()?;
                     if !res.status().is_success() {
+                        if for_now(&res) {
+                            in_vain.fetch_add(1, Relaxed);
+                        }
                         return None;
                     }
                     let ok_type = res
@@ -962,7 +1138,7 @@ async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data:
                     tokio::fs::create_dir_all(target.parent()?).await.ok()?;
                     tokio::fs::write(&target, &bytes).await.ok()?;
                 }
-                Some((url, format!("__GHOST_URL__/content/images/imported/{rel}")))
+                Some((url, format!("/content/images/imported/{rel}")))
             }
         })
         .buffer_unordered(6)
@@ -983,7 +1159,7 @@ async fn copy_images(state: &AppState, http: &reqwest::Client, site: &str, data:
     if let Ok(v) = serde_json::from_str(&text) {
         *data = v;
     }
-    copied
+    (copied, total - copied)
 }
 
 #[cfg(test)]
@@ -1015,11 +1191,66 @@ mod tests {
     #[test]
     fn image_paths_stay_inside_the_folder() {
         assert_eq!(
-            local_path("https://x.test/wp-content/uploads/2020/01/a b.jpg?resize=300").as_deref(),
-            Some("x.test/wp-content/uploads/2020/01/a-b.jpg")
+            local_path("https://x.test/wp-content/uploads/2020/01/a_b-300x200.jpg?resize=300").as_deref(),
+            Some("x.test/wp-content/uploads/2020/01/a_b-300x200.jpg")
         );
         assert_eq!(local_path("https://x.test/../../etc/passwd.png").as_deref(), Some("x.test/etc/passwd.png"));
+        assert_eq!(local_path("https://x.test/%2e%2e/a.png").as_deref(), Some("x.test/a.png"));
+        let odd = local_path("https://x.test/%2e%2e%2f%2e%2e%2fetc/a.png").unwrap();
+        assert!(!odd.contains("/../") && odd.starts_with("x.test/"), "{odd}");
         assert!(local_path("https://x.test/").is_none());
+    }
+
+    #[test]
+    fn pictures_named_in_another_script_each_keep_a_file() {
+        let at = |name: &str| local_path(&format!("https://x.test/2023/10/{name}")).unwrap();
+        // As many letters each, which used to make them one file.
+        let (one, two) = (at("খবর.jpg"), at("ছবি.jpg"));
+        assert_ne!(one, two);
+        assert!(one.is_ascii() && one.starts_with("x.test/2023/10/picture-") && one.ends_with(".jpg"), "{one}");
+        assert_eq!(at("%E0%A6%96%E0%A6%AC%E0%A6%B0.jpg"), one, "the same picture, written the other way");
+        let small = at("আজকের-খবর-300x200.jpg");
+        assert!(small.starts_with("x.test/2023/10/300x200-") && small != at("কালকের-খবর-300x200.jpg"), "{small}");
+        assert_ne!(at("a%20b.jpg"), at("a-b.jpg"));
+        assert_ne!(local_path("https://x.test/খ/a.jpg"), local_path("https://x.test/ছ/a.jpg"));
+        let long = at(&format!("{}.jpg", "a".repeat(400)));
+        assert!(long.len() < 200 && long != at(&format!("{}.jpg", "a".repeat(401))), "{long}");
+    }
+
+    #[test]
+    fn a_picture_with_two_endings_is_found_whole() {
+        let found = |text: &str| IMAGE_URL.find_iter(text).map(|m| m.as_str().to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            found(
+                r#"<img src="https://x.test/a.jpg.webp" srcset="https://x.test/খবর-1.jpg 300w, https://x.test/খবর.jpg?w=2 600w">"#
+            ),
+            ["https://x.test/a.jpg.webp", "https://x.test/খবর-1.jpg", "https://x.test/খবর.jpg?w=2"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_site_that_refuses_for_a_moment_is_asked_again() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        static ASKED: AtomicUsize = AtomicUsize::new(0);
+        let answer = |uri: axum::http::Uri| async move {
+            use axum::response::IntoResponse;
+            let n = ASKED.fetch_add(1, SeqCst);
+            match uri.path() {
+                "/busy" if n < 2 => {
+                    (axum::http::StatusCode::FORBIDDEN, axum::response::Html("Are you a robot?")).into_response()
+                }
+                "/no" => (axum::http::StatusCode::FORBIDDEN, axum::Json(json!({"code": "no"}))).into_response(),
+                _ => axum::Json(json!({"ok": true})).into_response(),
+            }
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, axum::Router::new().fallback(answer)).await });
+        let http = reqwest::Client::new();
+        assert_eq!(get_json(&http, &format!("{at}/busy"), None).await.unwrap().0["ok"], true);
+        assert_eq!(ASKED.swap(0, SeqCst), 3);
+        assert!(get_json(&http, &format!("{at}/no"), None).await.is_err());
+        assert_eq!(ASKED.load(SeqCst), 1, "its own answer is taken as it is");
     }
 
     #[test]
@@ -1044,5 +1275,87 @@ mod tests {
         assert_eq!(i.excerpt, "", "the automatic excerpt is not kept");
         assert_eq!(i.published_at, "2021-01-02T03:04:05+00:00");
         assert!(wp_item(&json!({"status":"trash"}), "post").is_none());
+    }
+
+    /// A WordPress with one post, one page and a draft of each, and one way of
+    /// treating a sign-in.
+    async fn fake_wordpress(treats: &'static str) -> String {
+        use axum::http::{HeaderMap, StatusCode, Uri};
+        let answer = move |uri: Uri, headers: HeaderMap| async move {
+            let no = |status: u16, code: &str, message: &str| {
+                (StatusCode::from_u16(status).unwrap(), axum::Json(json!({"code": code, "message": message})))
+            };
+            let signed = headers.contains_key("authorization");
+            let (path, query) = (uri.path(), uri.query().unwrap_or(""));
+            if signed && treats == "wrong" {
+                return no(
+                    401,
+                    "incorrect_password",
+                    "<strong>Error</strong>: The provided password is an invalid application password.",
+                );
+            }
+            let resource = path.rsplit('/').next().unwrap_or("");
+            let drafts = query.contains("status=any");
+            let may = signed && (treats == "editor" || (treats == "author" && resource == "posts"));
+            if drafts && treats == "broken" {
+                return no(503, "", "");
+            }
+            if drafts && !may {
+                return no(400, "rest_invalid_param", "Invalid parameter(s): status");
+            }
+            let one = |status: &str| json!({"status": status, "slug": format!("{resource}-{status}"), "title": {"rendered": status}, "content": {"rendered": "<p>x</p>"}});
+            let body = match resource {
+                "types" => json!({"post": {}}),
+                "me" if signed && matches!(treats, "editor" | "author" | "reader") => json!({"id": 1}),
+                "me" => return no(401, "rest_not_logged_in", "You are not currently logged in."),
+                "posts" | "pages" if drafts => json!([one("publish"), one("draft")]),
+                "posts" | "pages" => json!([one("publish")]),
+                _ if treats == "off" => json!({"authentication": []}),
+                _ => json!({"authentication": {"application-passwords": {}}}),
+            };
+            (StatusCode::OK, axum::Json(body))
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, axum::Router::new().fallback(answer)).await });
+        at
+    }
+
+    #[tokio::test]
+    async fn a_wordpress_that_ignores_the_sign_in_gives_what_is_published() {
+        let read = |treats: &'static str, password: &'static str| async move {
+            let req = Request {
+                source: Source::WordPress,
+                url: fake_wordpress(treats).await,
+                key: String::new(),
+                username: "ada".into(),
+                password: password.into(),
+                members: false,
+                images: false,
+                backup_first: false,
+            };
+            wordpress(&reqwest::Client::new(), &req)
+                .await
+                .map(|(data, extra)| (data["posts"].as_array().unwrap().len(), extra))
+        };
+        assert_eq!(read("editor", "abcd efgh").await.unwrap(), (4, String::new()), "drafts too");
+        assert_eq!(read("off", "").await.unwrap(), (2, String::new()), "no sign-in, and nothing to say about one");
+
+        let (n, why) = read("off", "abcd").await.unwrap();
+        assert!(n == 2 && why.contains("application passwords are turned off"), "{n} {why}");
+        let (n, why) = read("ignored", "abcd").await.unwrap();
+        assert!(n == 2 && why.contains("took no notice"), "{n} {why}");
+        let (n, why) = read("reader", "abcd").await.unwrap();
+        assert!(n == 2 && why.contains("may not edit the posts"), "{n} {why}");
+        let (n, why) = read("author", "abcd").await.unwrap();
+        assert!(n == 3 && why.contains("may not edit the pages"), "{n} {why}");
+
+        // Something to put right, so nothing comes across.
+        let why = read("wrong", "abcd").await.unwrap_err();
+        assert!(
+            why.contains("did not accept") && why.contains("invalid application password.") && !why.contains('<'),
+            "{why}"
+        );
+        assert!(read("broken", "abcd").await.unwrap_err().contains("503"));
     }
 }

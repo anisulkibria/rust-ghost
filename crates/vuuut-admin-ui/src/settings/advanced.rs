@@ -325,7 +325,7 @@ pub(crate) async fn build_post_analytics_csv(state: &AppState) -> Option<Vec<u8>
         let record = [
             p.id.clone(),
             p.title.clone().unwrap_or_default(),
-            format!("{site_url}/{slug}/"),
+            vuuut_core::url::encode_path(&format!("{site_url}/{slug}/")),
             post_author_names(state, &p.id).await,
             p.status.clone(),
             p.created_at.clone().unwrap_or_default(),

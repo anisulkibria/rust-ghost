@@ -88,6 +88,22 @@ and versions follow the policy below.
 
 - A site in a subdirectory (`example.com/blog`): links, forms, scripts and
   emails of the apps wrote the folder twice, or left it out.
+- Addresses in Bangla, Hindi, Arabic, Russian and every other script stay in
+  their script, for posts, pages, tags, authors, listings, products and the
+  rest: `আজকের খবর` has the address `/আজকের-খবর/`. They were turned into Latin
+  letters, or cut up when they came from WordPress. Links, sitemaps, feeds and
+  redirects carry them encoded, as the web asks for. Addresses you have
+  already stay as they are.
+- Moving a site from WordPress, Ghost or Substack:
+  - pictures that were copied show on the site;
+  - two pictures with names in another script no longer end in one file;
+  - when the old site refuses for a moment, it is asked again, so that no page
+    or picture is left behind, and the summary says how many pictures could
+    not be fetched;
+  - a WordPress that does not take the sign-in gives what is published, with
+    a note, instead of failing.
+- Pages of a theme that lists its biggest tags are quick on a site with
+  thousands of tags.
 
 ### Security
 

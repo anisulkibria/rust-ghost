@@ -299,7 +299,7 @@ pub async fn render_template(
             m.insert("labs".into(), labs.clone());
             m.insert("custom".into(), custom.clone());
             m.insert("context".into(), serde_json::json!(rctx.context));
-            m.insert("relativeUrl".into(), Value::String(rctx.relative_url.clone()));
+            m.insert("relativeUrl".into(), Value::String(vuuut_core::url::encode_path(&rctx.relative_url)));
             m.insert("frontendKey".into(), Value::String(frontend_key.clone()));
             m.insert("comments".into(), Value::Bool(has_comments));
             m.insert("locale".into(), Value::String(rctx.locale.clone()));
@@ -316,7 +316,7 @@ pub async fn render_template(
             m.insert("labs".into(), labs);
             m.insert("custom".into(), custom.clone());
             m.insert("context".into(), serde_json::json!(rctx.context));
-            m.insert("relativeUrl".into(), Value::String(rctx.relative_url.clone()));
+            m.insert("relativeUrl".into(), Value::String(vuuut_core::url::encode_path(&rctx.relative_url)));
             m.insert("frontendKey".into(), Value::String(frontend_key));
             m.insert("comments".into(), Value::Bool(has_comments));
             m.insert("locale".into(), Value::String(rctx.locale.clone()));

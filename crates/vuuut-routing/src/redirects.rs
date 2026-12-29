@@ -1,6 +1,7 @@
 //! redirects.yaml — site-level 301/302 redirect rules.
 use regex::Regex;
 use std::collections::HashMap;
+use vuuut_core::url::{decode_path, encode_path};
 use vuuut_core::{Result, VuuutError};
 
 #[derive(Debug, Clone)]
@@ -35,6 +36,7 @@ pub struct Redirects {
 /// `from` is a regular expression matched against the whole path (with or
 /// without its trailing slash); `/pattern/i` adds flags. `to` supports
 /// `$1`..`$9` captures. Rules are tried in file order and the first match wins.
+/// An address in another script can be written as it reads or percent-encoded.
 pub fn parse_redirects_yaml(yaml: &str) -> Result<Redirects> {
     if yaml.trim().is_empty() {
         return Ok(Redirects::default());
@@ -77,7 +79,7 @@ pub fn parse_redirects_yaml(yaml: &str) -> Result<Redirects> {
 }
 
 fn rule(from: &str, to: &str, permanent: bool) -> RedirectRule {
-    RedirectRule { from: compile_from(from), from_raw: from.to_string(), to: to.to_string(), permanent }
+    RedirectRule { from: compile_from(&decode_path(from)), from_raw: from.to_string(), to: to.to_string(), permanent }
 }
 
 /// `/pattern/flags` — only when there really are flags. A bare `/old/` is
@@ -144,8 +146,9 @@ impl Redirects {
     pub fn match_rule(&self, path: &str, query: Option<&str>) -> Option<(usize, String, bool)> {
         let path_no_trailing = path.trim_end_matches('/');
         let lookup = if path_no_trailing.is_empty() { "/" } else { path_no_trailing };
+        let readable = decode_path(lookup);
         for (i, rule) in self.rules.iter().enumerate() {
-            if let Some(caps) = rule.from.captures(lookup) {
+            if let Some(caps) = rule.from.captures(&readable).or_else(|| rule.from.captures(lookup)) {
                 let mut target = rule.to.clone();
                 for i in 1..caps.len().min(10) {
                     if let Some(m) = caps.get(i) {
@@ -158,7 +161,7 @@ impl Redirects {
                         target = if target.contains('?') { format!("{target}&{q}") } else { format!("{target}?{q}") };
                     }
                 }
-                return Some((i, target, rule.permanent));
+                return Some((i, encode_path(&target), rule.permanent));
             }
         }
         None

@@ -51,7 +51,9 @@ pub async fn entry_paths(
             let path = router
                 .permalink_for(&data)
                 .map(|(_, permalink)| vuuut_routing::tree::build_permalink(&permalink, &data))
-                .unwrap_or_else(|| format!("/{}/", post.slug.as_deref().unwrap_or_default()));
+                .unwrap_or_else(|| {
+                    vuuut_core::url::encode_path(&format!("/{}/", post.slug.as_deref().unwrap_or_default()))
+                });
             locales.localise(&path, &locales.resolve(post.locale.as_deref()))
         })
         .collect()

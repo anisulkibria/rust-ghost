@@ -374,7 +374,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Property>, q: &
             "Address on the site",
             &get(|p| &p.slug),
             "text",
-            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+            r#" maxlength="100" pattern="[\p{L}\p{M}\p{N}\-]*" id="ec-handle""#
         ),
         kw = field("keywords", "Keywords for search (not shown)", &get(|p| &p.keywords), "text", r#" maxlength="200""#),
     );

@@ -29,7 +29,9 @@ pub async fn track_views(State(state): State<AppState>, req: Request, next: Next
         Ok(None) => {}
         Ok(Some(_)) | Err(_) => return next.run(req).await,
     }
-    let path = req.uri().path().to_string();
+    // As it reads, not percent-encoded: that is how it is matched to a slug and
+    // how the reports show it.
+    let path = vuuut_core::url::decode_path(req.uri().path());
     let method_get = req.method() == axum::http::Method::GET;
     let headers = req.headers().clone();
     if headers.get("dnt").is_some_and(|v| v == "1") || headers.get("sec-gpc").is_some_and(|v| v == "1") {

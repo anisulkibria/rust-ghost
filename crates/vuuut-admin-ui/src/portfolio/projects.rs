@@ -256,7 +256,7 @@ async fn editor(state: &AppState, actor: &Actor, p: Option<repo::Project>, q: &H
             "Address on the site",
             &get(|v| &v.slug),
             "text",
-            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+            r#" maxlength="100" pattern="[\p{L}\p{M}\p{N}\-]*" id="ec-handle""#
         ),
     );
     let has_password = p.as_ref().is_some_and(|v| !v.password_hash.is_empty());

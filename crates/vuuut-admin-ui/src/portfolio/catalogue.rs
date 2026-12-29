@@ -106,7 +106,7 @@ fn service_editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: 
         summary = field("summary", "One line for the list", &get(|x| &x.summary), "text", r#" maxlength="300""#),
         desc = textarea("description", "What it involves, how you work, what it costs and how long it takes", &get(|x| &x.description), 8, r#" maxlength="8000""#),
         deliv = card("Deliverables", "list", "green", &textarea("deliverables", "What the client gets — one per line", &v.as_ref().map(|x| x.deliverables().join("\n")).unwrap_or_default(), 6, r#" maxlength="4000""#), "pf-deliv"),
-        seo = card("Address", "link", "slate", &field("slug", "Address on the site", &get(|x| &x.slug), "text", r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#), "pf-seo"),
+        seo = card("Address", "link", "slate", &field("slug", "Address on the site", &get(|x| &x.slug), "text", r#" maxlength="100" pattern="[\p{L}\p{M}\p{N}\-]*""#), "pf-seo"),
         status = card("Status", "eye", "green", &format!("{}{}{}",
             select("status", "Status", &rules::ServiceStatus::options(), v.as_ref().map(|x| x.status.as_str()).unwrap_or("active")),
             check("featured", "1", "Feature on the portfolio home", v.as_ref().is_some_and(|x| x.featured != 0)),

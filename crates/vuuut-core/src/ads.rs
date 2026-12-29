@@ -239,7 +239,7 @@ pub fn parse_rules(raw: &str) -> Vec<String> {
                     .trim()
                     .to_lowercase()
                     .chars()
-                    .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
+                    .filter(|c| crate::slug::is_word(*c) || *c == '-' || *c == '_')
                     .collect();
                 (!slug.is_empty()).then(|| format!("tag:{slug}"))
             } else if l.starts_with('/') && !l.starts_with("//") {
@@ -472,9 +472,10 @@ pub fn eligible(r: &Rule, v: &Viewer, site: &SiteSettings) -> bool {
     if r.placement.in_content() && v.kind != "post" {
         return false;
     }
+    let path = crate::url::decode_path(&v.path);
     let hit = r.rules.iter().any(|rule| match rule.strip_prefix("tag:") {
         Some(tag) => v.tags.iter().any(|t| t == tag),
-        None => v.path.starts_with(rule.as_str()),
+        None => path.starts_with(&crate::url::decode_path(rule)),
     });
     match r.targeting {
         Targeting::Everywhere => true,

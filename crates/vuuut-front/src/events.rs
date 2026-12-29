@@ -807,7 +807,10 @@ fn ics_response(body: String, name: &str, download: bool) -> Response {
     if download {
         headers.push((
             header::CONTENT_DISPOSITION,
-            format!("attachment; filename=\"{}.ics\"", vuuut_core::directory::slugify(name)),
+            format!(
+                "attachment; filename=\"{}.ics\"",
+                Some(vuuut_core::directory::slugify_ascii(name)).filter(|s| !s.is_empty()).unwrap_or("event".into())
+            ),
         ));
     }
     let mut r = body.into_response();

@@ -361,7 +361,7 @@ async fn import_posts(State(state): State<AppState>, headers: HeaderMap, multipa
         for name in record.get("tags").into_iter().flat_map(|s| s.split(',')).map(str::trim).filter(|s| !s.is_empty()) {
             let id = tag_ids.entry(name.into()).or_insert_with(ids::new_id).clone();
             if !tags.iter().any(|tag: &Value| tag["id"] == id) {
-                tags.push(json!({"id":id,"name":name,"slug":vuuut_core::slug::safe_string(name),"visibility":if name.starts_with('#'){"internal"}else{"public"}}));
+                tags.push(json!({"id":id,"name":name,"slug":vuuut_core::slug::for_url(name),"visibility":if name.starts_with('#'){"internal"}else{"public"}}));
             }
             post_tags.push(json!({"id":id}));
         }
@@ -387,7 +387,7 @@ async fn import_posts(State(state): State<AppState>, headers: HeaderMap, multipa
                 Ok(None) => {
                     let id = user_ids.entry(name.into()).or_insert_with(ids::new_id).clone();
                     if !users.iter().any(|u: &Value| u["id"] == id) {
-                        users.push(json!({"id":id,"name":name,"slug":vuuut_core::slug::safe_string(name)}));
+                        users.push(json!({"id":id,"name":name,"slug":vuuut_core::slug::for_url(name)}));
                     }
                     id
                 }

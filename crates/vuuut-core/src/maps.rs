@@ -206,7 +206,7 @@ impl MapInput {
         if name.is_empty() {
             return Err("Give the map a name.".into());
         }
-        let slug = crate::directory::slugify(if get("slug").trim().is_empty() { &name } else { get("slug") });
+        let slug = crate::directory::slugify_ascii(if get("slug").trim().is_empty() { &name } else { get("slug") });
         let slug: String = slug.chars().take(80).collect::<String>().trim_matches('-').to_string();
         let (center_lat, center_lng) = match (get("center_lat").trim(), get("center_lng").trim()) {
             ("", "") => (String::new(), String::new()),

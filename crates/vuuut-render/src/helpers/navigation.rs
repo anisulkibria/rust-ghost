@@ -205,7 +205,7 @@ pub(crate) fn mark_nav(items: &[Value], relative: &str, depth: usize) -> Vec<Val
 /// Ghost compares nav URLs to the current one after stripping trailing
 /// slashes — an exact match only, not a prefix match.
 pub(crate) fn is_current_nav(relative: &str, url: &str) -> bool {
-    url.trim_end_matches('/') == relative.trim_end_matches('/')
+    vuuut_core::url::same_page(url, relative)
 }
 
 pub struct Pagination;

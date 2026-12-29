@@ -633,8 +633,7 @@ async fn export(
         if name.is_empty() {
             continue;
         }
-        let slug =
-            Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&name));
+        let slug = Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::for_url(&name));
         let visibility =
             if text(&t, "visibility") == "internal" || name.starts_with('#') { "internal" } else { "public" };
         if let Some(existing) = repos::tags::find_by_slug(db, &slug).await? {
@@ -702,7 +701,7 @@ async fn export(
         let (title, id) = (text(&p, "title"), text(&p, "id"));
         let post_type = if text(&p, "type") == "page" { "page" } else { "post" };
         let slug =
-            Some(text(&p, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&title));
+            Some(text(&p, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::for_url(&title));
         if title.is_empty() {
             continue;
         }
@@ -781,8 +780,7 @@ async fn export(
         if name.is_empty() || text(&t, "type") == "free" {
             continue;
         }
-        let slug =
-            Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::safe_string(&name));
+        let slug = Some(text(&t, "slug")).filter(|s| !s.is_empty()).unwrap_or_else(|| vuuut_core::slug::for_url(&name));
         let taken: Option<String> = sqlx::query_scalar("SELECT id FROM products WHERE slug = ? OR name = ? LIMIT 1")
             .bind(&slug)
             .bind(&name)

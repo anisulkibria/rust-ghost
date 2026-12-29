@@ -234,7 +234,7 @@ pub fn is_email(e: &str) -> bool {
     crate::forms::is_email(e)
 }
 
-/// A URL-safe handle: `Blue T-Shirt!` → `blue-t-shirt`.
+/// A handle for an address: `Blue T-Shirt!` → `blue-t-shirt`.
 pub fn handleize(raw: &str) -> String {
     crate::directory::slugify(raw)
 }
@@ -1255,7 +1255,7 @@ pub fn clean_path(raw: &str) -> Option<String> {
 }
 
 pub(crate) fn clean_address(raw: &str) -> Option<String> {
-    let segs: Vec<String> = raw.trim().trim_matches('/').split('/').map(handleize).collect();
+    let segs: Vec<String> = raw.trim().trim_matches('/').split('/').map(crate::directory::slugify_ascii).collect();
     if segs.is_empty() || segs.len() > 3 || segs.iter().any(|s| s.is_empty()) {
         return None;
     }

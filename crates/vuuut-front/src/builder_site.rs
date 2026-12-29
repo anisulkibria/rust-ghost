@@ -606,7 +606,10 @@ async fn draw_theme_block(
     let ident = |v: &Value| {
         v.as_str()
             .map(|s| {
-                s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(64).collect::<String>()
+                s.chars()
+                    .filter(|c| vuuut_core::slug::is_word(*c) || *c == '-' || *c == '_')
+                    .take(64)
+                    .collect::<String>()
             })
             .filter(|s| !s.is_empty())
     };

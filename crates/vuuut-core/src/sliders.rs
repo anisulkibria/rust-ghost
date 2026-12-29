@@ -627,9 +627,10 @@ pub fn pins(text: &str) -> Vec<Pin> {
 }
 
 /// A tag slug as `{{#get}}` and NQL take it: lower-case letters, digits and
-/// hyphens. Anything else is dropped, so it can be spliced into a filter.
+/// hyphens, in any script. Anything else is dropped, so it can be spliced into
+/// a filter.
 pub fn tag_slug(v: &str) -> String {
-    v.trim().to_ascii_lowercase().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(120).collect()
+    v.trim().to_lowercase().chars().filter(|c| crate::slug::is_word(*c) || *c == '-').take(120).collect()
 }
 
 /// Reads a stored document. A document that will not parse is an empty

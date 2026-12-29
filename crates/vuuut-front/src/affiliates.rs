@@ -119,7 +119,7 @@ pub(crate) async fn track(
     next: axum::middleware::Next,
 ) -> Response {
     let s = vuuut_api::affiliates::settings(&state);
-    let path = req.uri().path().to_string();
+    let path = vuuut_core::url::decode_path(req.uri().path());
     let query = req.uri().query().map(str::to_string);
 
     // 1. A cloaked link: /go/slug or /go/slug/.

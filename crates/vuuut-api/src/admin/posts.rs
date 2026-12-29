@@ -163,7 +163,7 @@ pub(crate) async fn resolve_tags(
         let id = if let Some(id) = value.get("id").and_then(Value::as_str) {
             id.to_string()
         } else if let Some(name) = value.as_str().or_else(|| value.get("name").and_then(Value::as_str)) {
-            let slug = vuuut_core::slug::safe_string(name);
+            let slug = vuuut_core::slug::for_url(name);
             match repos::tags::find_by_slug(&state.db, &slug).await? {
                 Some(tag) => tag.id,
                 None if !allow_create => {

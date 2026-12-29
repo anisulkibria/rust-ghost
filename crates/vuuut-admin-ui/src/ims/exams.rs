@@ -494,5 +494,5 @@ pub(crate) async fn results_csv(
         out.push_str(&row.join(","));
         out.push('\n');
     }
-    csv_response(&format!("results-{}", vuuut_core::directory::slugify(&exam.name)), out)
+    csv_response(&format!("results-{}", vuuut_core::directory::slugify_ascii(&exam.name)), out)
 }

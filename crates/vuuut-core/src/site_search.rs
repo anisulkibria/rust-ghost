@@ -228,7 +228,7 @@ pub fn parse_slugs(raw: &str) -> Vec<String> {
             .trim()
             .to_lowercase()
             .chars()
-            .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
+            .filter(|c| crate::slug::is_word(*c) || *c == '-' || *c == '_')
             .take(191)
             .collect();
         if !slug.is_empty() && !out.contains(&slug) {

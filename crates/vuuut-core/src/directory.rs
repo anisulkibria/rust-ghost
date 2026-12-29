@@ -438,11 +438,23 @@ pub fn parse_price(raw: &str) -> Option<i64> {
     (cents <= MAX_PRICE_CENTS).then_some(cents)
 }
 
-/// A plain-ASCII address: accents folded (`Café` → `cafe`), anything else
-/// that is not a letter or digit a dash. ASCII because a URL with `é` in it
-/// is percent-encoded differently by different clients, and the site's own
-/// canonicaliser redirects all but one spelling.
+/// Signs that are no part of a word: dashes, quotes, `™`, an emoji.
+static SIGNS: std::sync::LazyLock<regex::Regex> =
+    std::sync::LazyLock::new(|| regex::Regex::new(r"[\p{S}\p{P}&&[^\x00-\x7f]]").expect("pattern"));
+
+/// An address: accents folded (`Café` → `cafe`), other scripts as they are
+/// (`বই মেলা` → `বই-মেলা`), anything that is not a letter or digit a dash.
+///
+/// Given a slug it gives the same slug, so it is also what a requested one goes
+/// through before it is looked up.
 pub fn slugify(raw: &str) -> String {
+    crate::slug::cut(&crate::slug::for_url(&SIGNS.replace_all(raw, " ")), 80)
+}
+
+/// [`slugify`] in plain ASCII, for what is no address: a file name, a handle
+/// typed into a theme, a code, the folder an app is served in. Empty for a name
+/// that has no Latin letters.
+pub fn slugify_ascii(raw: &str) -> String {
     let s: String = crate::site_search::normalize(raw.trim())
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
@@ -1100,7 +1112,13 @@ mod tests {
         assert!(visible("published", None, "2026-11-21 00:00:00"));
         assert!(!visible("published", Some("2026-11-20 00:00:00"), "2026-11-21 00:00:00"));
         assert!(!visible("pending", None, "2026-11-21 00:00:00"));
-        assert_eq!(slugify("  Café & Bar — Main St. "), "cafe-bar-main-st");
+        for slug in [slugify, slugify_ascii] {
+            assert_eq!(slug("  Café & Bar — Main St. "), "cafe-bar-main-st");
+            assert_eq!(slug("Widget™ 🎉"), "widget");
+        }
+        assert_eq!(slugify("বই মেলা — ২০২৭"), "বই-মেলা-২০২৭");
+        assert_eq!(slugify(&"ক".repeat(100)).chars().count(), 80);
+        assert_eq!(slugify_ascii("বই মেলা"), "");
         assert_eq!(search_terms("  Bike %' \"red\" x "), ["bike", "red"]);
     }
 }

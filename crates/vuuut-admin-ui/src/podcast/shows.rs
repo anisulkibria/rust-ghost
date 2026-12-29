@@ -311,7 +311,7 @@ async fn editor(state: &AppState, actor: &Actor, sh: Option<repo::Show>, q: &Has
                     "Address on the site",
                     &get(|x| &x.slug),
                     "text",
-                    r#" maxlength="100" pattern="[A-Za-z0-9\-]*""#
+                    r#" maxlength="100" pattern="[\p{L}\p{M}\p{N}\-]*""#
                 ),
             ),
             "pc-seo"

@@ -353,3 +353,68 @@ async fn the_index_dates_each_sub_sitemap() {
     .unwrap();
     assert!(dated.is_match(&reply.body), "{}", reply.body);
 }
+
+/// A site in Bangla: the slug of a post and of a tag stays in Bangla, its
+/// address is the percent-encoded one that WordPress and every browser use, and
+/// everything that lists it writes that address.
+#[tokio::test]
+async fn an_address_in_another_script_works_everywhere() {
+    let f = Fixture::with_settings(&[("web_analytics", json!(true))]).await;
+    let author: String =
+        sqlx::query_scalar("SELECT id FROM users ORDER BY created_at LIMIT 1").fetch_one(&f.state.db).await.unwrap();
+    let tag = repos::tags::NewTag {
+        name: "খেলার খবর".into(), visibility: "public".into(), ..Default::default()
+    };
+    let tag = repos::tags::insert(&f.state.db, &tag).await.unwrap();
+    assert_eq!(tag.slug.as_deref(), Some("খেলার-খবর"));
+    let write = |title: &str| repos::posts::NewPost {
+        title: title.into(),
+        html: Some("<p>সংবাদ</p>".into()),
+        status: "published".into(),
+        visibility: "public".into(),
+        tag_ids: vec![tag.id.clone()],
+        author_ids: vec![author.clone()],
+        ..Default::default()
+    };
+    let post = repos::posts::insert(&f.state.db, &write("চূড়ান্ত ম্যাচ: ১২ জন!"), &author).await.unwrap();
+    assert_eq!(post.slug.as_deref(), Some("চূড়ান্ত-ম্যাচ-১২-জন"));
+    let again = repos::posts::insert(&f.state.db, &write("চূড়ান্ত ম্যাচ ১২ জন"), &author).await.unwrap();
+    assert_eq!(again.slug.as_deref(), Some("চূড়ান্ত-ম্যাচ-১২-জন-2"));
+
+    let path = vuuut_core::url::encode_path("/চূড়ান্ত-ম্যাচ-১২-জন/");
+    let tag_path = vuuut_core::url::encode_path("/tag/খেলার-খবর/");
+    assert!(path.is_ascii() && path.contains("%e0%a6%9a"));
+
+    let page = f.get(&path).await;
+    assert_eq!(page.status, StatusCode::OK);
+    assert!(page.body.contains("চূড়ান্ত ম্যাচ: ১২ জন!"));
+    assert!(page.body.contains(&format!(r#"<link rel="canonical" href="{ORIGIN}{path}""#)), "the canonical address");
+    // In capitals, as a browser encodes what is typed, it is one redirect away.
+    assert_eq!(f.get(&path.replace("%e0", "%E0")).await.status, StatusCode::MOVED_PERMANENTLY);
+
+    let archive = f.get(&tag_path).await;
+    assert_eq!(archive.status, StatusCode::OK);
+    assert!(archive.body.contains(&format!(r#"href="{path}""#)), "a card links to the post");
+    for list in ["/sitemap-posts.xml", "/rss/", &format!("{tag_path}rss/")] {
+        let r = f.get(list).await;
+        assert_eq!(r.status, StatusCode::OK, "{list}");
+        assert!(r.body.contains(&format!("{ORIGIN}{path}")), "{list}");
+    }
+    assert!(f.get("/sitemap-tags.xml").await.body.contains(&format!("{ORIGIN}{tag_path}")));
+
+    // The visit is counted under the address as it reads, which is what the
+    // reports match to a slug.
+    let mut seen = 0i64;
+    for _ in 0..40 {
+        seen = sqlx::query_scalar("SELECT COUNT(*) FROM page_views WHERE path = ?")
+            .bind("/চূড়ান্ত-ম্যাচ-১২-জন/")
+            .fetch_one(&f.state.db)
+            .await
+            .unwrap();
+        if seen > 0 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(seen, 1);
+}

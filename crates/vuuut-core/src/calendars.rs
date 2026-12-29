@@ -724,15 +724,20 @@ pub fn item_json(i: &Item, calendar_url: &str) -> Value {
 // the placeholder
 // ---------------------------------------------------------------------------
 
+/// Whether a reference to a calendar is well formed. A calendar has an address
+/// of its own, so its handle can be in any script.
+pub fn is_handle(v: &str) -> bool {
+    (1..=80).contains(&v.chars().count()) && v == crate::directory::slugify(v)
+}
+
 /// `view` is `default` (the calendar's own) or one of [`VIEWS`].
 pub fn placeholder(handle: &str, view: &str) -> Option<String> {
     let view = if is_view(view) { view } else { "default" };
-    crate::sliders::is_handle(handle)
+    is_handle(handle)
         .then(|| format!(r#"<div class="kg-card kg-calendar-card" data-calendar="{handle}" data-view="{view}"></div>"#))
 }
 
-pub const PLACEHOLDER_PATTERN: &str =
-    r#"<div class="kg-card kg-calendar-card" data-calendar="([a-z0-9-]{1,80})" data-view="([a-z]{1,8})"></div>"#;
+pub const PLACEHOLDER_PATTERN: &str = r#"<div class="kg-card kg-calendar-card" data-calendar="([\p{L}\p{M}\p{N}-]{1,80})" data-view="([a-z]{1,8})"></div>"#;
 
 // ---------------------------------------------------------------------------
 // markup

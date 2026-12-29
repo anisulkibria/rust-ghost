@@ -280,7 +280,7 @@ async fn editor(state: &AppState, actor: &Actor, v: Option<repo::Service>, q: &H
             "Address on the site",
             &get(|v| &v.slug),
             "text",
-            r#" maxlength="100" pattern="[A-Za-z0-9\-]*" id="ec-handle""#
+            r#" maxlength="100" pattern="[\p{L}\p{M}\p{N}\-]*" id="ec-handle""#
         ),
     );
     let status = select(

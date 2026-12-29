@@ -368,7 +368,11 @@ pub(crate) fn fire_post_webhooks_from(
             "published_at": p.published_at,
             "updated_at": p.updated_at,
             "excerpt": p.custom_excerpt,
-            "url": format!("{}/{}/", state.site_url().trim_end_matches('/'), p.slug.clone().unwrap_or_default()),
+            "url": vuuut_core::url::encode_path(&format!(
+                "{}/{}/",
+                state.site_url().trim_end_matches('/'),
+                p.slug.as_deref().unwrap_or_default()
+            )),
         })
     };
     let key = if is_page { "page" } else { "post" };

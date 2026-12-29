@@ -389,12 +389,12 @@ impl SiteSettings {
 }
 
 /// Normalise a path prefix the way the matcher expects: one leading slash, no
-/// trailing one, no query or fragment, no whitespace.
+/// trailing one, no query or fragment, no whitespace, other scripts readable.
 ///
 /// `/tag/news/`, `tag/news`, and ` /tag/news?x=1 ` are the same rule, because
 /// somebody typing a prefix into a text box types all three.
 pub fn normalize_path(raw: &str) -> Option<String> {
-    let cut = raw.trim();
+    let cut = crate::url::decode_path(raw.trim());
     let cut = cut.split(['?', '#']).next().unwrap_or("");
     let trimmed = cut.trim().trim_matches('/');
     if trimmed.is_empty() {

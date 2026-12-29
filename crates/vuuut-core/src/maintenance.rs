@@ -219,9 +219,13 @@ impl Settings {
 
     /// Whether `path` stays open while a mode is on.
     pub fn path_open(&self, path: &str) -> bool {
-        self.allow_paths.iter().any(|p| match p.strip_suffix('*') {
-            Some(prefix) => path.starts_with(prefix),
-            None => path == p || path.trim_end_matches('/') == p.trim_end_matches('/'),
+        let path = crate::url::decode_path(path);
+        self.allow_paths.iter().any(|p| {
+            let p = crate::url::decode_path(p);
+            match p.strip_suffix('*') {
+                Some(prefix) => path.starts_with(prefix),
+                None => path.trim_end_matches('/') == p.trim_end_matches('/'),
+            }
         })
     }
 

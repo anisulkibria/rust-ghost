@@ -434,7 +434,11 @@ fn member_json(m: &CommentMember, public: bool) -> Value {
 }
 
 fn post_json(p: &repo::CommentPost, site_url: &str) -> Value {
-    let url = format!("{}/{}/", site_url.trim_end_matches('/'), p.slug.clone().unwrap_or_default());
+    let url = vuuut_core::url::encode_path(&format!(
+        "{}/{}/",
+        site_url.trim_end_matches('/'),
+        p.slug.as_deref().unwrap_or_default()
+    ));
     // The opening of a post is part of the post. Only a public one is quoted
     // to whoever asks; for the rest, the excerpt the author wrote for show.
     let body = p.plaintext.as_deref().filter(|_| p.visibility.as_deref() == Some("public"));
