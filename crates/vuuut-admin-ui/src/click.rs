@@ -65,6 +65,7 @@ pub async fn page(
                 Err(ref e) => body.push_str(&format!("<p class=\"banner\" role=\"alert\">{}</p>", esc(&e.message()))),
             }
         }
+        Ok(None) if is_hosted(&state) => body.push_str(HOSTED_WITHOUT_CLICK),
         Ok(None) => body.push_str("<p>Connect a verified website in Vuuut Click to see its reports here.</p>"),
         Err(ref e) => body.push_str(&format!("<p role=\"alert\">{}</p>", esc(&e.message()))),
     }
@@ -77,16 +78,23 @@ pub async fn page(
     }
     if actor.role == Role::Owner {
         let managed = !state.config.host_settings["click"].is_null();
+        let connected = matches!(c, Ok(Some(_)));
         if managed {
             body.push_str("<p>Your hosting platform manages this connection, its credentials and plan.</p>");
+        } else if is_hosted(&state) && !connected {
+            // Nothing to fill in: the hosting platform connects its sites itself.
         } else {
             body.push_str(r#"<section class="card padded"><h2>Connection</h2><p>In Click, create and verify this website, then create an integration credential in Workspace &amp; settings. Its origin must match this site's public URL.</p><form method="post" action="/vuuut/analytics/click/"><input type="hidden" name="action" value="connect"><label class="field"><input type="url" name="base_url" placeholder="https://click.example.com" required><span>Click server</span></label><label class="field"><input name="website_id" placeholder=" " required><span>Website ID</span></label><label class="field"><input type="password" name="integration_key" placeholder=" " autocomplete="new-password" required><span>Integration credential</span></label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="consent_required" value="1" checked> Require visitor consent before tracking</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="engagement" value="1"> Measure visible time and scroll depth (additional events)</label><label style="display:flex;align-items:center;gap:10px;margin:18px 0"><input type="checkbox" name="persistent_identity" value="1"> Use persistent visitor IDs after consent</label><button class="btn" type="submit">Connect and test</button></form></section>"#);
             if let Ok(Some(ref current)) = c {
                 body.push_str(&format!("<section class=\"card padded\"><h2>Measurement preferences</h2><form method=\"post\" action=\"/vuuut/analytics/click/\"><input type=\"hidden\" name=\"action\" value=\"measurement\"><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"consent_required\" {}> Require visitor consent</label><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"engagement\" {}> Measure visible time and scroll depth</label><label style=\"display:flex;gap:10px;margin:12px 0\"><input type=\"checkbox\" name=\"persistent_identity\" {}> Use persistent visitor IDs after consent</label><p class=\"muted\">Engagement is optional and adds events to your allowance. DNT and GPC remain respected.</p><button class=\"btn tonal\">Save measurement preferences</button></form></section>",if current.consent_required{"checked"}else{""},if current.engagement{"checked"}else{""},if current.persistent_identity{"checked"}else{""}));
             }
-            body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="rotate">Rotate credential</button> <button class="btn tonal" name="action" value="disconnect">Disconnect</button></form>"#);
+            if connected {
+                body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="rotate">Rotate credential</button> <button class="btn tonal" name="action" value="disconnect">Disconnect</button></form>"#);
+            }
         }
-        body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="test">Test connection</button> <button class="btn tonal" name="action" value="retry">Retry event deliveries</button></form>"#);
+        if connected {
+            body.push_str(r#"<form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="test">Test connection</button> <button class="btn tonal" name="action" value="retry">Retry event deliveries</button></form>"#);
+        }
     }
     if actor.role == Role::Owner && vuuut_payments::StripeConfig::from_settings(&state.settings).is_some() {
         body.push_str(r#"<section class="card padded"><h2>Payment events</h2><p>Renewal and refund reporting requires invoice.payment_succeeded and charge.refunded in the CMS Stripe webhook. Update an existing endpoint after upgrading this CMS.</p><form class="inline-form" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0" method="post" action="/vuuut/analytics/click/"><button class="btn tonal" name="action" value="webhooks">Update Stripe webhook events</button></form></section>"#);
@@ -96,6 +104,14 @@ pub async fn page(
     response.headers_mut().insert(header::CACHE_CONTROL, "private, no-store".parse().unwrap());
     response
 }
+/// Whether a hosting platform runs this site. It connects its sites to Click
+/// itself, and that is where it is switched on and off.
+fn is_hosted(state: &AppState) -> bool {
+    let hosting = &state.config.host_settings;
+    hosting["plan"]["slug"].is_string() || hosting["platform"]["secret"].is_string()
+}
+const HOSTED_WITHOUT_CLICK: &str = r#"<section class="card padded"><h2>Not switched on for this site</h2><p>There is nothing to set up here. Your hosting connects its sites to Vuuut Click by itself, except demos and staging copies. If it was switched off for this site, turn it on again in the hosting dashboard: open the site, then Settings.</p><p>Until then the site counts its own visitors. Their numbers are under <a href="/vuuut/analytics/">Reports</a>.</p></section>"#;
+
 fn render_report(r: &Value, days: u32) -> String {
     let mut html=String::from("<p class=\"muted\">Reports cover the whole website, except the selected post section.</p><section class=\"card padded\"><h2>Overview</h2><table class=\"breakdown\"><thead><tr><th scope=\"col\">Metric</th><th scope=\"col\">Value</th></tr></thead><tbody>");
     for (key, label) in [
